@@ -1,0 +1,271 @@
+# A Carruagem — brainstorm de mecânica, arte e ferramentas
+
+Dec 14, 2026 · Matheus, em brainstorm com o Claude
+
+## Status deste documento
+
+Este documento junta o primeiro brainstorm sobre como **A Carruagem** seria construída: parte gráfica, mecânicas, som e ferramentas. Ele parte do esboço do Leonardo e das duas pranchas de concept art geradas por IA.
+
+**Nada foi construído ainda.** O brainstorm foi pausado de propósito para o Leonardo ler e opinar. As próximas decisões só serão tomadas depois dessa leitura.
+
+Como ler:
+
+- **Decidido:** escolhido pelo Matheus durante o brainstorm. Ainda pode ser revisto pelo Leonardo.
+- **Proposta:** sugestão do Claude que ainda não foi discutida a fundo. Pode ser trocada sem custo.
+
+O jeito mais fácil de opinar é comentar no PR, direto na linha do trecho.
+
+## Direção gráfica
+
+**Decidido: o jogo segue um caminho híbrido.** O interior da carruagem é 3D, o mundo lá fora é 2D pintado e quem bate na porta é um retrato 2D. O alvo é ficar fiel às pranchas.
+
+**Por que não seguir o "low poly PS1" do esboço:** as pranchas não são PS1. São ilustrações densas em pixel art pintada, e boa parte desse detalhe vem da pintura, não da geometria. Em 3D com câmera livre o clima fica certo, mas a fidelidade fica por volta de 70%. Como o jogador vive confinado na carruagem e só vê o mundo por janela, periscópio e fresta, o 2D pintado entra exatamente onde ele olha de perto.
+
+| Caminho | Como funciona | Fidelidade às pranchas | Situação |
+| --- | --- | --- | --- |
+| A. 3D completo com filtro | Tudo 3D low poly, com shader de paleta | Média | Descartado |
+| **B. Híbrido** | Interior 3D; exterior e retratos 2D | Alta | **Escolhido** |
+| C. 2D em telas fixas | Vistas paradas, estilo apontar e clicar | Altíssima | Descartado: perde a sensação de estar dentro e cada ângulo vira uma pintura |
+
+### Como a imagem final é montada (proposta)
+
+1. **Interior da carruagem em 3D:** uma cabine pequena e detalhada. É o único lugar onde a câmera se mexe livremente, e é onde vai o orçamento de modelagem.
+2. **Exterior como "palco de teatro":** cada região é pintada em camadas recortadas (céu, montanhas, moinho, árvores, cerca). Cada camada vira um painel plano posicionado a uma distância no espaço 3D. A carruagem anda por entre os painéis: a janela da frente mostra o moinho se aproximando, a lateral mostra parallax. A névoa esconde onde os painéis surgem e somem.
+3. **Retratos 2D na porta,** com animação leve (ver a próxima seção).
+4. **Um shader por cima de tudo**, que costura o 3D e o 2D: render em baixa resolução (por volta de 480×270), paleta sépia e preto de cerca de 12 tons com dithering, um canal reservado para o vermelho de destaque (lanterna, janelas, lua), grão de papel e vinheta.
+5. **A paleta é extraída das próprias pranchas** por script, para não ser escolhida no olho.
+6. **Interface 2D pura,** no estilo xilogravura das pranchas: diário, mapa, placas Abrir / Segurar / Ignorar, grade de equipamento, cartas de enxerto. É a parte mais fácil de deixar idêntica à referência.
+
+Fica para depois: criaturas animadas fora da carruagem. No começo, bastam silhuetas 2D atravessando a névoa.
+
+## Arte por IA e animação dos retratos
+
+**Decidido:** a arte será gerada por IA, padronizada ao máximo. O Claude integra e dá movimento. Quem aparece na porta tem uma animação idle (respiração) e, se estiver chovendo, a chuva se move junto.
+
+### Movimento a partir de uma imagem só (proposta)
+
+Nada é desenhado quadro a quadro. Cada pose extra gerada na IA é mais uma chance de o personagem sair diferente, então o movimento vem de efeitos sobre uma única imagem.
+
+| Efeito | Como funciona | O que precisa ser gerado |
+| --- | --- | --- |
+| Respiração | Shader deforma só peito e ombros, guiado por uma máscara | Nada; a máscara sai do contorno e pode ser ajustada à mão |
+| Piscar / olho que brilha | Troca por uma variante do rosto por alguns quadros | Uma variante por inpainting |
+| Casaco e cabelo ao vento | Ondulação com máscara | Nada |
+| Lanterna tremeluzindo | Luz 2D sobre o retrato, com relevo falso gerado (ex.: Laigter) | Nada |
+| Chuva | Camadas atrás e na frente da pessoa, gotas no vidro, respingos no chapéu | Nada |
+| Relâmpago | A paleta clareia por 2 a 3 quadros | Nada |
+
+O relâmpago também vira mecânica: por um instante ele revela o que a fresta escondia.
+
+Fica para depois: cabeça virando e boca falando. Isso exige separar partes e montar esqueleto 2D, o que com arte de IA obriga a completar por inpainting o que fica escondido atrás dos braços.
+
+### Padronização (proposta)
+
+O maior padronizador é o pipeline do jogo, não o gerador. Toda imagem passa por um script que:
+
+1. remove o fundo (ferramenta local e gratuita, como rembg);
+2. encaixa num molde fixo de tamanho e enquadramento;
+3. converte para a paleta do jogo com dithering. Imagens com tons diferentes saem com a mesma cara, e a baixa resolução esconde erros típicos de IA (mãos, texturas).
+
+No lado de quem gera:
+
+- prompt-base fixo e as duas pranchas como referência de estilo em toda geração;
+- cada camada de cenário gerada separada, sobre fundo liso, em vez de recortar uma cena pronta;
+- retratos sempre no mesmo enquadramento: da cintura para cima, de frente, fundo liso.
+
+**Limitação:** o mesmo personagem em estados diferentes (o sobrevivente recusado que reaparece hostil ou morto) é o ponto mais fraco da IA. Uma saída de design é mostrar esses reencontros de longe, em silhueta ou de costas.
+
+## Escopo da primeira versão
+
+**Decidido:** a primeira versão é curta, cerca de 2 horas numa run boa. Ela seria lançada com créditos completos, como um beta, antes de expandir o mundo.
+
+### Estrutura (proposta)
+
+| Parte | Duração | Conteúdo |
+| --- | --- | --- |
+| Prólogo | ~10 min | Encontrar a carruagem; a primeira batida na porta funciona como tutorial |
+| Refúgio, entre regiões | ~5 min cada | Rumores, escolha da próxima região, enxertos, alimentar ou não a carruagem |
+| O Vale Mudo | ~30 min | Navegação pelo som |
+| A Feira dos Sorridentes | ~30 min | Batidas em sequência, confiança sob pressão |
+| O Charco de Ossos | ~30 min | Ler o terreno e decidir quanto saquear |
+| Final | ~15 min | A Catedral Afogada e a revelação do que a carruagem é |
+
+- As três regiões são as do esboço, porque já têm mecânica pensada. A Estação das Últimas Horas fica para a expansão.
+- O jogador escolhe a ordem das três pelos rumores, o que dá peso a em quem acreditar sem custar conteúdo extra.
+- O refúgio fica mínimo: conversas, sobreviventes e pistas da dedução, sem construção nem gerenciamento.
+
+**Volume de arte estimado:** ~70 camadas de cenário, ~12 visitantes na porta (~40 imagens contando variantes), 1 interior 3D com ~6 enxertos visíveis, ~8 cartas de enxerto e a interface.
+
+**Pensado para expandir:** cada região e cada sobrevivente é um arquivo de dados com uma pasta de arte. Uma região nova exige arte e roteiro, não reescrever código.
+
+### Lançamento e créditos (proposta)
+
+- **itch.io** para um beta gratuito; ou **Steam Playtest**, um beta gratuito ligado à página da loja, que depois vira a do jogo completo.
+- A Steam exige declarar o uso de IA na arte.
+- Sons, fontes e demais recursos de terceiros só com licença CC0, CC BY ou OFL. Licenças não comerciais (NC) bloqueariam vender a versão completa.
+- Uma pasta de créditos registra origem e licença de cada item no momento em que entra no projeto.
+
+## Consequências e finais
+
+**Decidido:** as consequências têm peso real e alto, porque são uma das mecânicas principais. Quando elas se acumulam, eventos disparam **finais ruins que encerram a jornada**, e um final ruim **reinicia a run inteira**.
+
+### Como funciona por dentro (proposta)
+
+- **Estado escondido, nunca uma barra:** o jogo registra o destino de cada sobrevivente, o quanto a carruagem foi alimentada e com quem, os infiltrados no refúgio e a sanidade. O jogador sente esse estado pelo mundo, sem ver números.
+- **Finais como regras de dados:** cada final tem uma condição, conferida em pontos fixos (voltar ao refúgio, entrar numa região). Um final novo é uma regra nova, não código novo.
+- **Avisos antes do fim:** barulhos no refúgio à noite, a carruagem rejeitando enxertos, sobreviventes cochichando. Quem presta atenção sente o fim chegando.
+- **Sem desfazer escolhas:** decisões de confiança ficam gravadas no instante em que acontecem. Morrer num desafio de habilidade só devolve ao começo do trecho, com as escolhas mantidas. Sem isso, daria para abrir a porta, ver o resultado e morrer de propósito para tentar de novo.
+- **Cada final fecha com uma página do diário** em xilogravura, contando o que levou até ali.
+
+### Exemplos de finais ruins (proposta)
+
+| Final | Gatilho |
+| --- | --- |
+| O refúgio caiu | Infiltrados demais vivendo entre os sobreviventes |
+| Ela te escolheu | Alimentar demais a carruagem; ela não precisa mais de você |
+| Fome | Nunca alimentá-la; ela para no meio de uma região |
+| Sozinho | Recusar ou perder todo mundo |
+| A porta aberta | Sanidade no fundo; você abre para tudo o que bate |
+
+### Para o reinício não cansar (proposta)
+
+- **Os finais ruins revelam o mistério:** cada um mostra um pedaço da verdade sobre a carruagem e o mundo que a run boa não mostra. O jogador volta sabendo algo novo.
+- **Só sobrevivem entre runs** a galeria de finais e o diário de lore descoberto.
+- Diálogos já vistos podem ser pulados e o prólogo encurta a partir da segunda run.
+- Uma run que termina mal tende a durar de 40 a 90 minutos.
+
+## A porta: sinais e investigação
+
+**Decidido:** a natureza de cada pessoa (humano ou impostor) é **sorteada a cada run**, inclusive a dos personagens principais. Só a observação dos sinais separa um do outro. O jogador leva de uma run para a outra o saber ler, não o saber quem é quem.
+
+### A regra que segura o sorteio (proposta)
+
+As **pessoas** mudam a cada run; as **regras das criaturas** são fixas. Se o impostor não respira numa run, isso vale para todas. É o mesmo princípio de Papers, Please e No, I'm Not a Human.
+
+### Sinais (proposta)
+
+Boa parte dos sinais sai dos mesmos sistemas de animação do retrato, então não exige arte nova por impostor.
+
+| Sinal | Como aparece |
+| --- | --- |
+| Não respira, ou respira fora de ritmo | Shader de respiração desligado ou alterado |
+| A chuva não molha | As gotas atravessam a figura |
+| Sem sombra no relâmpago | O flash revela o fundo, mas não a silhueta |
+| Olho reflete a lanterna | Brilho na camada dos olhos |
+| Pisca demais, ou nunca | Ritmo da troca dos olhos |
+| Batida errada | Ritmo regular demais, ou na altura errada da porta |
+| Fala distorcida | Repete frases, responde ao que não foi perguntado, sabe o seu nome |
+| Voz no lugar errado | A figura está na fresta, o som vem de cima ou de trás |
+| Tom que escorrega | O timbre imitado desafina no meio da frase |
+
+### O lado individual de cada visitante (decidido, detalhes propostos)
+
+A **personalidade é fixa**, escrita no roteiro do personagem; só a natureza é sorteada.
+
+- **Temperamento:** quanta paciência a pessoa tem.
+- **Ponto sensível:** uma ação que custa o dobro com ela, como a pergunta que ofende o orgulhoso ou a lanterna no rosto do ferido.
+- **Abertura:** o que a faz revelar mais, como dizer o nome de um conhecido ou ficar em silêncio.
+- **Manias:** gaguejar, piscar muito, respirar pesado por um ferimento. São os sinais falsos dos humanos.
+
+Como a personalidade é fixa, os sobreviventes do refúgio podem contar sobre ela ("o ferreiro gagueja desde criança"). Os rumores viram ferramenta de investigação, e o impostor que imita o ferreiro talvez não copie a gagueira. A escrita fica viável: cada personagem tem um roteiro só, e o impostor o imita com distorções por regra. A escrita dupla fica no que acontece depois que ele entra no refúgio.
+
+### Investigar custa caro (decidido)
+
+Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, forçar a porta ou ir embora: perguntar, abrir a fresta, olhar pelo periscópio, erguer a lanterna, esperar um relâmpago. Investigar mais deixa a decisão mais fácil, mas cobra. Todos os custos abaixo entram, equilibrados:
+
+| Quem paga | Custo |
+| --- | --- |
+| O visitante | Paciência: a batida acelera e a voz sobe; um humano interrogado demais entra no refúgio desconfiado de você |
+| A região | Vale Mudo: falar faz barulho. Feira: outros esperam na fila. Charco: parado, o chão fecha sobre as rodas |
+| Você | Encarar demais pela fresta desgasta a sanidade; abrir a fresta ou erguer a lanterna expõe você |
+| O impostor | Percebe a investigação e corrige a falha, ou parte para a força antes |
+| Os enxertos | Periscópio mais nítido custa mais sanidade; trancas dão segurança mas atrasam abrir; lanterna santa revela sinais mas atrai outras coisas |
+
+### Equilíbrio para não punir demais (proposta)
+
+- As primeiras 1 ou 2 ações são quase de graça; o custo sobe com a insistência.
+- Teto de castigo por encontro: região, visitante e sanidade nunca pesam todos ao máximo na mesma porta.
+- O preço é visível antes da ação; nunca há custo escondido.
+- A correção do impostor deixa rastro: a mudança repentina ("não respirava, agora respira") é ela mesma um sinal.
+- A sanidade se recupera por escolhas (uma conversa com alguém de confiança, uma noite tranquila), não por rotina.
+- Todo impostor mostra pelo menos N sinais, e humanos mostram no máximo M sinais falsos. A sanidade baixa injeta sinais falsos nos dois.
+- Todos os números ficam num arquivo de dados, ajustável sem mexer em código. Um simulador joga milhares de runs sorteadas e confere que toda run é resolvível por observação, que todo final é alcançável e que nenhuma combinação trava o jogo.
+
+## Som e vozes
+
+**Decidido:** não há vozes de verdade. As falas usam um som sintético, no estilo de Undertale, No, I'm Not a Human ou Papers, Please. Os sons de ambiente vêm de bancos gratuitos que permitam uso no jogo.
+
+### Vozes (proposta)
+
+- Cada personagem tem um timbre de fala (sílabas ou blips, faixa de tom, velocidade), sincronizado com o texto aparecendo letra a letra. Para horror, puxa mais para o murmúrio de Papers, Please do que para o blip de Undertale.
+- **A porta abafa a voz:** com a porta fechada, tudo passa por um filtro abafado, que abre com a fresta. Ouvir melhor tem o custo de se expor, e o abafamento disfarça a falta de voz real.
+- **Sugestão barata e única:** Matheus e Leonardo gravam umas 30 sílabas cada no celular. Com tom e velocidade alterados, isso rende uma dúzia de vozes, sem licença para checar.
+- Com sanidade baixa: sussurros no mesmo formato e batidas que não existem.
+
+### Ambiente (proposta)
+
+| Fonte | Uso | Cuidado |
+| --- | --- | --- |
+| Sonniss GDC Bundle | Pacotes gratuitos, uso comercial liberado | Bom para madeira, chuva, cascos |
+| Freesound | Banco enorme | Filtrar só CC0 e CC BY; CC BY exige crédito |
+| Pixabay (sons) | Licença própria que permite uso comercial | Conferir a licença no download |
+| BBC Sound Effects | Não usar | Licença não comercial |
+
+- Camadas por espaço: dentro da carruagem (rangido, vela) e fora (chuva, vento, criaturas), com o lado de fora abafado até abrir a fresta ou a janela.
+- Chuva no teto com intensidade variável e variação automática de tom e volume nos rangidos, para nada soar repetido.
+- Eco e reverb próprios de cada região.
+- Navegação pelo som no Vale Mudo: fontes posicionadas no caminho (água, sinos, ponte). O Godot não tem som 3D binaural nativo; o protótipo testa primeiro com estéreo e só parte para uma integração externa (Steam Audio ou FMOD, compatibilidade com Godot 4.7 a confirmar) se não bastar.
+- Um script padroniza todo som que entra: mesmo volume percebido, corte de silêncio, conversão de formato.
+
+## Ferramentas, papel do Claude e limitações
+
+### Ferramentas (proposta)
+
+| Área | Ferramenta | Observação |
+| --- | --- | --- |
+| Motor | Godot 4.7, GDScript | Já instalado e usado em outros projetos do Matheus |
+| Testes das regras | GUT | Cobre o motor de sinais, consequências e finais |
+| 3D | Blender 5.3 | Interior da carruagem e props; exportação para .glb |
+| Arte 2D | Gerador de IA, depois Aseprite ou Krita | Limpeza, máscaras e variantes |
+| Relevo de luz 2D | Laigter (gratuito) | Relevo falso para a lanterna bater nos retratos |
+| Áudio | Audacity ou Reaper, bancos gratuitos | Ver a seção de som |
+| Trabalho a dois | Git, GitHub e Git LFS | LFS mantém a arte pesada fora do histórico normal |
+
+### O que o Claude faz
+
+- Todo o código: sistemas, shaders, dados, ferramentas e testes.
+- O shader de visual, ajustado numa cena que compara o render com as pranchas lado a lado.
+- Pipelines por script: padronizar imagens (fundo, molde, paleta, dithering), separar camadas e padronizar sons.
+- Animação por shader dos retratos e da chuva.
+- Bloqueio e props simples no Blender por script.
+- O simulador que prova que as runs sorteadas são justas e que os finais são alcançáveis.
+- Rodar o jogo e tirar capturas para comparar.
+
+### Limitações
+
+- **Não pinta arte final.** Trata e integra o que for gerado, mas não cria aquele nível de ilustração.
+- **Modelos orgânicos complexos** (a carruagem com raízes) saem toscos por script; precisam de alguém no Blender ou de modelos prontos.
+- **Não produz nem escuta som.** Mede volume e duração, mas se um som dá medo é julgamento de vocês.
+- **Não sente o medo:** vê capturas, mas o ritmo do susto precisa de teste humano.
+- **Consistência da IA** entre muitas peças é o maior risco de arte; a paleta e a baixa resolução ajudam, mas não resolvem tudo.
+- **Direito autoral:** imagem gerada pura tem proteção fraca, e a Steam exige declarar o uso de IA.
+
+## Próximos passos
+
+O brainstorm continua depois da leitura do Leonardo. As decisões acima podem ser revistas por ele, e os temas abaixo ainda não foram discutidos.
+
+### Perguntas para o Leonardo
+
+- [ ] O caminho híbrido (interior 3D, exterior e retratos 2D) substitui bem o "low poly PS1" do esboço?
+- [ ] A natureza sorteada a cada run, inclusive dos personagens principais, combina com a história que você imagina para eles?
+- [ ] O reinício completo da run após um final ruim está no peso certo?
+- [ ] Os cinco finais ruins de exemplo fazem sentido? Algum outro?
+- [ ] Topa gravar sílabas para as vozes?
+
+### Ainda não discutido
+
+- **A carruagem viva:** alimentar, enxertos, tolerância e rejeição, e o que ela é.
+- **As mecânicas de habilidade de cada região** em detalhe.
+- **O refúgio e a dedução** do traidor atrasado.
+- **O primeiro protótipo:** o esboço sugere uma região, a mecânica da porta e a volta ao refúgio.
+- **As perguntas de história do esboço:** o que aconteceu com o mundo, o que é a carruagem, quem é o protagonista.
