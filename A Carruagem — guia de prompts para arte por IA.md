@@ -65,13 +65,46 @@ text, letters, words, captions, titles, labels, frame, border, panel, vignette f
 
 Exceções: nos modelos com fundo verde, tire `green` do negativo. No estilo B, tire `vignette frame` se quiser a mancha de papel nas bordas.
 
-## Modelos por tipo de asset
+## Personagens (estilo A)
 
-Troque o que está entre colchetes. Monte sempre como: **modelo + estilo-base + negativo**.
+Os personagens são os assets que mais precisam de consistência. O mesmo sobrevivente aparece na porta, nas variantes de sinal e às vezes de novo mais tarde (ferido, hostil ou morto). Em todos os modelos abaixo, troque o que está entre colchetes e monte sempre como **modelo + estilo-base A + negativo**.
 
-### 1. Retrato de quem bate na porta (estilo A)
+### Ordem de produção de cada personagem
 
-Proporção **3:4**. É o asset mais importante e o que mais precisa de consistência.
+1. Escrever a **ficha** do personagem.
+2. Gerar o **retrato-base** e aprovar.
+3. Fazer as **variantes** por *inpainting*, sempre a partir do retrato-base aprovado.
+4. Gerar **outras poses e reencontros** usando o retrato-base aprovado como referência de personagem.
+
+Nunca pule o passo 2. Tudo o que vem depois copia o retrato-base. Se ele mudar, todas as variantes precisam ser refeitas.
+
+### 1. Ficha do personagem
+
+A ficha é a descrição física, escrita uma vez e colada **sempre igual**, palavra por palavra, em todas as gerações daquele personagem. Molde:
+
+```
+a [IDADE E CORPO], [ROSTO E CABELO], [ROUPA PRINCIPAL], [ACESSÓRIO], [UM DETALHE MARCANTE RECONHECÍVEL EM SILHUETA]
+```
+
+- **Sem nome nem profissão solta.** A IA não sabe quem é "o ferreiro". Descreva o que se vê: avental de couro, mãos grossas, martelo no cinto.
+- **Cores só dentro da paleta:** preto, marrom, sépia e cinza. No máximo **um** item vermelho por personagem, e nem todo personagem precisa de um.
+- **Um detalhe marcante visível em silhueta** (chapéu, capuz, bengala, bolsa). É ele que deixa reconhecer o personagem de longe no reencontro, quando o rosto não aparece.
+- **Manias não entram na ficha.** Gaguejar, piscar muito ou respirar pesado são feitos pela animação e pelo som do jogo, não pela imagem.
+
+**Fichas iniciais dos quatro sobreviventes da prancha** (painel "Sobreviventes"). Foram escritas a partir do que se vê na imagem; ajustem à vontade:
+
+| Personagem (nome provisório) | Ficha |
+| --- | --- |
+| O encapuzado | `a figure of unclear age with a thin build, face hidden in the deep shadow of a tattered dark hooded cloak, ragged cloak reaching the ground, pale bony hands clasped at the waist` |
+| O homem de chapéu | `a tall broad man in his fifties, short dark beard, wide-brimmed black hat, long weathered leather duster coat over a dark vest, a belt with small pouches` |
+| A moça de capuz vermelho | `a young woman in her twenties with a slim build, pale tired face framed by a crimson red hood and shawl, long dark brown coat, a leather satchel over her shoulder` |
+| O velho de terno | `an elderly thin man in his seventies, gaunt face, short grey hair and grey stubble, worn dark three-piece suit with a high-collared shirt, hands folded in front` |
+
+Na prancha, o encapuzado tem olhos brilhando. No jogo, isso é uma **variante de sinal**, não o retrato-base: qualquer personagem pode ser impostor em uma run.
+
+### 2. Retrato-base na porta
+
+Proporção **3:4**. É o asset mais importante do jogo.
 
 ```
 waist-up portrait of [FICHA DO PERSONAGEM], standing still and facing the viewer, centered, camera at eye level, both shoulders and hands visible, neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
@@ -79,21 +112,52 @@ waist-up portrait of [FICHA DO PERSONAGEM], standing still and facing the viewer
 
 A luz fica neutra de propósito: a lanterna e o relâmpago são desenhados pelo jogo por cima do retrato. Uma luz forte já pintada na imagem brigaria com eles.
 
-**Ficha do personagem:** escreva uma vez e cole **sempre igual**, palavra por palavra, em todas as gerações do mesmo personagem. Exemplo:
+### 3. Variantes por inpainting
+
+Selecione só a área (olhos ou rosto) no retrato-base aprovado e peça a mudança. O resto da imagem fica intacto.
+
+| Variante | Área | O que pedir |
+| --- | --- | --- |
+| Olhos fechados (piscar) | Olhos | `eyes closed, same face, same lighting` |
+| Olho que brilha (sinal) | Olhos | `eyes with a faint dull red glow reflecting lantern light, same face` |
+| Sanidade baixa | Rosto | `face subtly wrong: eyes slightly too far apart, mouth slightly too wide, same lighting` |
+
+### 4. Outras poses e reencontros
+
+Anexe o retrato-base aprovado como **referência de personagem**:
+
+- **Midjourney:** referência de personagem (`--cref` no v6, `--oref` no v7);
+- **ChatGPT / Gemini:** anexar o retrato-base e começar o prompt com "the same character as in the attached portrait";
+- **Stable Diffusion:** IP-Adapter com o retrato-base.
 
 ```
-a tall gaunt man in his fifties, wide-brimmed black hat, long dark wool overcoat with a torn left sleeve, grey stubble, deep-set tired eyes, a red cloth tied around his right wrist
+the same character as in the attached portrait, [POSE], keep exactly the same clothes, colors and silhouette, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject
 ```
 
-**Variantes por inpainting** (editar só a área, mantendo o resto da imagem):
+Poses previstas:
 
-| Variante | O que pedir na área selecionada |
+| Situação | [POSE] |
 | --- | --- |
-| Olhos fechados (piscar) | `eyes closed, same face, same lighting` |
-| Olho que brilha (sinal) | `eyes with a faint dull red glow reflecting lantern light, same face` |
-| Sanidade baixa | `face subtly wrong: eyes slightly too far apart, mouth slightly too wide, same lighting` |
+| Reencontro de longe | `full body seen from behind, walking away, small in frame` |
+| Reencontro hostil | `full body standing still in the distance, face hidden in shadow, head slightly tilted` |
+| Reencontro morto | `slumped on the ground against a wall, face turned away, not visible` |
+| No refúgio (se o refúgio mostrar os sobreviventes) | `full body sitting on a wooden crate, three-quarter view, calm` |
 
-### 2. Camadas de cenário para parallax (estilo A)
+Prefira poses **sem rosto visível** (de costas, rosto na sombra, virado). O rosto é onde a IA mais erra a consistência, e a silhueta com o detalhe marcante da ficha já basta para o jogador reconhecer a pessoa.
+
+### 5. A mão do jogador
+
+O protagonista é visto em primeira pessoa, e a mão dele aparece na porta (como na prancha 2). Gere uma vez cada gesto, sempre com a mesma luva e manga:
+
+```
+first-person view of a right hand and forearm reaching forward from the bottom right of the frame, [worn dark leather glove], sleeve of a dark wool coat, [GESTO: pressing flat against a door / gripping a door handle / holding up a small lantern], isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject
+```
+
+## Outros assets
+
+Troque o que está entre colchetes. Monte sempre como: **modelo + estilo-base + negativo**.
+
+### 1. Camadas de cenário para parallax (estilo A)
 
 Proporção **21:9** (panorâmica). Cada região tem de 4 a 8 camadas, **cada uma gerada separada**. A distância se mostra pelo contraste: quanto mais longe, mais clara e apagada; quanto mais perto, mais escura e contrastada.
 
@@ -115,7 +179,7 @@ only the sky, wide panorama, heavy overcast storm clouds, [a low blood-red moon 
 - A borda de baixo de cada camada recortada deve ir até o chão. Elementos flutuando ficam errados no parallax.
 - Para a vista **frontal** da janela do cocheiro, troque `straight-on side view` por `view straight down a road, one-point perspective`.
 
-### 3. Item ou equipamento no mundo (estilo A)
+### 2. Item ou equipamento no mundo (estilo A)
 
 Proporção **1:1**.
 
@@ -123,7 +187,7 @@ Proporção **1:1**.
 a single [ITEM, ex.: brass echo horn grafted with dark organic roots], three-quarter view, centered, isolated on a solid flat pure green (#00FF00) background, no cast shadow
 ```
 
-### 4. Criatura (estilo A)
+### 3. Criatura (estilo A)
 
 Proporção **3:4**. Criaturas aparecem quase sempre como silhueta na névoa, então a forma importa mais que o detalhe.
 
@@ -131,7 +195,7 @@ Proporção **3:4**. Criaturas aparecem quase sempre como silhueta na névoa, en
 full-body [CRIATURA, ex.: a gaunt elongated humanoid with too many joints and antler-like growths], standing in profile, readable silhouette, centered, isolated on a solid flat pure green (#00FF00) background
 ```
 
-### 5. Interface, cartas de enxerto e bestiário (estilo B)
+### 4. Interface, cartas de enxerto e bestiário (estilo B)
 
 Proporção conforme a peça (carta: **2:3**; ícone: **1:1**; mapa: **4:3**).
 
@@ -141,7 +205,7 @@ Proporção conforme a peça (carta: **2:3**; ícone: **1:1**; mapa: **4:3**).
 
 A IA nunca escreve o texto da carta ou do diário. O espaço fica vazio e o jogo escreve por cima.
 
-### 6. Textura para o interior 3D (estilo próprio)
+### 5. Textura para o interior 3D (estilo próprio)
 
 Proporção **1:1**. Texturas precisam de luz neutra porque a iluminação vem do jogo. Por isso este modelo **não** usa o estilo-base A.
 
@@ -172,6 +236,6 @@ Uma linha por imagem aprovada, numa planilha ou num arquivo `arte/registro.csv`:
 
 ## Como validar um lote
 
-1. Gerem um lote pequeno de teste: 2 retratos, as camadas de uma região e 2 itens. Gerem os 2 retratos também com a **variante pixel art** do estilo A: troque `dark painterly illustration with a gritty, coarse, textured finish` por `painterly pixel art, low-resolution look with visible chunky pixels and ordered dithering`. Depois do pipeline, compara-se qual das duas fica mais fiel às pranchas.
+1. Gerem um lote pequeno de teste: o retrato-base de 2 personagens da seção Personagens (com a variante de olhos fechados de cada um), as camadas de uma região e 2 itens. Gerem os 2 retratos também com a **variante pixel art** do estilo A: troque `dark painterly illustration with a gritty, coarse, textured finish` por `painterly pixel art, low-resolution look with visible chunky pixels and ordered dithering`. Depois do pipeline, compara-se qual das duas fica mais fiel às pranchas.
 2. Mandem para o Claude. Ele passa pelo pipeline, mede a paleta de cada imagem contra a tabela acima e aponta o que saiu do tom.
 3. O que for ajustado volta para este guia, para que ele seja sempre a fonte da verdade do estilo.
