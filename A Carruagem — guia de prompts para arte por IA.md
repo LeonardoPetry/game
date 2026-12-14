@@ -44,8 +44,10 @@ Existem **duas famílias de estilo** nas pranchas, e cada asset usa uma delas.
 Para retratos, cenários, itens no mundo e criaturas.
 
 ```
-dark fantasy horror, painterly pixel art, low-resolution look with visible chunky pixels and ordered dithering, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
+dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
 ```
+
+**De propósito, o prompt não pede "pixel art".** Quando a IA desenha pixel art, cada imagem sai com pixels de tamanho diferente, e ao reduzir para a resolução do jogo isso vira borrão. Os pixels e o dithering finais vêm do pipeline, iguais em todos os assets. A variante com pixel art (ver "Como validar um lote") fica para comparar no primeiro teste.
 
 ### Estilo B: gravura sobre pergaminho
 
@@ -72,8 +74,10 @@ Troque o que está entre colchetes. Monte sempre como: **modelo + estilo-base + 
 Proporção **3:4**. É o asset mais importante e o que mais precisa de consistência.
 
 ```
-waist-up portrait of [FICHA DO PERSONAGEM], standing still and facing the viewer, centered, camera at eye level, both shoulders and hands visible, neutral expression, lit only by a dim warm lantern from the lower left, isolated on a solid flat pure green (#00FF00) background, no environment, no cast shadow on the background
+waist-up portrait of [FICHA DO PERSONAGEM], standing still and facing the viewer, centered, camera at eye level, both shoulders and hands visible, neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
 ```
+
+A luz fica neutra de propósito: a lanterna e o relâmpago são desenhados pelo jogo por cima do retrato. Uma luz forte já pintada na imagem brigaria com eles.
 
 **Ficha do personagem:** escreva uma vez e cole **sempre igual**, palavra por palavra, em todas as gerações do mesmo personagem. Exemplo:
 
@@ -153,6 +157,9 @@ seamless tileable texture of [MATERIAL, ex.: dark aged wooden planks with worn v
 | ChatGPT / Gemini | Anexar as pranchas + frase de referência | Escrever "Avoid: ..." no fim | Pedir no texto ("vertical 3:4 image") |
 | Stable Diffusion / ComfyUI | IP-Adapter com as pranchas | Campo de prompt negativo | Tamanho na geração |
 
+- **ChatGPT e Gemini lidam mal com lista negativa:** citar "text" pode até induzir texto. Nessas ferramentas, prefira frases positivas ("plain background, no writing anywhere") e use a lista curta.
+- **Nem toda ferramenta gera 21:9** (o ChatGPT, por exemplo, só gera quadrado, vertical 2:3 e horizontal 3:2). Gere no formato mais largo disponível e estenda as laterais com *outpainting* até a panorâmica.
+
 **Use sempre a mesma ferramenta para o mesmo tipo de asset.** Trocar de gerador no meio de um conjunto (por exemplo, metade dos retratos em uma e metade em outra) é a maior fonte de inconsistência.
 
 ## Registro de cada imagem aprovada
@@ -165,6 +172,6 @@ Uma linha por imagem aprovada, numa planilha ou num arquivo `arte/registro.csv`:
 
 ## Como validar um lote
 
-1. Gerem um lote pequeno de teste: 2 retratos, as camadas de uma região e 2 itens.
+1. Gerem um lote pequeno de teste: 2 retratos, as camadas de uma região e 2 itens. Gerem os 2 retratos também com a **variante pixel art** do estilo A: troque `dark painterly illustration with a gritty, coarse, textured finish` por `painterly pixel art, low-resolution look with visible chunky pixels and ordered dithering`. Depois do pipeline, compara-se qual das duas fica mais fiel às pranchas.
 2. Mandem para o Claude. Ele passa pelo pipeline, mede a paleta de cada imagem contra a tabela acima e aponta o que saiu do tom.
 3. O que for ajustado volta para este guia, para que ele seja sempre a fonte da verdade do estilo.
