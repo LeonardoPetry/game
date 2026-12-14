@@ -8,16 +8,35 @@ Quadro: [🎮 Desenvolvimento do jogo](https://trello.com/b/CJk8VNtw/%F0%9F%8E%A
 
 O quadro é como um sabe o que o outro está fazendo. Um card desatualizado leva os dois a pegar a mesma tarefa, ou faz uma tarefa parada parecer em andamento. Por isso, o card de cada tarefa acompanha o trabalho do começo ao fim.
 
-As colunas estão no próprio quadro e podem mudar. Leia as colunas a cada tarefa e escolha a que corresponde ao momento: entrada, em andamento, em revisão ou concluído.
+Colunas do quadro, da esquerda para a direita (conferidas em 14/12/2026):
+
+| Coluna | Quando o card fica nela |
+| --- | --- |
+| Backlog | Fases e temas de design ainda sem prioridade |
+| A fazer | Próximas tarefas, prontas para alguém pegar |
+| Em andamento | Alguém assumiu e está trabalhando |
+| Em revisão | PR aberta, esperando o outro revisar |
+| Pronto | PR mergeada |
+
+Se o quadro mudar, vale o quadro: releia as colunas e atualize esta tabela na próxima PR.
+
+Membros do quadro:
+
+| Pessoa | `git config user.name` | Usuário no Trello |
+| --- | --- | --- |
+| Leonardo | Leonardo | `leopetry` (Leo Petry) |
+| Matheus | Não conferido | `matheuswillms` (Matheus Willms) |
 
 ### 1. Antes da primeira edição: assuma o card
 
-1. Ache o card da tarefa. Se não existir, crie um na coluna de entrada, com um título que diga o resultado esperado, e conte a quem pediu.
-2. Se o card já tiver outra pessoa como membro, pergunte antes de seguir: alguém já está nele.
-3. **Atribua-se ao card:** adicione como membro quem está rodando esta sessão. Essa pessoa é o autor do `git config user.name` da máquina (Leonardo ou Matheus), nunca a outra.
-4. Mova o card para a coluna de em andamento.
+1. Ache o card da tarefa. Se não existir, crie um em **A fazer**, com um título que diga o resultado esperado, e conte a quem pediu.
+2. Se o card já tiver outra pessoa como membro, ou um comentário "Assumido por" dela sem um "Pausado:" depois, pergunte antes de seguir: alguém já está nele.
+3. **Marque quem assumiu.** Quem assume é quem está rodando esta sessão: o autor do `git config user.name` da máquina (Leonardo ou Matheus), nunca a outra pessoa.
+   - Comente no card "Assumido por <nome> (<usuário no Trello>)".
+   - O MCP do Trello não consegue adicionar membro a um card. Peça à pessoa que clique em **Participar** no card.
+4. Mova o card para **Em andamento**.
 
-Este passo está feito quando o card tem você como membro e está na coluna de em andamento. Só então crie a branch e comece a editar.
+Este passo está feito quando o card está em **Em andamento** com o comentário de quem assumiu. Só então crie a branch e comece a editar, sem esperar o clique em Participar.
 
 ### 2. Durante: mantenha o card vivo
 
@@ -26,9 +45,9 @@ Este passo está feito quando o card tem você como membro e está na coluna de 
 
 ### 3. Ao fechar: o card conta como a tarefa terminou
 
-- **PR aberta:** link no card e card na coluna de revisão.
-- **PR mergeada:** card na coluna de concluído, com um comentário final dizendo o que entrou e o que ficou de fora (e, se ficou algo, em qual card novo).
-- **Tarefa pausada ou abandonada:** um comentário dizendo onde parou e qual seria o próximo passo, e saia do card, para o outro poder pegá-lo.
+- **PR aberta:** link no card e card em **Em revisão**.
+- **PR mergeada:** card em **Pronto**, com um comentário final dizendo o que entrou e o que ficou de fora (e, se ficou algo, em qual card novo).
+- **Tarefa pausada ou abandonada:** um comentário começando com "Pausado:", dizendo onde parou e qual seria o próximo passo, card de volta em **A fazer**, e a pessoa sai do card (o MCP também não remove membro), para o outro poder pegá-lo.
 
 A tarefa está fechada quando quem abrir só o card sabe em que estado ela está, sem precisar perguntar.
 
@@ -39,7 +58,7 @@ Quando as ferramentas do Trello não aparecem na sessão, avise logo no início 
 - **Primeira vez nesta máquina:** o Claude Code pede para aprovar o servidor `trello` do `.mcp.json` ao abrir o projeto. Depois, a pessoa roda `/mcp`, escolhe `trello` e faz o login OAuth no navegador, autorizando o workspace do quadro.
 - **Login expirado ou servidor recusado:** a pessoa roda `/mcp` de novo e reconecta.
 
-Se a pessoa quiser seguir mesmo assim, peça que ela se atribua e mova o card à mão. No fim, entregue os comentários dos marcos prontos para colar.
+Se a pessoa quiser seguir mesmo assim, peça que ela participe do card e o mova para **Em andamento** à mão. No fim, entregue os comentários dos marcos prontos para colar.
 
 ## Trabalho a dois no GitHub
 
