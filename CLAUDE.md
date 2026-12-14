@@ -4,7 +4,7 @@ Jogo de horror em primeira pessoa feito a dois, pelo Leonardo e pelo Matheus. Po
 
 ## Trello: todo trabalho passa por um card
 
-Quadro: [🎮 Desenvolvimento do jogo](https://trello.com/b/CJk8VNtw/%F0%9F%8E%AE-desenvolvimento-do-jogo), acessado pelo plugin do Trello no Claude Code.
+Quadro: [🎮 Desenvolvimento do jogo](https://trello.com/b/CJk8VNtw/%F0%9F%8E%AE-desenvolvimento-do-jogo), acessado pelo MCP oficial do Trello (servidor `trello` no `.mcp.json` do repo, `https://mcp.trello.com/v1`).
 
 O quadro é como um sabe o que o outro está fazendo. Um card desatualizado leva os dois a pegar a mesma tarefa, ou faz uma tarefa parada parecer em andamento. Por isso, o card de cada tarefa acompanha o trabalho do começo ao fim.
 
@@ -34,7 +34,12 @@ A tarefa está fechada quando quem abrir só o card sabe em que estado ela está
 
 ### Sem acesso ao Trello
 
-Quando as ferramentas do Trello não aparecem na sessão, avise logo no início: o plugin costuma voltar ao reabrir o terminal. Se a pessoa quiser seguir mesmo assim, peça que ela se atribua e mova o card à mão. No fim, entregue os comentários dos marcos prontos para colar.
+Quando as ferramentas do Trello não aparecem na sessão, avise logo no início e indique a causa provável:
+
+- **Primeira vez nesta máquina:** o Claude Code pede para aprovar o servidor `trello` do `.mcp.json` ao abrir o projeto. Depois, a pessoa roda `/mcp`, escolhe `trello` e faz o login OAuth no navegador, autorizando o workspace do quadro.
+- **Login expirado ou servidor recusado:** a pessoa roda `/mcp` de novo e reconecta.
+
+Se a pessoa quiser seguir mesmo assim, peça que ela se atribua e mova o card à mão. No fim, entregue os comentários dos marcos prontos para colar.
 
 ## Trabalho a dois no GitHub
 
