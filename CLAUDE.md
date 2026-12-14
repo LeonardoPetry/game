@@ -30,7 +30,7 @@ Membros do quadro:
 ### 1. Antes da primeira edição: assuma o card
 
 1. Ache o card da tarefa. Se não existir, crie um em **A fazer**, com um título que diga o resultado esperado, e conte a quem pediu.
-2. Se o card já tiver outra pessoa como membro, pergunte antes de seguir: alguém já está nele.
+2. Se o card já tiver outra pessoa como membro, ou um comentário "Assumido por" dela sem um "Pausado:" depois, pergunte antes de seguir: alguém já está nele.
 3. **Marque quem assumiu.** Quem assume é quem está rodando esta sessão: o autor do `git config user.name` da máquina (Leonardo ou Matheus), nunca a outra pessoa.
    - Comente no card "Assumido por <nome> (<usuário no Trello>)".
    - O MCP do Trello não consegue adicionar membro a um card. Peça à pessoa que clique em **Participar** no card.
@@ -47,7 +47,7 @@ Este passo está feito quando o card está em **Em andamento** com o comentário
 
 - **PR aberta:** link no card e card em **Em revisão**.
 - **PR mergeada:** card em **Pronto**, com um comentário final dizendo o que entrou e o que ficou de fora (e, se ficou algo, em qual card novo).
-- **Tarefa pausada ou abandonada:** um comentário dizendo onde parou e qual seria o próximo passo, card de volta em **A fazer**, e a pessoa sai do card (o MCP também não remove membro), para o outro poder pegá-lo.
+- **Tarefa pausada ou abandonada:** um comentário começando com "Pausado:", dizendo onde parou e qual seria o próximo passo, card de volta em **A fazer**, e a pessoa sai do card (o MCP também não remove membro), para o outro poder pegá-lo.
 
 A tarefa está fechada quando quem abrir só o card sabe em que estado ela está, sem precisar perguntar.
 
