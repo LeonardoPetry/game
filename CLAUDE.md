@@ -68,5 +68,10 @@ Se a pessoa quiser seguir mesmo assim, peça que ela participe do card e o mova 
 
 ## Documentos de design
 
-- `A Carruagem — esboço de ideia de jogo.md`: a ideia original do Leonardo.
-- `A Carruagem — brainstorm de mecânica, arte e ferramentas.md`: as decisões e propostas sobre arte, escopo, finais, porta, som e ferramentas. Onde ele diverge do esboço, vale o brainstorm, porque é o mais recente. Quando a dúvida for uma decisão que ainda não chegou a nenhum dos dois documentos, pergunte.
+Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de design ou de planejamento entra lá e ganha uma linha nesta lista.
+
+- `docs/esboco.md`: a ideia original do Leonardo.
+- `docs/brainstorm.md`: as decisões e propostas sobre arte, escopo, finais, porta, som e ferramentas. Onde ele diverge do esboço, vale o brainstorm, porque é o mais recente.
+- `docs/guia-prompts-arte.md`: como montar os prompts da arte gerada por IA, com a paleta medida nas pranchas. É a fonte da verdade do estilo.
+
+Quando a dúvida for uma decisão que ainda não chegou a nenhum documento, pergunte.
