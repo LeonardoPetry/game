@@ -73,5 +73,6 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 - `docs/esboco.md`: a ideia original do Leonardo.
 - `docs/brainstorm.md`: as decisões e propostas sobre arte, escopo, finais, porta, som e ferramentas. Onde ele diverge do esboço, vale o brainstorm, porque é o mais recente.
 - `docs/guia-prompts-arte.md`: como montar os prompts da arte gerada por IA, com a paleta medida nas pranchas. É a fonte da verdade do estilo.
+- `docs/stack-tecnica.md`: a stack proposta para o primeiro protótipo (renderizador, regras e dados, som, pipeline de arte, estrutura do repo) e o que está em aberto.
 
 Quando a dúvida for uma decisão que ainda não chegou a nenhum documento, pergunte.
