@@ -25,7 +25,7 @@ Membros do quadro:
 | Pessoa | `git config user.name` | Usuário no Trello |
 | --- | --- | --- |
 | Leonardo | Leonardo | `leopetry` (Leo Petry) |
-| Matheus | Não conferido | `matheuswillms` (Matheus Willms) |
+| Matheus | Matheushwillms | `matheuswillms` (Matheus Willms) |
 
 ### Título e número do card
 
@@ -92,7 +92,7 @@ Se a pessoa quiser seguir mesmo assim, peça que ela participe do card e o mova 
 Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de design ou de planejamento entra lá e ganha uma linha nesta lista.
 
 - `docs/esboco.md`: a ideia original do Leonardo.
-- `docs/brainstorm.md`: as decisões e propostas sobre arte, escopo, finais, porta, som e ferramentas. Onde ele diverge do esboço, vale o brainstorm, porque é o mais recente.
+- `docs/brainstorm.md`: as decisões e propostas sobre arte, escopo, exploração das regiões, finais, porta, som e ferramentas. Onde ele diverge do esboço, vale o brainstorm, porque é o mais recente.
 - `docs/guia-prompts-arte.md`: como montar os prompts da arte gerada por IA, com a paleta medida nas pranchas. É a fonte da verdade do estilo.
 - `docs/stack-tecnica.md`: a stack proposta para o primeiro protótipo (renderizador, regras e dados, som, pipeline de arte, estrutura do repo) e o que está em aberto.
 

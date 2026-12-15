@@ -34,7 +34,7 @@ O jeito mais fácil de opinar é comentar no PR, direto na linha do trecho.
 3. **Retratos 2D na porta,** com animação leve (ver a próxima seção).
 4. **Um shader por cima de tudo**, que costura o 3D e o 2D: render em baixa resolução (por volta de 480×270), paleta sépia e preto de cerca de 12 tons com dithering, um canal reservado para o vermelho de destaque (lanterna, janelas, lua), grão de papel e vinheta.
 5. **A paleta é extraída das próprias pranchas** por script, para não ser escolhida no olho.
-6. **Interface 2D pura,** no estilo xilogravura das pranchas: diário, mapa, placas Abrir / Segurar / Ignorar, grade de equipamento, cartas de enxerto. É a parte mais fácil de deixar idêntica à referência.
+6. **Interface 2D pura,** no estilo xilogravura das pranchas: diário, mapa, placas Abrir / Segurar / Ignorar, grade de equipamento, grade do porão, cartas de enxerto. É a parte mais fácil de deixar idêntica à referência.
 
 Fica para depois: criaturas animadas fora da carruagem. No começo, bastam silhuetas 2D atravessando a névoa.
 
@@ -94,7 +94,7 @@ No lado de quem gera:
 - O jogador escolhe a ordem das três pelos rumores, o que dá peso a em quem acreditar sem custar conteúdo extra.
 - O refúgio fica mínimo: conversas, sobreviventes e pistas da dedução, sem construção nem gerenciamento.
 
-**Volume de arte estimado:** ~70 camadas de cenário, ~12 visitantes na porta (~40 imagens contando variantes), 1 interior 3D com ~6 enxertos visíveis, ~8 cartas de enxerto e a interface.
+**Volume de arte estimado:** ~70 camadas de cenário para as estradas, mais ~45 para os pontos de parada da exploração (ver "Exploração das regiões"), ~12 visitantes na porta (~40 imagens contando variantes), 1 interior 3D com ~6 enxertos visíveis, ~8 cartas de enxerto e a interface.
 
 **Pensado para expandir:** cada região e cada sobrevivente é um arquivo de dados com uma pasta de arte. Uma região nova exige arte e roteiro, não reescrever código.
 
@@ -104,6 +104,79 @@ No lado de quem gera:
 - A Steam exige declarar o uso de IA na arte.
 - Sons, fontes e demais recursos de terceiros só com licença CC0, CC BY ou OFL. Licenças não comerciais (NC) bloqueariam vender a versão completa.
 - Uma pasta de créditos registra origem e licença de cada item no momento em que entra no projeto.
+
+## Exploração das regiões
+
+**Decidido:** cada região ganha uma camada de exploração para achar recursos, itens e pistas, no espírito do Dredge, mas do tamanho do nosso escopo. Do Dredge vem a tensão de "pego mais uma coisa ou volto agora?". Como lá, o jogador nunca sai do veículo: tudo o que ele coleta vem de dentro da carruagem.
+
+O desenho tem cinco peças, todas decididas na forma, com os detalhes propostos:
+
+1. **Mapa da região** no diário, em xilogravura, com pontos ligados por estradas.
+2. **Estradas:** o trajeto entre dois pontos, em primeira pessoa.
+3. **Paradas:** um ponto de interesse, onde se procura e se coleta.
+4. **Pressão:** quanto mais longe e por mais tempo, pior.
+5. **Porão:** espaço limitado para tudo o que se leva de volta.
+
+### Por que mapa com pontos e não andar livre (decidido)
+
+| Caminho | Como funciona | Situação |
+| --- | --- | --- |
+| A. Andar livre | A carruagem anda em qualquer direção pelo exterior | Descartado: os painéis do "palco de teatro" só funcionam vistos de frente. Andar livre exigiria cenário visto de todos os lados, navegação e colisão, e a arte por IA não segura isso no nosso escopo. |
+| **B. Mapa com pontos e estradas** | O jogador escolhe no mapa para onde ir; cada estrada é um trecho de palco | **Escolhido:** reaproveita o palco e mantém a decisão de rota |
+| C. Travessia em linha, coletando no caminho | A região continua um trajeto único, com coisas para pegar pela janela | Descartado: sem escolher rota nem quando voltar, some justamente o que queríamos do Dredge |
+
+### Mapa (proposta)
+
+- **8 pontos por região** na primeira versão, ligados por estradas. O desenho do mapa é fixo; o que existe em cada ponto e quais rumores são verdadeiros são sorteados a cada run.
+- **Névoa sobre o que não foi visto:** o protagonista desenha o mapa no diário conforme avança. Um ponto só aparece quando alguém fala dele ou quando a carruagem passa perto.
+- **Rumores marcam pontos:** o que os sobreviventes contam no refúgio vira uma anotação no mapa ("o comboio parou perto do moinho"). Como os rumores podem mentir, a anotação também pode.
+
+### Estradas (proposta)
+
+- Escolher uma estrada no mapa leva a um trecho curto em primeira pessoa (de 30 segundos a 2 minutos), feito com os painéis do palco da região.
+- **A mecânica de habilidade da região mora nas estradas:** navegar pelo som no Vale Mudo, ler o chão no Charco de Ossos. Algumas estradas são mais perigosas e mais curtas, outras mais seguras e mais longas.
+- A porta pode bater no meio de uma estrada, como já previsto.
+
+### Paradas (proposta)
+
+- Chegar a um ponto para a carruagem diante de uma **vista fixa**: um painel de 3 ou 4 camadas visto pela janela, pelo periscópio e pela fresta. A câmera continua dentro da cabine.
+- **Procurar:** o periscópio aproxima, a lanterna revela, o relâmpago mostra por um instante o que a escuridão escondia. Coisas que dá para pegar aparecem como detalhes na pintura, não como ícones brilhando.
+- **Coletar sem sair, pela escotilha:** a ferramenta base é um gancho preso a uma corda, num minijogo curto (de 5 a 15 segundos) de mirar e puxar. O risco: algo segura do outro lado. Soltar perde o item; insistir pode trazer o item, um ferimento, perda de sanidade ou algo pior.
+- **Enxertos mudam a coleta:** por exemplo, um braço da própria carruagem alcança mais longe, mas ela fica com parte do que pega. É o que o brainstorm já pede dos equipamentos: abrir mecânicas, não só somar números.
+- O Charco de Ossos já tinha "decidir quanto saquear antes de o chão fechar". Nele, essa mecânica vira as paradas.
+
+### O que se encontra (proposta)
+
+| Achado | Para quê |
+| --- | --- |
+| Suprimentos (comida, óleo, remédio) | Manter o refúgio e a lanterna |
+| Enxertos | Equipar a carruagem |
+| Pistas (páginas, objetos, marcas) | O mistério do mundo e da carruagem, e a dedução do traidor |
+| Sobreviventes | Ninguém entra direto: quem é achado numa parada vem bater na porta, e a decisão de confiança acontece como em qualquer visita |
+
+### Pressão (proposta)
+
+- **O óleo da lanterna** é o relógio. Cada estrada gasta um pouco. Ele aparece na própria chama dentro da cabine, que diminui, nunca numa barra na tela.
+- **Quanto mais longe e por mais tempo, pior:** a sanidade cai mais rápido e a porta bate mais. Sem óleo, o periscópio fica cego e a lanterna não revela mais nada nas paradas.
+- **O jogador decide quando voltar.** Voltar também gasta óleo, estrada por estrada, pelo caminho conhecido. Ir longe demais pode deixar a carruagem sem luz na volta. É o equivalente ao pânico da noite no Dredge.
+
+### Porão (proposta)
+
+- Uma grade dentro da cabine, como a de equipamento: cada achado ocupa um formato.
+- **Sobrevivente ocupa espaço de carga.** Resgatar alguém significa deixar suprimento para trás, e isso vira decisão.
+- O porão esvazia no refúgio, onde os suprimentos viram estado escondido (refúgio alimentado, óleo, remédio).
+
+### Custo de arte (proposta)
+
+- **Mapa:** um desenho de interface por região (3 no total), mais as anotações de rumor como carimbos reaproveitados.
+- **Paradas:** pontos da mesma região dividem céu e fundo. Cada ponto pede 1 ou 2 camadas próprias de primeiro plano, cerca de 15 por região, ou ~45 nas três.
+- **Achados:** ícones pequenos para o porão, em xilogravura (cerca de 25).
+- **Estradas:** reaproveitam as ~70 camadas que já estavam previstas para as regiões.
+- Se o volume apertar, o primeiro corte é ter 6 pontos por região em vez de 8.
+
+### No primeiro protótipo (proposta)
+
+Uma região com 4 pontos, o gancho sem enxertos, o óleo e o porão. Isso basta para testar se "volto ou arrisco mais um ponto" gera tensão antes de produzir arte para as outras regiões.
 
 ## Consequências e finais
 
