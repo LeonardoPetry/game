@@ -25,7 +25,7 @@ Membros do quadro:
 | Pessoa | `git config user.name` | Usuário no Trello |
 | --- | --- | --- |
 | Leonardo | Leonardo | `leopetry` (Leo Petry) |
-| Matheus | Não conferido | `matheuswillms` (Matheus Willms) |
+| Matheus | Matheushwillms | `matheuswillms` (Matheus Willms) |
 
 ### Título e número do card
 
