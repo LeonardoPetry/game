@@ -70,6 +70,34 @@ func test_a_save_from_a_newer_game_is_rejected() -> void:
 	assert_null(RunSave.from_text(var_to_str(data)))
 
 
+func test_a_save_older_than_the_first_version_is_rejected() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["save_version"] = 0
+	assert_null(RunSave.from_text(var_to_str(data)))
+
+
+# REGRESSÃO — pre-PR checklist of #34, section 2: str_to_var takes the process
+# down with about 10,000 nested brackets (seen on Godot 4.7.2), so a shared
+# save could crash the game before any check ran.
+func test_a_deeply_nested_save_is_rejected_without_parsing() -> void:
+	assert_null(RunSave.from_text("[".repeat(10000) + "]".repeat(10000)))
+	assert_null(RunSave.from_text("{\"a\": ".repeat(5000) + "1" + "}".repeat(5000)))
+
+
+func test_brackets_inside_strings_do_not_count_as_nesting() -> void:
+	var rules := _played_run()
+	var text := RunSave.to_text(rules.state)
+	assert_not_null(RunSave.from_text(text))
+	assert_true(RunSave.nesting_depth("\"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\\\"[[\"") == 0)
+
+
+func test_a_save_larger_than_the_cap_is_rejected() -> void:
+	var text := RunSave.to_text(_played_run().state)
+	var padded := text.replace("\"day\": 1,", "\"pad\": \"%s\", \"day\": 1," % "x".repeat(RunSave.MAX_BYTES))
+	assert_ne(padded, text)
+	assert_null(RunSave.from_text(padded))
+
+
 func test_text_that_is_not_a_save_is_rejected() -> void:
 	assert_null(RunSave.from_text(""))
 	assert_null(RunSave.from_text("[1, 2, 3]"))
@@ -113,6 +141,9 @@ func test_values_outside_the_vocabulary_are_rejected() -> void:
 		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["visitor_id"] = "visitor.other",
 		func(run: Dictionary) -> void: run["facts"][0]["type"] = "door_kicked",
 		func(run: Dictionary) -> void: run["facts"][0]["args"]["visitor"] = Vector2.ONE,
+		func(run: Dictionary) -> void: run["facts"][0]["args"]["vistor"] = "visitor.knocker",
+		func(run: Dictionary) -> void: run["day"] = 0,
+		func(run: Dictionary) -> void: run["facts"][0]["day"] = -1,
 	]
 	for i: int in cases.size():
 		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)

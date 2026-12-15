@@ -13,6 +13,12 @@ func test_records_a_fact_with_its_day_and_args() -> void:
 	assert_eq(fact.args, {"visitor": &"visitor.hat_man"})
 
 
+# The catalog and the save read FactTypes.ARGS for every known type, so a type
+# added to ALL without its args would break both.
+func test_every_fact_type_lists_its_args() -> void:
+	assert_eq_deep(FactTypes.ARGS.keys(), Array(FactTypes.ALL))
+
+
 func test_rejects_a_type_outside_the_vocabulary() -> void:
 	var log := FactLog.new()
 	var fact := log.record(&"door_kicked", 1)

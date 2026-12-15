@@ -20,6 +20,11 @@ const PATH := "user://run.save"
 # anywhere is not ours and is refused before it is parsed. The words also cover
 # SubResource and ExtResource.
 const OBJECT_WORDS: Array[String] = ["Object", "Resource"]
+# str_to_var takes the process down with about 10,000 nested brackets (seen on
+# Godot 4.7.2), so depth and size are checked before parsing. A real save nests
+# five levels and holds a few kilobytes.
+const MAX_DEPTH := 16
+const MAX_BYTES := 1 << 20
 const ARG_TYPES: Array[Variant.Type] = [TYPE_STRING, TYPE_STRING_NAME, TYPE_INT, TYPE_FLOAT, TYPE_BOOL]
 
 
@@ -28,6 +33,9 @@ static func to_text(state: RunState) -> String:
 
 
 static func from_text(text: String) -> RunState:
+	if text.length() > MAX_BYTES or nesting_depth(text) > MAX_DEPTH:
+		push_warning("save refused: too large or too deeply nested")
+		return null
 	for word: String in OBJECT_WORDS:
 		if text.contains(word):
 			push_warning("save refused: it builds objects")
@@ -62,6 +70,9 @@ static func write(state: RunState, path: String = PATH) -> Error:
 	return DirAccess.rename_absolute(temporary, path)
 
 
+## Null both when there is no save and when the file is refused. A caller that
+## would write a new run over a refused file checks FileAccess.file_exists
+## first, so a damaged save is never replaced without the player knowing.
 static func read(path: String = PATH) -> RunState:
 	if not FileAccess.file_exists(path):
 		return null
@@ -74,11 +85,35 @@ static func migrate(_version: int, run: Variant) -> Variant:
 	return run
 
 
+## The deepest nesting of [ and { outside string literals.
+static func nesting_depth(text: String) -> int:
+	var depth := 0
+	var deepest := 0
+	var in_string := false
+	var escaped := false
+	for character: String in text:
+		if in_string:
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == "\"":
+				in_string = false
+		elif character == "\"":
+			in_string = true
+		elif character == "[" or character == "{":
+			depth += 1
+			deepest = maxi(deepest, depth)
+		elif character == "]" or character == "}":
+			depth -= 1
+	return deepest
+
+
 static func _is_run(run: Variant) -> bool:
 	if not run is Dictionary:
 		return false
 	var data: Dictionary = run
-	if not (data.get("run_seed") is int and data.get("day") is int):
+	if not (data.get("run_seed") is int and data.get("day") is int) or data["day"] < 1:
 		return false
 	var rngs: Variant = data.get("rngs")
 	if not rngs is Dictionary:
@@ -105,10 +140,12 @@ static func _is_run(run: Variant) -> bool:
 			return false
 		if not ((fact as Dictionary).get("day") is int and (fact as Dictionary).get("args") is Dictionary):
 			return false
-		if not FactTypes.is_known(StringName(fact["type"])):
+		var type := StringName(fact["type"])
+		if not FactTypes.is_known(type) or fact["day"] < 1:
 			return false
-		for value: Variant in (fact["args"] as Dictionary).values():
-			if not ARG_TYPES.has(typeof(value)):
+		var args: Dictionary = fact["args"]
+		for key: Variant in args:
+			if not (FactTypes.ARGS[type].has(str(key)) and ARG_TYPES.has(typeof(args[key]))):
 				return false
 	return true
 
