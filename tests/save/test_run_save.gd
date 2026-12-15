@@ -144,6 +144,11 @@ func test_values_outside_the_vocabulary_are_rejected() -> void:
 		func(run: Dictionary) -> void: run["facts"][0]["args"]["vistor"] = "visitor.knocker",
 		func(run: Dictionary) -> void: run["day"] = 0,
 		func(run: Dictionary) -> void: run["facts"][0]["day"] = -1,
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["tells"] = "tell.a",
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["tells"] = [7],
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["patience_spent"] = -1,
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["actions_taken"] = "2",
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"].erase("actions_taken"),
 	]
 	for i: int in cases.size():
 		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)
@@ -164,14 +169,45 @@ func test_writing_where_it_cannot_reports_the_error() -> void:
 	assert_ne(RunSave.write(_played_run().state, "user://no_such_folder/run.save"), OK)
 
 
+# A run saved by the foundation (#34), before the door had tells and patience:
+# it loads with an empty draw and a fresh encounter.
+func test_a_version_1_run_is_brought_up_to_date() -> void:
+	var v1 := {
+		"save_version": 1,
+		"run": {
+			"run_seed": 5,
+			"day": 2,
+			"rngs": _played_run().state.rngs.to_dict(),
+			"visitors": {"visitor.knocker": {"visitor_id": "visitor.knocker", "nature": "impostor", "place": "away"}},
+			"facts": [{"type": "door_held", "day": 1, "args": {"visitor": "visitor.knocker"}}],
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v1))
+	assert_not_null(back)
+	var visitor: VisitorInstance = back.visitors[&"visitor.knocker"]
+	assert_eq(visitor.place, VisitorInstance.AWAY)
+	assert_eq(visitor.tells, [] as Array[StringName])
+	assert_eq(visitor.actions_taken, 0)
+	assert_eq(visitor.patience_spent, 0)
+	assert_eq(back.facts.count(FactTypes.DOOR_HELD), 1)
+
+
+func test_a_version_1_run_that_is_not_a_run_is_still_rejected() -> void:
+	assert_null(RunSave.from_text(var_to_str({"save_version": 1, "run": {"visitors": [1, 2]}})))
+	assert_null(RunSave.from_text(var_to_str({"save_version": 1, "run": "run"})))
+
+
 func _content() -> ContentDB:
 	return ContentFixture.db([
-		ContentFixture.visitor(&"visitor.knocker"), ContentFixture.visitor(&"visitor.other")
+		ContentFixture.visitor(&"visitor.knocker"), ContentFixture.visitor(&"visitor.other", 1.0)
 	])
 
 
+# The other visitor is always an impostor, so the run carries drawn tells, an
+# encounter under way and the facts of the investigation.
 func _played_run() -> RunRules:
 	var rules := RunRules.start(_content(), BIG_SEED)
+	rules.submit(Investigate.new(&"visitor.other", ContentFixture.ASK))
 	rules.submit(OpenDoor.new(&"visitor.knocker"))
 	rules.submit(HoldDoor.new(&"visitor.other"))
 	rules.submit(ReturnToRefuge.new())

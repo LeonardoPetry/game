@@ -1,0 +1,20 @@
+# The numbers of the door (docs/arquitetura.md, section 5; docs/brainstorm.md,
+# "Equilíbrio para não punir demais"), in one file so they are tuned without
+# touching code. The catalog holds exactly one.
+# Left out on purpose: the cap on punishment per encounter, which needs a second
+# kind of cost and arrives with the Feira (#49).
+class_name BalanceDef
+extends Resource
+
+## Stable id, "balance." prefix.
+@export var id: StringName
+## The creature's tells: each impostor shows a drawn subset of them.
+@export var impostor_tells: Array[TellDef] = []
+## N of the brainstorm: every impostor shows at least this many tells.
+@export_range(1, 10) var impostor_min_tells: int = 2
+## M of the brainstorm: no human shows more false tells (manias) than this.
+@export_range(0, 10) var human_max_false_tells: int = 1
+## Actions per encounter that cost only their own price; from the next one on,
+## each costs insistence_step more than the one before.
+@export_range(0, 10) var free_actions: int = 2
+@export_range(0, 10) var insistence_step: int = 1

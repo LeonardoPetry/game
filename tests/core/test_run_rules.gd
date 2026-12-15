@@ -94,7 +94,7 @@ func test_a_visitor_already_inside_cannot_be_answered_again() -> void:
 # REGRESSÃO — review of #34, findings 2 and 3: holding or ignoring left the
 # visitor knocking, so one knock took any number of answers (each a new fact) and
 # the visitor blocked the door for everyone after them. Whoever is sent away
-# comes back (docs/esboco.md) only when the door card brings them back.
+# comes back (docs/esboco.md) only the next day, with StartNextDay.
 func test_a_visitor_sent_away_stops_knocking() -> void:
 	for command: Command in [HoldDoor.new(KNOCKER), IgnoreVisitor.new(KNOCKER)]:
 		var rules := RunRules.start(_content(), SEED)

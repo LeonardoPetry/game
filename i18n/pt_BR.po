@@ -40,3 +40,23 @@ msgstr "Visitante de teste"
 #. Fala do visitante de teste, ouvida pela porta.
 msgid "visitor.test_knocker.greeting"
 msgstr "Abra, por favor. Está frio aqui fora."
+
+#. Porta: fazer uma pergunta a quem bate.
+msgid "investigation.ask.name"
+msgstr "Perguntar"
+
+#. Porta: abrir uma fresta para ver quem bate.
+msgid "investigation.gap.name"
+msgstr "Abrir a fresta"
+
+#. Porta: olhar quem bate pelo periscópio.
+msgid "investigation.periscope.name"
+msgstr "Olhar pelo periscópio"
+
+#. Porta: erguer a lanterna para quem bate.
+msgid "investigation.lantern.name"
+msgstr "Erguer a lanterna"
+
+#. Porta: esperar um relâmpago iluminar quem bate.
+msgid "investigation.lightning.name"
+msgstr "Esperar um relâmpago"

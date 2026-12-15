@@ -14,6 +14,9 @@ const SOURCE_TRANSLATION := "res://i18n/pt_BR.po"
 const ID_PREFIXES := {
 	&"VisitorDef": "visitor.",
 	&"ConsequenceRuleDef": "rule.",
+	&"InvestigationDef": "investigation.",
+	&"TellDef": "tell.",
+	&"BalanceDef": "balance.",
 }
 
 ## Lowercase words joined by dots, at least two: visitor.hat_man, stop.feira.well.
@@ -23,6 +26,7 @@ var errors := PackedStringArray()
 var _by_id: Dictionary[StringName, Resource] = {}
 # Sorted once: the catalog never changes after it is built.
 var _ids_in_order: Array[StringName] = []
+var _balance: BalanceDef
 
 
 ## Loads every .tres under root and checks translation keys against pt_BR, the
@@ -65,6 +69,14 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 		db._by_id[id] = def
 	db._ids_in_order.assign(db._by_id.keys())
 	db._ids_in_order.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	# Found before the checks, which compare each visitor's manias with it.
+	var balances := 0
+	for id: StringName in db._ids_in_order:
+		if db._by_id[id] is BalanceDef:
+			balances += 1
+			db._balance = db._by_id[id]
+	if balances != 1:
+		db.errors.append("the catalog needs exactly one balance, it has %d" % balances)
 	for id: StringName in db._ids_in_order:
 		db.errors.append_array(db._check(db._by_id[id], translation))
 	return db
@@ -83,6 +95,19 @@ func visitors() -> Array[VisitorDef]:
 	return found
 
 
+func investigation(id: StringName) -> InvestigationDef:
+	return _by_id.get(id) as InvestigationDef
+
+
+func tell(id: StringName) -> TellDef:
+	return _by_id.get(id) as TellDef
+
+
+## The numbers of the door. Null only in a catalog that has errors.
+func balance() -> BalanceDef:
+	return _balance
+
+
 ## The rules checked at this checkpoint, in id order, so they fire the same way
 ## on every PC and in the simulator.
 func rules_at(checkpoint: StringName) -> Array[ConsequenceRuleDef]:
@@ -99,14 +124,66 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 	if def is VisitorDef:
 		var visitor_def := def as VisitorDef
 		for key: String in [visitor_def.name_key, visitor_def.greeting_key]:
-			if key.is_empty() or (translation != null and translation.get_message(key) == &""):
-				problems.append("%s: translation key '%s' is missing in pt_BR" % [visitor_def.id, key])
+			problems.append_array(_check_key(visitor_def.id, key, translation))
+		if visitor_def.patience < 1:
+			problems.append("%s: patience below one" % visitor_def.id)
+		if visitor_def.sensitive_action != null:
+			problems.append_array(_check_refs(visitor_def.id, [visitor_def.sensitive_action]))
+		problems.append_array(_check_refs(visitor_def.id, visitor_def.manias))
+		var most := _balance.human_max_false_tells if _balance != null else 0
+		if _balance != null and _distinct_ids(visitor_def.manias) > most:
+			problems.append("%s: %d manias, a human shows at most %d" % [visitor_def.id, visitor_def.manias.size(), most])
+	elif def is InvestigationDef:
+		var action := def as InvestigationDef
+		problems.append_array(_check_key(action.id, action.name_key, translation))
+		if action.patience_cost < 0:
+			problems.append("%s: patience cost below zero" % action.id)
+	elif def is TellDef:
+		var tell := def as TellDef
+		if tell.revealed_by.is_empty():
+			problems.append("%s: no action reveals it" % tell.id)
+		problems.append_array(_check_refs(tell.id, tell.revealed_by))
+	elif def is BalanceDef:
+		var numbers := def as BalanceDef
+		problems.append_array(_check_refs(numbers.id, numbers.impostor_tells))
+		var available := _distinct_ids(numbers.impostor_tells)
+		if numbers.impostor_min_tells < 1 or numbers.impostor_min_tells > available:
+			problems.append("%s: impostors must show %d tells, the creature has %d" % [numbers.id, numbers.impostor_min_tells, available])
+		if numbers.human_max_false_tells < 0 or numbers.free_actions < 0 or numbers.insistence_step < 0:
+			problems.append("%s: a number below zero" % numbers.id)
 	elif def is ConsequenceRuleDef:
 		var rule := def as ConsequenceRuleDef
 		if not Checkpoints.is_known(rule.checkpoint):
 			problems.append("%s: unknown checkpoint '%s'" % [rule.id, rule.checkpoint])
 		problems.append_array(_check_condition(rule.id, rule.condition))
 	return problems
+
+
+static func _check_key(id: StringName, key: String, translation: Translation) -> PackedStringArray:
+	if key.is_empty() or (translation != null and translation.get_message(key) == &""):
+		return PackedStringArray(["%s: translation key '%s' is missing in pt_BR" % [id, key]])
+	return PackedStringArray()
+
+
+# Between definitions the reference is direct (section 5), so a .tres can point
+# at a resource that never made it into content/; the run only knows ids, and
+# an id outside the catalog would never be found.
+func _check_refs(owner: StringName, refs: Array) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for ref: Resource in refs:
+		if ref == null:
+			problems.append("%s: an empty reference" % owner)
+		elif _by_id.get(ref.get(&"id")) != ref:
+			problems.append("%s: '%s' is not in the catalog" % [owner, ref.get(&"id")])
+	return problems
+
+
+static func _distinct_ids(refs: Array) -> int:
+	var ids := {}
+	for ref: Resource in refs:
+		if ref != null:
+			ids[ref.get(&"id")] = true
+	return ids.size()
 
 
 func _check_condition(rule_id: StringName, condition: ConditionDef) -> PackedStringArray:

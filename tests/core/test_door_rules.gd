@@ -1,0 +1,241 @@
+# The rules of the door (card #43; docs/brainstorm.md, "A porta: sinais e
+# investigação"): impostors show at least N of the creature's tells, humans
+# show only their manias, investigating reveals tells at a price in patience,
+# and a visitor whose patience runs out leaves (human) or forces the door
+# (impostor). Whoever was left out knocks again the next day.
+extends GutTest
+
+const SEED := 20261214
+const HUMAN := &"visitor.human"
+const IMPOSTOR := &"visitor.impostor"
+const ASK := ContentFixture.ASK
+const LANTERN := ContentFixture.LANTERN
+const NO_BREATH := ContentFixture.NO_BREATH
+const EYE_SHINE := ContentFixture.EYE_SHINE
+
+
+func test_an_impostor_shows_between_n_and_all_of_the_creature_tells() -> void:
+	var content := _four_tells_content(2)
+	var creature: Array[StringName] = [&"tell.a", &"tell.b", &"tell.c", &"tell.d"]
+	var sizes := {}
+	for run_seed: int in range(60):
+		var tells := RunRules.start(content, run_seed).state.visitors[IMPOSTOR].tells
+		assert_between(tells.size(), 2, 4, "seed %d" % run_seed)
+		for tell: StringName in tells:
+			assert_has(creature, tell)
+		assert_eq(tells.size(), _distinct(tells).size(), "a tell drawn twice")
+		sizes[tells.size()] = true
+	assert_eq(sizes.size(), 3, "60 runs never drew some size between N and all")
+
+
+func test_a_human_draws_no_tells() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_eq(rules.state.visitors[HUMAN].tells, [] as Array[StringName])
+
+
+func test_the_same_seed_draws_the_same_tells() -> void:
+	var content := _four_tells_content(1)
+	var first := RunRules.start(content, SEED).state.visitors[IMPOSTOR].tells
+	var second := RunRules.start(content, SEED).state.visitors[IMPOSTOR].tells
+	assert_eq(first, second)
+
+
+# One generator per system (docs/arquitetura.md, section 6): drawing tells must
+# not move the nature draw.
+func test_drawing_tells_does_not_change_the_natures() -> void:
+	var catalogs: Array[ContentDB] = [_coin_visitors(1), _coin_visitors(4), ContentFixture.db(_coins())]
+	for run_seed: int in range(20):
+		var drawn: Array[Array] = []
+		for content: ContentDB in catalogs:
+			var visitors := RunRules.start(content, run_seed).state.visitors
+			drawn.append([visitors[&"visitor.a"].nature, visitors[&"visitor.b"].nature])
+		assert_eq(drawn[0], drawn[1], "seed %d" % run_seed)
+		assert_eq(drawn[0], drawn[2], "seed %d" % run_seed)
+
+
+func test_an_action_reveals_only_the_tells_it_can_reach() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_true(rules.submit(Investigate.new(IMPOSTOR, ASK)))
+	assert_eq(rules.seen_tells(IMPOSTOR), [NO_BREATH] as Array[StringName])
+	assert_eq(rules.state.facts.count(FactTypes.INVESTIGATED, {"visitor": IMPOSTOR, "action": ASK}), 1)
+	assert_eq(rules.state.facts.count(FactTypes.TELL_SEEN, {"visitor": IMPOSTOR, "tell": NO_BREATH}), 1)
+	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	assert_eq(rules.seen_tells(IMPOSTOR), [NO_BREATH, EYE_SHINE] as Array[StringName])
+
+
+func test_a_human_shows_only_their_manias() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName], "the mania, and nothing drawn")
+
+
+func test_a_tell_seen_once_is_not_recorded_again() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(IMPOSTOR, ASK))
+	rules.submit(Investigate.new(IMPOSTOR, ASK))
+	assert_eq(rules.state.facts.count(FactTypes.INVESTIGATED, {"visitor": IMPOSTOR}), 2)
+	assert_eq(rules.state.facts.count(FactTypes.TELL_SEEN, {"visitor": IMPOSTOR}), 1)
+
+
+# docs/brainstorm.md: the first actions are almost free and the price rises
+# with insistence; the price is visible before the action.
+func test_the_price_rises_after_the_free_actions() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	var prices: Array[int] = []
+	for i: int in 4:
+		prices.append(rules.action_cost(HUMAN, ASK))
+		rules.submit(Investigate.new(HUMAN, ASK))
+	# free_actions 2, insistence_step 1, ask costs 1.
+	assert_eq(prices, [1, 1, 2, 3] as Array[int])
+
+
+func test_the_sensitive_action_costs_double() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_eq(rules.action_cost(HUMAN, LANTERN), 4, "the lantern costs 2, doubled for this visitor")
+	assert_eq(rules.action_cost(IMPOSTOR, LANTERN), 2)
+
+
+func test_there_is_no_price_for_an_action_that_cannot_happen() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_eq(rules.action_cost(HUMAN, &"investigation.nothing"), -1)
+	assert_eq(rules.action_cost(&"visitor.nobody", ASK), -1)
+	rules.submit(OpenDoor.new(HUMAN))
+	assert_eq(rules.action_cost(HUMAN, ASK), -1, "the visitor is no longer at the door")
+
+
+func test_a_human_out_of_patience_leaves() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	# Patience 5: the lantern costs 4 for them, then asking costs 1.
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE)
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_LEFT, {"visitor": HUMAN}), 1)
+	assert_false(rules.submit(OpenDoor.new(HUMAN)))
+
+
+func test_an_impostor_out_of_patience_forces_the_door() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	for i: int in 3:
+		rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	# 2 + 2 + 3 = 7 against patience 5, so the third one ends it.
+	assert_eq(rules.state.visitors[IMPOSTOR].place, VisitorInstance.INSIDE)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": IMPOSTOR}), 1)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_OPENED), 0, "the player never opened")
+	assert_false(rules.submit(Investigate.new(IMPOSTOR, ASK)))
+
+
+# The action that ends the patience still happens: what it showed was seen as
+# the visitor went.
+func test_the_last_action_still_reveals_its_tell() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	rules.submit(Investigate.new(IMPOSTOR, ASK))
+	rules.submit(Investigate.new(IMPOSTOR, ASK))
+	assert_has(rules.seen_tells(IMPOSTOR), NO_BREATH)
+
+
+func test_an_investigation_that_cannot_happen_changes_nothing() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	watch_signals(rules)
+	assert_false(rules.submit(Investigate.new(HUMAN, &"investigation.nothing")))
+	assert_false(rules.submit(Investigate.new(&"visitor.nobody", ASK)))
+	rules.submit(OpenDoor.new(HUMAN))
+	assert_false(rules.submit(Investigate.new(HUMAN, ASK)))
+	assert_eq(rules.state.facts.size(), 1, "only the door_opened")
+	assert_eq(rules.state.visitors[HUMAN].actions_taken, 0)
+	assert_signal_emit_count(rules, "state_changed", 1)
+
+
+func test_whoever_was_left_out_knocks_again_the_next_day() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	rules.submit(HoldDoor.new(HUMAN))
+	assert_true(rules.submit(StartNextDay.new()))
+	assert_eq(rules.state.day, 2)
+	var human: VisitorInstance = rules.state.visitors[HUMAN]
+	assert_eq(human.place, VisitorInstance.OUTSIDE)
+	assert_eq(human.actions_taken, 0, "a new encounter")
+	assert_eq(human.patience_spent, 0, "a new encounter")
+	assert_eq(rules.action_cost(HUMAN, ASK), 1)
+	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName], "what was seen stays seen")
+
+
+func test_the_next_day_brings_back_the_ignored_and_those_who_left() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(IgnoreVisitor.new(IMPOSTOR))
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(StartNextDay.new())
+	assert_eq(rules.state.visitors[IMPOSTOR].place, VisitorInstance.OUTSIDE)
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE)
+
+
+func test_the_next_day_leaves_whoever_is_inside_inside() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(OpenDoor.new(HUMAN))
+	rules.submit(StartNextDay.new())
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.INSIDE)
+
+
+func test_the_next_day_checks_the_day_start_rules() -> void:
+	var visitor := ContentFixture.visitor(HUMAN, 0.0)
+	var rule := ContentFixture.rule(&"rule.someone_held", Checkpoints.DAY_START, ContentFixture.fact_count(FactTypes.DOOR_HELD))
+	var rules := RunRules.start(ContentFixture.db([visitor, rule]), SEED)
+	rules.submit(HoldDoor.new(HUMAN))
+	rules.submit(StartNextDay.new())
+	var fired := rules.state.facts.entries().filter(func(fact: Fact) -> bool: return fact.type == FactTypes.RULE_FIRED)
+	assert_eq(fired.size(), 1)
+	assert_eq(fired[0].day, 2, "checked on the new day")
+
+
+# The human is never an impostor and the impostor always is; the human fears
+# the lantern and blinks into it (eye_shine is their mania).
+func _content() -> ContentDB:
+	var door := ContentFixture.door()
+	var lantern: InvestigationDef = door[1]
+	var eye_shine: TellDef = door[3]
+	var human := ContentFixture.visitor(HUMAN, 0.0)
+	human.sensitive_action = lantern
+	human.manias = [eye_shine]
+	var balance: BalanceDef = door[4]
+	balance.impostor_min_tells = 2
+	var defs: Array[Resource] = [human, ContentFixture.visitor(IMPOSTOR, 1.0)]
+	defs.append_array(door)
+	return ContentFixture.db(defs)
+
+
+# An impostor among four creature tells, all revealed by asking.
+func _four_tells_content(min_tells: int) -> ContentDB:
+	var ask := ContentFixture.investigation(ASK)
+	var tells: Array[TellDef] = []
+	for id: StringName in [&"tell.d", &"tell.b", &"tell.a", &"tell.c"]:
+		tells.append(ContentFixture.tell(id, [ask]))
+	var defs: Array[Resource] = [ContentFixture.visitor(IMPOSTOR, 1.0), ask, ContentFixture.balance(tells, min_tells)]
+	defs.append_array(tells)
+	return ContentFixture.db(defs)
+
+
+# Two visitors with an even chance, among four creature tells drawn N to all.
+func _coin_visitors(min_tells: int) -> ContentDB:
+	var ask := ContentFixture.investigation(ASK)
+	var tells: Array[TellDef] = []
+	for id: StringName in [&"tell.a", &"tell.b", &"tell.c", &"tell.d"]:
+		tells.append(ContentFixture.tell(id, [ask]))
+	var defs := _coins()
+	defs.append_array([ask, ContentFixture.balance(tells, min_tells)])
+	defs.append_array(tells)
+	return ContentFixture.db(defs)
+
+
+func _coins() -> Array[Resource]:
+	return [ContentFixture.visitor(&"visitor.a"), ContentFixture.visitor(&"visitor.b")]
+
+
+func _distinct(values: Array[StringName]) -> Dictionary:
+	var found := {}
+	for value: StringName in values:
+		found[value] = true
+	return found
