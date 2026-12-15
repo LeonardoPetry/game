@@ -25,4 +25,4 @@ Cada pixel (com a prancha reduzida a 384×256) vai para o tom mais próximo dos 
 
 As proporções do guia batem com a prancha 2. A prancha 1 tem mais marrom escuro e menos claro, e a 3 é a mais escura das três. As três ficam com distância média abaixo de 8, contra 7,3 a 14,7 nos lotes gerados até agora (tabelas dos LEIAME de `retratos/`, `cenarios/feira/` e `itens/`).
 
-O pergaminho das pranchas é escuro: o painel do mapa da prancha 2 tem cor média #7D5942. É o tom que o estilo B do guia (gravura sobre pergaminho) deve buscar.
+O pergaminho das pranchas é escuro: o painel do mapa da prancha 2 tem cor média #7D5942. **Proposta:** é o tom que o estilo B do guia (gravura sobre pergaminho) deve buscar. Um lote de teste do #59 pediu só "aged parchment" e saiu bege-claro (cor média #D0BEA3 no mapa). A decisão fica com o card #65.
