@@ -8,7 +8,7 @@ Depois de gerada, toda imagem passa pelo pipeline do jogo (recorte do fundo, mol
 
 ## Regras de ouro
 
-1. **Sempre anexar as duas pranchas como referência de estilo** e incluir a frase de referência abaixo. As pranchas têm molduras e títulos que a IA tende a copiar.
+1. **Sempre anexar as duas pranchas como referência de estilo** e incluir a frase de referência abaixo. As pranchas têm molduras e títulos que a IA tende a copiar. Elas ficam em `arte/referencia/` (`prancha_1_quadro_conceitual.png` e `prancha_2_painel_gotico.png`, em PNG original; não use as cópias JPEG do WhatsApp).
 2. **Um assunto por imagem.** Um personagem, uma camada de cenário ou um item. Nunca uma cena composta para recortar depois.
 3. **Fundo verde chapado (#00FF00)** em tudo que vai ser recortado. A paleta do jogo não tem verde, então o recorte fica limpo.
 4. **Não desenhar chuva, névoa nem texto.** O jogo adiciona chuva, névoa e luz por cima, e o texto da interface é escrito pelo motor. Chuva desenhada na imagem duplica com a do jogo.
