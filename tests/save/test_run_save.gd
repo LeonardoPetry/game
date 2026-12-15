@@ -1,0 +1,100 @@
+# The run save of docs/arquitetura.md, section 8: the RunState goes out and comes
+# back the same, as Godot text (var_to_str) with a save_version.
+extends GutTest
+
+# Above 2^53, where a JSON float would lose the last digits.
+const BIG_SEED := 9007199254740993
+const PATH := "user://test_run_save.save"
+
+
+func after_each() -> void:
+	if FileAccess.file_exists(PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+
+
+func test_a_run_comes_back_the_same() -> void:
+	var rules := _played_run()
+	var back := RunSave.from_text(RunSave.to_text(rules.state))
+	assert_not_null(back)
+	assert_eq(back.to_dict(), rules.state.to_dict())
+
+
+func test_a_64_bit_seed_survives() -> void:
+	var back := RunSave.from_text(RunSave.to_text(_played_run().state))
+	assert_eq(back.run_seed, BIG_SEED)
+
+
+func test_the_generators_continue_where_they_stopped() -> void:
+	var state := _played_run().state
+	var back := RunSave.from_text(RunSave.to_text(state))
+	for system: StringName in RunRngs.SYSTEMS:
+		assert_eq(back.rngs.get_rng(system).randi(), state.rngs.get_rng(system).randi(), "%s" % system)
+
+
+func test_a_loaded_run_keeps_playing_by_the_same_rules() -> void:
+	var content := _content()
+	var played := RunRules.start(content, BIG_SEED)
+	played.submit(OpenDoor.new(&"visitor.knocker"))
+	var loaded := RunRules.new(content, RunSave.from_text(RunSave.to_text(played.state)))
+	assert_false(loaded.submit(OpenDoor.new(&"visitor.knocker")), "the visitor is already inside")
+	assert_true(loaded.submit(ReturnToRefuge.new()))
+	assert_eq(loaded.state.facts.count(FactTypes.REFUGE_RETURNED), 1)
+
+
+func test_writes_and_reads_a_file() -> void:
+	var state := _played_run().state
+	assert_eq(RunSave.write(state, PATH), OK)
+	var back := RunSave.read(PATH)
+	assert_not_null(back)
+	assert_eq(back.to_dict(), state.to_dict())
+
+
+func test_the_file_carries_the_save_version() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	assert_eq(data.get("save_version"), RunSave.SAVE_VERSION)
+
+
+func test_reading_a_missing_file_gives_nothing() -> void:
+	assert_null(RunSave.read("user://no_such_run.save"))
+
+
+func test_a_save_without_version_is_rejected() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data.erase("save_version")
+	assert_null(RunSave.from_text(var_to_str(data)))
+
+
+func test_a_save_from_a_newer_game_is_rejected() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["save_version"] = RunSave.SAVE_VERSION + 1
+	assert_null(RunSave.from_text(var_to_str(data)))
+
+
+func test_text_that_is_not_a_save_is_rejected() -> void:
+	assert_null(RunSave.from_text(""))
+	assert_null(RunSave.from_text("[1, 2, 3]"))
+	assert_null(RunSave.from_text("{\"save_version\": 1}"))
+
+
+# str_to_var builds objects from text such as Object(Node, ...) (seen on Godot
+# 4.7.2), so a shared save file could make the game create any class. The save
+# only ever holds primitives, so any object in the text means it is not ours.
+func test_a_save_that_builds_objects_is_rejected() -> void:
+	var text := RunSave.to_text(_played_run().state)
+	# Planted in a fact's args, which take any value, so only the object check
+	# can refuse it.
+	var tampered := text.replace("&\"visitor.knocker\"", "Object(RefCounted,\"script\":null)")
+	assert_ne(tampered, text, "the test did not plant the object")
+	assert_null(RunSave.from_text(tampered))
+
+
+func _content() -> ContentDB:
+	return ContentFixture.db([ContentFixture.visitor(&"visitor.knocker")])
+
+
+func _played_run() -> RunRules:
+	var rules := RunRules.start(_content(), BIG_SEED)
+	rules.submit(HoldDoor.new(&"visitor.knocker"))
+	rules.submit(OpenDoor.new(&"visitor.knocker"))
+	rules.submit(ReturnToRefuge.new())
+	return rules

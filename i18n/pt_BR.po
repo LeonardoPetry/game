@@ -12,3 +12,31 @@ msgstr ""
 #. Título do jogo na janela e nos menus.
 msgid "ui.game.title"
 msgstr "A Carruagem"
+
+#. Porta: ninguém está batendo agora.
+msgid "ui.door.nobody"
+msgstr "Ninguém bate à porta."
+
+#. Porta: abrir para quem bate.
+msgid "ui.door.open"
+msgstr "Abrir"
+
+#. Porta: segurar a porta fechada contra quem bate.
+msgid "ui.door.hold"
+msgstr "Segurar a porta"
+
+#. Porta: deixar bater sem responder.
+msgid "ui.door.ignore"
+msgstr "Ignorar"
+
+#. Levar a carruagem de volta ao refúgio.
+msgid "ui.refuge.return"
+msgstr "Voltar ao refúgio"
+
+#. Visitante de teste do fio condutor (card #34); sai quando a Feira tiver os dela.
+msgid "visitor.test_knocker.name"
+msgstr "Visitante de teste"
+
+#. Fala do visitante de teste, ouvida pela porta.
+msgid "visitor.test_knocker.greeting"
+msgstr "Abra, por favor. Está frio aqui fora."

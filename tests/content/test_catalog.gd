@@ -1,0 +1,111 @@
+# The content catalog of docs/arquitetura.md, section 5: everything in content/
+# loads, is indexed by its stable id and is validated (ids, references,
+# translation keys). The same validation runs in CI through this file.
+extends GutTest
+
+const TEST_VISITOR := &"visitor.test_knocker"
+const TEST_RULE := &"rule.test.opened_and_returned"
+
+
+func test_the_real_catalog_loads_without_errors() -> void:
+	var db := ContentDB.load_dir()
+	assert_eq(db.errors, PackedStringArray(), "content/ has errors")
+
+
+func test_the_real_catalog_has_the_test_visitor_and_rule() -> void:
+	var db := ContentDB.load_dir()
+	assert_not_null(db.visitor(TEST_VISITOR))
+	var ids: Array[StringName] = []
+	for rule: ConsequenceRuleDef in db.rules_at(Checkpoints.REFUGE_RETURN):
+		ids.append(rule.id)
+	assert_has(ids, TEST_RULE)
+
+
+func test_a_valid_set_has_no_errors() -> void:
+	var db := ContentFixture.db([_visitor(), _rule()])
+	assert_eq(db.errors, PackedStringArray())
+
+
+func test_a_repeated_id_is_an_error() -> void:
+	_assert_error([_visitor(), _visitor()], "visitor.a")
+
+
+func test_an_id_without_its_type_prefix_is_an_error() -> void:
+	_assert_error([ContentFixture.visitor(&"rule.a")], "rule.a")
+
+
+func test_an_id_that_is_not_lowercase_is_an_error() -> void:
+	_assert_error([ContentFixture.visitor(&"visitor.HatMan")], "visitor.HatMan")
+
+
+func test_a_missing_translation_key_is_an_error() -> void:
+	var visitor := _visitor()
+	var translation := _translation_for(visitor)
+	visitor.greeting_key = "visitor.a.not_translated"
+	_assert_has_error(ContentDB.from_defs([visitor], translation), "visitor.a.not_translated")
+
+
+func test_an_unknown_checkpoint_is_an_error() -> void:
+	var rule := _rule()
+	rule.checkpoint = &"midnight"
+	_assert_error([rule], "midnight")
+
+
+func test_a_rule_without_condition_is_an_error() -> void:
+	var rule := _rule()
+	rule.condition = null
+	_assert_error([rule], "rule.a")
+
+
+func test_an_unknown_fact_type_in_a_condition_is_an_error() -> void:
+	var rule := _rule()
+	rule.condition = ContentFixture.fact_count(&"door_kicked")
+	_assert_error([rule], "door_kicked")
+
+
+func test_a_broken_branch_deep_in_the_tree_is_an_error() -> void:
+	var negated := NotDef.new()
+	var all := AllOfDef.new()
+	all.conditions = [ContentFixture.fact_count(FactTypes.DOOR_OPENED), negated]
+	var rule := _rule()
+	rule.condition = all
+	_assert_error([rule], "rule.a")
+
+
+func test_an_empty_all_of_is_an_error() -> void:
+	var rule := _rule()
+	rule.condition = AllOfDef.new()
+	_assert_error([rule], "rule.a")
+
+
+func test_a_resource_that_is_not_a_def_is_an_error() -> void:
+	_assert_error([Resource.new()], "not a content definition")
+
+
+func _visitor() -> VisitorDef:
+	return ContentFixture.visitor(&"visitor.a")
+
+
+func _rule() -> ConsequenceRuleDef:
+	return ContentFixture.rule(
+		&"rule.a", Checkpoints.REFUGE_RETURN, ContentFixture.fact_count(FactTypes.DOOR_OPENED)
+	)
+
+
+func _translation_for(visitor: VisitorDef) -> Translation:
+	var translation := Translation.new()
+	translation.add_message(visitor.name_key, "nome")
+	translation.add_message(visitor.greeting_key, "fala")
+	return translation
+
+
+func _assert_error(defs: Array[Resource], expected: String) -> void:
+	_assert_has_error(ContentFixture.db(defs), expected)
+
+
+func _assert_has_error(db: ContentDB, expected: String) -> void:
+	for error: String in db.errors:
+		if error.contains(expected):
+			pass_test(error)
+			return
+	fail_test("no error mentions %s; errors: %s" % [expected, db.errors])
