@@ -71,7 +71,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Cada tipo de conteúdo é uma classe `Resource` tipada (`class_name ...Def`) em `content/defs/`, com campos `@export`. Os arquivos `.tres` de cada região ficam em `content/regions/<região>/`; os sinais e as ações de investigação da porta, que valem em todas as regiões (as regras das criaturas são fixas), ficam em `content/door/`.
 - **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10).
 - **Entre definições**, a referência é direta ao recurso (o Godot rastreia pelo `uid://`, então mover arquivo não quebra). **No estado da run**, só ids.
-- **Catálogo:** ao iniciar, um `ContentDB` carrega todas as definições, indexa por id e **valida**: id repetido, referência quebrada, chave de tradução ausente, achado sem formato para o porão. A mesma validação roda na CI.
+- **Catálogo:** ao iniciar, um `ContentDB` carrega todas as definições, indexa por id e **valida**: id repetido, referência quebrada, chave de tradução ausente, achado sem formato para o porão. A mesma validação roda no gate (`tools/test.sh`).
 - **Mecânica de região por composição.** `RegionDef` aponta para uma `RoadMechanicDef` (`CrowdKnocks` na Feira, `SoundNavigation` no Vale Mudo, `GroundReading` no Charco). Mecânica nova = subclasse nova + a cena dela, sem `if região == ...` espalhado pelo núcleo.
 - Tipos previstos para o protótipo: `RegionDef`, `MapDef` (pontos e estradas), `MapNodeDef`, `RoadDef`, `StopDef` (camadas da vista e o que pode ser achado), `FindDef` (formato no porão, o que vira no refúgio), `VisitorDef`, `TellDef` (sinal), `InvestigationDef` (ação de investigação e custo), `RumorDef`, `ConsequenceRuleDef`, `BalanceDef` (N e M dos sinais, custos de óleo, teto de castigo).
 
@@ -92,7 +92,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 
 ## 8. Save
 
-- O protótipo não tem tela de save, mas o `RunState` **salva e volta igual desde o primeiro commit**, com um teste de ida e volta na CI.
+- O protótipo não tem tela de save, mas o `RunState` **salva e volta igual desde o primeiro commit**, com um teste de ida e volta no gate.
 - O arquivo tem `save_version`. Quando o formato mudar, uma função de migração converte a versão anterior, e o teste cobre a migração.
 - Formato: texto do próprio Godot (`var_to_str` de um dicionário de tipos primitivos) em `user://`. Não usamos JSON porque o JSON do Godot lê todo número como `float`, o que estragaria a seed de 64 bits.
 - **Dois arquivos com papéis diferentes:** o save da run (que um final ruim apaga) e o **perfil** (o que sobrevive entre runs, como o brainstorm decidiu: a galeria de finais e o diário de lore).
@@ -202,7 +202,7 @@ docs/                 design e planejamento                                     
   - `tests/content/`: o catálogo inteiro carrega e valida (ids, referências, chaves de tradução, formatos);
   - `tests/save/`: ida e volta do estado e migrações.
 - **Simulador** rodando um lote curto de runs a cada PR, e o lote grande sob demanda.
-- **CI no GitHub desde o esqueleto:** importa o projeto sem janela, roda GUT, validação do catálogo e o lote curto do simulador. A CI usa o mesmo patch do Godot que os dois PCs.
+- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo e o lote curto do simulador. Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), e usa o mesmo patch do Godot que os dois PCs.
 
 ## 15. Como um card novo encaixa
 
