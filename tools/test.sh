@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the whole test suite the same way on both PCs and in CI: imports the
-# project without a window, runs every GUT test, then the Python tests of the
-# art pipeline (tools/art_pipeline, card #41).
+# project without a window, runs every GUT test (the short batch of the door
+# simulator among them, tests/simulation/, card #52), then the Python tests of
+# the art pipeline (tools/art_pipeline, card #41).
 #
 # Why not just call GUT: when a test script fails to parse (an untyped `var` is
 # an error in this project), GUT skips that script and every script after it,
