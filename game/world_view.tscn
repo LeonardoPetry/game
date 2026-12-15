@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/palette/palette_accent.png" id="4_accent"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_final"]
+resource_local_to_scene = true
 shader = ExtResource("2_final")
 shader_parameter/palette_base = ExtResource("3_base")
 shader_parameter/palette_accent = ExtResource("4_accent")

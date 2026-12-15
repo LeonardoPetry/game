@@ -4,10 +4,18 @@
 #
 # AccentMask shares the World's 2D canvas and 3D world and draws only what is on
 # the accent layer (render layer 20, named "accent" in the project settings), on
-# a transparent background. Content opts in by setting its layer: CanvasItem.
-# visibility_layer for 2D, VisualInstance3D.layers for 3D, both to ACCENT_LAYER.
-# The mask camera copies the World's cameras every frame, so the mask lines up
-# with what the World shows.
+# a transparent background. Content opts in through mark_accent(), which adds
+# ACCENT_LAYER to VisualInstance3D.layers in 3D and to CanvasItem.visibility_layer
+# in 2D, there on every parent too: a viewport draws a 2D item only when the item
+# and all its parents share a layer with its cull mask. The mask camera copies
+# the World's cameras right before each frame is drawn, so the mask lines up with
+# what the World shows.
+#
+# Not seen by the mask: 2D content inside a CanvasLayer (or a ParallaxBackground,
+# which is one) under the World, since a CanvasLayer draws on a canvas of its own;
+# mark_accent() reports it as an error. Parallax goes in Parallax2D instead.
+# Nor occlusion: a marked thing behind an unmarked one still marks those pixels,
+# and there the colour of what is in front decides (docs/arquitetura.md, 9).
 #
 # AccentMask lives inside World on purpose: a SubViewportContainer draws every
 # SubViewport child it has, and the mask must not be drawn on screen.
@@ -28,10 +36,22 @@ const ACCENT_LAYER := 1 << 19
 var _grain_clock := 0.0
 
 
+## Puts `node` on the accent layer, where the final shader lets red through.
+## In 2D its parents get the layer too (added, so they stay visible as before):
+## a parent that draws something then has its own pixels marked as well.
+static func mark_accent(node: Node) -> void:
+	if node is VisualInstance3D:
+		(node as VisualInstance3D).layers |= ACCENT_LAYER
+		return
+	var item := node
+	while item is CanvasItem:
+		(item as CanvasItem).visibility_layer |= ACCENT_LAYER
+		item = item.get_parent()
+	if item is CanvasLayer:
+		push_error("%s está num CanvasLayer: a máscara de destaque não o vê" % node.get_path())
+
+
 func _ready() -> void:
-	# After the content's own _process, so the mask copies where the cameras
-	# are in this frame, not where they were in the last one.
-	process_priority = 1000
 	_mask.world_2d = world.world_2d
 	_mask.canvas_cull_mask = ACCENT_LAYER
 	_mask_camera.cull_mask = ACCENT_LAYER
@@ -43,8 +63,18 @@ func _ready() -> void:
 	(material as ShaderMaterial).set_shader_parameter(&"accent_mask", _mask.get_texture())
 
 
+# Right before drawing, after every _process, Tween and Timer: copying the
+# cameras in _process left the mask a frame behind a camera a Tween moved.
+func _enter_tree() -> void:
+	RenderingServer.frame_pre_draw.connect(_follow_world)
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_follow_world):
+		RenderingServer.frame_pre_draw.disconnect(_follow_world)
+
+
 func _process(delta: float) -> void:
-	_follow_world()
 	if grain_interval > 0.0:
 		_grain_clock += delta
 		if _grain_clock >= grain_interval:

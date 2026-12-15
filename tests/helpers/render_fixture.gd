@@ -55,9 +55,9 @@ func add_rect(rect: Rect2, color: Color, accent: bool = false) -> ColorRect:
 	shape.position = rect.position
 	shape.size = rect.size
 	shape.color = color
-	if accent:
-		shape.visibility_layer = WorldView.ACCENT_LAYER
 	world.add_child(shape)
+	if accent:
+		WorldView.mark_accent(shape)
 	return shape
 
 

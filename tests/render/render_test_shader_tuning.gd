@@ -28,3 +28,21 @@ func test_each_image_keeps_its_size_after_a_wider_one() -> void:
 		assert_eq(texture.get_height(), WorldView.WORLD_SIZE.y, "imagem %d" % i)
 		assert_lte(texture.get_width(), WorldView.WORLD_SIZE.x, "imagem %d" % i)
 		assert_eq(shaded.size, texture.get_size(), "imagem %d esticada" % i)
+
+
+# REGRESSÃO — revisão do #40: Espaço está em ui_accept e em ui_select no mapa
+# padrão do Godot, e ui_accept era testado primeiro; pelo teclado não dava para
+# tirar a imagem da camada accent.
+func test_space_toggles_the_accent_layer_and_enter_the_mode() -> void:
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	var accent_before: bool = _scene._accent
+	_scene._unhandled_input(space)
+	assert_ne(_scene._accent, accent_before, "Espaço não trocou a camada accent")
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	var mode_before: int = _scene._mode
+	_scene._unhandled_input(enter)
+	assert_ne(_scene._mode, mode_before, "Enter não trocou o modo")

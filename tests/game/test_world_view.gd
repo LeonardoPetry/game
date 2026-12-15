@@ -1,0 +1,40 @@
+# The grain of the final shader (card #40) stays still by default, like paper,
+# and moves only when WorldView.grain_interval asks for it. Each view owns its
+# material, so tuning one never changes another.
+extends GutTest
+
+const WORLD_VIEW := "res://game/world_view.tscn"
+
+var _view: WorldView
+
+
+func before_each() -> void:
+	_view = (load(WORLD_VIEW) as PackedScene).instantiate()
+	add_child_autofree(_view)
+
+
+func _seed() -> float:
+	return float((_view.material as ShaderMaterial).get_shader_parameter(&"grain_seed"))
+
+
+# REGRESSÃO — revisão do #40: o material era um só para todas as instâncias da
+# cena, e o ajuste de uma WorldView (o grão, a vinheta) mudava as outras.
+func test_each_view_has_its_own_material() -> void:
+	var other: WorldView = (load(WORLD_VIEW) as PackedScene).instantiate()
+	add_child_autofree(other)
+	assert_ne(other.material, _view.material)
+
+
+func test_the_grain_stays_still_by_default() -> void:
+	var before := _seed()
+	_view._process(5.0)
+	assert_eq(_seed(), before)
+
+
+func test_the_grain_moves_once_per_interval() -> void:
+	_view.grain_interval = 0.5
+	var before := _seed()
+	_view._process(0.3)
+	assert_eq(_seed(), before, "mudou antes do intervalo")
+	_view._process(0.3)
+	assert_ne(_seed(), before, "não mudou depois do intervalo")

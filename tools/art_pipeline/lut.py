@@ -33,10 +33,12 @@ def luma(rgb):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-def build_lut(tones, red):
-    """Base and accent tones, each sorted from dark to light."""
-    base = [t for i, t in enumerate(tones) if i not in red]
-    accent = [t for i, t in enumerate(tones) if i in red]
+def build_lut(tones, red, shadow=frozenset()):
+    """Base and accent tones, each sorted from dark to light. The accent strip
+    holds the lit reds and the shadow reds."""
+    reds = set(red) | set(shadow)
+    base = [t for i, t in enumerate(tones) if i not in reds]
+    accent = [t for i, t in enumerate(tones) if i in reds]
     if not base:
         raise ValueError("a paleta não tem nenhum tom fora do vermelho")
     if not accent:

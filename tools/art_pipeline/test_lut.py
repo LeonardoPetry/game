@@ -29,6 +29,12 @@ class BuildLutTest(unittest.TestCase):
         self.assertEqual([(7, 3, 2), (86, 60, 49), (169, 130, 105)], base)
         self.assertEqual([(145, 51, 38), (188, 79, 61)], accent)
 
+    def test_shadow_reds_join_the_accent_strip(self):
+        tones = [(7, 3, 2), (188, 79, 61), (54, 21, 16), (86, 60, 49)]
+        base, accent = lut.build_lut(tones, red={1}, shadow={2})
+        self.assertEqual([(7, 3, 2), (86, 60, 49)], base)
+        self.assertEqual([(54, 21, 16), (188, 79, 61)], accent)
+
     def test_guide_gives_thirteen_base_tones_and_four_reds(self):
         base, accent = lut.build_lut(*palette.load_palette(GUIDE))
         self.assertEqual(13, len(base))

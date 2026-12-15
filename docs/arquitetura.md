@@ -108,8 +108,10 @@ Esta seção refina a "baixa resolução" de `docs/stack-tecnica.md`. O ponto é
 
 - O mundo é mostrado ampliado por um fator inteiro, com filtro `Nearest`.
 - **Vermelho reservado:** só fica vermelho o que estiver marcado como destaque, numa camada visual própria (`accent`). O shader usa essa marca para deixar o vermelho passar. O contrato é a marca: conteúdo marcado hoje continua certo quando o shader mudar.
-  - **Como marcar (card #40):** a marca é a camada de render 20, chamada `accent` nas configurações do projeto. Em 2D é o `CanvasItem.visibility_layer`, em 3D o `VisualInstance3D.layers`, os dois com `WorldView.ACCENT_LAYER` (`game/world_view.gd`). O viewport `AccentMask` compartilha o canvas e o mundo 3D do `World`, desenha só essa camada e copia as câmeras a cada frame.
-  - **A marca permite, a cor decide:** um pixel marcado só fica vermelho quando a cor dele está mais perto dos vermelhos que dos tons de base. Assim, algo sem marca na frente de uma lanterna sai marrom, sem vazar vermelho, e uma coisa marrom marcada continua marrom.
+  - **Como marcar (card #40):** sempre por `WorldView.mark_accent(no)` (`game/world_view.gd`). Ele põe a camada de render 20 (`accent` nas configurações do projeto) no `VisualInstance3D.layers` em 3D e no `CanvasItem.visibility_layer` em 2D. Em 2D, a camada vai também para todos os pais, porque o Godot só desenha um item num viewport quando o item e todos os pais têm a camada. Um pai que desenha alguma coisa fica marcado junto. O viewport `AccentMask` compartilha o canvas principal e o mundo 3D do `World`, desenha só essa camada e copia as câmeras a cada frame.
+  - **O que a máscara não vê:** conteúdo 2D dentro de um `CanvasLayer` sob o `World` (o `ParallaxBackground` é um), porque ele desenha num canvas próprio. O `mark_accent` acusa erro nesse caso. Para parallax, use o `Parallax2D`.
+  - **Oclusão:** a máscara desenha só o que está marcado, sem o que está na frente. Uma coisa marcada escondida atrás de outra sem marca ainda marca aqueles pixels, e quem decide ali é a cor de quem está na frente. Na frente de cor da paleta, nada muda; na frente avermelhada, o vermelho aparece onde não devia. Resolver isso fica para quando o interior existir (card #42).
+  - **A marca permite, a cor decide:** um pixel marcado só fica vermelho quando a cor dele está mais perto dos vermelhos (os acesos e os de sombra) que dos tons de base. Assim, algo sem marca sai marrom, sem vazar vermelho, e um tom de base marcado continua do tom de base. Um marrom escuro puxado para o vermelho, marcado, pode virar vermelho de sombra: marque só a parte que deve ficar vermelha (a chama, não a lanterna inteira).
   - **Ajuste visto no olho contra as pranchas (15/12):** pontilhado Bayer 2×2, grão 0,02 parado, vinheta 0,05. Ficam nos parâmetros do material em `game/world_view.tscn`, e a cena `game/shaders/shader_tuning.tscn` mostra o resultado ao lado das pranchas.
 - Presets de importação fixos: texturas 2D com `Nearest` e sem mipmaps.
 
@@ -184,7 +186,7 @@ content/
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stop/, refuge/, ui/, shaders/
 assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
 i18n/                 pt_BR.po, en.po
-tests/                GUT: project/ (configurações da fundação), core/, content/, save/
+tests/                GUT: project/ (configurações da fundação), core/, content/, save/, game/; render/ (com janela, card #40) e helpers/
 simulation/           o simulador (roda sem janela, usa o core/)
 tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som   (.gdignore)
 arte/                 originais gerados, pranchas (referencia/), Krita, registro.csv     (.gdignore)

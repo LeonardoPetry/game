@@ -9,8 +9,11 @@
 #
 # Controls (built-in ui_* actions, so no key is checked directly):
 #   ui_left / ui_right  previous / next image
-#   ui_accept           split -> all through the shader -> all untouched
-#   ui_select           the image on the accent layer or not (red allowed or not)
+#   ui_accept (Enter)   split -> all through the shader -> all untouched
+#   ui_select (Space)   the image on the accent layer or not (red allowed or not)
+#
+# To open it: the scene game/shaders/shader_tuning.tscn, with F6 in the editor,
+# or `godot --path . res://game/shaders/shader_tuning.tscn` from the project.
 #
 # Left out on purpose: on-screen text, which would need translation keys for a
 # tool only the two of us use. The tuning numbers are the shader parameters of
@@ -52,16 +55,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		_index = (_index + 1) % _images.size()
 	elif event.is_action_pressed(&"ui_left"):
 		_index = (_index + _images.size() - 1) % _images.size()
-	elif event.is_action_pressed(&"ui_accept"):
-		_mode = ((_mode + 1) % Mode.size()) as Mode
+	# ui_select first: Space is in both actions by default, Enter only in ui_accept.
 	elif event.is_action_pressed(&"ui_select"):
 		_accent = not _accent
+	elif event.is_action_pressed(&"ui_accept"):
+		_mode = ((_mode + 1) % Mode.size()) as Mode
 	else:
 		return
 	_show()
 
 
-## Shows image `index` in `mode`; also called by the screenshot script.
+## Shows image `index` in `mode`, as the controls would.
 func show_image(index: int, mode: Mode, accent: bool) -> void:
 	_index = index
 	_mode = mode

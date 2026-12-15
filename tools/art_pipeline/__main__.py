@@ -96,7 +96,7 @@ def main(argv):
         print(f"{args.output}: {out.shape[1]}×{out.shape[0]}")
         return 0
 
-    tones, red = palette.load_palette(GUIDE)
+    tones, red, _shadow = palette.load_palette(GUIDE)
     width = max(len(os.path.basename(s)) for s in args.sources)
     for source in args.sources:
         m = palette.measure(process(config, args.kind, source), tones, red)

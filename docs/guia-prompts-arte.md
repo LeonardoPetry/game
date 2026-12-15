@@ -31,11 +31,12 @@ Os tons foram extraídos das duas imagens por script. Servem para conferir se um
 | Marrons escuros | #211511, #2D1914, #362720, #46322A | ~33% |
 | Marrons médios | #563C31, #6F5244, #8C6954 | ~26% |
 | Claros / pergaminho | #A98269, #B68F75 | ~6% |
-| Vermelho de destaque | #913326 (médio), #BC4F3D (vivo), #361510 (sombra), #5D211A (sombra clara) | **menos de 1%** |
+| Vermelho de destaque | #913326 (médio), #BC4F3D (vivo) | **menos de 1%** |
+| Vermelho de sombra | #361510, #5D211A | ~2 a 3% (Proposta, card #40) |
 
 O vermelho é raro de propósito: só aparece em fontes de luz (lanterna, vela, janelas acesas, a lua) e em detalhes pequenos (uma fita, um capuz, um estandarte). Se uma imagem sair com muito vermelho, ela está fora do estilo.
 
-**Proposta (card #40, 15/12):** os dois vermelhos de sombra foram medidos depois, nas três pranchas de `arte/referencia/` reduzidas a 270 px de altura. A maioria dos pixels avermelhados das pranchas está na sombra, com brilho mediano 33 de 255, e os dois vermelhos acesos têm brilho 70 e 101. Só com estes, o shader final levava a sombra vermelha para marrom, e 15 a 18% dos pixels avermelhados continuavam vermelhos; com os quatro, 77 a 83%. Os tons de sombra são as médias dos dois grupos de vermelhos escuros (brilho abaixo de 60) nas pranchas.
+**Proposta (card #40, 15/12):** os dois vermelhos de sombra foram medidos depois, numa linha própria, nas três pranchas de `arte/referencia/` reduzidas a 270 px de altura. A maioria dos pixels avermelhados das pranchas está na sombra, com brilho mediano 33 de 255, e os dois vermelhos acesos têm brilho 70 e 101. Só com estes, o shader final levava a sombra vermelha para marrom, e 15 a 18% dos pixels avermelhados continuavam vermelhos; com os quatro, 77 a 83%. Os tons de sombra são as médias dos dois grupos de vermelhos escuros (brilho abaixo de 60) nas pranchas. Eles entram na tira de destaque do shader, mas a medida de vermelho do pipeline (`report`) conta só os dois acesos: o "menos de 1%" continua valendo como antes, e os relatórios dos lotes anteriores continuam comparáveis.
 
 ## Estilo-base
 

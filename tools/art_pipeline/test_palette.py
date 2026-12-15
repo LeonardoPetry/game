@@ -21,6 +21,7 @@ Texto com um tom solto #123456 fora da tabela.
 | Pretos quentes | #070302, #0D0705 | ~35% |
 | Claros / pergaminho | #A98269 | ~6% |
 | Vermelho de destaque | #913326 (médio), #BC4F3D (vivo) | **menos de 1%** |
+| Vermelho de sombra | #361510 | ~2% |
 
 O vermelho é raro de propósito, como #FFFFFF nesta frase.
 
@@ -35,20 +36,22 @@ def rgba(pixels):
 
 class LoadPaletteTest(unittest.TestCase):
     def test_reads_only_the_palette_table(self):
-        tones, red = palette.parse_palette(SAMPLE)
+        tones, red, shadow = palette.parse_palette(SAMPLE)
         self.assertEqual(
-            [(7, 3, 2), (13, 7, 5), (169, 130, 105), (145, 51, 38), (188, 79, 61)], tones
+            [(7, 3, 2), (13, 7, 5), (169, 130, 105), (145, 51, 38), (188, 79, 61), (54, 21, 16)],
+            tones,
         )
         self.assertEqual({3, 4}, red)
+        self.assertEqual({5}, shadow)
 
-    def test_guide_has_seventeen_tones_and_four_reds(self):
-        # Two lit reds and two shadow reds (card #40: the boards' reds are mostly
-        # in shadow, and with only the lit ones they came out brown).
-        tones, red = palette.load_palette(GUIDE)
+    def test_guide_has_two_lit_reds_and_two_shadow_reds(self):
+        # Card #40: the boards' reds are mostly in shadow, and with only the lit
+        # ones the shader turned them brown. The shadow reds sit in their own row
+        # so the measure of red (the lit accent, "menos de 1%") stays comparable.
+        tones, red, shadow = palette.load_palette(GUIDE)
         self.assertEqual(17, len(tones))
-        self.assertEqual(
-            {(145, 51, 38), (188, 79, 61), (54, 21, 16), (93, 33, 26)}, {tones[i] for i in red}
-        )
+        self.assertEqual({(145, 51, 38), (188, 79, 61)}, {tones[i] for i in red})
+        self.assertEqual({(54, 21, 16), (93, 33, 26)}, {tones[i] for i in shadow})
 
     def test_guide_without_the_table_is_an_error(self):
         with self.assertRaises(ValueError):
