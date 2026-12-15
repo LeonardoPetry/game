@@ -1,7 +1,7 @@
 # What this run drew and lived for one visitor (docs/arquitetura.md, section 3).
 # The VisitorDef in content/ holds what never changes; this holds the nature
-# and tells drawn for the run, where the visitor is now and how the current
-# encounter at the door went, by id only. The tells already seen live in the
+# and tells drawn for the run, where the visitor is now and how much it has
+# been investigated, by id only. The tells already seen live in the
 # fact log (tell_seen), not here, so there is one record of them.
 class_name VisitorInstance
 extends RefCounted
@@ -27,7 +27,9 @@ var place: StringName
 var tells: Array[StringName] = []
 ## Investigation actions in the current encounter, which set the insistence.
 var actions_taken: int = 0
-## Patience spent in the current encounter, against VisitorDef.patience.
+## Patience spent in the whole run, against VisitorDef.patience. It does not
+## come back with a new encounter, or holding the door and waiting a day would
+## buy endless cheap actions (decided on 14/12, review of #43).
 var patience_spent: int = 0
 
 
@@ -37,11 +39,11 @@ func _init(id: StringName, drawn_nature: StringName, current_place: StringName) 
 	place = current_place
 
 
-## A new encounter at the door: insistence and patience start over.
+## A new encounter at the door: the insistence starts over, the patience spent
+## stays spent.
 func knock_again() -> void:
 	place = OUTSIDE
 	actions_taken = 0
-	patience_spent = 0
 
 
 func to_dict() -> Dictionary:

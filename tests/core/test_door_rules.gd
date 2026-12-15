@@ -214,7 +214,7 @@ func test_whoever_was_left_out_knocks_again_the_next_day() -> void:
 	var human: VisitorInstance = rules.state.visitors[HUMAN]
 	assert_eq(human.place, VisitorInstance.OUTSIDE)
 	assert_eq(human.actions_taken, 0, "a new encounter")
-	assert_eq(human.patience_spent, 0, "a new encounter")
+	assert_eq(human.patience_spent, 4, "the patience spent does not come back")
 	assert_eq(rules.action_cost(HUMAN, ASK), 1)
 	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName], "what was seen stays seen")
 
@@ -228,8 +228,25 @@ func test_the_next_day_is_a_new_encounter_for_whoever_was_left_knocking() -> voi
 		rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(StartNextDay.new())
 	assert_eq(rules.state.visitors[HUMAN].actions_taken, 0)
-	assert_eq(rules.state.visitors[HUMAN].patience_spent, 0)
+	assert_eq(rules.state.visitors[HUMAN].patience_spent, 4)
 	assert_eq(rules.action_cost(HUMAN, ASK), 1)
+
+
+# Decided by Leonardo on 14/12 after the review of #43 (finding 6): the
+# insistence starts over each encounter, but the patience spent is for the
+# whole run. Otherwise holding the door and waiting a day would buy endless
+# cheap actions, and investigating would stop costing.
+func test_holding_and_waiting_a_day_does_not_buy_more_patience() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(HoldDoor.new(HUMAN))
+	rules.submit(StartNextDay.new())
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE, "4 of 5 spent")
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY, "the fifth point of patience")
 
 
 func test_the_next_day_brings_back_the_ignored_and_those_who_left() -> void:
