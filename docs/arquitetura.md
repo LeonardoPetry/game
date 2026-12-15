@@ -176,6 +176,7 @@ content/
   defs/               classes de dado (...Def)
   regions/feira/      mapa, paradas, visitantes, rumores e regras da Feira
   balance/            números de equilíbrio
+  door/               sinais e ações de investigação da porta, iguais em todas as regiões
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stop/, refuge/, ui/, shaders/
 assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
 i18n/                 pt_BR.po, en.po
