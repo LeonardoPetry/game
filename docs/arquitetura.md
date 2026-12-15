@@ -202,7 +202,7 @@ docs/                 design e planejamento                                     
   - `tests/content/`: o catálogo inteiro carrega e valida (ids, referências, chaves de tradução, formatos);
   - `tests/save/`: ida e volta do estado e migrações.
 - **Simulador** rodando um lote curto de runs a cada PR, e o lote grande sob demanda.
-- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo e o lote curto do simulador. Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), e usa o mesmo patch do Godot que os dois PCs.
+- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo, o lote curto do simulador e os testes Python do pipeline de arte (`tools/art_pipeline`, card #41). Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), e usa o mesmo patch do Godot que os dois PCs.
 
 ## 15. Como um card novo encaixa
 

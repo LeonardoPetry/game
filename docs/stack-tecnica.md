@@ -44,6 +44,7 @@ Tudo o que está aqui é **Proposta**, salvo onde diz **Decidido** (que vem do b
 - Script em **Python** (Pillow + numpy), rodando fora do Godot.
 - **Recorte por chroma key** do verde #00FF00: o guia já manda gerar tudo em fundo verde chapado, então o rembg vira só plano B.
 - Depois do recorte: encaixar no molde de tamanho do tipo de asset e reduzir para a resolução do jogo.
+- Feito em `tools/art_pipeline/` (card #41), com os moldes em `moldes.toml` e o modo de usar no `LEIAME.md` de lá.
 
 ## Estrutura do repositório
 

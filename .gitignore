@@ -4,3 +4,6 @@
 
 # Exported builds.
 /build/
+
+# Python bytecode of tools/ (the art pipeline), rebuilt on each run.
+__pycache__/
