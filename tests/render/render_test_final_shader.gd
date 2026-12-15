@@ -77,6 +77,18 @@ func test_red_only_where_marked_as_accent() -> void:
 	assert_eq(_colors_outside(marked, _base + _accent), [], "cores fora da paleta")
 
 
+# REGRESSÃO — card #40, olhando as pranchas: a sombra vermelha (a maioria dos
+# vermelhos delas, brilho mediano 33) virava marrom com os dois vermelhos acesos
+# do guia, e só 15 a 18% dos pixels avermelhados continuavam vermelhos.
+func test_a_marked_shadow_red_stays_red() -> void:
+	_fx.build(self)
+	_flat_look()
+	_fx.add_rect(Rect2(0, 0, 480, 270), Color8(80, 28, 22), true)
+	var counts := Fixture.histogram(await _fx.render(get_tree()))
+	var share := float(_count_of(counts, _accent)) / (480 * 270)
+	assert_gt(share, 0.9, "a sombra vermelha virou marrom")
+
+
 func test_accent_mark_lets_red_through_but_does_not_force_it() -> void:
 	# A brown thing on the accent layer (or a brown thing in front of a lantern)
 	# stays brown: the mark only allows red.

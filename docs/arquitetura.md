@@ -107,7 +107,10 @@ Esta seção refina a "baixa resolução" de `docs/stack-tecnica.md`. O ponto é
 | Interface | A janela, por cima do mundo, em escala inteira | Placas, mapa, porão, diário. A arte segue a mesma grade de pixel do mundo (desenhada em 480×270 e ampliada sem filtro). Texto longo usa uma fonte legível nessa escala. |
 
 - O mundo é mostrado ampliado por um fator inteiro, com filtro `Nearest`.
-- **Vermelho reservado:** só fica vermelho o que estiver marcado como destaque, numa camada visual própria (`accent`). O shader usa essa marca para deixar o vermelho passar. A técnica exata é validada no card do shader (#40). O contrato é a marca: conteúdo marcado hoje continua certo quando o shader mudar.
+- **Vermelho reservado:** só fica vermelho o que estiver marcado como destaque, numa camada visual própria (`accent`). O shader usa essa marca para deixar o vermelho passar. O contrato é a marca: conteúdo marcado hoje continua certo quando o shader mudar.
+  - **Como marcar (card #40):** a marca é a camada de render 20, chamada `accent` nas configurações do projeto. Em 2D é o `CanvasItem.visibility_layer`, em 3D o `VisualInstance3D.layers`, os dois com `WorldView.ACCENT_LAYER` (`game/world_view.gd`). O viewport `AccentMask` compartilha o canvas e o mundo 3D do `World`, desenha só essa camada e copia as câmeras a cada frame.
+  - **A marca permite, a cor decide:** um pixel marcado só fica vermelho quando a cor dele está mais perto dos vermelhos que dos tons de base. Assim, algo sem marca na frente de uma lanterna sai marrom, sem vazar vermelho, e uma coisa marrom marcada continua marrom.
+  - **Ajuste visto no olho contra as pranchas (15/12):** pontilhado Bayer 2×2, grão 0,02 parado, vinheta 0,05. Ficam nos parâmetros do material em `game/world_view.tscn`, e a cena `game/shaders/shader_tuning.tscn` mostra o resultado ao lado das pranchas.
 - Presets de importação fixos: texturas 2D com `Nearest` e sem mipmaps.
 
 ## 10. Texto e tradução (i18n)
@@ -202,7 +205,7 @@ docs/                 design e planejamento                                     
   - `tests/content/`: o catálogo inteiro carrega e valida (ids, referências, chaves de tradução, formatos);
   - `tests/save/`: ida e volta do estado e migrações.
 - **Simulador** rodando um lote curto de runs a cada PR, e o lote grande sob demanda.
-- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo, o lote curto do simulador e os testes Python do pipeline de arte (`tools/art_pipeline`, card #41). Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), e usa o mesmo patch do Godot que os dois PCs.
+- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo, o lote curto do simulador, os testes de render do shader final numa janela (`tests/render/`, card #40: sem janela o Godot não renderiza) e os testes Python do pipeline de arte (`tools/art_pipeline`, card #41). Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), usa o mesmo patch do Godot que os dois PCs e pula os testes de render (`RENDER_TESTS=0`), porque o runner não tem tela.
 
 ## 15. Como um card novo encaixa
 

@@ -41,11 +41,14 @@ class LoadPaletteTest(unittest.TestCase):
         )
         self.assertEqual({3, 4}, red)
 
-    def test_guide_has_fifteen_tones_and_two_reds(self):
+    def test_guide_has_seventeen_tones_and_four_reds(self):
+        # Two lit reds and two shadow reds (card #40: the boards' reds are mostly
+        # in shadow, and with only the lit ones they came out brown).
         tones, red = palette.load_palette(GUIDE)
-        self.assertEqual(15, len(tones))
-        self.assertEqual(2, len(red))
-        self.assertEqual({(145, 51, 38), (188, 79, 61)}, {tones[i] for i in red})
+        self.assertEqual(17, len(tones))
+        self.assertEqual(
+            {(145, 51, 38), (188, 79, 61), (54, 21, 16), (93, 33, 26)}, {tones[i] for i in red}
+        )
 
     def test_guide_without_the_table_is_an_error(self):
         with self.assertRaises(ValueError):
