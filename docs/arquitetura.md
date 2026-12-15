@@ -184,7 +184,7 @@ i18n/                 pt_BR.po, en.po
 tests/                GUT: project/ (configurações da fundação), core/, content/, save/
 simulation/           o simulador (roda sem janela, usa o core/)
 tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som   (.gdignore)
-arte/                 originais gerados, arquivos do Krita, registro.csv                 (.gdignore)
+arte/                 originais gerados, pranchas (referencia/), Krita, registro.csv     (.gdignore)
 som/                  gravações brutas (as sílabas) e originais de banco                 (.gdignore)
 creditos/             origem e licença de cada recurso de terceiros                      (.gdignore)
 docs/                 design e planejamento                                              (.gdignore)
