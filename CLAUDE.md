@@ -107,6 +107,6 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
   - Não rode o GUT direto como gate: quando um teste não compila, ele pula o arquivo e sai com 0. O `tools/test.sh` falha nesse caso.
   - O gate oficial é o local (card #63, os minutos do GitHub Actions estavam acabando): quem abre a PR roda o `tools/test.sh` no último commit e cola na descrição o commit e o resultado (testes passando e falhando).
   - A CI (`.github/workflows/ci.yml`) roda o mesmo `tools/test.sh`, mas só quando alguém a dispara à mão na aba Actions do GitHub. Ela não roda sozinha nas PRs nem na `main`.
-  - O simulador da porta (card #52) roda um lote curto de 200 runs dentro do GUT, então já está no gate. O lote grande é à mão: `"$G" --headless --path . -s simulation/run_door_simulation.gd -- --runs=10000 --seed=1` (cerca de 30 s no PC do Leonardo). Ele sai com 1 quando o catálogo tem erro ou quando um impostor mostra menos de N sinais na porta ou um humano mais de M manias, e a linha da violação traz a seed que a reproduz.
+  - O simulador da porta (card #52) roda um lote curto de 200 runs dentro do GUT, então já está no gate. O lote grande é à mão: `"$G" --headless --path . -s simulation/run_door_simulation.gd -- --runs=10000 --seed=1` (cerca de 20 s no PC do Leonardo). Ele sai com 1 quando o catálogo tem erro ou quando um impostor mostra menos de N sinais na porta ou um humano mais de M manias, e a linha da violação traz a seed que a reproduz.
 
 Quando a dúvida for uma decisão que ainda não chegou a nenhum documento, pergunte.

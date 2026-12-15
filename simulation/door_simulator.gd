@@ -1,15 +1,19 @@
 # The minimal simulator (card #52; docs/arquitetura.md, sections 13 and 14):
 # plays many drawn runs through the same RunRules as the game and checks the
 # N/M rule of the door (docs/brainstorm.md, "Equilíbrio para não punir demais").
-# An impostor must show at least N tells while it is still at the door: a tell
-# seen as it forces the door comes too late to decide, and the brainstorm asks
-# that every run be solvable by observation. A human must show at most M
-# quirks, counting the action that ends its patience, since that one was seen.
-# Each run is measured in the best case: every set of investigation actions is
-# played and the one that shows most counts. A player does not know which set
-# that is; how a player who guesses fares is for the playtest and for #64.
-# Left out on purpose: finals being reachable and runs never locking up, which
-# need the flow and the endings of later cards.
+# An impostor must show at least N tells in one encounter, while it is still at
+# the door: a tell seen as it forces the door comes too late to decide, and the
+# brainstorm asks that every run be solvable by observation. A human must show
+# at most M quirks over the whole run, counting the action that ends its
+# patience, since that one was seen.
+# Each impostor is measured in the best case: every set of investigation
+# actions is played and the one that shows most counts. A player does not know
+# which set that is; how a player who guesses fares is for the playtest and #64.
+# The sets double with each action of content/door (5 today, 32 replays a run).
+# Left out on purpose: an impostor's N spread over several encounters (holding
+# the door and coming back is stricter to leave out: a catalog that fails here
+# may still be fair, never the reverse), finals being reachable and runs never
+# locking up, which need the flow and the endings of later cards.
 class_name DoorSimulator
 extends RefCounted
 
@@ -38,6 +42,11 @@ class Report:
 	func passed() -> bool:
 		return violations.is_empty()
 
+	## False when the batch never drew an impostor or never a human, so N or M
+	## went unchecked although nothing failed.
+	func drew_both() -> bool:
+		return impostors > 0 and humans > 0
+
 	func summary() -> String:
 		var lines := PackedStringArray([
 			"runs: %d" % runs,
@@ -57,11 +66,10 @@ static func run_batch(content: ContentDB, first_seed: int, runs: int) -> Report:
 	var balance := content.balance()
 	for run_seed: int in range(first_seed, first_seed + runs):
 		report.runs += 1
-		var natures := RunRules.start(content, run_seed).state.visitors
-		var shown := _best_case(content, run_seed)
-		for id: StringName in natures:
-			var most: int = shown[id]
-			if natures[id].nature == VisitorInstance.IMPOSTOR:
+		var shown := _shown(content, run_seed)
+		for id: StringName in shown:
+			var most: int = shown[id][1]
+			if shown[id][0] == VisitorInstance.IMPOSTOR:
 				report.impostors += 1
 				report.fewest_impostor_tells = most if report.fewest_impostor_tells < 0 else mini(report.fewest_impostor_tells, most)
 				if most < balance.impostor_min_tells:
@@ -74,36 +82,49 @@ static func run_batch(content: ContentDB, first_seed: int, runs: int) -> Report:
 	return report
 
 
-# The most tells each visitor of the run shows over every set of actions: for
-# an impostor, only sets that leave it at the door; for a human, any set.
-# Visitors do not affect each other at the door, so one replay per set plays
-# all of them. Each set is played cheapest first: insistence grows with the
-# number of actions, not with which, so that order plays every action of the
-# set whenever some order can, and spends the patience last.
-static func _best_case(content: ContentDB, run_seed: int) -> Dictionary[StringName, int]:
+# [nature, most tells shown] for each visitor of the run.
+static func _shown(content: ContentDB, run_seed: int) -> Dictionary[StringName, Array]:
+	var shown: Dictionary[StringName, Array] = {}
+	var rules := RunRules.start(content, run_seed)
+	for id: StringName in rules.state.visitors:
+		shown[id] = [rules.state.visitors[id].nature, 0]
+	_impostors_at_the_door(content, run_seed, shown)
+	_humans_over_the_run(rules, content, shown)
+	return shown
+
+
+# Every set of actions, in id order. A set that leaves the impostor at the door
+# costs the same in any order, since insistence grows with the number of
+# actions and not with which, so no order shows more. Visitors do not affect
+# each other at the door, so one replay per set plays all the impostors.
+static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dictionary[StringName, Array]) -> void:
+	var impostors: Array[StringName] = []
+	for id: StringName in shown:
+		if shown[id][0] == VisitorInstance.IMPOSTOR:
+			impostors.append(id)
+	if impostors.is_empty():
+		return
 	var actions := content.investigations()
-	var most: Dictionary[StringName, int] = {}
 	for mask: int in range(1 << actions.size()):
 		var rules := RunRules.start(content, run_seed)
-		for id: StringName in rules.state.visitors:
-			for action: InvestigationDef in _cheapest_first(rules, id, actions, mask):
-				rules.submit(Investigate.new(id, action.id))
-			var visitor := rules.state.visitors[id]
-			var counts := visitor.nature == VisitorInstance.HUMAN or visitor.place == VisitorInstance.OUTSIDE
-			most[id] = maxi(most.get(id, 0), rules.seen_tells(id).size() if counts else 0)
-	return most
+		for id: StringName in impostors:
+			for i: int in actions.size():
+				if mask & (1 << i):
+					rules.submit(Investigate.new(id, actions[i].id))
+			if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
+				shown[id][1] = maxi(shown[id][1], rules.seen_tells(id).size())
 
 
-# The actions of the set by the price the visitor would pay for each as the
-# first of the encounter, then by id.
-static func _cheapest_first(rules: RunRules, visitor_id: StringName, actions: Array[InvestigationDef], mask: int) -> Array[InvestigationDef]:
-	var picked: Array[InvestigationDef] = []
-	for i: int in actions.size():
-		if mask & (1 << i):
-			picked.append(actions[i])
-	var price := func(action: InvestigationDef) -> int: return rules.action_cost(visitor_id, action.id)
-	picked.sort_custom(func(a: InvestigationDef, b: InvestigationDef) -> bool:
-		var price_a: int = price.call(a)
-		var price_b: int = price.call(b)
-		return price_a < price_b or (price_a == price_b and String(a.id) < String(b.id)))
-	return picked
+# Whoever is left out knocks again the next day, a human who ran out of
+# patience too, and the action that sends it away still shows what it reveals.
+# So over the run every action reaches a human: each one once, a new day
+# whenever the human is away.
+static func _humans_over_the_run(rules: RunRules, content: ContentDB, shown: Dictionary[StringName, Array]) -> void:
+	for id: StringName in shown:
+		if shown[id][0] != VisitorInstance.HUMAN:
+			continue
+		for action: InvestigationDef in content.investigations():
+			if rules.state.visitors[id].place != VisitorInstance.OUTSIDE:
+				rules.submit(StartNextDay.new())
+			rules.submit(Investigate.new(id, action.id))
+		shown[id][1] = rules.seen_tells(id).size()

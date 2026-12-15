@@ -44,12 +44,19 @@ func test_a_human_who_shows_more_quirks_than_m_is_reported() -> void:
 	assert_string_contains("\n".join(report.violations), String(VISITOR))
 
 
-# Asking comes first by id but costs all 3 of the patience: played in id order,
-# the visitor leaves before the lantern. The lantern first (1) leaves room to
-# ask, and both quirks show.
-func test_a_set_of_actions_is_played_cheapest_first() -> void:
-	var report := DoorSimulator.run_batch(_door(0.0, 3, 1, [NO_BREATH, EYE_SHINE], 3, 1), 1, 1)
+# With 1 patience, any action sends the human away, so one encounter shows one
+# quirk. Whoever is left out knocks again the next day, and the other action
+# then shows the second.
+func test_a_human_shows_its_quirks_across_days() -> void:
+	var report := DoorSimulator.run_batch(_door(0.0, 1, 1, [NO_BREATH, EYE_SHINE]), 1, 1)
 	assert_eq(report.most_human_tells, 2)
+	assert_false(report.passed())
+
+
+func test_a_batch_that_drew_no_impostor_or_no_human_did_not_check_both_rules() -> void:
+	assert_false(DoorSimulator.run_batch(_door(1.0, 4), 1, 5).drew_both())
+	assert_false(DoorSimulator.run_batch(_door(0.0, 4), 1, 5).drew_both())
+	assert_true(DoorSimulator.run_batch(_door(0.5, 4), 1, 40).drew_both())
 
 
 func test_a_human_within_m_passes() -> void:
@@ -58,12 +65,14 @@ func test_a_human_within_m_passes() -> void:
 	assert_eq(report.most_human_tells, 2)
 
 
+# On the real catalog, whose impostors draw from 2 to 8 tells, so the tells
+# generator is in play too: a violation line promises its seed replays it.
 func test_the_same_first_seed_gives_the_same_batch() -> void:
-	var content := _door(0.5, 4)
-	var first := DoorSimulator.run_batch(content, 7, 40)
-	var second := DoorSimulator.run_batch(content, 7, 40)
-	assert_eq([first.impostors, first.humans], [second.impostors, second.humans])
-	assert_between(first.impostors, 1, 39, "40 coin flips came out all the same")
+	var content := ContentDB.load_dir()
+	var first := DoorSimulator.run_batch(content, 7, 20)
+	var second := DoorSimulator.run_batch(content, 7, 20)
+	assert_eq(first.summary(), second.summary())
+	assert_true(first.drew_both(), "20 runs came out all the same nature")
 
 
 # The short batch of docs/arquitetura.md, section 14, on the real catalog: the
@@ -91,18 +100,19 @@ func test_the_command_line_refuses_what_it_does_not_know() -> void:
 	assert_eq(CLI.parse_args(PackedStringArray(["--days=3"])), {})
 
 
+# The last seed of the batch would wrap past the largest int, and the batch
+# would play no run and pass.
+func test_the_command_line_refuses_a_batch_past_the_largest_seed() -> void:
+	assert_eq(CLI.parse_args(PackedStringArray(["--seed=9223372036854775798", "--runs=10"])), {})
+	var last := CLI.parse_args(PackedStringArray(["--seed=9223372036854775797", "--runs=10"]))
+	assert_eq(last, {"runs": 10, "seed": 9223372036854775797})
+
+
 # One visitor; asking reveals no_breath and the lantern eye_shine, and every
 # impostor shows both (N = 2 of a creature with 2 tells).
-func _door(
-	impostor_chance: float,
-	patience: int,
-	max_false: int = 1,
-	quirks: Array[StringName] = [],
-	ask_cost: int = 1,
-	lantern_cost: int = 2
-) -> ContentDB:
-	var ask := ContentFixture.investigation(ASK, ask_cost)
-	var lantern := ContentFixture.investigation(LANTERN, lantern_cost)
+func _door(impostor_chance: float, patience: int, max_false: int = 1, quirks: Array[StringName] = []) -> ContentDB:
+	var ask := ContentFixture.investigation(ASK)
+	var lantern := ContentFixture.investigation(LANTERN, 2)
 	var no_breath := ContentFixture.tell(NO_BREATH, [ask])
 	var eye_shine := ContentFixture.tell(EYE_SHINE, [lantern])
 	var visitor := ContentFixture.visitor(VISITOR, impostor_chance)
