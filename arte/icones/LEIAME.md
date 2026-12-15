@@ -5,7 +5,7 @@ Os cinco achados que o porão do protótipo guarda (comida, óleo, remédio, pá
 Esta pasta é dos ícones de interface. Os itens que aparecem no mundo (estilo A, como a lanterna e o gancho do #36) ficam em `arte/itens/`. A separação segue os tipos `icon` e `item` do pipeline (`tools/art_pipeline/moldes.toml`).
 
 - `originais/achado_<nome>.jpg`: como o Gemini entregou, com o fundo verde.
-- `previa_32px/achado_<nome>.png`: simulação de como o ícone fica no jogo, em 32×32 (a Proposta do `moldes.toml`). O recorte e o encaixe são do pipeline (`python tools/art_pipeline process icon ...`). Depois do pipeline, cada pixel vai para o tom mais próximo da LUT do card #39 (`assets/graphics/palette/`, os 13 tons de base e os 2 vermelhos), com pontilhado Bayer 4×4 (amplitude de 24 por canal), e a imagem é ampliada 4× sem suavizar, só para ver na tela. É o método da prévia do `arte/retratos/LEIAME.md` e uma aproximação do shader final (#40), que ainda não existe. O vermelho é o melhor caso: no jogo, o shader só o deixa na camada marcada como destaque, e a prévia o mostra em qualquer lugar.
+- `previa_32px/achado_<nome>.png`: simulação de como o ícone fica no jogo, em 32×32 (a Proposta do `moldes.toml`). O recorte e o encaixe são do pipeline (`python tools/art_pipeline process icon ...`). Depois, o fundo recortado vira o tom mais escuro da paleta, como nas prévias de `arte/itens/`, e cada pixel vai para o tom mais próximo da LUT do card #39 (`assets/graphics/palette/`), com pontilhado Bayer 4×4 (amplitude de 24 por canal). Por fim, a imagem é ampliada 4× sem suavizar, só para ver na tela. É o método da prévia do `arte/retratos/LEIAME.md` e uma aproximação do shader final (#40). O vermelho é o melhor caso, como explicado em `arte/cenarios/feira/LEIAME.md`.
 
 ## Medição
 
