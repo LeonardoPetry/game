@@ -59,9 +59,9 @@ class CliTest(unittest.TestCase):
         self.assertEqual((86, 60, 49, 255), tuple(px[1, 1]))
 
     def test_unknown_kind_fails_with_a_message(self):
-        result = run("process", "creature", self.src, os.path.join(self.dir.name, "x.png"))
+        result = run("process", "no_such_kind", self.src, os.path.join(self.dir.name, "x.png"))
         self.assertNotEqual(0, result.returncode)
-        self.assertIn("creature", result.stderr)
+        self.assertIn("no_such_kind", result.stderr)
 
 
 if __name__ == "__main__":

@@ -50,14 +50,16 @@ def load(text=CONFIG):
 
 
 class LoadMoldsTest(unittest.TestCase):
-    def test_repo_molds_have_every_kind_the_guide_generates(self):
+    def test_repo_molds_have_the_kinds_of_the_prototype(self):
+        # Creature, player's hand, graft card and 3D texture are left out on
+        # purpose (tools/art_pipeline/LEIAME.md, "Tipos e moldes").
         config = molds.load_molds(os.path.join(HERE, "moldes.toml"))
         for kind in ("scenery", "sky", "portrait", "item", "icon", "map"):
             self.assertIn(kind, config.kinds)
 
     def test_unknown_kind_is_an_error(self):
         with self.assertRaises(KeyError):
-            load().mold("creature")
+            load().mold("no_such_kind")
 
     def test_unknown_fit_is_an_error(self):
         with self.assertRaises(ValueError):
