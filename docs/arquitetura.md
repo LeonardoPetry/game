@@ -48,8 +48,9 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 
 ## 3. Estado da run
 
-- **Um objeto só**, `RunState`, guarda tudo o que a run sabe: a seed e os geradores, o dia, onde a carruagem está (refúgio, mapa, estrada, parada), o que o mapa já revelou e as anotações de rumor, o óleo, o conteúdo do porão, os visitantes da run (com a natureza sorteada e os sinais já mostrados), os moradores do refúgio e o registro de fatos.
-- **Definição × instância.** A definição vem de `content/` e nunca muda durante o jogo (`VisitorDef`: retrato, personalidade, falas). A instância vive no `RunState` e guarda o que esta run sorteou e viveu (`VisitorInstance`: natureza, sinais revelados, onde está). O mesmo vale para mapa, parada e achado.
+- **Um objeto só**, `RunState`, guarda tudo o que a run sabe: a seed e os geradores, o dia, onde a carruagem está (refúgio, mapa, estrada, parada), o que o mapa já revelou e as anotações de rumor, o óleo, o conteúdo do porão, os visitantes da run (com a natureza e os sinais sorteados), os moradores do refúgio e o registro de fatos.
+- **Definição × instância.** A definição vem de `content/` e nunca muda durante o jogo (`VisitorDef`: retrato, personalidade, falas). A instância vive no `RunState` e guarda o que esta run sorteou e viveu (`VisitorInstance`: natureza, sinais sorteados, onde está, quanta paciência já gastou). O mesmo vale para mapa, parada e achado.
+- **O que já aconteceu fica só no registro de fatos.** Os sinais que o jogador já viu são fatos (`tell_seen`), e a instância não guarda uma cópia: as regras de consequência contam fatos, e dois registros do mesmo dado acabam divergindo.
 - **O estado guarda ids, nunca referências a recursos.** É isso que deixa o save simples e o conteúdo mudar sem corromper runs.
 - **Serializável desde o dia 1:** `to_dict()` e `from_dict()` só com tipos primitivos, mesmo antes de existir a tela de save (ver Save).
 
@@ -67,7 +68,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 
 ## 5. Dados de conteúdo
 
-- Cada tipo de conteúdo é uma classe `Resource` tipada (`class_name ...Def`) em `content/defs/`, com campos `@export`. Os arquivos `.tres` de cada região ficam em `content/regions/<região>/`.
+- Cada tipo de conteúdo é uma classe `Resource` tipada (`class_name ...Def`) em `content/defs/`, com campos `@export`. Os arquivos `.tres` de cada região ficam em `content/regions/<região>/`; os sinais e as ações de investigação da porta, que valem em todas as regiões (as regras das criaturas são fixas), ficam em `content/door/`.
 - **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10).
 - **Entre definições**, a referência é direta ao recurso (o Godot rastreia pelo `uid://`, então mover arquivo não quebra). **No estado da run**, só ids.
 - **Catálogo:** ao iniciar, um `ContentDB` carrega todas as definições, indexa por id e **valida**: id repetido, referência quebrada, chave de tradução ausente, achado sem formato para o porão. A mesma validação roda na CI.
@@ -176,6 +177,7 @@ content/
   defs/               classes de dado (...Def)
   regions/feira/      mapa, paradas, visitantes, rumores e regras da Feira
   balance/            números de equilíbrio
+  door/               sinais e ações de investigação da porta, iguais em todas as regiões
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stop/, refuge/, ui/, shaders/
 assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
 i18n/                 pt_BR.po, en.po
@@ -247,6 +249,8 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | sinal | `tell` |
 | investigar / ação de investigação | `investigate` / `investigation` |
 | mania / ponto sensível | `quirk` / `sore_point` |
+| paciência / insistência | `patience` / `insistence` |
+| equilíbrio (os números do jogo) | `balance` |
 | rumor | `rumor` |
 | enxerto / rejeição | `graft` / `rejection` |
 | sanidade | `sanity` |
