@@ -1,0 +1,63 @@
+# Moldes do pipeline de arte: o tamanho final de cada tipo de asset no jogo.
+#
+# Proposta (card #41): nenhum documento fixava estes números. O mundo tem 480×270
+# (docs/arquitetura.md, "Imagem em camadas"), e as alturas abaixo vieram das
+# prévias dos lotes (arte/*/LEIAME.md). Trocar um número aqui não mexe no código:
+# rode o pipeline de novo.
+#
+# key  = recorta o fundo verde #00FF00 (o céu e o mapa não têm fundo verde)
+# fit  = "height": reduz para a altura dada, mantendo a proporção
+#        "box":    corta a borda vazia e encaixa no retângulo, centralizado
+# erode_px = quantos pixels da borda da figura somem no recorte, na resolução
+#        original, para não sobrar contorno verde
+
+# Camadas de cenário e paradas: a altura inteira do mundo.
+[kinds.scenery]
+key = true
+fit = "height"
+height = 270
+erode_px = 1
+
+[kinds.sky]
+key = false
+fit = "height"
+height = 270
+
+# Retrato na fresta da porta. Corta na cintura (fração da altura, a partir do
+# topo) antes de reduzir: o prompt não conseguiu o corte em dois lotes (#65,
+# pergunta 2). Nos retratos do #36 o cinto fica entre 60% e 80% da altura;
+# quando cair longe do padrão, use waist_overrides.
+[kinds.portrait]
+key = true
+fit = "height"
+height = 160
+waist = 0.70
+erode_px = 1
+
+# Item no mundo (o que o gancho pega numa parada).
+[kinds.item]
+key = true
+fit = "box"
+width = 96
+height = 96
+erode_px = 1
+
+# Ícone de achado na grade do porão (estilo B).
+[kinds.icon]
+key = true
+fit = "box"
+width = 32
+height = 32
+erode_px = 1
+
+# Mapa da região no diário (estilo B), sem fundo verde.
+[kinds.map]
+key = false
+fit = "box"
+trim = false
+width = 480
+height = 270
+
+# Corte da cintura próprio de uma imagem, pelo nome do arquivo sem extensão.
+# Exemplo: homem_chapeu_pintado = 0.74
+[waist_overrides]
