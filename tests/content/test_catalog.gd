@@ -54,7 +54,7 @@ func test_an_unknown_checkpoint_is_an_error() -> void:
 func test_a_rule_without_condition_is_an_error() -> void:
 	var rule := _rule()
 	rule.condition = null
-	_assert_error([rule], "rule.a")
+	_assert_error([rule], "rule.a: a condition is missing")
 
 
 func test_an_unknown_fact_type_in_a_condition_is_an_error() -> void:
@@ -102,13 +102,13 @@ func test_a_broken_branch_deep_in_the_tree_is_an_error() -> void:
 	all.conditions = [ContentFixture.fact_count(FactTypes.DOOR_OPENED), negated]
 	var rule := _rule()
 	rule.condition = all
-	_assert_error([rule], "rule.a")
+	_assert_error([rule], "rule.a: a condition is missing")
 
 
 func test_an_empty_all_of_is_an_error() -> void:
 	var rule := _rule()
 	rule.condition = AllOfDef.new()
-	_assert_error([rule], "rule.a")
+	_assert_error([rule], "rule.a: AllOf/AnyOf without conditions")
 
 
 func test_a_resource_that_is_not_a_def_is_an_error() -> void:

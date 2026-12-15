@@ -21,6 +21,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("1_door")
 
 [node name="Layout" type="VBoxContainer" parent="."]
@@ -34,6 +35,7 @@ offset_right = -8.0
 offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="VisitorName" type="Label" parent="Layout"]
 unique_name_in_owner = true
@@ -48,6 +50,7 @@ autowrap_mode = 3
 
 [node name="Choices" type="HFlowContainer" parent="Layout"]
 layout_mode = 2
+mouse_filter = 2
 
 [node name="OpenButton" type="Button" parent="Layout/Choices"]
 unique_name_in_owner = true

@@ -68,12 +68,7 @@ func test_a_missing_condition_never_holds() -> void:
 func _count(
 	type: StringName, comparison: FactCountDef.Comparison, count: int, filter: Dictionary = {}
 ) -> FactCountDef:
-	var def := FactCountDef.new()
-	def.fact_type = type
-	def.comparison = comparison
-	def.count = count
-	def.filter = filter
-	return def
+	return ContentFixture.fact_count(type, comparison, count, filter)
 
 
 func _true() -> ConditionDef:
