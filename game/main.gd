@@ -1,7 +1,8 @@
 # Root of the game (docs/arquitetura.md, sections 7 and 9): holds the world
-# SubViewport and the interface layer. For now it only keeps the window title in
-# the player's language, since config/name is the project name and is not
-# translated. Flow, run state and scenes come with their own cards.
+# SubViewport and the interface layer. It keeps the window title in the player's
+# language, since config/name is the project name and is not translated, and
+# starts a run for the raw door of card #34. Starting and switching stages
+# belongs to the flow controller (section 7), which takes this over in its card.
 extends Node
 
 const TITLE_KEY := "ui.game.title"
@@ -9,6 +10,8 @@ const TITLE_KEY := "ui.game.title"
 
 func _ready() -> void:
 	_update_title()
+	if Game.rules == null:
+		Game.start_run(Game.new_seed())
 
 
 func _notification(what: int) -> void:

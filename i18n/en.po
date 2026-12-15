@@ -12,3 +12,31 @@ msgstr ""
 #. Proposta: the English title is not decided yet (A Carruagem, card #33).
 msgid "ui.game.title"
 msgstr "The Carriage"
+
+#. Door: nobody is knocking now.
+msgid "ui.door.nobody"
+msgstr "Nobody is knocking."
+
+#. Door: open to whoever knocks.
+msgid "ui.door.open"
+msgstr "Open"
+
+#. Door: hold the door shut against whoever knocks.
+msgid "ui.door.hold"
+msgstr "Hold the door"
+
+#. Door: let them knock without answering.
+msgid "ui.door.ignore"
+msgstr "Ignore"
+
+#. Take the carriage back to the refuge.
+msgid "ui.refuge.return"
+msgstr "Return to the refuge"
+
+#. Test visitor of the foundation thread (card #34).
+msgid "visitor.test_knocker.name"
+msgstr "Test visitor"
+
+#. The test visitor's line, heard through the door.
+msgid "visitor.test_knocker.greeting"
+msgstr "Please, open up. It is cold out here."

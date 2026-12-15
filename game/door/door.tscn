@@ -1,0 +1,83 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/door/door.gd" id="1_door"]
+
+[sub_resource type="InputEventAction" id="InputEventAction_open"]
+action = &"door_open"
+
+[sub_resource type="Shortcut" id="Shortcut_open"]
+events = [SubResource("InputEventAction_open")]
+
+[sub_resource type="InputEventAction" id="InputEventAction_hold"]
+action = &"door_hold"
+
+[sub_resource type="Shortcut" id="Shortcut_hold"]
+events = [SubResource("InputEventAction_hold")]
+
+[node name="Door" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_door")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VisitorName" type="Label" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.door.nobody"
+autowrap_mode = 3
+
+[node name="Greeting" type="Label" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Choices" type="HFlowContainer" parent="Layout"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="OpenButton" type="Button" parent="Layout/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+shortcut = SubResource("Shortcut_open")
+text = "ui.door.open"
+
+[node name="HoldButton" type="Button" parent="Layout/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+shortcut = SubResource("Shortcut_hold")
+text = "ui.door.hold"
+
+[node name="IgnoreButton" type="Button" parent="Layout/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.door.ignore"
+
+[node name="ReturnButton" type="Button" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "ui.refuge.return"
+
+[node name="Facts" type="Label" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+auto_translate_mode = 2
+autowrap_mode = 3

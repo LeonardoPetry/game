@@ -1,0 +1,72 @@
+# One random generator per system, each derived from the run seed
+# (docs/arquitetura.md, section 6). A new draw in one system never shifts the
+# results of another, so old runs replay the same in the simulator. Every
+# system the document names exists from the start, so a card that begins to
+# draw in one does not change the save format.
+class_name RunRngs
+extends RefCounted
+
+const WORLD := &"world"
+const VISITORS := &"visitors"
+const TELLS := &"tells"
+const DOOR := &"door"
+const HOOK := &"hook"
+# Append only: a system's place in this list is part of its seed derivation.
+const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK]
+
+# splitmix64 constants, written as the signed values of 0x9E3779B97F4A7C15,
+# 0xBF58476D1CE4E5B9 and 0x94D049BB133111EB (GDScript int is signed 64-bit).
+const _GAMMA := -7046029254386353131
+const _MIX_1 := -4658895280553007687
+const _MIX_2 := -7723592293110705685
+
+var _rngs: Dictionary[StringName, RandomNumberGenerator] = {}
+
+
+static func from_seed(run_seed: int) -> RunRngs:
+	var rngs := RunRngs.new()
+	for i: int in SYSTEMS.size():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = derive_seed(run_seed, i)
+		rngs._rngs[SYSTEMS[i]] = rng
+	return rngs
+
+
+## The seed of the system at this index: the index-th output of splitmix64
+## started at the run seed. It keeps all 64 bits of the run seed and is plain
+## arithmetic, so it does not change when the engine's hash() does, and old
+## runs replay the same in the simulator.
+static func derive_seed(run_seed: int, index: int) -> int:
+	var z := run_seed + (index + 1) * _GAMMA
+	z = (z ^ _shift_right(z, 30)) * _MIX_1
+	z = (z ^ _shift_right(z, 27)) * _MIX_2
+	return z ^ _shift_right(z, 31)
+
+
+# Logical shift: GDScript's >> keeps the sign bit, splitmix64 needs zeros.
+static func _shift_right(value: int, bits: int) -> int:
+	return (value >> bits) & ((1 << (64 - bits)) - 1)
+
+
+func get_rng(system: StringName) -> RandomNumberGenerator:
+	if not _rngs.has(system):
+		push_error("no random generator for system %s" % system)
+		return null
+	return _rngs[system]
+
+
+## The state of each generator, which is what continues the sequence on load.
+func to_dict() -> Dictionary:
+	var data := {}
+	for system: StringName in SYSTEMS:
+		data[String(system)] = _rngs[system].state
+	return data
+
+
+static func from_dict(data: Dictionary) -> RunRngs:
+	var rngs := RunRngs.new()
+	for system: StringName in SYSTEMS:
+		var rng := RandomNumberGenerator.new()
+		rng.state = int(data[String(system)])
+		rngs._rngs[system] = rng
+	return rngs

@@ -140,6 +140,20 @@ func test_window_title_is_translated() -> void:
 	TranslationServer.set_locale(previous)
 
 
+# Section 7: Game holds the run state, the catalog and the command entry, so no
+# scene keeps state the rules need. The flow controller is the only other
+# autoload the document allows, and it comes with its own card.
+func test_game_is_the_autoload_that_holds_the_run() -> void:
+	assert_eq(ProjectSettings.get_setting("autoload/Game", ""), "*res://game/game.gd")
+	assert_true(get_tree().root.has_node("Game"), "Game is not loaded")
+
+
+func test_main_scene_shows_the_door_on_the_interface_layer() -> void:
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	assert_not_null(main.get_node_or_null("Interface/Door"), "main scene has no Interface/Door")
+
+
 func test_folders_only_people_read_are_ignored_by_godot() -> void:
 	for folder: String in IGNORED_FOLDERS:
 		assert_true(

@@ -1,0 +1,184 @@
+# The run save of docs/arquitetura.md, section 8: the RunState goes out and comes
+# back the same, as Godot text (var_to_str) with a save_version.
+extends GutTest
+
+# Above 2^53, where a JSON float would lose the last digits.
+const BIG_SEED := 9007199254740993
+const PATH := "user://test_run_save.save"
+
+
+func after_each() -> void:
+	if FileAccess.file_exists(PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+
+
+func test_a_run_comes_back_the_same() -> void:
+	var rules := _played_run()
+	var back := RunSave.from_text(RunSave.to_text(rules.state))
+	assert_not_null(back)
+	assert_eq(back.to_dict(), rules.state.to_dict())
+
+
+func test_a_64_bit_seed_survives() -> void:
+	var back := RunSave.from_text(RunSave.to_text(_played_run().state))
+	assert_eq(back.run_seed, BIG_SEED)
+
+
+func test_the_generators_continue_where_they_stopped() -> void:
+	var state := _played_run().state
+	var back := RunSave.from_text(RunSave.to_text(state))
+	for system: StringName in RunRngs.SYSTEMS:
+		assert_eq(back.rngs.get_rng(system).randi(), state.rngs.get_rng(system).randi(), "%s" % system)
+
+
+func test_a_loaded_run_keeps_playing_by_the_same_rules() -> void:
+	var content := _content()
+	var played := RunRules.start(content, BIG_SEED)
+	played.submit(OpenDoor.new(&"visitor.knocker"))
+	var loaded := RunRules.new(content, RunSave.from_text(RunSave.to_text(played.state)))
+	assert_false(loaded.submit(OpenDoor.new(&"visitor.knocker")), "the visitor is already inside")
+	assert_true(loaded.submit(ReturnToRefuge.new()))
+	assert_eq(loaded.state.facts.count(FactTypes.REFUGE_RETURNED), 1)
+
+
+func test_writes_and_reads_a_file() -> void:
+	var state := _played_run().state
+	assert_eq(RunSave.write(state, PATH), OK)
+	var back := RunSave.read(PATH)
+	assert_not_null(back)
+	assert_eq(back.to_dict(), state.to_dict())
+
+
+func test_the_file_carries_the_save_version() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	assert_eq(data.get("save_version"), RunSave.SAVE_VERSION)
+
+
+func test_reading_a_missing_file_gives_nothing() -> void:
+	assert_null(RunSave.read("user://no_such_run.save"))
+
+
+func test_a_save_without_version_is_rejected() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data.erase("save_version")
+	assert_null(RunSave.from_text(var_to_str(data)))
+
+
+func test_a_save_from_a_newer_game_is_rejected() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["save_version"] = RunSave.SAVE_VERSION + 1
+	assert_null(RunSave.from_text(var_to_str(data)))
+
+
+func test_a_save_older_than_the_first_version_is_rejected() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["save_version"] = 0
+	assert_null(RunSave.from_text(var_to_str(data)))
+
+
+# REGRESSÃO — pre-PR checklist of #34, section 2: str_to_var takes the process
+# down with about 10,000 nested brackets (seen on Godot 4.7.2), so a shared
+# save could crash the game before any check ran.
+func test_a_deeply_nested_save_is_rejected_without_parsing() -> void:
+	assert_null(RunSave.from_text("[".repeat(10000) + "]".repeat(10000)))
+	assert_null(RunSave.from_text("{\"a\": ".repeat(5000) + "1" + "}".repeat(5000)))
+
+
+func test_brackets_inside_strings_do_not_count_as_nesting() -> void:
+	var rules := _played_run()
+	var text := RunSave.to_text(rules.state)
+	assert_not_null(RunSave.from_text(text))
+	assert_true(RunSave.nesting_depth("\"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\\\"[[\"") == 0)
+
+
+func test_a_save_larger_than_the_cap_is_rejected() -> void:
+	var text := RunSave.to_text(_played_run().state)
+	var padded := text.replace("\"day\": 1,", "\"pad\": \"%s\", \"day\": 1," % "x".repeat(RunSave.MAX_BYTES))
+	assert_ne(padded, text)
+	assert_null(RunSave.from_text(padded))
+
+
+func test_text_that_is_not_a_save_is_rejected() -> void:
+	assert_null(RunSave.from_text(""))
+	assert_null(RunSave.from_text("[1, 2, 3]"))
+	assert_null(RunSave.from_text("{\"save_version\": 1}"))
+
+
+# str_to_var builds objects from text such as Object(Node, ...) (seen on Godot
+# 4.7.2), so a shared save file could make the game create any class. The save
+# only ever holds primitives, so any object in the text means it is not ours.
+func test_a_save_that_builds_objects_is_rejected() -> void:
+	var text := RunSave.to_text(_played_run().state)
+	# Planted in a fact's args, which take any value, so only the object check
+	# can refuse it.
+	var tampered := text.replace("&\"visitor.knocker\"", "Object(RefCounted,\"script\":null)")
+	assert_ne(tampered, text, "the test did not plant the object")
+	assert_null(RunSave.from_text(tampered))
+
+
+# REGRESSÃO — review of #34, finding 1: the parser takes spaces, line breaks and
+# ';' comments between the constructor name and '(', which the literal
+# "Object(" check missed.
+func test_a_save_that_builds_objects_with_spacing_is_rejected() -> void:
+	var text := RunSave.to_text(_played_run().state)
+	for planted: String in [
+		"Object (RefCounted,\"script\":null)",
+		"Object\n(RefCounted,\"script\":null)",
+		"Object;x\n(RefCounted,\"script\":null)",
+		"Resource (\"res://content/test/visitor_test_knocker.tres\")",
+	]:
+		var tampered := text.replace("&\"visitor.knocker\"", planted)
+		assert_ne(tampered, text)
+		assert_null(RunSave.from_text(tampered), "accepted %s" % planted)
+
+
+# REGRESSÃO — review of #34, finding 8: only the shape was checked, so values
+# outside the vocabulary loaded into a state the rules never produce.
+func test_values_outside_the_vocabulary_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["place"] = "garden",
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["nature"] = "ghost",
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["visitor_id"] = "visitor.other",
+		func(run: Dictionary) -> void: run["facts"][0]["type"] = "door_kicked",
+		func(run: Dictionary) -> void: run["facts"][0]["args"]["visitor"] = Vector2.ONE,
+		func(run: Dictionary) -> void: run["facts"][0]["args"]["vistor"] = "visitor.knocker",
+		func(run: Dictionary) -> void: run["day"] = 0,
+		func(run: Dictionary) -> void: run["facts"][0]["day"] = -1,
+	]
+	for i: int in cases.size():
+		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)
+
+
+# REGRESSÃO — review of #34, finding 7: the save was truncated in place, so a
+# crash in the middle of a write lost the run.
+func test_writing_again_replaces_the_file_and_leaves_no_temporary() -> void:
+	var first := _played_run().state
+	assert_eq(RunSave.write(first, PATH), OK)
+	var second := RunRules.start(_content(), 7).state
+	assert_eq(RunSave.write(second, PATH), OK)
+	assert_eq(RunSave.read(PATH).to_dict(), second.to_dict())
+	assert_false(FileAccess.file_exists(PATH + ".tmp"))
+
+
+func test_writing_where_it_cannot_reports_the_error() -> void:
+	assert_ne(RunSave.write(_played_run().state, "user://no_such_folder/run.save"), OK)
+
+
+func _content() -> ContentDB:
+	return ContentFixture.db([
+		ContentFixture.visitor(&"visitor.knocker"), ContentFixture.visitor(&"visitor.other")
+	])
+
+
+func _played_run() -> RunRules:
+	var rules := RunRules.start(_content(), BIG_SEED)
+	rules.submit(OpenDoor.new(&"visitor.knocker"))
+	rules.submit(HoldDoor.new(&"visitor.other"))
+	rules.submit(ReturnToRefuge.new())
+	return rules
+
+
+func _with_run(change: Callable) -> String:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	change.call(data["run"])
+	return var_to_str(data)
