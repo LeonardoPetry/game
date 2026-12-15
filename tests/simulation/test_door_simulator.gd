@@ -19,8 +19,8 @@ func test_an_impostor_whose_nth_tell_comes_with_the_last_of_its_patience_is_repo
 	var report := DoorSimulator.run_batch(_door(1.0, 3), 1, 20)
 	assert_false(report.passed())
 	assert_eq(report.violations.size(), 20)
-	assert_string_contains(report.violations[0], "seed 1")
-	assert_string_contains(report.violations[0], String(VISITOR))
+	assert_string_contains("\n".join(report.violations), "seed 1:")
+	assert_string_contains("\n".join(report.violations), String(VISITOR))
 	assert_eq(report.fewest_impostor_tells, 1)
 
 
@@ -41,7 +41,7 @@ func test_a_human_who_shows_more_quirks_than_m_is_reported() -> void:
 	assert_false(report.passed())
 	assert_eq(report.humans, 5)
 	assert_eq(report.most_human_tells, 2)
-	assert_string_contains(report.violations[0], String(VISITOR))
+	assert_string_contains("\n".join(report.violations), String(VISITOR))
 
 
 # Asking comes first by id but costs all 3 of the patience: played in id order,
