@@ -232,7 +232,7 @@ func test_the_next_day_is_a_new_encounter_for_whoever_was_left_knocking() -> voi
 	assert_eq(rules.action_cost(HUMAN, ASK), 1)
 
 
-# Decided by Leonardo on 14/12 after the review of #43 (finding 6): the
+# REGRESSÃO — review of #43, finding 6, decided by Leonardo on 14/12: the
 # insistence starts over each encounter, but the patience spent is for the
 # whole run. Otherwise holding the door and waiting a day would buy endless
 # cheap actions, and investigating would stop costing.

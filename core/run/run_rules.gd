@@ -45,14 +45,10 @@ static func start(content: ContentDB, run_seed: int) -> RunRules:
 ## A partial Fisher-Yates with the run's generator: Array.shuffle would use the
 ## global one, which no save or simulator can replay.
 static func draw_tells(balance: BalanceDef, rng: RandomNumberGenerator) -> Array[StringName]:
-	var pool: Array[StringName] = []
 	if balance == null:
-		return pool
-	for tell: TellDef in balance.impostor_tells:
-		if tell != null and not pool.has(tell.id):
-			pool.append(tell.id)
+		return []
 	# Sorted, so the draw does not depend on the order in the .tres.
-	pool.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	var pool := ids_of(balance.impostor_tells)
 	var least := mini(balance.impostor_min_tells, pool.size())
 	var size := rng.randi_range(least, pool.size())
 	for i: int in size:
@@ -178,13 +174,18 @@ func _investigate(visitor_id: StringName, action_id: StringName) -> bool:
 func _tells_of(visitor: VisitorInstance) -> Array[StringName]:
 	if visitor.nature == VisitorInstance.IMPOSTOR:
 		return visitor.tells
-	var quirks: Array[StringName] = []
-	# Empty references are catalog errors, which the game only logs.
-	for tell: TellDef in _content.visitor(visitor.visitor_id).quirks:
-		if tell != null and not quirks.has(tell.id):
-			quirks.append(tell.id)
-	quirks.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	return quirks
+	return ids_of(_content.visitor(visitor.visitor_id).quirks)
+
+
+## The ids of these definitions, each once, in id order. Empty references are
+## catalog errors, which the game only logs, so they are skipped here.
+static func ids_of(defs: Array) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for def: Resource in defs:
+		if def != null and not ids.has(def.get(&"id")):
+			ids.append(def.get(&"id"))
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return ids
 
 
 func _reveals(tell_id: StringName, action_id: StringName) -> bool:
