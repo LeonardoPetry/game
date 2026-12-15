@@ -39,5 +39,7 @@ jobs:
       - name: Instalar os pacotes do pipeline de arte
         run: python -m pip install -r tools/requirements.txt
 
+      # The runner has no display, so the render tests of the final shader (card
+      # #40), which need a window, are skipped here and run only in the local gate.
       - name: Importar e rodar os testes
-        run: GODOT="$RUNNER_TEMP/godot" bash tools/test.sh
+        run: RENDER_TESTS=0 GODOT="$RUNNER_TEMP/godot" bash tools/test.sh

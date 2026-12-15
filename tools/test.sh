@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the whole test suite the same way on both PCs and in CI: imports the
 # project without a window, runs every GUT test (the short batch of the door
-# simulator among them, tests/simulation/, card #52), then the Python tests of
-# the art pipeline (tools/art_pipeline, card #41).
+# simulator among them, tests/simulation/, card #52), then the render tests of
+# the final shader in a window (card #40), then the Python tests of the art
+# pipeline (tools/art_pipeline, card #41).
 #
 # Why not just call GUT: when a test script fails to parse (an untyped `var` is
 # an error in this project), GUT skips that script and every script after it,
@@ -30,16 +31,42 @@ if ! "$GODOT" --headless --import --path . >"$log" 2>&1; then
 	exit 1
 fi
 
-status=0
-"$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd 2>&1 | tee -a "$log" || status=$?
+# Runs GUT with the given arguments, appending to the log. Fails the gate when a
+# test fails, when a script did not load, or when no test ran at all (a wrong
+# prefix or folder would otherwise pass in silence).
+run_gut() {
+	local part status=0
+	part="$(mktemp)"
+	"$GODOT" "$@" -s addons/gut/gut_cmdln.gd 2>&1 | tee "$part" || status=$?
+	cat "$part" >>"$log"
+	if grep -qE "SCRIPT ERROR|Failed to load script" "$part"; then
+		echo "FALHA: erro de script (o GUT pula o arquivo e sai com 0):" >&2
+		grep -E "SCRIPT ERROR|Failed to load script" "$part" | sort -u >&2
+		rm -f "$part"
+		exit 1
+	fi
+	if ! grep -qE "^Tests +[1-9]" "$part"; then
+		echo "FALHA: o GUT não rodou nenhum teste ($*)" >&2
+		rm -f "$part"
+		exit 1
+	fi
+	rm -f "$part"
+	if [ "$status" -ne 0 ]; then
+		exit "$status"
+	fi
+}
 
-if grep -qE "SCRIPT ERROR|Failed to load script" "$log"; then
-	echo "FALHA: erro de script (o GUT pula o arquivo e sai com 0):" >&2
-	grep -E "SCRIPT ERROR|Failed to load script" "$log" | sort -u >&2
-	exit 1
-fi
-if [ "$status" -ne 0 ]; then
-	exit "$status"
+run_gut --headless --path .
+
+# The final shader (card #40) only runs with a real renderer, and --headless has
+# none: the render tests (tests/render/render_test_*.gd, a prefix the headless run
+# does not pick up) open a window for a few seconds. RENDER_TESTS=0 skips them on
+# a machine with no display, such as the GitHub runner; the PR then says so.
+if [ "${RENDER_TESTS:-1}" != "0" ]; then
+	echo "---- Render (com janela) ----"
+	run_gut --path . -gconfig= -gdir=res://tests/render -gprefix=render_test_ -gexit
+else
+	echo "---- Render: PULADO (RENDER_TESTS=0) ----"
 fi
 
 # unittest exits non-zero when a test fails, when a test file does not import,
