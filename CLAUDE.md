@@ -1,6 +1,6 @@
 # A Carruagem
 
-Jogo de horror em primeira pessoa feito a dois, pelo Leonardo e pelo Matheus. Por enquanto o repo só tem documentos de design. A engine é Godot 4.7.2 com GDScript, com o código em inglês (ver `docs/stack-tecnica.md` e `docs/arquitetura.md`).
+Jogo de horror em primeira pessoa feito a dois, pelo Leonardo e pelo Matheus. O projeto Godot fica na raiz do repo, e os documentos de design em `docs/`. A engine é Godot 4.7.2 com GDScript, com o código em inglês (ver `docs/stack-tecnica.md` e `docs/arquitetura.md`).
 
 ## Trello: todo trabalho passa por um card
 
