@@ -52,6 +52,14 @@ func test_system_seeds_follow_splitmix64() -> void:
 	assert_eq(RunRngs.derive_seed(0, 1), 7960286522194355700)
 
 
+func test_each_system_is_seeded_by_its_derivation() -> void:
+	var rngs := RunRngs.from_seed(SEED)
+	for i: int in RunRngs.SYSTEMS.size():
+		var expected := RandomNumberGenerator.new()
+		expected.seed = RunRngs.derive_seed(SEED, i)
+		assert_eq(rngs.get_rng(RunRngs.SYSTEMS[i]).randi(), expected.randi(), "%s" % RunRngs.SYSTEMS[i])
+
+
 func test_bits_above_32_of_the_run_seed_still_count() -> void:
 	assert_ne(RunRngs.derive_seed(SEED, 1), RunRngs.derive_seed(SEED + (1 << 32), 1))
 
