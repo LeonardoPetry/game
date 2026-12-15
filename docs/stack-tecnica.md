@@ -56,8 +56,10 @@ O projeto Godot fica na raiz do repo. A estrutura de pastas está em `docs/arqui
 - FMOD ou Steam Audio, só se o estéreo não bastar.
 - ffmpeg para padronizar os sons, quando eles chegarem.
 
-## Em aberto (para combinar)
+## Decidido em 14/12/2026 (card #31)
 
-- [ ] **Dithering em um lugar só.** O guia manda o pipeline converter cada imagem para a paleta com dithering, e o brainstorm põe outro dithering no shader final. A lanterna, o relâmpago e a chuva são aplicados por cima do retrato dentro do jogo, então a imagem seria pontilhada duas vezes. Proposta: o pipeline só recorta, encaixa e reduz (no máximo aproximando o tom), e o dithering acontece só no shader.
-- [ ] **Mesmo patch do Godot nos dois PCs.** O PC do Leonardo está na 4.7.2. Patches diferentes fazem o `project.godot` e os imports mudarem a cada commit.
-- [ ] **Projeto na raiz ou numa subpasta.** A proposta é a raiz, com as pastas de fora do jogo marcadas com `.gdignore`. Uma subpasta (`jogo/`) deixaria a raiz mais limpa, mas acrescenta um nível em todo caminho.
+- **Dithering em um lugar só: no shader final.** O guia mandava o pipeline converter cada imagem para a paleta com dithering, e o brainstorm punha outro dithering no shader. A lanterna, o relâmpago e a chuva são aplicados por cima do retrato dentro do jogo, então a imagem seria pontilhada duas vezes. O pipeline só recorta, encaixa e reduz (no máximo aproximando o tom); o guia e o brainstorm foram ajustados.
+- **Godot 4.7.2 nos dois PCs e na CI.** Patches diferentes fazem o `project.godot` e os imports mudarem a cada commit. Subir de patch é uma decisão dos dois, feita nos dois PCs e na CI no mesmo dia.
+- **Projeto na raiz do repo**, com as pastas de fora do jogo marcadas com `.gdignore` (ver `docs/arquitetura.md`, "Pastas e nomes").
+- **Código em inglês**, com o glossário PT → EN de `docs/arquitetura.md`. Textos do jogo e documentos em português.
+- **Línguas da primeira versão: `pt_BR` (origem) e `en`.** Outras línguas latinas cabem sem refactor; outros alfabetos ficam para uma decisão futura.

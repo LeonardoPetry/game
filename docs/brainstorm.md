@@ -65,7 +65,7 @@ O maior padronizador é o pipeline do jogo, não o gerador. Toda imagem passa po
 
 1. remove o fundo (ferramenta local e gratuita, como rembg);
 2. encaixa num molde fixo de tamanho e enquadramento;
-3. converte para a paleta do jogo com dithering. Imagens com tons diferentes saem com a mesma cara, e a baixa resolução esconde erros típicos de IA (mãos, texturas).
+3. reduz para a resolução do jogo, no máximo aproximando o tom da paleta. A baixa resolução esconde erros típicos de IA (mãos, texturas). **Decidido em 14/12:** a conversão para a paleta com dithering acontece só no shader final, para a luz do jogo (lanterna, relâmpago) não ser pontilhada duas vezes (ver `docs/stack-tecnica.md`).
 
 No lado de quem gera:
 
@@ -308,7 +308,7 @@ Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, força
 
 - Todo o código: sistemas, shaders, dados, ferramentas e testes.
 - O shader de visual, ajustado numa cena que compara o render com as pranchas lado a lado.
-- Pipelines por script: padronizar imagens (fundo, molde, paleta, dithering), separar camadas e padronizar sons.
+- Pipelines por script: padronizar imagens (fundo, molde, redução), separar camadas e padronizar sons.
 - Animação por shader dos retratos e da chuva.
 - Bloqueio e props simples no Blender por script.
 - O simulador que prova que as runs sorteadas são justas e que os finais são alcançáveis.

@@ -1,6 +1,6 @@
 # A Carruagem
 
-Jogo de horror em primeira pessoa feito a dois, pelo Leonardo e pelo Matheus. Por enquanto o repo só tem documentos de design. A engine proposta é Godot 4.7 com GDScript (ver o brainstorm).
+Jogo de horror em primeira pessoa feito a dois, pelo Leonardo e pelo Matheus. Por enquanto o repo só tem documentos de design. A engine é Godot 4.7.2 com GDScript, com o código em inglês (ver `docs/stack-tecnica.md` e `docs/arquitetura.md`).
 
 ## Trello: todo trabalho passa por um card
 
@@ -94,7 +94,8 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 - `docs/esboco.md`: a ideia original do Leonardo.
 - `docs/brainstorm.md`: as decisões e propostas sobre arte, escopo, exploração das regiões, finais, porta, som e ferramentas. Onde ele diverge do esboço, vale o brainstorm, porque é o mais recente.
 - `docs/guia-prompts-arte.md`: como montar os prompts da arte gerada por IA, com a paleta medida nas pranchas. É a fonte da verdade do estilo.
-- `docs/stack-tecnica.md`: a stack proposta para o primeiro protótipo (renderizador, regras e dados, som, pipeline de arte) e o que está em aberto.
+- `docs/stack-tecnica.md`: a stack do primeiro protótipo (renderizador, regras e dados, som, pipeline de arte) e os pontos que eram abertos, decididos em 14/12.
+- `docs/prototipo.md`: o escopo decidido do primeiro protótipo (região, exploração, o que ele precisa provar, o que fica de fora) e onde está o plano.
 - `docs/arquitetura.md`: os contratos da fundação que todo código segue (regra separada da tela, estado da run, fatos, dados, sorteio, fluxo, save, imagem, tradução, entrada, áudio, pastas, qualidade). Vale sobre a stack onde os dois divergem.
 
 ## Código
