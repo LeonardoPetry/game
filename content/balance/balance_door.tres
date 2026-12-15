@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BalanceDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/balance_def.gd" id="1_balance"]
+[ext_resource type="Script" path="res://content/defs/tell_def.gd" id="2_tell"]
+[ext_resource type="Resource" path="res://content/door/tell_no_breath.tres" id="3_no_breath"]
+[ext_resource type="Resource" path="res://content/door/tell_rain_does_not_wet.tres" id="4_rain_does_not_wet"]
+[ext_resource type="Resource" path="res://content/door/tell_no_shadow_in_lightning.tres" id="5_no_shadow_in_lightning"]
+[ext_resource type="Resource" path="res://content/door/tell_eye_shine.tres" id="6_eye_shine"]
+[ext_resource type="Resource" path="res://content/door/tell_blink_rhythm.tres" id="7_blink_rhythm"]
+[ext_resource type="Resource" path="res://content/door/tell_distorted_speech.tres" id="8_distorted_speech"]
+[ext_resource type="Resource" path="res://content/door/tell_voice_misplaced.tres" id="9_voice_misplaced"]
+[ext_resource type="Resource" path="res://content/door/tell_pitch_slips.tres" id="10_pitch_slips"]
+
+[resource]
+script = ExtResource("1_balance")
+id = &"balance.door"
+impostor_tells = Array[ExtResource("2_tell")]([ExtResource("3_no_breath"), ExtResource("4_rain_does_not_wet"), ExtResource("5_no_shadow_in_lightning"), ExtResource("6_eye_shine"), ExtResource("7_blink_rhythm"), ExtResource("8_distorted_speech"), ExtResource("9_voice_misplaced"), ExtResource("10_pitch_slips")])

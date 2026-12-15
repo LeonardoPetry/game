@@ -15,8 +15,20 @@ const VISITOR_IGNORED := &"visitor_ignored"
 const REFUGE_RETURNED := &"refuge_returned"
 ## A consequence rule's condition held at its checkpoint. Args: rule.
 const RULE_FIRED := &"rule_fired"
+## The player investigated the visitor at the door. Args: visitor, action.
+const INVESTIGATED := &"investigated"
+## The player saw a tell on a visitor for the first time in the run. Args:
+## visitor, tell.
+const TELL_SEEN := &"tell_seen"
+## A human ran out of patience at the door and went away. Args: visitor.
+const VISITOR_LEFT := &"visitor_left"
+## An impostor ran out of patience and forced the door open. Args: visitor.
+const DOOR_FORCED := &"door_forced"
 
-const ALL: Array[StringName] = [DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED]
+const ALL: Array[StringName] = [
+	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
+	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED,
+]
 
 ## The args each type carries, which the catalog checks condition filters
 ## against, so a misspelled key fails in CI instead of never matching.
@@ -26,6 +38,10 @@ const ARGS: Dictionary[StringName, Array] = {
 	VISITOR_IGNORED: ["visitor"],
 	REFUGE_RETURNED: [],
 	RULE_FIRED: ["rule"],
+	INVESTIGATED: ["visitor", "action"],
+	TELL_SEEN: ["visitor", "tell"],
+	VISITOR_LEFT: ["visitor"],
+	DOOR_FORCED: ["visitor"],
 }
 
 

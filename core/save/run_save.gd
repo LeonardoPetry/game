@@ -10,7 +10,8 @@ class_name RunSave
 extends RefCounted
 
 ## Raise it whenever RunState.to_dict changes, and teach migrate() the step.
-const SAVE_VERSION := 1
+## 2: each visitor carries its drawn tells and the current encounter (#43).
+const SAVE_VERSION := 2
 const PATH := "user://run.save"
 
 # str_to_var builds objects from text such as Object(Node, ...) and loads files
@@ -80,8 +81,26 @@ static func read(path: String = PATH) -> RunState:
 
 
 ## Brings a run saved by an older version up to SAVE_VERSION, one step at a
-## time. Version 1 is the first, so there is no step yet.
-static func migrate(_version: int, run: Variant) -> Variant:
+## time. Anything with the wrong shape goes through untouched, for _is_run to
+## refuse.
+static func migrate(version: int, run: Variant) -> Variant:
+	if version < 2:
+		run = _from_1_to_2(run)
+	return run
+
+
+# Version 1 came before the door rules: no tells were drawn and no encounter
+# was under way. The impostors' tells are drawn when RunRules takes the run,
+# which has the catalog this file does not.
+static func _from_1_to_2(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("visitors") is Dictionary):
+		return run
+	for id: Variant in run["visitors"]:
+		var visitor: Variant = run["visitors"][id]
+		if visitor is Dictionary:
+			visitor["tells"] = []
+			visitor["actions_taken"] = 0
+			visitor["patience_spent"] = 0
 	return run
 
 
@@ -132,6 +151,11 @@ static func _is_run(run: Variant) -> bool:
 			return false
 		if not (VisitorInstance.NATURES.has(StringName(visitor["nature"])) and VisitorInstance.PLACES.has(StringName(visitor["place"]))):
 			return false
+		if not (_is_count(visitor.get("actions_taken")) and _is_count(visitor.get("patience_spent"))):
+			return false
+		var tells: Variant = visitor.get("tells")
+		if not tells is Array or (tells as Array).any(func(tell: Variant) -> bool: return not tell is String):
+			return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:
 		return false
@@ -148,6 +172,10 @@ static func _is_run(run: Variant) -> bool:
 			if not (FactTypes.ARGS[type].has(str(key)) and ARG_TYPES.has(typeof(args[key]))):
 				return false
 	return true
+
+
+static func _is_count(value: Variant) -> bool:
+	return value is int and value >= 0
 
 
 static func _has_strings(data: Dictionary, keys: Array[String]) -> bool:

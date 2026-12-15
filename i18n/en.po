@@ -40,3 +40,23 @@ msgstr "Test visitor"
 #. The test visitor's line, heard through the door.
 msgid "visitor.test_knocker.greeting"
 msgstr "Please, open up. It is cold out here."
+
+#. Door: ask the visitor a question.
+msgid "investigation.ask.name"
+msgstr "Ask"
+
+#. Door: open a gap to see the visitor.
+msgid "investigation.door_gap.name"
+msgstr "Open the gap"
+
+#. Door: look at the visitor through the periscope.
+msgid "investigation.periscope.name"
+msgstr "Look through the periscope"
+
+#. Door: raise the lantern at the visitor.
+msgid "investigation.lantern.name"
+msgstr "Raise the lantern"
+
+#. Door: wait for lightning to light up the visitor.
+msgid "investigation.lightning.name"
+msgstr "Wait for lightning"

@@ -115,6 +115,78 @@ func test_a_resource_that_is_not_a_def_is_an_error() -> void:
 	_assert_error([Resource.new()], "not a content definition")
 
 
+func test_the_real_catalog_has_the_door() -> void:
+	var db := ContentDB.load_dir()
+	assert_not_null(db.balance())
+	assert_gt(db.balance().impostor_tells.size(), 0)
+	assert_not_null(db.investigation(&"investigation.ask"))
+
+
+func test_a_catalog_without_a_balance_is_an_error() -> void:
+	var defs: Array[Resource] = [_visitor()]
+	_assert_has_error(ContentDB.from_defs(defs, _translation_for(_visitor())), "exactly one balance")
+
+
+func test_two_balances_are_an_error() -> void:
+	var door := ContentFixture.door()
+	var second := ContentFixture.balance(door[4].impostor_tells)
+	second.id = &"balance.other"
+	var defs: Array[Resource] = [second]
+	defs.append_array(door)
+	_assert_error(defs, "exactly one balance")
+
+
+func test_a_balance_asking_more_tells_than_the_creature_has_is_an_error() -> void:
+	var door := ContentFixture.door()
+	(door[4] as BalanceDef).impostor_min_tells = 3
+	_assert_error(door, "balance.door: impostors must show 3 tells")
+
+
+func test_a_tell_no_action_reveals_is_an_error() -> void:
+	var door := ContentFixture.door()
+	(door[2] as TellDef).revealed_by = []
+	_assert_error(door, "tell.no_breath: no action reveals it")
+
+
+func test_a_reference_outside_the_catalog_is_an_error() -> void:
+	var stray := ContentFixture.investigation(&"investigation.stray")
+	var door := ContentFixture.door()
+	(door[2] as TellDef).revealed_by = [stray]
+	_assert_error(door, "tell.no_breath: 'investigation.stray' is not in the catalog")
+
+
+func test_a_visitor_with_more_quirks_than_m_is_an_error() -> void:
+	var door := ContentFixture.door()
+	var visitor := _visitor()
+	visitor.quirks = [door[2], door[3]]
+	var defs: Array[Resource] = [visitor]
+	defs.append_array(door)
+	_assert_error(defs, "visitor.a: 2 quirks, a human shows at most 1")
+
+
+# REGRESSÃO — review of #43, finding 3: the limit M counted distinct ids, so a
+# quirk listed twice passed.
+func test_a_tell_listed_twice_is_an_error() -> void:
+	var door := ContentFixture.door()
+	var visitor := _visitor()
+	visitor.quirks = [door[3], door[3]]
+	var defs: Array[Resource] = [visitor]
+	defs.append_array(door)
+	_assert_error(defs, "visitor.a: 'tell.eye_shine' is listed twice")
+
+
+func test_a_visitor_whose_sore_point_is_outside_the_catalog_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.sore_point = ContentFixture.investigation(&"investigation.stray")
+	_assert_error([visitor], "visitor.a: 'investigation.stray' is not in the catalog")
+
+
+func test_an_investigation_without_its_translation_is_an_error() -> void:
+	var defs: Array[Resource] = [_visitor()]
+	defs.append_array(ContentFixture.door())
+	_assert_has_error(ContentDB.from_defs(defs, _translation_for(_visitor())), "investigation.ask: translation key")
+
+
 func _visitor() -> VisitorDef:
 	return ContentFixture.visitor(&"visitor.a")
 

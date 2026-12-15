@@ -3,7 +3,8 @@
 # becomes a fact, the test rule fires when the carriage returns, and the run
 # saves and comes back the same.
 #
-# The catalog is built from the two test files only, so a visitor added to the
+# The catalog is built from the two test files, the door's tells and actions
+# and the balance (content/door/ and content/balance/, which hold no visitor), so a visitor added to the
 # real content (which knocks first if its id sorts first) does not break these
 # tests. The Game autoload is shared by every test file, so its catalog and run
 # are put back after this file.
@@ -14,6 +15,7 @@ const MAIN_SCENE := "res://game/main.tscn"
 const SEED := 20261214
 const TEST_VISITOR := &"visitor.test_knocker"
 const TEST_RULE := &"rule.test.opened_and_returned"
+const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TEST_FILES: Array[String] = [
 	"res://content/test/visitor_test_knocker.tres",
 	"res://content/test/rule_test_opened_and_returned.tres",
@@ -38,6 +40,9 @@ func before_each() -> void:
 	var defs: Array[Resource] = []
 	for path: String in TEST_FILES:
 		defs.append(load(path))
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)

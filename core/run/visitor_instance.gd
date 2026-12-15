@@ -1,6 +1,8 @@
 # What this run drew and lived for one visitor (docs/arquitetura.md, section 3).
 # The VisitorDef in content/ holds what never changes; this holds the nature
-# drawn for the run and where the visitor is now, by id only.
+# and tells drawn for the run, where the visitor is now and how much it has
+# been investigated, by id only. The tells already seen live in the
+# fact log (tell_seen), not here, so there is one record of them.
 class_name VisitorInstance
 extends RefCounted
 
@@ -10,8 +12,8 @@ const IMPOSTOR := &"impostor"
 ## Knocking at the door: the only place where the visitor can be answered.
 const OUTSIDE := &"outside"
 const INSIDE := &"inside"
-## Held off or ignored. Whoever was left out comes back (docs/esboco.md), and the
-## door card decides when; until then they do not knock.
+## Held off, ignored or gone out of patience. Whoever was left out comes back
+## (docs/esboco.md) at the start of the next day.
 const AWAY := &"away"
 
 const NATURES: Array[StringName] = [HUMAN, IMPOSTOR]
@@ -20,6 +22,15 @@ const PLACES: Array[StringName] = [OUTSIDE, INSIDE, AWAY]
 var visitor_id: StringName
 var nature: StringName
 var place: StringName
+## The creature tells this impostor shows, drawn at the start of the run; empty
+## for a human, whose only tells are the quirks of the VisitorDef.
+var tells: Array[StringName] = []
+## Investigation actions in the current encounter, which set the insistence.
+var actions_taken: int = 0
+## Patience spent in the whole run, against VisitorDef.patience. It does not
+## come back with a new encounter, or holding the door and waiting a day would
+## buy endless cheap actions (decided on 14/12, review of #43).
+var patience_spent: int = 0
 
 
 func _init(id: StringName, drawn_nature: StringName, current_place: StringName) -> void:
@@ -28,11 +39,33 @@ func _init(id: StringName, drawn_nature: StringName, current_place: StringName) 
 	place = current_place
 
 
+## A new encounter at the door: the insistence starts over, the patience spent
+## stays spent.
+func knock_again() -> void:
+	place = OUTSIDE
+	actions_taken = 0
+
+
 func to_dict() -> Dictionary:
-	return {"visitor_id": String(visitor_id), "nature": String(nature), "place": String(place)}
+	var tell_ids: Array[String] = []
+	for tell: StringName in tells:
+		tell_ids.append(String(tell))
+	return {
+		"visitor_id": String(visitor_id),
+		"nature": String(nature),
+		"place": String(place),
+		"tells": tell_ids,
+		"actions_taken": actions_taken,
+		"patience_spent": patience_spent,
+	}
 
 
 static func from_dict(data: Dictionary) -> VisitorInstance:
-	return VisitorInstance.new(
+	var visitor := VisitorInstance.new(
 		StringName(data["visitor_id"]), StringName(data["nature"]), StringName(data["place"])
 	)
+	for tell: String in data["tells"]:
+		visitor.tells.append(StringName(tell))
+	visitor.actions_taken = data["actions_taken"]
+	visitor.patience_spent = data["patience_spent"]
+	return visitor
