@@ -1,6 +1,6 @@
 # Pipeline de arte (card #41)
 
-Leva uma imagem gerada por IA (em `arte/`) até o tamanho que o jogo usa. Faz três coisas: recorta o fundo verde #00FF00, encaixa a imagem no molde do tipo de asset e reduz para a resolução do jogo. Também mede cada imagem contra a paleta do guia, no mesmo formato das tabelas dos `arte/*/LEIAME.md`.
+Leva uma imagem gerada por IA (em `arte/`) até o tamanho que o jogo usa. Faz três coisas: recorta o fundo verde #00FF00, encaixa a imagem no molde do tipo de asset e reduz para a resolução do jogo. Também mede cada imagem contra a paleta do guia, no mesmo formato das tabelas dos `arte/*/LEIAME.md`. E gera as texturas da paleta (LUT) que o shader do jogo lê (card #39).
 
 Não aplica paleta nem pontilhado. Isso é feito uma vez só, pelo shader do jogo (`docs/stack-tecnica.md`, decidido no card #31).
 
@@ -29,6 +29,25 @@ Exemplo, com as camadas do lote #36:
 ```
 python tools/art_pipeline report scenery arte/cenarios/feira/originais/perto_*.jpg
 ```
+
+## LUT da paleta (card #39)
+
+```
+python tools/art_pipeline lut
+```
+
+Lê a tabela "Paleta medida nas pranchas" de `docs/guia-prompts-arte.md` e grava as duas texturas que o shader final (#40) usa, em `assets/graphics/palette/`:
+
+| Arquivo | Tamanho | O que tem |
+| --- | --- | --- |
+| `palette.png` | 13×1 | Os tons de base, do mais escuro ao mais claro |
+| `palette_accent.png` | 2×1 | Os dois vermelhos de destaque, do mais escuro ao mais claro |
+
+Trocar um tom é mudar o guia e rodar o comando de novo. O shader não muda. Se o guia mudar e os PNGs não forem gerados de novo, o `test_lut.py` falha e diz o comando.
+
+- **O vermelho fica numa textura à parte.** Ele só pode aparecer na camada marcada como destaque (`docs/arquitetura.md`, seção 9). Numa tira única, um pixel qualquer viraria vermelho só porque o vermelho era o tom mais próximo dele.
+- **A ordem é do escuro ao claro** (pela luminância), para o pontilhado poder misturar dois tons vizinhos.
+- **O import do Godot fica sem perdas, sem mipmaps e com `detect_3d/compress_to=0`.** Sem esta última opção, o Godot passa a textura para a compressão VRAM sozinho quando ela aparece num material 3D, e a compressão muda os tons. O `tests/game/test_palette_lut.gd` confere que a textura importada tem os mesmos tons do PNG.
 
 ## Tipos e moldes
 

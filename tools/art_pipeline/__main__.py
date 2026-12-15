@@ -2,15 +2,19 @@
 #
 #   python tools/art_pipeline process <tipo> <original> <saida.png>
 #   python tools/art_pipeline report  <tipo> <original> [<original> ...]
+#   python tools/art_pipeline lut     [--out <pasta>]
 #
 # process: chroma key, mold of the kind (moldes.toml), reduction to the game size.
 # report:  the same processing in memory, then one line per image with its
 #          distance to the guide's palette, in the format of the arte/*/LEIAME.md
 #          tables, so a new batch can be compared with the earlier ones.
+# lut:     the palette strips the game's shader reads (lut.py, card #39), written
+#          to assets/graphics/palette/ unless --out names another folder.
 #
 # Left out on purpose: writing into assets/graphics/ by itself. Which original
 # becomes a game asset is a decision of the two (arte/registro.csv, "situacao"),
-# so the output path is always given by whoever runs it.
+# so the output path of process is always given by whoever runs it. lut is the
+# exception: its strips come from the guide, not from an original anyone chooses.
 import argparse
 import os
 import sys
@@ -19,6 +23,7 @@ import numpy as np
 from PIL import Image
 
 import chroma
+import lut
 import molds
 import palette
 
@@ -65,10 +70,17 @@ def main(argv):
     r = sub.add_parser("report", help="mede imagens contra a paleta do guia")
     r.add_argument("kind")
     r.add_argument("sources", nargs="+")
+    t = sub.add_parser("lut", help="gera as texturas da paleta a partir do guia")
+    t.add_argument("--out", default=lut.OUT_DIR)
     args = parser.parse_args(argv)
     # The Windows console defaults to cp1252; the report has "×" and accents.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
+
+    if args.command == "lut":
+        for path in lut.write_lut(*lut.build_lut(*palette.load_palette(GUIDE)), args.out):
+            print(path)
+        return 0
 
     config = molds.load_molds(MOLDS)
     try:
