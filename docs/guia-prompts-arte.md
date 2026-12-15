@@ -90,15 +90,17 @@ a [IDADE E CORPO], [ROSTO E CABELO], [ROUPA PRINCIPAL], [ACESSÓRIO], [UM DETALH
 - **Cores só dentro da paleta:** preto, marrom, sépia e cinza. No máximo **um** item vermelho por personagem, e nem todo personagem precisa de um.
 - **Um detalhe marcante visível em silhueta** (chapéu, capuz, bengala, bolsa). É ele que deixa reconhecer o personagem de longe no reencontro, quando o rosto não aparece.
 - **Manias não entram na ficha.** Gaguejar, piscar muito ou respirar pesado são feitos pela animação e pelo som do jogo, não pela imagem.
+- **A posição das mãos também não entra.** Ela muda a cada pose (na porta, de costas, caído) e vai no espaço `[MÃOS]` do retrato-base. Na ficha ficam só as próprias mãos (luvas, ataduras).
+- **Vitoriano pós-apocalíptico:** roupa de época do século XIX que sobreviveu ao fim do mundo, remendada, rasgada, manchada de fuligem, com peças improvisadas de outros tecidos. Nada moderno: sem zíper, plástico, tênis ou óculos de sol. Sem jeito de faroeste: chapéu de aba larga de caubói e sobretudo *duster* puxam a IA para o Velho Oeste.
 
-**Fichas iniciais dos quatro sobreviventes da prancha** (painel "Sobreviventes"). Foram escritas a partir do que se vê na imagem; ajustem à vontade:
+**Fichas iniciais dos quatro sobreviventes da prancha** (painel "Sobreviventes"). Partiram do que se vê na imagem e foram levadas para o vitoriano pós-apocalíptico depois do primeiro retrato de teste, que saiu com cara de faroeste. Ajustem à vontade:
 
-| Personagem (nome provisório) | Ficha |
-| --- | --- |
-| O encapuzado | `a figure of unclear age with a thin build, face hidden in the deep shadow of a tattered dark hooded cloak, ragged cloak reaching the ground, pale bony hands clasped at the waist` |
-| O homem de chapéu | `a tall broad man in his fifties, short dark beard, wide-brimmed black hat, long weathered leather duster coat over a dark vest, a belt with small pouches` |
-| A moça de capuz vermelho | `a young woman in her twenties with a slim build, pale tired face framed by a crimson red hood and shawl, long dark brown coat, a leather satchel over her shoulder` |
-| O velho de terno | `an elderly thin man in his seventies, gaunt face, short grey hair and grey stubble, worn dark three-piece suit with a high-collared shirt, hands folded in front` |
+| Personagem (nome provisório) | Ficha | `[MÃOS]` no retrato-base |
+| --- | --- | --- |
+| O encapuzado | `a figure of unclear age with a thin build, face hidden in the deep shadow of a tattered dark hooded cloak stitched together from old sackcloth and torn curtain fabric, ragged cloak reaching the ground, pale bony hands wrapped in strips of grimy bandage` | `hands clasped together at the waist` |
+| O homem de chapéu | `a tall broad man in his fifties, short dark beard streaked with grey, battered black top hat with a frayed brim, long dark wool greatcoat patched with mismatched leather and stained with soot, torn waistcoat over a collarless shirt, a worn leather belt with small pouches and a coil of rope at the hip, a faded crimson red neckerchief` | `both hands resting on his belt at waist level` |
+| A moça de capuz vermelho | `a young woman in her twenties with a slim build, pale tired face with a thin healed scar across one cheek, framed by a frayed crimson red hood and shawl, long dark brown Victorian coat cinched at the waist, torn and mended at the hems, fingerless wool gloves, a scuffed leather satchel over her shoulder` | `one hand holding the strap of her satchel at waist level, the other hand at her side` |
+| O velho de terno | `an elderly thin man in his seventies, gaunt face, short grey hair and grey stubble, round wire spectacles with one cracked lens, threadbare dark three-piece suit with patched elbows and a frayed high-collared shirt, a tarnished pocket-watch chain across the waistcoat` | `hands folded in front of his waist` |
 
 Na prancha, o encapuzado tem olhos brilhando. No jogo, isso é uma **variante de sinal**, não o retrato-base: qualquer personagem pode ser impostor em uma run.
 
@@ -107,8 +109,10 @@ Na prancha, o encapuzado tem olhos brilhando. No jogo, isso é uma **variante de
 Proporção **3:4**. É o asset mais importante do jogo.
 
 ```
-waist-up portrait of [FICHA DO PERSONAGEM], standing still and facing the viewer, centered, camera at eye level, both shoulders and hands visible, neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
+waist-up portrait of [FICHA DO PERSONAGEM], standing still and facing the viewer, centered, camera at eye level, the frame cuts at the waist, both shoulders visible, [MÃOS], neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
 ```
+
+**O corte é na cintura em todos os retratos.** O retrato aparece na fresta da porta sempre no mesmo molde; um personagem cortado na coxa pareceria menor que os outros. Por isso `[MÃOS]` põe as mãos na altura da cintura: no primeiro teste, o modelo pedia "mãos visíveis" com os braços caídos, e a IA abriu o quadro até a coxa para mostrá-las.
 
 A luz fica neutra de propósito: a lanterna e o relâmpago são desenhados pelo jogo por cima do retrato. Uma luz forte já pintada na imagem brigaria com eles.
 
