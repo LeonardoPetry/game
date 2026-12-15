@@ -23,3 +23,35 @@ Mesmo método da segunda tabela do `arte/retratos/LEIAME.md`.
   - **o palco desloca as camadas** (card #48): sobe a de longe até a vila aparecer por cima das barracas. Não custa prompt novo, mas o vão entre as barracas pode mostrar o chão da camada de longe;
   - **Proposta para o guia:** cada camada ganha a própria linha de chão. Os elementos de longe ficam mais altos e pequenos, perto do horizonte, e os do meio não passam de uma altura fixa. Pede um novo lote só de camadas para conferir.
 - **O resto do palco funciona:** céu, meio e perto juntos já leem como a Feira, com a máscara sorrindo no chão e as lanternas acesas.
+
+# Paradas da Feira (card #59)
+
+Quatro camadas de primeiro plano, uma por parada do protótipo (carrossel, roda-gigante, teatro de máscaras e acampamento), geradas pelo Leonardo em 15/12/2026 no Gemini com os prompts v2 do Matheus. Desta vez **com as pranchas 1 e 2 anexadas**, e também o `ceu_pintado.jpg` e o `longe_pintado.jpg`, para a parada casar com o céu e o fundo que ela divide com as outras. Só a versão pintada. Saíram em 2986×1280, o mesmo tamanho do lote do #36. **Nenhuma está aprovada.** O prompt completo de cada imagem está em `arte/registro.csv`.
+
+- `originais/parada_<nome>_pintado.jpg`: como o Gemini entregou, com o fundo verde.
+- `previa_270px/parada_<nome>_pintado.png`: a saída do pipeline (`python tools/art_pipeline process scenery ...`), com o verde recortado e 270 px de altura. Ao contrário das prévias do #36, não tem pontilhado: isso agora é trabalho do shader final (#40).
+
+## Medição
+
+Saída do `python tools/art_pipeline report scenery`, que fica a no máximo 0,4 do método da tabela de cima (`tools/art_pipeline/LEIAME.md`). Para comparar, o `perto_pintado.jpg` do #36 dá 8,8 na mesma medição.
+
+| Parada | Distância média | Longe da paleta | Vermelho | Figura |
+| --- | --- | --- | --- | --- |
+| carrossel | 8,7 | 1,1% | 1,11% | 42% |
+| roda-gigante | 6,5 | 0,3% | 0,25% | 30% |
+| teatro de máscaras | 6,6 | 0,2% | 0,38% | 43% |
+| acampamento | 8,1 | 0,1% | 0,07% | 51% |
+
+## O que o lote mostrou
+
+- **A paleta ficou mais perto que no #36** (6,5 a 8,7, contra 9,1 a 14,7). As pranchas anexadas parecem ser a diferença; o guia já manda anexá-las.
+- **O recorte sai limpo** nas quatro, sem contorno verde, inclusive nos raios da roda-gigante, nas varas do carrossel e no varal do acampamento.
+- **O "Layout:" do prompt funcionou** em todas: o chão de lama ocupa a faixa de baixo, e as laterais acima do chão ficam vazias, menos no acampamento.
+- **O carrossel passa do vermelho do guia** (1,11%, o guia pede menos de 1%). As duas lanternas acesas tingem de vermelho as varas e os cavalos em volta delas.
+- **O acampamento descumpre duas regras do guia:**
+  - os carroções têm letreiros pintados (ilegíveis, mas são letras), e o guia proíbe texto na imagem;
+  - os carroções do fundo, nas duas bordas, saem cinza-claros, como se estivessem atrás de névoa, que o guia também proíbe. Eles ainda são cortados pela borda da imagem, então a camada não tem fim dos lados.
+
+  Pede uma nova geração ou uma edição na mesma conversa.
+- **O teatro tem uma tábua solta no chão**, à esquerda do banco. O prompt pedia o chão vazio, porque os achados entram por cima.
+- **Não empilhei as paradas sobre o céu e o fundo.** O alinhamento das camadas é do card #48.
