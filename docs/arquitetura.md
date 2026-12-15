@@ -15,7 +15,7 @@ O objetivo é um teste simples. Depois da fundação:
 
 Se um card precisar mexer no núcleo para entregar uma dessas quatro coisas, a fundação falhou, e o certo é corrigir este documento primeiro.
 
-Tudo aqui é **Proposta** até os dois aprovarem na PR. Depois disso, cada seção vira **Decidido**, e mudar um contrato passa a pedir uma PR neste documento antes do código. Os nomes em inglês dependem da decisão do idioma do código (card #31); o glossário no fim faz a ponte.
+**Decidido** pelos dois em 14/12/2026 (PR #9 e card #31). Mudar um contrato pede uma PR neste documento antes do código. O código é em inglês; o glossário no fim faz a ponte com os termos do jogo.
 
 ## 1. Visão geral
 
@@ -113,7 +113,7 @@ Esta seção refina a "baixa resolução" de `docs/stack-tecnica.md`. O ponto é
 
 Pedida desde o início, porque é o refactor mais espalhado que existe: texto fixo no código, frases montadas por pedaços e interface de largura fixa aparecem em todo lugar.
 
-**Línguas.** O português do Brasil (`pt_BR`) é a língua de origem. A primeira versão também sai em inglês (`en`), se o card #31 confirmar. A fundação já fica pronta para qualquer língua de escrita latina. Línguas com outro alfabeto (chinês, japonês, russo) pedem fonte própria em 480×270 e ficam para uma decisão futura, sem refactor: só fonte e arquivo de tradução.
+**Línguas.** O português do Brasil (`pt_BR`) é a língua de origem. A primeira versão também sai em inglês (`en`) (decidido no card #31). A fundação já fica pronta para qualquer língua de escrita latina. Línguas com outro alfabeto (chinês, japonês, russo) pedem fonte própria em 480×270 e ficam para uma decisão futura, sem refactor: só fonte e arquivo de tradução.
 
 **Chaves, não frases.**
 - Todo texto que o jogador vê é uma **chave de tradução**: `ui.door.open`, `visitor.hat_man.greeting`, `rumor.feira.well.true`. A chave nunca muda; o texto em português vive no arquivo `pt_BR`.
@@ -221,7 +221,7 @@ Antes de abrir a PR de qualquer card de código, conferir:
 
 ## Glossário PT → EN
 
-Vale se o card #31 confirmar o código em inglês.
+O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha aqui antes de virar nome no código.
 
 | Português | No código |
 | --- | --- |

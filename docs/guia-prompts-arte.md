@@ -4,7 +4,7 @@ Dec 14, 2026 · Matheus, com o Claude
 
 Este guia padroniza toda imagem gerada por IA para o jogo, fiel às duas pranchas de concept art. Cada prompt é montado em três peças: **estilo-base + modelo do tipo de asset + negativo**. Os prompts ficam em inglês porque os geradores respondem melhor assim; as explicações ficam em português.
 
-Depois de gerada, toda imagem passa pelo pipeline do jogo (recorte do fundo, molde de tamanho, conversão para a paleta com dithering). O prompt só precisa chegar **perto**: o pipeline termina a padronização.
+Depois de gerada, toda imagem passa pelo pipeline do jogo (recorte do fundo, molde de tamanho, redução para a resolução do jogo; a paleta com dithering é aplicada depois, pelo shader do jogo). O prompt só precisa chegar **perto**: o pipeline termina a padronização.
 
 ## Regras de ouro
 
@@ -47,7 +47,7 @@ Para retratos, cenários, itens no mundo e criaturas.
 dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
 ```
 
-**De propósito, o prompt não pede "pixel art".** Quando a IA desenha pixel art, cada imagem sai com pixels de tamanho diferente, e ao reduzir para a resolução do jogo isso vira borrão. Os pixels e o dithering finais vêm do pipeline, iguais em todos os assets. A variante com pixel art (ver "Como validar um lote") fica para comparar no primeiro teste.
+**De propósito, o prompt não pede "pixel art".** Quando a IA desenha pixel art, cada imagem sai com pixels de tamanho diferente, e ao reduzir para a resolução do jogo isso vira borrão. Os pixels finais vêm do pipeline e o dithering vem do shader do jogo, iguais em todos os assets. A variante com pixel art (ver "Como validar um lote") fica para comparar no primeiro teste.
 
 ### Estilo B: gravura sobre pergaminho
 
