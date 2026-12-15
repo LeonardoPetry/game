@@ -9,5 +9,6 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. Game title on the window and in menus.
+#. Proposta: the English title is not decided yet (A Carruagem, card #33).
 msgid "ui.game.title"
 msgstr "The Carriage"

@@ -93,6 +93,8 @@ func test_voices_pass_through_the_door() -> void:
 	assert_eq(AudioServer.get_bus_send(voices), &"Door")
 
 
+# REGRESSÃO — review of #33, finding 2: running the setup twice stacked a second
+# low-pass on the Door bus.
 func test_door_bus_has_exactly_one_low_pass() -> void:
 	# One filter only: the door gap animates its cutoff, and a second filter
 	# would keep voices muffled with the door open.
@@ -120,16 +122,21 @@ func test_main_scene_draws_the_world_in_a_480x270_subviewport() -> void:
 		assert_true(world.audio_listener_enable_3d, "World has no 3D audio listener")
 
 
+# REGRESSÃO — review of #33, finding 5: the window title was the fixed project
+# name, outside the translation keys.
 func test_window_title_is_translated() -> void:
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(main)
 	var previous := TranslationServer.get_locale()
-	TranslationServer.set_locale("en")
-	await wait_process_frames(1)
-	assert_eq(get_window().title, "The Carriage")
-	TranslationServer.set_locale("pt_BR")
-	await wait_process_frames(1)
-	assert_eq(get_window().title, "A Carruagem")
+	# Compared with each .po file, so the test does not freeze the titles.
+	for locale: String in ["en", "pt_BR"]:
+		var expected := (load("res://i18n/%s.po" % locale) as Translation).get_message(
+			&"ui.game.title"
+		)
+		assert_ne(String(expected), "", "%s.po has no ui.game.title" % locale)
+		TranslationServer.set_locale(locale)
+		await wait_process_frames(1)
+		assert_eq(get_window().title, String(expected))
 	TranslationServer.set_locale(previous)
 
 

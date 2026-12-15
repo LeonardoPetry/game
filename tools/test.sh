@@ -4,10 +4,11 @@
 #
 # Why not just call GUT: when a test script fails to parse (an untyped `var` is
 # an error in this project), GUT skips that script and every script after it,
-# still reports only passing tests and exits 0. This script fails the run on any
-# script error, so a broken test can never look green.
+# still reports only passing tests and exits 0. This script fails the run when
+# the log has either message Godot 4.7.2 prints for a script that does not load
+# ("SCRIPT ERROR", "Failed to load script"); both were seen on a parse error.
 #
-# Usage: GODOT=/path/to/Godot_v4.7.2-stable_console tools/test.sh
+# Usage: GODOT=/path/to/Godot_v4.7.2-stable_console bash tools/test.sh
 set -euo pipefail
 
 GODOT="${GODOT:?set GODOT to the Godot 4.7.2 console executable}"
@@ -16,7 +17,13 @@ cd "$(dirname "$0")/.."
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
-"$GODOT" --headless --import --path . >"$log" 2>&1 || true
+# The import is quiet on success; when it fails, the tests cannot run, so show
+# its log and stop.
+if ! "$GODOT" --headless --import --path . >"$log" 2>&1; then
+	echo "FALHA: o import do projeto falhou:" >&2
+	cat "$log" >&2
+	exit 1
+fi
 
 status=0
 "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd 2>&1 | tee -a "$log" || status=$?
