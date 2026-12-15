@@ -1,0 +1,254 @@
+# A Carruagem — arquitetura da fundação
+
+Dec 14, 2026 · Leonardo, com o Claude
+
+## Status deste documento
+
+Este documento define os **contratos** que todo código do jogo segue. São as escolhas caras de mudar depois: se ficarem para o meio do projeto, viram refactor de tudo o que já existe.
+
+O objetivo é um teste simples. Depois da fundação:
+
+- visitante novo = **dado**;
+- final ou consequência nova = **regra em dado**;
+- região nova = **dado + arte** (e uma cena só se ela trouxer uma mecânica nova);
+- língua nova = **um arquivo de tradução**.
+
+Se um card precisar mexer no núcleo para entregar uma dessas quatro coisas, a fundação falhou, e o certo é corrigir este documento primeiro.
+
+Tudo aqui é **Proposta** até os dois aprovarem na PR. Depois disso, cada seção vira **Decidido**, e mudar um contrato passa a pedir uma PR neste documento antes do código. Os nomes em inglês dependem da decisão do idioma do código (card #31); o glossário no fim faz a ponte.
+
+## 1. Visão geral
+
+```
+ content/ (dados .tres)          i18n/ (traduções)
+        │ lidos por                    │
+        ▼                              ▼
+ core/ (regras puras) ◄── comandos ── game/ (cenas: interior, porta, mapa, parada, refúgio, interface)
+        │                              ▲
+        ├─► estado da run              │ sinais: "fato registrado", "estado mudou"
+        └─► fatos ─────────────────────┘
+```
+
+Três camadas, com uma regra de dependência só: **`core/` não conhece `game/`**.
+
+| Camada | O que tem | O que nunca tem |
+| --- | --- | --- |
+| `content/` | Definições de conteúdo: visitantes, mapas, paradas, achados, regras de consequência, números de equilíbrio | Lógica. Um `.tres` guarda dados, nunca comportamento |
+| `core/` | Regras puras em classes `RefCounted`: estado da run, fatos, sorteio, consequências, save | `Node`, árvore de cenas, `Input`, áudio, tempo real, `randf()` global |
+| `game/` | Cenas, câmera, shaders, áudio, interface, minijogos | A verdade do jogo. Uma cena nunca guarda estado que as regras precisem |
+
+Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jogo, o save é só o estado do `core/`, e trocar a apresentação (outra câmera, outra interface) não toca em regra nenhuma.
+
+## 2. Regra separada da tela
+
+- **A tela pede, o núcleo decide.** Toda decisão do jogador vira um **comando**: um objeto pequeno de dados (`OpenDoor`, `HoldDoor`, `IgnoreVisitor`, `Investigate`, `TravelRoad`, `PullHook`, `StoreInHold`…). A cena entrega o comando ao núcleo, e o núcleo valida, aplica as regras, registra os fatos e avisa a tela por sinal.
+- **Habilidade é medida na tela, consequência é decidida no núcleo.** No gancho, a cena mede quão bem o jogador mirou e puxou e manda esse resultado no comando (`PullHook(quality = 0.8)`). O que vem preso no gancho, o núcleo decide com o sorteio.
+- **Estado escondido fica escondido.** Valores que o design quer invisíveis (confiança, consequências acumuladas, óleo exato) só são lidos pelas regras. A tela pergunta ao núcleo **o que o jogador percebe** (o tamanho da chama, se a pessoa na porta respira) e nunca o número. É assim que a fundação protege o princípio "nunca uma barra".
+- Comandos também servem ao simulador e aos testes: os dois alimentam o núcleo com a mesma sequência de comandos que um jogador produziria.
+
+## 3. Estado da run
+
+- **Um objeto só**, `RunState`, guarda tudo o que a run sabe: a seed e os geradores, o dia, onde a carruagem está (refúgio, mapa, estrada, parada), o que o mapa já revelou e as anotações de rumor, o óleo, o conteúdo do porão, os visitantes da run (com a natureza sorteada e os sinais já mostrados), os moradores do refúgio e o registro de fatos.
+- **Definição × instância.** A definição vem de `content/` e nunca muda durante o jogo (`VisitorDef`: retrato, personalidade, falas). A instância vive no `RunState` e guarda o que esta run sorteou e viveu (`VisitorInstance`: natureza, sinais revelados, onde está). O mesmo vale para mapa, parada e achado.
+- **O estado guarda ids, nunca referências a recursos.** É isso que deixa o save simples e o conteúdo mudar sem corromper runs.
+- **Serializável desde o dia 1:** `to_dict()` e `from_dict()` só com tipos primitivos, mesmo antes de existir a tela de save (ver Save).
+
+## 4. Fatos e regras de consequência
+
+O brainstorm já decidiu que finais são regras de dados conferidas em pontos fixos. A fundação generaliza isso para todas as consequências.
+
+- **Fato:** o registro imutável de algo que aconteceu. Ex.: `door_opened(visitor: hat_man, day: 2)`, `find_collected(find: lamp_oil, stop: mill)`, `hook_lost`, `road_travelled`. O registro só cresce; nada apaga um fato.
+- **Vocabulário fechado:** os tipos de fato ficam listados num arquivo só (`core/facts/fact_types.gd`), com uma linha explicando cada um. Tipo novo pode entrar a qualquer momento; renomear um tipo que o conteúdo já usa, não.
+- **Regra de consequência** (`ConsequenceRuleDef`, em dado) tem três partes:
+  - **quando** é conferida: um ponto fixo (voltar ao refúgio, entrar na região, começar o dia, chegar a uma parada);
+  - **condição:** uma árvore pequena de condições em dado (`AllOf`, `AnyOf`, `Not`, `FactCount(tipo, filtro, comparação, n)`, `StateCheck`), editável no inspetor. Não usamos expressões em texto livre, que não são checadas antes de rodar;
+  - **efeito:** registrar um fato, agendar um evento (o impostor que se revela dois dias depois), disparar um aviso ou um final.
+- O erro com atraso, os avisos antes do fim e os finais são todos regras dessa forma. Final novo = regra nova em `content/`.
+
+## 5. Dados de conteúdo
+
+- Cada tipo de conteúdo é uma classe `Resource` tipada (`class_name ...Def`) em `content/defs/`, com campos `@export`. Os arquivos `.tres` de cada região ficam em `content/regions/<região>/`.
+- **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10).
+- **Entre definições**, a referência é direta ao recurso (o Godot rastreia pelo `uid://`, então mover arquivo não quebra). **No estado da run**, só ids.
+- **Catálogo:** ao iniciar, um `ContentDB` carrega todas as definições, indexa por id e **valida**: id repetido, referência quebrada, chave de tradução ausente, achado sem formato para o porão. A mesma validação roda na CI.
+- **Mecânica de região por composição.** `RegionDef` aponta para uma `RoadMechanicDef` (`CrowdKnocks` na Feira, `SoundNavigation` no Vale Mudo, `GroundReading` no Charco). Mecânica nova = subclasse nova + a cena dela, sem `if região == ...` espalhado pelo núcleo.
+- Tipos previstos para o protótipo: `RegionDef`, `MapDef` (pontos e estradas), `MapNodeDef`, `RoadDef`, `StopDef` (camadas da vista e o que pode ser achado), `FindDef` (formato no porão, o que vira no refúgio), `VisitorDef`, `TellDef` (sinal), `InvestigationDef` (ação de investigação e custo), `RumorDef`, `ConsequenceRuleDef`, `BalanceDef` (N e M dos sinais, custos de óleo, teto de castigo).
+
+## 6. Sorteio
+
+- Cada run tem uma **seed** sorteada no início e guardada no estado.
+- **Um gerador por sistema**, derivado da seed da run: mundo (o que há em cada ponto, quais rumores são verdadeiros), visitantes (natureza), sinais, porta (quando bate), gancho. Assim, uma chamada aleatória nova num sistema não muda o resultado dos outros, e o simulador continua reproduzindo runs antigas.
+- **O mundo da região é sorteado inteiro ao entrar nela**, e não ponto a ponto. Assim o conteúdo de um ponto não depende da ordem em que o jogador visitou os outros.
+- O estado de cada gerador (`RandomNumberGenerator.state`) vai no save.
+- Aleatoriedade só de enfeite (variação de tom de um rangido, gotas de chuva) usa um gerador próprio da tela, que **nunca** afeta regra e não é salvo.
+
+## 7. Fluxo do jogo
+
+- **A carruagem é o palco fixo.** O jogador nunca sai dela, então a cena do **interior 3D fica carregada o tempo todo**. O que troca é o lado de fora (o "palco" da estrada, a vista da parada, o refúgio) e as sobreposições de interface (mapa, porão, diário).
+- **Um controlador de fluxo** (`game/flow/`) é o único que troca de etapa: prólogo → refúgio → mapa → estrada → parada → volta → refúgio → final. Nenhuma cena troca de etapa por conta própria.
+- **A porta é um encontro que interrompe** qualquer etapa da expedição (estrada ou parada) e devolve o jogador ao ponto onde estava.
+- **Autoloads no mínimo:** um `Game` (estado da run, catálogo e entrada dos comandos) e o controlador de fluxo. Autoload novo só com mudança neste documento.
+
+## 8. Save
+
+- O protótipo não tem tela de save, mas o `RunState` **salva e volta igual desde o primeiro commit**, com um teste de ida e volta na CI.
+- O arquivo tem `save_version`. Quando o formato mudar, uma função de migração converte a versão anterior, e o teste cobre a migração.
+- Formato: texto do próprio Godot (`var_to_str` de um dicionário de tipos primitivos) em `user://`. Não usamos JSON porque o JSON do Godot lê todo número como `float`, o que estragaria a seed de 64 bits.
+- **Dois arquivos com papéis diferentes:** o save da run (que um final ruim apaga) e o **perfil** (o que sobrevive entre runs, como o brainstorm decidiu: a galeria de finais e o diário de lore).
+
+## 9. Imagem em camadas
+
+Esta seção refina a "baixa resolução" de `docs/stack-tecnica.md`. O ponto é decidir agora onde cada coisa é desenhada, porque mover a interface de camada depois mexe em todas as telas.
+
+| Camada | Onde | O que tem |
+| --- | --- | --- |
+| Mundo | Um `SubViewport` de 480×270 | Interior 3D, palco do lado de fora, retratos na porta, névoa, luz. O shader de paleta, dithering, grão e vinheta é aplicado aqui. |
+| Interface | A janela, por cima do mundo, em escala inteira | Placas, mapa, porão, diário. A arte segue a mesma grade de pixel do mundo (desenhada em 480×270 e ampliada sem filtro). Texto longo usa uma fonte legível nessa escala. |
+
+- O mundo é mostrado ampliado por um fator inteiro, com filtro `Nearest`.
+- **Vermelho reservado:** só fica vermelho o que estiver marcado como destaque, numa camada visual própria (`accent`). O shader usa essa marca para deixar o vermelho passar. A técnica exata é validada no card do shader (#40). O contrato é a marca: conteúdo marcado hoje continua certo quando o shader mudar.
+- Presets de importação fixos: texturas 2D com `Nearest` e sem mipmaps.
+
+## 10. Texto e tradução (i18n)
+
+Pedida desde o início, porque é o refactor mais espalhado que existe: texto fixo no código, frases montadas por pedaços e interface de largura fixa aparecem em todo lugar.
+
+**Línguas.** O português do Brasil (`pt_BR`) é a língua de origem. A primeira versão também sai em inglês (`en`), se o card #31 confirmar. A fundação já fica pronta para qualquer língua de escrita latina. Línguas com outro alfabeto (chinês, japonês, russo) pedem fonte própria em 480×270 e ficam para uma decisão futura, sem refactor: só fonte e arquivo de tradução.
+
+**Chaves, não frases.**
+- Todo texto que o jogador vê é uma **chave de tradução**: `ui.door.open`, `visitor.hat_man.greeting`, `rumor.feira.well.true`. A chave nunca muda; o texto em português vive no arquivo `pt_BR`.
+- Os **dados guardam chaves**, nunca texto: a fala de um visitante no `.tres` é `visitor.hat_man.greeting`.
+- **Língua de reserva `pt_BR`:** se faltar uma linha em inglês, aparece o português, nunca a chave crua.
+
+**Arquivos.**
+- Formato **gettext (`.po`)**, um arquivo por língua em `i18n/` (`pt_BR.po`, `en.po`). Um arquivo por língua faz o diff de cada tradução separado e evita conflitos quando os dois editam ao mesmo tempo, o que uma planilha única não faz. O `.po` também tem comentário para quem traduz, contexto e plural.
+- O catálogo de conteúdo (seção 5) confere que toda chave usada existe em `pt_BR`. A falta em `en` vira aviso, e só vira erro quando o inglês entrar no lançamento.
+
+**Regras de escrita.**
+- **Nada de montar frase por pedaços.** A ordem das palavras muda entre línguas. Use frases inteiras com marcadores nomeados: `tr("rumor.seen_near").format({"place": tr(place_key)})`.
+- **Plural** com `tr_n`, nunca `if n == 1`.
+- **Concordância de gênero:** quando a frase muda com o gênero de quem fala ou de quem é citado, escreva uma chave por caso, sem colar artigo e substantivo.
+- **Nenhum texto em imagem.** O guia de arte já manda isso. Placas, cartas e diário deixam o espaço vazio, e o motor escreve por cima.
+
+**Interface.**
+- Contêineres flexíveis e quebra de linha automática: nada de largura fixa pensada para o português. O inglês costuma ser mais curto, mas o alemão e o francês, mais longos.
+- **Pseudolocalização** (já vem no Godot) ligável no modo de depuração: ela alonga os textos e troca letras por acentuadas, mostrando o que corta antes de existir tradução de verdade.
+- A fonte cobre o latim estendido desde o início: o próprio português precisa de ç, ã e õ. Fontes de reserva para outros alfabetos ficam no tema, sem mexer nas telas.
+- Trocar de língua com o jogo aberto funciona: os controles se traduzem sozinhos, e o texto montado em código se refaz quando a língua muda.
+
+**Regras de design que a tradução impõe.**
+- **Sinal não pode depender de trocadilho.** "Fala deslocada" tem que funcionar em qualquer língua: nome errado, fato errado, pergunta respondida antes de ser feita. Nunca um jogo de palavras do português.
+- **As vozes sintéticas já são neutras de língua** (murmúrio, sem dublagem). Essa decisão do brainstorm é uma vantagem enorme para traduzir, e a fundação a mantém.
+
+## 11. Entrada
+
+- Ações nomeadas pela **intenção** no InputMap: `look`, `interact`, `door_open`, `door_hold`, `periscope`, `lantern`, `hook_aim`, `hook_pull`, `map_toggle`, `hold_toggle`, `pause`.
+- **Nenhum código checa tecla ou botão**, só ações.
+- Teclado e mouse **e controle** mapeados desde o começo. Custa pouco agora e evita reescrever cada cena depois. Remapear nas opções vira só ler e gravar o InputMap.
+
+## 12. Áudio
+
+Barramentos fixos desde o início:
+
+```
+Master
+├── Music
+├── Exterior   (chuva, vento, criaturas; abafado enquanto não há fresta)
+├── Interior   (rangidos, chama, porão)
+├── Door       (passa-baixa que abre com a fresta)
+│   └── Voices (as falas passam pela porta)
+└── UI
+```
+
+- Todo som toca num desses barramentos, pelo nome definido num arquivo só. Volume por categoria nas opções vira ajustar barramentos.
+- A navegação pelo som (Vale Mudo) e o som 3D entram depois. A estrutura não muda: só os sons de dentro de cada barramento.
+
+## 13. Pastas e nomes
+
+**O que o motor lê segue o idioma do código. O que só pessoas leem fica em português.**
+
+```
+project.godot
+core/                 regras puras (sem Node): run/, commands/, facts/, rules/, rng/, save/
+content/
+  defs/               classes de dado (...Def)
+  regions/feira/      mapa, paradas, visitantes, rumores e regras da Feira
+  balance/            números de equilíbrio
+game/                 cenas e apresentação: flow/, carriage/, door/, map/, stop/, refuge/, ui/, shaders/
+assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
+i18n/                 pt_BR.po, en.po
+tests/                GUT: core/, content/, save/
+simulation/           o simulador (roda sem janela, usa o core/)
+tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som   (.gdignore)
+arte/                 originais gerados, arquivos do Krita, registro.csv                 (.gdignore)
+som/                  gravações brutas (as sílabas) e originais de banco                 (.gdignore)
+creditos/             origem e licença de cada recurso de terceiros                      (.gdignore)
+docs/                 design e planejamento                                              (.gdignore)
+```
+
+- Esta estrutura substitui a de `docs/stack-tecnica.md`.
+- Arquivos em `snake_case`; classes em `PascalCase`; cena e script raiz com o mesmo nome; ids como na seção 5.
+- Os arquivos `.uid` que o Godot cria ao lado dos scripts **entram no git**: são eles que mantêm as referências quando um arquivo muda de pasta.
+
+## 14. Qualidade
+
+- **GDScript tipado**, com o aviso de declaração sem tipo (`untyped_declaration`) tratado como erro no projeto.
+- **Testes no GUT:**
+  - `tests/core/`: cada regra, com seed fixa;
+  - `tests/content/`: o catálogo inteiro carrega e valida (ids, referências, chaves de tradução, formatos);
+  - `tests/save/`: ida e volta do estado e migrações.
+- **Simulador** rodando um lote curto de runs a cada PR, e o lote grande sob demanda.
+- **CI no GitHub desde o esqueleto:** importa o projeto sem janela, roda GUT, validação do catálogo e o lote curto do simulador. A CI usa o mesmo patch do Godot que os dois PCs.
+
+## 15. Como um card novo encaixa
+
+Antes de abrir a PR de qualquer card de código, conferir:
+
+- [ ] **É conteúdo?** Então só mexe em `content/`, `i18n/` e `assets/`. Se precisou tocar no `core/`, pare e reveja.
+- [ ] **Mecânica nova?** Regra em `core/` com teste, tipos de fato novos no vocabulário, comandos novos, e a cena só mostra.
+- [ ] **Estado novo?** Campo no `RunState`, `to_dict`/`from_dict`, `save_version` aumentado, migração e teste de ida e volta.
+- [ ] **Sorteio?** Usa o gerador do seu sistema (ou um novo, derivado da seed).
+- [ ] **Texto?** Chaves no `pt_BR.po`, frase inteira, plural com `tr_n`.
+- [ ] **Entrada?** Ação nova no InputMap.
+- [ ] **Som?** Num barramento que já existe.
+- [ ] **Autoload novo ou contrato diferente?** Primeiro uma PR neste documento.
+
+## 16. Fora de propósito
+
+- **ECS, injeção de dependência, sistema de plugins, API de mod, multijogador, C#.** O jogo é pequeno e feito a dois; cada uma dessas coisas custa mais do que devolve.
+- **Otimizar cedo.** A 480×270 sobra desempenho. Só medimos quando algo ficar lento de verdade.
+- **Um "motor de diálogo" genérico.** As falas são chaves em dados, e o visitante segue as regras da porta. Se um dia faltar, entra como mecânica nova pela seção 15.
+
+## Glossário PT → EN
+
+Vale se o card #31 confirmar o código em inglês.
+
+| Português | No código |
+| --- | --- |
+| carruagem | `carriage` |
+| refúgio | `refuge` |
+| expedição | `expedition` |
+| região | `region` |
+| mapa / ponto do mapa | `map` / `map_node` |
+| estrada | `road` |
+| parada | `stop` |
+| achado | `find` |
+| suprimento / pista | `supply` / `clue` |
+| porão | `hold` |
+| gancho / escotilha | `hook` / `hatch` |
+| óleo / lanterna / chama | `oil` / `lantern` / `flame` |
+| periscópio | `periscope` |
+| porta / fresta | `door` / `door_gap` |
+| abrir / segurar / ignorar | `open` / `hold_door` / `ignore` |
+| visitante / sobrevivente | `visitor` / `survivor` |
+| natureza (humano ou impostor) | `nature` (`human` / `impostor`) |
+| sinal | `tell` |
+| investigar / ação de investigação | `investigate` / `investigation` |
+| mania / ponto sensível | `quirk` / `sore_point` |
+| rumor | `rumor` |
+| enxerto / rejeição | `graft` / `rejection` |
+| sanidade | `sanity` |
+| fato / regra de consequência | `fact` / `consequence_rule` |
+| aviso / final | `warning` / `ending` |
+| diário / galeria de finais | `journal` / `endings_gallery` |
+| seed da run | `run_seed` |
