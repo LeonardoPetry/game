@@ -1,0 +1,14 @@
+# Língua de origem do jogo e língua de reserva (docs/arquitetura.md, seção 10).
+# Cada msgid é uma chave estável; o texto em português vive no msgstr.
+# Chave nova entra aqui primeiro; depois em en.po.
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. Título do jogo na janela e nos menus.
+msgid "ui.game.title"
+msgstr "A Carruagem"

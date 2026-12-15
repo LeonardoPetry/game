@@ -102,5 +102,9 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 
 - Todo card de código segue `docs/arquitetura.md` e passa pela lista "Como um card novo encaixa" antes da PR.
 - Se uma tarefa pedir para quebrar um contrato (texto fora das chaves de tradução, estado guardado numa cena, autoload novo), pare e proponha antes a mudança no documento, numa PR própria.
+- O Godot 4.7.2 não está no PATH. No PC do Leonardo, o executável de console fica em `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.7.2-stable_win64_console.exe`. Com ele (`$G` abaixo):
+  - importar o projeto (necessário antes dos testes, e depois de puxar arquivos novos): `"$G" --headless --import --path .`
+  - rodar todos os testes do GUT: `"$G" --headless --path . -s addons/gut/gut_cmdln.gd`
+  - A CI (`.github/workflows/ci.yml`) roda os mesmos dois comandos em cada PR.
 
 Quando a dúvida for uma decisão que ainda não chegou a nenhum documento, pergunte.
