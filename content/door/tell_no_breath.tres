@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="TellDef" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="TellDef" format=3]
 
 [ext_resource type="Script" path="res://content/defs/tell_def.gd" id="1_tell"]
 [ext_resource type="Script" path="res://content/defs/investigation_def.gd" id="2_investigation"]
-[ext_resource type="Resource" path="res://content/door/investigation_gap.tres" id="3_gap"]
+[ext_resource type="Resource" path="res://content/door/investigation_door_gap.tres" id="3_door_gap"]
 [ext_resource type="Resource" path="res://content/door/investigation_periscope.tres" id="4_periscope"]
 
 [resource]
 script = ExtResource("1_tell")
 id = &"tell.no_breath"
-revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_gap"), ExtResource("4_periscope")])
+revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_door_gap"), ExtResource("4_periscope")])

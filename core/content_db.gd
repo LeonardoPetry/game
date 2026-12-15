@@ -69,7 +69,7 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 		db._by_id[id] = def
 	db._ids_in_order.assign(db._by_id.keys())
 	db._ids_in_order.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	# Found before the checks, which compare each visitor's manias with it.
+	# Found before the checks, which compare each visitor's quirks with it.
 	var balances := 0
 	for id: StringName in db._ids_in_order:
 		if db._by_id[id] is BalanceDef:
@@ -127,12 +127,11 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
 		if visitor_def.patience < 1:
 			problems.append("%s: patience below one" % visitor_def.id)
-		if visitor_def.sensitive_action != null:
-			problems.append_array(_check_refs(visitor_def.id, [visitor_def.sensitive_action]))
-		problems.append_array(_check_refs(visitor_def.id, visitor_def.manias))
-		var most := _balance.human_max_false_tells if _balance != null else 0
-		if _balance != null and _distinct_ids(visitor_def.manias) > most:
-			problems.append("%s: %d manias, a human shows at most %d" % [visitor_def.id, visitor_def.manias.size(), most])
+		if visitor_def.sore_point != null:
+			problems.append_array(_check_refs(visitor_def.id, [visitor_def.sore_point]))
+		problems.append_array(_check_refs(visitor_def.id, visitor_def.quirks))
+		if _balance != null and visitor_def.quirks.size() > _balance.human_max_false_tells:
+			problems.append("%s: %d quirks, a human shows at most %d" % [visitor_def.id, visitor_def.quirks.size(), _balance.human_max_false_tells])
 	elif def is InvestigationDef:
 		var action := def as InvestigationDef
 		problems.append_array(_check_key(action.id, action.name_key, translation))
@@ -170,11 +169,17 @@ static func _check_key(id: StringName, key: String, translation: Translation) ->
 # an id outside the catalog would never be found.
 func _check_refs(owner: StringName, refs: Array) -> PackedStringArray:
 	var problems := PackedStringArray()
+	var listed := {}
 	for ref: Resource in refs:
 		if ref == null:
 			problems.append("%s: an empty reference" % owner)
-		elif _by_id.get(ref.get(&"id")) != ref:
-			problems.append("%s: '%s' is not in the catalog" % [owner, ref.get(&"id")])
+			continue
+		var id: StringName = ref.get(&"id")
+		if _by_id.get(id) != ref:
+			problems.append("%s: '%s' is not in the catalog" % [owner, id])
+		if listed.has(id):
+			problems.append("%s: '%s' is listed twice" % [owner, id])
+		listed[id] = true
 	return problems
 
 

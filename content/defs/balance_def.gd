@@ -12,7 +12,7 @@ extends Resource
 @export var impostor_tells: Array[TellDef] = []
 ## N of the brainstorm: every impostor shows at least this many tells.
 @export_range(1, 10) var impostor_min_tells: int = 2
-## M of the brainstorm: no human shows more false tells (manias) than this.
+## M of the brainstorm: no human shows more false tells (quirks) than this.
 @export_range(0, 10) var human_max_false_tells: int = 1
 ## Actions per encounter that cost only their own price; from the next one on,
 ## each costs insistence_step more than the one before.

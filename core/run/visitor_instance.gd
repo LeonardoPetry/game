@@ -23,7 +23,7 @@ var visitor_id: StringName
 var nature: StringName
 var place: StringName
 ## The creature tells this impostor shows, drawn at the start of the run; empty
-## for a human, whose only tells are the manias of the VisitorDef.
+## for a human, whose only tells are the quirks of the VisitorDef.
 var tells: Array[StringName] = []
 ## Investigation actions in the current encounter, which set the insistence.
 var actions_taken: int = 0

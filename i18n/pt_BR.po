@@ -46,7 +46,7 @@ msgid "investigation.ask.name"
 msgstr "Perguntar"
 
 #. Porta: abrir uma fresta para ver quem bate.
-msgid "investigation.gap.name"
+msgid "investigation.door_gap.name"
 msgstr "Abrir a fresta"
 
 #. Porta: olhar quem bate pelo periscópio.

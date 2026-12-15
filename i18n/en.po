@@ -46,7 +46,7 @@ msgid "investigation.ask.name"
 msgstr "Ask"
 
 #. Door: open a gap to see the visitor.
-msgid "investigation.gap.name"
+msgid "investigation.door_gap.name"
 msgstr "Open the gap"
 
 #. Door: look at the visitor through the periscope.

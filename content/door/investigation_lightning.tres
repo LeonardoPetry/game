@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InvestigationDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="InvestigationDef" format=3]
 
 [ext_resource type="Script" path="res://content/defs/investigation_def.gd" id="1_investigation"]
 

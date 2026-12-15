@@ -155,18 +155,29 @@ func test_a_reference_outside_the_catalog_is_an_error() -> void:
 	_assert_error(door, "tell.no_breath: 'investigation.stray' is not in the catalog")
 
 
-func test_a_visitor_with_more_manias_than_m_is_an_error() -> void:
+func test_a_visitor_with_more_quirks_than_m_is_an_error() -> void:
 	var door := ContentFixture.door()
 	var visitor := _visitor()
-	visitor.manias = [door[2], door[3]]
+	visitor.quirks = [door[2], door[3]]
 	var defs: Array[Resource] = [visitor]
 	defs.append_array(door)
-	_assert_error(defs, "visitor.a: 2 manias, a human shows at most 1")
+	_assert_error(defs, "visitor.a: 2 quirks, a human shows at most 1")
 
 
-func test_a_visitor_whose_sensitive_action_is_outside_the_catalog_is_an_error() -> void:
+# REGRESSÃO — review of #43, finding 3: the limit M counted distinct ids, so a
+# quirk listed twice passed.
+func test_a_tell_listed_twice_is_an_error() -> void:
+	var door := ContentFixture.door()
 	var visitor := _visitor()
-	visitor.sensitive_action = ContentFixture.investigation(&"investigation.stray")
+	visitor.quirks = [door[3], door[3]]
+	var defs: Array[Resource] = [visitor]
+	defs.append_array(door)
+	_assert_error(defs, "visitor.a: 'tell.eye_shine' is listed twice")
+
+
+func test_a_visitor_whose_sore_point_is_outside_the_catalog_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.sore_point = ContentFixture.investigation(&"investigation.stray")
 	_assert_error([visitor], "visitor.a: 'investigation.stray' is not in the catalog")
 
 

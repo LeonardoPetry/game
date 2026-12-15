@@ -1,6 +1,6 @@
 # The rules of the door (card #43; docs/brainstorm.md, "A porta: sinais e
 # investigação"): impostors show at least N of the creature's tells, humans
-# show only their manias, investigating reveals tells at a price in patience,
+# show only their quirks, investigating reveals tells at a price in patience,
 # and a visitor whose patience runs out leaves (human) or forces the door
 # (impostor). Whoever was left out knocks again the next day.
 extends GutTest
@@ -59,6 +59,18 @@ func test_drawing_tells_does_not_change_the_natures() -> void:
 		assert_eq(drawn[0], drawn[2], "seed %d" % run_seed)
 
 
+# REGRESSÃO — review of #43, finding 11: only impostors took numbers from the
+# tells generator, so whether an earlier visitor was drawn human changed the
+# tells of the impostors after them.
+func test_an_impostor_tells_do_not_depend_on_the_visitors_before_it() -> void:
+	for run_seed: int in range(20):
+		var drawn: Array = []
+		for earlier_chance: float in [0.0, 1.0]:
+			var content := _four_tells_content(1, [ContentFixture.visitor(&"visitor.a", earlier_chance)])
+			drawn.append(RunRules.start(content, run_seed).state.visitors[IMPOSTOR].tells)
+		assert_eq(drawn[0], drawn[1], "seed %d" % run_seed)
+
+
 func test_an_action_reveals_only_the_tells_it_can_reach() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	assert_true(rules.submit(Investigate.new(IMPOSTOR, ASK)))
@@ -69,11 +81,11 @@ func test_an_action_reveals_only_the_tells_it_can_reach() -> void:
 	assert_eq(rules.seen_tells(IMPOSTOR), [NO_BREATH, EYE_SHINE] as Array[StringName])
 
 
-func test_a_human_shows_only_their_manias() -> void:
+func test_a_human_shows_only_their_quirks() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
-	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName], "the mania, and nothing drawn")
+	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName], "the quirk, and nothing drawn")
 
 
 func test_a_tell_seen_once_is_not_recorded_again() -> void:
@@ -96,10 +108,20 @@ func test_the_price_rises_after_the_free_actions() -> void:
 	assert_eq(prices, [1, 1, 2, 3] as Array[int])
 
 
-func test_the_sensitive_action_costs_double() -> void:
+func test_the_sore_point_costs_double() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	assert_eq(rules.action_cost(HUMAN, LANTERN), 4, "the lantern costs 2, doubled for this visitor")
 	assert_eq(rules.action_cost(IMPOSTOR, LANTERN), 2)
+
+
+# REGRESSÃO — review of #43, finding 10: the sore point doubled the
+# insistence too; the brainstorm doubles the action's price.
+func test_the_sore_point_doubles_the_price_not_the_insistence() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	# Third action: the lantern's 2, doubled, plus 1 of insistence.
+	assert_eq(rules.action_cost(HUMAN, LANTERN), 5)
 
 
 func test_there_is_no_price_for_an_action_that_cannot_happen() -> void:
@@ -155,6 +177,34 @@ func test_an_investigation_that_cannot_happen_changes_nothing() -> void:
 	assert_signal_emit_count(rules, "state_changed", 1)
 
 
+# REGRESSÃO — review of #43, finding 3: a tell listed twice was recorded as
+# seen twice, against "first time in the run".
+func test_a_tell_listed_twice_is_seen_once() -> void:
+	var door := ContentFixture.door()
+	(door[4] as BalanceDef).human_max_false_tells = 2
+	var human := ContentFixture.visitor(HUMAN, 0.0)
+	human.quirks = [door[3], door[3]]
+	var defs: Array[Resource] = [human]
+	defs.append_array(door)
+	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	assert_eq(rules.state.facts.count(FactTypes.TELL_SEEN), 1)
+
+
+# REGRESSÃO — review of #43, finding 7: the catalog only logs its errors and
+# the game goes on, so an empty reference in a .tres reached the rules.
+func test_an_empty_reference_in_content_does_not_stop_the_door() -> void:
+	var door := ContentFixture.door()
+	(door[3] as TellDef).revealed_by = [null, door[1]]
+	var human := ContentFixture.visitor(HUMAN, 0.0)
+	human.quirks = [null, door[3]]
+	var defs: Array[Resource] = [human]
+	defs.append_array(door)
+	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	assert_true(rules.submit(Investigate.new(HUMAN, LANTERN)))
+	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName])
+
+
 func test_whoever_was_left_out_knocks_again_the_next_day() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	rules.submit(Investigate.new(HUMAN, LANTERN))
@@ -167,6 +217,19 @@ func test_whoever_was_left_out_knocks_again_the_next_day() -> void:
 	assert_eq(human.patience_spent, 0, "a new encounter")
 	assert_eq(rules.action_cost(HUMAN, ASK), 1)
 	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName], "what was seen stays seen")
+
+
+# REGRESSÃO — review of #43, finding 1: only those sent away started a new
+# encounter, so a visitor investigated and left unanswered carried yesterday's
+# insistence and spent patience into the new day.
+func test_the_next_day_is_a_new_encounter_for_whoever_was_left_knocking() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	for i: int in 3:
+		rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(StartNextDay.new())
+	assert_eq(rules.state.visitors[HUMAN].actions_taken, 0)
+	assert_eq(rules.state.visitors[HUMAN].patience_spent, 0)
+	assert_eq(rules.action_cost(HUMAN, ASK), 1)
 
 
 func test_the_next_day_brings_back_the_ignored_and_those_who_left() -> void:
@@ -198,14 +261,14 @@ func test_the_next_day_checks_the_day_start_rules() -> void:
 
 
 # The human is never an impostor and the impostor always is; the human fears
-# the lantern and blinks into it (eye_shine is their mania).
+# the lantern and blinks into it (eye_shine is their quirk).
 func _content() -> ContentDB:
 	var door := ContentFixture.door()
 	var lantern: InvestigationDef = door[1]
 	var eye_shine: TellDef = door[3]
 	var human := ContentFixture.visitor(HUMAN, 0.0)
-	human.sensitive_action = lantern
-	human.manias = [eye_shine]
+	human.sore_point = lantern
+	human.quirks = [eye_shine]
 	var balance: BalanceDef = door[4]
 	balance.impostor_min_tells = 2
 	var defs: Array[Resource] = [human, ContentFixture.visitor(IMPOSTOR, 1.0)]
@@ -214,12 +277,13 @@ func _content() -> ContentDB:
 
 
 # An impostor among four creature tells, all revealed by asking.
-func _four_tells_content(min_tells: int) -> ContentDB:
+func _four_tells_content(min_tells: int, others: Array[Resource] = []) -> ContentDB:
 	var ask := ContentFixture.investigation(ASK)
 	var tells: Array[TellDef] = []
 	for id: StringName in [&"tell.d", &"tell.b", &"tell.a", &"tell.c"]:
 		tells.append(ContentFixture.tell(id, [ask]))
 	var defs: Array[Resource] = [ContentFixture.visitor(IMPOSTOR, 1.0), ask, ContentFixture.balance(tells, min_tells)]
+	defs.append_array(others)
 	defs.append_array(tells)
 	return ContentFixture.db(defs)
 

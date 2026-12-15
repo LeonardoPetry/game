@@ -192,6 +192,27 @@ func test_a_version_1_run_is_brought_up_to_date() -> void:
 	assert_eq(back.facts.count(FactTypes.DOOR_HELD), 1)
 
 
+# REGRESSÃO — review of #43, finding 2: a version 1 run loaded its impostors
+# with no tells at all, a door no observation could solve. Version 1 never drew
+# from the tells generator, so the draw on load is the one start() makes.
+func test_a_version_1_impostor_gets_the_tells_a_new_run_would_draw() -> void:
+	var content := ContentFixture.db([ContentFixture.visitor(&"visitor.other", 1.0)])
+	var fresh := RunRules.start(content, BIG_SEED)
+	var v1 := {
+		"save_version": 1,
+		"run": {
+			"run_seed": BIG_SEED,
+			"day": 1,
+			"rngs": RunState.new(BIG_SEED).rngs.to_dict(),
+			"visitors": {"visitor.other": {"visitor_id": "visitor.other", "nature": "impostor", "place": "outside"}},
+			"facts": [],
+		},
+	}
+	var loaded := RunRules.new(content, RunSave.from_text(var_to_str(v1)))
+	assert_eq(loaded.state.visitors[&"visitor.other"].tells, fresh.state.visitors[&"visitor.other"].tells)
+	assert_gt(loaded.state.visitors[&"visitor.other"].tells.size(), 0)
+
+
 func test_a_version_1_run_that_is_not_a_run_is_still_rejected() -> void:
 	assert_null(RunSave.from_text(var_to_str({"save_version": 1, "run": {"visitors": [1, 2]}})))
 	assert_null(RunSave.from_text(var_to_str({"save_version": 1, "run": "run"})))

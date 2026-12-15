@@ -2,7 +2,7 @@
 # never changes between runs. The nature is drawn per run into a
 # VisitorInstance. Text fields hold translation keys, never text. The
 # personality is fixed (docs/brainstorm.md, "O lado individual de cada
-# visitante"): patience, a sensitive spot and manias. Portrait, voice and what
+# visitante"): patience, a sore point and quirks. Portrait, voice and what
 # makes them open up arrive with their cards.
 class_name VisitorDef
 extends Resource
@@ -18,8 +18,8 @@ extends Resource
 @export_range(1, 20) var patience: int = 5
 ## The action that costs double with this visitor, like the lantern in the face
 ## of the wounded. Optional.
-@export var sensitive_action: InvestigationDef
+@export var sore_point: InvestigationDef
 ## Manias: tells this person shows although human (a stutter, blinking a lot).
 ## The false tells of the brainstorm; an impostor imitating them does not copy
 ## them, which is what makes rumors about them worth something.
-@export var manias: Array[TellDef] = []
+@export var quirks: Array[TellDef] = []

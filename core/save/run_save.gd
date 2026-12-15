@@ -90,9 +90,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 
 
 # Version 1 came before the door rules: no tells were drawn and no encounter
-# was under way. On purpose, an impostor of a version 1 run shows no tells,
-# since its generator already moved on; those runs only existed in tests and
-# on the two dev PCs.
+# was under way. The impostors' tells are drawn when RunRules takes the run,
+# which has the catalog this file does not.
 static func _from_1_to_2(run: Variant) -> Variant:
 	if not (run is Dictionary and (run as Dictionary).get("visitors") is Dictionary):
 		return run

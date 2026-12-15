@@ -18,6 +18,7 @@ var _content: ContentDB
 func _init(content: ContentDB, run_state: RunState) -> void:
 	_content = content
 	state = run_state
+	_draw_tells_saved_before_them()
 
 
 ## A new run: every visitor of the catalog waits outside, with the nature drawn
@@ -31,8 +32,11 @@ static func start(content: ContentDB, run_seed: int) -> RunRules:
 	for def: VisitorDef in content.visitors():
 		var nature := nature_for(rng.randf(), def.impostor_chance)
 		var visitor := VisitorInstance.new(def.id, nature, VisitorInstance.OUTSIDE)
+		# Drawn for humans too and thrown away, so the tells generator moves the
+		# same whatever the natures came out (section 6).
+		var tells := draw_tells(content.balance(), tells_rng)
 		if nature == VisitorInstance.IMPOSTOR:
-			visitor.tells = draw_tells(content.balance(), tells_rng)
+			visitor.tells = tells
 		run_state.visitors[def.id] = visitor
 	return RunRules.new(content, run_state)
 
@@ -117,11 +121,11 @@ func seen_tells(visitor_id: StringName) -> Array[StringName]:
 	return seen
 
 
-## The patience this action would take from the visitor at the door now, shown
+## The patience this action would take now from a visitor outside, shown
 ## before the player acts, or -1 when the action cannot happen. The first
 ## free_actions of an encounter cost their own price; each one after costs
-## insistence_step more than the last; the visitor's sensitive action costs
-## double.
+## insistence_step more than the last; the visitor's sore point doubles the
+## price, not the insistence.
 func action_cost(visitor_id: StringName, action_id: StringName) -> int:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	var action := _content.investigation(action_id)
@@ -130,10 +134,10 @@ func action_cost(visitor_id: StringName, action_id: StringName) -> int:
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or action == null or def == null or balance == null:
 		return -1
 	var insistence := maxi(0, visitor.actions_taken + 1 - balance.free_actions) * balance.insistence_step
-	var cost := action.patience_cost + insistence
-	if def.sensitive_action != null and def.sensitive_action.id == action_id:
-		cost *= 2
-	return cost
+	var price := action.patience_cost
+	if def.sore_point != null and def.sore_point.id == action_id:
+		price *= 2
+	return price + insistence
 
 
 func _answer_door(visitor_id: StringName, fact_type: StringName, new_place: StringName) -> bool:
@@ -155,9 +159,9 @@ func _investigate(visitor_id: StringName, action_id: StringName) -> bool:
 	visitor.actions_taken += 1
 	visitor.patience_spent += cost
 	_record(FactTypes.INVESTIGATED, {"visitor": visitor_id, "action": action_id})
-	var seen := seen_tells(visitor_id)
 	for tell_id: StringName in _tells_of(visitor):
-		if not seen.has(tell_id) and _reveals(tell_id, action_id):
+		var seen := state.facts.count(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id}) > 0
+		if not seen and _reveals(tell_id, action_id):
 			_record(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id})
 	if visitor.patience_spent >= _content.visitor(visitor_id).patience:
 		if visitor.nature == VisitorInstance.IMPOSTOR:
@@ -170,15 +174,17 @@ func _investigate(visitor_id: StringName, action_id: StringName) -> bool:
 
 
 # An impostor shows the creature tells drawn for it and does not copy the
-# manias of the person it imitates; a human shows only the manias.
+# quirks of the person it imitates; a human shows only the quirks.
 func _tells_of(visitor: VisitorInstance) -> Array[StringName]:
 	if visitor.nature == VisitorInstance.IMPOSTOR:
 		return visitor.tells
-	var manias: Array[StringName] = []
-	for tell: TellDef in _content.visitor(visitor.visitor_id).manias:
-		manias.append(tell.id)
-	manias.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	return manias
+	var quirks: Array[StringName] = []
+	# Empty references are catalog errors, which the game only logs.
+	for tell: TellDef in _content.visitor(visitor.visitor_id).quirks:
+		if tell != null and not quirks.has(tell.id):
+			quirks.append(tell.id)
+	quirks.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return quirks
 
 
 func _reveals(tell_id: StringName, action_id: StringName) -> bool:
@@ -186,20 +192,40 @@ func _reveals(tell_id: StringName, action_id: StringName) -> bool:
 	if tell == null:
 		return false
 	for action: InvestigationDef in tell.revealed_by:
-		if action.id == action_id:
+		if action != null and action.id == action_id:
 			return true
 	return false
 
 
-# Whoever was left out comes back to knock, in a new encounter. The day starts
-# before the rules are checked, so their facts carry the new day.
+# Whoever is not inside knocks in a new encounter: those left out come back,
+# and those left knocking start over too. The day starts before the rules are
+# checked, so their facts carry the new day.
 func _start_next_day() -> void:
 	state.day += 1
 	for id: StringName in state.visitors:
 		var visitor := state.visitors[id]
-		if visitor.place == VisitorInstance.AWAY:
+		if visitor.place != VisitorInstance.INSIDE:
 			visitor.knock_again()
 	_check_rules(Checkpoints.DAY_START)
+
+
+# A run saved before the door rules (save_version 1) has impostors with no
+# tells, which a valid catalog never draws (N is at least one). Those runs never
+# took a number from the tells generator, so drawing now, in the same order as
+# start(), gives the tells a new run with that seed would have.
+func _draw_tells_saved_before_them() -> void:
+	var missing := false
+	for id: StringName in state.visitors:
+		var visitor := state.visitors[id]
+		missing = missing or (visitor.nature == VisitorInstance.IMPOSTOR and visitor.tells.is_empty())
+	if not missing:
+		return
+	var rng := state.rngs.get_rng(RunRngs.TELLS)
+	for def: VisitorDef in _content.visitors():
+		var tells := draw_tells(_content.balance(), rng)
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and visitor.nature == VisitorInstance.IMPOSTOR and visitor.tells.is_empty():
+			visitor.tells = tells
 
 
 func _check_rules(checkpoint: StringName) -> void:

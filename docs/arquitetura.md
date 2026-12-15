@@ -248,6 +248,8 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | sinal | `tell` |
 | investigar / ação de investigação | `investigate` / `investigation` |
 | mania / ponto sensível | `quirk` / `sore_point` |
+| paciência / insistência | `patience` / `insistence` |
+| equilíbrio (os números do jogo) | `balance` |
 | rumor | `rumor` |
 | enxerto / rejeição | `graft` / `rejection` |
 | sanidade | `sanity` |
