@@ -103,7 +103,7 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 - Todo card de código segue `docs/arquitetura.md` e passa pela lista "Como um card novo encaixa" antes da PR.
 - Se uma tarefa pedir para quebrar um contrato (texto fora das chaves de tradução, estado guardado numa cena, autoload novo), pare e proponha antes a mudança no documento, numa PR própria.
 - O Godot 4.7.2 não está no PATH. No PC do Leonardo, o executável de console fica em `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.7.2-stable_win64_console.exe`. Com ele (`$G` abaixo):
-  - rodar todos os testes (importa o projeto e roda o GUT): `GODOT="$G" bash tools/test.sh`, pelo Git Bash.
+  - rodar todos os testes (importa o projeto, roda o GUT e os testes Python do pipeline de arte): `GODOT="$G" bash tools/test.sh`, pelo Git Bash. Precisa de Python 3.11 ou mais novo (testado no 3.13) com os pacotes de `tools/requirements.txt` (`python -m pip install -r tools/requirements.txt`); se o Python não for o `python` do PATH, passe `PYTHON=<caminho>`.
   - Não rode o GUT direto como gate: quando um teste não compila, ele pula o arquivo e sai com 0. O `tools/test.sh` falha nesse caso.
   - O gate oficial é o local (card #63, os minutos do GitHub Actions estavam acabando): quem abre a PR roda o `tools/test.sh` no último commit e cola na descrição o commit e o resultado (testes passando e falhando).
   - A CI (`.github/workflows/ci.yml`) roda o mesmo `tools/test.sh`, mas só quando alguém a dispara à mão na aba Actions do GitHub. Ela não roda sozinha nas PRs nem na `main`.
