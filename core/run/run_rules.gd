@@ -28,9 +28,17 @@ static func start(content: ContentDB, run_seed: int) -> RunRules:
 	# Drawn in id order, so the result does not depend on the order the catalog
 	# found the files in.
 	for def: VisitorDef in content.visitors():
-		var nature := VisitorInstance.IMPOSTOR if rng.randf() < def.impostor_chance else VisitorInstance.HUMAN
+		var nature := nature_for(rng.randf(), def.impostor_chance)
 		run_state.visitors[def.id] = VisitorInstance.new(def.id, nature, VisitorInstance.OUTSIDE)
 	return RunRules.new(content, run_state)
+
+
+## The nature for a roll in [0, 1]. randf() can return 1.0, so the top of the
+## range is excluded by hand: a chance of 1.0 is always an impostor.
+static func nature_for(roll: float, impostor_chance: float) -> StringName:
+	if impostor_chance >= 1.0 or roll < impostor_chance:
+		return VisitorInstance.IMPOSTOR
+	return VisitorInstance.HUMAN
 
 
 ## Applies the command and returns true, or returns false and changes nothing
@@ -40,10 +48,12 @@ func submit(command: Command) -> bool:
 	if command is OpenDoor:
 		applied = _answer_door((command as OpenDoor).visitor_id, FactTypes.DOOR_OPENED, VisitorInstance.INSIDE)
 	elif command is HoldDoor:
-		applied = _answer_door((command as HoldDoor).visitor_id, FactTypes.DOOR_HELD, VisitorInstance.OUTSIDE)
+		applied = _answer_door((command as HoldDoor).visitor_id, FactTypes.DOOR_HELD, VisitorInstance.AWAY)
 	elif command is IgnoreVisitor:
-		applied = _answer_door((command as IgnoreVisitor).visitor_id, FactTypes.VISITOR_IGNORED, VisitorInstance.OUTSIDE)
+		applied = _answer_door((command as IgnoreVisitor).visitor_id, FactTypes.VISITOR_IGNORED, VisitorInstance.AWAY)
 	elif command is ReturnToRefuge:
+		# Not checked against where the carriage is: the RunState has no place
+		# for it until the map and flow cards, which add the check.
 		_record(FactTypes.REFUGE_RETURNED)
 		_check_rules(Checkpoints.REFUGE_RETURN)
 		applied = true
@@ -54,15 +64,14 @@ func submit(command: Command) -> bool:
 	return applied
 
 
-## The visitor knocking now, or &"" when nobody is outside. For now the first
-## visitor outside in id order; the door system that decides when each one
-## knocks arrives with its card.
+## The visitor knocking now, or &"" when nobody is. For now the first one
+## outside in id order; the door system that decides when each one knocks
+## arrives with its card.
 func visitor_at_door() -> StringName:
-	var ids := state.visitors.keys()
-	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	for id: StringName in ids:
-		if state.visitors[id].place == VisitorInstance.OUTSIDE:
-			return id
+	for def: VisitorDef in _content.visitors():
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and visitor.place == VisitorInstance.OUTSIDE:
+			return def.id
 	return &""
 
 

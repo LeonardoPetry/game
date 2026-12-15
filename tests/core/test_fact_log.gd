@@ -29,6 +29,27 @@ func test_a_recorded_fact_does_not_change_with_the_caller_dictionary() -> void:
 	assert_eq(fact.args["visitor"], &"visitor.hat_man")
 
 
+# REGRESSÃO — review of #34, finding 4: fields were public and entries() handed
+# out the same Fact objects, so any screen could rewrite the history.
+func test_a_recorded_fact_cannot_be_rewritten() -> void:
+	var log := FactLog.new()
+	log.record(FactTypes.DOOR_OPENED, 1, {"visitor": &"visitor.hat_man", "seen": {"tell": &"tell.no_breath"}})
+	var fact := log.entries()[0]
+	fact.day = 99
+	fact.type = FactTypes.DOOR_HELD
+	fact.args = {}
+	assert_push_error("day cannot change")
+	assert_push_error("type cannot change")
+	assert_push_error("args cannot change")
+	var args := fact.args
+	args["visitor"] = &"visitor.other"
+	(args["seen"] as Dictionary)["tell"] = &"tell.other"
+	var stored := log.entries()[0]
+	assert_eq(stored.day, 1)
+	assert_eq(stored.type, FactTypes.DOOR_OPENED)
+	assert_eq(stored.args, {"visitor": &"visitor.hat_man", "seen": {"tell": &"tell.no_breath"}})
+
+
 func test_counts_by_type_and_by_args() -> void:
 	var log := FactLog.new()
 	log.record(FactTypes.DOOR_OPENED, 1, {"visitor": &"visitor.a"})

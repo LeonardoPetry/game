@@ -88,13 +88,66 @@ func test_a_save_that_builds_objects_is_rejected() -> void:
 	assert_null(RunSave.from_text(tampered))
 
 
+# REGRESSÃO — review of #34, finding 1: the parser takes spaces, line breaks and
+# ';' comments between the constructor name and '(', which the literal
+# "Object(" check missed.
+func test_a_save_that_builds_objects_with_spacing_is_rejected() -> void:
+	var text := RunSave.to_text(_played_run().state)
+	for planted: String in [
+		"Object (RefCounted,\"script\":null)",
+		"Object\n(RefCounted,\"script\":null)",
+		"Object;x\n(RefCounted,\"script\":null)",
+		"Resource (\"res://content/test/visitor_test_knocker.tres\")",
+	]:
+		var tampered := text.replace("&\"visitor.knocker\"", planted)
+		assert_ne(tampered, text)
+		assert_null(RunSave.from_text(tampered), "accepted %s" % planted)
+
+
+# REGRESSÃO — review of #34, finding 8: only the shape was checked, so values
+# outside the vocabulary loaded into a state the rules never produce.
+func test_values_outside_the_vocabulary_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["place"] = "garden",
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["nature"] = "ghost",
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["visitor_id"] = "visitor.other",
+		func(run: Dictionary) -> void: run["facts"][0]["type"] = "door_kicked",
+		func(run: Dictionary) -> void: run["facts"][0]["args"]["visitor"] = Vector2.ONE,
+	]
+	for i: int in cases.size():
+		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)
+
+
+# REGRESSÃO — review of #34, finding 7: the save was truncated in place, so a
+# crash in the middle of a write lost the run.
+func test_writing_again_replaces_the_file_and_leaves_no_temporary() -> void:
+	var first := _played_run().state
+	assert_eq(RunSave.write(first, PATH), OK)
+	var second := RunRules.start(_content(), 7).state
+	assert_eq(RunSave.write(second, PATH), OK)
+	assert_eq(RunSave.read(PATH).to_dict(), second.to_dict())
+	assert_false(FileAccess.file_exists(PATH + ".tmp"))
+
+
+func test_writing_where_it_cannot_reports_the_error() -> void:
+	assert_ne(RunSave.write(_played_run().state, "user://no_such_folder/run.save"), OK)
+
+
 func _content() -> ContentDB:
-	return ContentFixture.db([ContentFixture.visitor(&"visitor.knocker")])
+	return ContentFixture.db([
+		ContentFixture.visitor(&"visitor.knocker"), ContentFixture.visitor(&"visitor.other")
+	])
 
 
 func _played_run() -> RunRules:
 	var rules := RunRules.start(_content(), BIG_SEED)
-	rules.submit(HoldDoor.new(&"visitor.knocker"))
 	rules.submit(OpenDoor.new(&"visitor.knocker"))
+	rules.submit(HoldDoor.new(&"visitor.other"))
 	rules.submit(ReturnToRefuge.new())
 	return rules
+
+
+func _with_run(change: Callable) -> String:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	change.call(data["run"])
+	return var_to_str(data)

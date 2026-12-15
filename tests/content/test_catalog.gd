@@ -63,6 +63,39 @@ func test_an_unknown_fact_type_in_a_condition_is_an_error() -> void:
 	_assert_error([rule], "door_kicked")
 
 
+# REGRESSÃO — review of #34, finding 5: a typo in a filter key or in the id it
+# names passed the catalog and the rule never fired.
+func test_a_filter_key_the_fact_type_does_not_carry_is_an_error() -> void:
+	var rule := _rule()
+	rule.condition = ContentFixture.fact_count(
+		FactTypes.DOOR_OPENED, FactCountDef.Comparison.AT_LEAST, 1, {"vistor": &"visitor.a"}
+	)
+	_assert_error([_visitor(), rule], "vistor")
+
+
+func test_a_filter_naming_an_id_outside_the_catalog_is_an_error() -> void:
+	var rule := _rule()
+	rule.condition = ContentFixture.fact_count(
+		FactTypes.DOOR_OPENED, FactCountDef.Comparison.AT_LEAST, 1, {"visitor": &"visitor.hat_mna"}
+	)
+	_assert_error([_visitor(), rule], "visitor.hat_mna")
+
+
+func test_a_filter_naming_a_catalog_id_is_valid() -> void:
+	var rule := _rule()
+	rule.condition = ContentFixture.fact_count(
+		FactTypes.DOOR_OPENED, FactCountDef.Comparison.AT_LEAST, 1, {"visitor": &"visitor.a"}
+	)
+	assert_eq(ContentFixture.db([_visitor(), rule]).errors, PackedStringArray())
+
+
+# REGRESSÃO — review of #34, finding 13: without the pt_BR translation the
+# catalog crashed on the first visitor instead of reporting it.
+func test_a_missing_translation_file_is_an_error() -> void:
+	var db := ContentDB.from_defs([_visitor()], null)
+	_assert_has_error(db, "translation")
+
+
 func test_a_broken_branch_deep_in_the_tree_is_an_error() -> void:
 	var negated := NotDef.new()
 	var all := AllOfDef.new()

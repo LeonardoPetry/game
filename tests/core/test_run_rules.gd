@@ -69,19 +69,19 @@ func test_opening_the_door_lets_the_visitor_in_and_records_it() -> void:
 func test_holding_the_door_keeps_the_visitor_out_and_records_it() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	assert_true(rules.submit(HoldDoor.new(KNOCKER)))
-	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.OUTSIDE)
+	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.AWAY)
 	assert_eq(rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": KNOCKER}), 1)
 
 
 func test_ignoring_keeps_the_visitor_out_and_records_it() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	assert_true(rules.submit(IgnoreVisitor.new(KNOCKER)))
-	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.OUTSIDE)
+	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.AWAY)
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": KNOCKER}), 1)
 
 
-# Whoever was left out comes back (docs/esboco.md), so they can be answered
-# again; whoever is inside cannot knock.
+# Only the visitor knocking can be answered: whoever is inside or was sent away
+# cannot.
 func test_a_visitor_already_inside_cannot_be_answered_again() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	rules.submit(OpenDoor.new(KNOCKER))
@@ -91,10 +91,29 @@ func test_a_visitor_already_inside_cannot_be_answered_again() -> void:
 	assert_eq(rules.state.facts.size(), 1)
 
 
-func test_a_visitor_left_out_can_knock_again() -> void:
-	var rules := RunRules.start(_content(), SEED)
-	rules.submit(IgnoreVisitor.new(KNOCKER))
-	assert_true(rules.submit(OpenDoor.new(KNOCKER)))
+# REGRESSÃO — review of #34, findings 2 and 3: holding or ignoring left the
+# visitor knocking, so one knock took any number of answers (each a new fact) and
+# the visitor blocked the door for everyone after them. Whoever is sent away
+# comes back (docs/esboco.md) only when the door card brings them back.
+func test_a_visitor_sent_away_stops_knocking() -> void:
+	for command: Command in [HoldDoor.new(KNOCKER), IgnoreVisitor.new(KNOCKER)]:
+		var rules := RunRules.start(_content(), SEED)
+		rules.submit(command)
+		assert_false(rules.submit(HoldDoor.new(KNOCKER)))
+		assert_false(rules.submit(OpenDoor.new(KNOCKER)))
+		assert_eq(rules.state.facts.size(), 1)
+		assert_eq(rules.visitor_at_door(), OTHER)
+
+
+# REGRESSÃO — review of #34, finding 10: randf() can return 1.0, so a visitor
+# with impostor_chance 1.0 could be drawn human.
+func test_the_nature_draw_respects_the_ends_of_the_chance() -> void:
+	assert_eq(RunRules.nature_for(1.0, 1.0), VisitorInstance.IMPOSTOR)
+	assert_eq(RunRules.nature_for(0.0, 1.0), VisitorInstance.IMPOSTOR)
+	assert_eq(RunRules.nature_for(0.0, 0.0), VisitorInstance.HUMAN)
+	assert_eq(RunRules.nature_for(1.0, 0.0), VisitorInstance.HUMAN)
+	assert_eq(RunRules.nature_for(0.49, 0.5), VisitorInstance.IMPOSTOR)
+	assert_eq(RunRules.nature_for(0.5, 0.5), VisitorInstance.HUMAN)
 
 
 func test_an_unknown_visitor_is_rejected_without_a_fact() -> void:

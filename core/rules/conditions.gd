@@ -9,7 +9,12 @@ static func holds(condition: ConditionDef, facts: FactLog) -> bool:
 	if condition is FactCountDef:
 		return _count_holds(condition as FactCountDef, facts)
 	if condition is AllOfDef:
-		for child: ConditionDef in (condition as AllOfDef).conditions:
+		var children := (condition as AllOfDef).conditions
+		# An empty AllOf would hold always (vacuous truth); the catalog rejects
+		# it, and it must not make a rule fire here either.
+		if children.is_empty():
+			return false
+		for child: ConditionDef in children:
 			if not holds(child, facts):
 				return false
 		return true

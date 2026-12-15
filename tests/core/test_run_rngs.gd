@@ -43,6 +43,19 @@ func test_a_restored_generator_continues_the_same_sequence() -> void:
 	assert_eq(_draw(restored, RunRngs.VISITORS), _draw(rngs, RunRngs.VISITORS))
 
 
+# REGRESSÃO — review of #34, finding 12: the seeds came from hash(), which keeps
+# 32 bits of the run seed and changes with the engine, so old runs would stop
+# replaying. The derivation is splitmix64; the first two outputs for seed 0
+# are its published reference values 0xE220A8397B1DCDAF and 0x6E789E6AA1B965F4.
+func test_system_seeds_follow_splitmix64() -> void:
+	assert_eq(RunRngs.derive_seed(0, 0), -2152535657050944081)
+	assert_eq(RunRngs.derive_seed(0, 1), 7960286522194355700)
+
+
+func test_bits_above_32_of_the_run_seed_still_count() -> void:
+	assert_ne(RunRngs.derive_seed(SEED, 1), RunRngs.derive_seed(SEED + (1 << 32), 1))
+
+
 func test_an_unknown_system_has_no_generator() -> void:
 	assert_null(RunRngs.from_seed(SEED).get_rng(&"weather"))
 	assert_push_error("weather")

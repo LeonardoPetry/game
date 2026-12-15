@@ -34,10 +34,10 @@ func test_opening_records_the_fact_and_empties_the_door() -> void:
 	assert_true(_button("OpenButton").disabled)
 
 
-func test_holding_records_the_fact_and_the_visitor_stays() -> void:
+func test_holding_records_the_fact_and_sends_the_visitor_away() -> void:
 	_button("HoldButton").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": TEST_VISITOR}), 1)
-	assert_eq(_label("VisitorName").text, Game.content.visitor(TEST_VISITOR).name_key)
+	assert_eq(_label("VisitorName").text, "ui.door.nobody")
 
 
 func test_ignoring_records_the_fact() -> void:
@@ -58,7 +58,6 @@ func test_the_test_rule_stays_quiet_when_the_door_stayed_shut() -> void:
 
 
 func test_the_played_run_saves_and_comes_back_the_same() -> void:
-	_button("HoldButton").pressed.emit()
 	_button("OpenButton").pressed.emit()
 	_button("ReturnButton").pressed.emit()
 	var back := RunSave.from_text(RunSave.to_text(Game.rules.state))

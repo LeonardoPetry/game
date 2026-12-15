@@ -13,10 +13,14 @@ extends RefCounted
 const SAVE_VERSION := 1
 const PATH := "user://run.save"
 
-# str_to_var builds objects from text such as Object(Node, ...) or
-# Resource("res://..."), seen on Godot 4.7.2. A save only holds primitives, so
-# text with any of these constructors is refused before it is parsed.
-const OBJECT_CONSTRUCTORS: Array[String] = ["Object(", "Resource("]
+# str_to_var builds objects from text such as Object(Node, ...) and loads files
+# from Resource("res://...") while it parses (seen on Godot 4.7.2), and the
+# parser takes spaces, line breaks and ';' comments before the "(". A save only
+# holds primitives, and every id is lowercase, so text with either word
+# anywhere is not ours and is refused before it is parsed. The words also cover
+# SubResource and ExtResource.
+const OBJECT_WORDS: Array[String] = ["Object", "Resource"]
+const ARG_TYPES: Array[Variant.Type] = [TYPE_STRING, TYPE_STRING_NAME, TYPE_INT, TYPE_FLOAT, TYPE_BOOL]
 
 
 static func to_text(state: RunState) -> String:
@@ -24,8 +28,8 @@ static func to_text(state: RunState) -> String:
 
 
 static func from_text(text: String) -> RunState:
-	for constructor: String in OBJECT_CONSTRUCTORS:
-		if text.contains(constructor):
+	for word: String in OBJECT_WORDS:
+		if text.contains(word):
 			push_warning("save refused: it builds objects")
 			return null
 	var data: Variant = str_to_var(text)
@@ -38,18 +42,24 @@ static func from_text(text: String) -> RunState:
 		return null
 	var run: Variant = migrate(version, data.get("run"))
 	if not _is_run(run):
-		push_warning("save refused: the run is not in the shape RunState writes")
+		push_warning("save refused: the run is not what RunState writes")
 		return null
 	return RunState.from_dict(run)
 
 
+## Writes a temporary file next to the save and renames it over the save, so a
+## crash or a full disk in the middle leaves the previous save whole.
 static func write(state: RunState, path: String = PATH) -> Error:
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var temporary := path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(to_text(state))
+	var stored := file.store_string(to_text(state))
 	file.close()
-	return file.get_error()
+	if not stored:
+		DirAccess.remove_absolute(temporary)
+		return ERR_FILE_CANT_WRITE
+	return DirAccess.rename_absolute(temporary, path)
 
 
 static func read(path: String = PATH) -> RunState:
@@ -83,6 +93,10 @@ static func _is_run(run: Variant) -> bool:
 		var visitor: Variant = visitors[id]
 		if not (id is String and visitor is Dictionary and _has_strings(visitor, ["visitor_id", "nature", "place"])):
 			return false
+		if visitor["visitor_id"] != id:
+			return false
+		if not (VisitorInstance.NATURES.has(StringName(visitor["nature"])) and VisitorInstance.PLACES.has(StringName(visitor["place"]))):
+			return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:
 		return false
@@ -91,6 +105,11 @@ static func _is_run(run: Variant) -> bool:
 			return false
 		if not ((fact as Dictionary).get("day") is int and (fact as Dictionary).get("args") is Dictionary):
 			return false
+		if not FactTypes.is_known(StringName(fact["type"])):
+			return false
+		for value: Variant in (fact["args"] as Dictionary).values():
+			if not ARG_TYPES.has(typeof(value)):
+				return false
 	return true
 
 

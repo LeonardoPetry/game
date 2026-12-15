@@ -7,8 +7,15 @@ extends RefCounted
 const HUMAN := &"human"
 const IMPOSTOR := &"impostor"
 
+## Knocking at the door: the only place where the visitor can be answered.
 const OUTSIDE := &"outside"
 const INSIDE := &"inside"
+## Held off or ignored. Whoever was left out comes back (docs/esboco.md), and the
+## door card decides when; until then they do not knock.
+const AWAY := &"away"
+
+const NATURES: Array[StringName] = [HUMAN, IMPOSTOR]
+const PLACES: Array[StringName] = [OUTSIDE, INSIDE, AWAY]
 
 var visitor_id: StringName
 var nature: StringName

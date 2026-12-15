@@ -51,6 +51,13 @@ func test_not_inverts_its_child() -> void:
 	assert_true(Conditions.holds(negated, _log))
 
 
+# REGRESSÃO — review of #34, finding 6: an empty AllOf held (vacuous truth), so a
+# rule whose children were deleted fired at every checkpoint.
+func test_an_empty_all_of_or_any_of_never_holds() -> void:
+	assert_false(Conditions.holds(AllOfDef.new(), _log))
+	assert_false(Conditions.holds(AnyOfDef.new(), _log))
+
+
 # The catalog rejects a rule without a condition, so a null here is a bug in the
 # caller; it must never make a rule fire.
 func test_a_missing_condition_never_holds() -> void:

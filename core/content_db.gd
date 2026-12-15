@@ -21,6 +21,8 @@ const ID_PATTERN := "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
 
 var errors := PackedStringArray()
 var _by_id: Dictionary[StringName, Resource] = {}
+# Sorted once: the catalog never changes after it is built.
+var _ids_in_order: Array[StringName] = []
 
 
 ## Loads every .tres under root and checks translation keys against pt_BR, the
@@ -34,13 +36,20 @@ static func load_dir(root: String = ROOT) -> ContentDB:
 			problems.append("%s: cannot be loaded" % path)
 		else:
 			defs.append(resource)
-	var db := from_defs(defs, load(SOURCE_TRANSLATION) as Translation)
+	var translation: Translation = null
+	if ResourceLoader.exists(SOURCE_TRANSLATION):
+		translation = load(SOURCE_TRANSLATION) as Translation
+	var db := from_defs(defs, translation)
 	db.errors = problems + db.errors
 	return db
 
 
+## Indexes every definition first and checks them after, so a condition can
+## name an id defined in any file.
 static func from_defs(defs: Array[Resource], translation: Translation) -> ContentDB:
 	var db := ContentDB.new()
+	if translation == null:
+		db.errors.append("%s: the pt_BR translation cannot be loaded" % SOURCE_TRANSLATION)
 	var regex := RegEx.create_from_string(ID_PATTERN)
 	for def: Resource in defs:
 		var type := _type_of(def)
@@ -54,7 +63,10 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 			db.errors.append("%s: id is used twice" % id)
 			continue
 		db._by_id[id] = def
-		db.errors.append_array(_check(def, translation))
+	db._ids_in_order.assign(db._by_id.keys())
+	db._ids_in_order.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for id: StringName in db._ids_in_order:
+		db.errors.append_array(db._check(db._by_id[id], translation))
 	return db
 
 
@@ -65,7 +77,7 @@ func visitor(id: StringName) -> VisitorDef:
 ## Every visitor, in id order.
 func visitors() -> Array[VisitorDef]:
 	var found: Array[VisitorDef] = []
-	for id: StringName in _sorted_ids():
+	for id: StringName in _ids_in_order:
 		if _by_id[id] is VisitorDef:
 			found.append(_by_id[id])
 	return found
@@ -75,26 +87,19 @@ func visitors() -> Array[VisitorDef]:
 ## on every PC and in the simulator.
 func rules_at(checkpoint: StringName) -> Array[ConsequenceRuleDef]:
 	var found: Array[ConsequenceRuleDef] = []
-	for id: StringName in _sorted_ids():
+	for id: StringName in _ids_in_order:
 		var rule := _by_id[id] as ConsequenceRuleDef
 		if rule != null and rule.checkpoint == checkpoint:
 			found.append(rule)
 	return found
 
 
-func _sorted_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
-	ids.assign(_by_id.keys())
-	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	return ids
-
-
-static func _check(def: Resource, translation: Translation) -> PackedStringArray:
+func _check(def: Resource, translation: Translation) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if def is VisitorDef:
 		var visitor_def := def as VisitorDef
 		for key: String in [visitor_def.name_key, visitor_def.greeting_key]:
-			if key.is_empty() or translation.get_message(key) == &"":
+			if key.is_empty() or (translation != null and translation.get_message(key) == &""):
 				problems.append("%s: translation key '%s' is missing in pt_BR" % [visitor_def.id, key])
 	elif def is ConsequenceRuleDef:
 		var rule := def as ConsequenceRuleDef
@@ -104,7 +109,7 @@ static func _check(def: Resource, translation: Translation) -> PackedStringArray
 	return problems
 
 
-static func _check_condition(rule_id: StringName, condition: ConditionDef) -> PackedStringArray:
+func _check_condition(rule_id: StringName, condition: ConditionDef) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if condition == null:
 		problems.append("%s: a condition is missing" % rule_id)
@@ -112,6 +117,8 @@ static func _check_condition(rule_id: StringName, condition: ConditionDef) -> Pa
 		var count := condition as FactCountDef
 		if not FactTypes.is_known(count.fact_type):
 			problems.append("%s: unknown fact type '%s'" % [rule_id, count.fact_type])
+		else:
+			problems.append_array(_check_filter(rule_id, count))
 		if count.count < 0:
 			problems.append("%s: fact count below zero" % rule_id)
 	elif condition is AllOfDef or condition is AnyOfDef:
@@ -127,6 +134,22 @@ static func _check_condition(rule_id: StringName, condition: ConditionDef) -> Pa
 	return problems
 
 
+# A filter key must be an arg the fact type carries, and a value that looks like
+# an id (it has a known prefix) must be in the catalog: either typo would make
+# the rule never fire, with nothing in the log.
+func _check_filter(rule_id: StringName, count: FactCountDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var carried: Array = FactTypes.ARGS[count.fact_type]
+	for key: Variant in count.filter:
+		if not carried.has(str(key)):
+			problems.append("%s: %s facts carry no arg '%s'" % [rule_id, count.fact_type, key])
+		var value := str(count.filter[key])
+		for prefix: String in ID_PREFIXES.values():
+			if value.begins_with(prefix) and not _by_id.has(StringName(value)):
+				problems.append("%s: filter names '%s', which is not in the catalog" % [rule_id, value])
+	return problems
+
+
 static func _type_of(def: Resource) -> StringName:
 	var script := def.get_script() as Script
 	return script.get_global_name() if script != null else &""
@@ -136,17 +159,14 @@ static func _describe(resource: Resource) -> String:
 	return resource.resource_path if not resource.resource_path.is_empty() else str(resource)
 
 
-# Exported games keep text resources as .tres.remap (or binary .res with a
-# remap), so the listing strips the suffix and load() follows the remap.
+# ResourceLoader.list_directory lists resources as load() sees them, so the
+# .remap files of an exported game come back under their original names.
+# Directories end with "/".
 static func _resource_paths(root: String) -> PackedStringArray:
 	var paths := PackedStringArray()
-	var dir := DirAccess.open(root)
-	if dir == null:
-		return paths
-	for sub: String in dir.get_directories():
-		paths.append_array(_resource_paths(root.path_join(sub)))
-	for file: String in dir.get_files():
-		var name := file.trim_suffix(".remap")
-		if name.ends_with(".tres") or name.ends_with(".res"):
-			paths.append(root.path_join(name))
+	for entry: String in ResourceLoader.list_directory(root):
+		if entry.ends_with("/"):
+			paths.append_array(_resource_paths(root.path_join(entry.trim_suffix("/"))))
+		elif entry.ends_with(".tres") or entry.ends_with(".res"):
+			paths.append(root.path_join(entry))
 	return paths
