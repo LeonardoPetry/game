@@ -1,0 +1,114 @@
+# The minimal simulator (card #52; docs/brainstorm.md, "Equilíbrio para não
+# punir demais"): many drawn runs, played through the same RunRules as the
+# game, checking that every impostor shows at least N tells while it is still
+# at the door and that no human shows more than M quirks.
+extends GutTest
+
+const VISITOR := &"visitor.a"
+const ASK := ContentFixture.ASK
+const LANTERN := ContentFixture.LANTERN
+const NO_BREATH := ContentFixture.NO_BREATH
+const EYE_SHINE := ContentFixture.EYE_SHINE
+const CLI := preload("res://simulation/run_door_simulation.gd")
+
+
+# Asking (1) and the lantern (2) show both tells for 3 patience: with 3 the
+# lantern is the action that ends it, and the impostor forces the door as the
+# second tell shows. Seen too late to decide, so it does not count.
+func test_an_impostor_whose_nth_tell_comes_with_the_last_of_its_patience_is_reported() -> void:
+	var report := DoorSimulator.run_batch(_door(1.0, 3), 1, 20)
+	assert_false(report.passed())
+	assert_eq(report.violations.size(), 20)
+	assert_string_contains(report.violations[0], "seed 1")
+	assert_string_contains(report.violations[0], String(VISITOR))
+	assert_eq(report.fewest_impostor_tells, 1)
+
+
+func test_an_impostor_that_shows_n_tells_with_patience_left_passes() -> void:
+	var report := DoorSimulator.run_batch(_door(1.0, 4), 1, 20)
+	assert_true(report.passed(), "\n".join(report.violations))
+	assert_eq(report.runs, 20)
+	assert_eq(report.impostors, 20)
+	assert_eq(report.humans, 0)
+	assert_eq(report.fewest_impostor_tells, 2)
+
+
+# The catalog check refuses more quirks than M; the simulator measures what
+# play shows, which later cards (sanity, #64) change without touching quirks.
+# A quirk seen by the action that ends the patience still counts: it was seen.
+func test_a_human_who_shows_more_quirks_than_m_is_reported() -> void:
+	var report := DoorSimulator.run_batch(_door(0.0, 3, 1, [NO_BREATH, EYE_SHINE]), 1, 5)
+	assert_false(report.passed())
+	assert_eq(report.humans, 5)
+	assert_eq(report.most_human_tells, 2)
+	assert_string_contains(report.violations[0], String(VISITOR))
+
+
+# Asking comes first by id but costs all 3 of the patience: played in id order,
+# the visitor leaves before the lantern. The lantern first (1) leaves room to
+# ask, and both quirks show.
+func test_a_set_of_actions_is_played_cheapest_first() -> void:
+	var report := DoorSimulator.run_batch(_door(0.0, 3, 1, [NO_BREATH, EYE_SHINE], 3, 1), 1, 1)
+	assert_eq(report.most_human_tells, 2)
+
+
+func test_a_human_within_m_passes() -> void:
+	var report := DoorSimulator.run_batch(_door(0.0, 3, 2, [NO_BREATH, EYE_SHINE]), 1, 5)
+	assert_true(report.passed(), "\n".join(report.violations))
+	assert_eq(report.most_human_tells, 2)
+
+
+func test_the_same_first_seed_gives_the_same_batch() -> void:
+	var content := _door(0.5, 4)
+	var first := DoorSimulator.run_batch(content, 7, 40)
+	var second := DoorSimulator.run_batch(content, 7, 40)
+	assert_eq([first.impostors, first.humans], [second.impostors, second.humans])
+	assert_between(first.impostors, 1, 39, "40 coin flips came out all the same")
+
+
+# The short batch of docs/arquitetura.md, section 14, on the real catalog: the
+# gate fails when a change in content/ or core/ breaks N or M at the door.
+func test_the_real_catalog_passes_the_short_batch() -> void:
+	var content := ContentDB.load_dir()
+	assert_eq(content.errors, PackedStringArray(), "content/ has errors")
+	var report := DoorSimulator.run_batch(content, 1, DoorSimulator.SHORT_BATCH)
+	assert_true(report.passed(), "\n".join(report.violations))
+	assert_gt(report.impostors, 0, "the batch drew no impostor")
+	assert_gt(report.humans, 0, "the batch drew no human")
+
+
+func test_the_command_line_reads_runs_and_seed() -> void:
+	assert_eq(CLI.parse_args(PackedStringArray(["--runs=500", "--seed=9"])), {"runs": 500, "seed": 9})
+
+
+func test_the_command_line_defaults_to_the_long_batch() -> void:
+	assert_eq(CLI.parse_args(PackedStringArray()), {"runs": DoorSimulator.LONG_BATCH, "seed": 1})
+
+
+func test_the_command_line_refuses_what_it_does_not_know() -> void:
+	assert_eq(CLI.parse_args(PackedStringArray(["--runs=lots"])), {})
+	assert_eq(CLI.parse_args(PackedStringArray(["--runs=0"])), {})
+	assert_eq(CLI.parse_args(PackedStringArray(["--days=3"])), {})
+
+
+# One visitor; asking reveals no_breath and the lantern eye_shine, and every
+# impostor shows both (N = 2 of a creature with 2 tells).
+func _door(
+	impostor_chance: float,
+	patience: int,
+	max_false: int = 1,
+	quirks: Array[StringName] = [],
+	ask_cost: int = 1,
+	lantern_cost: int = 2
+) -> ContentDB:
+	var ask := ContentFixture.investigation(ASK, ask_cost)
+	var lantern := ContentFixture.investigation(LANTERN, lantern_cost)
+	var no_breath := ContentFixture.tell(NO_BREATH, [ask])
+	var eye_shine := ContentFixture.tell(EYE_SHINE, [lantern])
+	var visitor := ContentFixture.visitor(VISITOR, impostor_chance)
+	visitor.patience = patience
+	var by_id := {NO_BREATH: no_breath, EYE_SHINE: eye_shine}
+	for quirk: StringName in quirks:
+		visitor.quirks.append(by_id[quirk])
+	var balance := ContentFixture.balance([no_breath, eye_shine], 2, max_false)
+	return ContentFixture.db([ask, lantern, no_breath, eye_shine, balance, visitor])

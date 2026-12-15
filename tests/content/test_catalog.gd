@@ -122,6 +122,21 @@ func test_the_real_catalog_has_the_door() -> void:
 	assert_not_null(db.investigation(&"investigation.ask"))
 
 
+func test_the_investigations_come_in_id_order() -> void:
+	var periscope := ContentFixture.investigation(&"investigation.periscope")
+	var door_gap := ContentFixture.investigation(&"investigation.door_gap")
+	# The fixture's door adds ask and lantern after these two.
+	var db := ContentFixture.db([periscope, _visitor(), door_gap])
+	assert_eq(db.errors, PackedStringArray())
+	var ids: Array[StringName] = []
+	for action: InvestigationDef in db.investigations():
+		ids.append(action.id)
+	var expected: Array[StringName] = [
+		&"investigation.ask", &"investigation.door_gap", &"investigation.lantern", &"investigation.periscope",
+	]
+	assert_eq(ids, expected)
+
+
 func test_a_catalog_without_a_balance_is_an_error() -> void:
 	var defs: Array[Resource] = [_visitor()]
 	_assert_has_error(ContentDB.from_defs(defs, _translation_for(_visitor())), "exactly one balance")

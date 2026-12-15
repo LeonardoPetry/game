@@ -99,6 +99,15 @@ func investigation(id: StringName) -> InvestigationDef:
 	return _by_id.get(id) as InvestigationDef
 
 
+## Every investigation action, in id order.
+func investigations() -> Array[InvestigationDef]:
+	var found: Array[InvestigationDef] = []
+	for id: StringName in _ids_in_order:
+		if _by_id[id] is InvestigationDef:
+			found.append(_by_id[id])
+	return found
+
+
 func tell(id: StringName) -> TellDef:
 	return _by_id.get(id) as TellDef
 
