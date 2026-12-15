@@ -142,8 +142,8 @@ Pedida desde o início, porque é o refactor mais espalhado que existe: texto fi
 
 ## 11. Entrada
 
-- Ações nomeadas pela **intenção** no InputMap: `look_left`, `look_right`, `look_up`, `look_down`, `interact`, `door_open`, `door_hold`, `periscope`, `lantern`, `hook_pull`, `map_toggle`, `hold_toggle`, `pause`.
-- Olhar é um vetor: `Input.get_vector("look_left", "look_right", "look_up", "look_down")` para o analógico e as setas. O movimento do mouse é lido como movimento na câmera, a única leitura direta de dispositivo. O gancho mira para onde o jogador olha, sem ação própria de mira.
+- Ações nomeadas pela **intenção** no InputMap: `look`, `interact`, `door_open`, `door_hold`, `periscope`, `lantern`, `hook_aim`, `hook_pull`, `map_toggle`, `hold_toggle`, `pause`.
+- No Godot, uma intenção de dois eixos (`look`, `hook_aim`) vira quatro ações (`look_left`, `look_right`, `look_up`, `look_down`), lidas juntas com `Input.get_vector`. O movimento do mouse na câmera é a única leitura direta de dispositivo.
 - Os eventos de controle valem para qualquer controle (`device = -1`), nunca só para o primeiro conectado.
 - **Nenhum código checa tecla ou botão**, só ações.
 - Teclado e mouse **e controle** mapeados desde o começo. Custa pouco agora e evita reescrever cada cena depois. Remapear nas opções vira só ler e gravar o InputMap.

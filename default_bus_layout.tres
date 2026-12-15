@@ -3,9 +3,6 @@
 [sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_j3pel"]
 cutoff_hz = 800.0
 
-[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_g28q7"]
-cutoff_hz = 800.0
-
 [resource]
 bus/1/name = &"Music"
 bus/1/solo = false
@@ -33,8 +30,6 @@ bus/4/volume_db = 0.0
 bus/4/send = &"Master"
 bus/4/effect/0/effect = SubResource("AudioEffectLowPassFilter_j3pel")
 bus/4/effect/0/enabled = true
-bus/4/effect/1/effect = SubResource("AudioEffectLowPassFilter_g28q7")
-bus/4/effect/1/enabled = true
 bus/5/name = &"Voices"
 bus/5/solo = false
 bus/5/mute = false

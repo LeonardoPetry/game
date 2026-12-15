@@ -2,9 +2,10 @@
 # Windows PCs would otherwise flip line endings on every save.
 * text=auto eol=lf
 
-# Heavy binaries go to Git LFS, but only in the folders that hold the game's own
-# art and sound (docs/arquitetura.md, section 13). addons/ stays out on purpose:
-# third-party addons ship small images and must work without LFS.
+# Heavy binaries go to Git LFS (docs/stack-tecnica.md, "Estrutura do
+# repositório"), but only in the folders that hold the game's own art and sound
+# (docs/arquitetura.md, section 13: assets/, arte/, som/). addons/ stays out on
+# purpose: third-party addons ship small images and must work without LFS.
 assets/**/*.png  filter=lfs diff=lfs merge=lfs -text
 assets/**/*.jpg  filter=lfs diff=lfs merge=lfs -text
 assets/**/*.webp filter=lfs diff=lfs merge=lfs -text

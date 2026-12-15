@@ -9,9 +9,11 @@ const WORLD_SIZE := Vector2i(480, 270)
 const MAIN_SCENE := "res://game/main.tscn"
 
 # Section 11: actions are named by intent. Each one needs a keyboard or mouse
-# binding and a controller binding, so no scene ever checks a key directly.
+# binding and a controller binding, so no scene ever checks a key directly. The
+# two-axis intents (look, hook_aim) are four actions each, read as a vector.
 const INTENT_ACTIONS: Array[StringName] = [
 	&"look_left", &"look_right", &"look_up", &"look_down",
+	&"hook_aim_left", &"hook_aim_right", &"hook_aim_up", &"hook_aim_down",
 	&"interact", &"door_open", &"door_hold", &"periscope", &"lantern",
 	&"hook_pull", &"map_toggle", &"hold_toggle", &"pause",
 ]
@@ -91,9 +93,11 @@ func test_voices_pass_through_the_door() -> void:
 	assert_eq(AudioServer.get_bus_send(voices), &"Door")
 
 
-func test_door_bus_starts_with_a_low_pass() -> void:
+func test_door_bus_has_exactly_one_low_pass() -> void:
+	# One filter only: the door gap animates its cutoff, and a second filter
+	# would keep voices muffled with the door open.
 	var door := AudioServer.get_bus_index(&"Door")
-	assert_gt(AudioServer.get_bus_effect_count(door), 0, "Door bus has no effect")
+	assert_eq(AudioServer.get_bus_effect_count(door), 1, "Door bus must have one effect")
 	if AudioServer.get_bus_effect_count(door) > 0:
 		assert_is(AudioServer.get_bus_effect(door, 0), AudioEffectLowPassFilter)
 
@@ -103,12 +107,30 @@ func test_main_scene_draws_the_world_in_a_480x270_subviewport() -> void:
 	assert_true(ResourceLoader.exists(MAIN_SCENE), "%s does not exist" % MAIN_SCENE)
 	if not ResourceLoader.exists(MAIN_SCENE):
 		return
+	# In the tree, so the size checked is the one the container stretches to at
+	# runtime, not only the value saved in the scene.
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
 	var world := main.find_child("World", true, false) as SubViewport
 	assert_not_null(world, "main scene has no SubViewport named World")
 	if world:
 		assert_eq(world.size, WORLD_SIZE)
-	main.free()
+		# 3D sounds need a listener in the viewport that holds the camera.
+		assert_true(world.audio_listener_enable_3d, "World has no 3D audio listener")
+
+
+func test_window_title_is_translated() -> void:
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var previous := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	await wait_process_frames(1)
+	assert_eq(get_window().title, "The Carriage")
+	TranslationServer.set_locale("pt_BR")
+	await wait_process_frames(1)
+	assert_eq(get_window().title, "A Carruagem")
+	TranslationServer.set_locale(previous)
 
 
 func test_folders_only_people_read_are_ignored_by_godot() -> void:

@@ -1,5 +1,5 @@
 # Runs the foundation checks of docs/arquitetura.md (section 14) on every PR and
-# on main: Godot imports the project without a window and GUT runs every test.
+# on main, through tools/test.sh (the same script both PCs run).
 # GODOT_VERSION must match the patch on both PCs (docs/stack-tecnica.md); a
 # different patch rewrites project.godot and the import files.
 name: CI
@@ -16,9 +16,13 @@ jobs:
     env:
       GODOT_VERSION: "4.7.2"
     steps:
+      # Only the LFS files the game uses: arte/ and som/ hold raw sources that no
+      # test reads, and pulling them on every run would burn the LFS bandwidth.
       - uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
+      - name: Baixar o LFS de assets/
+        run: git lfs pull --include="assets/**"
 
       - name: Baixar o Godot
         run: |
@@ -28,8 +32,5 @@ jobs:
           mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot"
           "$RUNNER_TEMP/godot" --version
 
-      - name: Importar o projeto
-        run: '"$RUNNER_TEMP/godot" --headless --import --path .'
-
-      - name: Rodar os testes (GUT)
-        run: '"$RUNNER_TEMP/godot" --headless --path . -s addons/gut/gut_cmdln.gd'
+      - name: Importar e rodar os testes
+        run: GODOT="$RUNNER_TEMP/godot" bash tools/test.sh
