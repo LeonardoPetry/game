@@ -23,10 +23,11 @@ key = false
 fit = "height"
 height = 270
 
-# Retrato na fresta da porta. Corta na cintura (fração da altura, a partir do
-# topo) antes de reduzir: o prompt não conseguiu o corte em dois lotes (#65,
-# pergunta 2). Nos retratos do #36 o cinto fica entre 60% e 80% da altura;
-# quando cair longe do padrão, use waist_overrides.
+# Retrato na fresta da porta. Tira a margem vazia, corta na cintura (fração da
+# altura da figura, a partir do topo da cabeça) e reduz: o prompt não conseguiu
+# o corte em dois lotes (#65, pergunta 2). Nos retratos do #36 o cinto fica
+# entre 60% e 80% da altura da imagem; quando cair longe do padrão, use
+# waist_overrides.
 [kinds.portrait]
 key = true
 fit = "height"

@@ -10,7 +10,8 @@
 # ("SCRIPT ERROR", "Failed to load script"); both were seen on a parse error.
 #
 # Usage: GODOT=/path/to/Godot_v4.7.2-stable_console bash tools/test.sh
-# PYTHON defaults to "python"; it needs the packages of tools/requirements.txt.
+# PYTHON defaults to "python" (3.12 or newer); it needs the packages of
+# tools/requirements.txt.
 set -euo pipefail
 
 GODOT="${GODOT:?set GODOT to the Godot 4.7.2 console executable}"
@@ -41,6 +42,7 @@ if [ "$status" -ne 0 ]; then
 fi
 
 # unittest exits non-zero when a test fails, when a test file does not import,
-# and when it finds no test at all, so a broken file cannot pass silently.
+# and (Python 3.12 or newer) when it finds no test at all, so a broken file
+# cannot pass silently.
 echo "---- Pipeline de arte (Python) ----"
 "$PYTHON" -m unittest discover -s tools/art_pipeline -p "test_*.py"

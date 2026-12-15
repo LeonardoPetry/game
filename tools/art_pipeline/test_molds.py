@@ -74,6 +74,15 @@ class ApplyMoldTest(unittest.TestCase):
         out = load().apply("portrait", opaque(300, 400), "anyone")
         self.assertEqual((160, 240), out.shape[:2])
 
+    def test_portrait_size_does_not_depend_on_the_empty_margin(self):
+        # The same figure with more green left above and beside it by the generator
+        # must come out the same: the waist is measured on the figure, not the canvas.
+        figure = opaque(300, 400)
+        tight = load().apply("portrait", figure, "anyone")
+        loose = np.zeros((600, 500, 4), dtype=np.uint8)
+        loose[200:600, 100:400] = figure
+        self.assertEqual(tight.shape, load().apply("portrait", loose, "anyone").shape)
+
     def test_waist_override_wins_for_that_image(self):
         # 300×400 cut at 0.75 is 300×300, then 160×160.
         out = load().apply("portrait", opaque(300, 400), "tall_man")

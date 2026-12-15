@@ -1,5 +1,6 @@
 # Python packages of the art pipeline (tools/art_pipeline). Pinned to the versions
 # the tests ran with; tools/test.sh runs those tests on both PCs and in CI.
 # Install: python -m pip install -r tools/requirements.txt
+# Python 3.12 or newer: numpy 2.5 has no build for 3.11.
 numpy==2.5.5
 pillow==13.0.0

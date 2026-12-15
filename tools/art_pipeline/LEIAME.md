@@ -6,7 +6,7 @@ Não aplica paleta nem pontilhado. Isso é feito uma vez só, pelo shader do jog
 
 ## Instalar
 
-Python 3.11 ou mais novo (testado no 3.13), com os pacotes fixados:
+Python 3.12 ou mais novo (testado no 3.13), com os pacotes fixados. No 3.11, o `unittest` sai com 0 quando não acha nenhum teste, e o gate deixaria passar um arquivo de teste sumido.
 
 ```
 python -m pip install -r tools/requirements.txt
@@ -38,16 +38,18 @@ Os tamanhos ficam em `moldes.toml` e são **Proposta**: nenhum documento os fixa
 | --- | --- | --- |
 | `scenery` | sim | altura do mundo (270 px) |
 | `sky` | não | altura do mundo (270 px) |
-| `portrait` | sim | corta na cintura e reduz para 160 px de altura |
+| `portrait` | sim | tira a margem vazia, corta na cintura e reduz para 160 px de altura |
 | `item` | sim | corta a borda vazia e centraliza em 96×96 |
 | `icon` | sim | corta a borda vazia e centraliza em 32×32 |
 | `map` | não | cabe em 480×270, centralizado |
 
-**Corte na cintura:** o prompt não conseguiu o corte em dois lotes (#65, pergunta 2), então o pipeline corta. O padrão é uma fração da altura, contada a partir do topo (`waist = 0.70`). Quando o cinto de uma imagem cair longe do padrão, ela ganha um valor próprio em `[waist_overrides]`, pelo nome do arquivo sem extensão.
+**Corte na cintura:** o prompt não conseguiu o corte em dois lotes (#65, pergunta 2), então o pipeline corta. Antes, a margem vazia em volta da figura sai, para que o verde a mais que o gerador deixou não mude o tamanho da figura. O padrão é uma fração da altura da figura, contada a partir do topo da cabeça (`waist = 0.70`). Quando o cinto de uma imagem cair longe do padrão, ela ganha um valor próprio em `[waist_overrides]`, pelo nome do arquivo sem extensão.
 
 ## Escolhas que parecem erro
 
-- **O recorte é por proporção de verde, não por distância até #00FF00.** O gerador suaviza a borda, e o contorno entre a figura e o fundo vira um verde escuro e sujo. Nenhum tom da paleta tem mais verde que vermelho e azul, então tudo o que for claramente mais verde é fundo, e o que for só um pouco mais verde perde o verde (despill).
+- **Um original com fundo transparente mantém a transparência.** Um PNG exportado sem fundo não tem verde para recortar, e sem isso o fundo viraria um quadro preto opaco.
+
+- **O recorte é por proporção de verde, não por distância até #00FF00.** O gerador suaviza a borda, e o contorno entre a figura e o fundo vira um verde escuro e sujo. Nenhum tom da paleta tem mais verde que vermelho e azul, então tudo o que for claramente mais verde é fundo, e todo pixel que sobra com mais verde que vermelho e azul perde esse excesso (despill: o verde desce até o maior dos outros dois).
 - **A borda da figura perde 1 pixel na resolução original** (`erode_px`). Sem isso, sobra um contorno verde nas partes finas, como os raios da roda-gigante.
 - **A transparência é só 0 ou 255.** O jogo amplia com `Nearest`, e uma borda meio transparente apareceria como um halo claro em volta de cada figura.
 - **A redução é por média de área (BOX), não Lanczos.** O Lanczos cria um halo de cor na borda recortada, com tons que não estão nem na figura nem na paleta.

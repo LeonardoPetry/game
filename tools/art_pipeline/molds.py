@@ -34,6 +34,9 @@ class Molds:
         mold = self.mold(kind)
         img = rgba
         if "waist" in mold:
+            # Trim first: the generator leaves a different green margin above and
+            # beside each figure, and the waist is a fraction of the figure itself.
+            img = _trim(img)
             waist = self.waist_overrides.get(stem, mold["waist"])
             img = img[: max(1, round(img.shape[0] * waist))]
         if mold["fit"] == "height":

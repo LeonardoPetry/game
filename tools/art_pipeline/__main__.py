@@ -35,11 +35,19 @@ def stem(path):
 
 def process(config, kind, path):
     mold = config.mold(kind)
-    rgb = np.array(Image.open(path).convert("RGB"))
+    with Image.open(path) as img:
+        has_alpha = img.mode in ("RGBA", "LA") or "transparency" in img.info
+        src = np.array(img.convert("RGBA"))
+    rgb = src[..., :3]
     if mold.get("key", True):
         rgba = chroma.key_green(rgb, erode_px=mold.get("erode_px", 1))
     else:
         rgba = chroma.no_key(rgb)
+    if has_alpha:
+        # An original exported with a transparent background keeps it: dropping
+        # the alpha would turn the background into an opaque black frame.
+        rgba[..., 3] = np.minimum(rgba[..., 3], np.where(src[..., 3] >= 128, 255, 0))
+        rgba[rgba[..., 3] == 0, :3] = 0
     return config.apply(kind, rgba, stem(path))
 
 

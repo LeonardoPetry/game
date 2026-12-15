@@ -42,6 +42,22 @@ class CliTest(unittest.TestCase):
         self.assertEqual(1, len(line), result.stdout)
         self.assertIn("dist 0,0 ", line[0])  # the ground is exactly a guide tone
 
+    def test_transparency_of_the_original_is_kept(self):
+        # A PNG exported with a transparent background has no green to key: its own
+        # alpha must survive instead of turning into an opaque black square.
+        rgba = np.zeros((200, 200, 4), dtype=np.uint8)
+        rgba[50:150, 50:150] = (86, 60, 49, 255)
+        src = os.path.join(self.dir.name, "item_transparente.png")
+        Image.fromarray(rgba, "RGBA").save(src)
+        out = os.path.join(self.dir.name, "item_out.png")
+        result = run("process", "item", src, out)
+        self.assertEqual(0, result.returncode, result.stderr)
+        with Image.open(out) as img:
+            px = np.array(img)
+        # Trimmed to the 100×100 figure, it fills the box up to the corner. With the
+        # alpha lost, the transparent border turns black and the corner is black.
+        self.assertEqual((86, 60, 49, 255), tuple(px[1, 1]))
+
     def test_unknown_kind_fails_with_a_message(self):
         result = run("process", "creature", self.src, os.path.join(self.dir.name, "x.png"))
         self.assertNotEqual(0, result.returncode)
