@@ -27,9 +27,28 @@ Membros do quadro:
 | Leonardo | Leonardo | `leopetry` (Leo Petry) |
 | Matheus | Não conferido | `matheuswillms` (Matheus Willms) |
 
+### Título e número do card
+
+O título segue o formato `tipo: resultado esperado`, com o mesmo vocabulário das branches e dos commits. Assim card, branch e commit se reconhecem à primeira vista.
+
+| Tipo | Quando usar | Branch |
+| --- | --- | --- |
+| `feat` | Algo novo no jogo ou nas ferramentas | `feat/...` |
+| `fix` | Correção de algo que já existe | `fix/...` |
+| `docs` | Documento de design ou de planejamento, regra do repo | `docs/...` |
+| `arte` | Gerar, tratar ou integrar imagens | `arte/...`, se os arquivos entrarem no repo |
+| `som` | Gravar, tratar ou integrar sons | `som/...`, se os arquivos entrarem no repo |
+| `decisão` | Discutir e decidir, sem entregar arquivo | `docs/...`, se a decisão for escrita num documento |
+
+Exemplos: `feat: porta com as três ações`, `decisão: o que é a carruagem viva`.
+
+O número do card é o que o Trello dá sozinho e mostra no link (`trello.com/c/<código>/<número>-...`). Ele vai na branch e na PR (ver "Trabalho a dois no GitHub"). Não use contador próprio (`TASK-X`): com duas pessoas criando cards, ele colide, e o do Trello já é único.
+
+Os cards que já existem com outro formato ("Design: …", "Decidir: …") são renomeados quando alguém os pega, não todos de uma vez.
+
 ### 1. Antes da primeira edição: assuma o card
 
-1. Ache o card da tarefa. Se não existir, crie um em **A fazer**, com um título que diga o resultado esperado, e conte a quem pediu.
+1. Ache o card da tarefa. Se não existir, crie um em **A fazer**, com o título no formato acima, e conte a quem pediu. Se ele existir com título fora do formato, renomeie.
 2. Se o card já tiver outra pessoa como membro, ou um comentário "Assumido por" dela sem um "Pausado:" depois, pergunte antes de seguir: alguém já está nele.
 3. **Marque quem assumiu.** Quem assume é quem está rodando esta sessão: o autor do `git config user.name` da máquina (Leonardo ou Matheus), nunca a outra pessoa.
    - Comente no card "Assumido por <nome> (<usuário no Trello>)".
@@ -62,7 +81,9 @@ Se a pessoa quiser seguir mesmo assim, peça que ela participe do card e o mova 
 
 ## Trabalho a dois no GitHub
 
-- Uma branch por tarefa a partir da `main` (`docs/...`, `feat/...`, `fix/...`), com PR para a `main`. O outro revisa comentando direto na linha da PR.
+- Uma branch por tarefa a partir da `main`, com PR para a `main`. O outro revisa comentando direto na linha da PR.
+- Nome da branch: `<tipo>/<número do card>-<descrição curta sem acento>`, com o tipo do card. Exemplo: `feat/27-porta-tres-acoes`.
+- A descrição da PR cita o card: "Card #<número>" com o link. Assim quem está no GitHub chega ao card, e o comentário de PR aberta leva quem está no card à PR.
 - Commits convencionais em português (`docs: ...`, `feat: ...`).
 - Nos documentos de design, cada trecho é marcado como **Decidido** ou **Proposta**. Uma Proposta pode ser trocada sem custo. Um Decidido só muda com o outro de acordo, combinado na PR ou no card.
 
