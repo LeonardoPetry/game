@@ -25,14 +25,14 @@ uniform sampler2D palette_accent : filter_nearest;
 uniform sampler2D accent_mask : filter_nearest;
 
 // Side of the Bayer matrix: 2, 4 or 8. The defaults below were picked by eye
-// against the boards (card #40, 15/12); a strong vignette darkened them by 17%.
+// by Leonardo and Matheus against the art of the Fair (card #40, 15/12).
 uniform int dither_size : hint_range(2, 8) = 2;
 // Amplitude of the grain, in brightness (0 to 1).
 uniform float grain_strength : hint_range(0.0, 0.2) = 0.02;
 // Changes the grain pattern; game/world_view.gd advances it when the grain moves.
 uniform float grain_seed = 0.0;
 // How much the corners darken (0 = no vignette).
-uniform float vignette_strength : hint_range(0.0, 1.0) = 0.05;
+uniform float vignette_strength : hint_range(0.0, 1.0) = 0.2;
 
 const int MAX_TONES = 32;
 

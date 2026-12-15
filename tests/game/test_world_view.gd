@@ -1,5 +1,5 @@
-# The grain of the final shader (card #40) stays still by default, like paper,
-# and moves only when WorldView.grain_interval asks for it. Each view owns its
+# The grain of the final shader (card #40) changes 12 times a second, the look
+# the two of us picked, and stays still, like paper, with grain_interval 0. Each view owns its
 # material, so tuning one never changes another.
 extends GutTest
 
@@ -25,7 +25,12 @@ func test_each_view_has_its_own_material() -> void:
 	assert_ne(other.material, _view.material)
 
 
-func test_the_grain_stays_still_by_default() -> void:
+func test_the_grain_changes_twelve_times_a_second_by_default() -> void:
+	assert_almost_eq(_view.grain_interval, 1.0 / 12.0, 0.0001)
+
+
+func test_the_grain_stays_still_with_no_interval() -> void:
+	_view.grain_interval = 0.0
 	var before := _seed()
 	_view._process(5.0)
 	assert_eq(_seed(), before)

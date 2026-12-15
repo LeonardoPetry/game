@@ -13,7 +13,7 @@ shader_parameter/palette_accent = ExtResource("4_accent")
 shader_parameter/dither_size = 2
 shader_parameter/grain_strength = 0.02
 shader_parameter/grain_seed = 0.0
-shader_parameter/vignette_strength = 0.05
+shader_parameter/vignette_strength = 0.2
 
 [node name="WorldView" type="SubViewportContainer"]
 material = SubResource("ShaderMaterial_final")
@@ -24,6 +24,7 @@ grow_horizontal = 2
 grow_vertical = 2
 stretch = true
 script = ExtResource("1_view")
+grain_interval = 0.083333
 
 [node name="World" type="SubViewport" parent="."]
 handle_input_locally = false
