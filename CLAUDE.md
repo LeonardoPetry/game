@@ -1,6 +1,6 @@
 # A Carruagem
 
-Jogo de horror em primeira pessoa feito a dois, pelo Leonardo e pelo Matheus. Por enquanto o repo só tem documentos de design. A engine é Godot 4.7.2 com GDScript, com o código em inglês (ver `docs/stack-tecnica.md` e `docs/arquitetura.md`).
+Jogo de horror em primeira pessoa feito a dois, pelo Leonardo e pelo Matheus. O projeto Godot fica na raiz do repo, e os documentos de design em `docs/`. A engine é Godot 4.7.2 com GDScript, com o código em inglês (ver `docs/stack-tecnica.md` e `docs/arquitetura.md`).
 
 ## Trello: todo trabalho passa por um card
 
@@ -102,5 +102,9 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 
 - Todo card de código segue `docs/arquitetura.md` e passa pela lista "Como um card novo encaixa" antes da PR.
 - Se uma tarefa pedir para quebrar um contrato (texto fora das chaves de tradução, estado guardado numa cena, autoload novo), pare e proponha antes a mudança no documento, numa PR própria.
+- O Godot 4.7.2 não está no PATH. No PC do Leonardo, o executável de console fica em `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.7.2-stable_win64_console.exe`. Com ele (`$G` abaixo):
+  - rodar todos os testes (importa o projeto e roda o GUT): `GODOT="$G" bash tools/test.sh`, pelo Git Bash.
+  - Não rode o GUT direto como gate: quando um teste não compila, ele pula o arquivo e sai com 0. O `tools/test.sh` falha nesse caso.
+  - A CI (`.github/workflows/ci.yml`) roda o mesmo `tools/test.sh` em cada PR.
 
 Quando a dúvida for uma decisão que ainda não chegou a nenhum documento, pergunte.

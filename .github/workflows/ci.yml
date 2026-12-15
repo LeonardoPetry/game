@@ -1,0 +1,36 @@
+# Runs the foundation checks of docs/arquitetura.md (section 14) on every PR and
+# on main, through tools/test.sh (the same script both PCs run).
+# GODOT_VERSION must match the patch on both PCs (docs/stack-tecnica.md); a
+# different patch rewrites project.godot and the import files.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      # Only the LFS files the game uses: arte/ and som/ hold raw sources that no
+      # test reads, and pulling them on every run would burn the LFS bandwidth.
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Baixar o LFS de assets/
+        run: git lfs pull --include="assets/**"
+
+      - name: Baixar o Godot
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          "$RUNNER_TEMP/godot" --version
+
+      - name: Importar e rodar os testes
+        run: GODOT="$RUNNER_TEMP/godot" bash tools/test.sh

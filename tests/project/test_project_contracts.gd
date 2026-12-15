@@ -1,0 +1,147 @@
+# Guards the foundation contracts of docs/arquitetura.md that live in project
+# settings and in the main scene. Each of these is cheap to change by accident in
+# the editor and expensive to notice later: every scene, sound and string depends
+# on them. Left out on purpose: shader, content and save checks, which belong to
+# their own cards.
+extends GutTest
+
+const WORLD_SIZE := Vector2i(480, 270)
+const MAIN_SCENE := "res://game/main.tscn"
+
+# Section 11: actions are named by intent. Each one needs a keyboard or mouse
+# binding and a controller binding, so no scene ever checks a key directly. The
+# two-axis intents (look, hook_aim) are four actions each, read as a vector.
+const INTENT_ACTIONS: Array[StringName] = [
+	&"look_left", &"look_right", &"look_up", &"look_down",
+	&"hook_aim_left", &"hook_aim_right", &"hook_aim_up", &"hook_aim_down",
+	&"interact", &"door_open", &"door_hold", &"periscope", &"lantern",
+	&"hook_pull", &"map_toggle", &"hold_toggle", &"pause",
+]
+
+# Section 12: fixed buses; Voices must pass through Door so the closed door
+# muffles speech.
+const BUSES: Array[StringName] = [&"Music", &"Exterior", &"Interior", &"Door", &"Voices", &"UI"]
+
+# Section 13: folders only people read stay out of the Godot import.
+const IGNORED_FOLDERS: Array[String] = ["arte", "som", "creditos", "docs", "tools"]
+
+
+func test_world_renders_at_480x270() -> void:
+	assert_eq(ProjectSettings.get_setting("display/window/size/viewport_width"), WORLD_SIZE.x)
+	assert_eq(ProjectSettings.get_setting("display/window/size/viewport_height"), WORLD_SIZE.y)
+
+
+func test_window_scales_by_whole_numbers() -> void:
+	assert_eq(ProjectSettings.get_setting("display/window/stretch/mode"), "canvas_items")
+	assert_eq(ProjectSettings.get_setting("display/window/stretch/aspect"), "keep")
+	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode"), "integer")
+
+
+func test_textures_default_to_nearest() -> void:
+	assert_eq(
+		ProjectSettings.get_setting("rendering/textures/canvas_textures/default_texture_filter"),
+		Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	)
+
+
+func test_renderer_is_forward_plus() -> void:
+	assert_eq(ProjectSettings.get_setting("rendering/renderer/rendering_method"), "forward_plus")
+
+
+func test_untyped_declarations_are_errors() -> void:
+	# 2 = error in the GDScript warning levels.
+	assert_eq(ProjectSettings.get_setting("debug/gdscript/warnings/untyped_declaration"), 2)
+
+
+func test_portuguese_is_the_fallback_language() -> void:
+	assert_eq(ProjectSettings.get_setting("internationalization/locale/fallback"), "pt_BR")
+
+
+func test_portuguese_and_english_translations_are_loaded() -> void:
+	var files: PackedStringArray = ProjectSettings.get_setting(
+		"internationalization/locale/translations", PackedStringArray()
+	)
+	assert_has(files, "res://i18n/pt_BR.po")
+	assert_has(files, "res://i18n/en.po")
+
+
+func test_every_intent_action_has_keyboard_and_controller() -> void:
+	for action: StringName in INTENT_ACTIONS:
+		assert_true(InputMap.has_action(action), "missing action %s" % action)
+		if not InputMap.has_action(action):
+			continue
+		var has_desktop := false
+		var has_controller := false
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventKey or event is InputEventMouseButton:
+				has_desktop = true
+			elif event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				has_controller = true
+				# Device 0 would bind only the first controller plugged in.
+				assert_eq(event.device, -1, "%s controller binding is tied to one device" % action)
+		assert_true(has_desktop, "%s has no keyboard or mouse binding" % action)
+		assert_true(has_controller, "%s has no controller binding" % action)
+
+
+func test_audio_buses_exist() -> void:
+	for bus: StringName in BUSES:
+		assert_ne(AudioServer.get_bus_index(bus), -1, "missing bus %s" % bus)
+
+
+func test_voices_pass_through_the_door() -> void:
+	var voices := AudioServer.get_bus_index(&"Voices")
+	assert_eq(AudioServer.get_bus_send(voices), &"Door")
+
+
+# REGRESSÃO — review of #33, finding 2: running the setup twice stacked a second
+# low-pass on the Door bus.
+func test_door_bus_has_exactly_one_low_pass() -> void:
+	# One filter only: the door gap animates its cutoff, and a second filter
+	# would keep voices muffled with the door open.
+	var door := AudioServer.get_bus_index(&"Door")
+	assert_eq(AudioServer.get_bus_effect_count(door), 1, "Door bus must have one effect")
+	if AudioServer.get_bus_effect_count(door) > 0:
+		assert_is(AudioServer.get_bus_effect(door, 0), AudioEffectLowPassFilter)
+
+
+func test_main_scene_draws_the_world_in_a_480x270_subviewport() -> void:
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), MAIN_SCENE)
+	assert_true(ResourceLoader.exists(MAIN_SCENE), "%s does not exist" % MAIN_SCENE)
+	if not ResourceLoader.exists(MAIN_SCENE):
+		return
+	# In the tree, so the size checked is the one the container stretches to at
+	# runtime, not only the value saved in the scene.
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var world := main.find_child("World", true, false) as SubViewport
+	assert_not_null(world, "main scene has no SubViewport named World")
+	if world:
+		assert_eq(world.size, WORLD_SIZE)
+		# 3D sounds need a listener in the viewport that holds the camera.
+		assert_true(world.audio_listener_enable_3d, "World has no 3D audio listener")
+
+
+# REGRESSÃO — review of #33, finding 5: the window title was the fixed project
+# name, outside the translation keys.
+func test_window_title_is_translated() -> void:
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var previous := TranslationServer.get_locale()
+	# Compared with each .po file, so the test does not freeze the titles.
+	for locale: String in ["en", "pt_BR"]:
+		var expected := (load("res://i18n/%s.po" % locale) as Translation).get_message(
+			&"ui.game.title"
+		)
+		assert_ne(String(expected), "", "%s.po has no ui.game.title" % locale)
+		TranslationServer.set_locale(locale)
+		await wait_process_frames(1)
+		assert_eq(get_window().title, String(expected))
+	TranslationServer.set_locale(previous)
+
+
+func test_folders_only_people_read_are_ignored_by_godot() -> void:
+	for folder: String in IGNORED_FOLDERS:
+		assert_true(
+			FileAccess.file_exists("res://%s/.gdignore" % folder), "%s/ has no .gdignore" % folder
+		)

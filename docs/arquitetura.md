@@ -143,6 +143,8 @@ Pedida desde o início, porque é o refactor mais espalhado que existe: texto fi
 ## 11. Entrada
 
 - Ações nomeadas pela **intenção** no InputMap: `look`, `interact`, `door_open`, `door_hold`, `periscope`, `lantern`, `hook_aim`, `hook_pull`, `map_toggle`, `hold_toggle`, `pause`.
+- No Godot, uma intenção de dois eixos (`look`, `hook_aim`) vira quatro ações (`look_left`, `look_right`, `look_up`, `look_down`), lidas juntas com `Input.get_vector`. O movimento do mouse na câmera é a única leitura direta de dispositivo.
+- Os eventos de controle valem para qualquer controle (`device = -1`), nunca só para o primeiro conectado.
 - **Nenhum código checa tecla ou botão**, só ações.
 - Teclado e mouse **e controle** mapeados desde o começo. Custa pouco agora e evita reescrever cada cena depois. Remapear nas opções vira só ler e gravar o InputMap.
 
@@ -177,7 +179,7 @@ content/
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stop/, refuge/, ui/, shaders/
 assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
 i18n/                 pt_BR.po, en.po
-tests/                GUT: core/, content/, save/
+tests/                GUT: project/ (configurações da fundação), core/, content/, save/
 simulation/           o simulador (roda sem janela, usa o core/)
 tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som   (.gdignore)
 arte/                 originais gerados, arquivos do Krita, registro.csv                 (.gdignore)

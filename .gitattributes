@@ -1,0 +1,30 @@
+# Text files are stored and checked out with LF: Godot writes LF, and two
+# Windows PCs would otherwise flip line endings on every save.
+* text=auto eol=lf
+
+# Heavy binaries go to Git LFS (docs/stack-tecnica.md, "Estrutura do
+# repositório"), but only in the folders that hold the game's own art and sound
+# (docs/arquitetura.md, section 13: assets/, arte/, som/). addons/ stays out on
+# purpose: third-party addons ship small images and must work without LFS.
+assets/**/*.png  filter=lfs diff=lfs merge=lfs -text
+assets/**/*.jpg  filter=lfs diff=lfs merge=lfs -text
+assets/**/*.webp filter=lfs diff=lfs merge=lfs -text
+assets/**/*.glb  filter=lfs diff=lfs merge=lfs -text
+assets/**/*.wav  filter=lfs diff=lfs merge=lfs -text
+assets/**/*.ogg  filter=lfs diff=lfs merge=lfs -text
+assets/**/*.mp3  filter=lfs diff=lfs merge=lfs -text
+assets/**/*.ttf  filter=lfs diff=lfs merge=lfs -text
+assets/**/*.otf  filter=lfs diff=lfs merge=lfs -text
+
+arte/**/*.png    filter=lfs diff=lfs merge=lfs -text
+arte/**/*.jpg    filter=lfs diff=lfs merge=lfs -text
+arte/**/*.webp   filter=lfs diff=lfs merge=lfs -text
+arte/**/*.kra    filter=lfs diff=lfs merge=lfs -text
+arte/**/*.psd    filter=lfs diff=lfs merge=lfs -text
+arte/**/*.blend  filter=lfs diff=lfs merge=lfs -text
+
+som/**/*.wav     filter=lfs diff=lfs merge=lfs -text
+som/**/*.ogg     filter=lfs diff=lfs merge=lfs -text
+som/**/*.mp3     filter=lfs diff=lfs merge=lfs -text
+som/**/*.m4a     filter=lfs diff=lfs merge=lfs -text
+som/**/*.flac    filter=lfs diff=lfs merge=lfs -text
