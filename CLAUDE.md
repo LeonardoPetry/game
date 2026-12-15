@@ -15,7 +15,7 @@ Colunas do quadro, da esquerda para a direita (conferidas em 14/12/2026):
 | Backlog | Fases e temas de design ainda sem prioridade |
 | A fazer | Próximas tarefas, prontas para alguém pegar |
 | Em andamento | Alguém assumiu e está trabalhando |
-| Em revisão | PR aberta, esperando o outro revisar |
+| Em revisão | PR aberta, enquanto quem a abriu revisa o próprio diff |
 | Pronto | PR mergeada |
 
 Se o quadro mudar, vale o quadro: releia as colunas e atualize esta tabela na próxima PR.
@@ -81,7 +81,7 @@ Se a pessoa quiser seguir mesmo assim, peça que ela participe do card e o mova 
 
 ## Trabalho a dois no GitHub
 
-- Uma branch por tarefa a partir da `main`, com PR para a `main`. O outro revisa comentando direto na linha da PR.
+- Uma branch por tarefa a partir da `main`, com PR para a `main`. Quem abre a PR revisa o próprio diff na PR e faz o merge, sem esperar o outro. O outro pode comentar na linha da PR quando quiser, mesmo depois do merge.
 - Nome da branch: `<tipo>/<número do card>-<descrição curta sem acento>`, com o tipo do card. Exemplo: `feat/27-porta-tres-acoes`.
 - A descrição da PR cita o card: "Card #<número>" com o link. Assim quem está no GitHub chega ao card, e o comentário de PR aberta leva quem está no card à PR.
 - Commits convencionais em português (`docs: ...`, `feat: ...`).
