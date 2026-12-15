@@ -94,6 +94,12 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 - `docs/esboco.md`: a ideia original do Leonardo.
 - `docs/brainstorm.md`: as decisões e propostas sobre arte, escopo, exploração das regiões, finais, porta, som e ferramentas. Onde ele diverge do esboço, vale o brainstorm, porque é o mais recente.
 - `docs/guia-prompts-arte.md`: como montar os prompts da arte gerada por IA, com a paleta medida nas pranchas. É a fonte da verdade do estilo.
-- `docs/stack-tecnica.md`: a stack proposta para o primeiro protótipo (renderizador, regras e dados, som, pipeline de arte, estrutura do repo) e o que está em aberto.
+- `docs/stack-tecnica.md`: a stack proposta para o primeiro protótipo (renderizador, regras e dados, som, pipeline de arte) e o que está em aberto.
+- `docs/arquitetura.md`: os contratos da fundação que todo código segue (regra separada da tela, estado da run, fatos, dados, sorteio, fluxo, save, imagem, tradução, entrada, áudio, pastas, qualidade). Vale sobre a stack onde os dois divergem.
+
+## Código
+
+- Todo card de código segue `docs/arquitetura.md` e passa pela lista "Como um card novo encaixa" antes da PR.
+- Se uma tarefa pedir para quebrar um contrato (texto fora das chaves de tradução, estado guardado numa cena, autoload novo), pare e proponha antes a mudança no documento, numa PR própria.
 
 Quando a dúvida for uma decisão que ainda não chegou a nenhum documento, pergunte.
