@@ -25,17 +25,15 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 static func start(content: ContentDB, run_seed: int) -> RunRules:
 	var run_state := RunState.new(run_seed)
 	var rng := run_state.rngs.get_rng(RunRngs.VISITORS)
+	var tells_rng := run_state.rngs.get_rng(RunRngs.TELLS)
 	# Drawn in id order, so the result does not depend on the order the catalog
 	# found the files in.
 	for def: VisitorDef in content.visitors():
 		var nature := nature_for(rng.randf(), def.impostor_chance)
-		run_state.visitors[def.id] = VisitorInstance.new(def.id, nature, VisitorInstance.OUTSIDE)
-	# A second pass, so the tells never take a number from the nature draw.
-	var tells_rng := run_state.rngs.get_rng(RunRngs.TELLS)
-	for def: VisitorDef in content.visitors():
-		var visitor := run_state.visitors[def.id]
-		if visitor.nature == VisitorInstance.IMPOSTOR:
+		var visitor := VisitorInstance.new(def.id, nature, VisitorInstance.OUTSIDE)
+		if nature == VisitorInstance.IMPOSTOR:
 			visitor.tells = draw_tells(content.balance(), tells_rng)
+		run_state.visitors[def.id] = visitor
 	return RunRules.new(content, run_state)
 
 

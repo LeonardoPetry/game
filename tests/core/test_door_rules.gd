@@ -47,8 +47,14 @@ func test_drawing_tells_does_not_change_the_natures() -> void:
 	for run_seed: int in range(20):
 		var drawn: Array[Array] = []
 		for content: ContentDB in catalogs:
-			var visitors := RunRules.start(content, run_seed).state.visitors
-			drawn.append([visitors[&"visitor.a"].nature, visitors[&"visitor.b"].nature])
+			var state := RunRules.start(content, run_seed).state
+			# The generator's state too: a draw that comes later in the visitors
+			# system must not move with the tells either.
+			drawn.append([
+				state.visitors[&"visitor.a"].nature,
+				state.visitors[&"visitor.b"].nature,
+				state.rngs.get_rng(RunRngs.VISITORS).state,
+			])
 		assert_eq(drawn[0], drawn[1], "seed %d" % run_seed)
 		assert_eq(drawn[0], drawn[2], "seed %d" % run_seed)
 
