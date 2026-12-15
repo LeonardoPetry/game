@@ -5,7 +5,7 @@ Os cinco achados que o porão do protótipo guarda (comida, óleo, remédio, pá
 Esta pasta é dos ícones de interface. Os itens que aparecem no mundo (estilo A, como a lanterna e o gancho do #36) ficam em `arte/itens/`. A separação segue os tipos `icon` e `item` do pipeline (`tools/art_pipeline/moldes.toml`).
 
 - `originais/achado_<nome>.jpg`: como o Gemini entregou, com o fundo verde.
-- `previa_32px/achado_<nome>.png`: a saída do pipeline (`python tools/art_pipeline process icon ...`), recortada e centralizada em 32×32, sem pontilhado. O tamanho de 32 px é a Proposta do `moldes.toml`.
+- `previa_32px/achado_<nome>.png`: simulação de como o ícone fica no jogo, em 32×32 (a Proposta do `moldes.toml`). O recorte e o encaixe são do pipeline (`python tools/art_pipeline process icon ...`). Depois do pipeline, cada pixel vai para o tom mais próximo dos 15 da paleta do guia, com pontilhado Bayer 4×4 (amplitude de 24 por canal), e a imagem é ampliada 4× sem suavizar, só para ver na tela. É o método da prévia do `arte/retratos/LEIAME.md`: uma aproximação do shader final (#40), que ainda não existe.
 
 ## Medição
 
