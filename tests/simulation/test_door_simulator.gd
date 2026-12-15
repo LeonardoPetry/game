@@ -44,6 +44,8 @@ func test_a_human_who_shows_more_quirks_than_m_is_reported() -> void:
 	assert_string_contains("\n".join(report.violations), String(VISITOR))
 
 
+# REGRESSÃO — achado 1 da revisão do #52: medido num encontro só, este humano
+# passava com uma mania a mais que M.
 # With 1 patience, any action sends the human away, so one encounter shows one
 # quirk. Whoever is left out knocks again the next day, and the other action
 # then shows the second.
@@ -53,6 +55,8 @@ func test_a_human_shows_its_quirks_across_days() -> void:
 	assert_false(report.passed())
 
 
+# REGRESSÃO — achado 2 da revisão do #52: o lote grande saía com 0 sem ter
+# conferido N ou M.
 func test_a_batch_that_drew_no_impostor_or_no_human_did_not_check_both_rules() -> void:
 	assert_false(DoorSimulator.run_batch(_door(1.0, 4), 1, 5).drew_both())
 	assert_false(DoorSimulator.run_batch(_door(0.0, 4), 1, 5).drew_both())
@@ -65,14 +69,18 @@ func test_a_human_within_m_passes() -> void:
 	assert_eq(report.most_human_tells, 2)
 
 
-# On the real catalog, whose impostors draw from 2 to 8 tells, so the tells
-# generator is in play too: a violation line promises its seed replays it.
-func test_the_same_first_seed_gives_the_same_batch() -> void:
+# Run by run, on the real catalog, whose impostors draw from 2 to 8 tells, so
+# the tells generator is in play too: a violation line promises its seed
+# replays it, and a batch total can match while single runs differ.
+func test_the_same_seed_gives_the_same_run() -> void:
 	var content := ContentDB.load_dir()
-	var first := DoorSimulator.run_batch(content, 7, 20)
-	var second := DoorSimulator.run_batch(content, 7, 20)
-	assert_eq(first.summary(), second.summary())
-	assert_true(first.drew_both(), "20 runs came out all the same nature")
+	var natures := {}
+	for run_seed: int in range(7, 27):
+		var first := DoorSimulator.run_batch(content, run_seed, 1)
+		var second := DoorSimulator.run_batch(content, run_seed, 1)
+		assert_eq(first.summary(), second.summary(), "seed %d" % run_seed)
+		natures[first.impostors] = true
+	assert_eq(natures.size(), 2, "20 runs came out all the same nature")
 
 
 # The short batch of docs/arquitetura.md, section 14, on the real catalog: the
@@ -98,10 +106,12 @@ func test_the_command_line_refuses_what_it_does_not_know() -> void:
 	assert_eq(CLI.parse_args(PackedStringArray(["--runs=lots"])), {})
 	assert_eq(CLI.parse_args(PackedStringArray(["--runs=0"])), {})
 	assert_eq(CLI.parse_args(PackedStringArray(["--days=3"])), {})
+	assert_eq(CLI.parse_args(PackedStringArray(["--runs"])), {})
+	assert_eq(CLI.parse_args(PackedStringArray(["runs=5"])), {})
 
 
-# The last seed of the batch would wrap past the largest int, and the batch
-# would play no run and pass.
+# REGRESSÃO — achado 3 da revisão do #52: the last seed of the batch would
+# wrap past the largest int, and the batch would play no run and pass.
 func test_the_command_line_refuses_a_batch_past_the_largest_seed() -> void:
 	assert_eq(CLI.parse_args(PackedStringArray(["--seed=9223372036854775798", "--runs=10"])), {})
 	var last := CLI.parse_args(PackedStringArray(["--seed=9223372036854775797", "--runs=10"]))
