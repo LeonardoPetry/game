@@ -39,7 +39,7 @@ Oito retratos gerados pelo Leonardo em 14/12/2026 no Gemini, com os prompts do g
 
 O método é o da prévia acima, com três diferenças:
 - o verde é recortado na resolução cheia, antes de reduzir. Recortar depois deixava borda verde misturada à figura;
-- conta como vermelho o pixel cujo tom mais próximo é um dos dois vermelhos da paleta;
+- conta como vermelho o pixel cujo tom mais próximo é um dos dois vermelhos acesos da paleta (os de sombra, do card #40, não contam);
 - conta como "longe" o pixel a mais de 32 de distância do tom mais próximo.
 
 Por isso o primeiro lote foi medido de novo do mesmo jeito: compare os lotes por esta tabela, não pela de cima.

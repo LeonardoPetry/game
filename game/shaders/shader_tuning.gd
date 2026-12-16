@@ -87,6 +87,8 @@ func _show() -> void:
 		rect.stretch_mode = TextureRect.STRETCH_KEEP
 		rect.size = texture.get_size()
 	_shaded.position = at
+	# Set, not WorldView.mark_accent(): the toggle must also take the mark away,
+	# and _shaded is a direct child of the World, so no parent needs the layer.
 	_shaded.visibility_layer = WorldView.ACCENT_LAYER if _accent else 1
 	var raw_from := SPLIT_X
 	match _mode:

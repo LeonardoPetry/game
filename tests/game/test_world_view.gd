@@ -43,3 +43,19 @@ func test_the_grain_moves_once_per_interval() -> void:
 	assert_eq(_seed(), before, "mudou antes do intervalo")
 	_view._process(0.3)
 	assert_ne(_seed(), before, "não mudou depois do intervalo")
+
+
+# mark_accent() on a node the mask can never draw used to do nothing in silence:
+# a plain Node3D (only VisualInstance3D has render layers) and anything inside a
+# CanvasLayer (its own canvas, which the mask does not share).
+func test_marking_what_the_mask_cannot_see_is_an_error() -> void:
+	var group := Node3D.new()
+	add_child_autofree(group)
+	WorldView.mark_accent(group)
+	assert_push_error("Node3D")
+	var layer := CanvasLayer.new()
+	add_child_autofree(layer)
+	var sprite := Sprite2D.new()
+	layer.add_child(sprite)
+	WorldView.mark_accent(sprite)
+	assert_push_error("CanvasLayer")

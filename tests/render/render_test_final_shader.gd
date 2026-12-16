@@ -27,6 +27,9 @@ func before_each() -> void:
 
 func after_each() -> void:
 	_fx.free_all()
+	# free_all() queues the free; without this frame GUT counted the screen
+	# viewport as an unfreed child of the test script.
+	await wait_process_frames(1)
 
 
 func _flat_look() -> void:

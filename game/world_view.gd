@@ -43,6 +43,9 @@ static func mark_accent(node: Node) -> void:
 	if node is VisualInstance3D:
 		(node as VisualInstance3D).layers |= ACCENT_LAYER
 		return
+	if node is Node3D:
+		push_error("%s é um Node3D sem desenho: marque cada VisualInstance3D dele" % node.get_path())
+		return
 	var item := node
 	while item is CanvasItem:
 		(item as CanvasItem).visibility_layer |= ACCENT_LAYER
