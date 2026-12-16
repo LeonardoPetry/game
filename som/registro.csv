@@ -1,2 +1,4 @@
 arquivo,tipo,aparelho_e_ferramenta,formato,data,quem_gravou,situacao
 silabas/leonardo_bruto.wav,sílabas (bruto),HyperX SoloCast + Audacity 4.0.2 (Windows 11),"WAV mono, 48 kHz, 16 bits",2026-12-15,Leonardo,aprovado; falta cortar (#46)
+silabas/matheus_bruto_1.m4a,sílabas (bruto),celular (aparelho e app a confirmar),"m4a (AAC) estéreo com os canais iguais, 48 kHz, ~200 kbps",2026-12-15,Matheus,aprovado; falta cortar (#46)
+silabas/matheus_bruto_2.m4a,sílabas (bruto),celular (aparelho e app a confirmar),"m4a (AAC) estéreo com os canais iguais, 48 kHz, ~200 kbps",2026-12-15,Matheus,aprovado; falta cortar (#46)
