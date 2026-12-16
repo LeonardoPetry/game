@@ -10,10 +10,10 @@ resource_local_to_scene = true
 shader = ExtResource("2_final")
 shader_parameter/palette_base = ExtResource("3_base")
 shader_parameter/palette_accent = ExtResource("4_accent")
-shader_parameter/dither_size = 2
+shader_parameter/dither_size = 4
 shader_parameter/grain_strength = 0.02
 shader_parameter/grain_seed = 0.0
-shader_parameter/vignette_strength = 0.2
+shader_parameter/vignette_strength = 0.35
 
 [node name="WorldView" type="SubViewportContainer"]
 material = SubResource("ShaderMaterial_final")
