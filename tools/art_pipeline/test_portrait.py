@@ -162,6 +162,24 @@ class EyeRectTest(unittest.TestCase):
         closed[40:44, 60:67, :3] = (60, 40, 30)
         self.assertEqual([(48.0, 41.5), (63.0, 41.5)], portrait.eye_points(base, closed))
 
+    def test_eyes_of_different_widths_are_split_at_the_gap_between_them(self):
+        # A hood or hair over part of one eye: the middle of the box falls inside
+        # the wider eye, and cut there the narrow eye's shine lands between them.
+        base = figure()
+        closed = base.copy()
+        closed[40:44, 45:55, :3] = (60, 40, 30)
+        closed[40:44, 58:61, :3] = (60, 40, 30)
+        self.assertEqual([(49.5, 41.5), (59.0, 41.5)], portrait.eye_points(base, closed))
+
+    def test_one_eye_with_a_thin_gap_is_not_two_eyes(self):
+        # The second cleaning can leave a column empty inside one eye; two eyes
+        # are farther apart (11 and 12 px in the test portraits).
+        base = figure()
+        closed = base.copy()
+        closed[40:44, 45:49, :3] = (60, 40, 30)
+        closed[40:44, 50:54, :3] = (60, 40, 30)
+        self.assertIsNone(portrait.eye_points(base, closed))
+
 
 if __name__ == "__main__":
     unittest.main()

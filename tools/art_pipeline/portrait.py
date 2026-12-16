@@ -28,6 +28,9 @@ EYES_ABOVE = 0.4
 # How much the eyes must change, against the drift of the edit (up to about 6 per
 # channel in the #36 batch), for there to be eyes at all.
 MIN_EYE_CHANGE = 24
+# Empty columns between two eyes, at least. The test portraits have 11 and 12;
+# the cleaning can empty a single column inside one eye.
+MIN_EYE_GAP = 3
 
 
 def variants(config, base, closed, stem):
@@ -81,21 +84,21 @@ def eye_rect(base, closed):
 
 def eye_points(base, closed):
     """[(x, y), (x, y)]: the middle of the left and the right eye, where the
-    shine goes; None unless the change has a gap between two sides, as two
-    eyes have. The eyes are told apart by the middle
-    column of the eye box, since a face at the door is always seen from the front."""
+    shine goes; None unless the change has a gap of at least MIN_EYE_GAP empty
+    columns, as between two eyes. The eyes are split at the widest gap, not at
+    the middle of the box: with one eye partly hidden, the middle falls inside
+    the other one."""
     eyes = _eye_mask(base, closed)
     if eyes is None:
         return None
     ys, xs = np.where(eyes)
     columns = np.unique(xs)
-    if len(columns) == columns.max() - columns.min() + 1:
-        # No empty column between them: one eye, or one streak, not two.
+    gaps = np.diff(columns) - 1
+    if len(gaps) == 0 or gaps.max() < MIN_EYE_GAP:
+        # One eye, one streak, or one eye with a column the cleaning emptied.
         return None
-    middle = (xs.min() + xs.max() + 1) / 2.0
-    sides = (xs < middle, xs >= middle)
-    if not all(side.any() for side in sides):
-        return None
+    last_left = columns[np.argmax(gaps)]
+    sides = (xs <= last_left, xs > last_left)
     return [(float(xs[side].mean()), float(ys[side].mean())) for side in sides]
 
 

@@ -6,7 +6,8 @@
 # A made-up 20×30 portrait, seen head on by an orthographic camera at one pixel
 # of art per pixel of screen, without lights: what shows is the shader's own
 # emission, so each pixel can be traced back to a pixel of the art. Each row of
-# the art has its own color, which tells where a row went.
+# the art has its own color, which tells where a row went. Only the relief test
+# adds a light, since the relief only shows under one.
 #
 # These tests need a real renderer: named render_test_*.gd, the headless GUT run
 # skips them and tools/test.sh runs them in a windowed pass.
@@ -83,6 +84,24 @@ func test_the_lightning_brightens_the_figure() -> void:
 	assert_gt(flash.get_pixel(at.x, at.y).get_luminance(), night.get_pixel(at.x, at.y).get_luminance() + 0.1)
 
 
+func test_the_relief_turns_the_figure_toward_the_lantern() -> void:
+	# The lantern lights the figure through the pipeline's normal map, green up
+	# as Godot reads it: tilted toward the light a pixel is brighter than flat,
+	# tilted away it is darker, on both axes. Rows of `cases`: the light's
+	# direction, a relief tilted toward it, one tilted away.
+	var cases := {
+		"from the left": [Vector3(1, 0, -1), Color8(64, 128, 238), Color8(192, 128, 238)],
+		"from above": [Vector3(0, -1, -1), Color8(128, 192, 238), Color8(128, 64, 238)],
+	}
+	for name: String in cases:
+		var light: Vector3 = cases[name][0]
+		var flat := await _lit_luminance(light, Color8(128, 128, 255))
+		var toward := await _lit_luminance(light, cases[name][1])
+		var away := await _lit_luminance(light, cases[name][2])
+		assert_gt(toward, flat + 0.02, "tilted toward the light %s" % name)
+		assert_lt(away, flat - 0.02, "tilted away from the light %s" % name)
+
+
 func test_the_shadow_is_the_outline_and_only_with_strength() -> void:
 	var none := await _render_shadow(0.0)
 	_screen.queue_free()
@@ -92,8 +111,13 @@ func test_the_shadow_is_the_outline_and_only_with_strength() -> void:
 	assert_eq(_count_not(cast, BACKGROUND), 12 * SIZE.y, "the shadow is not the outline")
 
 
-func _render_figure(params: Dictionary) -> Image:
+## light: the direction of a white sun, or none for the emission alone.
+func _render_figure(params: Dictionary, light := Vector3.ZERO) -> Image:
 	_build(FIGURE_SHADER)
+	if light != Vector3.ZERO:
+		var sun := DirectionalLight3D.new()
+		sun.basis = Basis.looking_at(light)
+		_screen.add_child(sun)
 	_material.set_shader_parameter(&"eyes_closed", _eyes_closed_texture())
 	_material.set_shader_parameter(&"relief", _flat_relief())
 	_material.set_shader_parameter(&"eye_rect", Vector4(EYES.position.x, EYES.position.y, EYES.size.x, EYES.size.y))
@@ -171,9 +195,22 @@ func _eyes_closed_texture() -> ImageTexture:
 
 
 func _flat_relief() -> ImageTexture:
+	return _relief(Color8(128, 128, 255))
+
+
+func _relief(normal: Color) -> ImageTexture:
 	var image := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGB8)
-	image.fill(Color8(128, 128, 255))
+	image.fill(normal)
 	return ImageTexture.create_from_image(image)
+
+
+# How bright a pixel of the body comes out under the light alone (no night
+# fill), with the whole figure tilted by this relief.
+func _lit_luminance(light: Vector3, relief: Color) -> float:
+	if is_instance_valid(_screen):
+		_screen.queue_free()
+	var image := await _render_figure({&"relief": _relief(relief), &"fill": 0.0}, light)
+	return image.get_pixel(10, HEADROOM + 20).get_luminance()
 
 
 # Which row of the art the screen pixel at (x, screen_y) shows, by its red; -1

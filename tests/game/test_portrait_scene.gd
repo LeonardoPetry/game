@@ -66,6 +66,7 @@ func test_the_next_visitor_brings_their_own_portrait() -> void:
 	Game.submit(HoldDoor.new(IMPOSTOR))
 	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture)
 	assert_eq(_param(&"eyes_closed"), (Game.content.visitor(HUMAN).portrait as PortraitDef).eyes_closed)
+	assert_eq(_param(&"relief"), (Game.content.visitor(HUMAN).portrait as PortraitDef).normal_map)
 
 
 func test_nobody_at_the_door_shows_nobody() -> void:
