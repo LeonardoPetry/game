@@ -18,3 +18,7 @@ extends Resource
 ## each costs insistence_step more than the one before.
 @export_range(0, 10) var free_actions: int = 2
 @export_range(0, 10) var insistence_step: int = 1
+## Share of the visitor's patience spent from which they turn impatient, and
+## from which they are at the limit: what the screen shows instead of a price.
+@export_range(0.0, 1.0) var impatient_from: float = 0.4
+@export_range(0.0, 1.0) var at_limit_from: float = 0.75

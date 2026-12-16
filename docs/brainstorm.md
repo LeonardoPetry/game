@@ -258,7 +258,7 @@ Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, força
 
 - As primeiras 1 ou 2 ações são quase de graça; o custo sobe com a insistência.
 - Teto de castigo por encontro: região, visitante e sanidade nunca pesam todos ao máximo na mesma porta.
-- O preço é visível antes da ação; nunca há custo escondido.
+- **Decidido (15/12, Matheus, card #45):** o preço da ação nunca aparece. O jogador o deduz pela reação de quem está lá fora: um suspiro, as batidas que apressam, a voz que sobe, os murros na porta, e um recuo mais forte quando a ação acerta o ponto sensível. Ler a paciência vira mais um elemento da investigação. Substitui a proposta anterior, "o preço é visível antes da ação".
 - A correção do impostor deixa rastro: a mudança repentina ("não respirava, agora respira") é ela mesma um sinal.
 - A sanidade se recupera por escolhas (uma conversa com alguém de confiança, uma noite tranquila), não por rotina.
 - Todo impostor mostra pelo menos N sinais, e humanos mostram no máximo M sinais falsos. A sanidade baixa injeta sinais falsos nos dois.

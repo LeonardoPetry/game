@@ -7,3 +7,4 @@ script = ExtResource("1_investigation")
 id = &"investigation.lantern"
 name_key = "investigation.lantern.name"
 patience_cost = 2
+input_action = &"lantern"

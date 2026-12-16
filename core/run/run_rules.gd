@@ -11,6 +11,14 @@ signal fact_recorded(fact: Fact)
 ## A command changed the state; the screen asks again what the player perceives.
 signal state_changed
 
+## How a visitor at the door bears the investigation, from the patience spent
+## (BalanceDef thresholds). The player reads the patience only through this:
+## the number itself is never shown (card #45, decided on 15/12).
+const MOOD_CALM := &"calm"
+const MOOD_UNEASY := &"uneasy"
+const MOOD_IMPATIENT := &"impatient"
+const MOOD_AT_LIMIT := &"at_limit"
+
 var state: RunState
 var _content: ContentDB
 
@@ -141,8 +149,9 @@ func investigated_this_encounter(visitor_id: StringName, action_id: StringName) 
 	return false
 
 
-## The patience this action would take now from a visitor outside, shown
-## before the player acts, or -1 when the action cannot happen. The first
+## The patience this action would take now from a visitor outside, or -1 when
+## the action cannot happen. Never shown to the player, who reads it from the
+## visitor's mood instead (visitor_mood). The first
 ## free_actions of an encounter cost their own price; each one after costs
 ## insistence_step more than the last; the visitor's sore point doubles the
 ## price, not the insistence.
@@ -158,6 +167,47 @@ func action_cost(visitor_id: StringName, action_id: StringName) -> int:
 	if def.sore_point != null and def.sore_point.id == action_id:
 		price *= 2
 	return price + insistence
+
+
+## The mood of a visitor outside, or &"" for one away from the door. It counts
+## the patience spent in the whole run, so whoever was left knocking comes back
+## as impatient as they left.
+func visitor_mood(visitor_id: StringName) -> StringName:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	var def := _content.visitor(visitor_id)
+	var balance := _content.balance()
+	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or def == null or balance == null:
+		return &""
+	if visitor.patience_spent <= 0:
+		return MOOD_CALM
+	var spent := float(visitor.patience_spent) / def.patience
+	if spent >= balance.at_limit_from:
+		return MOOD_AT_LIMIT
+	if spent >= balance.impatient_from:
+		return MOOD_IMPATIENT
+	return MOOD_UNEASY
+
+
+## Whether the last action of this encounter hit the visitor's sore point:
+## the screen shows a sharper reaction to it, the only clue to the doubled price.
+func last_action_hit_sore_point(visitor_id: StringName) -> bool:
+	var def := _content.visitor(visitor_id)
+	if def == null or def.sore_point == null:
+		return false
+	var last := _last_action_this_encounter(visitor_id)
+	return last != &"" and last == def.sore_point.id
+
+
+func _last_action_this_encounter(visitor_id: StringName) -> StringName:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or visitor.actions_taken == 0:
+		return &""
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		var fact := entries[i]
+		if fact.type == FactTypes.INVESTIGATED and fact.args.get("visitor") == visitor_id:
+			return StringName(fact.args["action"])
+	return &""
 
 
 func _answer_door(visitor_id: StringName, fact_type: StringName, new_place: StringName) -> bool:

@@ -29,6 +29,21 @@ msgstr "Hold the door"
 msgid "ui.door.ignore"
 msgstr "Ignore"
 
+#. Door: how whoever is outside bears the investigation, in place of the price,
+#. which is never shown (card #45). No gender: anyone may be knocking.
+msgid "ui.door.mood.uneasy"
+msgstr "A sigh on the other side of the door."
+
+msgid "ui.door.mood.impatient"
+msgstr "The knocking quickens, and the voice outside rises."
+
+msgid "ui.door.mood.at_limit"
+msgstr "Fists on the door. Whoever is outside will not wait much longer."
+
+#. Door: the last action hit the sore point of whoever knocks (it costs double).
+msgid "ui.door.sore_point"
+msgstr "A sharp flinch outside. That bothered them more than the rest."
+
 #. Take the carriage back to the refuge.
 msgid "ui.refuge.return"
 msgstr "Return to the refuge"
