@@ -15,6 +15,7 @@ const MAIN_SCENE := "res://game/main.tscn"
 const SEED := 20261214
 const TEST_VISITOR := &"visitor.test_knocker"
 const TEST_RULE := &"rule.test.opened_and_returned"
+const INVESTIGATION_BUTTONS: Array[String] = ["GapButton", "LanternButton"]
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TEST_FILES: Array[String] = [
 	"res://content/test/visitor_test_knocker.tres",
@@ -65,6 +66,24 @@ func test_opening_records_the_fact_and_empties_the_door() -> void:
 	assert_eq(_label("VisitorName").text, "ui.door.nobody")
 	assert_eq(_label("Greeting").text, "")
 	assert_true(_button("OpenButton").disabled)
+	for button: String in INVESTIGATION_BUTTONS:
+		assert_true(_button(button).disabled, "%s is enabled with nobody at the door" % button)
+
+
+# The stand-in buttons of card #42 until the door's signs (#45): each sends its
+# investigation for the visitor on screen, which the cabin then shows.
+func test_the_gap_and_lantern_buttons_investigate_the_visitor_at_the_door() -> void:
+	_button("GapButton").pressed.emit()
+	_button("LanternButton").pressed.emit()
+	var facts := Game.rules.state.facts
+	assert_eq(facts.count(FactTypes.INVESTIGATED, {"visitor": TEST_VISITOR, "action": &"investigation.door_gap"}), 1)
+	assert_eq(facts.count(FactTypes.INVESTIGATED, {"visitor": TEST_VISITOR, "action": &"investigation.lantern"}), 1)
+
+
+func test_the_lantern_button_answers_the_lantern_action() -> void:
+	var events := _button("LanternButton").shortcut.events
+	assert_eq(events.size(), 1)
+	assert_eq((events[0] as InputEventAction).action, &"lantern")
 
 
 func test_holding_records_the_fact_and_sends_the_visitor_away() -> void:
@@ -111,7 +130,7 @@ func test_the_screen_never_shows_the_nature() -> void:
 func test_without_a_run_the_door_offers_nothing() -> void:
 	Game.rules = null
 	var door := _new_door()
-	for button: String in ["OpenButton", "HoldButton", "IgnoreButton", "ReturnButton"]:
+	for button: String in ["OpenButton", "HoldButton", "IgnoreButton", "ReturnButton"] + INVESTIGATION_BUTTONS:
 		assert_true(_button(button, door).disabled, "%s is enabled with no run" % button)
 		_button(button, door).pressed.emit()
 	assert_null(Game.rules)

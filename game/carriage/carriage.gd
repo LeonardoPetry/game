@@ -1,0 +1,56 @@
+# The carriage interior in blockout (card #42; docs/arquitetura.md, sections 7
+# and 9): the cabin where the door happens, loaded the whole game inside the
+# world's SubViewport. It only shows what the core decided: the gap opens and
+# the lantern is raised toward the door while the visitor there has been
+# investigated with them in this encounter, and both go back when the visitor
+# leaves the door (decided by Leonardo on 15/12). The Outside quad stands in
+# for the stage outside, so the gap shows something other than the void.
+# Left out on purpose: the final art (boxes stand in for it), the flame that
+# shows the oil, the red accent mark on the flame (the shader card, #40), the
+# window and periscope views and the door's sound, which come with their cards.
+extends Node3D
+
+const DOOR_GAP := &"investigation.door_gap"
+const LANTERN := &"investigation.lantern"
+## How far the door swings out for the gap.
+const GAP_ANGLE := deg_to_rad(14.0)
+## How quickly the door and the lantern reach where the core put them.
+const SETTLE_RATE := 6.0
+
+var _gap_open := false
+var _lantern_raised := false
+var _flicker_time := 0.0
+
+@onready var _door_hinge: Node3D = %DoorHinge
+@onready var _lantern: Node3D = %Lantern
+@onready var _lantern_light: OmniLight3D = %LanternLight
+@onready var _lantern_rest: Marker3D = %LanternRest
+@onready var _lantern_raised_at: Marker3D = %LanternRaised
+@onready var _light_energy: float = _lantern_light.light_energy
+
+
+func _ready() -> void:
+	Game.state_changed.connect(_refresh)
+	_refresh()
+	_settle(1.0)
+
+
+func _process(delta: float) -> void:
+	_settle(1.0 - exp(-SETTLE_RATE * delta))
+	# Decoration only (section 6): a steady wobble, no generator, so it never
+	# touches a rule.
+	_flicker_time += delta
+	var flicker := 0.06 * sin(_flicker_time * 11.0) + 0.04 * sin(_flicker_time * 6.3)
+	_lantern_light.light_energy = _light_energy * (1.0 + flicker)
+
+
+func _refresh() -> void:
+	var visitor := Game.rules.visitor_at_door() if Game.rules != null else &""
+	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
+	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
+
+
+func _settle(weight: float) -> void:
+	_door_hinge.rotation.y = lerpf(_door_hinge.rotation.y, GAP_ANGLE if _gap_open else 0.0, weight)
+	var target := _lantern_raised_at if _lantern_raised else _lantern_rest
+	_lantern.transform = _lantern.transform.interpolate_with(target.transform, weight)

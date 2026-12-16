@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://game/door/door.gd" id="1_door"]
 
@@ -13,6 +13,12 @@ action = &"door_hold"
 
 [sub_resource type="Shortcut" id="Shortcut_hold"]
 events = [SubResource("InputEventAction_hold")]
+
+[sub_resource type="InputEventAction" id="InputEventAction_lantern"]
+action = &"lantern"
+
+[sub_resource type="Shortcut" id="Shortcut_lantern"]
+events = [SubResource("InputEventAction_lantern")]
 
 [node name="Door" type="Control"]
 layout_mode = 3
@@ -68,6 +74,21 @@ text = "ui.door.hold"
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.door.ignore"
+
+[node name="Investigations" type="HFlowContainer" parent="Layout"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="GapButton" type="Button" parent="Layout/Investigations"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "investigation.door_gap.name"
+
+[node name="LanternButton" type="Button" parent="Layout/Investigations"]
+unique_name_in_owner = true
+layout_mode = 2
+shortcut = SubResource("Shortcut_lantern")
+text = "investigation.lantern.name"
 
 [node name="ReturnButton" type="Button" parent="Layout"]
 unique_name_in_owner = true

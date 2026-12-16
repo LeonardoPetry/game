@@ -2,12 +2,16 @@
 # commands for the core. It only asks the core what the player perceives (who
 # is at the door), never the nature. Text is set as translation keys, which the
 # controls translate on their own and again when the language changes.
-# Left out on purpose: portrait, investigation, door gap and sound, which come
-# with the door cards; the fact list is a debug aid of this raw scene, shown
+# The gap and lantern buttons stand in for the door's signs of #45, so the cabin
+# of #42 can be played: they send the investigation, and the cabin shows it.
+# Left out on purpose: portrait, the other investigations, the price before
+# acting and sound, which come with the door cards; the fact list is a debug aid of this raw scene, shown
 # only when running from the editor so a playtest build never reveals facts.
 extends Control
 
 const NOBODY_KEY := "ui.door.nobody"
+const DOOR_GAP := &"investigation.door_gap"
+const LANTERN := &"investigation.lantern"
 
 # The visitor the screen shows: a choice answers this one, even if the door
 # changed between the last refresh and the click.
@@ -18,6 +22,8 @@ var _shown_visitor := &""
 @onready var _open: Button = %OpenButton
 @onready var _hold: Button = %HoldButton
 @onready var _ignore: Button = %IgnoreButton
+@onready var _gap: Button = %GapButton
+@onready var _lantern: Button = %LanternButton
 @onready var _return: Button = %ReturnButton
 @onready var _facts: Label = %Facts
 
@@ -26,6 +32,8 @@ func _ready() -> void:
 	_open.pressed.connect(_answer.bind(OpenDoor))
 	_hold.pressed.connect(_answer.bind(HoldDoor))
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
+	_gap.pressed.connect(_investigate.bind(DOOR_GAP))
+	_lantern.pressed.connect(_investigate.bind(LANTERN))
 	_return.pressed.connect(_return_to_refuge)
 	Game.state_changed.connect(_refresh)
 	_facts.visible = OS.has_feature("editor")
@@ -35,6 +43,11 @@ func _ready() -> void:
 func _answer(command_type: GDScript) -> void:
 	if Game.rules != null and _shown_visitor != &"":
 		Game.submit(command_type.new(_shown_visitor) as Command)
+
+
+func _investigate(action_id: StringName) -> void:
+	if Game.rules != null and _shown_visitor != &"":
+		Game.submit(Investigate.new(_shown_visitor, action_id))
 
 
 func _return_to_refuge() -> void:
@@ -48,7 +61,7 @@ func _refresh() -> void:
 	var def: VisitorDef = Game.content.visitor(_shown_visitor) if _shown_visitor != &"" else null
 	_visitor_name.text = def.name_key if def != null else NOBODY_KEY
 	_greeting.text = def.greeting_key if def != null else ""
-	for button: Button in [_open, _hold, _ignore]:
+	for button: Button in [_open, _hold, _ignore, _gap, _lantern]:
 		button.disabled = def == null
 	_return.disabled = not has_run
 	_keep_focus()

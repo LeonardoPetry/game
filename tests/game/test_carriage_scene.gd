@@ -1,0 +1,125 @@
+# The carriage interior of card #42: the cabin shows what the core decided at
+# the door. The gap opens and the lantern is raised toward the door while the
+# visitor there has been investigated with them in this encounter, and both go
+# back when the visitor leaves the door. The cabin lives in the world's
+# SubViewport of the main scene, seen through the seated camera.
+#
+# The catalog is the test visitor plus the door's actions and the balance, as
+# in test_door_scene.gd, so new visitors in content/ do not move these tests.
+# The Game autoload is shared by every test file, so its catalog and run are
+# put back after this file.
+extends GutTest
+
+const CARRIAGE_SCENE := "res://game/carriage/carriage.tscn"
+const MAIN_SCENE := "res://game/main.tscn"
+const SEED := 20261214
+const TEST_VISITOR := &"visitor.test_knocker"
+const DOOR_GAP := &"investigation.door_gap"
+const LANTERN := &"investigation.lantern"
+const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
+# Long enough for the door and the lantern to settle where the core put them.
+const SETTLE_FRAMES := 60
+const FRAME := 1.0 / 30.0
+
+var _carriage: Node3D
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+
+
+func before_all() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+
+
+func after_all() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+
+
+func before_each() -> void:
+	var defs: Array[Resource] = [load("res://content/test/visitor_test_knocker.tres")]
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))
+	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
+	assert_eq(Game.content.errors, PackedStringArray())
+	Game.start_run(SEED)
+	_carriage = _new_carriage()
+
+
+func test_the_door_starts_shut_and_the_lantern_hanging() -> void:
+	_settle()
+	assert_almost_eq(_door_angle(), 0.0, 0.001)
+	assert_lantern_at("LanternRest")
+
+
+func test_the_gap_opens_when_the_core_records_it() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	assert_gt(_door_angle(), 0.1, "the door did not swing out")
+	assert_lantern_at("LanternRest")
+
+
+func test_the_gap_shuts_when_the_visitor_leaves_the_door() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	Game.submit(HoldDoor.new(TEST_VISITOR))
+	_settle()
+	assert_almost_eq(_door_angle(), 0.0, 0.001)
+
+
+func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_settle()
+	assert_lantern_at("LanternRaised")
+	assert_almost_eq(_door_angle(), 0.0, 0.001, "the lantern opened the gap")
+	Game.submit(IgnoreVisitor.new(TEST_VISITOR))
+	_settle()
+	assert_lantern_at("LanternRest")
+
+
+func test_a_new_run_shuts_the_gap() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	Game.start_run(SEED + 1)
+	_settle()
+	assert_almost_eq(_door_angle(), 0.0, 0.001)
+
+
+# The cabin is loaded the whole game (section 7), also before any run starts.
+func test_without_a_run_the_cabin_shows_nothing_open() -> void:
+	Game.rules = null
+	var carriage := _new_carriage()
+	simulate(carriage, SETTLE_FRAMES, FRAME)
+	assert_almost_eq((carriage.find_child("DoorHinge") as Node3D).rotation.y, 0.0, 0.001)
+
+
+func test_the_main_scene_shows_the_cabin_through_the_seated_camera() -> void:
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var world := main.find_child("World") as SubViewport
+	var carriage := main.find_child("Carriage")
+	assert_not_null(carriage, "the main scene has no cabin")
+	if carriage != null:
+		assert_true(world.is_ancestor_of(carriage), "the cabin is outside the world's SubViewport")
+	assert_true(world.get_camera_3d() is SeatedCamera, "the world is not seen through the seated camera")
+
+
+func assert_lantern_at(marker: String) -> void:
+	var lantern := _carriage.find_child("Lantern") as Node3D
+	var at := _carriage.find_child(marker) as Node3D
+	assert_almost_eq(lantern.global_position, at.global_position, Vector3.ONE * 0.01, "lantern not at %s" % marker)
+
+
+func _new_carriage() -> Node3D:
+	var carriage: Node3D = (load(CARRIAGE_SCENE) as PackedScene).instantiate()
+	add_child_autofree(carriage)
+	return carriage
+
+
+func _settle() -> void:
+	simulate(_carriage, SETTLE_FRAMES, FRAME)
+
+
+func _door_angle() -> float:
+	return (_carriage.find_child("DoorHinge") as Node3D).rotation.y
