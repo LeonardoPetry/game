@@ -56,3 +56,30 @@ Saída do `python tools/art_pipeline report scenery`, que fica a no máximo 0,4 
   Pede uma nova geração ou uma edição na mesma conversa.
 - **O teatro tem uma tábua solta no chão**, à esquerda do banco. O prompt pedia o chão vazio, porque os achados entram por cima.
 - **Na composição, as quatro paradas casam com o céu**: o chão de lama de cada uma fecha a parte de baixo do quadro. A vila da camada de longe, porém, só aparece como uma faixa clara na linha do chão, e no acampamento some quase toda atrás dos carroções. É o mesmo efeito da composição do #36, e quem decide o deslocamento das camadas é o card #48.
+
+# Variações do céu da Feira (card #66)
+
+No #59, as quatro paradas usam o mesmo `ceu_pintado.jpg`, e o céu igual se repete em todas. A Proposta do brainstorm (Custo de arte) dizia que os pontos da mesma região dividem céu e fundo; este lote revisa isso só para o céu. Quatro variações geradas pelo Leonardo em 15/12/2026 no Gemini, com o modelo de céu do guia, as pranchas 1 e 2 anexadas e o `ceu_pintado.jpg` como referência de luz, lua e altura das nuvens. Todas pedem **a mesma noite**: a lua e a luz são as mesmas, e mudam as nuvens e onde a lua está. Saíram em 2986×1280, sem fundo verde (tipo `sky` do pipeline). **Nenhuma está aprovada.** O prompt completo de cada uma está em `arte/registro.csv`.
+
+- `originais/ceu_<variação>_pintado.jpg`: como o Gemini entregou. As variações são `lua_esquerda` (lua baixa à esquerda, meio coberta), `lua_encoberta` (lua escondida, só o brilho nas bordas das nuvens), `rasgo` (lua num rasgo das nuvens, à direita) e `sem_lua` (sem lua, nuvens baixas iluminadas de baixo).
+- `previa_270px/ceu_<variação>_pintado.png`: o céu sozinho, no método da prévia das paradas do #59.
+- `previa_270px/_composicao_parada_<parada>_ceu_<variação>.png`: cada parada do #59 na frente da variação e do `longe_pintado`, empilhados em 270 px sem deslocar nenhuma camada, com a paleta e o pontilhado aplicados no quadro já empilhado. São as 16 combinações; as `_composicao_parada_<parada>.png` do #59 continuam sendo as do `ceu_pintado`. O script refeito para este lote reproduz pixel a pixel a `_composicao_parada_carrossel.png` e a `parada_teatro_mascaras_pintado.png` do #59.
+
+## Medição
+
+Saída do `python tools/art_pipeline report sky`. A coluna "Vermelho no quadro" conta os pixels nos dois tons de vermelho da LUT na composição, já com a paleta e o pontilhado, e mostra quanto da lua sobra visível atrás das paradas.
+
+| Céu | Distância média | Longe da paleta | Vermelho | Vermelho no quadro (carrossel / roda-gigante / teatro / acampamento) |
+| --- | --- | --- | --- | --- |
+| `ceu_pintado` (#59) | 9,8 | 0,1% | 0,25% | 0,46 / 0,08 / 0,16 / 0,04% |
+| `lua_esquerda` | 8,7 | 0,3% | 0,29% | 0,48 / 0,10 / 0,18 / 0,04% |
+| `lua_encoberta` | 8,4 | 0,1% | 0,08% | 0,46 / 0,08 / 0,16 / 0,04% |
+| `rasgo` | 7,6 | 0,2% | 0,23% | 0,65 / 0,27 / 0,34 / 0,04% |
+| `sem_lua` | 9,1 | 0,0% | 0,17% | 0,46 / 0,08 / 0,16 / 0,04% |
+
+## O que o lote mostrou
+
+- **As quatro passam no guia:** vermelho entre 0,08% e 0,29%, sem chuva, névoa nem texto, e todas mais perto da paleta que o `ceu_pintado`.
+- **Só a lua do `rasgo` aparece na composição.** Ela fica na altura das tendas da camada de longe, à direita do centro, e se vê no carrossel, na roda-gigante e no teatro; no acampamento, os carroções a cobrem. A lua do `lua_esquerda`, como a do `ceu_pintado`, fica atrás da camada de longe e do chão, e no quadro essas variações leem como céus sem lua. Se o palco (#48) subir o céu ou descer as camadas, isso muda.
+- **O `sem_lua` tem outro acabamento no original:** a pincelada é mais gráfica e a faixa de baixo puxa para ferrugem. Depois da paleta e do pontilhado, a diferença quase some, e ele casa com as paradas como os outros.
+- **Falta decidir (os dois):** quantas variações ficam, qual vai em cada parada e se a lua precisa aparecer em alguma.
