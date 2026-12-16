@@ -1,0 +1,141 @@
+# Tests for portrait.py: the three images a portrait at the door needs (card #44)
+# and where its eyes are.
+import os
+import tempfile
+import unittest
+
+import numpy as np
+
+import molds
+import portrait
+
+CONFIG = """
+[kinds.portrait]
+key = true
+fit = "height"
+height = 40
+waist = 0.5
+"""
+
+SKIN = (150, 110, 90)
+FLAT = (128, 128, 255)
+
+
+def load():
+    with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False, encoding="utf-8") as fh:
+        fh.write(CONFIG)
+    try:
+        return molds.load_molds(fh.name)
+    finally:
+        os.remove(fh.name)
+
+
+def figure(width=60, height=160, top=20, left=30, canvas=(220, 120)):
+    """A keyed image: a flat figure on a transparent canvas."""
+    img = np.zeros(canvas + (4,), dtype=np.uint8)
+    img[top:top + height, left:left + width, :3] = SKIN
+    img[top:top + height, left:left + width, 3] = 255
+    return img
+
+
+class VariantsTest(unittest.TestCase):
+    def test_variant_is_cut_with_the_frame_of_the_base(self):
+        # The variant's figure came out 4 px shorter (an edit can do that): cut
+        # with its own frame it would be scaled differently and the eyes would
+        # not line up with the base's.
+        base = figure()
+        closed = figure(height=156)
+        out_base, out_closed = portrait.variants(load(), base, closed, "anyone")
+        self.assertEqual(out_base.shape, out_closed.shape)
+        np.testing.assert_array_equal(out_base, out_closed)
+
+    def test_where_only_the_base_has_the_figure_the_variant_takes_the_base(self):
+        # The key cuts the two outlines a pixel apart; a black rim on the variant
+        # would show around the eye box at every blink.
+        base = figure()
+        # 4 px narrower on each side of the original: 2 whole pixels of the output.
+        closed = figure(width=52, left=34)
+        out_base, out_closed = portrait.variants(load(), base, closed, "anyone")
+        np.testing.assert_array_equal(out_base, out_closed)
+
+    def test_variant_of_another_size_is_an_error(self):
+        with self.assertRaises(ValueError):
+            portrait.variants(load(), figure(), figure(canvas=(200, 120)), "anyone")
+
+
+class NormalMapTest(unittest.TestCase):
+    def test_flat_figure_and_background_face_the_viewer(self):
+        out = portrait.normal_map(figure())
+        self.assertEqual(out.shape[2], 3)
+        self.assertTrue((np.abs(out.astype(int) - FLAT) <= 1).all())
+
+    def test_brighter_to_the_right_faces_left(self):
+        img = figure()
+        ramp = np.linspace(40, 220, 30).astype(np.uint8)[None, :, None]
+        img[20:180, 45:75, :3] = ramp
+        out = portrait.normal_map(img)
+        middle = out[100, 60].astype(int)
+        self.assertLess(middle[0], 120, "red is the x of the normal: it should point left")
+        self.assertTrue(abs(middle[1] - 128) <= 1, "nothing changes up and down")
+
+    def test_brighter_downward_faces_up(self):
+        # Godot reads normal maps with green up (OpenGL), and an image counts
+        # its rows downward.
+        img = figure()
+        ramp = np.linspace(40, 220, 40).astype(np.uint8)[:, None, None]
+        img[60:100, 30:90, :3] = ramp
+        out = portrait.normal_map(img)
+        self.assertGreater(int(out[80, 60, 1]), 136)
+
+    def test_the_outline_does_not_tilt_into_the_background(self):
+        # Without the alpha guard the edge of every figure would light like a
+        # bevel, a bright rim the lantern draws around the whole body.
+        out = portrait.normal_map(figure())
+        edge = out[100, 30].astype(int)
+        self.assertTrue((np.abs(edge - FLAT) <= 1).all(), edge)
+
+
+class EyeRectTest(unittest.TestCase):
+    def test_finds_the_box_where_the_eyes_close(self):
+        base = figure()
+        closed = base.copy()
+        closed[40:44, 45:52, :3] = (60, 40, 30)
+        closed[40:44, 60:67, :3] = (60, 40, 30)
+        self.assertEqual((45, 40, 22, 4), portrait.eye_rect(base, closed))
+
+    def test_ignores_the_small_drift_of_the_edit_elsewhere(self):
+        # An edit by the generator changes the whole image a little (PSNR 35 to
+        # 38 dB in the #36 batch); only the eyes change a lot.
+        rng = np.random.default_rng(1)
+        base = figure()
+        closed = base.copy()
+        noise = rng.integers(-6, 7, size=closed[..., :3].shape)
+        closed[..., :3] = np.clip(closed[..., :3].astype(int) + noise, 0, 255).astype(np.uint8)
+        closed[base[..., 3] == 0, :3] = 0
+        closed[40:44, 45:52, :3] = (60, 40, 30)
+        self.assertEqual((45, 40, 7, 4), portrait.eye_rect(base, closed))
+
+    def test_a_lone_changed_pixel_is_not_an_eye(self):
+        # The generator's edit leaves single pixels that change a lot (a strand of
+        # hair, a speck on the hat); eyes close over a patch.
+        base = figure()
+        closed = base.copy()
+        closed[22, 80, :3] = (0, 0, 0)
+        closed[40:44, 45:52, :3] = (60, 40, 30)
+        self.assertEqual((45, 40, 7, 4), portrait.eye_rect(base, closed))
+
+    def test_identical_images_have_no_eyes(self):
+        self.assertIsNone(portrait.eye_rect(figure(), figure()))
+        self.assertIsNone(portrait.eye_points(figure(), figure()))
+
+    def test_eye_points_are_the_middle_of_each_eye(self):
+        # Where the shine goes when an eye catches the lantern.
+        base = figure()
+        closed = base.copy()
+        closed[40:44, 45:52, :3] = (60, 40, 30)
+        closed[40:44, 60:67, :3] = (60, 40, 30)
+        self.assertEqual([(48.0, 41.5), (63.0, 41.5)], portrait.eye_points(base, closed))
+
+
+if __name__ == "__main__":
+    unittest.main()

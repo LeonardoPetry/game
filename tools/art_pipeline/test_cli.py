@@ -1,4 +1,4 @@
-# Tests for the command line (__main__.py): the two commands someone runs by hand,
+# Tests for the command line (__main__.py): the commands someone runs by hand,
 # end to end on real files.
 import os
 import subprocess
@@ -57,6 +57,27 @@ class CliTest(unittest.TestCase):
         # Trimmed to the 100×100 figure, it fills the box up to the corner. With the
         # alpha lost, the transparent border turns black and the corner is black.
         self.assertEqual((86, 60, 49, 255), tuple(px[1, 1]))
+
+    def test_portrait_writes_the_three_images_and_the_eye_box(self):
+        rgb = np.zeros((1152, 864, 3), dtype=np.uint8)
+        rgb[:, :] = (0, 255, 0)
+        rgb[100:1100, 232:632] = (150, 110, 90)
+        base = os.path.join(self.dir.name, "homem.jpg")
+        Image.fromarray(rgb).save(base, "PNG")
+        rgb[260:290, 330:530] = (40, 30, 25)  # the eyelids, in the top of the figure
+        closed = os.path.join(self.dir.name, "homem_olhos_fechados.jpg")
+        Image.fromarray(rgb).save(closed, "PNG")
+        out = os.path.join(self.dir.name, "sub", "hat_man")
+        result = run("portrait", base, closed, out)
+        self.assertEqual(0, result.returncode, result.stderr)
+        sizes = set()
+        for suffix, mode in (("", "RGBA"), ("_eyes_closed", "RGBA"), ("_normal", "RGB")):
+            with Image.open(out + suffix + ".png") as img:
+                self.assertEqual(mode, img.mode, suffix)
+                sizes.add(img.size)
+        self.assertEqual(1, len(sizes), "the three images line up")
+        self.assertIn("eye_rect = Rect2(", result.stdout)
+        self.assertIn("eye_points = PackedVector2Array(", result.stdout)
 
     def test_unknown_kind_fails_with_a_message(self):
         result = run("process", "no_such_kind", self.src, os.path.join(self.dir.name, "x.png"))

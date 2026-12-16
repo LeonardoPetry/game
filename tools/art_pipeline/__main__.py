@@ -3,6 +3,7 @@
 #   python tools/art_pipeline process <tipo> <original> <saida.png>
 #   python tools/art_pipeline report  <tipo> <original> [<original> ...]
 #   python tools/art_pipeline lut     [--out <pasta>]
+#   python tools/art_pipeline portrait <original> <olhos_fechados> <saida>
 #
 # process: chroma key, mold of the kind (moldes.toml), reduction to the game size.
 # report:  the same processing in memory, then one line per image with its
@@ -10,6 +11,10 @@
 #          tables, so a new batch can be compared with the earlier ones.
 # lut:     the palette strips the game's shader reads (lut.py, card #39), written
 #          to assets/graphics/palette/ unless --out names another folder.
+# portrait: a portrait at the door (card #44, portrait.py): writes <saida>.png,
+#          <saida>_eyes_closed.png and <saida>_normal.png, and prints the box
+#          where the eyes close and the middle of each eye, for the eye_rect
+#          and eye_points of its PortraitDef.
 #
 # Left out on purpose: writing into assets/graphics/ by itself. Which original
 # becomes a game asset is a decision of the two (arte/registro.csv, "situacao"),
@@ -26,6 +31,7 @@ import chroma
 import lut
 import molds
 import palette
+import portrait
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -38,7 +44,7 @@ def stem(path):
     return os.path.basename(path).split(".")[0]
 
 
-def process(config, kind, path):
+def keyed(config, kind, path):
     mold = config.mold(kind)
     with Image.open(path) as img:
         has_alpha = img.mode in ("RGBA", "LA") or "transparency" in img.info
@@ -53,7 +59,30 @@ def process(config, kind, path):
         # the alpha would turn the background into an opaque black frame.
         rgba[..., 3] = np.minimum(rgba[..., 3], np.where(src[..., 3] >= 128, 255, 0))
         rgba[rgba[..., 3] == 0, :3] = 0
-    return config.apply(kind, rgba, stem(path))
+    return rgba
+
+
+def process(config, kind, path):
+    return config.apply(kind, keyed(config, kind, path), stem(path))
+
+
+def write_portrait(config, base_path, closed_path, out):
+    base, closed = portrait.variants(
+        config, keyed(config, "portrait", base_path), keyed(config, "portrait", closed_path), stem(base_path)
+    )
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    Image.fromarray(base, "RGBA").save(out + ".png")
+    Image.fromarray(closed, "RGBA").save(out + "_eyes_closed.png")
+    Image.fromarray(portrait.normal_map(base), "RGB").save(out + "_normal.png")
+    print(f"{out}.png, {out}_eyes_closed.png, {out}_normal.png: {base.shape[1]}×{base.shape[0]}")
+    rect = portrait.eye_rect(base, closed)
+    if rect is None:
+        print("olhos: nada muda entre as duas imagens", file=sys.stderr)
+        return 1
+    print("eye_rect = Rect2(%d, %d, %d, %d)" % rect)
+    points = portrait.eye_points(base, closed)
+    print("eye_points = PackedVector2Array(%s)" % ", ".join("%.1f, %.1f" % p for p in points))
+    return 0
 
 
 def br(value, digits):
@@ -72,6 +101,10 @@ def main(argv):
     r.add_argument("sources", nargs="+")
     t = sub.add_parser("lut", help="gera as texturas da paleta a partir do guia")
     t.add_argument("--out", default=lut.OUT_DIR)
+    f = sub.add_parser("portrait", help="retrato da porta: base, olhos fechados, relevo e olhos")
+    f.add_argument("source")
+    f.add_argument("eyes_closed")
+    f.add_argument("output", help="caminho sem extensão, como assets/graphics/portraits/hat_man")
     args = parser.parse_args(argv)
     # The Windows console defaults to cp1252; the report has "×" and accents.
     sys.stdout.reconfigure(encoding="utf-8")
@@ -83,6 +116,8 @@ def main(argv):
         return 0
 
     config = molds.load_molds(MOLDS)
+    if args.command == "portrait":
+        return write_portrait(config, args.source, args.eyes_closed, args.output)
     try:
         config.mold(args.kind)
     except KeyError as err:
