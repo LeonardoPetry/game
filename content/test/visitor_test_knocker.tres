@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="VisitorDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="VisitorDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
+[ext_resource type="Resource" path="res://content/test/portrait_hat_man.tres" id="2_portrait"]
 
 [resource]
 script = ExtResource("1_visitor")
@@ -8,3 +9,4 @@ id = &"visitor.test_knocker"
 name_key = "visitor.test_knocker.name"
 greeting_key = "visitor.test_knocker.greeting"
 impostor_chance = 0.5
+portrait = ExtResource("2_portrait")

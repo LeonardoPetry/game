@@ -252,6 +252,7 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | visitante / sobrevivente | `visitor` / `survivor` |
 | natureza (humano ou impostor) | `nature` (`human` / `impostor`) |
 | sinal | `tell` |
+| retrato / olhos fechados / relevo | `portrait` / `eyes_closed` / `normal_map` |
 | investigar / ação de investigação | `investigate` / `investigation` |
 | mania / ponto sensível | `quirk` / `sore_point` |
 | paciência / insistência | `patience` / `insistence` |

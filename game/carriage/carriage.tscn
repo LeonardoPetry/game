@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/carriage/carriage.gd" id="1_carriage"]
 [ext_resource type="Script" path="res://game/carriage/seated_camera.gd" id="2_camera"]
+[ext_resource type="PackedScene" path="res://game/door/portrait.tscn" id="3_portrait"]
 
 [sub_resource type="Environment" id="Environment_night"]
 background_mode = 1
@@ -144,6 +145,9 @@ omni_range = 3.5
 [node name="Outside" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.8)
 mesh = SubResource("QuadMesh_outside")
+
+[node name="Portrait" parent="." instance=ExtResource("3_portrait")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)
 
 [node name="SeatedCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.7)

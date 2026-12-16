@@ -49,6 +49,29 @@ Trocar um tom é mudar o guia e rodar o comando de novo. O shader não muda. Se 
 - **A ordem é do escuro ao claro** (pela luminância), para o pontilhado poder misturar dois tons vizinhos.
 - **O import do Godot fica sem perdas, sem mipmaps e com `detect_3d/compress_to=0`.** Sem esta última opção, o Godot passa a textura para a compressão VRAM sozinho quando ela aparece num material 3D, e a compressão muda os tons. O `tests/game/test_palette_lut.gd` confere que a textura importada tem os mesmos tons do PNG.
 
+## Retrato da porta (card #44)
+
+```
+python tools/art_pipeline portrait <original> <olhos_fechados> <saida>
+```
+
+Exemplo: `python tools/art_pipeline portrait arte/retratos/originais/homem_chapeu_pintado.jpg arte/retratos/originais/homem_chapeu_pintado_olhos_fechados.jpg assets/graphics/portraits/hat_man`.
+
+O comando grava três imagens com o mesmo tamanho, e imprime as duas linhas que vão no `PortraitDef` do retrato (hoje os dos visitantes de teste, em `content/test/portrait_*.tres`):
+
+| Arquivo | O que tem |
+| --- | --- |
+| `<saida>.png` | O retrato-base, no molde `portrait` |
+| `<saida>_eyes_closed.png` | A variante de olhos fechados, cortada com o mesmo quadro do retrato-base |
+| `<saida>_normal.png` | O relevo para a luz da lanterna (normal map, verde para cima, como o Godot lê) |
+| `eye_rect = Rect2i(...)` | A caixa onde os olhos fecham, em pixels do retrato |
+| `eye_points = PackedVector2Array(...)` | O meio de cada olho, onde o brilho aparece quando o olho reflete a lanterna |
+
+- **A variante é cortada com o quadro do retrato-base.** A edição que fecha os olhos mexe um pouco na figura toda (PSNR de 35 a 38 dB no lote #36). Com quadro próprio, uma figura um pixel mais baixa sairia em outra escala, e os olhos cairiam em outro lugar. O jogo põe só a caixa dos olhos da variante por cima do retrato-base, então as duas imagens precisam coincidir. Onde só a base tem figura, a variante fica com o pixel da base.
+- **O relevo sai do brilho da imagem** (decidido pelo Matheus em 16/12, no lugar do Laigter à mão). É o que o Laigter faz por padrão, roda com o resto do pipeline e tem teste, e retrato novo não pede nenhum passo manual. O que é claro conta como alto, e o contorno fica de frente: medido contra o fundo vazio, ele brilharia como um chanfro em volta da figura toda.
+- **Os olhos são o que muda muito numa mancha, no alto da figura.** A edição deixa pixels soltos que mudam muito (um fio de cabelo, um ponto no chapéu), então só conta pixel com pelo menos dois vizinhos que também mudaram, e só nos 40% de cima. A caixa impressa é um ponto de partida: o `PortraitDef` guarda a que vale, que pode ser ajustada à mão.
+- **Os dois olhos se separam pela maior faixa de colunas vazias entre eles**, de pelo menos 3 px (os retratos de teste têm 11 e 12), e não pelo meio da caixa: com um olho meio coberto, o meio cai dentro do outro. Sem essa faixa, o comando não imprime `eye_points` e pede para marcar à mão.
+
 ## Tipos e moldes
 
 Os tamanhos ficam em `moldes.toml` e são **Proposta**: nenhum documento os fixava. Trocar um número ali não mexe no código.

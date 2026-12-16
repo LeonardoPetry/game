@@ -28,17 +28,28 @@ class Molds:
             raise KeyError(f"tipo de asset desconhecido: '{kind}' (tipos: {', '.join(sorted(self.kinds))})")
         return self.kinds[kind]
 
-    def apply(self, kind, rgba, stem):
+    def frame(self, kind, rgba, stem):
+        """The (top, bottom, left, right) the waist cut keeps of this image, or
+        None for a kind without a waist. A variant of a portrait is cut with the
+        frame of its base, so both come out pixel for pixel aligned."""
+        mold = self.mold(kind)
+        if "waist" not in mold:
+            return None
+        # Trim first: the generator leaves a different green margin above and
+        # beside each figure, and the waist is a fraction of the figure itself.
+        top, bottom, left, right = _bounds(rgba)
+        waist = self.waist_overrides.get(stem, mold["waist"])
+        return top, top + max(1, round((bottom - top) * waist)), left, right
+
+    def apply(self, kind, rgba, stem, frame=None):
         """Frame and scale an RGBA image (already keyed) with the mold of its kind.
-        stem names the image, for the per-image waist override."""
+        stem names the image, for the per-image waist override; frame, when
+        given, replaces the image's own (see frame())."""
         mold = self.mold(kind)
         img = rgba
         if "waist" in mold:
-            # Trim first: the generator leaves a different green margin above and
-            # beside each figure, and the waist is a fraction of the figure itself.
-            img = _trim(img)
-            waist = self.waist_overrides.get(stem, mold["waist"])
-            img = img[: max(1, round(img.shape[0] * waist))]
+            top, bottom, left, right = frame or self.frame(kind, rgba, stem)
+            img = img[top:bottom, left:right]
         if mold["fit"] == "height":
             h = mold["height"]
             w = max(1, round(img.shape[1] * h / img.shape[0]))
@@ -68,12 +79,17 @@ def load_molds(path):
     return Molds(kinds=kinds, waist_overrides=data.get("waist_overrides", {}))
 
 
-def _trim(img):
+def _bounds(img):
     rows = np.where(img[..., 3].max(axis=1) > 0)[0]
     cols = np.where(img[..., 3].max(axis=0) > 0)[0]
     if len(rows) == 0:
         raise ValueError("a imagem ficou vazia depois do recorte do verde")
-    return img[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
+    return rows.min(), rows.max() + 1, cols.min(), cols.max() + 1
+
+
+def _trim(img):
+    top, bottom, left, right = _bounds(img)
+    return img[top:bottom, left:right]
 
 
 def _resize(img, w, h):

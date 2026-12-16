@@ -57,6 +57,12 @@ Nada é desenhado quadro a quadro. Cada pose extra gerada na IA é mais uma chan
 
 O relâmpago também vira mecânica: por um instante ele revela o que a fresta escondia.
 
+**Decidido (16/12, Matheus, card #44):**
+- O relevo para a lanterna sai do pipeline de arte, calculado pelo brilho da imagem, como o Laigter faz por padrão. Ele tem teste e não pede passo manual por retrato (`tools/art_pipeline/LEIAME.md`).
+- O olho que reflete a lanterna brilha num tom claro da paleta, sem a marca de vermelho.
+- O sinal do ritmo do piscar é piscar demais, igual à mania "piscar muito" dos humanos.
+- O retrato mostra um sinal só depois que o núcleo o registra como visto. A sombra no relâmpago é uma silhueta tirada do contorno, não uma luz de verdade: uma luz vinda do lado da carruagem seria bloqueada pela própria carruagem.
+
 Fica para depois: cabeça virando e boca falando. Isso exige separar partes e montar esqueleto 2D, o que com arte de IA obriga a completar por inpainting o que fica escondido atrás dos braços.
 
 ### Padronização (proposta)

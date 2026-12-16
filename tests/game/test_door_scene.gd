@@ -20,6 +20,7 @@ const LANTERN := &"investigation.lantern"
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TEST_FILES: Array[String] = [
 	"res://content/test/visitor_test_knocker.tres",
+	"res://content/test/portrait_hat_man.tres",
 	"res://content/test/rule_test_opened_and_returned.tres",
 ]
 

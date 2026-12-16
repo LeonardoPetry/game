@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="VisitorDef" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
+[ext_resource type="Resource" path="res://content/test/portrait_hooded_woman.tres" id="2_portrait"]
+[ext_resource type="Script" path="res://content/defs/tell_def.gd" id="3_tell"]
+[ext_resource type="Resource" path="res://content/door/tell_blink_rhythm.tres" id="4_blink"]
+
+[resource]
+script = ExtResource("1_visitor")
+id = &"visitor.test_hooded"
+name_key = "visitor.test_hooded.name"
+greeting_key = "visitor.test_hooded.greeting"
+impostor_chance = 0.5
+quirks = Array[ExtResource("3_tell")]([ExtResource("4_blink")])
+portrait = ExtResource("2_portrait")
