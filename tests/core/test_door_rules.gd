@@ -277,6 +277,43 @@ func test_the_next_day_checks_the_day_start_rules() -> void:
 	assert_eq(fired[0].day, 2, "checked on the new day")
 
 
+# What the door shows (card #42): the gap stays open and the lantern stays
+# raised from the action until the visitor leaves the door.
+func test_an_action_shows_until_the_visitor_leaves_the_door() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_false(rules.investigated_this_encounter(HUMAN, LANTERN))
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	assert_true(rules.investigated_this_encounter(HUMAN, LANTERN))
+	assert_false(rules.investigated_this_encounter(HUMAN, ASK), "an action not taken")
+	rules.submit(HoldDoor.new(HUMAN))
+	assert_false(rules.investigated_this_encounter(HUMAN, LANTERN), "the visitor left the door")
+
+
+func test_an_action_on_one_visitor_does_not_show_on_another() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	assert_false(rules.investigated_this_encounter(HUMAN, LANTERN))
+
+
+# Knocking again is a new encounter, even for a visitor left knocking, so the
+# door does not reopen yesterday's gap. The impostor, since the lantern is the
+# human's sore point and two days of actions would spend all their patience.
+func test_a_new_encounter_starts_with_nothing_shown() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	rules.submit(StartNextDay.new())
+	assert_false(rules.investigated_this_encounter(IMPOSTOR, LANTERN))
+	rules.submit(Investigate.new(IMPOSTOR, ASK))
+	assert_eq(rules.state.visitors[IMPOSTOR].place, VisitorInstance.OUTSIDE)
+	assert_false(rules.investigated_this_encounter(IMPOSTOR, LANTERN), "an older encounter")
+	assert_true(rules.investigated_this_encounter(IMPOSTOR, ASK))
+
+
+func test_nothing_shows_for_a_visitor_the_run_does_not_have() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_false(rules.investigated_this_encounter(&"visitor.nobody", LANTERN))
+
+
 # The human is never an impostor and the impostor always is; the human fears
 # the lantern and blinks into it (eye_shine is their quirk).
 func _content() -> ContentDB:
