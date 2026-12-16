@@ -98,6 +98,13 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 - `docs/prototipo.md`: o escopo decidido do primeiro protótipo (região, exploração, o que ele precisa provar, o que fica de fora) e onde está o plano.
 - `docs/arquitetura.md`: os contratos da fundação que todo código segue (regra separada da tela, estado da run, fatos, dados, sorteio, fluxo, save, imagem, tradução, entrada, áudio, pastas, qualidade). Vale sobre a stack onde os dois divergem.
 
+## Skills do projeto
+
+Ficam em `.claude/skills/` e valem para quem abrir o repo no Claude Code. Elas leem os documentos de `docs/` a cada uso, em vez de guardar cópia deles.
+
+- `critico`: crítico de game design. Critica ideias, decisões e documentos procurando primeiro o problema, gera ideias de expansão com custo e teste, e tem um "parecer frio" dado por um agente que não viu a conversa. Chame com `/critico` ou pedindo crítica ou parecer.
+- `escrita-a-carruagem` (do Leonardo): escrita do mundo (lore, visitantes, rumores, achados, diário, finais), com continuidade ao cânone dos docs.
+
 ## Código
 
 - Todo card de código segue `docs/arquitetura.md` e passa pela lista "Como um card novo encaixa" antes da PR.
