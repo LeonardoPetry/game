@@ -129,6 +129,13 @@ func _refresh() -> void:
 
 
 func _show(portrait: PortraitDef) -> void:
+	# The game logs catalog errors and carries on, so a portrait the catalog
+	# rejected can still knock: shown, it would break the scene halfway.
+	if portrait != null:
+		var problems := ContentDB.check_portrait(portrait)
+		if not problems.is_empty():
+			push_error("; ".join(problems))
+			portrait = null
 	_figure.visible = portrait != null
 	_shadow.visible = portrait != null
 	_since_strike = INF

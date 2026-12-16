@@ -163,7 +163,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		if numbers.human_max_false_tells < 0 or numbers.free_actions < 0 or numbers.insistence_step < 0:
 			problems.append("%s: a number below zero" % numbers.id)
 	elif def is PortraitDef:
-		problems.append_array(_check_portrait(def as PortraitDef))
+		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is ConsequenceRuleDef:
 		var rule := def as ConsequenceRuleDef
 		if not Checkpoints.is_known(rule.checkpoint):
@@ -172,9 +172,11 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 	return problems
 
 
-# The variant's eye box is laid over the base, and the lantern reads the normal
-# map at the same pixel: the three images must line up, and the eyes be in them.
-static func _check_portrait(portrait: PortraitDef) -> PackedStringArray:
+## What is wrong with a portrait, empty when nothing is. The variant's eye box
+## is laid over the base, and the lantern reads the normal map at the same
+## pixel: the three images must line up, and the eyes be in them. Public because
+## the portrait scene asks it too: the game only logs catalog errors.
+static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var images := {&"texture": portrait.texture, &"eyes_closed": portrait.eyes_closed, &"normal_map": portrait.normal_map}
 	for name: StringName in images:

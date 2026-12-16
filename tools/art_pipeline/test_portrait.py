@@ -133,6 +133,14 @@ class EyeRectTest(unittest.TestCase):
         self.assertIsNotNone(portrait.eye_rect(base, closed))
         self.assertIsNone(portrait.eye_points(base, closed))
 
+    def test_a_single_eye_is_not_split_into_two(self):
+        # Only one eye closed (hair or a hood over the other): halves of the
+        # same eye 3 px apart would put both shines on it.
+        base = figure()
+        closed = base.copy()
+        closed[40:44, 45:52, :3] = (60, 40, 30)
+        self.assertIsNone(portrait.eye_points(base, closed))
+
     def test_a_change_that_thins_away_is_no_eye(self):
         # Three pixels in a row survive the first cleaning but not the second:
         # an empty mask, not a crash on its bounds.

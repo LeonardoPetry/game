@@ -81,12 +81,17 @@ def eye_rect(base, closed):
 
 def eye_points(base, closed):
     """[(x, y), (x, y)]: the middle of the left and the right eye, where the
-    shine goes; None when nothing changes or only one side does. The eyes are told apart by the middle
+    shine goes; None unless the change has a gap between two sides, as two
+    eyes have. The eyes are told apart by the middle
     column of the eye box, since a face at the door is always seen from the front."""
     eyes = _eye_mask(base, closed)
     if eyes is None:
         return None
     ys, xs = np.where(eyes)
+    columns = np.unique(xs)
+    if len(columns) == columns.max() - columns.min() + 1:
+        # No empty column between them: one eye, or one streak, not two.
+        return None
     middle = (xs.min() + xs.max() + 1) / 2.0
     sides = (xs < middle, xs >= middle)
     if not all(side.any() for side in sides):

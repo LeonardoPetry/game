@@ -64,7 +64,8 @@ class CliTest(unittest.TestCase):
         rgb[100:1100, 232:632] = (150, 110, 90)
         base = os.path.join(self.dir.name, "homem.jpg")
         Image.fromarray(rgb).save(base, "PNG")
-        rgb[260:290, 330:530] = (40, 30, 25)  # the eyelids, in the top of the figure
+        rgb[260:290, 330:410] = (40, 30, 25)  # the eyelids, in the top of the figure,
+        rgb[260:290, 450:530] = (40, 30, 25)  # with the nose between them
         closed = os.path.join(self.dir.name, "homem_olhos_fechados.jpg")
         Image.fromarray(rgb).save(closed, "PNG")
         out = os.path.join(self.dir.name, "sub", "hat_man")

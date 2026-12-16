@@ -108,6 +108,18 @@ func test_two_portraits_never_share_their_material_or_quad() -> void:
 	assert_ne(_figure().mesh, (other.get_node("Figure") as MeshInstance3D).mesh, "figure quad")
 
 
+func test_a_portrait_the_catalog_rejected_is_not_shown() -> void:
+	# The game only logs catalog errors and carries on, so a broken portrait
+	# still reaches the door: it must not take the scene down with it.
+	var broken := ContentFixture.portrait(&"portrait.broken")
+	broken.eye_points = PackedVector2Array([Vector2(7, 7)])
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).portrait = broken
+	var fresh: Node3D = (load(PORTRAIT_SCENE) as PackedScene).instantiate()
+	add_child_autofree(fresh)
+	assert_false((fresh.get_node("Figure") as MeshInstance3D).visible)
+	assert_push_error("portrait.broken")
+
+
 func test_before_anything_is_seen_the_impostor_looks_like_anyone() -> void:
 	assert_true(_portrait.breathing, "breathing")
 	assert_false(_portrait.blinks_fast, "blinking fast")
