@@ -117,6 +117,30 @@ func seen_tells(visitor_id: StringName) -> Array[StringName]:
 	return seen
 
 
+## Whether this action was taken on a visitor outside in their current
+## encounter: what the screen keeps showing (the gap open, the lantern raised)
+## until the visitor leaves the door. It answers for any visitor outside, so
+## the screen asks it about visitor_at_door. The encounter's actions are the last
+## actions_taken investigations of the visitor, since knock_again starts the
+## count over and each investigation records exactly one fact.
+func investigated_this_encounter(visitor_id: StringName, action_id: StringName) -> bool:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	if visitor == null or visitor.place != VisitorInstance.OUTSIDE:
+		return false
+	var left := visitor.actions_taken
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if left == 0:
+			break
+		var fact := entries[i]
+		if fact.type != FactTypes.INVESTIGATED or fact.args.get("visitor") != visitor_id:
+			continue
+		if fact.args.get("action") == action_id:
+			return true
+		left -= 1
+	return false
+
+
 ## The patience this action would take now from a visitor outside, shown
 ## before the player acts, or -1 when the action cannot happen. The first
 ## free_actions of an encounter cost their own price; each one after costs

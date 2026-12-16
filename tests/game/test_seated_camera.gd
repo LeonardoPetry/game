@@ -1,0 +1,93 @@
+# The seated camera of the carriage interior (card #42): the look actions and
+# the mouse near the window's edges turn it, the middle of the window leaves
+# it still so the cursor can click the door, and it never turns past the
+# limits of someone sitting on the bench.
+extends GutTest
+
+const CAMERA_SCRIPT := preload("res://game/carriage/seated_camera.gd")
+const BAND := Vector2(0.1, 0.1)
+# Vector2 holds float32, the limits are float64.
+const EPSILON := 0.0001
+
+
+func after_each() -> void:
+	for action: StringName in [&"look_left", &"look_right", &"look_up", &"look_down"]:
+		Input.action_release(action)
+
+
+func test_the_middle_of_the_window_leaves_the_camera_still() -> void:
+	assert_eq(SeatedCamera.edge_push(Vector2(0.5, 0.5), BAND), Vector2.ZERO)
+	assert_eq(SeatedCamera.edge_push(Vector2(0.15, 0.85), BAND), Vector2.ZERO, "just inside the bands")
+
+
+func test_the_edges_push_harder_the_closer_the_cursor() -> void:
+	assert_eq(SeatedCamera.edge_push(Vector2(0.0, 0.5), BAND), Vector2(-1.0, 0.0))
+	assert_eq(SeatedCamera.edge_push(Vector2(1.0, 0.5), BAND), Vector2(1.0, 0.0))
+	assert_eq(SeatedCamera.edge_push(Vector2(0.5, 0.0), BAND), Vector2(0.0, -1.0))
+	assert_eq(SeatedCamera.edge_push(Vector2(0.5, 1.0), BAND), Vector2(0.0, 1.0))
+	assert_almost_eq(SeatedCamera.edge_push(Vector2(0.05, 0.5), BAND).x, -0.5, 0.0001)
+
+
+# The game's bands differ per axis (EDGE_BAND), so each axis must read its own.
+func test_each_axis_has_its_own_band() -> void:
+	var band := Vector2(0.2, 0.1)
+	assert_almost_eq(SeatedCamera.edge_push(Vector2(0.15, 0.5), band).x, -0.25, EPSILON)
+	assert_eq(SeatedCamera.edge_push(Vector2(0.5, 0.15), band).y, 0.0, "the y axis used the x band")
+
+
+# The cursor went to another program or another screen.
+func test_a_cursor_outside_the_window_pushes_nothing() -> void:
+	assert_eq(SeatedCamera.edge_push(Vector2(-0.1, 0.5), BAND), Vector2.ZERO)
+	assert_eq(SeatedCamera.edge_push(Vector2(0.5, 1.2), BAND), Vector2.ZERO)
+
+
+# REGRESSÃO — review of #42, finding 1: the left edge band covers the door's
+# buttons, so pointing at one spun the view away from the door.
+func test_the_cursor_turns_only_over_the_world() -> void:
+	assert_true(SeatedCamera.cursor_turns(null))
+	var world := SubViewportContainer.new()
+	var button := Button.new()
+	assert_true(SeatedCamera.cursor_turns(world))
+	assert_false(SeatedCamera.cursor_turns(button), "pointing at a button turns the camera")
+	world.free()
+	button.free()
+
+
+func test_turning_stops_at_the_limits() -> void:
+	var long := 100.0
+	assert_almost_eq(SeatedCamera.turned(Vector2.ZERO, Vector2.RIGHT, long).y, -SeatedCamera.YAW_LIMIT, EPSILON)
+	assert_almost_eq(SeatedCamera.turned(Vector2.ZERO, Vector2.LEFT, long).y, SeatedCamera.YAW_LIMIT, EPSILON)
+	assert_almost_eq(SeatedCamera.turned(Vector2.ZERO, Vector2.UP, long).x, SeatedCamera.PITCH_UP, EPSILON)
+	assert_almost_eq(SeatedCamera.turned(Vector2.ZERO, Vector2.DOWN, long).x, -SeatedCamera.PITCH_DOWN, EPSILON)
+
+
+func test_look_right_turns_the_view_to_the_right() -> void:
+	var camera := _new_camera()
+	Input.action_press(&"look_right")
+	simulate(camera, 1, 0.5)
+	assert_gt(_forward(camera).x, 0.1, "facing %s" % _forward(camera))
+
+
+func test_look_up_turns_the_view_up() -> void:
+	var camera := _new_camera()
+	Input.action_press(&"look_up")
+	simulate(camera, 1, 0.5)
+	assert_gt(_forward(camera).y, 0.1, "facing %s" % _forward(camera))
+
+
+func test_with_no_push_the_camera_faces_the_door() -> void:
+	var camera := _new_camera()
+	simulate(camera, 3, 0.5)
+	assert_almost_eq(_forward(camera), Vector3.FORWARD, Vector3.ONE * 0.0001)
+
+
+func _new_camera() -> SeatedCamera:
+	var camera := CAMERA_SCRIPT.new() as SeatedCamera
+	# A test run in a window would read the real cursor (review of #42, finding 6).
+	camera.follows_cursor = false
+	add_child_autofree(camera)
+	return camera
+
+
+func _forward(camera: Camera3D) -> Vector3:
+	return -camera.global_basis.z

@@ -1,0 +1,81 @@
+# The seated first-person camera of the carriage interior (card #42): the
+# player never stands up, only looks around from the bench. The look actions
+# turn it at a steady speed (keyboard and controller, docs/arquitetura.md,
+# section 11), and so does the mouse near the window's edges, so the cursor
+# stays free in the middle to click the door (decided by Leonardo on 15/12; a
+# captured mouse would hide the cursor the door's signs need).
+# Left out on purpose: the carriage's sway on the road and the periscope view,
+# which come with their own cards.
+class_name SeatedCamera
+extends Camera3D
+
+## How far the player turns either way from facing the door.
+const YAW_LIMIT := deg_to_rad(110.0)
+const PITCH_UP := deg_to_rad(50.0)
+const PITCH_DOWN := deg_to_rad(55.0)
+## Radians per second at a full push.
+const TURN_SPEED := 2.0
+## The share of the window, from each edge, where the cursor turns the camera.
+const EDGE_BAND := Vector2(0.12, 0.08)
+
+## Pitch (x) and yaw (y) away from facing the door.
+var angles := Vector2.ZERO
+## Off in the tests, which would read the real cursor when run in a window.
+var follows_cursor := true
+
+
+func _process(delta: float) -> void:
+	var push := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down") + _cursor_push()
+	angles = turned(angles, push.limit_length(1.0), delta)
+	rotation = Vector3(angles.x, angles.y, 0.0)
+
+
+## How hard the cursor pushes the camera, from -1 to 1 on each axis in the
+## Input.get_vector convention (right and down positive), for a cursor at this
+## point of the window (0 to 1). Nothing outside the window: the cursor went to
+## another program, and the view must not spin while it is there.
+static func edge_push(cursor: Vector2, band: Vector2) -> Vector2:
+	if cursor.x < 0.0 or cursor.y < 0.0 or cursor.x > 1.0 or cursor.y > 1.0:
+		return Vector2.ZERO
+	return Vector2(_push_on_axis(cursor.x, band.x), _push_on_axis(cursor.y, band.y))
+
+
+## Whether the cursor turns the camera while over this control of the window:
+## only over the world, never over the interface, or pointing at a door button
+## in the edge band would spin the view away from the door.
+static func cursor_turns(hovered: Control) -> bool:
+	return hovered == null or hovered is SubViewportContainer
+
+
+## The angles after turning for delta seconds with this push, within the limits.
+static func turned(from: Vector2, push: Vector2, delta: float) -> Vector2:
+	var step := push * TURN_SPEED * delta
+	return Vector2(
+		clampf(from.x - step.y, -PITCH_DOWN, PITCH_UP),
+		clampf(from.y - step.x, -YAW_LIMIT, YAW_LIMIT),
+	)
+
+
+static func _push_on_axis(at: float, band: float) -> float:
+	if at < band:
+		return -(band - at) / band
+	if at > 1.0 - band:
+		return (at - (1.0 - band)) / band
+	return 0.0
+
+
+# Read from the window, not the world's SubViewport where the camera sits: the
+# cursor moves over the whole window, and the window's own coordinates hold
+# when the game runs embedded in the editor. A display with no mouse (headless,
+# as in the gate) still reports focus and a cursor at the window's corner,
+# which would spin the view.
+func _cursor_push() -> Vector2:
+	var window := get_window()
+	if not follows_cursor or not DisplayServer.has_feature(DisplayServer.FEATURE_MOUSE) or window == null:
+		return Vector2.ZERO
+	if not window.has_focus() or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+		return Vector2.ZERO
+	if not cursor_turns(window.gui_get_hovered_control()):
+		return Vector2.ZERO
+	var cursor := window.get_mouse_position() / window.get_visible_rect().size
+	return edge_push(cursor, EDGE_BAND)

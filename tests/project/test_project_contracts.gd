@@ -83,6 +83,26 @@ func test_every_intent_action_has_keyboard_and_controller() -> void:
 		assert_true(has_controller, "%s has no controller binding" % action)
 
 
+# REGRESSÃO — review of #42, finding 2: the arrows turned the camera and also
+# moved the focus between the door's buttons, so a later Enter answered the
+# door with a choice the player never aimed at.
+func test_looking_around_never_moves_the_focus() -> void:
+	var focus_keys := {}
+	for action: StringName in [&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_focus_next", &"ui_focus_prev"]:
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				focus_keys[_key_of(event as InputEventKey)] = action
+	for action: StringName in [&"look_left", &"look_right", &"look_up", &"look_down"]:
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				var key := _key_of(event as InputEventKey)
+				assert_false(focus_keys.has(key), "%s shares a key with %s" % [action, focus_keys.get(key)])
+
+
+func _key_of(event: InputEventKey) -> Key:
+	return event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+
+
 func test_audio_buses_exist() -> void:
 	for bus: StringName in BUSES:
 		assert_ne(AudioServer.get_bus_index(bus), -1, "missing bus %s" % bus)
