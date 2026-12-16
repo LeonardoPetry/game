@@ -56,6 +56,14 @@ msgstr "Test visitor"
 msgid "visitor.test_knocker.greeting"
 msgstr "Please, open up. It is cold out here."
 
+#. Second test visitor (card #44), who blinks a lot.
+msgid "visitor.test_hooded.name"
+msgstr "Hooded woman (test)"
+
+#. The second test visitor's line, heard through the door.
+msgid "visitor.test_hooded.greeting"
+msgstr "Let me in before they come back."
+
 #. Door: ask the visitor a question.
 msgid "investigation.ask.name"
 msgstr "Ask"

@@ -17,6 +17,7 @@ const ID_PREFIXES := {
 	&"InvestigationDef": "investigation.",
 	&"TellDef": "tell.",
 	&"BalanceDef": "balance.",
+	&"PortraitDef": "portrait.",
 }
 
 ## Lowercase words joined by dots, at least two: visitor.hat_man, stop.feira.well.
@@ -139,6 +140,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		if visitor_def.sore_point != null:
 			problems.append_array(_check_refs(visitor_def.id, [visitor_def.sore_point]))
 		problems.append_array(_check_refs(visitor_def.id, visitor_def.quirks))
+		if visitor_def.portrait != null:
+			problems.append_array(_check_refs(visitor_def.id, [visitor_def.portrait]))
 		if _balance != null and visitor_def.quirks.size() > _balance.human_max_false_tells:
 			problems.append("%s: %d quirks, a human shows at most %d" % [visitor_def.id, visitor_def.quirks.size(), _balance.human_max_false_tells])
 	elif def is InvestigationDef:
@@ -159,11 +162,42 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: impostors must show %d tells, the creature has %d" % [numbers.id, numbers.impostor_min_tells, available])
 		if numbers.human_max_false_tells < 0 or numbers.free_actions < 0 or numbers.insistence_step < 0:
 			problems.append("%s: a number below zero" % numbers.id)
+	elif def is PortraitDef:
+		problems.append_array(_check_portrait(def as PortraitDef))
 	elif def is ConsequenceRuleDef:
 		var rule := def as ConsequenceRuleDef
 		if not Checkpoints.is_known(rule.checkpoint):
 			problems.append("%s: unknown checkpoint '%s'" % [rule.id, rule.checkpoint])
 		problems.append_array(_check_condition(rule.id, rule.condition))
+	return problems
+
+
+# The variant's eye box is laid over the base, and the lantern reads the normal
+# map at the same pixel: the three images must line up, and the eyes be in them.
+static func _check_portrait(portrait: PortraitDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var images := {&"texture": portrait.texture, &"eyes_closed": portrait.eyes_closed, &"normal_map": portrait.normal_map}
+	for name: StringName in images:
+		if images[name] == null:
+			problems.append("%s: the %s image is missing" % [portrait.id, name])
+	if portrait.texture == null:
+		return problems
+	var size := Vector2i(portrait.texture.get_size())
+	for name: StringName in [&"eyes_closed", &"normal_map"]:
+		var other: Texture2D = images[name]
+		if other != null and Vector2i(other.get_size()) != size:
+			var other_size := Vector2i(other.get_size())
+			problems.append("%s: %s is %d×%d, the portrait is %d×%d" % [portrait.id, name, other_size.x, other_size.y, size.x, size.y])
+	var eyes := portrait.eye_rect
+	if eyes.size.x < 1 or eyes.size.y < 1 or not Rect2i(Vector2i.ZERO, size).encloses(eyes):
+		problems.append("%s: the eye box is not inside the portrait" % portrait.id)
+	var points_inside := portrait.eye_points.size() == 2
+	for point: Vector2 in portrait.eye_points:
+		points_inside = points_inside and Rect2(eyes).grow(0.5).has_point(point)
+	if not points_inside:
+		problems.append("%s: the eye points must be two, inside the eye box" % portrait.id)
+	if portrait.shoulders <= 0.0 or portrait.shoulders >= 1.0:
+		problems.append("%s: shoulders must be between 0 and 1" % portrait.id)
 	return problems
 
 

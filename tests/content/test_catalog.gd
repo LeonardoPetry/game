@@ -202,6 +202,59 @@ func test_an_investigation_without_its_translation_is_an_error() -> void:
 	_assert_has_error(ContentDB.from_defs(defs, _translation_for(_visitor())), "investigation.ask: translation key")
 
 
+func test_the_real_catalog_gives_every_visitor_a_portrait() -> void:
+	# The catalog lets a visitor go without one, so the core tests need no
+	# images; the game's own visitors always have it, or nobody shows at the gap.
+	var db := ContentDB.load_dir()
+	assert_gt(db.visitors().size(), 1, "the two test visitors of card #44")
+	for visitor: VisitorDef in db.visitors():
+		assert_not_null(visitor.portrait, "%s has no portrait" % visitor.id)
+
+
+func test_a_valid_portrait_has_no_errors() -> void:
+	var visitor := _visitor()
+	visitor.portrait = ContentFixture.portrait()
+	assert_eq(ContentFixture.db([visitor, visitor.portrait]).errors, PackedStringArray())
+
+
+func test_a_portrait_missing_an_image_is_an_error() -> void:
+	var portrait := ContentFixture.portrait()
+	portrait.normal_map = null
+	_assert_error([portrait], "portrait.a: the normal_map image is missing")
+
+
+func test_portrait_images_of_different_sizes_are_an_error() -> void:
+	# The eye box of the variant is laid over the base: if the two do not line
+	# up, the eyes jump at every blink.
+	var portrait := ContentFixture.portrait()
+	portrait.eyes_closed = ContentFixture.image_texture(20, 31)
+	_assert_error([portrait], "portrait.a: eyes_closed is 20×31, the portrait is 20×30")
+
+
+func test_an_eye_box_outside_the_portrait_is_an_error() -> void:
+	var portrait := ContentFixture.portrait()
+	portrait.eye_rect = Rect2i(15, 6, 10, 2)
+	_assert_error([portrait], "portrait.a: the eye box is not inside the portrait")
+
+
+func test_eye_points_must_be_two_inside_the_eye_box() -> void:
+	var portrait := ContentFixture.portrait()
+	portrait.eye_points = PackedVector2Array([Vector2(7, 7), Vector2(12, 20)])
+	_assert_error([portrait], "portrait.a: the eye points must be two, inside the eye box")
+
+
+func test_shoulders_outside_the_figure_are_an_error() -> void:
+	var portrait := ContentFixture.portrait()
+	portrait.shoulders = 1.0
+	_assert_error([portrait], "portrait.a: shoulders must be between 0 and 1")
+
+
+func test_a_visitor_whose_portrait_is_outside_the_catalog_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.portrait = ContentFixture.portrait()
+	_assert_error([visitor], "visitor.a: 'portrait.a' is not in the catalog")
+
+
 func _visitor() -> VisitorDef:
 	return ContentFixture.visitor(&"visitor.a")
 

@@ -80,7 +80,8 @@ func test_the_same_seed_gives_the_same_run() -> void:
 		var second := DoorSimulator.run_batch(content, run_seed, 1)
 		assert_eq(first.summary(), second.summary(), "seed %d" % run_seed)
 		natures[first.impostors] = true
-	assert_eq(natures.size(), 2, "20 runs came out all the same nature")
+	# Impostors per run: 0 to the number of visitors in the catalog.
+	assert_gt(natures.size(), 1, "20 runs came out all the same nature")
 
 
 # The short batch of docs/arquitetura.md, section 14, on the real catalog: the

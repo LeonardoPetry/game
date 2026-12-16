@@ -56,6 +56,23 @@ static func door() -> Array[Resource]:
 	return [ask, lantern, no_breath, eye_shine, balance([no_breath, eye_shine])]
 
 
+# A portrait whose three images line up, with the eyes in the top of a 20×30
+# figure.
+static func portrait(id: StringName = &"portrait.a") -> PortraitDef:
+	var def := PortraitDef.new()
+	def.id = id
+	def.texture = image_texture(20, 30)
+	def.eyes_closed = image_texture(20, 30)
+	def.normal_map = image_texture(20, 30)
+	def.eye_rect = Rect2i(5, 6, 10, 2)
+	def.eye_points = PackedVector2Array([Vector2(7, 7), Vector2(12, 7)])
+	return def
+
+
+static func image_texture(width: int, height: int) -> ImageTexture:
+	return ImageTexture.create_from_image(Image.create_empty(width, height, false, Image.FORMAT_RGBA8))
+
+
 static func rule(id: StringName, checkpoint: StringName, condition: ConditionDef) -> ConsequenceRuleDef:
 	var def := ConsequenceRuleDef.new()
 	def.id = id
