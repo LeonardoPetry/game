@@ -79,8 +79,11 @@ def write_portrait(config, base_path, closed_path, out):
     if rect is None:
         print("olhos: nada muda entre as duas imagens", file=sys.stderr)
         return 1
-    print("eye_rect = Rect2(%d, %d, %d, %d)" % rect)
+    print("eye_rect = Rect2i(%d, %d, %d, %d)" % rect)
     points = portrait.eye_points(base, closed)
+    if points is None:
+        print("olhos: a caixa não tem dois lados; marque eye_points à mão", file=sys.stderr)
+        return 1
     print("eye_points = PackedVector2Array(%s)" % ", ".join("%.1f, %.1f" % p for p in points))
     return 0
 

@@ -57,14 +57,14 @@ python tools/art_pipeline portrait <original> <olhos_fechados> <saida>
 
 Exemplo: `python tools/art_pipeline portrait arte/retratos/originais/homem_chapeu_pintado.jpg arte/retratos/originais/homem_chapeu_pintado_olhos_fechados.jpg assets/graphics/portraits/hat_man`.
 
-O comando grava três imagens com o mesmo tamanho, e imprime as duas linhas que vão no `PortraitDef` do retrato (`content/portraits/`):
+O comando grava três imagens com o mesmo tamanho, e imprime as duas linhas que vão no `PortraitDef` do retrato (hoje os dos visitantes de teste, em `content/test/portrait_*.tres`):
 
 | Arquivo | O que tem |
 | --- | --- |
 | `<saida>.png` | O retrato-base, no molde `portrait` |
 | `<saida>_eyes_closed.png` | A variante de olhos fechados, cortada com o mesmo quadro do retrato-base |
 | `<saida>_normal.png` | O relevo para a luz da lanterna (normal map, verde para cima, como o Godot lê) |
-| `eye_rect = Rect2(...)` | A caixa onde os olhos fecham, em pixels do retrato |
+| `eye_rect = Rect2i(...)` | A caixa onde os olhos fecham, em pixels do retrato |
 | `eye_points = PackedVector2Array(...)` | O meio de cada olho, onde o brilho aparece quando o olho reflete a lanterna |
 
 - **A variante é cortada com o quadro do retrato-base.** A edição que fecha os olhos mexe um pouco na figura toda (PSNR de 35 a 38 dB no lote #36). Com quadro próprio, uma figura um pixel mais baixa sairia em outra escala, e os olhos cairiam em outro lugar. O jogo põe só a caixa dos olhos da variante por cima do retrato-base, então as duas imagens precisam coincidir. Onde só a base tem figura, a variante fica com o pixel da base.

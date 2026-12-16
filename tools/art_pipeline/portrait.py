@@ -81,17 +81,17 @@ def eye_rect(base, closed):
 
 def eye_points(base, closed):
     """[(x, y), (x, y)]: the middle of the left and the right eye, where the
-    shine goes; None when nothing changes. The eyes are told apart by the middle
+    shine goes; None when nothing changes or only one side does. The eyes are told apart by the middle
     column of the eye box, since a face at the door is always seen from the front."""
     eyes = _eye_mask(base, closed)
     if eyes is None:
         return None
     ys, xs = np.where(eyes)
     middle = (xs.min() + xs.max() + 1) / 2.0
-    points = []
-    for side in (xs < middle, xs >= middle):
-        points.append((float(xs[side].mean()), float(ys[side].mean())))
-    return points
+    sides = (xs < middle, xs >= middle)
+    if not all(side.any() for side in sides):
+        return None
+    return [(float(xs[side].mean()), float(ys[side].mean())) for side in sides]
 
 
 def _eye_mask(base, closed):
@@ -106,7 +106,9 @@ def _eye_mask(base, closed):
     strong = _patches(change >= MIN_EYE_CHANGE)
     if not strong.any():
         return None
-    return _patches(strong & (change >= int(change[strong].max()) // 2))
+    eyes = _patches(strong & (change >= int(change[strong].max()) // 2))
+    # The second cleaning can take what the first left, as a thin streak.
+    return eyes if eyes.any() else None
 
 
 def _patches(mask):

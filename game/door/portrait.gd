@@ -70,6 +70,10 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	Game.state_changed.connect(_refresh)
+	# Nobody yet: _refresh only shows a portrait when the visitor changes, and
+	# with the door empty from the start it would not, leaving the scene's
+	# empty quad on screen.
+	_show(null)
 	_refresh()
 	_apply()
 

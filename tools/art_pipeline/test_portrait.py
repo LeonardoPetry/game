@@ -124,6 +124,24 @@ class EyeRectTest(unittest.TestCase):
         closed[40:44, 45:52, :3] = (60, 40, 30)
         self.assertEqual((45, 40, 7, 4), portrait.eye_rect(base, closed))
 
+    def test_a_box_one_pixel_wide_has_no_two_eyes(self):
+        # Only one eye changed, or the edit closed a single column: there is no
+        # left and right to tell apart, and a mean of nothing would be NaN.
+        base = figure()
+        closed = base.copy()
+        closed[40:47, 45:46, :3] = (60, 40, 30)
+        self.assertIsNotNone(portrait.eye_rect(base, closed))
+        self.assertIsNone(portrait.eye_points(base, closed))
+
+    def test_a_change_that_thins_away_is_no_eye(self):
+        # Three pixels in a row survive the first cleaning but not the second:
+        # an empty mask, not a crash on its bounds.
+        base = figure()
+        closed = base.copy()
+        closed[40:43, 45:46, :3] = (60, 40, 30)
+        self.assertIsNone(portrait.eye_rect(base, closed))
+        self.assertIsNone(portrait.eye_points(base, closed))
+
     def test_identical_images_have_no_eyes(self):
         self.assertIsNone(portrait.eye_rect(figure(), figure()))
         self.assertIsNone(portrait.eye_points(figure(), figure()))

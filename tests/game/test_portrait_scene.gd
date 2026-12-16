@@ -10,6 +10,7 @@
 extends GutTest
 
 const PORTRAIT_SCENE := "res://game/door/portrait.tscn"
+const Portrait := preload("res://game/door/portrait.gd")
 const IMPOSTOR := &"visitor.a_impostor"
 const HUMAN := &"visitor.b_human"
 const DOOR_GAP := &"investigation.door_gap"
@@ -71,6 +72,40 @@ func test_nobody_at_the_door_shows_nobody() -> void:
 	Game.submit(HoldDoor.new(IMPOSTOR))
 	Game.submit(HoldDoor.new(HUMAN))
 	assert_false(_figure().visible)
+
+
+func test_a_door_empty_from_the_start_shows_nobody() -> void:
+	# The scene can load with nobody knocking (a run between visitors, or no run
+	# yet): the empty quad of the scene file must not show.
+	Game.submit(HoldDoor.new(IMPOSTOR))
+	Game.submit(HoldDoor.new(HUMAN))
+	var fresh: Node3D = (load(PORTRAIT_SCENE) as PackedScene).instantiate()
+	add_child_autofree(fresh)
+	assert_false((fresh.get_node("Figure") as MeshInstance3D).visible, "the figure")
+	assert_false((fresh.get_node("Shadow") as MeshInstance3D).visible, "the shadow")
+
+
+func test_the_figure_is_the_size_of_its_portrait_standing_on_the_waist() -> void:
+	# The two test portraits differ in width (137 and 125 px): each quad takes
+	# its own, and its bottom edge stays at the node, where the waist goes.
+	for visitor: StringName in [IMPOSTOR, HUMAN]:
+		var texture := (Game.content.visitor(visitor).portrait as PortraitDef).texture
+		var expected := Vector2(texture.get_width(), texture.get_height() + Portrait.HEADROOM) * Portrait.PIXEL_SIZE
+		assert_eq((_figure().mesh as QuadMesh).size, expected, "%s quad" % visitor)
+		assert_almost_eq(_figure().position.y - expected.y / 2.0, 0.0, 0.0001, "%s waist" % visitor)
+		Game.submit(HoldDoor.new(visitor))
+
+
+func test_two_portraits_never_share_their_material_or_quad() -> void:
+	# The scene changes its materials and quads in play: shared, two visitors on
+	# screen at once (the periscope, a crowd) would wear one face.
+	var other: Node3D = (load(PORTRAIT_SCENE) as PackedScene).instantiate()
+	add_child_autofree(other)
+	for node: String in ["Figure", "Shadow", "Backdrop"]:
+		var a := _portrait.get_node(node) as MeshInstance3D
+		var b := other.get_node(node) as MeshInstance3D
+		assert_ne(a.material_override, b.material_override, "%s material" % node)
+	assert_ne(_figure().mesh, (other.get_node("Figure") as MeshInstance3D).mesh, "figure quad")
 
 
 func test_before_anything_is_seen_the_impostor_looks_like_anyone() -> void:

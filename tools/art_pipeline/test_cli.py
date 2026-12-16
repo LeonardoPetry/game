@@ -76,7 +76,7 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(mode, img.mode, suffix)
                 sizes.add(img.size)
         self.assertEqual(1, len(sizes), "the three images line up")
-        self.assertIn("eye_rect = Rect2(", result.stdout)
+        self.assertIn("eye_rect = Rect2i(", result.stdout)
         self.assertIn("eye_points = PackedVector2Array(", result.stdout)
 
     def test_unknown_kind_fails_with_a_message(self):
