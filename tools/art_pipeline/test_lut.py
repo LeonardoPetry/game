@@ -29,10 +29,16 @@ class BuildLutTest(unittest.TestCase):
         self.assertEqual([(7, 3, 2), (86, 60, 49), (169, 130, 105)], base)
         self.assertEqual([(145, 51, 38), (188, 79, 61)], accent)
 
-    def test_guide_gives_thirteen_base_tones_and_two_reds(self):
+    def test_shadow_reds_join_the_accent_strip(self):
+        tones = [(7, 3, 2), (188, 79, 61), (54, 21, 16), (86, 60, 49)]
+        base, accent = lut.build_lut(tones, red={1}, shadow={2})
+        self.assertEqual([(7, 3, 2), (86, 60, 49)], base)
+        self.assertEqual([(54, 21, 16), (188, 79, 61)], accent)
+
+    def test_guide_gives_thirteen_base_tones_and_four_reds(self):
         base, accent = lut.build_lut(*palette.load_palette(GUIDE))
         self.assertEqual(13, len(base))
-        self.assertEqual([(145, 51, 38), (188, 79, 61)], accent)
+        self.assertEqual([(54, 21, 16), (93, 33, 26), (145, 51, 38), (188, 79, 61)], accent)
 
     def test_a_palette_without_red_is_an_error(self):
         # The shader lets red through only on the accent layer; with no red tone
@@ -66,7 +72,7 @@ class LutCommandTest(unittest.TestCase):
             with Image.open(os.path.join(out, "palette.png")) as img:
                 self.assertEqual(("RGB", (13, 1)), (img.mode, img.size))
             with Image.open(os.path.join(out, "palette_accent.png")) as img:
-                self.assertEqual(("RGB", (2, 1)), (img.mode, img.size))
+                self.assertEqual(("RGB", (4, 1)), (img.mode, img.size))
 
 
 if __name__ == "__main__":

@@ -41,7 +41,7 @@ Lê a tabela "Paleta medida nas pranchas" de `docs/guia-prompts-arte.md` e grava
 | Arquivo | Tamanho | O que tem |
 | --- | --- | --- |
 | `palette.png` | 13×1 | Os tons de base, do mais escuro ao mais claro |
-| `palette_accent.png` | 2×1 | Os dois vermelhos de destaque, do mais escuro ao mais claro |
+| `palette_accent.png` | 4×1 | Os quatro vermelhos de destaque (dois de sombra, dois acesos), do mais escuro ao mais claro |
 
 Trocar um tom é mudar o guia e rodar o comando de novo. O shader não muda. Se o guia mudar e os PNGs não forem gerados de novo, o `test_lut.py` falha e diz o comando.
 

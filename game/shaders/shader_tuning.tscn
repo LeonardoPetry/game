@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/shaders/shader_tuning.gd" id="1_tuning"]
+[ext_resource type="PackedScene" path="res://game/world_view.tscn" id="2_world_view"]
+
+[node name="ShaderTuning" type="Node"]
+script = ExtResource("1_tuning")
+
+[node name="WorldView" parent="." instance=ExtResource("2_world_view")]
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="RawClip" type="Control" parent="Interface"]
+clip_contents = true
+offset_left = 240.0
+offset_right = 480.0
+offset_bottom = 270.0
+mouse_filter = 2
+
+[node name="Raw" type="TextureRect" parent="Interface/RawClip"]
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+
+[node name="Divider" type="ColorRect" parent="Interface"]
+offset_left = 240.0
+offset_right = 241.0
+offset_bottom = 270.0
+mouse_filter = 2
+color = Color(0.7137255, 0.5607843, 0.4588235, 1)

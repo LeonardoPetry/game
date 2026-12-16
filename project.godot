@@ -143,6 +143,11 @@ hook_aim_down={
 locale/translations=PackedStringArray("res://i18n/pt_BR.po", "res://i18n/en.po")
 locale/fallback="pt_BR"
 
+[layer_names]
+
+2d_render/layer_20="accent"
+3d_render/layer_20="accent"
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0

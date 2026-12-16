@@ -1,0 +1,42 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/world_view.gd" id="1_view"]
+[ext_resource type="Shader" path="res://game/shaders/final.gdshader" id="2_final"]
+[ext_resource type="Texture2D" path="res://assets/graphics/palette/palette.png" id="3_base"]
+[ext_resource type="Texture2D" path="res://assets/graphics/palette/palette_accent.png" id="4_accent"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_final"]
+resource_local_to_scene = true
+shader = ExtResource("2_final")
+shader_parameter/palette_base = ExtResource("3_base")
+shader_parameter/palette_accent = ExtResource("4_accent")
+shader_parameter/dither_size = 4
+shader_parameter/grain_strength = 0.02
+shader_parameter/grain_seed = 0.0
+shader_parameter/vignette_strength = 0.35
+
+[node name="WorldView" type="SubViewportContainer"]
+material = SubResource("ShaderMaterial_final")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+script = ExtResource("1_view")
+grain_interval = 0.083333
+
+[node name="World" type="SubViewport" parent="."]
+handle_input_locally = false
+audio_listener_enable_3d = true
+size = Vector2i(480, 270)
+render_target_update_mode = 4
+
+[node name="AccentMask" type="SubViewport" parent="World"]
+transparent_bg = true
+handle_input_locally = false
+gui_disable_input = true
+size = Vector2i(480, 270)
+render_target_update_mode = 4
+
+[node name="Camera" type="Camera3D" parent="World/AccentMask"]

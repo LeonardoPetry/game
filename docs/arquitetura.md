@@ -107,7 +107,12 @@ Esta seção refina a "baixa resolução" de `docs/stack-tecnica.md`. O ponto é
 | Interface | A janela, por cima do mundo, em escala inteira | Placas, mapa, porão, diário. A arte segue a mesma grade de pixel do mundo (desenhada em 480×270 e ampliada sem filtro). Texto longo usa uma fonte legível nessa escala. |
 
 - O mundo é mostrado ampliado por um fator inteiro, com filtro `Nearest`.
-- **Vermelho reservado:** só fica vermelho o que estiver marcado como destaque, numa camada visual própria (`accent`). O shader usa essa marca para deixar o vermelho passar. A técnica exata é validada no card do shader (#40). O contrato é a marca: conteúdo marcado hoje continua certo quando o shader mudar.
+- **Vermelho reservado:** só fica vermelho o que estiver marcado como destaque, numa camada visual própria (`accent`). O shader usa essa marca para deixar o vermelho passar. O contrato é a marca: conteúdo marcado hoje continua certo quando o shader mudar.
+  - **Como marcar (card #40):** o conteúdo do jogo se marca sempre por `WorldView.mark_accent(no)` (`game/world_view.gd`); só a cena de ajuste do shader mexe na camada direto, porque ela também tira a marca. Ele põe a camada de render 20 (`accent` nas configurações do projeto) no `VisualInstance3D.layers` em 3D e no `CanvasItem.visibility_layer` em 2D. Em 2D, a camada vai também para todos os pais, porque o Godot só desenha um item num viewport quando o item e todos os pais têm a camada. Um pai que desenha alguma coisa fica marcado junto. O viewport `AccentMask` compartilha o canvas principal e o mundo 3D do `World`, desenha só essa camada e copia as câmeras a cada frame.
+  - **O que a máscara não vê:** conteúdo 2D dentro de um `CanvasLayer` sob o `World` (o `ParallaxBackground` é um), porque ele desenha num canvas próprio. O `mark_accent` acusa erro nesse caso. Para parallax, use o `Parallax2D`.
+  - **Oclusão:** a máscara desenha só o que está marcado, sem o que está na frente. Uma coisa marcada escondida atrás de outra sem marca ainda marca aqueles pixels, e quem decide ali é a cor de quem está na frente. Na frente de cor da paleta, nada muda; na frente avermelhada, o vermelho aparece onde não devia. Resolver isso fica para quando o interior existir (card #42).
+  - **A marca permite, a cor decide:** um pixel marcado só fica vermelho quando a cor dele está mais perto dos vermelhos (os acesos e os de sombra) que dos tons de base. Assim, algo sem marca sai marrom, sem vazar vermelho, e um tom de base marcado continua do tom de base. Um marrom escuro puxado para o vermelho, marcado, pode virar vermelho de sombra: marque só a parte que deve ficar vermelha (a chama, não a lanterna inteira).
+  - **Ajuste escolhido pelos dois no olho, sobre as artes da Feira (15/12):** tom pela luz, pontilhado Bayer 4×4, grão 0,02 trocando 12 vezes por segundo, vinheta 0,35, com os vermelhos de sombra. Ficam nos parâmetros do material e no `grain_interval` em `game/world_view.tscn`, e a cena `game/shaders/shader_tuning.tscn` mostra o resultado ao lado das pranchas.
 - Presets de importação fixos: texturas 2D com `Nearest` e sem mipmaps.
 
 ## 10. Texto e tradução (i18n)
@@ -181,7 +186,7 @@ content/
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stop/, refuge/, ui/, shaders/
 assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
 i18n/                 pt_BR.po, en.po
-tests/                GUT: project/ (configurações da fundação), core/, content/, save/
+tests/                GUT: project/ (configurações da fundação), core/, content/, save/, game/; render/ (com janela, card #40) e helpers/
 simulation/           o simulador (roda sem janela, usa o core/)
 tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som   (.gdignore)
 arte/                 originais gerados, pranchas (referencia/), Krita, registro.csv     (.gdignore)
@@ -202,7 +207,7 @@ docs/                 design e planejamento                                     
   - `tests/content/`: o catálogo inteiro carrega e valida (ids, referências, chaves de tradução, formatos);
   - `tests/save/`: ida e volta do estado e migrações.
 - **Simulador** rodando um lote curto de runs a cada PR, e o lote grande sob demanda.
-- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo, o lote curto do simulador e os testes Python do pipeline de arte (`tools/art_pipeline`, card #41). Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), e usa o mesmo patch do Godot que os dois PCs.
+- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo, o lote curto do simulador, os testes de render do shader final numa janela (`tests/render/`, card #40: sem janela o Godot não renderiza) e os testes Python do pipeline de arte (`tools/art_pipeline`, card #41). Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), usa o mesmo patch do Godot que os dois PCs e pula os testes de render (`RENDER_TESTS=0`), porque o runner não tem tela.
 
 ## 15. Como um card novo encaixa
 
