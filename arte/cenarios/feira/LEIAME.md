@@ -83,3 +83,31 @@ Saída do `python tools/art_pipeline report sky`. A coluna "Vermelho no quadro" 
 - **Só a lua do `rasgo` aparece na composição.** Ela fica na altura das tendas da camada de longe, à direita do centro, e se vê no carrossel, na roda-gigante e no teatro; no acampamento, os carroções a cobrem. A lua do `lua_esquerda`, como a do `ceu_pintado`, fica atrás da camada de longe e do chão, e no quadro essas variações leem como céus sem lua. Se o palco (#48) subir o céu ou descer as camadas, isso muda.
 - **O `sem_lua` tem outro acabamento no original:** a pincelada é mais gráfica e a faixa de baixo puxa para ferrugem. Depois da paleta e do pontilhado, a diferença quase some, e ele casa com as paradas como os outros.
 - **Falta decidir (os dois):** quantas variações ficam, qual vai em cada parada e se a lua precisa aparecer em alguma.
+
+# Segunda versão de três paradas (card #68)
+
+O lote do #59 deixou três paradas fora do guia (ver "O que o lote mostrou" do #59). Geradas pelo Leonardo em 15/12/2026 no Gemini:
+
+- **acampamento:** geração nova, com o prompt do #59 ajustado: sai o "painted" dos carroções, que puxava os letreiros, e entra uma frase pedindo todos os carroções na mesma distância, escuros, nítidos e inteiros dentro da imagem. As pranchas 1 e 2, o `ceu_pintado.jpg` e o `longe_pintado.jpg` foram anexados, como no #59;
+- **carrossel** e **teatro de máscaras:** edição da imagem do #59, anexada sozinha, mudando só o ponto apontado (o brilho vermelho das lanternas; a tábua solta no chão). As pranchas ficaram de fora de propósito: a imagem já tem o estilo, e mais anexos confundem qual imagem editar.
+
+As v1 do #59 continuam no repo. Escolher a v1 ou a v2 de cada parada é do card #67. **Nenhuma está aprovada.** O prompt completo de cada imagem está em `arte/registro.csv`.
+
+- `originais/parada_<nome>_v2_pintado.jpg`: como o Gemini entregou, com o fundo verde, em 2986×1280.
+- `previa_270px/parada_<nome>_v2_pintado.png` e `previa_270px/_composicao_parada_<nome>_v2.png`: no mesmo método das prévias do #59, com o `ceu_pintado` e o `longe_pintado` na composição, para comparar direto com a v1.
+
+## Medição
+
+Saída do `python tools/art_pipeline report scenery`, v1 do #59 → v2.
+
+| Parada | Distância média | Longe da paleta | Vermelho | Figura |
+| --- | --- | --- | --- | --- |
+| carrossel | 8,7 → 7,9 | 1,1 → 0,5% | **1,11 → 0,24%** | 42 → 42% |
+| acampamento | 8,1 → 7,6 | 0,1 → 0,0% | 0,07 → 0,05% | 51 → 43% |
+| teatro de máscaras | 6,6 → 6,5 | 0,2 → 0,1% | 0,38 → 0,38% | 43 → 43% |
+
+## O que o lote mostrou
+
+- **As três correções pegaram.** O carrossel desce para 0,24% de vermelho, com o vermelho só dentro do vidro das lanternas. O acampamento sai sem letreiros e sem carroções claros de névoa, todos inteiros dentro da imagem (a figura cai de 51% para 43%: nenhum carroção encosta mais nas bordas, e os do fundo saíram menores). No teatro, a tábua do chão sumiu.
+- **A edição muda um pouco mais que o pedido.** No carrossel e no teatro, a composição ficou igual, mas o Gemini redesenhou detalhes miúdos: as máscaras do teatro mudaram de expressão, e o banco tombado mexeu poucos pixels. Ninguém nota na prévia em 270 px.
+- **O acampamento v2 é mais limpo que as outras paradas:** o traço fica mais de ilustração e o chão perto dos carroções sai mais liso. A luma média da faixa de baixo (46) fica dentro da das outras paradas (33 a 48), então o tom do chão casa; a diferença é de textura.
