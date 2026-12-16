@@ -6,3 +6,4 @@
 script = ExtResource("1_investigation")
 id = &"investigation.periscope"
 name_key = "investigation.periscope.name"
+input_action = &"periscope"

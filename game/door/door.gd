@@ -1,30 +1,42 @@
-# The raw door of card #34: shows who knocks and turns the three choices into
-# commands for the core. It only asks the core what the player perceives (who
-# is at the door), never the nature. Text is set as translation keys, which the
-# controls translate on their own and again when the language changes.
-# The gap and lantern buttons stand in for the door's signs of #45, so the cabin
-# of #42 can be played: they send the investigation, and the cabin shows it.
-# Left out on purpose: portrait, the other investigations, the price before
-# acting and sound, which come with the door cards; the fact list is a debug aid of this raw scene, shown
-# only when running from the editor so a playtest build never reveals facts.
+# The door (cards #34 and #45): shows who knocks and turns the choices into
+# commands for the core. It only asks the core what the player perceives: who
+# is at the door and how they bear the investigation, never the nature nor the
+# price. The price of an action is never shown (decided by Matheus on 15/12):
+# the player deduces it from the visitor's reaction, a line under the greeting.
+# The investigations come from content, one button each, so a new one needs no
+# change here; each shortcut is the action's input_action.
+# Text is set as translation keys, which the controls translate on their own
+# and again when the language changes.
+# The full-screen root lets the mouse through to the world, but the plaque
+# catches it: it sits in the camera's edge bands, and a cursor resting on it
+# must not turn the view away from the door (SeatedCamera.cursor_turns).
+# Left out on purpose: portrait, voice and sound, which carry the reaction in
+# the door cards (#44, #46); the woodcut finish of the plaques. The fact list is
+# a debug aid, shown only when running from the editor so a playtest build
+# never reveals facts.
 extends Control
 
 const NOBODY_KEY := "ui.door.nobody"
-const DOOR_GAP := &"investigation.door_gap"
-const LANTERN := &"investigation.lantern"
+const MOOD_KEYS := {
+	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
+	RunRules.MOOD_IMPATIENT: "ui.door.mood.impatient",
+	RunRules.MOOD_AT_LIMIT: "ui.door.mood.at_limit",
+}
 
 # The visitor the screen shows: a choice answers this one, even if the door
 # changed between the last refresh and the click.
 var _shown_visitor := &""
+var _investigation_buttons: Array[Button] = []
 
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
+@onready var _mood: Label = %Mood
+@onready var _sore_point: Label = %SorePoint
 @onready var _open: Button = %OpenButton
 @onready var _hold: Button = %HoldButton
 @onready var _ignore: Button = %IgnoreButton
-@onready var _gap: Button = %GapButton
-@onready var _lantern: Button = %LanternButton
 @onready var _return: Button = %ReturnButton
+@onready var _investigations: Container = %Investigations
 @onready var _facts: Label = %Facts
 
 
@@ -32,12 +44,34 @@ func _ready() -> void:
 	_open.pressed.connect(_answer.bind(OpenDoor))
 	_hold.pressed.connect(_answer.bind(HoldDoor))
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
-	_gap.pressed.connect(_investigate.bind(DOOR_GAP))
-	_lantern.pressed.connect(_investigate.bind(LANTERN))
 	_return.pressed.connect(_return_to_refuge)
+	_make_investigation_buttons()
 	Game.state_changed.connect(_refresh)
 	_facts.visible = OS.has_feature("editor")
 	_refresh()
+
+
+# Made once, from the catalog the game started with.
+func _make_investigation_buttons() -> void:
+	if Game.content == null:
+		return
+	for action: InvestigationDef in Game.content.investigations():
+		var button := Button.new()
+		button.name = String(action.id).replace(".", "_")
+		button.text = action.name_key
+		button.set_meta(&"action", action.id)
+		if action.input_action != &"":
+			var event := InputEventAction.new()
+			event.action = action.input_action
+			button.shortcut = Shortcut.new()
+			button.shortcut.events = [event]
+			# Godot would show the shortcut in a tooltip, in English and with
+			# the action's first event, a right click for the periscope, which
+			# a button shortcut never takes.
+			button.shortcut_in_tooltip = false
+		button.pressed.connect(_investigate.bind(action.id))
+		_investigations.add_child(button)
+		_investigation_buttons.append(button)
 
 
 func _answer(command_type: GDScript) -> void:
@@ -45,8 +79,8 @@ func _answer(command_type: GDScript) -> void:
 		Game.submit(command_type.new(_shown_visitor) as Command)
 
 
-# An action already showing (the gap open, the lantern raised) is not offered
-# again: a second press would pay patience for nothing the player can see.
+# An action already taken this encounter is not offered again: a second press
+# would pay patience for nothing new the player can see.
 func _investigate(action_id: StringName) -> void:
 	if Game.rules != null and _shown_visitor != &"" and not _showing(action_id):
 		Game.submit(Investigate.new(_shown_visitor, action_id))
@@ -67,10 +101,14 @@ func _refresh() -> void:
 	var def: VisitorDef = Game.content.visitor(_shown_visitor) if _shown_visitor != &"" else null
 	_visitor_name.text = def.name_key if def != null else NOBODY_KEY
 	_greeting.text = def.greeting_key if def != null else ""
+	var mood := Game.rules.visitor_mood(_shown_visitor) if def != null else &""
+	_mood.text = MOOD_KEYS.get(mood, "")
+	_mood.visible = _mood.text != ""
+	_sore_point.visible = def != null and Game.rules.last_action_hit_sore_point(_shown_visitor)
 	for button: Button in [_open, _hold, _ignore]:
 		button.disabled = def == null
-	_gap.disabled = def == null or _showing(DOOR_GAP)
-	_lantern.disabled = def == null or _showing(LANTERN)
+	for button: Button in _investigation_buttons:
+		button.disabled = def == null or _showing(button.get_meta(&"action"))
 	_return.disabled = not has_run
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""

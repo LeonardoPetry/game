@@ -1,7 +1,7 @@
 # An investigation action at the door (docs/brainstorm.md, "Investigar custa
 # caro"): ask, open the gap, look through the periscope, raise the lantern, wait
-# for lightning. Each one costs the visitor's patience, and the price is shown
-# before the player acts.
+# for lightning. Each one costs the visitor's patience. The price is never shown
+# (card #45, decided on 15/12): the player reads it from how the visitor reacts.
 # Left out on purpose: the costs to the region, to the player and to the grafts,
 # which arrive with the Feira (#49), sanity and grafts.
 class_name InvestigationDef
@@ -12,3 +12,6 @@ extends Resource
 @export var name_key: String
 ## Patience this action takes from the visitor, before insistence.
 @export_range(0, 10) var patience_cost: int = 1
+## The InputMap action that takes this investigation from the keyboard or a
+## controller (docs/arquitetura.md, section 11). Empty: only the button.
+@export var input_action: StringName

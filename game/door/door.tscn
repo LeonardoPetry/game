@@ -1,6 +1,7 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://game/door/door.gd" id="1_door"]
+[ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_open"]
 action = &"door_open"
@@ -14,12 +15,6 @@ action = &"door_hold"
 [sub_resource type="Shortcut" id="Shortcut_hold"]
 events = [SubResource("InputEventAction_hold")]
 
-[sub_resource type="InputEventAction" id="InputEventAction_lantern"]
-action = &"lantern"
-
-[sub_resource type="Shortcut" id="Shortcut_lantern"]
-events = [SubResource("InputEventAction_lantern")]
-
 [node name="Door" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -28,77 +23,87 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("2_theme")
 script = ExtResource("1_door")
 
-[node name="Layout" type="VBoxContainer" parent="."]
+[node name="Facts" type="Label" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 15
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 240.0
+offset_bottom = 120.0
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="Plaque" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = -8.0
 grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
+grow_vertical = 0
 
-[node name="VisitorName" type="Label" parent="Layout"]
+[node name="Layout" type="VBoxContainer" parent="Plaque"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="VisitorName" type="Label" parent="Plaque/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.door.nobody"
 autowrap_mode = 3
 
-[node name="Greeting" type="Label" parent="Layout"]
+[node name="Greeting" type="Label" parent="Plaque/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Choices" type="HFlowContainer" parent="Layout"]
+[node name="Mood" type="Label" parent="Plaque/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+autowrap_mode = 3
+
+[node name="SorePoint" type="Label" parent="Plaque/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+text = "ui.door.sore_point"
+autowrap_mode = 3
+
+[node name="Choices" type="HFlowContainer" parent="Plaque/Layout"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="OpenButton" type="Button" parent="Layout/Choices"]
+[node name="OpenButton" type="Button" parent="Plaque/Layout/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
 shortcut = SubResource("Shortcut_open")
+shortcut_in_tooltip = false
 text = "ui.door.open"
 
-[node name="HoldButton" type="Button" parent="Layout/Choices"]
+[node name="HoldButton" type="Button" parent="Plaque/Layout/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
 shortcut = SubResource("Shortcut_hold")
+shortcut_in_tooltip = false
 text = "ui.door.hold"
 
-[node name="IgnoreButton" type="Button" parent="Layout/Choices"]
+[node name="IgnoreButton" type="Button" parent="Plaque/Layout/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.door.ignore"
 
-[node name="Investigations" type="HFlowContainer" parent="Layout"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="GapButton" type="Button" parent="Layout/Investigations"]
+[node name="ReturnButton" type="Button" parent="Plaque/Layout/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "investigation.door_gap.name"
-
-[node name="LanternButton" type="Button" parent="Layout/Investigations"]
-unique_name_in_owner = true
-layout_mode = 2
-shortcut = SubResource("Shortcut_lantern")
-text = "investigation.lantern.name"
-
-[node name="ReturnButton" type="Button" parent="Layout"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
 text = "ui.refuge.return"
 
-[node name="Facts" type="Label" parent="Layout"]
+[node name="Investigations" type="HFlowContainer" parent="Plaque/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
-auto_translate_mode = 2
-autowrap_mode = 3
+mouse_filter = 2

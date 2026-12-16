@@ -97,7 +97,7 @@ func test_a_tell_seen_once_is_not_recorded_again() -> void:
 
 
 # docs/brainstorm.md: the first actions are almost free and the price rises
-# with insistence; the price is visible before the action.
+# with insistence. The price is never shown (card #45): the mood carries it.
 func test_the_price_rises_after_the_free_actions() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	var prices: Array[int] = []
@@ -363,3 +363,75 @@ func _distinct(values: Array[StringName]) -> Dictionary:
 	for value: StringName in values:
 		found[value] = true
 	return found
+
+
+# Card #45 (decided by Matheus on 15/12): the price of an action is never shown.
+# The player reads the visitor's patience from how they react, so the rules
+# answer a mood, never the patience left.
+func test_a_visitor_nobody_has_questioned_is_calm() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_eq(rules.visitor_mood(HUMAN), RunRules.MOOD_CALM)
+
+
+func test_the_mood_follows_the_patience_spent() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	var moods: Array[StringName] = [rules.visitor_mood(HUMAN)]
+	for i: int in 3:
+		rules.submit(Investigate.new(HUMAN, ASK))
+		moods.append(rules.visitor_mood(HUMAN))
+	# Patience 5; asking costs 1, 1, then 2 with insistence: spent 1, 2, 4.
+	var expected: Array[StringName] = [
+		RunRules.MOOD_CALM, RunRules.MOOD_UNEASY, RunRules.MOOD_IMPATIENT, RunRules.MOOD_AT_LIMIT,
+	]
+	assert_eq(moods, expected)
+
+
+func test_the_mood_thresholds_come_from_the_balance() -> void:
+	var content := _content()
+	content.balance().impatient_from = 0.2
+	var rules := RunRules.start(content, SEED)
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.visitor_mood(HUMAN), RunRules.MOOD_IMPATIENT, "1 of 5 spent, impatient from 20%")
+
+
+func test_a_visitor_left_knocking_comes_back_as_impatient_as_they_left() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(HoldDoor.new(HUMAN))
+	rules.submit(StartNextDay.new())
+	assert_eq(rules.visitor_mood(HUMAN), RunRules.MOOD_IMPATIENT)
+
+
+func test_a_visitor_away_from_the_door_has_no_mood() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(IgnoreVisitor.new(HUMAN))
+	assert_eq(rules.visitor_mood(HUMAN), &"")
+	assert_eq(rules.visitor_mood(&"visitor.nobody"), &"")
+
+
+func test_hitting_the_sore_point_shows_until_the_next_action() -> void:
+	var content := _content()
+	# Enough patience to stay at the door after the doubled lantern and a question.
+	content.visitor(HUMAN).patience = 20
+	var rules := RunRules.start(content, SEED)
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	assert_true(rules.last_action_hit_sore_point(HUMAN), "the lantern is this visitor's sore point")
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.visitor_at_door(), HUMAN, "still at the door")
+	assert_false(rules.last_action_hit_sore_point(HUMAN), "asking is not")
+
+
+func test_an_action_that_is_not_the_sore_point_does_not_show_as_one() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_false(rules.last_action_hit_sore_point(HUMAN), "nothing done yet")
+	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	assert_false(rules.last_action_hit_sore_point(IMPOSTOR), "the impostor has no sore point")
+
+
+func test_a_new_encounter_starts_without_the_sore_point_showing() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	rules.submit(HoldDoor.new(HUMAN))
+	rules.submit(StartNextDay.new())
+	assert_false(rules.last_action_hit_sore_point(HUMAN))

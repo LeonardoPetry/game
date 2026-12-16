@@ -15,7 +15,8 @@ const MAIN_SCENE := "res://game/main.tscn"
 const SEED := 20261214
 const TEST_VISITOR := &"visitor.test_knocker"
 const TEST_RULE := &"rule.test.opened_and_returned"
-const INVESTIGATION_BUTTONS: Array[String] = ["GapButton", "LanternButton"]
+const DOOR_GAP := &"investigation.door_gap"
+const LANTERN := &"investigation.lantern"
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TEST_FILES: Array[String] = [
 	"res://content/test/visitor_test_knocker.tres",
@@ -66,15 +67,16 @@ func test_opening_records_the_fact_and_empties_the_door() -> void:
 	assert_eq(_label("VisitorName").text, "ui.door.nobody")
 	assert_eq(_label("Greeting").text, "")
 	assert_true(_button("OpenButton").disabled)
-	for button: String in INVESTIGATION_BUTTONS:
-		assert_true(_button(button).disabled, "%s is enabled with nobody at the door" % button)
+	for action: InvestigationDef in Game.content.investigations():
+		assert_true(_investigation(action.id).disabled, "%s is enabled with nobody at the door" % action.id)
+	assert_eq(_label("Mood").text, "", "a reaction with nobody at the door")
 
 
-# The stand-in buttons of card #42 until the door's signs (#45): each sends its
-# investigation for the visitor on screen, which the cabin then shows.
+# Each investigation button sends its action for the visitor on screen; the
+# gap and the lantern are the two the cabin of #42 then shows.
 func test_the_gap_and_lantern_buttons_investigate_the_visitor_at_the_door() -> void:
-	_button("GapButton").pressed.emit()
-	_button("LanternButton").pressed.emit()
+	_investigation(DOOR_GAP).pressed.emit()
+	_investigation(LANTERN).pressed.emit()
 	var facts := Game.rules.state.facts
 	assert_eq(facts.count(FactTypes.INVESTIGATED, {"visitor": TEST_VISITOR, "action": &"investigation.door_gap"}), 1)
 	assert_eq(facts.count(FactTypes.INVESTIGATED, {"visitor": TEST_VISITOR, "action": &"investigation.lantern"}), 1)
@@ -83,18 +85,101 @@ func test_the_gap_and_lantern_buttons_investigate_the_visitor_at_the_door() -> v
 # REGRESSÃO — review of #42, finding 3: the gap stayed offered once open, and
 # each press paid patience again with nothing new on screen.
 func test_an_investigation_already_showing_is_not_offered_again() -> void:
-	_button("GapButton").pressed.emit()
-	assert_true(_button("GapButton").disabled, "the open gap is offered again")
-	assert_false(_button("LanternButton").disabled)
-	_button("GapButton").pressed.emit()
+	_investigation(DOOR_GAP).pressed.emit()
+	assert_true(_investigation(DOOR_GAP).disabled, "the open gap is offered again")
+	assert_false(_investigation(LANTERN).disabled)
+	_investigation(DOOR_GAP).pressed.emit()
 	var gap := {"visitor": TEST_VISITOR, "action": &"investigation.door_gap"}
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, gap), 1)
 
 
 func test_the_lantern_button_answers_the_lantern_action() -> void:
-	var events := _button("LanternButton").shortcut.events
+	var events := _investigation(LANTERN).shortcut.events
 	assert_eq(events.size(), 1)
 	assert_eq((events[0] as InputEventAction).action, &"lantern")
+
+
+# Card #45: every investigation the content defines is offered, so a new one
+# needs no change to the screen.
+func test_every_investigation_of_the_content_has_a_button() -> void:
+	var actions := Game.content.investigations()
+	assert_gt(actions.size(), 2, "the door content lost its investigations")
+	for action: InvestigationDef in actions:
+		var button := _investigation(action.id)
+		assert_not_null(button, "no button for %s" % action.id)
+		if button != null:
+			assert_false(button.disabled, "%s is disabled with a visitor at the door" % action.id)
+
+
+# Card #45 (decided by Matheus on 15/12): the price is never shown; the player
+# deduces it from how the visitor reacts.
+func test_an_investigation_shows_its_name_and_no_price() -> void:
+	for action: InvestigationDef in Game.content.investigations():
+		var button := _investigation(action.id)
+		assert_eq(button.text, action.name_key, "%s shows more than its name" % action.id)
+		assert_eq(button.tooltip_text, "", "%s has a tooltip" % action.id)
+
+
+# REGRESSÃO — review of #33, finding 1: a button with a shortcut shows the
+# shortcut in a tooltip even with no tooltip text, in English and outside the
+# translation keys, and the periscope's offered a right click the button never
+# takes. Godot 4.7 builds that tooltip in BaseButton::make_custom_tooltip, which
+# GDScript cannot call and get_tooltip does not reflect, so the flag that turns
+# it on is what this checks.
+func test_no_door_button_shows_its_shortcut_in_a_tooltip() -> void:
+	var buttons := _door.find_children("*", "Button", true, false)
+	assert_gt(buttons.size(), 4, "the door lost its buttons")
+	for button: Button in buttons:
+		if button.shortcut != null:
+			assert_false(button.shortcut_in_tooltip, "%s shows its shortcut in a tooltip" % button.name)
+
+
+func test_every_shortcut_of_an_investigation_is_an_input_action() -> void:
+	for action: InvestigationDef in Game.content.investigations():
+		if action.input_action == &"":
+			continue
+		assert_true(InputMap.has_action(action.input_action), "%s: no action %s" % [action.id, action.input_action])
+		var events := _investigation(action.id).shortcut.events
+		assert_eq((events[0] as InputEventAction).action, action.input_action)
+
+
+func test_the_visitor_reacts_as_their_patience_runs_out() -> void:
+	assert_eq(_label("Mood").text, "", "a calm visitor already reacts")
+	_investigation(&"investigation.ask").pressed.emit()
+	var shown: Array[String] = [_label("Mood").text]
+	# The button is spent for this encounter; insisting goes through the core.
+	for i: int in 2:
+		Game.submit(Investigate.new(TEST_VISITOR, &"investigation.ask"))
+		shown.append(_label("Mood").text)
+	# Patience 5; asking costs 1, 1, then 2: spent 1, 2, 4.
+	var expected: Array[String] = ["ui.door.mood.uneasy", "ui.door.mood.impatient", "ui.door.mood.at_limit"]
+	assert_eq(shown, expected)
+	assert_true(_label("Mood").can_auto_translate(), "the reaction is not translated")
+
+
+func test_hitting_the_sore_point_shows_a_sharper_reaction() -> void:
+	var door := ContentFixture.door()
+	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
+	visitor.patience = 20
+	visitor.sore_point = door[1]
+	var defs: Array[Resource] = [visitor]
+	defs.append_array(door)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var screen := _new_door()
+	assert_false(_label("SorePoint", screen).visible, "shown before any action")
+	_investigation(ContentFixture.LANTERN, screen).pressed.emit()
+	assert_true(_label("SorePoint", screen).visible, "the lantern in this visitor's face went unnoticed")
+	assert_eq(_label("SorePoint", screen).text, "ui.door.sore_point")
+	_investigation(ContentFixture.ASK, screen).pressed.emit()
+	assert_false(_label("SorePoint", screen).visible, "still shown after a plain question")
+
+
+func test_the_reactions_are_translated() -> void:
+	for language: String in ["pt_BR", "en"]:
+		var translation := load("res://i18n/%s.po" % language) as Translation
+		for key: String in ["ui.door.mood.uneasy", "ui.door.mood.impatient", "ui.door.mood.at_limit", "ui.door.sore_point"]:
+			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
 
 
 func test_holding_records_the_fact_and_sends_the_visitor_away() -> void:
@@ -141,9 +226,14 @@ func test_the_screen_never_shows_the_nature() -> void:
 func test_without_a_run_the_door_offers_nothing() -> void:
 	Game.rules = null
 	var door := _new_door()
-	for button: String in ["OpenButton", "HoldButton", "IgnoreButton", "ReturnButton"] + INVESTIGATION_BUTTONS:
-		assert_true(_button(button, door).disabled, "%s is enabled with no run" % button)
-		_button(button, door).pressed.emit()
+	var buttons: Array[Button] = []
+	for button: String in ["OpenButton", "HoldButton", "IgnoreButton", "ReturnButton"]:
+		buttons.append(_button(button, door))
+	for action: InvestigationDef in Game.content.investigations():
+		buttons.append(_investigation(action.id, door))
+	for button: Button in buttons:
+		assert_true(button.disabled, "%s is enabled with no run" % button.name)
+		button.pressed.emit()
 	assert_null(Game.rules)
 
 
@@ -163,8 +253,19 @@ func test_a_button_has_focus_so_a_controller_reaches_every_choice() -> void:
 # REGRESSÃO — review of #34, block 2, finding 3: the full-screen root stopped
 # every mouse event before it reached the world under it.
 func test_the_door_lets_the_mouse_through_outside_its_buttons() -> void:
-	for node: Control in [_door, _door.get_node("Layout") as Control, _door.find_child("Choices") as Control]:
-		assert_eq(node.mouse_filter, Control.MOUSE_FILTER_IGNORE, "%s catches the mouse" % node.name)
+	assert_eq(_door.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the full-screen root catches the mouse")
+
+
+# REGRESSÃO — review of #33, finding 2 (the class of review #42, finding 1):
+# the plaque sits in the camera's edge bands, so the cursor resting on it, on a
+# label, between two buttons or on its margin, must be over the interface, or
+# the view turns away from the door while the player reads or picks an action.
+# The plaque catching the mouse is what puts every point of it in the interface:
+# labels and the containers inside ignore the mouse, so the hover falls to it.
+func test_the_cursor_on_the_plaque_is_over_the_interface() -> void:
+	var plaque := _door.find_child("Plaque", true, false) as Control
+	assert_eq(plaque.mouse_filter, Control.MOUSE_FILTER_STOP, "the plaque lets the cursor through to the world")
+	assert_false(SeatedCamera.cursor_turns(plaque), "the camera turns over the plaque")
 
 
 # REGRESSÃO — review of #34, block 2, finding 6: the click answered whoever was
@@ -212,6 +313,15 @@ func _label(node_name: String, door: Node = _door) -> Label:
 
 func _button(node_name: String, door: Node = _door) -> Button:
 	return door.find_child(node_name, true, false) as Button
+
+
+# The investigation buttons are made from content, one per action, and carry
+# the action's id.
+func _investigation(action_id: StringName, door: Node = _door) -> Button:
+	for button: Node in door.find_children("*", "Button", true, false):
+		if button.get_meta(&"action", &"") == action_id:
+			return button as Button
+	return null
 
 
 # What the player reads: the translated text, only when the control translates.

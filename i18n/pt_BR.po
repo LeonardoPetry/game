@@ -29,6 +29,21 @@ msgstr "Segurar a porta"
 msgid "ui.door.ignore"
 msgstr "Ignorar"
 
+#. Porta: como quem está lá fora reage à investigação, no lugar do preço, que
+#. nunca aparece (card #45). Sem gênero: quem bate pode ser qualquer um.
+msgid "ui.door.mood.uneasy"
+msgstr "Um suspiro do outro lado da porta."
+
+msgid "ui.door.mood.impatient"
+msgstr "As batidas apressam, e a voz lá fora sobe."
+
+msgid "ui.door.mood.at_limit"
+msgstr "Murros na porta. Do lado de fora, ninguém vai esperar muito mais."
+
+#. Porta: a última ação acertou o ponto sensível de quem bate (custa o dobro).
+msgid "ui.door.sore_point"
+msgstr "Um recuo brusco lá fora. Isso incomodou mais que o resto."
+
 #. Levar a carruagem de volta ao refúgio.
 msgid "ui.refuge.return"
 msgstr "Voltar ao refúgio"
