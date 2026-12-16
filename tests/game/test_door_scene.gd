@@ -120,6 +120,20 @@ func test_an_investigation_shows_its_name_and_no_price() -> void:
 		assert_eq(button.tooltip_text, "", "%s has a tooltip" % action.id)
 
 
+# REGRESSÃO — review of #33, finding 1: a button with a shortcut shows the
+# shortcut in a tooltip even with no tooltip text, in English and outside the
+# translation keys, and the periscope's offered a right click the button never
+# takes. Godot 4.7 builds that tooltip in BaseButton::make_custom_tooltip, which
+# GDScript cannot call and get_tooltip does not reflect, so the flag that turns
+# it on is what this checks.
+func test_no_door_button_shows_its_shortcut_in_a_tooltip() -> void:
+	var buttons := _door.find_children("*", "Button", true, false)
+	assert_gt(buttons.size(), 4, "the door lost its buttons")
+	for button: Button in buttons:
+		if button.shortcut != null:
+			assert_false(button.shortcut_in_tooltip, "%s shows its shortcut in a tooltip" % button.name)
+
+
 func test_every_shortcut_of_an_investigation_is_an_input_action() -> void:
 	for action: InvestigationDef in Game.content.investigations():
 		if action.input_action == &"":
@@ -239,11 +253,19 @@ func test_a_button_has_focus_so_a_controller_reaches_every_choice() -> void:
 # REGRESSÃO — review of #34, block 2, finding 3: the full-screen root stopped
 # every mouse event before it reached the world under it.
 func test_the_door_lets_the_mouse_through_outside_its_buttons() -> void:
-	for node_name: String in ["Plaque", "Layout", "Choices", "Investigations"]:
-		var node := _door.find_child(node_name, true, false) as Control
-		assert_eq(node.mouse_filter, Control.MOUSE_FILTER_IGNORE, "%s catches the mouse" % node_name)
-	for node: Control in [_door]:
-		assert_eq(node.mouse_filter, Control.MOUSE_FILTER_IGNORE, "%s catches the mouse" % node.name)
+	assert_eq(_door.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the full-screen root catches the mouse")
+
+
+# REGRESSÃO — review of #33, finding 2 (the class of review #42, finding 1):
+# the plaque sits in the camera's edge bands, so the cursor resting on it, on a
+# label, between two buttons or on its margin, must be over the interface, or
+# the view turns away from the door while the player reads or picks an action.
+# The plaque catching the mouse is what puts every point of it in the interface:
+# labels and the containers inside ignore the mouse, so the hover falls to it.
+func test_the_cursor_on_the_plaque_is_over_the_interface() -> void:
+	var plaque := _door.find_child("Plaque", true, false) as Control
+	assert_eq(plaque.mouse_filter, Control.MOUSE_FILTER_STOP, "the plaque lets the cursor through to the world")
+	assert_false(SeatedCamera.cursor_turns(plaque), "the camera turns over the plaque")
 
 
 # REGRESSÃO — review of #34, block 2, finding 6: the click answered whoever was

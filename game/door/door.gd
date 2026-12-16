@@ -7,6 +7,9 @@
 # change here; each shortcut is the action's input_action.
 # Text is set as translation keys, which the controls translate on their own
 # and again when the language changes.
+# The full-screen root lets the mouse through to the world, but the plaque
+# catches it: it sits in the camera's edge bands, and a cursor resting on it
+# must not turn the view away from the door (SeatedCamera.cursor_turns).
 # Left out on purpose: portrait, voice and sound, which carry the reaction in
 # the door cards (#44, #46); the woodcut finish of the plaques. The fact list is
 # a debug aid, shown only when running from the editor so a playtest build
@@ -62,6 +65,10 @@ func _make_investigation_buttons() -> void:
 			event.action = action.input_action
 			button.shortcut = Shortcut.new()
 			button.shortcut.events = [event]
+			# Godot would show the shortcut in a tooltip, in English and with
+			# the action's first event, a right click for the periscope, which
+			# a button shortcut never takes.
+			button.shortcut_in_tooltip = false
 		button.pressed.connect(_investigate.bind(action.id))
 		_investigations.add_child(button)
 		_investigation_buttons.append(button)

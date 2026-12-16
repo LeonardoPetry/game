@@ -44,7 +44,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 0
-mouse_filter = 2
 
 [node name="Layout" type="VBoxContainer" parent="Plaque"]
 layout_mode = 2
@@ -84,12 +83,14 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 2
 shortcut = SubResource("Shortcut_open")
+shortcut_in_tooltip = false
 text = "ui.door.open"
 
 [node name="HoldButton" type="Button" parent="Plaque/Layout/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
 shortcut = SubResource("Shortcut_hold")
+shortcut_in_tooltip = false
 text = "ui.door.hold"
 
 [node name="IgnoreButton" type="Button" parent="Plaque/Layout/Choices"]
