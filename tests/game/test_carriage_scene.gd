@@ -114,6 +114,18 @@ func assert_lantern_at(marker: String) -> void:
 	assert_almost_eq(lantern.global_position, at.global_position, Vector3.ONE * 0.01, "lantern not at %s" % marker)
 
 
+func test_the_visitor_stands_outside_the_door() -> void:
+	# Card #44: the portrait is seen through the gap, so it stands past the
+	# door, on the side the gap opens to, with the visitor's own portrait.
+	var portrait := _carriage.get_node("Portrait") as Node3D
+	var door := _carriage.get_node("%DoorHinge") as Node3D
+	assert_lt(portrait.global_position.z, door.global_position.z, "the portrait is inside the cabin")
+	var figure := portrait.get_node("Figure") as MeshInstance3D
+	assert_true(figure.visible)
+	var texture: Texture2D = (figure.material_override as ShaderMaterial).get_shader_parameter(&"portrait")
+	assert_eq(texture, (Game.content.visitor(TEST_VISITOR).portrait as PortraitDef).texture)
+
+
 func _new_carriage() -> Node3D:
 	var carriage: Node3D = (load(CARRIAGE_SCENE) as PackedScene).instantiate()
 	add_child_autofree(carriage)

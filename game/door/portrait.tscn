@@ -1,0 +1,50 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://game/door/portrait.gd" id="1_portrait"]
+[ext_resource type="Shader" path="res://game/door/portrait.gdshader" id="2_figure"]
+[ext_resource type="Shader" path="res://game/door/portrait_shadow.gdshader" id="3_shadow"]
+[ext_resource type="Shader" path="res://game/door/outside_backdrop.gdshader" id="4_backdrop"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_figure"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_figure")
+
+[sub_resource type="QuadMesh" id="QuadMesh_figure"]
+resource_local_to_scene = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shadow"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("3_shadow")
+
+[sub_resource type="QuadMesh" id="QuadMesh_shadow"]
+resource_local_to_scene = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_backdrop"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("4_backdrop")
+
+[sub_resource type="QuadMesh" id="QuadMesh_backdrop"]
+size = Vector2(2.6, 2.4)
+
+[node name="Portrait" type="Node3D"]
+script = ExtResource("1_portrait")
+
+[node name="Backdrop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.35)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_backdrop")
+material_override = SubResource("ShaderMaterial_backdrop")
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0, -0.33)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_shadow")
+material_override = SubResource("ShaderMaterial_shadow")
+
+[node name="Figure" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_figure")
+material_override = SubResource("ShaderMaterial_figure")

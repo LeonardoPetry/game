@@ -10,8 +10,10 @@
 # The full-screen root lets the mouse through to the world, but the plaque
 # catches it: it sits in the camera's edge bands, and a cursor resting on it
 # must not turn the view away from the door (SeatedCamera.cursor_turns).
-# Left out on purpose: portrait, voice and sound, which carry the reaction in
-# the door cards (#44, #46); the woodcut finish of the plaques. The fact list is
+# The visitor's portrait, with the tells seen on it, is drawn in the world by
+# game/door/portrait.tscn (card #44), not on this plaque.
+# Left out on purpose: voice and sound, which carry the reaction in card #46;
+# the woodcut finish of the plaques. The fact list is
 # a debug aid, shown only when running from the editor so a playtest build
 # never reveals facts.
 extends Control
