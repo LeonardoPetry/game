@@ -72,8 +72,8 @@ func test_opening_records_the_fact_and_empties_the_door() -> void:
 	assert_eq(_label("Mood").text, "", "a reaction with nobody at the door")
 
 
-# The stand-in buttons of card #42 until the door's signs (#45): each sends its
-# investigation for the visitor on screen, which the cabin then shows.
+# Each investigation button sends its action for the visitor on screen; the
+# gap and the lantern are the two the cabin of #42 then shows.
 func test_the_gap_and_lantern_buttons_investigate_the_visitor_at_the_door() -> void:
 	_investigation(DOOR_GAP).pressed.emit()
 	_investigation(LANTERN).pressed.emit()
@@ -162,9 +162,10 @@ func test_hitting_the_sore_point_shows_a_sharper_reaction() -> void:
 
 
 func test_the_reactions_are_translated() -> void:
-	var portuguese := load("res://i18n/pt_BR.po") as Translation
-	for key: String in ["ui.door.mood.uneasy", "ui.door.mood.impatient", "ui.door.mood.at_limit", "ui.door.sore_point"]:
-		assert_ne(String(portuguese.get_message(key)), "", "%s has no Portuguese" % key)
+	for language: String in ["pt_BR", "en"]:
+		var translation := load("res://i18n/%s.po" % language) as Translation
+		for key: String in ["ui.door.mood.uneasy", "ui.door.mood.impatient", "ui.door.mood.at_limit", "ui.door.sore_point"]:
+			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
 
 
 func test_holding_records_the_fact_and_sends_the_visitor_away() -> void:
