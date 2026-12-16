@@ -28,6 +28,13 @@ func test_the_edges_push_harder_the_closer_the_cursor() -> void:
 	assert_almost_eq(SeatedCamera.edge_push(Vector2(0.05, 0.5), BAND).x, -0.5, 0.0001)
 
 
+# The game's bands differ per axis (EDGE_BAND), so each axis must read its own.
+func test_each_axis_has_its_own_band() -> void:
+	var band := Vector2(0.2, 0.1)
+	assert_almost_eq(SeatedCamera.edge_push(Vector2(0.15, 0.5), band).x, -0.25, EPSILON)
+	assert_eq(SeatedCamera.edge_push(Vector2(0.5, 0.15), band).y, 0.0, "the y axis used the x band")
+
+
 # The cursor went to another program or another screen.
 func test_a_cursor_outside_the_window_pushes_nothing() -> void:
 	assert_eq(SeatedCamera.edge_push(Vector2(-0.1, 0.5), BAND), Vector2.ZERO)
