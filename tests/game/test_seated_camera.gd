@@ -34,6 +34,18 @@ func test_a_cursor_outside_the_window_pushes_nothing() -> void:
 	assert_eq(SeatedCamera.edge_push(Vector2(0.5, 1.2), BAND), Vector2.ZERO)
 
 
+# REGRESSÃO — review of #42, finding 1: the left edge band covers the door's
+# buttons, so pointing at one spun the view away from the door.
+func test_the_cursor_turns_only_over_the_world() -> void:
+	assert_true(SeatedCamera.cursor_turns(null))
+	var world := SubViewportContainer.new()
+	var button := Button.new()
+	assert_true(SeatedCamera.cursor_turns(world))
+	assert_false(SeatedCamera.cursor_turns(button), "pointing at a button turns the camera")
+	world.free()
+	button.free()
+
+
 func test_turning_stops_at_the_limits() -> void:
 	var long := 100.0
 	assert_almost_eq(SeatedCamera.turned(Vector2.ZERO, Vector2.RIGHT, long).y, -SeatedCamera.YAW_LIMIT, EPSILON)
@@ -64,6 +76,8 @@ func test_with_no_push_the_camera_faces_the_door() -> void:
 
 func _new_camera() -> SeatedCamera:
 	var camera := CAMERA_SCRIPT.new() as SeatedCamera
+	# A test run in a window would read the real cursor (review of #42, finding 6).
+	camera.follows_cursor = false
 	add_child_autofree(camera)
 	return camera
 

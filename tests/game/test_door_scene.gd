@@ -80,6 +80,17 @@ func test_the_gap_and_lantern_buttons_investigate_the_visitor_at_the_door() -> v
 	assert_eq(facts.count(FactTypes.INVESTIGATED, {"visitor": TEST_VISITOR, "action": &"investigation.lantern"}), 1)
 
 
+# REGRESSÃO — review of #42, finding 3: the gap stayed offered once open, and
+# each press paid patience again with nothing new on screen.
+func test_an_investigation_already_showing_is_not_offered_again() -> void:
+	_button("GapButton").pressed.emit()
+	assert_true(_button("GapButton").disabled, "the open gap is offered again")
+	assert_false(_button("LanternButton").disabled)
+	_button("GapButton").pressed.emit()
+	var gap := {"visitor": TEST_VISITOR, "action": &"investigation.door_gap"}
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, gap), 1)
+
+
 func test_the_lantern_button_answers_the_lantern_action() -> void:
 	var events := _button("LanternButton").shortcut.events
 	assert_eq(events.size(), 1)

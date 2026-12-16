@@ -117,9 +117,10 @@ func seen_tells(visitor_id: StringName) -> Array[StringName]:
 	return seen
 
 
-## Whether this action was taken on the visitor in the encounter at the door
-## now: what the screen keeps showing (the gap open, the lantern raised) until
-## the visitor leaves the door. The encounter's actions are the last
+## Whether this action was taken on a visitor outside in their current
+## encounter: what the screen keeps showing (the gap open, the lantern raised)
+## until the visitor leaves the door. It answers for any visitor outside, so
+## the screen asks it about visitor_at_door. The encounter's actions are the last
 ## actions_taken investigations of the visitor, since knock_again starts the
 ## count over and each investigation records exactly one fact.
 func investigated_this_encounter(visitor_id: StringName, action_id: StringName) -> bool:

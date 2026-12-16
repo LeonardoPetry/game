@@ -20,6 +20,8 @@ const EDGE_BAND := Vector2(0.12, 0.08)
 
 ## Pitch (x) and yaw (y) away from facing the door.
 var angles := Vector2.ZERO
+## Off in the tests, which would read the real cursor when run in a window.
+var follows_cursor := true
 
 
 func _process(delta: float) -> void:
@@ -36,6 +38,13 @@ static func edge_push(cursor: Vector2, band: Vector2) -> Vector2:
 	if cursor.x < 0.0 or cursor.y < 0.0 or cursor.x > 1.0 or cursor.y > 1.0:
 		return Vector2.ZERO
 	return Vector2(_push_on_axis(cursor.x, band.x), _push_on_axis(cursor.y, band.y))
+
+
+## Whether the cursor turns the camera while over this control of the window:
+## only over the world, never over the interface, or pointing at a door button
+## in the edge band would spin the view away from the door.
+static func cursor_turns(hovered: Control) -> bool:
+	return hovered == null or hovered is SubViewportContainer
 
 
 ## The angles after turning for delta seconds with this push, within the limits.
@@ -55,15 +64,18 @@ static func _push_on_axis(at: float, band: float) -> float:
 	return 0.0
 
 
-# In window pixels, not the world's 480×270: the camera sits in the world's
-# SubViewport, while the cursor moves over the whole window. A display with no
-# mouse (headless, as in the gate) still reports focus and a cursor at the
-# window's corner, which would spin the view.
+# Read from the window, not the world's SubViewport where the camera sits: the
+# cursor moves over the whole window, and the window's own coordinates hold
+# when the game runs embedded in the editor. A display with no mouse (headless,
+# as in the gate) still reports focus and a cursor at the window's corner,
+# which would spin the view.
 func _cursor_push() -> Vector2:
 	var window := get_window()
-	if not DisplayServer.has_feature(DisplayServer.FEATURE_MOUSE) or window == null:
+	if not follows_cursor or not DisplayServer.has_feature(DisplayServer.FEATURE_MOUSE) or window == null:
 		return Vector2.ZERO
 	if not window.has_focus() or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
 		return Vector2.ZERO
-	var cursor := Vector2(DisplayServer.mouse_get_position() - window.position) / Vector2(window.size)
+	if not cursor_turns(window.gui_get_hovered_control()):
+		return Vector2.ZERO
+	var cursor := window.get_mouse_position() / window.get_visible_rect().size
 	return edge_push(cursor, EDGE_BAND)

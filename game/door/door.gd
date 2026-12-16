@@ -45,9 +45,15 @@ func _answer(command_type: GDScript) -> void:
 		Game.submit(command_type.new(_shown_visitor) as Command)
 
 
+# An action already showing (the gap open, the lantern raised) is not offered
+# again: a second press would pay patience for nothing the player can see.
 func _investigate(action_id: StringName) -> void:
-	if Game.rules != null and _shown_visitor != &"":
+	if Game.rules != null and _shown_visitor != &"" and not _showing(action_id):
 		Game.submit(Investigate.new(_shown_visitor, action_id))
+
+
+func _showing(action_id: StringName) -> bool:
+	return Game.rules.investigated_this_encounter(_shown_visitor, action_id)
 
 
 func _return_to_refuge() -> void:
@@ -61,8 +67,10 @@ func _refresh() -> void:
 	var def: VisitorDef = Game.content.visitor(_shown_visitor) if _shown_visitor != &"" else null
 	_visitor_name.text = def.name_key if def != null else NOBODY_KEY
 	_greeting.text = def.greeting_key if def != null else ""
-	for button: Button in [_open, _hold, _ignore, _gap, _lantern]:
+	for button: Button in [_open, _hold, _ignore]:
 		button.disabled = def == null
+	_gap.disabled = def == null or _showing(DOOR_GAP)
+	_lantern.disabled = def == null or _showing(LANTERN)
 	_return.disabled = not has_run
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
