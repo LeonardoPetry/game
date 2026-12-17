@@ -171,10 +171,6 @@ func regions() -> Array[RegionDef]:
 	return found
 
 
-func map_node(id: StringName) -> MapNodeDef:
-	return _by_id.get(id) as MapNodeDef
-
-
 func road(id: StringName) -> RoadDef:
 	return _by_id.get(id) as RoadDef
 
@@ -344,7 +340,8 @@ func _check_map(map: MapDef) -> PackedStringArray:
 			problems.append("%s: %s leads to a point outside the map" % [map.id, road.id])
 			continue
 		var ends: Array[StringName] = [road.from.id, road.to.id]
-		ends.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+		if String(ends[1]) < String(ends[0]):
+			ends.reverse()
 		var pair := "%s %s" % ends
 		if pairs.has(pair):
 			problems.append("%s: two roads join %s and %s" % [map.id, ends[0], ends[1]])

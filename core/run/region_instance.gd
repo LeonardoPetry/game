@@ -9,8 +9,9 @@ class_name RegionInstance
 extends RefCounted
 
 var region_id: StringName
-## Whether each rumor of the region is true in this run. Never asked by the
-## screen: the note on the map reads the same either way.
+## Whether each rumor of the region is true in this run. Only the rules read
+## it, no query of RunRules hands it out, and the note on the map reads the
+## same either way.
 var rumor_truths: Dictionary[StringName, bool] = {}
 
 

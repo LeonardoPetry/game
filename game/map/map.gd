@@ -139,7 +139,7 @@ func _add_place_button(rules: RunRules, node: MapNodeDef) -> void:
 	button.disabled = road_id == &""
 	# A disabled button still takes the focus by arrows or d-pad (review of #54).
 	button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
-	button.pressed.connect(_on_travel.bind(road_id))
+	button.pressed.connect(_on_travel.bind(node.id))
 	_places.add_child(button)
 	button.reset_size()
 	button.position = _inside(Vector2(node.position) + Vector2(-button.size.x / 2.0, POINT_RADIUS + 1.0), button.size)
@@ -175,8 +175,12 @@ func _region_shown() -> StringName:
 	return Game.content.regions()[0].id
 
 
-func _on_travel(road_id: StringName) -> void:
-	if Game.rules != null and road_id != &"":
+# Asked again at the press, not taken from when the button was made: a second
+# press before the map rebuilds would take the same road back (checklist of
+# #54), and there the carriage already stands on the point, with no road to it.
+func _on_travel(node_id: StringName) -> void:
+	var road_id := Game.rules.road_to(node_id) if Game.rules != null else &""
+	if road_id != &"":
 		Game.submit(TravelRoad.new(road_id))
 
 

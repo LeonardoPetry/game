@@ -120,6 +120,18 @@ func test_the_open_map_gives_the_focus_to_the_next_stretch() -> void:
 	assert_eq(get_viewport().gui_get_focus_owner(), _place(ContentFixture.NEAR))
 
 
+# REGRESSÃO — checklist of #54, section 8: two presses of a point in one frame,
+# before the map rebuilt, sent the carriage there and straight back.
+func test_a_point_pressed_twice_before_the_map_rebuilds_is_taken_once() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	await _open()
+	var near := _place(ContentFixture.NEAR)
+	near.pressed.emit()
+	near.pressed.emit()
+	assert_eq(Game.rules.carriage_node(), ContentFixture.NEAR)
+	assert_eq(Game.rules.state.facts.count(FactTypes.ROAD_TRAVELLED), 1)
+
+
 # REGRESSÃO — review of #54, block 3: a controller had no button that pressed a
 # focused point; interact (E, or A on a controller) does.
 func test_interact_takes_the_focused_point() -> void:
