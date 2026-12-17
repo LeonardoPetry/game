@@ -151,6 +151,17 @@ O desenho tem cinco peças, todas decididas na forma, com os detalhes propostos:
 - **Enxertos mudam a coleta:** por exemplo, um braço da própria carruagem alcança mais longe, mas ela fica com parte do que pega. É o que o brainstorm já pede dos equipamentos: abrir mecânicas, não só somar números.
 - O Charco de Ossos já tinha "decidir quanto saquear antes de o chão fechar". Nele, essa mecânica vira as paradas.
 
+Como as paradas entraram no jogo (card #55, tudo **Proposta**):
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Onde a vista fica | Atrás da carruagem e à direita, virada para o banco. Assim a mesma pintura aparece na janela da direita, na fresta e no periscópio | Ao lado da estrada, como as outras camadas: a fresta nunca a mostraria |
+| Que busca mostra cada achado | Cada achado diz quais buscas o mostram. O que está **à vista** já está pintado desde a chegada, pequeno demais para ler da janela, e o periscópio aproxima. O da lanterna aparece enquanto ela está erguida na janela. O do relâmpago, só no clarão | Qualquer busca mostra tudo: aí basta a mais barata, e as três viram uma só |
+| O que há em cada parada | Sorteado uma vez por run, junto com o mundo da região. O achado de que um rumor fala existe exatamente quando o rumor é verdadeiro | Sortear na chegada: a ordem das visitas mudaria o que há nos pontos |
+| Quanto custa procurar | Nada, até o óleo (#57) | Inventar um custo agora e trocar depois |
+| Se alguém bate à porta | A busca para e o periscópio baixa, até a porta ser respondida | Deixar procurar com alguém batendo: a porta perderia a urgência |
+| Lanterna | Fica na janela até a carruagem partir | Erguer e baixar à mão: mais um botão sem decisão nenhuma |
+
 ### O que se encontra (proposta)
 
 | Achado | Para quê |
