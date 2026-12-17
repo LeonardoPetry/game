@@ -43,6 +43,8 @@ func after_all() -> void:
 
 func after_each() -> void:
 	Input.action_release(PULL)
+	for action: StringName in HookView.AIM_ACTIONS:
+		Input.action_release(action)
 
 
 func test_the_hook_is_offered_once_a_search_showed_something() -> void:
@@ -251,13 +253,22 @@ func test_the_road_puts_the_hook_away() -> void:
 		_ride_out()
 
 
+# A catalog with nobody to knock, so the new run puts the hook away by taking the
+# carriage off the stop, and not by a knock at the door.
 func test_a_new_run_puts_the_hook_away() -> void:
-	_held({})
-	Game.start_run(SEED + 1)
-	Game.submit(HoldDoor.new(KNOCKER))
-	_step(FRAME)
-	assert_false(_hook.is_out())
-	assert_true(_seat().current)
+	for held: bool in [false, true]:
+		if held:
+			_held({})
+		else:
+			_at_stop({})
+			_button().pressed.emit()
+		var defs := ContentFixture.region_with_stop()
+		Game.content = ContentFixture.db(defs)
+		Game.start_run(SEED + 1)
+		assert_eq(Game.rules.visitor_at_door(), &"")
+		_step(FRAME)
+		assert_false(_hook.is_out(), "held: %s" % held)
+		assert_true(_seat().current)
 
 
 func test_a_run_with_something_on_the_rope_opens_on_it() -> void:
@@ -271,7 +282,83 @@ func test_a_run_with_something_on_the_rope_opens_on_it() -> void:
 	assert_almost_eq(_view.aimed_at(_lens()), _view.find_spot(DARK), Vector3.ONE * 0.01)
 
 
-func _at_stop(numbers: Dictionary, searched: bool = true) -> void:
+# REGRESSÃO — review of #56: Esc and B, reached for by reflex, let the rope go and
+# lost the find for the run. Only the plaque's button lets go.
+func test_cancel_puts_the_hook_away_but_never_lets_the_rope_go() -> void:
+	_held({})
+	_stop._unhandled_input(_cancel())
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	assert_eq(_count(FactTypes.FIND_LOST), 0)
+	_at_stop({})
+	_button().pressed.emit()
+	_stop._unhandled_input(_cancel())
+	assert_false(_hook.is_out())
+
+
+# REGRESSÃO — review of #56: the hook the rope tore away came back whole for half
+# a second, before the plaque said it was gone.
+func test_a_torn_hook_does_not_come_back_on_the_rope() -> void:
+	for lost: bool in [true, false]:
+		_held({"hook_alive_chance": 1.0, "hook_follow_share": 0.0, "hook_lost_share": 1.0 if lost else 0.0})
+		_insist_badly()
+		assert_eq(_hook.phase, HookView.Phase.BACK)
+		_step(FRAME)
+		var rope := (_hook.get_node("Rope") as MeshInstance3D).mesh
+		assert_eq(rope.get_surface_count(), 1 if lost else 2, "lost: %s" % lost)
+
+
+# REGRESSÃO — review of #56: when the core let go by itself (a day that turns),
+# the screen stayed on a rope that held nothing. The knocker is let in, so the
+# new day brings no knock to put the hook away instead.
+func test_a_rope_the_core_let_go_is_put_away() -> void:
+	_held({}, OpenDoor.new(KNOCKER))
+	Game.submit(StartNextDay.new())
+	assert_eq(Game.rules.visitor_at_door(), &"")
+	assert_false(_hook.is_out())
+	assert_eq(_count(FactTypes.FIND_LOST), 1)
+
+
+# REGRESSÃO — review of #56: a run with something on the rope that came in while
+# the carriage rode to the stop never took the rope up, and the plaque hid.
+func test_a_held_run_swapped_in_on_the_road_takes_the_rope_up_on_arrival() -> void:
+	_held({})
+	var state := RunSave.from_text(RunSave.to_text(Game.rules.state))
+	Game.start_run(SEED + 1)
+	Game.submit(HoldDoor.new(KNOCKER))
+	_ride_out()
+	Game.rules.fact_recorded.disconnect(Game.fact_recorded.emit)
+	Game.rules.state_changed.disconnect(Game.state_changed.emit)
+	Game.rules = RunRules.new(Game.content, state)
+	Game.rules.fact_recorded.connect(Game.fact_recorded.emit)
+	Game.rules.state_changed.connect(Game.state_changed.emit)
+	Game.state_changed.emit()
+	assert_false(_view.halted(), "the carriage was already at the stop")
+	assert_false(_hook.is_out())
+	_ride_out()
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	assert_true(_plaque().visible)
+
+
+# REGRESSÃO — review of #56: every catch left its material in the painting, lit
+# and placed every frame long after the copy was gone.
+func test_the_copies_on_the_hook_leave_no_material_behind() -> void:
+	_held({})
+	var painting: Object = _view.get(&"_here")
+	var materials: int = painting.get(&"_materials").size()
+	_button().pressed.emit()
+	_step_for(HookView.BACK_SECONDS)
+	assert_eq(painting.get(&"_materials").size(), materials - 2, "the copy and the find let go")
+
+
+func _cancel() -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = &"ui_cancel"
+	event.pressed = true
+	return event
+
+
+# The knocker is held outside unless answer says otherwise.
+func _at_stop(numbers: Dictionary, searched: bool = true, answer: Command = null) -> void:
 	if is_instance_valid(_window):
 		_window.free()
 	var defs := ContentFixture.region_with_stop()
@@ -288,7 +375,7 @@ func _at_stop(numbers: Dictionary, searched: bool = true) -> void:
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
-	Game.submit(HoldDoor.new(KNOCKER))
+	Game.submit(answer if answer != null else HoldDoor.new(KNOCKER))
 	_open()
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
@@ -313,8 +400,8 @@ func _open() -> void:
 	_lens().follows_cursor = false
 
 
-func _held(numbers: Dictionary) -> void:
-	_at_stop(numbers.merged({"hook_hold_chance": 1.0}))
+func _held(numbers: Dictionary, answer: Command = null) -> void:
+	_at_stop(numbers.merged({"hook_hold_chance": 1.0}), true, answer)
 	_aim_at(DARK)
 	_throw()
 	assert_eq(_hook.phase, HookView.Phase.HELD)

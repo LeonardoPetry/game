@@ -65,6 +65,15 @@ var _pulling := false
 # counts after hook_pull was let up.
 var _let_up := true
 var _won := false
+# The tug tore the hook away: only the rope comes back.
+var _torn := false
+# A submit of this screen is being answered, so a state_changed that lets go of
+# the rope is its own doing, not the core's.
+var _answering := false
+# A run with something on the rope came in while the carriage was riding to the
+# stop: the rope is taken up once it halts.
+var _awaiting_halt := false
+var _hurt := false
 var _catch: MeshInstance3D
 var _rope := ImmediateMesh.new()
 
@@ -114,6 +123,7 @@ func take_out() -> void:
 	_lens.limits = _view.aim_limits()
 	_lens.angles = Vector2.ZERO
 	_aiming_for = 0.0
+	_hurt = Game.rules.hand_is_hurt()
 	_enter(Phase.AIM)
 
 
@@ -126,7 +136,7 @@ func leave() -> void:
 ## Puts the hook away, or lets go of what holds the rope.
 func stop() -> void:
 	if phase == Phase.HELD:
-		if Game.submit(ReleaseHook.new()) and is_out():
+		if _answer(ReleaseHook.new()) and is_out():
 			_drop_catch()
 			_enter(Phase.BACK)
 	elif phase == Phase.AIM:
@@ -157,13 +167,15 @@ static func sway_at(time: float, hurt: bool) -> Vector2:
 
 func _process(delta: float) -> void:
 	_let_up = _let_up or not Input.is_action_pressed(&"hook_pull")
+	if _awaiting_halt and not covered and _view.halted():
+		_refresh()
 	if covered or not is_out():
 		return
 	_clock += delta
 	match phase:
 		Phase.AIM:
 			_aiming_for += delta
-			_lens.sway = sway_at(_aiming_for, Game.rules.hand_is_hurt())
+			_lens.sway = sway_at(_aiming_for, _hurt)
 		Phase.FLY:
 			if _clock >= FLY_SECONDS:
 				_land()
@@ -220,15 +232,23 @@ func _tug(delta: float) -> void:
 	if not _play.over():
 		return
 	_won = false
-	Game.submit(InsistHook.new(_play.quality()))
+	_answer(InsistHook.new(_play.quality()))
 	# Someone who followed the rope to the door has already closed this.
 	if not is_out():
 		return
 	if _won:
 		_enter(Phase.HAUL)
 	else:
+		_torn = not Game.rules.has_hook()
 		_drop_catch()
 		_enter(Phase.BACK)
+
+
+func _answer(command: Command) -> bool:
+	_answering = true
+	var applied := Game.submit(command)
+	_answering = false
+	return applied
 
 
 func _again() -> void:
@@ -242,6 +262,7 @@ func _again() -> void:
 func _enter(next: Phase) -> void:
 	phase = next
 	_clock = 0.0
+	_torn = _torn and phase == Phase.BACK
 	# Once thrown, the view stays on the rope the player has to read.
 	_lens.still = phase != Phase.AIM
 	_look()
@@ -275,14 +296,20 @@ func _refresh() -> void:
 	if _view == null:
 		return
 	var rules := Game.rules
+	_awaiting_halt = false
+	_hurt = rules != null and rules.hand_is_hurt()
 	if is_out():
-		if rules == null or rules.visitor_at_door() != &"":
+		# The core may let go on its own: a day that turns, a run swapped in.
+		var let_go := phase == Phase.HELD and not _answering and rules != null and rules.held_by() == &""
+		if rules == null or rules.visitor_at_door() != &"" or let_go:
 			_put_away()
-	elif rules != null and rules.held_by() != &"" and _view.halted():
+	elif rules != null and rules.held_by() != &"":
+		_awaiting_halt = not _view.halted()
+		if _awaiting_halt:
+			return
 		_target = rules.held_find()
-		_landing = _view.find_spot(_target)
 		_lens.limits = _view.aim_limits()
-		_lens.angles = _view.angles_to(_landing)
+		_lens.angles = _view.angles_to(_view.find_spot(_target))
 		_hold()
 
 
@@ -296,9 +323,8 @@ func _catch_find() -> void:
 
 func _drop_catch() -> void:
 	if _catch != null:
-		_catch.queue_free()
+		_view.clear_hook(_catch)
 		_catch = null
-		_view.clear_hook()
 
 
 func _draw() -> void:
@@ -325,7 +351,8 @@ func _draw() -> void:
 			slack = 0.3
 	if _catch != null:
 		_catch.global_position = point
-	_draw_rope(hatch, _draw_hook(point, hatch, eye), slack, eye)
+	var tied := point if _torn else _draw_hook(point, hatch, eye)
+	_draw_rope(hatch, tied, slack, eye)
 
 
 # What the rope tells: the pull of something alive drags the hook away in jerks,

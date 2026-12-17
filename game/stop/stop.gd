@@ -74,7 +74,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _hook.is_out() and event.is_action_pressed(&"hook_pull"):
 		_hook.pull()
-	elif _hook.can_stop() and event.is_action_pressed(&"ui_cancel"):
+	elif _hook.phase == HookView.Phase.AIM and event.is_action_pressed(&"ui_cancel"):
+		# Only the plaque's button lets the rope go: Esc and B are reached for by
+		# reflex, and letting go loses the find for the run.
 		_hook.stop()
 	elif view.periscope_up and event.is_action_pressed(&"ui_cancel"):
 		view.lower_periscope()

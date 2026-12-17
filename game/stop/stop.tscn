@@ -53,6 +53,7 @@ theme_override_constants/separation = 3
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+autowrap_mode = 3
 
 [node name="Hook" type="Button" parent="Plaque/Layout"]
 unique_name_in_owner = true

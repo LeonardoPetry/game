@@ -166,10 +166,14 @@ func find_on_hook(id: StringName) -> MeshInstance3D:
 	return panel
 
 
-## The hook carries nothing: what it did not take is in its place again.
-func clear_hook() -> void:
+## The hook carries nothing: what it did not take is in its place again, and
+## the copy it carried goes.
+func clear_hook(copy: MeshInstance3D) -> void:
 	if _here != null:
 		_here.hooked = &""
+		_here.forget(copy)
+	else:
+		copy.queue_free()
 
 
 ## How far a lens may turn and still look at a painting this size (pitch on x,
@@ -330,12 +334,18 @@ class Painting:
 	## The hook took this find, or whatever held it did.
 	func take_find(id: StringName) -> void:
 		if _finds.has(id):
-			_finds[id].queue_free()
+			forget(_finds[id])
 			_finds.erase(id)
 			_shown_by.erase(id)
 
 	func copy_of(id: StringName) -> MeshInstance3D:
 		return _find_panel(id)
+
+	## Frees a find's panel. Every throw that catches makes one, so a material
+	## kept after its panel would be lit and placed every frame for nothing.
+	func forget(panel: MeshInstance3D) -> void:
+		_materials.erase(panel.material_override)
+		panel.queue_free()
 
 	## How deep the finds hang.
 	func plane() -> float:
