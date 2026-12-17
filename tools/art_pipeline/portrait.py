@@ -28,6 +28,9 @@ EYES_ABOVE = 0.4
 # How much the eyes must change, against the drift of the edit (up to about 6 per
 # channel in the #36 batch), for there to be eyes at all.
 MIN_EYE_CHANGE = 24
+# Pixels a patch needs, after the first cleaning, to be an eye the second
+# cleaning cannot take whole: fewer is the middle of a thin streak.
+MIN_EYE_PIXELS = 3
 # Empty columns between two eyes, at least. The test portraits have 11 and 12;
 # the cleaning can empty a single column inside one eye.
 MIN_EYE_GAP = 3
@@ -114,9 +117,42 @@ def _eye_mask(base, closed):
     strong = _patches(change >= MIN_EYE_CHANGE)
     if not strong.any():
         return None
-    eyes = _patches(strong & (change >= int(change[strong].max()) // 2))
-    # The second cleaning can take what the first left, as a thin streak.
+    core = strong & (change >= int(change[strong].max()) // 2)
+    eyes = _patches(core)
+    # The second cleaning trims specks from an eye's core, but it must not take
+    # a whole eye: a small eye beside one with a bright iris shine keeps only two
+    # or three pixels above half of that peak, in a row the cleaning empties
+    # (the lamplighter, card #81). Such an eye comes back as its whole patch,
+    # since its core alone is far smaller than what closes. Only on the rows of
+    # the patches the second cleaning kept, as the two eyes are side by side: a
+    # strand of hair above them can lose its core the same way, and a dark pixel
+    # on it can change as much as an eye. A patch under MIN_EYE_PIXELS is what
+    # the first cleaning left of a streak.
+    labels = _labels(strong)
+    kept = np.isin(labels, np.unique(labels[eyes]))
+    kept_rows = np.where(kept.any(axis=1))[0]
+    for label in np.unique(labels[core]):
+        patch = labels == label
+        rows = np.where(patch.any(axis=1))[0]
+        beside = len(kept_rows) > 0 and rows.min() <= kept_rows.max() and rows.max() >= kept_rows.min()
+        if not eyes[patch].any() and patch.sum() >= MIN_EYE_PIXELS and beside:
+            eyes |= patch
     return eyes if eyes.any() else None
+
+
+def _labels(mask):
+    """Each pixel of the mask numbered by its patch (8-connected), 0 outside.
+    The label spreads as the highest of each pixel's neighbours until it holds;
+    a patch is a few pixels across, so it holds in a few rounds."""
+    h, w = mask.shape
+    labels = np.where(mask, np.arange(1, h * w + 1).reshape(h, w), 0)
+    while True:
+        padded = np.pad(labels, 1)
+        spread = np.max([padded[dy:dy + h, dx:dx + w] for dy in range(3) for dx in range(3)], axis=0)
+        spread = np.where(mask, spread, 0)
+        if (spread == labels).all():
+            return labels
+        labels = spread
 
 
 def _patches(mask):
