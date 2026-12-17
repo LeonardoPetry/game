@@ -13,7 +13,9 @@ Dec 14, 2026 · Leonardo e Matheus, com o Claude
 3. **"Volto ou arrisco mais um ponto?" gera tensão:** o óleo acabando e o porão enchendo forçam a decisão.
 4. **O ciclo fecha:** refúgio → mapa → estradas e paradas → volta, com uma consequência que aparece depois (o erro com atraso).
 
-O playtest a dois (card #53) responde essas quatro perguntas, e daí sai o próximo passo.
+O playtest (card #53) responde essas quatro perguntas, e daí sai o próximo passo.
+
+**Decidido (16/12, os dois, card #70):** além dos dois autores, amigos próximos, entre 10 e 12 pessoas, jogam os protótipos. Quem escreveu as regras já sabe a tabela de sinais e não testa a descoberta deles, então só quem joga de fora responde a pergunta 1.
 
 ## O que entra
 
