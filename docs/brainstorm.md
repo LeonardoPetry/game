@@ -166,7 +166,7 @@ Como o gancho entrou no jogo (card #56, tudo **Proposta**, menos a última linha
 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
-| O que dá para fisgar | Só o que uma busca desta visita mostrou. O achado do relâmpago é fisgado depois do clarão, no escuro e de memória | Fisgar qualquer ponto da pintura: procurar deixaria de importar |
+| O que dá para fisgar | Depois de procurar na visita: o que a busca mostrou e o que já estava à vista. O achado do relâmpago é fisgado depois do clarão, no escuro e de memória | Fisgar qualquer ponto da pintura: procurar deixaria de importar |
 | Errar | O achado continua lá, mas cada lançamento na parada, certo ou errado, aumenta a chance de algo segurar a corda | Errar perde o achado: pune a mira e não cria o "lanço mais uma vez?" |
 | Algo segura | A corda conta o que é, sem texto: parada é entulho, puxando num ritmo é algo vivo. O jogador observa quanto quiser antes de puxar | Sortear às cegas: insistir viraria cara ou coroa |
 | Insistir | Puxar quando a corda cede e aliviar quando ela puxa, por uns 4 segundos. Soltar perde o achado e mais nada | Apertar um botão e ver o resultado |

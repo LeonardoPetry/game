@@ -241,6 +241,8 @@ func _again() -> void:
 func _enter(next: Phase) -> void:
 	phase = next
 	_clock = 0.0
+	# Once thrown, the view stays on the rope the player has to read.
+	_lens.still = phase != Phase.AIM
 	_look()
 	_draw()
 	changed.emit()

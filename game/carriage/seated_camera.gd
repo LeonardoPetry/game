@@ -27,6 +27,8 @@ const LOOK_ACTIONS: Array[StringName] = [&"look_left", &"look_right", &"look_up"
 var angles := Vector2.ZERO
 ## Off in the tests, which would read the real cursor when run in a window.
 var follows_cursor := true
+## On, nothing the player does turns it.
+var still := false
 var limits := SEAT_LIMITS
 var turn_speed := TURN_SPEED
 var edge_band := EDGE_BAND
@@ -40,7 +42,8 @@ func _process(delta: float) -> void:
 	if not current:
 		return
 	var push := Input.get_vector(actions[0], actions[1], actions[2], actions[3]) + _cursor_push()
-	angles = turned(angles, push.limit_length(1.0), delta, limits, turn_speed)
+	if not still:
+		angles = turned(angles, push.limit_length(1.0), delta, limits, turn_speed)
 	rotation = Vector3(angles.x + sway.x, angles.y + sway.y, 0.0)
 
 

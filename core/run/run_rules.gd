@@ -444,14 +444,16 @@ func finds_shown_by(action_id: StringName) -> Array[StringName]:
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return _shown_by(entry, action_id)))
 
 
-## The finds the player can throw the hook at now, in id order: what the searches
-## of this visit showed and is still there. One of the lightning is among them
-## after the flash, so it is hooked in the dark, from memory.
+## The finds the player can throw the hook at now, in id order, once they have
+## searched the stop in this visit: what those searches showed and what lies in
+## plain sight, whichever search it was, since the player sees it under the hook.
+## One of the lightning is among them after the flash, so it is hooked in the
+## dark, from memory.
 func finds_to_hook() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for action: InvestigationDef in _content.investigations():
-		if action.searches_stop:
-			for id: StringName in finds_shown_by(action.id):
+		if action.searches_stop and searched_this_visit(action.id):
+			for id: StringName in finds_shown_by(action.id) + finds_in_plain_sight():
 				if not ids.has(id):
 					ids.append(id)
 	return _sorted(ids)

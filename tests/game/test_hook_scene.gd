@@ -157,6 +157,27 @@ func test_a_find_on_the_hook_is_not_also_in_the_painting() -> void:
 	assert_eq(_shown_copies(), 0)
 
 
+# REGRESSÃO — review of #56: the lens went on turning with something on the rope,
+# and the rope the player has to read left the screen.
+func test_the_lens_turns_only_while_aiming() -> void:
+	_at_stop({"hook_hold_chance": 1.0})
+	_aim_at(DARK)
+	Input.action_press(&"hook_aim_left")
+	var before := _lens().angles
+	_lens()._process(0.1)
+	assert_ne(_lens().angles, before, "it does not aim")
+	_aim_at(DARK)
+	before = _lens().angles
+	_hook.pull()
+	_lens()._process(0.5)
+	assert_eq(_lens().angles, before, "it turned while the hook flew")
+	_step_for(HookView.FLY_SECONDS)
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	_lens()._process(0.5)
+	Input.action_release(&"hook_aim_left")
+	assert_eq(_lens().angles, before, "it turned away from the rope")
+
+
 func test_only_holding_the_pull_loses_the_find() -> void:
 	_held({})
 	_insist_badly()

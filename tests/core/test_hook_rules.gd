@@ -24,12 +24,22 @@ func test_only_what_a_search_of_this_visit_showed_can_be_hooked() -> void:
 	assert_false(rules.can_throw_hook(), "nothing was searched yet")
 	assert_false(rules.submit(PullHook.new(PLAIN, GOOD)), "hooked before any search")
 	rules.submit(SearchStop.new(LANTERN))
-	assert_eq(rules.finds_to_hook(), _ids([DARK, TOLD]))
+	assert_eq(rules.finds_to_hook(), _ids([DARK, PLAIN, TOLD]))
 	assert_false(rules.submit(PullHook.new(FLASH, GOOD)), "hooked what only the lightning shows")
 	assert_false(rules.submit(PullHook.new(ContentFixture.FIND_ABSENT, GOOD)), "hooked what is not there")
 	assert_true(rules.submit(PullHook.new(DARK, GOOD)))
 	_leave_and_come_back(rules)
 	assert_false(rules.can_throw_hook(), "the last visit's search still counted")
+
+
+# REGRESSÃO — review of #56: a perfect throw at a find the player could see came
+# back empty, because only the periscope made it count.
+func test_a_find_in_plain_sight_can_be_hooked_after_any_search() -> void:
+	var rules := _at_stop({})
+	assert_false(rules.submit(PullHook.new(PLAIN, GOOD)), "hooked before any search")
+	rules.submit(SearchStop.new(LANTERN))
+	assert_true(rules.submit(PullHook.new(PLAIN, GOOD)))
+	assert_eq(_count(rules, FactTypes.FIND_COLLECTED, {"find": PLAIN}), 1)
 
 
 func test_a_find_brought_in_is_gone_from_the_stop() -> void:
