@@ -13,14 +13,15 @@ func test_the_real_catalog_loads_without_errors() -> void:
 	assert_eq(db.errors, PackedStringArray(), "content/ has errors")
 
 
-# Card #82: the test visitors and rule live in tests/fixtures/, which the game's
-# catalog never loads, so only the visitors of content/ knock in the game.
+# REGRESSÃO — card #82: the test visitors and rule lived in content/test/ and
+# knocked in the game next to the Feira's; they live in tests/fixtures/, which
+# the game's catalog never loads.
 func test_the_game_catalog_holds_no_test_content() -> void:
 	var db := ContentDB.load_dir()
 	assert_null(db.visitor(TEST_VISITOR))
 	assert_gt(db.visitors().size(), 0, "the game has visitors")
 	for visitor: VisitorDef in db.visitors():
-		assert_false(String(visitor.id).begins_with("visitor.test"), "%s knocks in the game" % visitor.id)
+		assert_false(String(visitor.id).begins_with("visitor.test_"), "%s knocks in the game" % visitor.id)
 	for checkpoint: StringName in Checkpoints.ALL:
 		for rule: ConsequenceRuleDef in db.rules_at(checkpoint):
 			assert_ne(rule.id, TEST_RULE, "the test rule fires in the game")
