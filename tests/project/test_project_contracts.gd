@@ -92,7 +92,10 @@ func test_looking_around_never_moves_the_focus() -> void:
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey:
 				focus_keys[_key_of(event as InputEventKey)] = action
-	for action: StringName in [&"look_left", &"look_right", &"look_up", &"look_down"]:
+	for action: StringName in [
+		&"look_left", &"look_right", &"look_up", &"look_down",
+		&"hook_aim_left", &"hook_aim_right", &"hook_aim_up", &"hook_aim_down",
+	]:
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey:
 				var key := _key_of(event as InputEventKey)

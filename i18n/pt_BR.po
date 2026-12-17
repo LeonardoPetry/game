@@ -283,3 +283,23 @@ msgstr "Até o pano descer. O pano nunca desce."
 #. Parada: o botão do periscópio enquanto ele está erguido.
 msgid "ui.stop.lower_periscope"
 msgstr "Baixar o periscópio"
+
+#. Parada: pegar o gancho para lançar pela escotilha.
+msgid "ui.stop.hook"
+msgstr "Lançar o gancho"
+
+#. Parada: guardar o gancho sem lançar.
+msgid "ui.stop.put_hook_away"
+msgstr "Recolher o gancho"
+
+#. Parada: algo segura a corda; soltar perde o achado.
+msgid "ui.stop.let_go"
+msgstr "Soltar a corda"
+
+#. Parada: a corda feriu a mão do jogador; a mira treme até o refúgio.
+msgid "ui.stop.hand_hurt"
+msgstr "Sua mão sangra e não para de tremer."
+
+#. Parada: algo levou o gancho; não há outro até o refúgio.
+msgid "ui.stop.hook_lost"
+msgstr "Só sobrou um pedaço de corda."

@@ -18,8 +18,9 @@
 #
 # The light outside, the flash and the periscope being up are only on the
 # screen. The search itself is SearchStop, which game/stop/stop.gd hands to the
-# core.
-# Left out on purpose: the hook (#56), the red accent of the painting's lanterns
+# core. The hook (#56) has a view of its own on this painting, hook_view.gd,
+# which asks here where each find hangs.
+# Left out on purpose: the red accent of the painting's lanterns
 # (it waits for the mask per layer, as in stage.gd), the sound of the lightning.
 class_name StopView
 extends Node3D
@@ -67,6 +68,7 @@ var _since_strike := INF
 var _lantern := 0.0
 
 @onready var _periscope: SeatedCamera = $Mount/Periscope
+@onready var _hook: HookView = $Mount/Hook
 
 
 func _ready() -> void:
@@ -80,6 +82,7 @@ func _ready() -> void:
 	_refresh()
 	_lantern = 1.0 if _lantern_raised() else 0.0
 	_place_all()
+	_hook.serve(self)
 
 
 func _process(delta: float) -> void:
@@ -87,6 +90,10 @@ func _process(delta: float) -> void:
 	flash = Portrait.flash_at(_since_strike)
 	_lantern = lerpf(_lantern, 1.0 if _lantern_raised() else 0.0, 1.0 - exp(-LIGHT_RATE * delta))
 	_place_all()
+
+
+func hook() -> HookView:
+	return $Mount/Hook as HookView
 
 
 ## Whether the carriage stands still in front of a stop.
@@ -107,11 +114,62 @@ func lower_periscope() -> void:
 	if not periscope_up:
 		return
 	periscope_up = false
+	look_from_seat(_periscope)
+	periscope_moved.emit()
+
+
+## Gives the view back to the seat from this camera.
+func look_from_seat(camera: Camera3D) -> void:
 	if seat != null:
 		seat.make_current()
 	else:
-		_periscope.current = false
-	periscope_moved.emit()
+		camera.current = false
+
+
+# The hook's questions. Its spots are in the painting's own space, where every
+# find hangs on one plane.
+
+## Where a find of this stop hangs.
+func find_spot(id: StringName) -> Vector3:
+	return _here.spot_of(id)
+
+
+func to_painting(spot: Vector3) -> Vector3:
+	return _here.root.global_transform * spot
+
+
+## The point of the painting in the middle of this camera.
+func aimed_at(camera: Camera3D) -> Vector3:
+	var into := _here.root.global_transform.affine_inverse()
+	var eye := into * camera.global_position
+	var ahead := into.basis * -camera.global_basis.z
+	return eye + ahead * ((_here.plane() - eye.z) / ahead.z)
+
+
+## Where a camera on the mount turns to look straight at a spot.
+func angles_to(spot: Vector3) -> Vector2:
+	var at := ($Mount as Node3D).global_transform.affine_inverse() * to_painting(spot)
+	return Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+
+
+## How far the hook's lens turns: its middle reaches every bit of the painting.
+func aim_limits() -> Rect2:
+	var layer := _here.stop.layers[0]
+	return lens_limits(Painting.size_of(layer), layer.distance, _eye_over(layer), 0.0)
+
+
+## A copy of a find for the hook to carry, lit like the painting.
+func find_on_hook(id: StringName) -> MeshInstance3D:
+	var panel := _here.copy_of(id)
+	_here.root.add_child(panel)
+	_here.hooked = id
+	return panel
+
+
+## The hook carries nothing: what it did not take is in its place again.
+func clear_hook() -> void:
+	if _here != null:
+		_here.hooked = &""
 
 
 ## How far a lens may turn and still look at a painting this size (pitch on x,
@@ -134,6 +192,7 @@ static func presence_at(offset: float) -> float:
 
 
 func _on_moved() -> void:
+	_hook.leave()
 	lower_periscope()
 	_arrive()
 
@@ -141,6 +200,9 @@ func _on_moved() -> void:
 func _on_fact(fact: Fact) -> void:
 	if fact.type == FactTypes.STOP_SEARCHED and fact.args.get("action") == LIGHTNING:
 		_since_strike = 0.0
+	if fact.type == FactTypes.FIND_COLLECTED or fact.type == FactTypes.FIND_LOST:
+		if _here != null and _here.stop.id == StringName(fact.args["stop"]):
+			_here.take_find(StringName(fact.args["find"]))
 
 
 func _refresh() -> void:
@@ -178,8 +240,12 @@ func _arrive() -> void:
 
 func _aim_periscope(layer: StageLayerDef) -> void:
 	var half := atan(tan(deg_to_rad(_periscope.fov) * 0.5) * 2.0 * EYEPIECE_RADIUS)
-	var eye := ($Mount as Node3D).position.y + global_position.y - Stage.GROUND_HEIGHT - layer.rise
-	_periscope.limits = lens_limits(Painting.size_of(layer), layer.distance, eye, half)
+	_periscope.limits = lens_limits(Painting.size_of(layer), layer.distance, _eye_over(layer), half)
+
+
+# How high the mount stands over the foot of this layer.
+func _eye_over(layer: StageLayerDef) -> float:
+	return ($Mount as Node3D).position.y + global_position.y - Stage.GROUND_HEIGHT - layer.rise
 
 
 func _lantern_raised() -> bool:
@@ -223,6 +289,9 @@ class Painting:
 	## How far to the right of the road the painting reaches, in metres.
 	var reach := 0.0
 
+	## The find on the hook, which shows there and not in its place.
+	var hooked: StringName = &""
+
 	var _fog: StageDef
 	var _materials: Array[ShaderMaterial] = []
 	# find id -> its panel, and the searches that show it ("" for plain sight).
@@ -258,6 +327,27 @@ class Painting:
 			if not _shown_by[id].has(action):
 				_shown_by[id].append(action)
 
+	## The hook took this find, or whatever held it did.
+	func take_find(id: StringName) -> void:
+		if _finds.has(id):
+			_finds[id].queue_free()
+			_finds.erase(id)
+			_shown_by.erase(id)
+
+	func copy_of(id: StringName) -> MeshInstance3D:
+		return _find_panel(id)
+
+	## How deep the finds hang.
+	func plane() -> float:
+		return -stop.layers[0].distance + FIND_GAP
+
+	func spot_of(id: StringName) -> Vector3:
+		var layer := stop.layers[0]
+		var size := size_of(layer)
+		var share := Vector2(_entry_of(id).at) / layer.texture.get_size() - Vector2.ONE * 0.5
+		var foot := Stage.GROUND_HEIGHT + layer.rise + size.y * 0.5
+		return Vector3(share.x * size.x, foot - share.y * size.y, plane())
+
 	## Metres along the road from its place: ahead while the carriage rides to
 	## it, behind once it has left.
 	func offset(stage_node: Node3D) -> float:
@@ -287,23 +377,22 @@ class Painting:
 
 	func show_finds(active: Dictionary) -> void:
 		for id: StringName in _finds:
-			_finds[id].visible = _shown_by[id].any(func(action: StringName) -> bool: return action == &"" or active[action])
+			_finds[id].visible = id != hooked and _shown_by[id].any(func(action: StringName) -> bool: return action == &"" or active[action])
 
 	func free_panels() -> void:
 		root.queue_free()
 
 	func _find_panel(id: StringName) -> MeshInstance3D:
-		var layer := stop.layers[0]
-		var entry: StopFindDef = stop.finds.filter(func(e: StopFindDef) -> bool: return e != null and e.find != null and e.find.id == id)[0]
-		var image := entry.find.texture
-		var height := entry.find.height
+		var find := _entry_of(id).find
+		var image := find.texture
+		var height := find.height
 		var panel := _panel(image, Vector2(height * image.get_width() / float(image.get_height()), height))
 		panel.name = String(id).replace(".", "_")
-		var size := size_of(layer)
-		var share := Vector2(entry.at) / layer.texture.get_size() - Vector2.ONE * 0.5
-		var foot := Stage.GROUND_HEIGHT + layer.rise + size.y * 0.5
-		panel.position = Vector3(share.x * size.x, foot - share.y * size.y, -layer.distance + FIND_GAP)
+		panel.position = spot_of(id)
 		return panel
+
+	func _entry_of(id: StringName) -> StopFindDef:
+		return stop.finds.filter(func(e: StopFindDef) -> bool: return e != null and e.find != null and e.find.id == id)[0]
 
 	func _panel(image: Texture2D, size: Vector2) -> MeshInstance3D:
 		var mesh := QuadMesh.new()

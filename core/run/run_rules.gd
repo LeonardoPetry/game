@@ -476,6 +476,12 @@ func held_by() -> StringName:
 	return StringName(hold.args["by"]) if hold != null else &""
 
 
+## The find on the held rope, or &"" when nothing holds it.
+func held_find() -> StringName:
+	var hold := _hold()
+	return StringName(hold.args["find"]) if hold != null else &""
+
+
 ## Whether the carriage still has its hook: one torn away is replaced at the
 ## refuge.
 func has_hook() -> bool:

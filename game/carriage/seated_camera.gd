@@ -4,8 +4,9 @@
 # section 11), and so does the mouse near the window's edges, so the cursor
 # stays free in the middle to click the door (decided by Leonardo on 15/12; a
 # captured mouse would hide the cursor the door's signs need).
-# The periscope (card #55) is another of these cameras, on the roof, with limits
-# and a speed of its own; only the one the player looks through turns.
+# The periscope (card #55) and the hook's lens (card #56) are others of these
+# cameras, on the roof, with limits and a speed of their own; only the one the
+# player looks through turns.
 # Left out on purpose: the carriage's sway on the road.
 class_name SeatedCamera
 extends Camera3D
@@ -20,6 +21,7 @@ const TURN_SPEED := 2.0
 const SEAT_LIMITS := Rect2(-PITCH_DOWN, -YAW_LIMIT, PITCH_DOWN + PITCH_UP, 2.0 * YAW_LIMIT)
 ## The share of the window, from each edge, where the cursor turns the camera.
 const EDGE_BAND := Vector2(0.12, 0.08)
+const LOOK_ACTIONS: Array[StringName] = [&"look_left", &"look_right", &"look_up", &"look_down"]
 
 ## Pitch (x) and yaw (y) away from facing the door.
 var angles := Vector2.ZERO
@@ -27,14 +29,19 @@ var angles := Vector2.ZERO
 var follows_cursor := true
 var limits := SEAT_LIMITS
 var turn_speed := TURN_SPEED
+var edge_band := EDGE_BAND
+## Left, right, up and down.
+var actions := LOOK_ACTIONS
+## Added to the angles and never kept in them (pitch on x, yaw on y).
+var sway := Vector2.ZERO
 
 
 func _process(delta: float) -> void:
 	if not current:
 		return
-	var push := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down") + _cursor_push()
+	var push := Input.get_vector(actions[0], actions[1], actions[2], actions[3]) + _cursor_push()
 	angles = turned(angles, push.limit_length(1.0), delta, limits, turn_speed)
-	rotation = Vector3(angles.x, angles.y, 0.0)
+	rotation = Vector3(angles.x + sway.x, angles.y + sway.y, 0.0)
 
 
 ## How hard the cursor pushes the camera, from -1 to 1 on each axis in the
@@ -82,4 +89,4 @@ func _cursor_push() -> Vector2:
 	if not cursor_turns(window.gui_get_hovered_control()):
 		return Vector2.ZERO
 	var cursor := window.get_mouse_position() / window.get_visible_rect().size
-	return edge_push(cursor, EDGE_BAND)
+	return edge_push(cursor, edge_band)
