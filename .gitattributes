@@ -28,3 +28,8 @@ som/**/*.ogg     filter=lfs diff=lfs merge=lfs -text
 som/**/*.mp3     filter=lfs diff=lfs merge=lfs -text
 som/**/*.m4a     filter=lfs diff=lfs merge=lfs -text
 som/**/*.flac    filter=lfs diff=lfs merge=lfs -text
+
+# Test portraits (card #82) came from assets/ already in LFS: without this
+# line their blobs stay LFS pointers and a fresh clone checks out 130 bytes of
+# text instead of the image.
+tests/fixtures/**/*.png filter=lfs diff=lfs merge=lfs -text

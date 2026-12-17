@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://plkgjig0ri2j"
-path="res://.godot/imported/hooded_woman.png-c50c85c449a163f9093d4a0ed5bb6cd3.ctex"
+uid="uid://dwbgmh6va8oow"
+path="res://.godot/imported/hat_man_normal.png-e637acd7f072f589757174f830767117.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/graphics/portraits/hooded_woman.png"
-dest_files=["res://.godot/imported/hooded_woman.png-c50c85c449a163f9093d4a0ed5bb6cd3.ctex"]
+source_file="res://tests/fixtures/portraits/hat_man_normal.png"
+dest_files=["res://.godot/imported/hat_man_normal.png-e637acd7f072f589757174f830767117.ctex"]
 
 [params]
 

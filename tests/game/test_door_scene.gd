@@ -1,9 +1,9 @@
-# The foundation thread of card #34, end to end: the test visitor from content/
+# The foundation thread of card #34, end to end: the test visitor from tests/fixtures/
 # shows up in the raw door scene, each choice goes to the core as a command and
 # becomes a fact, the test rule fires when the carriage returns, and the run
 # saves and comes back the same.
 #
-# The catalog is built from the two test files, the door's tells and actions
+# The catalog is built from the test files of tests/fixtures/ (card #82), the door's tells and actions
 # and the balance (content/door/ and content/balance/, which hold no visitor), so a visitor added to the
 # real content (which knocks first if its id sorts first) does not break these
 # tests. The Game autoload is shared by every test file, so its catalog and run
@@ -22,9 +22,9 @@ const ASK := &"investigation.ask"
 const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TEST_FILES: Array[String] = [
-	"res://content/test/visitor_test_knocker.tres",
-	"res://content/test/portrait_hat_man.tres",
-	"res://content/test/rule_test_opened_and_returned.tres",
+	"res://tests/fixtures/visitor_test_knocker.tres",
+	"res://tests/fixtures/portrait_hat_man.tres",
+	"res://tests/fixtures/rule_test_opened_and_returned.tres",
 ]
 
 var _door: Control

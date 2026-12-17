@@ -40,8 +40,8 @@ func after_all() -> void:
 
 func before_each() -> void:
 	var defs: Array[Resource] = [
-		load("res://content/test/visitor_test_knocker.tres"),
-		load("res://content/test/portrait_hat_man.tres"),
+		load("res://tests/fixtures/visitor_test_knocker.tres"),
+		load("res://tests/fixtures/portrait_hat_man.tres"),
 	]
 	for folder: String in DOOR_CONTENT:
 		for file: String in ResourceLoader.list_directory(folder):

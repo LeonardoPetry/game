@@ -55,9 +55,9 @@ Trocar um tom é mudar o guia e rodar o comando de novo. O shader não muda. Se 
 python tools/art_pipeline portrait <original> <olhos_fechados> <saida>
 ```
 
-Exemplo: `python tools/art_pipeline portrait arte/retratos/originais/homem_chapeu_pintado.jpg arte/retratos/originais/homem_chapeu_pintado_olhos_fechados.jpg assets/graphics/portraits/hat_man`.
+Exemplo: `python tools/art_pipeline portrait arte/retratos/originais/mae.jpg arte/retratos/originais/mae_olhos_fechados.jpg assets/graphics/portraits/mother`.
 
-O comando grava três imagens com o mesmo tamanho, e imprime as duas linhas que vão no `PortraitDef` do retrato (hoje os dos visitantes de teste, em `content/test/portrait_*.tres`):
+O comando grava três imagens com o mesmo tamanho, e imprime as duas linhas que vão no `PortraitDef` do retrato (os dos visitantes do jogo ficam em `content/regions/feira/portrait_*.tres`; os dos visitantes de teste, em `tests/fixtures/`):
 
 | Arquivo | O que tem |
 | --- | --- |
@@ -84,7 +84,7 @@ GODOT="<caminho do Godot>" python tools/art_pipeline prancha
 - Gera `build/prancha-fresta/index.html`, que abre direto no navegador. `build/` fica fora do git.
 - A janela abre em 1440×810 (o jogo em 3×). O pontilhado do shader muda com a escala, então numa tela menor os números saem um pouco diferentes. A página diz a escala usada; só compare pranchas da mesma escala.
 - `--angulos 10,20,26,30` escolhe os graus. O ângulo do jogo (`GAP_ANGLE`) entra sempre, marcado como "hoje".
-- `--visitantes visitor.test_knocker` escolhe quem aparece. Sem ele, entram todos os visitantes do catálogo que têm retrato.
+- `--visitantes visitor.mother` escolhe quem aparece. Sem ele, entram todos os visitantes do catálogo que têm retrato.
 - `--so-pagina` refaz só a página, a partir da última captura.
 
 A captura fica em `prancha_fresta.gd`, que roda pelo caminho completo porque o Godot ignora `tools/`. Os testes cobrem só a montagem da página (`test_prancha.py`). A captura precisa de janela e fica fora do gate.

@@ -5,6 +5,7 @@ extends GutTest
 
 const TEST_VISITOR := &"visitor.test_knocker"
 const TEST_RULE := &"rule.test.opened_and_returned"
+const FIXTURES := "res://tests/fixtures"
 
 
 func test_the_real_catalog_loads_without_errors() -> void:
@@ -12,13 +13,32 @@ func test_the_real_catalog_loads_without_errors() -> void:
 	assert_eq(db.errors, PackedStringArray(), "content/ has errors")
 
 
-func test_the_real_catalog_has_the_test_visitor_and_rule() -> void:
+# REGRESSÃO — card #82: the test visitors and rule lived in content/test/ and
+# knocked in the game next to the Feira's; they live in tests/fixtures/, which
+# the game's catalog never loads.
+func test_the_game_catalog_holds_no_test_content() -> void:
 	var db := ContentDB.load_dir()
+	assert_null(db.visitor(TEST_VISITOR))
+	assert_gt(db.visitors().size(), 0, "the game has visitors")
+	for visitor: VisitorDef in db.visitors():
+		assert_false(String(visitor.id).begins_with("visitor.test_"), "%s knocks in the game" % visitor.id)
+	for checkpoint: StringName in Checkpoints.ALL:
+		for rule: ConsequenceRuleDef in db.rules_at(checkpoint):
+			assert_ne(rule.id, TEST_RULE, "the test rule fires in the game")
+
+
+func test_the_test_fixtures_load_into_a_valid_catalog() -> void:
+	var defs: Array[Resource] = []
+	for file: String in ResourceLoader.list_directory(FIXTURES):
+		if file.ends_with(".tres"):
+			defs.append(load(FIXTURES.path_join(file)))
+	for folder: String in ["res://content/door", "res://content/balance"]:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))
+	var db := ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
+	assert_eq(db.errors, PackedStringArray())
 	assert_not_null(db.visitor(TEST_VISITOR))
-	var ids: Array[StringName] = []
-	for rule: ConsequenceRuleDef in db.rules_at(Checkpoints.REFUGE_RETURN):
-		ids.append(rule.id)
-	assert_has(ids, TEST_RULE)
+	assert_not_null(db.visitor(&"visitor.test_hooded"))
 
 
 func test_a_valid_set_has_no_errors() -> void:
@@ -206,7 +226,7 @@ func test_the_real_catalog_gives_every_visitor_a_portrait() -> void:
 	# The catalog lets a visitor go without one, so the core tests need no
 	# images; the game's own visitors always have it, or nobody shows at the gap.
 	var db := ContentDB.load_dir()
-	assert_gt(db.visitors().size(), 1, "the two test visitors of card #44")
+	assert_gt(db.visitors().size(), 1, "the visitors of the Feira (card #79)")
 	for visitor: VisitorDef in db.visitors():
 		assert_not_null(visitor.portrait, "%s has no portrait" % visitor.id)
 

@@ -125,7 +125,7 @@ func test_a_save_that_builds_objects_with_spacing_is_rejected() -> void:
 		"Object (RefCounted,\"script\":null)",
 		"Object\n(RefCounted,\"script\":null)",
 		"Object;x\n(RefCounted,\"script\":null)",
-		"Resource (\"res://content/test/visitor_test_knocker.tres\")",
+		"Resource (\"res://tests/fixtures/visitor_test_knocker.tres\")",
 	]:
 		var tampered := text.replace("&\"visitor.knocker\"", planted)
 		assert_ne(tampered, text)

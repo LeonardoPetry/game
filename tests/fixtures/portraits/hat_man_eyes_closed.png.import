@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwbgmh6va8oow"
-path="res://.godot/imported/hat_man_normal.png-736902a17cf82eafab8ce7d8154ef25b.ctex"
+uid="uid://bdyfvbhwjif6o"
+path="res://.godot/imported/hat_man_eyes_closed.png-40abef96b21a016319b5482bace6f3a2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/graphics/portraits/hat_man_normal.png"
-dest_files=["res://.godot/imported/hat_man_normal.png-736902a17cf82eafab8ce7d8154ef25b.ctex"]
+source_file="res://tests/fixtures/portraits/hat_man_eyes_closed.png"
+dest_files=["res://.godot/imported/hat_man_eyes_closed.png-40abef96b21a016319b5482bace6f3a2.ctex"]
 
 [params]
 

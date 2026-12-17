@@ -48,7 +48,7 @@ msgstr "Um recuo brusco lá fora. Isso incomodou mais que o resto."
 msgid "ui.refuge.return"
 msgstr "Voltar ao refúgio"
 
-#. Visitante de teste do fio condutor (card #34); sai quando a Feira tiver os dela.
+#. Visitante de teste do fio condutor (card #34); só os testes o usam (tests/fixtures/), fora do jogo desde o card #82.
 msgid "visitor.test_knocker.name"
 msgstr "Visitante de teste"
 
@@ -56,7 +56,7 @@ msgstr "Visitante de teste"
 msgid "visitor.test_knocker.greeting"
 msgstr "Abra, por favor. Está frio aqui fora."
 
-#. Segunda visitante de teste (card #44), com a mania de piscar muito; sai quando a Feira tiver os dela.
+#. Segunda visitante de teste (card #44), com a mania de piscar muito; só os testes a usam (tests/fixtures/), fora do jogo desde o card #82.
 msgid "visitor.test_hooded.name"
 msgstr "Moça de capuz (teste)"
 
