@@ -48,7 +48,7 @@ msgstr "A sharp flinch outside. That bothered them more than the rest."
 msgid "ui.refuge.return"
 msgstr "Return to the refuge"
 
-#. Test visitor of the foundation thread (card #34).
+#. Test visitor of the foundation thread (card #34); used only by the tests (tests/fixtures/), out of the game since card #82.
 msgid "visitor.test_knocker.name"
 msgstr "Test visitor"
 
@@ -56,7 +56,7 @@ msgstr "Test visitor"
 msgid "visitor.test_knocker.greeting"
 msgstr "Please, open up. It is cold out here."
 
-#. Second test visitor (card #44), who blinks a lot.
+#. Second test visitor (card #44), who blinks a lot; used only by the tests (tests/fixtures/), out of the game since card #82.
 msgid "visitor.test_hooded.name"
 msgstr "Hooded woman (test)"
 

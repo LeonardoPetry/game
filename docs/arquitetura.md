@@ -186,7 +186,7 @@ content/
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stage/, stop/, refuge/, ui/, shaders/
 assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
 i18n/                 pt_BR.po, en.po
-tests/                GUT: project/ (configurações da fundação), core/, content/, save/, game/; render/ (com janela, card #40) e helpers/
+tests/                GUT: project/ (configurações da fundação), core/, content/, save/, game/; render/ (com janela, card #40), helpers/ e fixtures/ (visitantes e regra de teste, fora do catálogo do jogo, card #82)
 simulation/           o simulador (roda sem janela, usa o core/)
 tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som   (.gdignore)
 arte/                 originais gerados, pranchas (referencia/), Krita, registro.csv     (.gdignore)

@@ -43,9 +43,9 @@ func before_each() -> void:
 			tells.append(def)
 	defs.append(ContentFixture.balance(tells, tells.size()))
 	var impostor := ContentFixture.visitor(IMPOSTOR, 1.0)
-	impostor.portrait = load("res://content/test/portrait_hat_man.tres")
+	impostor.portrait = load("res://tests/fixtures/portrait_hat_man.tres")
 	var human := ContentFixture.visitor(HUMAN, 0.0)
-	human.portrait = load("res://content/test/portrait_hooded_woman.tres")
+	human.portrait = load("res://tests/fixtures/portrait_hooded_woman.tres")
 	human.quirks = [load("res://content/door/tell_blink_rhythm.tres") as TellDef]
 	defs.append_array([impostor, human, impostor.portrait, human.portrait])
 	Game.content = ContentFixture.db(defs)

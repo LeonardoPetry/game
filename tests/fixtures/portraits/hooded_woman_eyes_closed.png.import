@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdyfvbhwjif6o"
-path="res://.godot/imported/hat_man_eyes_closed.png-df1ab2aa4ae86694e3913de6605a87dd.ctex"
+uid="uid://cp5xabdr67im6"
+path="res://.godot/imported/hooded_woman_eyes_closed.png-e93700010a339b713f22bcf5f6eaffd6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/graphics/portraits/hat_man_eyes_closed.png"
-dest_files=["res://.godot/imported/hat_man_eyes_closed.png-df1ab2aa4ae86694e3913de6605a87dd.ctex"]
+source_file="res://tests/fixtures/portraits/hooded_woman_eyes_closed.png"
+dest_files=["res://.godot/imported/hooded_woman_eyes_closed.png-e93700010a339b713f22bcf5f6eaffd6.ctex"]
 
 [params]
 

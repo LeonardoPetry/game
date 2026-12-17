@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="VisitorDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
-[ext_resource type="Resource" path="res://content/test/portrait_hat_man.tres" id="2_portrait"]
+[ext_resource type="Resource" path="res://tests/fixtures/portrait_hat_man.tres" id="2_portrait"]
 
 [resource]
 script = ExtResource("1_visitor")
