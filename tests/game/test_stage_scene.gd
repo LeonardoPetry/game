@@ -71,8 +71,11 @@ func test_the_ride_eases_in_and_out_and_stops() -> void:
 		assert_true(Stage.ride_speed(Stage.RIDE_SECONDS * step / 40.0) >= 0.0, "it rides backwards")
 
 
-func test_at_the_refuge_nothing_stands_outside() -> void:
+# Until the refuge has a view of its own (#50), the night stands outside it,
+# not the void behind the visitor at the gap (review of #48).
+func test_at_the_refuge_only_the_night_stands_outside() -> void:
 	assert_eq(_panels().size(), 0)
+	assert_not_null(_stage.get_node_or_null("FogDome"), "the void stands outside the refuge")
 
 
 func test_in_a_region_each_layer_stands_on_both_sides_of_the_road() -> void:
@@ -115,6 +118,36 @@ func test_setting_out_and_taking_a_road_each_ride_a_while() -> void:
 
 # The first panel of each row stands half a panel from the carriage, so a
 # short ride moves it without wrapping it around.
+# A road taken mid-ride goes on at the speed of the ride under way, so the
+# stage never stops dead, also when the ride was already slowing down (review
+# of #48).
+func test_a_road_taken_mid_ride_keeps_its_speed() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	for into: float in [0.5, 0.9]:
+		_ride_for(Stage.RIDE_SECONDS * into - _stage._ride_elapsed)
+		var speed := _speed_now()
+		Game.submit(TravelRoad.new(Game.rules.road_to(ContentFixture.NEAR if into < 0.7 else ContentFixture.GATE)))
+		assert_almost_eq(_speed_now(), speed, Stage.TOP_SPEED * 0.05, "the ride jerked %s into it" % into)
+		assert_true(_stage.riding)
+
+
+# The sky, the ground and the dome follow the stage's fog: with a longer fog
+# the layers still stand in front of the sky and the ground still fades out
+# before its edge (review of #48).
+func test_the_sky_and_the_ground_reach_past_a_long_fog() -> void:
+	var def := Game.content.region(ContentFixture.REGION).stage
+	def.fog_end = 120.0
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	var skies := _stage.find_children("Sky*", "MeshInstance3D", true, false)
+	assert_eq(skies.size(), 2)
+	for sky: Node in skies:
+		assert_gt(absf((sky as Node3D).global_position.x), def.fog_end, "the sky stands inside the fog")
+	var ground := (_stage.get_node("Ground") as MeshInstance3D).mesh as PlaneMesh
+	assert_gt(ground.size.x * 0.5, def.fog_end, "the ground ends inside the fog")
+	var dome := (_stage.get_node("FogDome") as MeshInstance3D).mesh as SphereMesh
+	assert_gt(dome.radius, absf((skies[0] as Node3D).global_position.x) * 1.2, "the dome cuts the sky")
+
+
 func test_the_panels_on_both_sides_follow_the_ride_toward_the_door() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	var distance := ContentFixture.stage().layers[0].distance
@@ -129,7 +162,15 @@ func test_going_back_to_the_refuge_clears_the_stage() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	Game.submit(ReturnToRefuge.new())
 	assert_eq(_panels().size(), 0)
+	assert_not_null(_stage.get_node_or_null("FogDome"), "the void stands outside the refuge")
 	assert_false(_stage.riding, "it rides into the refuge")
+
+
+# Metres per second over the next frame.
+func _speed_now() -> float:
+	var before: float = _stage.traveled
+	_stage._process(FRAME)
+	return (_stage.traveled - before) / FRAME
 
 
 func _ride_for(seconds: float) -> void:

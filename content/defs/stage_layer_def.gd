@@ -16,6 +16,7 @@ extends Resource
 ## How tall the panel is, in metres; its width follows the image.
 @export var height: float = 10.0
 ## How far the panel's bottom edge sits above the ground, in metres. Below zero
-## it sinks the layer's own painted ground under the road's: the lever the
-## Feira's far layer needs to show over the stalls (card #65, question 3).
+## it sinks the layer's own painted ground under the road's, or above zero lifts
+## it: the lever card #65 (question 3) asked of the stage, should a far layer
+## hide behind a nearer one.
 @export var rise: float = 0.0

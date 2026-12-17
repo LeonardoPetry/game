@@ -10,6 +10,9 @@ const FEIRA := &"region.feira"
 
 func test_the_feira_rides_through_a_sky_and_its_layers() -> void:
 	var feira := ContentDB.load_dir().region(FEIRA)
+	assert_not_null(feira, "the catalog has no Feira")
+	if feira == null:
+		return
 	assert_not_null(feira.stage, "the Feira has no stage")
 	assert_not_null(feira.stage.sky)
 	assert_gt(feira.stage.layers.size(), 1)
@@ -25,6 +28,15 @@ func test_a_stage_outside_the_catalog_is_an_error() -> void:
 	var defs := ContentFixture.region()
 	defs.erase(_find(defs, STAGE))
 	_assert_error(defs, "%s: '%s' is not in the catalog" % [REGION, STAGE])
+
+
+# Like a map no region uses (review of #54): its sky and layers would never show.
+func test_a_stage_no_region_uses_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	var spare := ContentFixture.stage()
+	spare.id = &"stage.spare"
+	defs.append(spare)
+	_assert_error(defs, "stage.spare: no region uses it")
 
 
 func test_a_stage_without_a_sky_is_an_error() -> void:
@@ -57,6 +69,22 @@ func test_a_layer_at_no_distance_or_of_no_height_is_an_error() -> void:
 	_stage(defs).layers[1].height = -1.0
 	_assert_error(defs, "%s: layer 0 needs a distance and a height above zero" % STAGE)
 	_assert_error(defs, "%s: layer 1 needs a distance and a height above zero" % STAGE)
+
+
+# Both problems of one layer show in one run, so fixing one does not uncover
+# the other only in the next gate (review of #48).
+func test_a_layer_of_no_height_past_the_fog_shows_both_problems() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).layers[0].height = 0.0
+	_stage(defs).layers[0].distance = _stage(defs).fog_end + 1.0
+	_assert_error(defs, "%s: layer 0 needs a distance and a height above zero" % STAGE)
+	_assert_error(defs, "%s: layer 0 stands where the fog already hides everything" % STAGE)
+
+
+func test_a_layer_sunk_whole_under_the_ground_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).layers[1].rise = -_stage(defs).layers[1].height
+	_assert_error(defs, "%s: layer 1 is sunk whole under the ground" % STAGE)
 
 
 func test_a_fog_that_ends_before_it_begins_is_an_error() -> void:

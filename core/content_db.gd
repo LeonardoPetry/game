@@ -39,12 +39,13 @@ var _by_id: Dictionary[StringName, Resource] = {}
 var _ids_in_order: Array[StringName] = []
 var _balance: BalanceDef
 # How many maps list each point and each road, and how many regions use each
-# map, found before the checks: a point or road on no map, a point on two maps,
-# a map no region or two regions use, or a rumor about a point on no map is an
-# error.
+# map and each stage, found before the checks: a point or road on no map, a
+# point on two maps, a map no region or two regions use, a stage no region uses,
+# or a rumor about a point on no map is an error.
 var _maps_by_node: Dictionary[StringName, int] = {}
 var _maps_by_road: Dictionary[StringName, int] = {}
 var _regions_by_map: Dictionary[StringName, int] = {}
+var _regions_by_stage: Dictionary[StringName, int] = {}
 # Built once, since the catalog never changes: the map screen asks on every
 # change of the run.
 var _rumors_by_region: Dictionary[StringName, Array] = {}
@@ -104,9 +105,12 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 				db._maps_by_node[node.id] = db._maps_by_node.get(node.id, 0) + 1
 			for road: RoadDef in _distinct((db._by_id[id] as MapDef).roads):
 				db._maps_by_road[road.id] = db._maps_by_road.get(road.id, 0) + 1
-		elif db._by_id[id] is RegionDef and (db._by_id[id] as RegionDef).map != null:
-			var map_id := (db._by_id[id] as RegionDef).map.id
-			db._regions_by_map[map_id] = db._regions_by_map.get(map_id, 0) + 1
+		elif db._by_id[id] is RegionDef:
+			var region := db._by_id[id] as RegionDef
+			if region.map != null:
+				db._regions_by_map[region.map.id] = db._regions_by_map.get(region.map.id, 0) + 1
+			if region.stage != null:
+				db._regions_by_stage[region.stage.id] = db._regions_by_stage.get(region.stage.id, 0) + 1
 	db._index_rumors()
 	for id: StringName in db._ids_in_order:
 		db.errors.append_array(db._check(db._by_id[id], translation))
@@ -252,6 +256,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_refs(region_def.id, [region_def.stage]))
 	elif def is StageDef:
 		problems.append_array(_check_stage(def as StageDef))
+		if _regions_by_stage.get((def as StageDef).id, 0) == 0:
+			problems.append("%s: no region uses it" % (def as StageDef).id)
 	elif def is MapDef:
 		problems.append_array(_check_map(def as MapDef))
 	elif def is MapNodeDef:
@@ -323,7 +329,8 @@ static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 
 
 # A layer the carriage could never see costs panels and shows the void around
-# it: no image, no size, or standing where the fog already hides everything.
+# it: no image, no size, sunk whole under the ground, or standing where the fog
+# already hides everything.
 static func _check_stage(stage: StageDef) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if stage.sky == null:
@@ -341,7 +348,9 @@ static func _check_stage(stage: StageDef) -> PackedStringArray:
 			problems.append("%s: layer %d has no image" % [stage.id, index])
 		if layer.distance <= 0.0 or layer.height <= 0.0:
 			problems.append("%s: layer %d needs a distance and a height above zero" % [stage.id, index])
-		elif layer.distance >= stage.fog_end:
+		elif layer.rise <= -layer.height:
+			problems.append("%s: layer %d is sunk whole under the ground" % [stage.id, index])
+		if layer.distance >= stage.fog_end:
 			problems.append("%s: layer %d stands where the fog already hides everything" % [stage.id, index])
 	return problems
 

@@ -6,9 +6,12 @@
 # side windows show the layers passing, the gap shows the road left behind.
 #
 # It only shows what the core decided: the stage of the region the carriage is
-# in, and nothing at the refuge. The ride is only on the screen (decided by
-# Leonardo on 16/12): the core puts the carriage at the end of a road the moment
-# it is taken, and the stage then rides for RIDE_SECONDS. The carriage stays
+# in, and only the night at the refuge, until the refuge has a view of its own
+# (#50). The ride is only on the screen (decided by Leonardo on 16/12): the core
+# puts the carriage at the end of a road the moment it is taken, and the stage
+# then rides for RIDE_SECONDS; a road taken mid-ride carries on at the speed of
+# the ride under way. Until the flow controller (docs/arquitetura.md, section
+# 7) owns the road step, the stage starts the ride itself. The carriage stays
 # where it is and the panels slide past it, so nothing inside the cabin moves.
 #
 # Each panel draws its own fog (stage_panel.gdshader) instead of the
@@ -31,10 +34,13 @@ const TOP_SPEED := 3.0
 const EASE_SECONDS := 2.0
 ## Where the ground is, under the cabin's floor (the carriage stands on wheels).
 const GROUND_HEIGHT := -0.9
-## How far from the road the sky hangs: past every layer and the fog's end, and
-## inside the fog dome.
-const SKY_DISTANCE := 90.0
-const DOME_RADIUS := 180.0
+## How far from the road the sky hangs, as a share of the fog's end: past
+## every layer, which the catalog keeps inside the fog. The ground reaches the
+## sky, and the fog dome is twice as far.
+const SKY_PAST_FOG := 1.5
+## What stands outside the refuge: the night of the cabin's blockout.
+const REFUGE_NIGHT := Color(0.13, 0.13, 0.15)
+const REFUGE_DOME_RADIUS := 30.0
 
 ## How far the carriage has ridden since the stage was set up, in metres.
 var traveled := 0.0
@@ -45,7 +51,7 @@ var riding: bool:
 var _stage: StageDef
 var _place := [&"", &""]
 var _ride_elapsed := RIDE_SECONDS
-# Each row of panels and what it needs to slide: [row, panel width, shift].
+# Each row of panels and what it needs to slide: [row, panel width, shift, side].
 var _rows: Array[Array] = []
 
 
@@ -90,7 +96,14 @@ func _refresh() -> void:
 	_place = place
 	if region_changed:
 		_show(_stage_of(place[0]))
-	_ride_elapsed = 0.0 if _stage != null else RIDE_SECONDS
+	if _stage == null:
+		_ride_elapsed = RIDE_SECONDS
+	elif riding:
+		# The point of a fresh ride with the speed of this one: cruising, or the
+		# mirror of the easing out on the easing in.
+		_ride_elapsed = minf(minf(_ride_elapsed, RIDE_SECONDS - _ride_elapsed), EASE_SECONDS)
+	else:
+		_ride_elapsed = 0.0
 
 
 func _place_now() -> Array:
@@ -112,23 +125,27 @@ func _show(stage: StageDef) -> void:
 		remove_child(child)
 		child.queue_free()
 	if stage == null:
+		_add(_dome(REFUGE_DOME_RADIUS, _material(null, REFUGE_NIGHT, null)), "FogDome")
 		return
-	_add(_dome(stage), "FogDome")
-	_add(_ground(stage), "Ground")
+	var sky_distance := stage.fog_end * SKY_PAST_FOG
+	_add(_dome(sky_distance * 2.0, _material(null, stage.fog_color, null)), "FogDome")
+	_add(_ground(stage, sky_distance), "Ground")
+	var sky_material := _material(stage.sky, Color.WHITE, null)
 	for side: float in [-1.0, 1.0]:
-		_add(_sky(stage, side), "Sky")
+		_add(_sky(stage.sky, sky_material, sky_distance, side), "Sky")
 	for index: int in stage.layers.size():
 		var layer := stage.layers[index]
+		var material := _material(layer.texture, Color.WHITE, stage)
 		# The far side is shifted by half a panel, so the two sides do not
 		# mirror each other.
-		_add_row(stage, layer, -1.0, 0.0, "Layer%dLeft" % index)
-		_add_row(stage, layer, 1.0, 0.5, "Layer%dRight" % index)
+		_add_row(stage, layer, material, -1.0, 0.0, "Layer%dLeft" % index)
+		_add_row(stage, layer, material, 1.0, 0.5, "Layer%dRight" % index)
 	_slide()
 
 
 # side is -1 on the left of the road as seen facing the door, 1 on the right;
 # the panel turns to face the road.
-func _add_row(stage: StageDef, layer: StageLayerDef, side: float, shift: float, row_name: String) -> void:
+func _add_row(stage: StageDef, layer: StageLayerDef, material: ShaderMaterial, side: float, shift: float, row_name: String) -> void:
 	var size := Vector2(layer.height * layer.texture.get_width() / float(layer.texture.get_height()), layer.height)
 	var count := ceili(2.0 * stage.fog_end / size.x) + 2
 	var row := Node3D.new()
@@ -138,7 +155,6 @@ func _add_row(stage: StageDef, layer: StageLayerDef, side: float, shift: float, 
 	add_child(row)
 	var mesh := QuadMesh.new()
 	mesh.size = size
-	var material := _material(layer.texture, Color.WHITE, stage, true)
 	for index: int in count:
 		var panel := MeshInstance3D.new()
 		panel.name = "Panel%d" % index
@@ -146,67 +162,70 @@ func _add_row(stage: StageDef, layer: StageLayerDef, side: float, shift: float, 
 		panel.material_override = material
 		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		row.add_child(panel)
-	_rows.append([row, size.x, shift * size.x])
+	_rows.append([row, size.x, shift * size.x, side])
 
 
 # The rows are turned to face the road, so a panel's x in its row is its place
-# along the road: the left row runs toward the door with its x, the right row
-# away from it.
+# along the road: the left row (side -1) runs toward the door with its x, the
+# right row away from it.
 func _slide() -> void:
 	for entry: Array in _rows:
 		var row: Node3D = entry[0]
 		var width: float = entry[1]
 		var shift: float = entry[2]
+		var side: float = entry[3]
 		var count := row.get_child_count()
-		var toward_door := signf(row.position.x)
 		for index: int in count:
 			var along := panel_offset(index, count, width, traveled + shift)
-			(row.get_child(index) as Node3D).position.x = along * toward_door
+			(row.get_child(index) as Node3D).position.x = along * side
 
 
-func _sky(stage: StageDef, side: float) -> MeshInstance3D:
+func _sky(image: Texture2D, material: ShaderMaterial, distance: float, side: float) -> MeshInstance3D:
 	var mesh := QuadMesh.new()
-	var height := 2.0 * SKY_DISTANCE * tan(deg_to_rad(40.0))
-	mesh.size = Vector2(height * stage.sky.get_width() / float(stage.sky.get_height()), height)
+	var height := 2.0 * distance * tan(deg_to_rad(40.0))
+	mesh.size = Vector2(height * image.get_width() / float(image.get_height()), height)
 	var sky := MeshInstance3D.new()
 	sky.mesh = mesh
-	sky.material_override = _material(stage.sky, Color.WHITE, stage, false)
-	sky.position = Vector3(side * SKY_DISTANCE, GROUND_HEIGHT + height * 0.5, 0.0)
+	sky.material_override = material
+	sky.position = Vector3(side * distance, GROUND_HEIGHT + height * 0.5, 0.0)
 	sky.rotation.y = -side * PI * 0.5
 	return sky
 
 
-func _ground(stage: StageDef) -> MeshInstance3D:
+func _ground(stage: StageDef, reach: float) -> MeshInstance3D:
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2.ONE * 2.0 * SKY_DISTANCE
+	mesh.size = Vector2.ONE * 2.0 * reach
 	var ground := MeshInstance3D.new()
 	ground.mesh = mesh
-	ground.material_override = _material(null, stage.ground_color, stage, true)
+	ground.material_override = _material(null, stage.ground_color, stage)
 	ground.position.y = GROUND_HEIGHT
 	return ground
 
 
-# Where nothing stands, the fog: behind the sky, past the end of the road.
-func _dome(stage: StageDef) -> MeshInstance3D:
+# Where nothing stands, the fog (or the night at the refuge): behind the sky,
+# past the end of the road.
+func _dome(radius: float, material: ShaderMaterial) -> MeshInstance3D:
 	var mesh := SphereMesh.new()
-	mesh.radius = DOME_RADIUS
-	mesh.height = DOME_RADIUS * 2.0
+	mesh.radius = radius
+	mesh.height = radius * 2.0
 	var dome := MeshInstance3D.new()
 	dome.mesh = mesh
-	dome.material_override = _material(null, stage.fog_color, stage, false)
+	dome.material_override = material
 	return dome
 
 
-func _material(image: Texture2D, tint: Color, stage: StageDef, fogged: bool) -> ShaderMaterial:
+# Without a stage to take the fog from, nothing is fogged: the sky and the dome.
+func _material(image: Texture2D, tint: Color, fog: StageDef) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = PanelShader
 	if image != null:
 		material.set_shader_parameter(&"image", image)
 	material.set_shader_parameter(&"tint", tint)
-	material.set_shader_parameter(&"fog_color", stage.fog_color)
-	material.set_shader_parameter(&"fog_begin", stage.fog_begin)
-	material.set_shader_parameter(&"fog_end", stage.fog_end)
-	material.set_shader_parameter(&"fogged", fogged)
+	material.set_shader_parameter(&"fogged", fog != null)
+	if fog != null:
+		material.set_shader_parameter(&"fog_color", fog.fog_color)
+		material.set_shader_parameter(&"fog_begin", fog.fog_begin)
+		material.set_shader_parameter(&"fog_end", fog.fog_end)
 	return material
 
 
