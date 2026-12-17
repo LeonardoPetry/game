@@ -58,14 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if view.periscope_up and event.is_action_pressed(&"ui_cancel"):
 		view.lower_periscope()
-	elif event.is_action_pressed(&"interact") and not event is InputEventMouseButton:
-		# As on the map: ui_accept has no controller button, so interact takes
-		# the focused search. Never by mouse, whose click is not on it.
-		var focused := get_viewport().gui_get_focus_owner()
-		if not (focused is InvestigationButton and is_ancestor_of(focused) and not (focused as Button).disabled):
-			return
-		(focused as Button).pressed.emit()
-	else:
+	elif not PlaqueInput.press_focused(self, event):
 		return
 	get_viewport().set_input_as_handled()
 

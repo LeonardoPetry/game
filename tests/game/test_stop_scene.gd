@@ -264,6 +264,17 @@ func test_a_knock_gives_the_screen_back_to_the_door() -> void:
 	assert_true(_plaque().visible)
 
 
+func test_the_controller_takes_the_focused_search() -> void:
+	_go_to_stop()
+	await wait_process_frames(2)
+	_button(LIGHTNING).grab_focus()
+	var press := InputEventJoypadButton.new()
+	press.button_index = JOY_BUTTON_A
+	press.pressed = true
+	_window.push_input(press)
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED, {"action": LIGHTNING}), 1)
+
+
 func test_the_lantern_is_offered_once_and_the_lightning_again_after_its_flash() -> void:
 	_go_to_stop()
 	_button(LANTERN).pressed.emit()

@@ -73,6 +73,11 @@ func _ready() -> void:
 	_refresh()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if PlaqueInput.press_focused(self, event):
+		get_viewport().set_input_as_handled()
+
+
 # Made once, from the catalog the game started with.
 func _make_investigation_buttons() -> void:
 	if Game.content == null:

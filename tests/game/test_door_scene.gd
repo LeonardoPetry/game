@@ -256,6 +256,47 @@ func test_a_button_has_focus_so_a_controller_reaches_every_choice() -> void:
 
 # REGRESSÃO — review of #34, block 2, finding 3: the full-screen root stopped
 # every mouse event before it reached the world under it.
+# REGRESSÃO — triage of #55: ui_accept has no controller button, so the A button
+# left "ignore", "return to the refuge" and the lightning out of its reach. Sent
+# as a real button through the window.
+func test_the_controller_takes_the_focused_button() -> void:
+	await wait_process_frames(1)
+	_investigation(LIGHTNING).grab_focus()
+	_press_a()
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": LIGHTNING}), 1)
+	_button("IgnoreButton").grab_focus()
+	_press_a()
+	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": TEST_VISITOR}), 1)
+	_button("ReturnButton").grab_focus()
+	_press_a()
+	assert_eq(Game.rules.state.facts.count(FactTypes.REFUGE_RETURNED), 1)
+
+
+func test_the_controller_takes_the_focused_question() -> void:
+	_meet_the_mother()
+	_investigation(ASK).grab_focus()
+	_press_a()
+	await wait_process_frames(1)
+	assert_true(_label_or_box("Questions").visible)
+	_press_a()
+	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED), 1)
+
+
+# The left click is also the interact action: aimed at the world, it must not
+# answer the door.
+func test_interact_leaves_a_button_that_is_off_and_the_mouse_alone() -> void:
+	await wait_process_frames(1)
+	_button("IgnoreButton").grab_focus()
+	_button("IgnoreButton").disabled = true
+	_press_a()
+	_button("IgnoreButton").disabled = false
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	_door._unhandled_input(click)
+	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_IGNORED), 0)
+
+
 func test_the_door_lets_the_mouse_through_outside_its_buttons() -> void:
 	assert_eq(_door.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the full-screen root catches the mouse")
 
@@ -428,6 +469,14 @@ func _meet_the_mother(before: Array[String] = []) -> void:
 	_door = _new_door()
 	if before.is_empty():
 		assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
+
+
+func _press_a() -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = JOY_BUTTON_A
+		event.pressed = pressed
+		get_viewport().push_input(event)
 
 
 func _label_or_box(node_name: String) -> Control:
