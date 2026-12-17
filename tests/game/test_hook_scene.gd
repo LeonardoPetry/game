@@ -1,0 +1,492 @@
+# The hook on the screen (card #56): the plaque takes it out, the lens aims, the
+# throw goes to the core with how well it was aimed, and something on the rope
+# leaves only insisting and letting go, until the door, the road or the map take
+# the player away.
+# The catalog is the small region of ContentFixture with its stop; the chances
+# are 0 or 1, so no seed decides what a test checks. The Game autoload is shared
+# by every test file, so its catalog and run are put back.
+# Left out on purpose: the measure of the tug (test_rope_play.gd), what the core
+# decides (tests/core/test_hook_rules.gd) and how it looks, checked by eye.
+extends GutTest
+
+const MAIN_SCENE := "res://game/main.tscn"
+const SEED := 20261217
+const FRAME := 1.0 / 30.0
+const Stage := preload("res://game/stage/stage.gd")
+const KNOCKER := &"visitor.knocker"
+const LANTERN := ContentFixture.LANTERN
+const DARK := ContentFixture.FIND_DARK
+const PULL := &"hook_pull"
+
+var _window: SubViewport
+var _main: Node
+var _stage: Node3D
+var _view: StopView
+var _hook: HookView
+var _stop: Control
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+
+
+func before_all() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+
+
+func after_all() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
+
+
+func after_each() -> void:
+	Input.action_release(PULL)
+	for action: StringName in HookView.AIM_ACTIONS:
+		Input.action_release(action)
+
+
+func test_the_hook_is_offered_once_a_search_showed_something() -> void:
+	_at_stop({}, false)
+	assert_true(_button().disabled)
+	Game.submit(SearchStop.new(LANTERN))
+	_step(FRAME)
+	assert_false(_button().disabled)
+	_button().pressed.emit()
+	_step(FRAME)
+	assert_true(_lens().current)
+	assert_eq(_button().text, "ui.stop.put_hook_away")
+	assert_false((_stop.get_node("%Searches") as Control).visible, "searches while the hook is out")
+	_button().pressed.emit()
+	assert_true(_seat().current)
+	assert_eq(_count(FactTypes.HOOK_THROWN), 0, "putting it away threw it")
+
+
+func test_aiming_at_a_find_brings_it_in() -> void:
+	_at_stop({})
+	_aim_at(DARK)
+	assert_almost_eq(_view.aimed_at(_lens()), _view.find_spot(DARK), Vector3.ONE * 0.01)
+	_throw()
+	assert_eq(_count(FactTypes.FIND_COLLECTED), 1)
+	assert_eq(_hook.phase, HookView.Phase.HAUL)
+	assert_null(_panel(), "it is still in the painting")
+	_step_for(HookView.HAUL_SECONDS)
+	assert_eq(_hook.phase, HookView.Phase.AIM, "another find is left to throw at")
+
+
+func test_missing_leaves_the_find_and_aims_again() -> void:
+	_at_stop({})
+	_aim_at(DARK, Vector2(0.15, 0.0))
+	_throw()
+	assert_eq(_count(FactTypes.HOOK_THROWN), 1)
+	assert_eq(_count(FactTypes.FIND_COLLECTED), 0)
+	assert_not_null(_panel())
+	_step_for(HookView.BACK_SECONDS)
+	assert_eq(_hook.phase, HookView.Phase.AIM)
+
+
+func test_the_aim_is_worth_less_the_farther_it_lands() -> void:
+	assert_eq(HookView.aim_quality(0.0, 0.5), 1.0)
+	assert_almost_eq(HookView.aim_quality(0.25, 0.5), 0.5, 0.0001)
+	assert_eq(HookView.aim_quality(0.5, 0.5), 0.0)
+	assert_eq(HookView.aim_quality(9.0, 0.5), 0.0)
+
+
+func test_a_hurt_hand_sways_more() -> void:
+	var widest := {false: 0.0, true: 0.0}
+	for hurt: bool in widest:
+		for frame: int in 600:
+			widest[hurt] = maxf(widest[hurt], HookView.sway_at(frame * FRAME, hurt).length())
+	assert_gt(widest[true], widest[false] * 3.0)
+
+
+# The left click is also interact, so only the hook may hear it here.
+func test_the_click_on_the_view_throws_and_does_nothing_else() -> void:
+	_at_stop({})
+	_aim_at(DARK)
+	await wait_process_frames(2)
+	var facts := Game.rules.state.facts.size()
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = Vector2(_window.size) * 0.5
+		click.global_position = click.position
+		_window.push_input(click, true)
+	assert_eq(_hook.phase, HookView.Phase.FLY)
+	assert_eq(Game.rules.state.facts.size(), facts)
+
+
+# A trigger held through the throw keeps reporting itself pressed: it must not
+# throw again nor begin the tug by itself.
+func test_a_trigger_still_held_does_not_pull_again() -> void:
+	_at_stop({"hook_hold_chance": 1.0})
+	_aim_at(DARK)
+	Input.action_press(PULL)
+	_hook.pull()
+	_step_for(HookView.FLY_SECONDS)
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	_hook.pull()
+	_step_for(RopePlay.SECONDS * 2.0)
+	assert_eq(_hook.phase, HookView.Phase.HELD, "the held trigger insisted")
+	Input.action_release(PULL)
+	_step(FRAME)
+	Input.action_press(PULL)
+	_hook.pull()
+	_step_for(RopePlay.SECONDS)
+	assert_ne(_hook.phase, HookView.Phase.HELD)
+
+
+func test_something_on_the_rope_waits_for_the_player() -> void:
+	_held({})
+	_step_for(20.0)
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	assert_eq(_button().text, "ui.stop.let_go")
+	_button().pressed.emit()
+	assert_eq(_count(FactTypes.FIND_LOST), 1)
+	_step_for(HookView.BACK_SECONDS)
+	assert_eq(_hook.phase, HookView.Phase.AIM)
+
+
+# The one on the hook is a copy that moves, so the painting's must not show.
+func test_a_find_on_the_hook_is_not_also_in_the_painting() -> void:
+	_held({})
+	_step(FRAME)
+	assert_false((_panel() as Node3D).visible)
+	assert_eq(_shown_copies(), 1)
+	_button().pressed.emit()
+	assert_eq(_shown_copies(), 0)
+
+
+# REGRESSÃO — review of #56: the lens went on turning with something on the rope,
+# and the rope the player has to read left the screen.
+func test_the_lens_turns_only_while_aiming() -> void:
+	_at_stop({"hook_hold_chance": 1.0})
+	_aim_at(DARK)
+	Input.action_press(&"hook_aim_left")
+	var before := _lens().angles
+	_lens()._process(0.1)
+	assert_ne(_lens().angles, before, "it does not aim")
+	_aim_at(DARK)
+	before = _lens().angles
+	_hook.pull()
+	_lens()._process(0.5)
+	assert_eq(_lens().angles, before, "it turned while the hook flew")
+	_step_for(HookView.FLY_SECONDS)
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	_lens()._process(0.5)
+	Input.action_release(&"hook_aim_left")
+	assert_eq(_lens().angles, before, "it turned away from the rope")
+
+
+func test_only_holding_the_pull_loses_the_find() -> void:
+	_held({})
+	_insist_badly()
+	assert_eq(_count(FactTypes.FIND_LOST), 1)
+	assert_eq(_count(FactTypes.FIND_COLLECTED), 0)
+
+
+func test_playing_the_rope_brings_the_find_in() -> void:
+	_held({"hook_alive_chance": 0.0})
+	for frame: int in roundi(RopePlay.SECONDS * 2.0 / FRAME):
+		if _hook.phase != HookView.Phase.HELD:
+			break
+		if fmod(frame * FRAME, 0.5) < 0.28:
+			Input.action_press(PULL)
+			_hook.pull()
+		else:
+			Input.action_release(PULL)
+		_step(FRAME)
+	assert_eq(_count(FactTypes.FIND_COLLECTED), 1)
+
+
+func test_the_lost_hook_and_the_hurt_hand_are_told_on_the_plaque() -> void:
+	for lost: bool in [true, false]:
+		_held({"hook_alive_chance": 1.0, "hook_follow_share": 0.0, "hook_lost_share": 1.0 if lost else 0.0})
+		assert_false(_note().visible)
+		_insist_badly()
+		_step_for(HookView.BACK_SECONDS)
+		assert_true(_note().visible)
+		assert_eq(_note().text, "ui.stop.hook_lost" if lost else "ui.stop.hand_hurt")
+		assert_eq(_hook.is_out(), not lost)
+		assert_eq(_button().disabled, lost)
+
+
+func test_whoever_follows_the_rope_takes_the_screen_to_the_door() -> void:
+	_held({"hook_alive_chance": 1.0, "hook_follow_share": 1.0, "hook_lost_share": 0.0})
+	_insist_badly()
+	assert_eq(Game.rules.visitor_at_door(), KNOCKER)
+	assert_false(_hook.is_out())
+	assert_true(_seat().current)
+	_step(FRAME)
+	assert_false(_plaque().visible)
+	assert_true((_main.get_node("Interface/Door/Plaque") as Control).visible)
+
+
+func test_the_map_pauses_the_rope_and_gives_it_back() -> void:
+	_held({})
+	_step(FRAME)
+	Input.action_press(PULL)
+	_hook.pull()
+	_step(FRAME)
+	var map := _main.get_node("Interface/Map") as Control
+	map.show()
+	assert_true(_seat().current)
+	_step_for(RopePlay.SECONDS * 2.0)
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	map.hide()
+	assert_true(_lens().current)
+	assert_eq(_count(FactTypes.FIND_LOST), 0)
+
+
+func test_the_road_puts_the_hook_away() -> void:
+	for held: bool in [false, true]:
+		if held:
+			_held({})
+		else:
+			_at_stop({})
+			_button().pressed.emit()
+		Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+		assert_false(_hook.is_out(), "held: %s" % held)
+		assert_true(_seat().current)
+		_ride_out()
+
+
+# A catalog with nobody to knock, so the new run puts the hook away by taking the
+# carriage off the stop, and not by a knock at the door.
+func test_a_new_run_puts_the_hook_away() -> void:
+	for held: bool in [false, true]:
+		if held:
+			_held({})
+		else:
+			_at_stop({})
+			_button().pressed.emit()
+		var defs := ContentFixture.region_with_stop()
+		Game.content = ContentFixture.db(defs)
+		Game.start_run(SEED + 1)
+		assert_eq(Game.rules.visitor_at_door(), &"")
+		_step(FRAME)
+		assert_false(_hook.is_out(), "held: %s" % held)
+		assert_true(_seat().current)
+
+
+func test_a_run_with_something_on_the_rope_opens_on_it() -> void:
+	_held({})
+	_window.free()
+	_open()
+	_step(FRAME)
+	_lens()._process(0.0)
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	assert_true(_lens().current)
+	assert_almost_eq(_view.aimed_at(_lens()), _view.find_spot(DARK), Vector3.ONE * 0.01)
+
+
+# REGRESSÃO — review of #56: Esc and B, reached for by reflex, let the rope go and
+# lost the find for the run. Only the plaque's button lets go.
+func test_cancel_puts_the_hook_away_but_never_lets_the_rope_go() -> void:
+	_held({})
+	_stop._unhandled_input(_cancel())
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	assert_eq(_count(FactTypes.FIND_LOST), 0)
+	_at_stop({})
+	_button().pressed.emit()
+	_stop._unhandled_input(_cancel())
+	assert_false(_hook.is_out())
+
+
+# REGRESSÃO — review of #56: the hook the rope tore away came back whole for half
+# a second, before the plaque said it was gone.
+func test_a_torn_hook_does_not_come_back_on_the_rope() -> void:
+	for lost: bool in [true, false]:
+		_held({"hook_alive_chance": 1.0, "hook_follow_share": 0.0, "hook_lost_share": 1.0 if lost else 0.0})
+		_insist_badly()
+		assert_eq(_hook.phase, HookView.Phase.BACK)
+		_step(FRAME)
+		var rope := (_hook.get_node("Rope") as MeshInstance3D).mesh
+		assert_eq(rope.get_surface_count(), 1 if lost else 2, "lost: %s" % lost)
+
+
+# REGRESSÃO — review of #56: when the core let go by itself (a day that turns),
+# the screen stayed on a rope that held nothing. The knocker is let in, so the
+# new day brings no knock to put the hook away instead.
+func test_a_rope_the_core_let_go_is_put_away() -> void:
+	_held({}, OpenDoor.new(KNOCKER))
+	Game.submit(StartNextDay.new())
+	assert_eq(Game.rules.visitor_at_door(), &"")
+	assert_false(_hook.is_out())
+	assert_eq(_count(FactTypes.FIND_LOST), 1)
+
+
+# REGRESSÃO — review of #56: a run with something on the rope that came in while
+# the carriage rode to the stop never took the rope up, and the plaque hid.
+func test_a_held_run_swapped_in_on_the_road_takes_the_rope_up_on_arrival() -> void:
+	_held({})
+	var state := RunSave.from_text(RunSave.to_text(Game.rules.state))
+	Game.start_run(SEED + 1)
+	Game.submit(HoldDoor.new(KNOCKER))
+	_ride_out()
+	Game.rules.fact_recorded.disconnect(Game.fact_recorded.emit)
+	Game.rules.state_changed.disconnect(Game.state_changed.emit)
+	Game.rules = RunRules.new(Game.content, state)
+	Game.rules.fact_recorded.connect(Game.fact_recorded.emit)
+	Game.rules.state_changed.connect(Game.state_changed.emit)
+	Game.state_changed.emit()
+	assert_false(_view.halted(), "the carriage was already at the stop")
+	assert_false(_hook.is_out())
+	_ride_out()
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	assert_true(_plaque().visible)
+
+
+# REGRESSÃO — review of #56: every catch left its material in the painting, lit
+# and placed every frame long after the copy was gone.
+func test_the_copies_on_the_hook_leave_no_material_behind() -> void:
+	_held({})
+	var painting: Object = _view.get(&"_here")
+	var materials: int = painting.get(&"_materials").size()
+	_button().pressed.emit()
+	_step_for(HookView.BACK_SECONDS)
+	assert_eq(painting.get(&"_materials").size(), materials - 2, "the copy and the find let go")
+
+
+func _cancel() -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = &"ui_cancel"
+	event.pressed = true
+	return event
+
+
+# The knocker is held outside unless answer says otherwise.
+func _at_stop(numbers: Dictionary, searched: bool = true, answer: Command = null) -> void:
+	if is_instance_valid(_window):
+		_window.free()
+	var defs := ContentFixture.region_with_stop()
+	defs.append(ContentFixture.visitor(KNOCKER))
+	# One of the two the lantern shows, away from the other.
+	for entry: StopFindDef in (ContentFixture.find(defs, ContentFixture.STOP) as StopDef).finds:
+		if entry.find.id == DARK:
+			entry.at = Vector2i(200, 200)
+	var balance := ContentFixture.find(defs, &"balance.door") as BalanceDef
+	balance.hook_hold_chance = 0.0
+	balance.hook_hold_step = 0.0
+	for number: String in numbers:
+		balance.set(number, numbers[number])
+	Game.content = ContentFixture.db(defs)
+	assert_eq(Game.content.errors, PackedStringArray())
+	Game.start_run(SEED)
+	Game.submit(answer if answer != null else HoldDoor.new(KNOCKER))
+	_open()
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_ride_out()
+	if searched:
+		Game.submit(SearchStop.new(LANTERN))
+		_step(FRAME)
+
+
+func _open() -> void:
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_window = SubViewport.new()
+	_window.size = WorldView.WORLD_SIZE
+	_window.add_child(_main)
+	add_child_autofree(_window)
+	_stage = _main.get_node("WorldView/World/Carriage/Stage")
+	_view = _main.get_node("WorldView/World/Carriage/StopView")
+	_hook = _view.hook()
+	_stop = _main.get_node("Interface/Stop")
+	_seat().follows_cursor = false
+	_lens().follows_cursor = false
+
+
+func _held(numbers: Dictionary, answer: Command = null) -> void:
+	_at_stop(numbers.merged({"hook_hold_chance": 1.0}), true, answer)
+	_aim_at(DARK)
+	_throw()
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+
+
+# Points the lens at the middle of a find, with the sway taken out.
+func _aim_at(id: StringName, off: Vector2 = Vector2.ZERO) -> void:
+	if not _hook.is_out():
+		_button().pressed.emit()
+	_lens().sway = Vector2.ZERO
+	_lens().angles = _view.angles_to(_view.find_spot(id)) + off
+	_lens()._process(0.0)
+
+
+func _throw() -> void:
+	_hook.pull()
+	_step_for(HookView.FLY_SECONDS)
+
+
+func _insist_badly() -> void:
+	_step(FRAME)
+	Input.action_press(PULL)
+	_hook.pull()
+	for frame: int in roundi(RopePlay.SECONDS / FRAME):
+		if _hook.phase != HookView.Phase.HELD:
+			break
+		_step(FRAME)
+	Input.action_release(PULL)
+
+
+func _ride_out() -> void:
+	_step_for(Stage.RIDE_SECONDS + 1.0)
+
+
+func _step_for(seconds: float) -> void:
+	for frame: int in ceili(seconds / FRAME) + 1:
+		_step(FRAME)
+
+
+func _step(delta: float) -> void:
+	_stage._process(delta)
+	_view._process(delta)
+	_hook._process(delta)
+	_stop._process(delta)
+
+
+func _count(type: StringName) -> int:
+	return Game.rules.state.facts.count(type)
+
+
+func _panel() -> Node:
+	for child: Node in _view.get_children():
+		if child.name.begins_with("Painting"):
+			for panel: Node in child.get_children():
+				if panel.name == String(DARK).replace(".", "_") and not panel.is_queued_for_deletion():
+					return panel
+	return null
+
+
+# The panels of the stop drawn with the image of the dark find.
+func _shown_copies() -> int:
+	var image := Game.content.find(DARK).texture
+	var shown := 0
+	for node: Node in _view.find_children("*", "MeshInstance3D", true, false):
+		var material := (node as MeshInstance3D).material_override as ShaderMaterial
+		if material != null and material.get_shader_parameter(&"image") == image:
+			shown += 1 if (node as Node3D).visible and not node.is_queued_for_deletion() else 0
+	return shown
+
+
+func _plaque() -> Control:
+	return _stop.get_node("%Plaque") as Control
+
+
+func _button() -> Button:
+	return _stop.get_node("%Hook") as Button
+
+
+func _note() -> Label:
+	return _stop.get_node("%Note") as Label
+
+
+func _seat() -> SeatedCamera:
+	return _main.get_node("WorldView/World/Carriage/SeatedCamera") as SeatedCamera
+
+
+func _lens() -> SeatedCamera:
+	return _hook.get_node("Lens") as SeatedCamera

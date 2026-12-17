@@ -171,6 +171,14 @@ func test_two_balances_are_an_error() -> void:
 	_assert_error(defs, "exactly one balance")
 
 
+func test_hook_shares_past_one_together_are_an_error() -> void:
+	var door := ContentFixture.door()
+	var balance := ContentFixture.find(door, &"balance.door") as BalanceDef
+	balance.hook_follow_share = 0.6
+	balance.hook_lost_share = 0.5
+	_assert_error(door, "follow and lost shares")
+
+
 func test_a_balance_asking_more_tells_than_the_creature_has_is_an_error() -> void:
 	var door := ContentFixture.door()
 	(door[4] as BalanceDef).impostor_min_tells = 3

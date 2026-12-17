@@ -60,6 +60,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 
 - **Fato:** o registro imutável de algo que aconteceu. Ex.: `door_opened(visitor: hat_man, day: 2)`, `find_collected(find: lamp_oil, stop: mill)`, `hook_lost`, `road_travelled`. O registro só cresce; nada apaga um fato.
 - Da parada (card #55): `stop_searched(stop, action)` a cada busca, e `find_seen(stop, find)` na primeira vez que uma busca mostra o achado na run.
+- Do gancho (card #56): `hook_thrown(stop, find)` a cada lançamento, `hook_held(stop, find, by)` quando algo segura a corda, `find_collected` ou `find_lost` como desfecho do achado, e os castigos `hook_lost(stop)`, `hand_hurt(stop)` e `rope_followed(stop, visitor)`. O que o gancho tirou da parada, o gancho perdido e a mão ferida saem desses fatos, sem campo no `RunState`.
 - **Vocabulário fechado:** os tipos de fato ficam listados num arquivo só (`core/facts/fact_types.gd`), com uma linha explicando cada um. Tipo novo pode entrar a qualquer momento; renomear um tipo que o conteúdo já usa, não.
 - **Regra de consequência** (`ConsequenceRuleDef`, em dado) tem três partes:
   - **quando** é conferida: um ponto fixo (voltar ao refúgio, entrar na região, começar o dia, chegar a uma parada);
@@ -74,7 +75,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - **Entre definições**, a referência é direta ao recurso (o Godot rastreia pelo `uid://`, então mover arquivo não quebra). **No estado da run**, só ids.
 - **Catálogo:** ao iniciar, um `ContentDB` carrega todas as definições, indexa por id e **valida**: id repetido, referência quebrada, chave de tradução ausente, achado sem formato para o porão. A mesma validação roda no gate (`tools/test.sh`).
 - **Mecânica de região por composição.** `RegionDef` aponta para uma `RoadMechanicDef` (`CrowdKnocks` na Feira, `SoundNavigation` no Vale Mudo, `GroundReading` no Charco). Mecânica nova = subclasse nova + a cena dela, sem `if região == ...` espalhado pelo núcleo.
-- Tipos previstos para o protótipo: `RegionDef`, `StageDef` (céu, camadas e névoa das estradas da região, card #48), `MapDef` (pontos e estradas), `MapNodeDef`, `RoadDef`, `StopDef` (camadas da vista e o que pode ser achado, card #55; cada achado da parada é um `StopFindDef`, com o lugar na pintura, a chance e as buscas que o mostram), `FindDef` (a imagem; depois, o formato no porão e o que vira no refúgio), `VisitorDef`, `TellDef` (sinal), `InvestigationDef` (ação de investigação e custo), `QuestionDef` (pergunta do roteiro de um visitante, guardada dentro do `.tres` dele, card #79), `RumorDef`, `ConsequenceRuleDef`, `BalanceDef` (N e M dos sinais, custos de óleo, teto de castigo).
+- Tipos previstos para o protótipo: `RegionDef`, `StageDef` (céu, camadas e névoa das estradas da região, card #48), `MapDef` (pontos e estradas), `MapNodeDef`, `RoadDef`, `StopDef` (camadas da vista e o que pode ser achado, card #55; cada achado da parada é um `StopFindDef`, com o lugar na pintura, a chance e as buscas que o mostram), `FindDef` (a imagem; depois, o formato no porão e o que vira no refúgio), `VisitorDef`, `TellDef` (sinal), `InvestigationDef` (ação de investigação e custo), `QuestionDef` (pergunta do roteiro de um visitante, guardada dentro do `.tres` dele, card #79), `RumorDef`, `ConsequenceRuleDef`, `BalanceDef` (N e M dos sinais, números do gancho, custos de óleo, teto de castigo).
 
 ## 6. Sorteio
 
@@ -251,6 +252,8 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | suprimento / pista | `supply` / `clue` |
 | porão | `hold` |
 | gancho / escotilha | `hook` / `hatch` |
+| lançar / puxar / insistir / soltar (a corda) | `throw` / `pull` / `insist` / `release` |
+| entulho / algo vivo (o que segura a corda) | `snag` / `alive` |
 | óleo / lanterna / chama | `oil` / `lantern` / `flame` |
 | periscópio / ocular | `periscope` / `eyepiece` |
 | porta / fresta | `door` / `door_gap` |

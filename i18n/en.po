@@ -284,3 +284,23 @@ msgstr "Until the curtain falls. The curtain never falls."
 #. Stop: the periscope button while it is up.
 msgid "ui.stop.lower_periscope"
 msgstr "Lower the periscope"
+
+#. Stop: take the hook to throw it through the hatch.
+msgid "ui.stop.hook"
+msgstr "Throw the hook"
+
+#. Stop: put the hook away without throwing it.
+msgid "ui.stop.put_hook_away"
+msgstr "Put the hook away"
+
+#. Stop: something holds the rope; letting go loses the find.
+msgid "ui.stop.let_go"
+msgstr "Let go of the rope"
+
+#. Stop: the rope hurt the player's hand; the aim shakes until the refuge.
+msgid "ui.stop.hand_hurt"
+msgstr "Your hand bleeds and will not stop shaking."
+
+#. Stop: something took the hook; there is no other until the refuge.
+msgid "ui.stop.hook_lost"
+msgstr "Only a length of rope is left."

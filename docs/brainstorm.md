@@ -162,6 +162,18 @@ Como as paradas entraram no jogo (card #55, tudo **Proposta**):
 | Se alguém bate à porta | A busca para e o periscópio baixa, até a porta ser respondida | Deixar procurar com alguém batendo: a porta perderia a urgência |
 | Lanterna | Fica na janela até a carruagem partir, ou até ser erguida para quem está na porta | Erguer e baixar à mão: mais um botão sem decisão nenhuma |
 
+Como o gancho entrou no jogo (card #56, tudo **Proposta**, menos a última linha):
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| O que dá para fisgar | Depois de procurar na visita: o que a busca mostrou e o que já estava à vista. O achado do relâmpago é fisgado depois do clarão, no escuro e de memória | Fisgar qualquer ponto da pintura: procurar deixaria de importar |
+| Errar | O achado continua lá, mas cada lançamento na parada, certo ou errado, aumenta a chance de algo segurar a corda | Errar perde o achado: pune a mira e não cria o "lanço mais uma vez?" |
+| Algo segura | A corda conta o que é, sem texto: parada é entulho, puxando num ritmo é algo vivo. O jogador observa quanto quiser antes de puxar | Sortear às cegas: insistir viraria cara ou coroa |
+| Insistir | Puxar quando a corda cede e aliviar quando ela puxa, por uns 4 segundos. Soltar perde o achado e mais nada | Apertar um botão e ver o resultado |
+| Quanto custa perder | Entulho: só o achado. Algo vivo: o achado e mais um castigo. Vencer algo vivo também pode ferir a mão. Com a mão já ferida, perder para algo vivo leva o gancho no lugar dela, para insistir contra ele nunca sair de graça | Um castigo só para tudo; com a mão já ferida, perder custar só o achado, como soltar |
+| Quanto dura | Mão ferida (a mira treme) e gancho perdido (nada de coletar) duram até o refúgio | Curar com o tempo: ninguém voltaria por causa disso |
+| Os três castigos (**Decidido** pelo Leonardo em 17/12) | Mão ferida, gancho perdido e, bem mais raro, alguém deixado de fora segue a corda e bate à porta. Os números ficam em `content/defs/balance_def.gd` | Só um deles |
+
 ### O que se encontra (proposta)
 
 | Achado | Para quê |

@@ -2,8 +2,8 @@
 # encontra"): a thing painted into the view, never a glowing icon. Where it
 # may lie, and what shows it there, belongs to each stop (StopFindDef), so the
 # same can of oil can lie at two of them.
-# Left out on purpose: its name and its shape in the hold (#58), what it becomes
-# at the refuge (#50) and taking it with the hook (#56).
+# Left out on purpose: its name and its shape in the hold (#58) and what it
+# becomes at the refuge (#50).
 class_name FindDef
 extends Resource
 

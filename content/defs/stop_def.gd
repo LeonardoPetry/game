@@ -2,8 +2,7 @@
 # halts in front of at a point of the map, and what may be found in it. The sky
 # and the background come from the region's StageDef, which its stops share
 # ("Custo de arte"), so a stop only brings its own foreground.
-# Left out on purpose: a sky of its own (card #67 decides which stop gets which)
-# and anything the hook does here (#56).
+# Left out on purpose: a sky of its own (card #67 decides which stop gets which).
 class_name StopDef
 extends Resource
 
