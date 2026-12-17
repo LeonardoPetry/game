@@ -18,12 +18,18 @@
 # environment's: the cabin shares the environment, and its fog would fall on
 # the walls a metre away too.
 #
+# The view of a stop (game/stop/stop_view.gd, #55) stands among these panels: it
+# listens to `moved`, follows the same ride, asks for the near layers to make
+# room and lights the stage with its lightning.
+#
 # Left out on purpose: the state of being on a road (the oil, #57, and the door
 # knocking on a road will need it in the core), the carriage's sway on the
-# road, the lightning lighting the stage, the red accent of the layers' lanterns
-# and moon (the marking needs a mask per layer, section 9) and the view of a
-# stop (#55).
+# road, the door's lightning lighting the stage, and the red accent of the
+# layers' lanterns and moon (the marking needs a mask per layer, section 9).
 extends Node3D
+
+## The carriage moved to another place, and the ride to it, if any, has started.
+signal moved
 
 const PanelShader := preload("res://game/stage/stage_panel.gdshader")
 ## How long the carriage rides each time it moves, in seconds.
@@ -46,6 +52,8 @@ const REFUGE_DOME_RADIUS := 30.0
 ## shows about 20° above it (its top edge 0.35 m over the eye, 1 m away), so the
 ## sky's edge never shows, with room left for a taller window.
 const SKY_HALF_ANGLE := deg_to_rad(40.0)
+## How much brighter the lightning makes the stage at its strongest.
+const FLASH_GAIN := 1.2
 
 ## How far the carriage has ridden since the stage was set up, in metres.
 var traveled := 0.0
@@ -58,6 +66,10 @@ var _place := [&"", &""]
 var _ride_elapsed := RIDE_SECONDS
 # Each row of panels and what it needs to slide: [row, panel width, shift, side].
 var _rows: Array[Array] = []
+# Every material outside and its colour with no lightning: [material, tint].
+var _tints: Array[Array] = []
+# The rows on the side of the stops: [distance from the road, material].
+var _right_rows: Array[Array] = []
 
 
 func _ready() -> void:
@@ -81,6 +93,34 @@ func _process(delta: float) -> void:
 static func panel_offset(index: int, count: int, width: float, traveled: float) -> float:
 	var span := count * width
 	return fposmod((index + 0.5) * width - traveled + span * 0.5, span) - span * 0.5
+
+
+## How far a ride has gone `elapsed` seconds into it, in metres: the area under
+## ride_speed.
+static func ridden(elapsed: float) -> float:
+	var at := clampf(elapsed, 0.0, RIDE_SECONDS)
+	if at > RIDE_SECONDS * 0.5:
+		return TOP_SPEED * (RIDE_SECONDS - EASE_SECONDS) - ridden(RIDE_SECONDS - at)
+	var eased := minf(at / EASE_SECONDS, 1.0)
+	return TOP_SPEED * (EASE_SECONDS * (pow(eased, 3.0) - pow(eased, 4.0) * 0.5) + maxf(at - EASE_SECONDS, 0.0))
+
+
+## How far the ride under way still goes, in metres; 0 when the carriage stands.
+func ride_left() -> float:
+	return ridden(RIDE_SECONDS) - ridden(_ride_elapsed)
+
+
+## Thins out the layers that stand nearer than `reach` metres on the right of
+## the road, where the view of a stop needs the room. 1 is the whole layer.
+func make_room(reach: float, presence: float) -> void:
+	for entry: Array in _right_rows:
+		(entry[1] as ShaderMaterial).set_shader_parameter(&"presence", presence if entry[0] < reach else 1.0)
+
+
+## Lights everything outside with this much lightning, from 0 to 1.
+func light_up(flash: float) -> void:
+	for entry: Array in _tints:
+		(entry[0] as ShaderMaterial).set_shader_parameter(&"tint", (entry[1] as Color) * (1.0 + FLASH_GAIN * flash))
 
 
 ## How fast the carriage rides `elapsed` seconds into a ride: it eases in, keeps
@@ -109,6 +149,7 @@ func _refresh() -> void:
 		_ride_elapsed = minf(minf(_ride_elapsed, RIDE_SECONDS - _ride_elapsed), EASE_SECONDS)
 	else:
 		_ride_elapsed = 0.0
+	moved.emit()
 
 
 func _place_now() -> Array:
@@ -125,6 +166,8 @@ func _stage_of(region_id: StringName) -> StageDef:
 func _show(stage: StageDef) -> void:
 	_stage = stage
 	_rows.clear()
+	_tints.clear()
+	_right_rows.clear()
 	traveled = 0.0
 	for child: Node in get_children():
 		remove_child(child)
@@ -141,10 +184,13 @@ func _show(stage: StageDef) -> void:
 	for index: int in stage.layers.size():
 		var layer := stage.layers[index]
 		var material := _material(layer.texture, Color.WHITE, stage)
+		# The right side has a material of its own, for a stop to thin out.
+		var right := _material(layer.texture, Color.WHITE, stage)
+		_right_rows.append([layer.distance, right])
 		# The far side is shifted by half a panel, so the two sides do not
 		# mirror each other.
 		_add_row(stage, layer, material, -1.0, 0.0, "Layer%dLeft" % index)
-		_add_row(stage, layer, material, 1.0, 0.5, "Layer%dRight" % index)
+		_add_row(stage, layer, right, 1.0, 0.5, "Layer%dRight" % index)
 	_slide()
 
 
@@ -219,8 +265,15 @@ func _dome(radius: float, material: ShaderMaterial) -> MeshInstance3D:
 	return dome
 
 
-# Without a stage to take the fog from, nothing is fogged: the sky and the dome.
 func _material(image: Texture2D, tint: Color, fog: StageDef) -> ShaderMaterial:
+	var material := panel_material(image, tint, fog)
+	_tints.append([material, tint])
+	return material
+
+
+## The material of a panel outside. Without a stage to take the fog from, nothing
+## is fogged: the sky and the dome.
+static func panel_material(image: Texture2D, tint: Color, fog: StageDef) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = PanelShader
 	if image != null:

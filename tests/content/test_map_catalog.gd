@@ -1,8 +1,8 @@
 # The catalog checks for the maps of card #54 (docs/arquitetura.md, section 5):
 # a map whose drawing or graph is broken fails here, in the gate, instead of
 # leaving a point the carriage can never reach or a road that goes nowhere.
-# Left out on purpose: the stops at each point (#55) and the length of a road
-# (#57), which their cards check.
+# The stops at each point are checked in test_stop_catalog.gd.
+# Left out on purpose: the length of a road (#57), which its card checks.
 extends GutTest
 
 const REGION := ContentFixture.REGION

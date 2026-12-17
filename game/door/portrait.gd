@@ -17,8 +17,9 @@
 # generator, never a rule.
 #
 # Left out on purpose: the tells the portrait does not carry (rain that does not
-# wet, the voice ones), which come with the rain and the voice (#46); the view
-# through the periscope (#55); the flash lighting the cabin through the gap.
+# wet, the voice ones), which come with the rain and the voice (#46); the
+# visitor seen from above through the periscope, which for now only searches the
+# stops (#55); the flash lighting the cabin through the gap.
 extends Node3D
 
 const NO_BREATH := &"tell.no_breath"

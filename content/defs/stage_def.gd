@@ -3,8 +3,8 @@
 # beside the road and the fog that hides where they begin and end. The region
 # is data, not a scene made by hand: a new region is a new StageDef.
 # Left out on purpose: a stage per road (every road of a region shares its
-# stage until the roads differ, docs/brainstorm.md, "Estradas") and the view of
-# a stop, which is the stops card's (#55).
+# stage until the roads differ, docs/brainstorm.md, "Estradas"). The view
+# of a stop is its StopDef's, drawn on this same stage (#55).
 class_name StageDef
 extends Resource
 

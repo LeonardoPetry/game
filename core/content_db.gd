@@ -200,6 +200,10 @@ func road(id: StringName) -> RoadDef:
 	return _by_id.get(id) as RoadDef
 
 
+func map_node(id: StringName) -> MapNodeDef:
+	return _by_id.get(id) as MapNodeDef
+
+
 func stop(id: StringName) -> StopDef:
 	return _by_id.get(id) as StopDef
 

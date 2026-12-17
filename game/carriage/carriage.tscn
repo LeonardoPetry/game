@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/lantern.png" id="9_lantern"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/roots.png" id="10_roots"]
 [ext_resource type="PackedScene" path="res://game/stage/stage.tscn" id="11_stage"]
+[ext_resource type="PackedScene" path="res://game/stop/stop_view.tscn" id="12_stop_view"]
 
 [sub_resource type="Environment" id="Environment_night"]
 background_mode = 1
@@ -207,6 +208,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.55, 0.45)
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 1.3, -0.6)
 
+[node name="LanternWindow" type="Marker3D" parent="Cabin"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 1.3, -0.2)
+
 [node name="Lantern" type="Node3D" parent="Cabin"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.55, 0.45)
@@ -233,6 +238,11 @@ shadow_enabled = true
 omni_range = 3.5
 
 [node name="Stage" parent="." instance=ExtResource("11_stage")]
+
+[node name="StopView" parent="." node_paths=PackedStringArray("stage", "seat") instance=ExtResource("12_stop_view")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.7)
+stage = NodePath("../Stage")
+seat = NodePath("../SeatedCamera")
 
 [node name="Portrait" parent="." instance=ExtResource("3_portrait")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)

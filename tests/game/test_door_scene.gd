@@ -468,7 +468,7 @@ func _button(node_name: String, door: Node = _door) -> Button:
 # the action's id.
 func _investigation(action_id: StringName, door: Node = _door) -> Button:
 	for button: Node in door.find_children("*", "Button", true, false):
-		if button.get_meta(&"action", &"") == action_id:
+		if button is InvestigationButton and (button as InvestigationButton).action_id == action_id:
 			return button as Button
 	return null
 

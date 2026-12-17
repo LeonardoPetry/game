@@ -280,3 +280,7 @@ msgstr "How long will you wear the mask?"
 #. Answer.
 msgid "question.masked_boy.until_when.answer"
 msgstr "Until the curtain falls. The curtain never falls."
+
+#. Parada: o botão do periscópio enquanto ele está erguido.
+msgid "ui.stop.lower_periscope"
+msgstr "Lower the periscope"

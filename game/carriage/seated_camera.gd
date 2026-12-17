@@ -4,8 +4,9 @@
 # section 11), and so does the mouse near the window's edges, so the cursor
 # stays free in the middle to click the door (decided by Leonardo on 15/12; a
 # captured mouse would hide the cursor the door's signs need).
-# Left out on purpose: the carriage's sway on the road and the periscope view,
-# which come with their own cards.
+# The periscope (card #55) is another of these cameras, on the roof, with limits
+# and a speed of its own; only the one the player looks through turns.
+# Left out on purpose: the carriage's sway on the road.
 class_name SeatedCamera
 extends Camera3D
 
@@ -15,6 +16,8 @@ const PITCH_UP := deg_to_rad(50.0)
 const PITCH_DOWN := deg_to_rad(55.0)
 ## Radians per second at a full push.
 const TURN_SPEED := 2.0
+## The limits above as a rectangle of pitch (x) and yaw (y).
+const SEAT_LIMITS := Rect2(-PITCH_DOWN, -YAW_LIMIT, PITCH_DOWN + PITCH_UP, 2.0 * YAW_LIMIT)
 ## The share of the window, from each edge, where the cursor turns the camera.
 const EDGE_BAND := Vector2(0.12, 0.08)
 
@@ -22,11 +25,15 @@ const EDGE_BAND := Vector2(0.12, 0.08)
 var angles := Vector2.ZERO
 ## Off in the tests, which would read the real cursor when run in a window.
 var follows_cursor := true
+var limits := SEAT_LIMITS
+var turn_speed := TURN_SPEED
 
 
 func _process(delta: float) -> void:
+	if not current:
+		return
 	var push := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down") + _cursor_push()
-	angles = turned(angles, push.limit_length(1.0), delta)
+	angles = turned(angles, push.limit_length(1.0), delta, limits, turn_speed)
 	rotation = Vector3(angles.x, angles.y, 0.0)
 
 
@@ -48,12 +55,9 @@ static func cursor_turns(hovered: Control) -> bool:
 
 
 ## The angles after turning for delta seconds with this push, within the limits.
-static func turned(from: Vector2, push: Vector2, delta: float) -> Vector2:
-	var step := push * TURN_SPEED * delta
-	return Vector2(
-		clampf(from.x - step.y, -PITCH_DOWN, PITCH_UP),
-		clampf(from.y - step.x, -YAW_LIMIT, YAW_LIMIT),
-	)
+static func turned(from: Vector2, push: Vector2, delta: float, within := SEAT_LIMITS, speed := TURN_SPEED) -> Vector2:
+	var step := push * speed * delta
+	return Vector2(from.x - step.y, from.y - step.x).clamp(within.position, within.end)
 
 
 static func _push_on_axis(at: float, band: float) -> float:
