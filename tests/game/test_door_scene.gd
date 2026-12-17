@@ -18,6 +18,7 @@ const TEST_RULE := &"rule.test.opened_and_returned"
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
 const LIGHTNING := &"investigation.lightning"
+const ASK := &"investigation.ask"
 const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TEST_FILES: Array[String] = [
@@ -329,6 +330,104 @@ func test_the_main_scene_starts_a_run_when_there_is_none() -> void:
 	Game.rules = null
 	add_child_autofree((load(MAIN_SCENE) as PackedScene).instantiate())
 	assert_not_null(Game.rules)
+
+
+# Card #79: asking a visitor with a script opens the list of their questions
+# instead of asking at once.
+func test_asking_a_visitor_with_a_script_opens_their_questions() -> void:
+	_meet_the_mother()
+	_investigation(ASK).pressed.emit()
+	assert_eq(Game.rules.state.facts.size(), 0, "pressing ask chose no question")
+	assert_true(_label_or_box("Questions").visible)
+	assert_eq(_question_texts(), ["question.mother.who.text", "question.mother.is_he_ok.text", "question.mother.why_alone.text"])
+	await wait_frames(1)
+	assert_eq(get_viewport().gui_get_focus_owner(), _question_button("question.mother.who.text"), "a controller reaches the list")
+	_investigation(ASK).pressed.emit()
+	assert_false(_label_or_box("Questions").visible, "a second press closes the list")
+
+
+func test_a_question_chosen_is_asked_and_answered_in_place_of_the_greeting() -> void:
+	_meet_the_mother()
+	_investigation(ASK).pressed.emit()
+	_question_button("question.mother.who.text").pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED, {"question": &"question.mother.who"}), 1)
+	assert_false(_label_or_box("Questions").visible, "the list closes on a question")
+	assert_eq(_label("Greeting").text, "question.mother.who.answer")
+	var previous := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt_BR")
+	assert_eq(_shown("Greeting"), "Só a mãe dele.")
+	TranslationServer.set_locale(previous)
+
+
+# The opening joins the list like any other question, with no sign.
+func test_the_posture_adds_the_opening_to_the_list_unmarked() -> void:
+	_meet_the_mother()
+	_investigation(ASK).pressed.emit()
+	_question_button("question.mother.is_he_ok.text").pressed.emit()
+	_investigation(ASK).pressed.emit()
+	assert_eq(_question_texts(), ["question.mother.who.text", "question.mother.why_alone.text", "question.mother.his_name.text"])
+	var buttons := _label_or_box("Questions").get_children()
+	for button: Button in buttons:
+		assert_eq(button.theme_type_variation, buttons[0].theme_type_variation, "%s looks different" % button.name)
+		assert_eq(button.modulate, buttons[0].modulate, "%s looks different" % button.name)
+	_question_button("question.mother.his_name.text").pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.OPENED_UP, {"visitor": &"visitor.mother"}), 1)
+
+
+# The lamplighter knocks before the mother (id order); her questions must not
+# open on their own when she takes his place.
+func test_a_new_visitor_closes_the_list() -> void:
+	_meet_the_mother(["lamplighter"])
+	_investigation(ASK).pressed.emit()
+	_button("HoldButton").pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
+	assert_false(_label_or_box("Questions").visible)
+
+
+func test_a_visitor_without_a_script_is_asked_at_once() -> void:
+	_investigation(ASK).pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"visitor": TEST_VISITOR, "action": ASK}), 1)
+	assert_false(_label_or_box("Questions").visible)
+	assert_true(_investigation(ASK).disabled, "asked already this encounter")
+
+
+# The mother of content/regions/feira knocks instead of the test visitor, after
+# the others named, which come in id order.
+func _meet_the_mother(before: Array[String] = []) -> void:
+	var defs: Array[Resource] = []
+	for key: String in before + ["mother"] as Array[String]:
+		defs.append(load("res://content/regions/feira/visitor_%s.tres" % key))
+		defs.append(load("res://content/regions/feira/portrait_%s.tres" % key))
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))
+	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
+	assert_eq(Game.content.errors, PackedStringArray())
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	if before.is_empty():
+		assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
+
+
+func _label_or_box(node_name: String) -> Control:
+	return _door.find_child(node_name, true, false) as Control
+
+
+func _question_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for button: Button in _label_or_box("Questions").get_children():
+		if not button.is_queued_for_deletion():
+			texts.append(button.text)
+	return texts
+
+
+func _question_button(text: String) -> Button:
+	for button: Button in _label_or_box("Questions").get_children():
+		if button.text == text and not button.is_queued_for_deletion():
+			return button
+	fail_test("no question %s in %s" % [text, _question_texts()])
+	return null
 
 
 func _new_door() -> Control:
