@@ -761,7 +761,7 @@ func _hold() -> Fact:
 		match entries[i].type:
 			FactTypes.HOOK_HELD:
 				return entries[i]
-			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST, FactTypes.ROAD_TRAVELLED, FactTypes.REGION_ENTERED:
+			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST:
 				return null
 	return null
 

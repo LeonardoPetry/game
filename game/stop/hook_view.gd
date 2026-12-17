@@ -27,7 +27,8 @@ const FLY_SECONDS := 0.35
 const HAUL_SECONDS := 0.9
 const BACK_SECONDS := 0.5
 ## How far from the middle of a find, as a share of its height, the aim is worth
-## nothing. With the core's bar at 0.4, the hook catches a little past its edge.
+## nothing. Where the hook begins to catch is the core's to say
+## (BalanceDef.hook_catch_from).
 const AIM_REACH := 1.0
 ## How far the hanging hook sways, in radians, with a sound hand and a hurt one.
 const SWAY := 0.008

@@ -172,7 +172,7 @@ Como o gancho entrou no jogo (card #56, tudo **Proposta**, menos a última linha
 | Insistir | Puxar quando a corda cede e aliviar quando ela puxa, por uns 4 segundos. Soltar perde o achado e mais nada | Apertar um botão e ver o resultado |
 | Quanto custa perder | Entulho: só o achado. Algo vivo: o achado e mais um castigo. Vencer algo vivo também pode ferir a mão | Um castigo só para tudo |
 | Quanto dura | Mão ferida (a mira treme) e gancho perdido (nada de coletar) duram até o refúgio | Curar com o tempo: ninguém voltaria por causa disso |
-| Os três castigos (**Decidido** pelo Leonardo em 17/12) | Mão ferida, gancho perdido e, bem mais raro, alguém deixado de fora segue a corda e bate à porta. Os números ficam em `content/balance/` | Só um deles |
+| Os três castigos (**Decidido** pelo Leonardo em 17/12) | Mão ferida, gancho perdido e, bem mais raro, alguém deixado de fora segue a corda e bate à porta. Os números ficam em `content/defs/balance_def.gd` | Só um deles |
 
 ### O que se encontra (proposta)
 

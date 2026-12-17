@@ -51,7 +51,9 @@ const HOOK_THROWN := &"hook_thrown"
 const HOOK_HELD := &"hook_held"
 ## The hook brought the find in. Args: stop, find.
 const FIND_COLLECTED := &"find_collected"
-## The find went away with whatever held the rope. Args: stop, find.
+## The find on a held rope is gone for the run: the player let go or lost the
+## tug, or the carriage left or the day turned with it still held. Args: stop,
+## find.
 const FIND_LOST := &"find_lost"
 ## The hook itself was torn away: none until the refuge. Args: stop.
 const HOOK_LOST := &"hook_lost"
