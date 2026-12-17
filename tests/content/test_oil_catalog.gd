@@ -37,7 +37,20 @@ func test_a_flame_dying_before_it_burns_low_is_an_error() -> void:
 	var balance := ContentFixture.find(door, &"balance.door") as BalanceDef
 	balance.flame_low_from = 0.9
 	balance.flame_dying_from = 0.5
-	_assert_error(door, "balance.door: the flame would be dying before it burns low")
+	_assert_error(door, "balance.door: the flame must start full, then burn low, then die")
+
+
+func test_a_flame_that_never_burns_full_is_an_error() -> void:
+	var door := ContentFixture.door()
+	(ContentFixture.find(door, &"balance.door") as BalanceDef).flame_low_from = 0.0
+	_assert_error(door, "balance.door: the flame must start full, then burn low, then die")
+
+
+func test_a_flame_that_never_burns_low_is_an_error() -> void:
+	var door := ContentFixture.door()
+	var balance := ContentFixture.find(door, &"balance.door") as BalanceDef
+	balance.flame_dying_from = balance.flame_low_from
+	_assert_error(door, "balance.door: the flame must start full, then burn low, then die")
 
 
 func test_an_action_that_searches_no_stop_burns_no_oil() -> void:

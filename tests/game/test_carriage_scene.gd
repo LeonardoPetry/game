@@ -133,6 +133,22 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	assert_eq(light.light_energy, 0.0)
 
 
+# Review of #57: the flash of a visitor the lightning sent away holds the door
+# and the lantern, but not the flame.
+func test_the_flame_follows_the_oil_during_a_visitor_s_flash() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	Game.submit(Investigate.new(TEST_VISITOR, &"investigation.ask"))
+	_settle()
+	Game.submit(Investigate.new(TEST_VISITOR, LIGHTNING))
+	simulate(_carriage, 2, FRAME)
+	for i: int in ceili(float(Game.content.balance().lantern_oil) / Game.content.balance().oil_per_length):
+		Game.rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": &"", "to": &""})
+	Game.state_changed.emit()
+	simulate(_carriage, 2, FRAME)
+	assert_false((_carriage.find_child("LanternFlame") as MeshInstance3D).visible, "the flame waited for the flash")
+
+
 # The cabin is loaded the whole game (section 7), also before any run starts.
 func test_without_a_run_the_cabin_shows_nothing_open() -> void:
 	Game.rules = null

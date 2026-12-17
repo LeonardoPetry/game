@@ -320,8 +320,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: the hook's follow and lost shares pass one together" % numbers.id)
 		if numbers.lantern_oil < 1 or numbers.oil_per_length < 0:
 			problems.append("%s: the lantern holds no oil or a road gives it back" % numbers.id)
-		if numbers.flame_low_from > numbers.flame_dying_from:
-			problems.append("%s: the flame would be dying before it burns low" % numbers.id)
+		if numbers.flame_low_from <= 0.0 or numbers.flame_low_from >= numbers.flame_dying_from:
+			problems.append("%s: the flame must start full, then burn low, then die" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is RegionDef:

@@ -420,7 +420,7 @@ func searched_this_visit(action_id: StringName) -> bool:
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
 		var fact := entries[i]
-		if fact.type == FactTypes.ROAD_TRAVELLED or fact.type == FactTypes.REGION_ENTERED:
+		if _starts_a_visit(fact.type):
 			return false
 		if fact.type == FactTypes.STOP_SEARCHED and fact.args.get("action") == action_id:
 			return true
@@ -448,7 +448,7 @@ func finds_in_plain_sight() -> Array[StringName]:
 ## player has not looked for. None either from a search that sees by the
 ## lantern's light once the lantern is out (card #57).
 func finds_shown_by(action_id: StringName) -> Array[StringName]:
-	if not searched_this_visit(action_id) or not _sees(action_id):
+	if not searched_this_visit(action_id) or not search_sees(action_id):
 		return []
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return _shown_by(entry, action_id)))
 
@@ -457,11 +457,12 @@ func finds_shown_by(action_id: StringName) -> Array[StringName]:
 ## searched the stop in this visit: what those searches showed and what lies in
 ## plain sight, whichever search it was, since the player sees it under the hook.
 ## One of the lightning is among them after the flash, so it is hooked in the
-## dark, from memory. A blind search (_sees) shows nothing in plain sight either.
+## dark, from memory. A blind search (search_sees) shows nothing in plain sight
+## either.
 func finds_to_hook() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for action: InvestigationDef in _content.investigations():
-		if action.searches_stop and searched_this_visit(action.id) and _sees(action.id):
+		if action.searches_stop and searched_this_visit(action.id) and search_sees(action.id):
 			for id: StringName in finds_shown_by(action.id) + finds_in_plain_sight():
 				if not ids.has(id):
 					ids.append(id)
@@ -833,12 +834,11 @@ func _oil_burned(with_this_visit: bool) -> int:
 		var fact := entries[i]
 		if fact.type == FactTypes.REFUGE_RETURNED:
 			break
+		if _starts_a_visit(fact.type):
+			in_this_visit = false
 		if fact.type == FactTypes.ROAD_TRAVELLED:
 			var road := _content.road(StringName(fact.args["road"]))
 			burned += (road.length if road != null else 1) * balance.oil_per_length
-			in_this_visit = false
-		elif fact.type == FactTypes.REGION_ENTERED:
-			in_this_visit = false
 		elif fact.type == FactTypes.STOP_SEARCHED and (with_this_visit or not in_this_visit):
 			var action := _content.investigation(StringName(fact.args["action"]))
 			if action != null:
@@ -846,11 +846,18 @@ func _oil_burned(with_this_visit: bool) -> int:
 	return burned
 
 
-# Whether this search sees now: one by the lantern's light sees nothing once the
-# lantern is out (card #57).
-func _sees(action_id: StringName) -> bool:
+## Whether this search of a stop sees now: one by the lantern's light sees
+## nothing once the lantern is out (card #57). What the screen asks to blind the
+## periscope, so the eyepiece and the finds it offers never disagree.
+func search_sees(action_id: StringName) -> bool:
 	var action := _content.investigation(action_id)
 	return action == null or not action.needs_light or lantern_burns()
+
+
+# The facts after which the carriage stands somewhere new: what a visit of a stop
+# counts from, for the searches and for the oil it arrived with.
+static func _starts_a_visit(type: StringName) -> bool:
+	return type == FactTypes.ROAD_TRAVELLED or type == FactTypes.REGION_ENTERED
 
 
 func _since_refuge(type: StringName) -> bool:

@@ -15,9 +15,8 @@
 # sprite drawn unlit, with a small flame just in front of it: the flame is the
 # only place the player reads the oil (card #57), shrinking and dimming the
 # cabin as it burns, and gone when the lantern is out. At a stop (card #55) the
-# lantern goes to the right
-# window, where the view stands, and stays there until the carriage leaves or it is
-# raised at a visitor. Raised, it hangs left of the gap's line of sight
+# lantern goes to the right window, where the view stands, and stays there
+# until the carriage leaves or it is raised at a visitor. Raised, it hangs left of the gap's line of sight
 # (card #76): the sprite is wider than the old cylinder and hid the visitor. The roots on the left wall are a Proposal that waits
 # for card #17 (what the living carriage is); deleting the Roots node removes
 # them.
@@ -88,7 +87,9 @@ func _process(delta: float) -> void:
 	_lantern_flame.scale = Vector3.ONE * maxf(look.x * (1.0 + flicker), 0.01)
 
 
+# The flame follows the core even while a visitor's flash holds the door.
 func _refresh() -> void:
+	_flame = Game.rules.flame() if Game.rules != null else RunRules.FLAME_FULL
 	if _flash_left > 0.0:
 		return
 	var visitor := Game.rules.visitor_at_door() if Game.rules != null else &""
@@ -99,7 +100,6 @@ func _refresh() -> void:
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
 	_lantern_at_window = Game.rules != null and Game.rules.lantern_lights_stop()
-	_flame = Game.rules.flame() if Game.rules != null else RunRules.FLAME_FULL
 
 
 func _settle(weight: float) -> void:

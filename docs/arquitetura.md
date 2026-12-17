@@ -48,7 +48,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 
 ## 3. Estado da run
 
-- **Um objeto só**, `RunState`, guarda tudo o que a run sabe: a seed e os geradores, o dia, onde a carruagem está (refúgio, mapa, estrada, parada), o que o mapa já revelou e as anotações de rumor, o óleo, o conteúdo do porão, os visitantes da run (com a natureza e os sinais sorteados), os moradores do refúgio e o registro de fatos.
+- **Um objeto só**, `RunState`, guarda tudo o que a run sabe: a seed e os geradores, o dia, onde a carruagem está (refúgio, mapa, estrada, parada), o que o mapa já revelou e as anotações de rumor, o óleo (contado a partir do registro de fatos, card #57), o conteúdo do porão, os visitantes da run (com a natureza e os sinais sorteados), os moradores do refúgio e o registro de fatos.
 - **Definição × instância.** A definição vem de `content/` e nunca muda durante o jogo (`VisitorDef`: retrato, personalidade, falas). A instância vive no `RunState` e guarda o que esta run sorteou e viveu (`VisitorInstance`: natureza, sinais sorteados, onde está, quanta paciência já gastou). O mesmo vale para mapa, parada e achado.
 - **O que já aconteceu fica só no registro de fatos.** Os sinais que o jogador já viu são fatos (`tell_seen`), e a instância não guarda uma cópia: as regras de consequência contam fatos, e dois registros do mesmo dado acabam divergindo.
 - **O estado guarda ids, nunca referências a recursos.** É isso que deixa o save simples e o conteúdo mudar sem corromper runs.

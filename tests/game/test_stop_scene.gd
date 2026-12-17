@@ -183,6 +183,20 @@ func test_without_oil_the_periscope_is_blind_but_for_the_flash() -> void:
 	assert_true((_stop as StopScreen).periscope_blind())
 
 
+# Review of #57: the eyepiece asks the core whether the periscope sees, so a
+# periscope the content lets see in the dark shows what the hook is offered.
+func test_a_periscope_that_needs_no_light_sees_with_the_lantern_out() -> void:
+	var defs := ContentFixture.region_with_stop()
+	var balance := ContentFixture.find(defs, &"balance.door") as BalanceDef
+	balance.lantern_oil = balance.oil_per_length
+	_start(defs)
+	_go_to_stop()
+	assert_false(Game.rules.lantern_burns())
+	_button(PERISCOPE).pressed.emit()
+	_step(FRAME)
+	assert_false((_stop as StopScreen).periscope_blind())
+
+
 func test_with_oil_the_periscope_sees() -> void:
 	_go_to_stop()
 	_button(PERISCOPE).pressed.emit()
