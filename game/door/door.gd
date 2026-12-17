@@ -5,6 +5,10 @@
 # the player deduces it from the visitor's reaction, a line under the greeting.
 # The investigations come from content, one button each, so a new one needs no
 # change here; each shortcut is the action's input_action.
+# Asking a visitor with a script (card #79) opens the list of questions the
+# core offers, one button each; the opening question shows up there like any
+# other, with nothing to tell it apart, and the visitor's answer takes the
+# place of the greeting. A visitor with no script is asked as before.
 # Text is set as translation keys, which the controls translate on their own
 # and again when the language changes.
 # The full-screen root lets the mouse through to the world, but the plaque
@@ -34,6 +38,10 @@ var _investigation_buttons: Array[Button] = []
 # portrait still shows them, so the plaque keeps them and offers no choice, or
 # a quick key would answer whoever comes next before the player saw them.
 var _flash_left := 0.0
+# The question list is open: the player pressed an action that asks, on a
+# visitor with a script. It closes on a question, a second press or a new
+# visitor.
+var _asking := false
 
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
@@ -44,6 +52,7 @@ var _flash_left := 0.0
 @onready var _ignore: Button = %IgnoreButton
 @onready var _return: Button = %ReturnButton
 @onready var _investigations: Container = %Investigations
+@onready var _questions: Container = %Questions
 @onready var _facts: Label = %Facts
 
 
@@ -92,8 +101,76 @@ func _answer(command_type: GDScript) -> void:
 # An action already taken this encounter is not offered again: a second press
 # would pay patience for nothing new the player can see.
 func _investigate(action_id: StringName) -> void:
-	if Game.rules != null and _shown_visitor != &"" and not _showing(action_id):
+	if Game.rules == null or _shown_visitor == &"":
+		return
+	if _takes_question(action_id):
+		_asking = not _asking
+		_refresh()
+		if _asking:
+			_focus_first_question.call_deferred()
+	elif not _showing(action_id):
 		Game.submit(Investigate.new(_shown_visitor, action_id))
+
+
+func _ask(question_id: StringName) -> void:
+	_asking = false
+	if Game.rules != null and _shown_visitor != &"":
+		Game.submit(Investigate.new(_shown_visitor, _asking_action(), question_id))
+	_refresh()
+
+
+# Whether this action asks the visitor on screen one of their questions, so its
+# button opens the list instead of acting.
+func _takes_question(action_id: StringName) -> bool:
+	var def := Game.content.visitor(_shown_visitor)
+	var action := Game.content.investigation(action_id)
+	return def != null and action != null and action.asks_question and not def.questions.is_empty()
+
+
+func _asking_action() -> StringName:
+	for button: Button in _investigation_buttons:
+		if _takes_question(button.get_meta(&"action")):
+			return button.get_meta(&"action")
+	return &""
+
+
+# Made again when the offer changes, after each action: the opening question
+# joins it with no other sign. The old buttons stay children until they are
+# freed at the end of the frame, since the one pressed is still sending its
+# signal; _live_questions skips them.
+func _show_questions() -> void:
+	var offered := Game.rules.questions_offered(_shown_visitor) if _asking else ([] as Array[StringName])
+	_asking = not offered.is_empty()
+	_questions.visible = _asking
+	var shown: Array[StringName] = []
+	for button: Button in _live_questions():
+		shown.append(button.get_meta(&"question"))
+	if shown == offered:
+		return
+	for button: Button in _live_questions():
+		button.queue_free()
+	for question_id: StringName in offered:
+		var button := Button.new()
+		button.name = String(question_id).replace(".", "_")
+		button.text = Game.content.question(question_id).text_key
+		button.set_meta(&"question", question_id)
+		button.pressed.connect(_ask.bind(question_id))
+		_questions.add_child(button)
+
+
+func _live_questions() -> Array[Button]:
+	var live: Array[Button] = []
+	for child: Node in _questions.get_children():
+		if not child.is_queued_for_deletion():
+			live.append(child as Button)
+	return live
+
+
+# Deferred, so the list made by the same press is there to take the focus.
+func _focus_first_question() -> void:
+	var live := _live_questions()
+	if not live.is_empty() and live[0].is_inside_tree():
+		live[0].grab_focus()
 
 
 func _showing(action_id: StringName) -> bool:
@@ -121,10 +198,12 @@ func _refresh() -> void:
 	if at_door != _shown_visitor and Portrait.goes_in_a_flash(Game.rules, _shown_visitor):
 		_wait_for_the_flash()
 		return
+	if at_door != _shown_visitor:
+		_asking = false
 	_shown_visitor = at_door
 	var def: VisitorDef = Game.content.visitor(_shown_visitor) if _shown_visitor != &"" else null
 	_visitor_name.text = def.name_key if def != null else NOBODY_KEY
-	_greeting.text = def.greeting_key if def != null else ""
+	_greeting.text = _spoken(def)
 	var mood := Game.rules.visitor_mood(_shown_visitor) if def != null else &""
 	_mood.text = MOOD_KEYS.get(mood, "")
 	_mood.visible = _mood.text != ""
@@ -132,16 +211,36 @@ func _refresh() -> void:
 	for button: Button in [_open, _hold, _ignore]:
 		button.disabled = def == null
 	for button: Button in _investigation_buttons:
-		button.disabled = def == null or _showing(button.get_meta(&"action"))
+		button.disabled = def == null or not _offers(button.get_meta(&"action"))
+	_show_questions()
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
 
 
+# What the visitor on screen said last: the answer to the last question of the
+# encounter, or the greeting before any.
+func _spoken(def: VisitorDef) -> String:
+	if def == null:
+		return ""
+	var question := Game.content.question(Game.rules.last_question(_shown_visitor))
+	return question.answer_key if question != null else def.greeting_key
+
+
+# An action that asks a visitor with a script is offered while a question is
+# left; any other, while it is not already showing this encounter.
+func _offers(action_id: StringName) -> bool:
+	if _takes_question(action_id):
+		return not Game.rules.questions_offered(_shown_visitor).is_empty()
+	return not _showing(action_id)
+
+
 func _wait_for_the_flash() -> void:
 	_flash_left = Portrait.FLASH_STEPS[-1].x
 	set_process(true)
+	_asking = false
+	_show_questions()
 	for button: Button in [_open, _hold, _ignore, _return]:
 		button.disabled = true
 	for button: Button in _investigation_buttons:
@@ -154,7 +253,12 @@ func _keep_focus() -> void:
 	if not is_visible_in_tree():
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled:
+	# A question button made stale by a new offer is freed at the end of the
+	# frame, taking the focus with it (review of #79).
+	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled and not focused.is_queued_for_deletion():
+		return
+	if _asking:
+		_focus_first_question.call_deferred()
 		return
 	for button: Button in [_open, _return]:
 		if not button.disabled:

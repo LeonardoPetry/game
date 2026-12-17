@@ -19,6 +19,13 @@ const MOOD_UNEASY := &"uneasy"
 const MOOD_IMPATIENT := &"impatient"
 const MOOD_AT_LIMIT := &"at_limit"
 
+## What an investigation records after its investigated fact, before the
+## visitor may leave: walking back from the leaving, these are skipped to
+## reach the action (card #74; the questions of #79 added two).
+const RECORDED_AFTER_INVESTIGATED: Array[StringName] = [
+	FactTypes.QUESTION_ASKED, FactTypes.OPENED_UP, FactTypes.TELL_SEEN,
+]
+
 var state: RunState
 var _content: ContentDB
 
@@ -89,7 +96,7 @@ func submit(command: Command) -> bool:
 		applied = _answer_door((command as IgnoreVisitor).visitor_id, FactTypes.VISITOR_IGNORED, VisitorInstance.AWAY)
 	elif command is Investigate:
 		var investigate := command as Investigate
-		applied = _investigate(investigate.visitor_id, investigate.action_id)
+		applied = _investigate(investigate.visitor_id, investigate.action_id, investigate.question_id)
 	elif command is StartNextDay:
 		_start_next_day()
 		applied = true
@@ -136,21 +143,7 @@ func seen_tells(visitor_id: StringName) -> Array[StringName]:
 ## actions_taken investigations of the visitor, since knock_again starts the
 ## count over and each investigation records exactly one fact.
 func investigated_this_encounter(visitor_id: StringName, action_id: StringName) -> bool:
-	var visitor: VisitorInstance = state.visitors.get(visitor_id)
-	if visitor == null or visitor.place != VisitorInstance.OUTSIDE:
-		return false
-	var left := visitor.actions_taken
-	var entries := state.facts.entries()
-	for i: int in range(entries.size() - 1, -1, -1):
-		if left == 0:
-			break
-		var fact := entries[i]
-		if fact.type != FactTypes.INVESTIGATED or fact.args.get("visitor") != visitor_id:
-			continue
-		if fact.args.get("action") == action_id:
-			return true
-		left -= 1
-	return false
+	return _encounter_facts(visitor_id).count(FactTypes.INVESTIGATED, {"action": action_id}) > 0
 
 
 ## The investigation that spent the last of this visitor's patience, when that
@@ -165,7 +158,7 @@ func action_that_sent_away(visitor_id: StringName) -> StringName:
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
 		var fact := entries[i]
-		if fact.args.get("visitor") != visitor_id or fact.type == FactTypes.TELL_SEEN:
+		if fact.args.get("visitor") != visitor_id or RECORDED_AFTER_INVESTIGATED.has(fact.type):
 			continue
 		if not sent_away:
 			if fact.type != FactTypes.VISITOR_LEFT and fact.type != FactTypes.DOOR_FORCED:
@@ -183,19 +176,63 @@ func action_that_sent_away(visitor_id: StringName) -> StringName:
 ## visitor's mood instead (visitor_mood). The first
 ## free_actions of an encounter cost their own price; each one after costs
 ## insistence_step more than the last; the visitor's sore point doubles the
-## price, not the insistence.
-func action_cost(visitor_id: StringName, action_id: StringName) -> int:
+## price, not the insistence. Asking a visitor with a script names one of
+## questions_offered, and the opening question costs opening_discount less, off
+## the insistence too (card #79).
+func action_cost(visitor_id: StringName, action_id: StringName, question_id: StringName = &"") -> int:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	var action := _content.investigation(action_id)
 	var def := _content.visitor(visitor_id)
 	var balance := _content.balance()
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or action == null or def == null or balance == null:
 		return -1
+	var takes_question := action.asks_question and not def.questions.is_empty()
+	if takes_question != (question_id != &""):
+		return -1
+	if takes_question and not questions_offered(visitor_id).has(question_id):
+		return -1
 	var insistence := maxi(0, visitor.actions_taken + 1 - balance.free_actions) * balance.insistence_step
 	var price := action.patience_cost
 	if def.sore_point != null and def.sore_point.id == action_id:
 		price *= 2
+	if _is_opening(def, question_id):
+		return maxi(0, price + insistence - balance.opening_discount)
 	return price + insistence
+
+
+## The questions of the visitor's script the player can ask now, in the
+## script's order: those not yet asked this encounter, then the opening
+## question while the encounter's facts hold its condition. Nothing marks the
+## opening as different (card #79): it joins the list like any other. Empty for
+## a visitor away from the door or without a script.
+func questions_offered(visitor_id: StringName) -> Array[StringName]:
+	var offered: Array[StringName] = []
+	var def := _content.visitor(visitor_id)
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	if def == null or visitor == null or visitor.place != VisitorInstance.OUTSIDE:
+		return offered
+	var encounter := _encounter_facts(visitor_id)
+	for question: QuestionDef in def.questions:
+		if question != null and encounter.count(FactTypes.QUESTION_ASKED, {"question": question.id}) == 0:
+			offered.append(question.id)
+	var opening := def.opening_question
+	if (
+		opening != null
+		and def.opening_condition != null
+		and encounter.count(FactTypes.QUESTION_ASKED, {"question": opening.id}) == 0
+		and Conditions.holds(def.opening_condition, encounter)
+	):
+		offered.append(opening.id)
+	return offered
+
+
+## The last question asked of a visitor outside in this encounter, whose answer
+## the screen shows, or &"" before any.
+func last_question(visitor_id: StringName) -> StringName:
+	var asked := _encounter_facts(visitor_id).entries().filter(
+		func(fact: Fact) -> bool: return fact.type == FactTypes.QUESTION_ASKED
+	)
+	return StringName(asked.back().args["question"]) if not asked.is_empty() else &""
 
 
 ## The mood of a visitor outside, or &"" for one away from the door. It counts
@@ -312,6 +349,34 @@ func heard_rumors(region_id: StringName) -> Array[StringName]:
 	return heard
 
 
+# This visitor's facts since they last knocked: the last actions_taken
+# investigations and what each one recorded after it, since knock_again starts
+# the count over and each investigation records exactly one investigated fact,
+# first. Empty for a visitor away from the door. What the opening condition is
+# counted over, so a posture from another day never unlocks it.
+func _encounter_facts(visitor_id: StringName) -> FactLog:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	var found: Array = []
+	if visitor == null or visitor.place != VisitorInstance.OUTSIDE:
+		return FactLog.from_array(found)
+	var left := visitor.actions_taken
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if left == 0:
+			break
+		var fact := entries[i]
+		if fact.args.get("visitor") != visitor_id:
+			continue
+		found.push_front(fact.to_dict())
+		if fact.type == FactTypes.INVESTIGATED:
+			left -= 1
+	return FactLog.from_array(found)
+
+
+static func _is_opening(def: VisitorDef, question_id: StringName) -> bool:
+	return question_id != &"" and def.opening_question != null and def.opening_question.id == question_id
+
+
 func _last_action_this_encounter(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or visitor.actions_taken == 0:
@@ -335,19 +400,25 @@ func _answer_door(visitor_id: StringName, fact_type: StringName, new_place: Stri
 
 # The action happens even when it is the one that ends the patience: what it
 # showed was seen as the visitor went.
-func _investigate(visitor_id: StringName, action_id: StringName) -> bool:
-	var cost := action_cost(visitor_id, action_id)
+func _investigate(visitor_id: StringName, action_id: StringName, question_id: StringName) -> bool:
+	var cost := action_cost(visitor_id, action_id, question_id)
 	if cost < 0:
 		return false
 	var visitor: VisitorInstance = state.visitors[visitor_id]
+	var def := _content.visitor(visitor_id)
 	visitor.actions_taken += 1
 	visitor.patience_spent += cost
 	_record(FactTypes.INVESTIGATED, {"visitor": visitor_id, "action": action_id})
+	if question_id != &"":
+		var question := _content.question(question_id)
+		_record(FactTypes.QUESTION_ASKED, {"visitor": visitor_id, "question": question_id, "tone": StringName(question.tone)})
+		if _is_opening(def, question_id):
+			_record(FactTypes.OPENED_UP, {"visitor": visitor_id})
 	for tell_id: StringName in _tells_of(visitor):
 		var seen := state.facts.count(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id}) > 0
 		if not seen and _reveals(tell_id, action_id):
 			_record(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id})
-	if visitor.patience_spent >= _content.visitor(visitor_id).patience:
+	if visitor.patience_spent >= def.patience:
 		if visitor.nature == VisitorInstance.IMPOSTOR:
 			visitor.place = VisitorInstance.INSIDE
 			_record(FactTypes.DOOR_FORCED, {"visitor": visitor_id})

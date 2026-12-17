@@ -15,3 +15,7 @@ extends Resource
 ## The InputMap action that takes this investigation from the keyboard or a
 ## controller (docs/arquitetura.md, section 11). Empty: only the button.
 @export var input_action: StringName
+## The visitor answers one question of their script (card #79): the screen
+## offers the list, and the command names the question. A visitor with no
+## questions answers the action alone.
+@export var asks_question := false

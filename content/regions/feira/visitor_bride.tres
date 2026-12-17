@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="VisitorDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
+[ext_resource type="Script" path="res://content/defs/question_def.gd" id="2_question"]
+[ext_resource type="Script" path="res://content/defs/fact_count_def.gd" id="3_fact_count"]
+[ext_resource type="Script" path="res://content/defs/all_of_def.gd" id="4_all_of"]
+[ext_resource type="Script" path="res://content/defs/condition_def.gd" id="5_condition"]
+[ext_resource type="Script" path="res://content/defs/tell_def.gd" id="6_tell"]
+[ext_resource type="Resource" path="res://content/door/investigation_door_gap.tres" id="7_sore_point"]
+[ext_resource type="Resource" path="res://content/door/tell_distorted_speech.tres" id="8_quirk"]
+[ext_resource type="Resource" path="res://content/regions/feira/portrait_bride.tres" id="9_portrait"]
+
+[sub_resource type="Resource" id="Resource_who"]
+script = ExtResource("2_question")
+id = &"question.bride.who"
+text_key = "question.bride.who.text"
+answer_key = "question.bride.who.answer"
+tone = "neutral"
+
+[sub_resource type="Resource" id="Resource_need_help"]
+script = ExtResource("2_question")
+id = &"question.bride.need_help"
+text_key = "question.bride.need_help.text"
+answer_key = "question.bride.need_help.answer"
+tone = "welcome"
+
+[sub_resource type="Resource" id="Resource_not_coming"]
+script = ExtResource("2_question")
+id = &"question.bride.not_coming"
+text_key = "question.bride.not_coming.text"
+answer_key = "question.bride.not_coming.answer"
+tone = "confront"
+
+[sub_resource type="Resource" id="Resource_waiting_for"]
+script = ExtResource("2_question")
+id = &"question.bride.waiting_for"
+text_key = "question.bride.waiting_for.text"
+answer_key = "question.bride.waiting_for.answer"
+tone = "neutral"
+
+[sub_resource type="Resource" id="Resource_c0"]
+script = ExtResource("3_fact_count")
+fact_type = &"investigated"
+filter = {
+"action": &"investigation.lightning"
+}
+comparison = 0
+count = 1
+
+[sub_resource type="Resource" id="Resource_c1"]
+script = ExtResource("3_fact_count")
+fact_type = &"investigated"
+filter = {
+"action": &"investigation.door_gap"
+}
+comparison = 2
+count = 0
+
+[sub_resource type="Resource" id="Resource_c2"]
+script = ExtResource("3_fact_count")
+fact_type = &"question_asked"
+filter = {}
+comparison = 2
+count = 0
+
+[sub_resource type="Resource" id="Resource_opening"]
+script = ExtResource("4_all_of")
+conditions = Array[ExtResource("5_condition")]([SubResource("Resource_c0"), SubResource("Resource_c1"), SubResource("Resource_c2")])
+
+[resource]
+script = ExtResource("1_visitor")
+id = &"visitor.bride"
+name_key = "visitor.bride.name"
+greeting_key = "visitor.bride.greeting"
+impostor_chance = 0.5
+patience = 5
+sore_point = ExtResource("7_sore_point")
+quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
+portrait = ExtResource("9_portrait")
+questions = Array[ExtResource("2_question")]([SubResource("Resource_who"), SubResource("Resource_need_help"), SubResource("Resource_not_coming")])
+opening_question = SubResource("Resource_waiting_for")
+opening_condition = SubResource("Resource_opening")

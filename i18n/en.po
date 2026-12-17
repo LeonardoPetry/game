@@ -120,3 +120,163 @@ msgstr "Crates of candles are said to lie under the carousel horses."
 #. Rumor about a place, noted on the map; it may be a lie (rumors about people follow another rule). Proposta (card #54): placeholder text until the refuge (#50).
 msgid "rumor.feira.wheel_oil.note"
 msgstr "An oil seller's wagon stopped at the foot of the Ferris wheel."
+
+#. Door visitor (docs/visitantes.md, card #79): as named on the plaque.
+msgid "visitor.mother.name"
+msgstr "The mother"
+
+#. What the mother says when knocking, heard through the door.
+msgid "visitor.mother.greeting"
+msgstr "Please. He's cold. Just until the rain stops."
+
+#. The mother: question, neutral tone.
+msgid "question.mother.who.text"
+msgstr "Who are you?"
+
+#. Answer.
+msgid "question.mother.who.answer"
+msgstr "Just his mother."
+
+#. The mother: question, welcome tone.
+msgid "question.mother.is_he_ok.text"
+msgstr "Is he all right?"
+
+#. Answer.
+msgid "question.mother.is_he_ok.answer"
+msgstr "He's cold. That's all."
+
+#. The mother: question, confront tone.
+msgid "question.mother.why_alone.text"
+msgstr "Why are you alone?"
+
+#. Answer.
+msgid "question.mother.why_alone.answer"
+msgstr "I'm not alone."
+
+#. The mother: opening question, unlocked by the posture.
+msgid "question.mother.his_name.text"
+msgstr "What's his name?"
+
+#. Answer.
+msgid "question.mother.his_name.answer"
+msgstr "Sometimes I forget his name. He doesn't mind."
+
+#. Door visitor (docs/visitantes.md, card #79): as named on the plaque.
+msgid "visitor.lamplighter.name"
+msgstr "The lamplighter"
+
+#. What the lamplighter says when knocking, heard through the door.
+msgid "visitor.lamplighter.greeting"
+msgstr "Oil. I only need oil. The road goes dark without me."
+
+#. The lamplighter: question, neutral tone.
+msgid "question.lamplighter.who.text"
+msgstr "Who are you?"
+
+#. Answer.
+msgid "question.lamplighter.who.answer"
+msgstr "I light the lamps along the road."
+
+#. The lamplighter: question, welcome tone.
+msgid "question.lamplighter.are_you_hurt.text"
+msgstr "Are you hurt?"
+
+#. Answer.
+msgid "question.lamplighter.are_you_hurt.answer"
+msgstr "No. I'm in a hurry."
+
+#. The lamplighter: question, confront tone.
+msgid "question.lamplighter.what_you_want.text"
+msgstr "What do you really want?"
+
+#. Answer.
+msgid "question.lamplighter.what_you_want.answer"
+msgstr "Oil. And a roof until it's light."
+
+#. The lamplighter: opening question, unlocked by the posture.
+msgid "question.lamplighter.how_many_lamps.text"
+msgstr "How many lamps do you still light?"
+
+#. Answer.
+msgid "question.lamplighter.how_many_lamps.answer"
+msgstr "Every one on the road. They never go out. I light them anyway."
+
+#. Door visitor (docs/visitantes.md, card #79): as named on the plaque.
+msgid "visitor.bride.name"
+msgstr "The bride"
+
+#. What the bride says when knocking, heard through the door.
+msgid "visitor.bride.greeting"
+msgstr "Is it you? No. Not yet."
+
+#. The bride: question, neutral tone.
+msgid "question.bride.who.text"
+msgstr "Who are you?"
+
+#. Answer.
+msgid "question.bride.who.answer"
+msgstr "The bride. Today is the day."
+
+#. The bride: question, welcome tone.
+msgid "question.bride.need_help.text"
+msgstr "Do you need help?"
+
+#. Answer.
+msgid "question.bride.need_help.answer"
+msgstr "Only a place to wait."
+
+#. The bride: question, confront tone.
+msgid "question.bride.not_coming.text"
+msgstr "He isn't coming, is he?"
+
+#. Answer.
+msgid "question.bride.not_coming.answer"
+msgstr "He's coming."
+
+#. The bride: opening question, unlocked by the posture.
+msgid "question.bride.waiting_for.text"
+msgstr "Who are you waiting for?"
+
+#. Answer.
+msgid "question.bride.waiting_for.answer"
+msgstr "He said he'd come before dark. It has been dark so many times."
+
+#. Door visitor (docs/visitantes.md, card #79): as named on the plaque.
+msgid "visitor.masked_boy.name"
+msgstr "The masked boy"
+
+#. What the masked boy says when knocking, heard through the door.
+msgid "visitor.masked_boy.greeting"
+msgstr "Hey. Is there room in there? I'm small. I don't take up any space."
+
+#. The masked boy: question, neutral tone.
+msgid "question.masked_boy.who.text"
+msgstr "Who are you?"
+
+#. Answer.
+msgid "question.masked_boy.who.answer"
+msgstr "Nobody. I'm in character."
+
+#. The masked boy: question, welcome tone.
+msgid "question.masked_boy.where_father.text"
+msgstr "Where's your father?"
+
+#. Answer.
+msgid "question.masked_boy.where_father.answer"
+msgstr "Behind the curtain. He said to wait."
+
+#. The masked boy: question, confront tone.
+msgid "question.masked_boy.take_off_mask.text"
+msgstr "Take off that mask."
+
+#. Answer.
+msgid "question.masked_boy.take_off_mask.answer"
+msgstr "I can't."
+
+#. The masked boy: opening question, unlocked by the posture.
+msgid "question.masked_boy.until_when.text"
+msgstr "How long will you wear the mask?"
+
+#. Answer.
+msgid "question.masked_boy.until_when.answer"
+msgstr "Until the curtain falls. The curtain never falls."

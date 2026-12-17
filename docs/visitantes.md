@@ -6,7 +6,11 @@ Dec 17, 2026 · Matheus, com o Claude
 
 Tudo aqui é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
 
-Os quatro seguem a regra da abertura proposta em `docs/brainstorm.md` ("O lado individual de cada visitante"). Ela ainda não existe no código: hoje "Perguntar" é um botão só, sem lista de perguntas. A implementação está no card #79.
+Os quatro seguem a regra da abertura decidida em `docs/brainstorm.md` ("O lado individual de cada visitante"), que está no código desde o card #79. Cada visitante é um `.tres` em `content/regions/feira/`, com as perguntas, o tom de cada uma (acolher é `welcome`, confrontar é `confront`, neutro é `neutral`) e a condição da abertura. Os textos estão em `i18n/`.
+
+No card #79, o simulador mostrou que a paciência proposta não deixava todo impostor mostrar N sinais na porta. O Matheus decidiu baixar a lanterna e o relâmpago para 1 de paciência, como as outras ações, e subir o acendedor de 3 para 4. Descartado: subir a paciência de todos (mãe e acendedor iriam a 7, invertendo o temperamento).
+
+A condição é conferida sobre o encontro atual, a cada ação: se a postura se quebra (a lanterna erguida depois de acolher a mãe), a pergunta destravada sai da lista. No encontro do dia seguinte, tudo recomeça.
 
 Cada visitante funciona como humano e como impostor, porque a natureza é sorteada a cada run. O roteiro abaixo é o da pessoa; o impostor o imita com as distorções da tabela de sinais do brainstorm. Cada um tem **uma mania só**, porque um humano mostra no máximo 1 sinal falso (`human_max_false_tells` em `content/defs/balance_def.gd`).
 
@@ -15,7 +19,7 @@ Cada visitante funciona como humano e como impostor, porque a natureza é sortea
 | Visitante | Paciência | Ponto sensível | Abertura | Mania (sinal falso) |
 | --- | --- | --- | --- | --- |
 | A mãe | 4 | Erguer a lanterna | Acolher, sem lanterna | Prende a respiração (`tell.no_breath`) |
-| O acendedor | 3 | Esperar o relâmpago | Confrontar e encarar pela fresta | Pisca demais (`tell.blink_rhythm`) |
+| O acendedor | 4 | Esperar o relâmpago | Confrontar e encarar pela fresta | Pisca demais (`tell.blink_rhythm`) |
 | A noiva | 5 | Abrir a fresta | Esperar calado, sem fresta | Repete frases (`tell.distorted_speech`) |
 | O menino da máscara | 3 | Olhar pelo periscópio | Acolher, sem examinar | A voz falha (`tell.pitch_slips`) |
 
@@ -96,7 +100,7 @@ A boneca e o "meu filho" não são sinal de nada. Quem recusa a mãe por ela ser
 
 **Segredo:** antes do pulso, ele acendia os lampiões de uma estrada. Hoje os lampiões dessa estrada nunca apagam e nunca gastam óleo, como as chamas que não consomem o combustível (`docs/lore.md`, "O mundo depois da transformação"). Ele os acende assim mesmo, toda noite, e pede óleo porque acha que precisa. É o vestígio de uma função, e é dos que mais resistem, porque ele nunca deixou de cumpri-la. A pista aponta para um fato que a lore já decidiu; não abre mistério novo.
 
-**Temperamento:** paciência 3, o mais apressado. A estrada escurece sem ele. Quando acaba, as batidas ficam duras e secas. O humano vai embora atrás de óleo em outro lugar; o impostor força a porta.
+**Temperamento:** paciência 4, apressado (era 3: o simulador mostrou que, com o relâmpago dobrado, o impostor forçava a porta antes de mostrar N sinais; decidido pelo Matheus no card #79). A estrada escurece sem ele. Quando acaba, as batidas ficam duras e secas. O humano vai embora atrás de óleo em outro lugar; o impostor força a porta.
 
 De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta imitaria o sinal "batida errada" e seria um segundo sinal falso.
 
