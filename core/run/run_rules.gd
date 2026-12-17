@@ -532,7 +532,8 @@ func _enter_region(region_id: StringName) -> bool:
 # same roll, so the truths already drawn stay, and a rumor the content added
 # after the draw gets the one a new run would. The finds of the stops come after
 # the rumors, since a rumor decides the find it speaks of; that find takes its
-# roll all the same, so tying it to a rumor moves no other.
+# roll all the same, so tying it to a rumor moves no other. A rumor the content
+# added about a find this run had already drawn tells what was drawn.
 func _draw_world(region_id: StringName) -> void:
 	if not state.regions.has(region_id):
 		state.regions[region_id] = RegionInstance.new(region_id)
@@ -541,7 +542,10 @@ func _draw_world(region_id: StringName) -> void:
 	for rumor: RumorDef in _content.rumors_of(region_id):
 		var roll := rng.randf()
 		if not world.rumor_truths.has(rumor.id):
-			world.rumor_truths[rumor.id] = chance_holds(roll, rumor.true_chance)
+			var truth: bool = chance_holds(roll, rumor.true_chance)
+			if rumor.find != null and rumor.node != null and rumor.node.stop != null:
+				truth = world.finds.get(rumor.node.stop.id, {}).get(rumor.find.id, truth)
+			world.rumor_truths[rumor.id] = truth
 	for stop: StopDef in _stops_of(_map_of(region_id)):
 		if not world.finds.has(stop.id):
 			world.finds[stop.id] = {}

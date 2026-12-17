@@ -423,9 +423,15 @@ static func _check_stage(stage: StageDef) -> PackedStringArray:
 	if stage.fog_begin < 0.0 or stage.fog_end <= stage.fog_begin:
 		problems.append("%s: the fog must end past where it begins" % stage.id)
 	problems.append_array(_check_layers(stage.id, stage.layers))
-	for index: int in stage.layers.size():
-		if stage.layers[index] != null and stage.layers[index].distance >= stage.fog_end:
-			problems.append("%s: layer %d stands where the fog already hides everything" % [stage.id, index])
+	problems.append_array(_check_fog(stage.id, stage.layers, stage))
+	return problems
+
+
+static func _check_fog(owner: StringName, layers: Array[StageLayerDef], stage: StageDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for index: int in layers.size():
+		if layers[index] != null and layers[index].distance >= stage.fog_end:
+			problems.append("%s: layer %d stands where the fog already hides everything" % [owner, index])
 	return problems
 
 
@@ -458,6 +464,11 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 	elif nodes.size() > 1:
 		problems.append("%s: more than one point has it" % stop_def.id)
 	problems.append_array(_check_layers(stop_def.id, stop_def.layers))
+	for region_def: RegionDef in regions():
+		var in_region := region_def.map != null and region_def.map.nodes.any(
+			func(node: MapNodeDef) -> bool: return node != null and node.stop == stop_def)
+		if in_region and region_def.stage != null:
+			problems.append_array(_check_fog(stop_def.id, stop_def.layers, region_def.stage))
 	var painting: Texture2D = null
 	if not stop_def.layers.is_empty() and stop_def.layers[0] != null:
 		painting = stop_def.layers[0].texture

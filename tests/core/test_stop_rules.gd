@@ -155,6 +155,23 @@ func test_a_find_added_later_is_drawn_and_the_others_stay() -> void:
 	assert_false(after[PLAIN], "a find already drawn changed")
 
 
+# REGRESSÃO — review of #55, block 1: a rumor the content added about a find the
+# run had already drawn took a truth of its own, so a true rumor led to nothing.
+func test_a_rumor_added_later_tells_what_was_already_drawn() -> void:
+	var db := ContentFixture.db(ContentFixture.region_with_stop())
+	var rules := RunRules.start(db, SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	var world := rules.state.regions[ContentFixture.REGION]
+	world.rumor_truths.erase(ContentFixture.RUMOR_NEAR)
+	world.rumor_truths.erase(ContentFixture.RUMOR_NEAR_LIE)
+	world.finds[STOP][TOLD] = false
+	world.finds[STOP][ContentFixture.FIND_LIED] = true
+	var after := RunRules.new(db, RunState.from_dict(rules.state.to_dict())).state.regions[ContentFixture.REGION]
+	assert_false(after.rumor_truths[ContentFixture.RUMOR_NEAR], "a true rumor leads to nothing")
+	assert_true(after.rumor_truths[ContentFixture.RUMOR_NEAR_LIE], "a false rumor turns out right")
+	assert_false(after.finds[STOP][TOLD])
+
+
 # A run saved at a stop the content has since taken away still loads and leaves.
 func test_a_stop_gone_from_the_catalog_is_no_stop() -> void:
 	var rules := _at_stop()

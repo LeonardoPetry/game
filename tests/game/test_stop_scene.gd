@@ -276,6 +276,38 @@ func test_the_lantern_is_offered_once_and_the_lightning_again_after_its_flash() 
 	assert_false(_button(LIGHTNING).disabled)
 
 
+# REGRESSÃO — review of #55, block 2: the flash turned the lightning button off
+# and the focus jumped to the lantern, which the next press then raised.
+func test_the_focus_stays_on_the_lightning_through_its_flash() -> void:
+	_go_to_stop()
+	_button(LIGHTNING).grab_focus()
+	_button(LIGHTNING).pressed.emit()
+	_step(FRAME)
+	assert_true(_button(LIGHTNING).disabled)
+	assert_true(_button(LIGHTNING).has_focus(), "the focus jumped in the flash")
+	_step(1.0)
+	assert_true(_button(LIGHTNING).has_focus())
+
+
+# REGRESSÃO — review of #55, block 2: a knock took the lantern off the window and
+# its finds out of the painting. Only raising it at the visitor does.
+func test_a_knock_leaves_the_lantern_at_the_window_until_it_is_raised_at_the_door() -> void:
+	_go_to_stop()
+	var carriage := _main.get_node("WorldView/World/Carriage")
+	var lantern := carriage.get_node("%Lantern") as Node3D
+	_button(LANTERN).pressed.emit()
+	_knock()
+	carriage._process(5.0)
+	_step(FRAME)
+	assert_almost_eq(lantern.position, (carriage.get_node("%LanternWindow") as Node3D).position, Vector3.ONE * 0.01)
+	assert_has(_visible_finds(), ContentFixture.FIND_DARK)
+	Game.submit(Investigate.new(KNOCKER, LANTERN))
+	carriage._process(5.0)
+	_step(FRAME)
+	assert_almost_eq(lantern.position, (carriage.get_node("%LanternRaised") as Node3D).position, Vector3.ONE * 0.01)
+	assert_does_not_have(_visible_finds(), ContentFixture.FIND_DARK, "the lantern lights two places")
+
+
 func test_the_lantern_goes_to_the_window_and_back() -> void:
 	_go_to_stop()
 	var carriage := _main.get_node("WorldView/World/Carriage")

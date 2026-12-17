@@ -160,7 +160,7 @@ Como as paradas entraram no jogo (card #55, tudo **Proposta**):
 | O que há em cada parada | Sorteado uma vez por run, junto com o mundo da região. O achado de que um rumor fala existe exatamente quando o rumor é verdadeiro | Sortear na chegada: a ordem das visitas mudaria o que há nos pontos |
 | Quanto custa procurar | Nada, até o óleo (#57) | Inventar um custo agora e trocar depois |
 | Se alguém bate à porta | A busca para e o periscópio baixa, até a porta ser respondida | Deixar procurar com alguém batendo: a porta perderia a urgência |
-| Lanterna | Fica na janela até a carruagem partir | Erguer e baixar à mão: mais um botão sem decisão nenhuma |
+| Lanterna | Fica na janela até a carruagem partir, ou até ser erguida para quem está na porta | Erguer e baixar à mão: mais um botão sem decisão nenhuma |
 
 ### O que se encontra (proposta)
 

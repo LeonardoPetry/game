@@ -112,13 +112,17 @@ func _update() -> void:
 		_keep_focus()
 
 
-# A controller moves between buttons through focus, as on the door's plaque.
+# A controller moves between buttons through focus, as on the door's plaque. The
+# lightning keeps it while its flash turns the button off for a moment: moved to
+# the next one, a second press would raise the lantern instead.
 func _keep_focus() -> void:
 	if not is_visible_in_tree():
 		return
 	var focused := get_viewport().gui_get_focus_owner()
-	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled:
-		return
+	if focused is InvestigationButton and is_ancestor_of(focused):
+		var button := focused as InvestigationButton
+		if not button.disabled or button.action_id == StopView.LIGHTNING:
+			return
 	for button: InvestigationButton in _buttons:
 		if not button.disabled:
 			button.grab_focus()

@@ -61,6 +61,14 @@ func test_a_stop_layer_without_an_image_is_an_error() -> void:
 	_assert_error(defs, "%s: layer 0 has no image" % STOP)
 
 
+# REGRESSÃO — review of #55, block 1: the painting stands in the region's fog,
+# as its layers do, and one past its end shows nothing but fog.
+func test_a_stop_past_the_end_of_the_fog_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).layers[0].distance = (ContentFixture.find(defs, ContentFixture.REGION) as RegionDef).stage.fog_end
+	_assert_error(defs, "%s: layer 0 stands where the fog already hides everything" % STOP)
+
+
 func test_an_empty_find_is_an_error() -> void:
 	var defs := ContentFixture.region_with_stop()
 	_stop(defs).finds[1] = null

@@ -182,8 +182,12 @@ func _aim_periscope(layer: StageLayerDef) -> void:
 	_periscope.limits = lens_limits(Painting.size_of(layer), layer.distance, eye, half)
 
 
+# At the window, as carriage.gd hangs it: not while it is raised at a visitor.
 func _lantern_raised() -> bool:
-	return Game.rules != null and Game.rules.can_search_stop() and Game.rules.searched_this_visit(LANTERN)
+	if Game.rules == null or not Game.rules.searched_this_visit(LANTERN):
+		return false
+	var visitor := Game.rules.visitor_at_door()
+	return visitor == &"" or not Game.rules.investigated_this_encounter(visitor, LANTERN)
 
 
 func _place_all() -> void:

@@ -14,7 +14,8 @@
 # leaf in its own space, so the door's art swings with it. The lantern is a
 # sprite drawn unlit, with a small flame just in front of it: the flame is what
 # the oil will shrink (#57). At a stop (card #55) the lantern goes to the right
-# window, where the view stands, and stays there until the carriage leaves. Raised, it hangs left of the gap's line of sight
+# window, where the view stands, and stays there until the carriage leaves or it is
+# raised at a visitor. Raised, it hangs left of the gap's line of sight
 # (card #76): the sprite is wider than the old cylinder and hid the visitor. The roots on the left wall are a Proposal that waits
 # for card #17 (what the living carriage is); deleting the Roots node removes
 # them.
@@ -82,7 +83,7 @@ func _refresh() -> void:
 	_shown_visitor = visitor
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
-	_lantern_at_window = Game.rules != null and Game.rules.can_search_stop() and Game.rules.searched_this_visit(LANTERN)
+	_lantern_at_window = Game.rules != null and Game.rules.searched_this_visit(LANTERN)
 
 
 func _settle(weight: float) -> void:
