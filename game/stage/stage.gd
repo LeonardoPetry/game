@@ -1,0 +1,240 @@
+# The stage outside the carriage (card #48; docs/brainstorm.md, "Como a imagem
+# final é montada"; docs/arquitetura.md, section 7): the region's painted
+# layers stand as flat panels beside the road, on both sides, each at its
+# distance, and the fog hides where they begin and end. The door is at the back
+# of the carriage and it rides away from it (decided by Leonardo on 16/12): the
+# side windows show the layers passing, the gap shows the road left behind.
+#
+# It only shows what the core decided: the stage of the region the carriage is
+# in, and only the night at the refuge, until the refuge has a view of its own
+# (#50). The ride is only on the screen (decided by Leonardo on 16/12): the core
+# puts the carriage at the end of a road the moment it is taken, and the stage
+# then rides for RIDE_SECONDS; a road taken mid-ride carries on at the speed of
+# the ride under way. Until the flow controller (docs/arquitetura.md, section
+# 7) owns the road step, the stage starts the ride itself. The carriage stays
+# where it is and the panels slide past it, so nothing inside the cabin moves.
+#
+# Each panel draws its own fog (stage_panel.gdshader) instead of the
+# environment's: the cabin shares the environment, and its fog would fall on
+# the walls a metre away too.
+#
+# Left out on purpose: the state of being on a road (the oil, #57, and the door
+# knocking on a road will need it in the core), the carriage's sway on the
+# road, the lightning lighting the stage, the red accent of the layers' lanterns
+# and moon (the marking needs a mask per layer, section 9) and the view of a
+# stop (#55).
+extends Node3D
+
+const PanelShader := preload("res://game/stage/stage_panel.gdshader")
+## How long the carriage rides each time it moves, in seconds.
+const RIDE_SECONDS := 8.0
+## Metres per second at full speed, and how long the ride takes to reach it and
+## to stop again.
+const TOP_SPEED := 3.0
+const EASE_SECONDS := 2.0
+## Where the ground is, under the cabin's floor (the carriage stands on wheels).
+const GROUND_HEIGHT := -0.9
+## How far from the road the sky hangs, as a share of the fog's end: past
+## every layer, which the catalog keeps inside the fog. The ground reaches the
+## sky, and the fog dome is twice as far.
+const SKY_PAST_FOG := 1.5
+## What stands outside the refuge: the night of the cabin's blockout.
+const REFUGE_NIGHT := Color(0.13, 0.13, 0.15)
+const REFUGE_DOME_RADIUS := 30.0
+## How tall the sky is: twice the tangent of this angle times its distance,
+## from the ground up, so its top ends near 60° above the eye. A side window
+## shows about 20° above it (its top edge 0.35 m over the eye, 1 m away), so the
+## sky's edge never shows, with room left for a taller window.
+const SKY_HALF_ANGLE := deg_to_rad(40.0)
+
+## How far the carriage has ridden since the stage was set up, in metres.
+var traveled := 0.0
+var riding: bool:
+	get:
+		return _ride_elapsed < RIDE_SECONDS
+
+var _stage: StageDef
+var _place := [&"", &""]
+var _ride_elapsed := RIDE_SECONDS
+# Each row of panels and what it needs to slide: [row, panel width, shift, side].
+var _rows: Array[Array] = []
+
+
+func _ready() -> void:
+	Game.state_changed.connect(_refresh)
+	_place = _place_now()
+	_show(_stage_of(_place[0]))
+
+
+func _process(delta: float) -> void:
+	if not riding:
+		return
+	_ride_elapsed += delta
+	traveled += ride_speed(_ride_elapsed) * delta
+	_slide()
+
+
+## Where along the road panel `index` of a row of `count` panels stands, as the
+## z of its middle, after the carriage has ridden `traveled` metres. The row is
+## centred on the carriage and wraps: a panel that passes behind the door comes
+## back at the far end of the row, past the fog.
+static func panel_offset(index: int, count: int, width: float, traveled: float) -> float:
+	var span := count * width
+	return fposmod((index + 0.5) * width - traveled + span * 0.5, span) - span * 0.5
+
+
+## How fast the carriage rides `elapsed` seconds into a ride: it eases in, keeps
+## TOP_SPEED and eases out, so the stage never jerks.
+static func ride_speed(elapsed: float) -> float:
+	if elapsed <= 0.0 or elapsed >= RIDE_SECONDS:
+		return 0.0
+	var ease_in := smoothstep(0.0, EASE_SECONDS, elapsed)
+	var ease_out := smoothstep(0.0, EASE_SECONDS, RIDE_SECONDS - elapsed)
+	return TOP_SPEED * minf(ease_in, ease_out)
+
+
+func _refresh() -> void:
+	var place := _place_now()
+	if place == _place:
+		return
+	var region_changed: bool = place[0] != _place[0]
+	_place = place
+	if region_changed:
+		_show(_stage_of(place[0]))
+	if _stage == null:
+		_ride_elapsed = RIDE_SECONDS
+	elif riding:
+		# The point of a fresh ride with the speed of this one: cruising, or the
+		# mirror of the easing out on the easing in.
+		_ride_elapsed = minf(minf(_ride_elapsed, RIDE_SECONDS - _ride_elapsed), EASE_SECONDS)
+	else:
+		_ride_elapsed = 0.0
+
+
+func _place_now() -> Array:
+	if Game.rules == null:
+		return [&"", &""]
+	return [Game.rules.current_region(), Game.rules.carriage_node()]
+
+
+func _stage_of(region_id: StringName) -> StageDef:
+	var region := Game.content.region(region_id) if Game.content != null and region_id != &"" else null
+	return region.stage if region != null else null
+
+
+func _show(stage: StageDef) -> void:
+	_stage = stage
+	_rows.clear()
+	traveled = 0.0
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+	if stage == null:
+		_add(_dome(REFUGE_DOME_RADIUS, _material(null, REFUGE_NIGHT, null)), "FogDome")
+		return
+	var sky_distance := stage.fog_end * SKY_PAST_FOG
+	_add(_dome(sky_distance * 2.0, _material(null, stage.fog_color, null)), "FogDome")
+	_add(_ground(stage, sky_distance), "Ground")
+	var sky_material := _material(stage.sky, Color.WHITE, null)
+	for side: float in [-1.0, 1.0]:
+		_add(_sky(stage.sky, sky_material, sky_distance, side), "Sky")
+	for index: int in stage.layers.size():
+		var layer := stage.layers[index]
+		var material := _material(layer.texture, Color.WHITE, stage)
+		# The far side is shifted by half a panel, so the two sides do not
+		# mirror each other.
+		_add_row(stage, layer, material, -1.0, 0.0, "Layer%dLeft" % index)
+		_add_row(stage, layer, material, 1.0, 0.5, "Layer%dRight" % index)
+	_slide()
+
+
+# side is -1 on the left of the road as seen facing the door, 1 on the right;
+# the panel turns to face the road.
+func _add_row(stage: StageDef, layer: StageLayerDef, material: ShaderMaterial, side: float, shift: float, row_name: String) -> void:
+	var size := Vector2(layer.height * layer.texture.get_width() / float(layer.texture.get_height()), layer.height)
+	var count := ceili(2.0 * stage.fog_end / size.x) + 2
+	var row := Node3D.new()
+	row.name = row_name
+	row.position = Vector3(side * layer.distance, GROUND_HEIGHT + layer.rise + size.y * 0.5, 0.0)
+	row.rotation.y = -side * PI * 0.5
+	add_child(row)
+	var mesh := QuadMesh.new()
+	mesh.size = size
+	for index: int in count:
+		var panel := MeshInstance3D.new()
+		panel.name = "Panel%d" % index
+		panel.mesh = mesh
+		panel.material_override = material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		row.add_child(panel)
+	_rows.append([row, size.x, shift * size.x, side])
+
+
+# The rows are turned to face the road, so a panel's x in its row is its place
+# along the road: the left row (side -1) runs toward the door with its x, the
+# right row away from it.
+func _slide() -> void:
+	for entry: Array in _rows:
+		var row: Node3D = entry[0]
+		var width: float = entry[1]
+		var shift: float = entry[2]
+		var side: float = entry[3]
+		var count := row.get_child_count()
+		for index: int in count:
+			var along := panel_offset(index, count, width, traveled + shift)
+			(row.get_child(index) as Node3D).position.x = along * side
+
+
+func _sky(image: Texture2D, material: ShaderMaterial, distance: float, side: float) -> MeshInstance3D:
+	var mesh := QuadMesh.new()
+	var height := 2.0 * distance * tan(SKY_HALF_ANGLE)
+	mesh.size = Vector2(height * image.get_width() / float(image.get_height()), height)
+	var sky := MeshInstance3D.new()
+	sky.mesh = mesh
+	sky.material_override = material
+	sky.position = Vector3(side * distance, GROUND_HEIGHT + height * 0.5, 0.0)
+	sky.rotation.y = -side * PI * 0.5
+	return sky
+
+
+func _ground(stage: StageDef, reach: float) -> MeshInstance3D:
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2.ONE * 2.0 * reach
+	var ground := MeshInstance3D.new()
+	ground.mesh = mesh
+	ground.material_override = _material(null, stage.ground_color, stage)
+	ground.position.y = GROUND_HEIGHT
+	return ground
+
+
+# Where nothing stands, the fog (or the night at the refuge): behind the sky,
+# past the end of the road.
+func _dome(radius: float, material: ShaderMaterial) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	var dome := MeshInstance3D.new()
+	dome.mesh = mesh
+	dome.material_override = material
+	return dome
+
+
+# Without a stage to take the fog from, nothing is fogged: the sky and the dome.
+func _material(image: Texture2D, tint: Color, fog: StageDef) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = PanelShader
+	if image != null:
+		material.set_shader_parameter(&"image", image)
+	material.set_shader_parameter(&"tint", tint)
+	material.set_shader_parameter(&"fogged", fog != null)
+	if fog != null:
+		material.set_shader_parameter(&"fog_color", fog.fog_color)
+		material.set_shader_parameter(&"fog_begin", fog.fog_begin)
+		material.set_shader_parameter(&"fog_end", fog.fog_end)
+	return material
+
+
+func _add(node: MeshInstance3D, node_name: String) -> void:
+	node.name = node_name
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node, true)

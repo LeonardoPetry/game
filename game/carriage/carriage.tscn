@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/door.png" id="8_door"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/lantern.png" id="9_lantern"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/roots.png" id="10_roots"]
+[ext_resource type="PackedScene" path="res://game/stage/stage.tscn" id="11_stage"]
 
 [sub_resource type="Environment" id="Environment_night"]
 background_mode = 1
@@ -67,17 +68,25 @@ emission_enabled = true
 emission = Color(1, 0.6, 0.3, 1)
 emission_energy_multiplier = 2.0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_outside"]
-shading_mode = 0
-albedo_color = Color(0.13, 0.13, 0.15, 1)
-
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 material = SubResource("StandardMaterial3D_floor")
 size = Vector3(2, 0.05, 2)
 
-[sub_resource type="BoxMesh" id="BoxMesh_side_wall"]
+[sub_resource type="BoxMesh" id="BoxMesh_side_wall_low"]
 material = SubResource("StandardMaterial3D_wall")
-size = Vector3(0.05, 1.9, 2)
+size = Vector3(0.05, 0.85, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_side_wall_high"]
+material = SubResource("StandardMaterial3D_wall")
+size = Vector3(0.05, 0.45, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_side_wall_door_post"]
+material = SubResource("StandardMaterial3D_wall")
+size = Vector3(0.05, 0.6, 0.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_side_wall_front_post"]
+material = SubResource("StandardMaterial3D_wall")
+size = Vector3(0.05, 0.6, 0.55)
 
 [sub_resource type="BoxMesh" id="BoxMesh_back_wall"]
 material = SubResource("StandardMaterial3D_wall")
@@ -104,10 +113,6 @@ material = SubResource("StandardMaterial3D_flame")
 radius = 0.015
 height = 0.04
 
-[sub_resource type="QuadMesh" id="QuadMesh_outside"]
-material = SubResource("StandardMaterial3D_outside")
-size = Vector2(3, 2.5)
-
 [node name="Carriage" type="Node3D"]
 script = ExtResource("1_carriage")
 
@@ -125,13 +130,37 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.925, 0)
 mesh = SubResource("BoxMesh_floor")
 surface_material_override/0 = SubResource("StandardMaterial3D_ceiling")
 
-[node name="WallLeft" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 0.95, 0)
-mesh = SubResource("BoxMesh_side_wall")
+[node name="WallLeftLow" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 0.425, 0)
+mesh = SubResource("BoxMesh_side_wall_low")
 
-[node name="WallRight" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 0.95, 0)
-mesh = SubResource("BoxMesh_side_wall")
+[node name="WallLeftHigh" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 1.675, 0)
+mesh = SubResource("BoxMesh_side_wall_high")
+
+[node name="WallLeftDoorPost" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 1.15, -0.55)
+mesh = SubResource("BoxMesh_side_wall_door_post")
+
+[node name="WallLeftFrontPost" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 1.15, 0.725)
+mesh = SubResource("BoxMesh_side_wall_front_post")
+
+[node name="WallRightLow" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 0.425, 0)
+mesh = SubResource("BoxMesh_side_wall_low")
+
+[node name="WallRightHigh" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 1.675, 0)
+mesh = SubResource("BoxMesh_side_wall_high")
+
+[node name="WallRightDoorPost" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 1.15, -0.55)
+mesh = SubResource("BoxMesh_side_wall_door_post")
+
+[node name="WallRightFrontPost" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 1.15, 0.725)
+mesh = SubResource("BoxMesh_side_wall_front_post")
 
 [node name="WallBack" type="MeshInstance3D" parent="Cabin"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 1.025)
@@ -203,9 +232,7 @@ light_energy = 1.5
 shadow_enabled = true
 omni_range = 3.5
 
-[node name="Outside" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.8)
-mesh = SubResource("QuadMesh_outside")
+[node name="Stage" parent="." instance=ExtResource("11_stage")]
 
 [node name="Portrait" parent="." instance=ExtResource("3_portrait")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)

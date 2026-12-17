@@ -30,7 +30,7 @@ O jeito mais fácil de opinar é comentar no PR, direto na linha do trecho.
 ### Como a imagem final é montada (proposta)
 
 1. **Interior da carruagem em 3D:** uma cabine pequena e detalhada. É o único lugar onde a câmera se mexe livremente, e é onde vai o orçamento de modelagem.
-2. **Exterior como "palco de teatro":** cada região é pintada em camadas recortadas (céu, montanhas, moinho, árvores, cerca). Cada camada vira um painel plano posicionado a uma distância no espaço 3D. A carruagem anda por entre os painéis: a janela da frente mostra o moinho se aproximando, a lateral mostra parallax. A névoa esconde onde os painéis surgem e somem.
+2. **Exterior como "palco de teatro":** cada região é pintada em camadas recortadas (céu, montanhas, moinho, árvores, cerca). Cada camada vira um painel plano posicionado a uma distância no espaço 3D. A carruagem anda por entre os painéis, que ficam dos dois lados da estrada. **Decidido (16/12, Leonardo, card #48):** a porta fica no fundo da carruagem, que anda para longe dela. As janelas das laterais mostram o parallax, e a fresta da porta mostra a estrada ficando para trás. Não há janela da frente, então o caminho que vem não se vê. A névoa esconde onde os painéis surgem e somem.
 3. **Retratos 2D na porta,** com animação leve (ver a próxima seção).
 4. **Um shader por cima de tudo**, que costura o 3D e o 2D: render em baixa resolução (por volta de 480×270), paleta sépia e preto de cerca de 12 tons com dithering, um canal reservado para o vermelho de destaque (lanterna, janelas, lua), grão de papel e vinheta.
 5. **A paleta é extraída das próprias pranchas** por script, para não ser escolhida no olho.

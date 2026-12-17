@@ -3,12 +3,13 @@
 # the core answers: the points the player has seen, the roads known, where the
 # carriage stands and the rumors heard as notes. Picking a point a road away
 # hands TravelRoad to the core; at the refuge, setting out hands EnterRegion.
+# Each time the carriage moves the map closes, so the ride on the stage behind
+# it shows (card #48).
 # Whether a rumor is true is never asked: the note reads the same either way.
 #
 # Left out on purpose: the woodcut art of card #59, not approved yet, so the
 # map is drawn here in plain shapes on the same 480×270 grid as its points; the
-# road in first person (#48), so the carriage moves the moment a point is
-# picked; the oil each road costs (#57); and a choice among regions, since the
+# oil each road costs (#57); and a choice among regions, since the
 # prototype has one (docs/prototipo.md): at the refuge the map shows the first
 # region in id order.
 extends Control
@@ -181,17 +182,22 @@ func _region_shown() -> StringName:
 func _on_travel(node_id: StringName) -> void:
 	var road_id := Game.rules.road_to(node_id) if Game.rules != null else &""
 	if road_id != &"":
-		Game.submit(TravelRoad.new(road_id))
+		_move(TravelRoad.new(road_id))
 
 
 func _on_set_out() -> void:
 	if Game.rules != null and _region != &"":
-		Game.submit(EnterRegion.new(_region))
+		_move(EnterRegion.new(_region))
 
 
 func _on_return() -> void:
 	if Game.rules != null:
-		Game.submit(ReturnToRefuge.new())
+		_move(ReturnToRefuge.new())
+
+
+func _move(command: Command) -> void:
+	if Game.submit(command):
+		hide()
 
 
 # A controller moves through focus, so an enabled button always holds it while

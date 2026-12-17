@@ -11,6 +11,7 @@ const LANTERN := &"investigation.lantern"
 const NO_BREATH := &"tell.no_breath"
 const EYE_SHINE := &"tell.eye_shine"
 const REGION := &"region.test"
+const STAGE := &"stage.test"
 const GATE := &"map_node.test.gate"
 const NEAR := &"map_node.test.near"
 const FAR := &"map_node.test.far"
@@ -129,10 +130,34 @@ static func region() -> Array[Resource]:
 	def.id = REGION
 	def.name_key = "region.test.name"
 	def.map = map
+	def.stage = stage()
 	return [
-		def, map, gate, near, far, side, gate_near, near_far, gate_side,
+		def, map, def.stage, gate, near, far, side, gate_near, near_far, gate_side,
 		rumor(RUMOR_FAR, far, 1.0), rumor(RUMOR_SIDE, side, 0.0),
 	]
+
+
+# A stage of two layers, a near one and a far one, with images of the size the
+# art pipeline gives a scenery layer (630×270) and no pixels to load.
+static func stage() -> StageDef:
+	var def := StageDef.new()
+	def.id = STAGE
+	def.sky = scenery_image()
+	def.fog_begin = 5.0
+	def.fog_end = 40.0
+	for at: Vector2 in [Vector2(4.0, 5.0), Vector2(20.0, 25.0)]:
+		var layer := StageLayerDef.new()
+		layer.texture = scenery_image()
+		layer.distance = at.x
+		layer.height = at.y
+		def.layers.append(layer)
+	return def
+
+
+static func scenery_image() -> Texture2D:
+	var image := PlaceholderTexture2D.new()
+	image.size = Vector2(630, 270)
+	return image
 
 
 ## The definition with this id among defs, or null.

@@ -1,7 +1,8 @@
 # The portrait shaders of card #44 (game/door/portrait.gdshader and
 # portrait_shadow.gdshader), drawn for real: breathing lifts the head and keeps
 # the waist, blinking only changes the eye box, the shine lights the eye points,
-# the lightning brightens the figure, and the shadow is there only in the flash.
+# the lightning brightens the figure, and the shadow and the lit air behind the
+# visitor (outside_backdrop.gdshader) are there only in the flash.
 #
 # A made-up 20×30 portrait, seen head on by an orthographic camera at one pixel
 # of art per pixel of screen, without lights: what shows is the shader's own
@@ -15,6 +16,7 @@ extends GutTest
 
 const FIGURE_SHADER := "res://game/door/portrait.gdshader"
 const SHADOW_SHADER := "res://game/door/portrait_shadow.gdshader"
+const BACKDROP_SHADER := "res://game/door/outside_backdrop.gdshader"
 const SIZE := Vector2i(20, 30)
 const HEADROOM := 4
 const EYES := Rect2i(6, 6, 8, 2)
@@ -111,6 +113,16 @@ func test_the_shadow_is_the_outline_and_only_with_strength() -> void:
 	assert_eq(_count_not(cast, BACKGROUND), 12 * SIZE.y, "the shadow is not the outline")
 
 
+# Card #48: out of the flash the backdrop is gone, so the gap shows the stage
+# behind the visitor; in the flash it covers it all, lit.
+func test_the_backdrop_shows_only_in_the_flash() -> void:
+	var none := await _render_backdrop(0.0)
+	_screen.queue_free()
+	var lit := await _render_backdrop(1.0)
+	assert_eq(_count_not(none, BACKGROUND), 0, "the backdrop covers the stage out of the flash")
+	assert_eq(_count_not(lit, BACKGROUND), lit.get_width() * lit.get_height(), "the flash does not light the backdrop")
+
+
 ## light: the direction of a white sun, or none for the emission alone.
 func _render_figure(params: Dictionary, light := Vector3.ZERO) -> Image:
 	_build(FIGURE_SHADER)
@@ -132,6 +144,12 @@ func _render_figure(params: Dictionary, light := Vector3.ZERO) -> Image:
 func _render_shadow(strength: float) -> Image:
 	_build(SHADOW_SHADER)
 	_material.set_shader_parameter(&"strength", strength)
+	return await _draw()
+
+
+func _render_backdrop(flash: float) -> Image:
+	_build(BACKDROP_SHADER)
+	_material.set_shader_parameter(&"flash", flash)
 	return await _draw()
 
 

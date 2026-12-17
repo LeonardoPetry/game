@@ -74,7 +74,7 @@ func test_at_the_refuge_it_shows_the_entry_and_offers_to_set_out() -> void:
 func test_setting_out_enters_the_region_and_offers_the_roads_from_the_entry() -> void:
 	await _open()
 	_button("SetOutButton").pressed.emit()
-	await get_tree().process_frame
+	await _open()
 	assert_eq(Game.rules.carriage_node(), ContentFixture.GATE)
 	assert_eq(_place_names(), ["map_node_test_gate", "map_node_test_near", "map_node_test_side"])
 	assert_true(_place(ContentFixture.GATE).disabled, "the carriage is already there")
@@ -88,11 +88,29 @@ func test_picking_a_point_takes_the_road_and_lifts_the_fog_past_it() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	await _open()
 	_place(ContentFixture.NEAR).pressed.emit()
-	await get_tree().process_frame
+	await _open()
 	assert_eq(Game.rules.carriage_node(), ContentFixture.NEAR)
 	assert_has(_place_names(), "map_node_test_far")
 	assert_false(_place(ContentFixture.FAR).disabled)
 	assert_true(_button("ReturnButton").disabled, "the way back is from the entry")
+
+
+# REGRESSÃO — card #48: the map stayed open over the ride the stage plays
+# behind it. It closes each time the carriage moves: setting out, taking a road
+# and going back.
+func test_the_map_closes_when_the_carriage_moves() -> void:
+	await _open()
+	_button("SetOutButton").pressed.emit()
+	assert_false(_map.visible, "setting out left the map open")
+	await _open()
+	_place(ContentFixture.NEAR).pressed.emit()
+	assert_false(_map.visible, "taking a road left the map open")
+	await _open()
+	_place(ContentFixture.GATE).pressed.emit()
+	await _open()
+	_button("ReturnButton").pressed.emit()
+	assert_false(_map.visible, "going back left the map open")
+	assert_eq(Game.rules.current_region(), &"")
 
 
 func test_a_heard_rumor_shows_its_point_and_its_note() -> void:
@@ -108,7 +126,7 @@ func test_going_back_from_the_entry_leaves_the_region() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	await _open()
 	_button("ReturnButton").pressed.emit()
-	await get_tree().process_frame
+	await _open()
 	assert_eq(Game.rules.current_region(), &"")
 	assert_true(_button("SetOutButton").visible)
 
