@@ -1,0 +1,537 @@
+# A stop on the screen (card #55): the painting rides in and stands behind the
+# carriage, each find shows only under the search that reveals it, the periscope
+# is a second camera the player raises and lowers, and the plaque offers the
+# searches while the carriage stands there with nobody at the door.
+# The catalog is the small region of ContentFixture with its stop. The Game
+# autoload is shared by every test file, so its catalog and run are put back.
+# Left out on purpose: how a stop looks (the light, the sizes), checked by eye
+# in captures; what the core decides (tests/core/test_stop_rules.gd).
+extends GutTest
+
+const MAIN_SCENE := "res://game/main.tscn"
+const SEED := 20261217
+const FRAME := 1.0 / 30.0
+const Stage := preload("res://game/stage/stage.gd")
+const Portrait := preload("res://game/door/portrait.gd")
+const KNOCKER := &"visitor.knocker"
+const PERISCOPE := ContentFixture.PERISCOPE
+const LANTERN := ContentFixture.LANTERN
+const LIGHTNING := ContentFixture.LIGHTNING
+
+var _window: SubViewport
+var _main: Node
+var _stage: Node3D
+var _view: StopView
+var _stop: Control
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+
+
+func before_all() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+
+
+# Put back connected, as in test_map_scene.gd.
+func after_all() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
+
+
+func before_each() -> void:
+	_start(ContentFixture.region_with_stop())
+
+
+func test_a_painting_stands_only_at_a_point_with_a_stop() -> void:
+	assert_eq(_paintings().size(), 0, "a painting at the refuge")
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	assert_eq(_paintings().size(), 0, "a painting at the gate")
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_ride_out()
+	assert_eq(_paintings().size(), 1)
+	assert_almost_eq(_paintings()[0].position.z, 0.0, 0.001, "it does not stand in its place")
+	assert_eq(_presence(_layer()), 1.0)
+
+
+# It would cross the cabin on its way in, so it is not there until it is close.
+func test_the_painting_rides_in_with_the_stage() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_step(FRAME)
+	assert_gt(_paintings()[0].position.z, StopView.GONE_AT)
+	assert_eq(_presence(_layer()), 0.0)
+	assert_false(_view.halted())
+	var last := _paintings()[0].position.z
+	for frame: int in roundi(Stage.RIDE_SECONDS / FRAME):
+		_step(FRAME)
+		assert_true(_paintings()[0].position.z <= last, "it rode backwards")
+		last = _paintings()[0].position.z
+	assert_true(_view.halted())
+
+
+func test_the_painting_goes_away_behind_the_carriage() -> void:
+	_go_to_stop()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_step(1.5)
+	assert_lt(_paintings()[0].position.z, 0.0)
+	_ride_out()
+	assert_eq(_paintings().size(), 0, "it never goes away")
+
+
+# Another road taken before arriving: the painting turns back from where it was.
+func test_a_road_taken_on_the_way_in_does_not_make_the_painting_jump() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	for frame: int in roundi(Stage.RIDE_SECONDS * 0.8 / FRAME):
+		_step(FRAME)
+	var before := _paintings()[0].position.z
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_step(FRAME)
+	assert_almost_eq(_paintings()[0].position.z, before, Stage.TOP_SPEED * FRAME * 1.1)
+
+
+func test_going_back_to_the_refuge_takes_the_painting_away() -> void:
+	_go_to_stop()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Game.submit(ReturnToRefuge.new())
+	assert_eq(_paintings().size(), 0)
+
+
+# The near layer would stand in front of the painting. The left side, which no
+# painting reaches, keeps it.
+func test_the_near_layer_makes_room_on_the_right_only() -> void:
+	_go_to_stop()
+	assert_eq(_row_presence("Layer0Right"), 0.0)
+	assert_eq(_row_presence("Layer0Left"), 1.0)
+	assert_eq(_row_presence("Layer1Right"), 1.0, "a layer behind the painting went away")
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_ride_out()
+	assert_eq(_row_presence("Layer0Right"), 1.0, "it never came back")
+
+
+func test_a_find_hangs_where_the_content_put_it() -> void:
+	_go_to_stop()
+	var entry := (Game.content.stop(ContentFixture.STOP)).finds[0]
+	var layer := _layer()
+	var size := (layer.mesh as QuadMesh).size
+	var at := _find_panel(ContentFixture.FIND_PLAIN).position - layer.position
+	assert_almost_eq(at.x, (entry.at.x / 630.0 - 0.5) * size.x, 0.001)
+	assert_almost_eq(at.y, (0.5 - entry.at.y / 270.0) * size.y, 0.001)
+	assert_gt(at.z, 0.0, "the find hangs behind the painting")
+
+
+func test_each_find_shows_only_under_its_search() -> void:
+	_go_to_stop()
+	assert_eq(_visible_finds(), [ContentFixture.FIND_PLAIN])
+	Game.submit(SearchStop.new(LIGHTNING))
+	_step(FRAME)
+	assert_eq(_visible_finds(), [ContentFixture.FIND_FLASH, ContentFixture.FIND_PLAIN])
+	_step(Portrait.FLASH_STEPS[-1].x)
+	assert_eq(_visible_finds(), [ContentFixture.FIND_PLAIN], "it stayed after the flash")
+	Game.submit(SearchStop.new(LANTERN))
+	_step(FRAME)
+	assert_eq(_visible_finds(), [ContentFixture.FIND_DARK, ContentFixture.FIND_PLAIN, ContentFixture.FIND_TOLD])
+
+
+func test_every_lightning_flashes() -> void:
+	_go_to_stop()
+	for time: int in 2:
+		Game.submit(SearchStop.new(LIGHTNING))
+		_step(FRAME)
+		assert_gt(_view.flash, 0.0, "no flash the time %d" % time)
+		_step(1.0)
+		assert_eq(_view.flash, 0.0)
+
+
+func test_a_find_only_the_periscope_makes_out_shows_only_through_it() -> void:
+	var defs := ContentFixture.region_with_stop()
+	(ContentFixture.find(defs, ContentFixture.STOP) as StopDef).finds[0].in_plain_sight = false
+	_start(defs)
+	_go_to_stop()
+	assert_eq(_visible_finds(), [])
+	_button(PERISCOPE).pressed.emit()
+	_step(FRAME)
+	assert_eq(_visible_finds(), [ContentFixture.FIND_PLAIN])
+	_button(PERISCOPE).pressed.emit()
+	_step(FRAME)
+	assert_eq(_visible_finds(), [])
+
+
+func test_the_periscope_button_raises_and_lowers_it() -> void:
+	_go_to_stop()
+	_button(PERISCOPE).pressed.emit()
+	assert_true(_periscope().current)
+	assert_true((_stop.get_node("%Eyepiece") as Control).visible)
+	assert_eq(_button(PERISCOPE).text, "ui.stop.lower_periscope")
+	_button(PERISCOPE).pressed.emit()
+	assert_true(_seat().current)
+	assert_false((_stop.get_node("%Eyepiece") as Control).visible)
+	_button(PERISCOPE).pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 1, "looking again is the same search")
+
+
+func test_only_the_camera_in_use_turns() -> void:
+	_go_to_stop()
+	_button(PERISCOPE).pressed.emit()
+	Input.action_press(&"look_left")
+	_seat()._process(0.5)
+	_periscope()._process(0.5)
+	Input.action_release(&"look_left")
+	assert_eq(_seat().angles, Vector2.ZERO)
+	assert_gt(_periscope().angles.y, 0.0)
+
+
+func test_escape_lowers_the_periscope() -> void:
+	_go_to_stop()
+	_button(PERISCOPE).pressed.emit()
+	var escape := InputEventAction.new()
+	escape.action = &"ui_cancel"
+	escape.pressed = true
+	_stop._unhandled_input(escape)
+	assert_false(_view.periscope_up)
+
+
+func test_leaving_a_knock_and_the_map_each_lower_the_periscope() -> void:
+	_go_to_stop()
+	_button(PERISCOPE).pressed.emit()
+	(_main.get_node("Interface/Map") as Control).show()
+	assert_false(_view.periscope_up, "it stayed up under the map")
+	assert_false(_plaque().is_visible_in_tree())
+	(_main.get_node("Interface/Map") as Control).hide()
+	_button(PERISCOPE).pressed.emit()
+	assert_true(_view.periscope_up)
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	assert_false(_view.periscope_up, "it rode away up")
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_ride_out()
+	_button(PERISCOPE).pressed.emit()
+	_knock()
+	assert_false(_view.periscope_up, "it stayed up over the knocking")
+
+
+func test_the_plaque_shows_while_the_carriage_stands_at_a_stop() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	assert_false(_plaque().visible, "searches at the gate")
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_step(FRAME)
+	assert_false(_plaque().visible, "searches on the road")
+	_ride_out()
+	assert_true(_plaque().visible)
+	assert_eq((_stop.get_node("%Place") as Label).text, Game.content.map_node(ContentFixture.NEAR).name_key)
+
+
+# From a stop straight to another, where the search is open again at once.
+func test_riding_from_a_stop_to_another_lowers_the_periscope() -> void:
+	var defs := ContentFixture.region_with_stop()
+	var other := StopDef.new()
+	other.id = &"stop.test.far"
+	other.layers = [ContentFixture.stage().layers[0]]
+	(ContentFixture.find(defs, ContentFixture.FAR) as MapNodeDef).stop = other
+	defs.append(other)
+	_start(defs)
+	_go_to_stop()
+	_button(PERISCOPE).pressed.emit()
+	Game.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	assert_eq(Game.rules.current_stop(), other.id)
+	assert_false(_view.periscope_up)
+	_step(FRAME)
+	assert_eq(_paintings().size(), 2, "one goes away while the other comes")
+	_ride_out()
+	assert_eq(_paintings().size(), 1)
+
+
+# One of the two plaques at a time.
+func test_a_knock_gives_the_screen_back_to_the_door() -> void:
+	var door_plaque := _main.get_node("Interface/Door/Plaque") as Control
+	assert_true(door_plaque.visible)
+	_go_to_stop()
+	assert_false(door_plaque.visible, "the door's plaque covers the stop")
+	_knock()
+	_step(FRAME)
+	assert_true(door_plaque.visible)
+	assert_false(_plaque().visible)
+	Game.submit(HoldDoor.new(KNOCKER))
+	_step(FRAME)
+	assert_false(door_plaque.visible)
+	assert_true(_plaque().visible)
+
+
+func test_the_controller_takes_the_focused_search() -> void:
+	_go_to_stop()
+	await wait_process_frames(2)
+	_button(LIGHTNING).grab_focus()
+	var press := InputEventJoypadButton.new()
+	press.button_index = JOY_BUTTON_A
+	press.pressed = true
+	_window.push_input(press)
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED, {"action": LIGHTNING}), 1)
+
+
+func test_the_lantern_is_offered_once_and_the_lightning_again_after_its_flash() -> void:
+	_go_to_stop()
+	_button(LANTERN).pressed.emit()
+	_button(LIGHTNING).pressed.emit()
+	_step(FRAME)
+	assert_true(_button(LANTERN).disabled)
+	assert_true(_button(LIGHTNING).disabled)
+	_step(1.0)
+	assert_true(_button(LANTERN).disabled)
+	assert_false(_button(LIGHTNING).disabled)
+
+
+# REGRESSÃO — review of #55, block 2: the flash turned the lightning button off
+# and the focus jumped to the lantern, which the next press then raised.
+func test_the_focus_stays_on_the_lightning_through_its_flash() -> void:
+	_go_to_stop()
+	_button(LIGHTNING).grab_focus()
+	_button(LIGHTNING).pressed.emit()
+	_step(FRAME)
+	assert_true(_button(LIGHTNING).disabled)
+	assert_true(_button(LIGHTNING).has_focus(), "the focus jumped in the flash")
+	_step(1.0)
+	assert_true(_button(LIGHTNING).has_focus())
+
+
+# REGRESSÃO — review of #55, block 2: a knock took the lantern off the window and
+# its finds out of the painting. Only raising it at the visitor does.
+func test_a_knock_leaves_the_lantern_at_the_window_until_it_is_raised_at_the_door() -> void:
+	_go_to_stop()
+	var carriage := _main.get_node("WorldView/World/Carriage")
+	var lantern := carriage.get_node("%Lantern") as Node3D
+	_button(LANTERN).pressed.emit()
+	_knock()
+	carriage._process(5.0)
+	_step(FRAME)
+	assert_almost_eq(lantern.position, (carriage.get_node("%LanternWindow") as Node3D).position, Vector3.ONE * 0.01)
+	assert_has(_visible_finds(), ContentFixture.FIND_DARK)
+	Game.submit(Investigate.new(KNOCKER, LANTERN))
+	carriage._process(5.0)
+	_step(FRAME)
+	assert_almost_eq(lantern.position, (carriage.get_node("%LanternRaised") as Node3D).position, Vector3.ONE * 0.01)
+	assert_does_not_have(_visible_finds(), ContentFixture.FIND_DARK, "the lantern lights two places")
+
+
+func test_the_lantern_goes_to_the_window_and_back() -> void:
+	_go_to_stop()
+	var carriage := _main.get_node("WorldView/World/Carriage")
+	var lantern := carriage.get_node("%Lantern") as Node3D
+	_button(LANTERN).pressed.emit()
+	carriage._process(5.0)
+	assert_almost_eq(lantern.position, (carriage.get_node("%LanternWindow") as Node3D).position, Vector3.ONE * 0.01)
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	carriage._process(5.0)
+	assert_almost_eq(lantern.position, (carriage.get_node("%LanternRest") as Node3D).position, Vector3.ONE * 0.01)
+
+
+# REGRESSÃO — review of #45: the right click is the periscope's first entry, and
+# a button shortcut never takes a mouse button. Sent as a real click on the
+# middle of the window, which the world covers.
+func test_a_right_click_on_the_world_raises_the_periscope() -> void:
+	_go_to_stop()
+	await _right_click()
+	assert_true(_view.periscope_up)
+	await _right_click()
+	assert_false(_view.periscope_up)
+
+
+func test_a_right_click_at_the_door_looks_at_the_visitor() -> void:
+	_knock()
+	await _right_click()
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED), 1)
+	await _right_click()
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED), 1, "a disabled button took the click")
+
+
+# While the lightning takes a visitor the door's buttons are off and still shown.
+func test_a_click_on_a_button_that_is_off_is_left_alone() -> void:
+	var button := InvestigationButton.make(Game.content.investigation(PERISCOPE))
+	add_child_autofree(button)
+	watch_signals(button)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	button.disabled = true
+	button._unhandled_input(click)
+	assert_signal_not_emitted(button, "pressed")
+	button.disabled = false
+	button._unhandled_input(click)
+	assert_signal_emitted(button, "pressed")
+
+
+# The searches' keys and the right click rest under the map with the plaque.
+func test_under_the_map_no_search_answers() -> void:
+	_go_to_stop()
+	(_main.get_node("Interface/Map") as Control).show()
+	await _right_click()
+	for pressed: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_Q
+		key.pressed = pressed
+		_window.push_input(key, true)
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 0)
+	assert_false(_view.periscope_up)
+	(_main.get_node("Interface/Map") as Control).hide()
+	await _right_click()
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 1, "the click never reached the stop")
+
+
+func test_the_periscope_turns_within_its_painting_and_slowly() -> void:
+	_go_to_stop()
+	assert_eq(_periscope().turn_speed, StopView.PERISCOPE_TURN_SPEED)
+	assert_lt(_periscope().limits.size.y, SeatedCamera.SEAT_LIMITS.size.y)
+
+
+func test_the_painting_is_whole_close_to_its_place_and_gone_far_from_it() -> void:
+	for side: float in [-1.0, 1.0]:
+		assert_eq(StopView.presence_at(side * StopView.WHOLE_WITHIN), 1.0)
+		assert_lt(StopView.presence_at(side * (StopView.WHOLE_WITHIN + 0.5)), 1.0)
+		assert_gt(StopView.presence_at(side * (StopView.GONE_AT - 0.5)), 0.0)
+		assert_eq(StopView.presence_at(side * StopView.GONE_AT), 0.0)
+
+
+func test_the_lens_reaches_every_edge_of_the_painting() -> void:
+	var lens := deg_to_rad(9.0)
+	var limits := StopView.lens_limits(Vector2(16.0, 7.0), 8.0, 4.0, lens)
+	assert_almost_eq(limits.position.x - lens, -atan(4.0 / 8.0), 0.0001)
+	assert_almost_eq(limits.end.x + lens, atan(3.0 / 8.0), 0.0001)
+	assert_almost_eq(limits.end.y + lens, atan(1.0), 0.0001)
+	assert_almost_eq(limits.position.y, -limits.end.y, 0.0001)
+
+
+# A painting smaller than the lens is held in the middle of it.
+func test_a_small_painting_holds_the_lens_still() -> void:
+	var lens := deg_to_rad(20.0)
+	var limits := StopView.lens_limits(Vector2(1.0, 1.0), 8.0, 1.5, lens)
+	assert_almost_eq(limits.size, Vector2.ZERO, Vector2.ONE * 0.0001)
+	assert_almost_eq(limits.position.x, (atan(-0.5 / 8.0) - atan(1.5 / 8.0)) * 0.5, 0.0001)
+
+
+func test_the_distance_of_a_ride_is_the_sum_of_its_speed() -> void:
+	var sum := 0.0
+	for step: int in 800:
+		sum += Stage.ride_speed((step + 0.5) * 0.01) * 0.01
+		if step % 100 == 99:
+			assert_almost_eq(Stage.ridden((step + 1) * 0.01), sum, 0.001)
+
+
+func _start(defs: Array[Resource]) -> void:
+	if is_instance_valid(_window):
+		_window.free()
+	defs.append(ContentFixture.visitor(KNOCKER))
+	Game.content = ContentFixture.db(defs)
+	assert_eq(Game.content.errors, PackedStringArray())
+	Game.start_run(SEED)
+	Game.submit(HoldDoor.new(KNOCKER))
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	# A window of its own: GUT's panel covers the real one and takes the clicks.
+	_window = SubViewport.new()
+	_window.size = WorldView.WORLD_SIZE
+	_window.add_child(_main)
+	add_child_autofree(_window)
+	_stage = _main.get_node("WorldView/World/Carriage/Stage")
+	_view = _main.get_node("WorldView/World/Carriage/StopView")
+	_stop = _main.get_node("Interface/Stop")
+	_seat().follows_cursor = false
+	_periscope().follows_cursor = false
+
+
+func _go_to_stop() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_ride_out()
+
+
+# Someone comes to the door now. The core has every visitor of the catalog
+# knock from the start, until the pressure clock brings them, so this one was
+# held when the run began (_start) and comes back.
+func _knock() -> void:
+	Game.rules.state.visitors[KNOCKER].place = VisitorInstance.OUTSIDE
+	Game.state_changed.emit()
+
+
+func _ride_out() -> void:
+	for frame: int in roundi((Stage.RIDE_SECONDS + 1.0) / FRAME):
+		_step(FRAME)
+
+
+func _step(delta: float) -> void:
+	_stage._process(delta)
+	_view._process(delta)
+	_stop._process(delta)
+
+
+# The plaques take their place on the next frame; before it they cover the middle.
+func _right_click() -> void:
+	await wait_process_frames(2)
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_RIGHT
+		click.pressed = pressed
+		click.position = Vector2(_window.size) * 0.5
+		click.global_position = click.position
+		_window.push_input(click, true)
+
+
+func _paintings() -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	for child: Node in _view.get_children():
+		if child.name.begins_with("Painting") and not child.is_queued_for_deletion():
+			found.append(child as Node3D)
+	return found
+
+
+func _layer() -> MeshInstance3D:
+	return _paintings()[0].get_node("Layer0") as MeshInstance3D
+
+
+func _find_panel(id: StringName) -> MeshInstance3D:
+	return _paintings()[0].get_node_or_null(String(id).replace(".", "_")) as MeshInstance3D
+
+
+func _visible_finds() -> Array:
+	var shown := []
+	for entry: StopFindDef in Game.content.stop(ContentFixture.STOP).finds:
+		var panel := _find_panel(entry.find.id)
+		if panel != null and panel.visible:
+			shown.append(entry.find.id)
+	shown.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return shown
+
+
+func _presence(panel: MeshInstance3D) -> float:
+	return (panel.material_override as ShaderMaterial).get_shader_parameter(&"presence")
+
+
+# The default of the shader, 1, until someone sets it.
+func _row_presence(row: String) -> float:
+	var material := (_stage.get_node(row).get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+	var value: Variant = material.get_shader_parameter(&"presence")
+	return 1.0 if value == null else value as float
+
+
+func _plaque() -> Control:
+	return _stop.get_node("%Plaque") as Control
+
+
+func _button(action_id: StringName) -> Button:
+	for button: Node in _stop.find_children("*", "Button", true, false):
+		if (button as InvestigationButton).action_id == action_id:
+			return button as Button
+	return null
+
+
+func _seat() -> SeatedCamera:
+	return _main.get_node("WorldView/World/Carriage/SeatedCamera") as SeatedCamera
+
+
+func _periscope() -> SeatedCamera:
+	return _view.get_node("Mount/Periscope") as SeatedCamera

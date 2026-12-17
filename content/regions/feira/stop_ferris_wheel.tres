@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="StopDef" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://content/defs/stop_def.gd" id="1_stop"]
+[ext_resource type="Script" path="res://content/defs/stage_layer_def.gd" id="2_layer"]
+[ext_resource type="Script" path="res://content/defs/stop_find_def.gd" id="3_entry"]
+[ext_resource type="Script" path="res://content/defs/investigation_def.gd" id="4_action"]
+[ext_resource type="Texture2D" path="res://assets/graphics/stop/feira/ferris_wheel.png" id="5_view"]
+[ext_resource type="Resource" path="res://content/door/investigation_lantern.tres" id="lantern"]
+[ext_resource type="Resource" path="res://content/door/investigation_lightning.tres" id="lightning"]
+[ext_resource type="Resource" path="res://content/door/investigation_periscope.tres" id="periscope"]
+[ext_resource type="Resource" path="res://content/finds/find_lamp_oil.tres" id="find_lamp_oil"]
+[ext_resource type="Resource" path="res://content/finds/find_food.tres" id="find_food"]
+[ext_resource type="Resource" path="res://content/finds/find_page.tres" id="find_page"]
+
+[sub_resource type="Resource" id="Resource_view"]
+script = ExtResource("2_layer")
+texture = ExtResource("5_view")
+distance = 8.0
+height = 7.0
+
+[sub_resource type="Resource" id="Resource_lamp_oil"]
+script = ExtResource("3_entry")
+find = ExtResource("find_lamp_oil")
+at = Vector2i(330, 236)
+revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
+
+[sub_resource type="Resource" id="Resource_food"]
+script = ExtResource("3_entry")
+find = ExtResource("find_food")
+at = Vector2i(213, 208)
+chance = 0.6
+revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
+in_plain_sight = true
+
+[sub_resource type="Resource" id="Resource_page"]
+script = ExtResource("3_entry")
+find = ExtResource("find_page")
+at = Vector2i(404, 72)
+chance = 0.6
+revealed_by = Array[ExtResource("4_action")]([ExtResource("lightning")])
+
+[resource]
+script = ExtResource("1_stop")
+id = &"stop.feira.ferris_wheel"
+layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
+finds = Array[ExtResource("3_entry")]([SubResource("Resource_lamp_oil"), SubResource("Resource_food"), SubResource("Resource_page")])

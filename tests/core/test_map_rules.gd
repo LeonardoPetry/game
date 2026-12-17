@@ -2,8 +2,9 @@
 # das regiões"): entering a region, taking roads, the fog over what was not
 # seen, rumors as notes, and the world drawn once per run when the carriage
 # first enters.
-# Left out on purpose: what each point holds (#55) and the oil of each road
-# (#57), which their cards test; the map screen (tests/game/test_map_scene.gd).
+# What each point holds is tested in test_stop_rules.gd.
+# Left out on purpose: the oil of each road (#57), which its card tests; the map
+# screen (tests/game/test_map_scene.gd).
 extends GutTest
 
 const SEED := 20261216

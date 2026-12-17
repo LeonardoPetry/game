@@ -4,11 +4,13 @@
 # price. The price of an action is never shown (decided by Matheus on 15/12):
 # the player deduces it from the visitor's reaction, a line under the greeting.
 # The investigations come from content, one button each, so a new one needs no
-# change here; each shortcut is the action's input_action.
+# change here (game/ui/investigation_button.gd).
 # Asking a visitor with a script (card #79) opens the list of questions the
 # core offers, one button each; the opening question shows up there like any
 # other, with nothing to tell it apart, and the visitor's answer takes the
 # place of the greeting. A visitor with no script is asked as before.
+# At a stop (card #55) with nobody at the door the plaque leaves the screen to
+# the searches of the stop (game/stop/stop.gd).
 # Text is set as translation keys, which the controls translate on their own
 # and again when the language changes.
 # The full-screen root lets the mouse through to the world, but the plaque
@@ -33,7 +35,7 @@ const MOOD_KEYS := {
 # The visitor the screen shows: a choice answers this one, even if the door
 # changed between the last refresh and the click.
 var _shown_visitor := &""
-var _investigation_buttons: Array[Button] = []
+var _investigation_buttons: Array[InvestigationButton] = []
 # Seconds left of the flash of a visitor the lightning sent away (card #74): the
 # portrait still shows them, so the plaque keeps them and offers no choice, or
 # a quick key would answer whoever comes next before the player saw them.
@@ -43,6 +45,7 @@ var _flash_left := 0.0
 # visitor.
 var _asking := false
 
+@onready var _plaque: Control = $Plaque
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
 @onready var _mood: Label = %Mood
@@ -70,24 +73,17 @@ func _ready() -> void:
 	_refresh()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if PlaqueInput.press_focused(self, event):
+		get_viewport().set_input_as_handled()
+
+
 # Made once, from the catalog the game started with.
 func _make_investigation_buttons() -> void:
 	if Game.content == null:
 		return
 	for action: InvestigationDef in Game.content.investigations():
-		var button := Button.new()
-		button.name = String(action.id).replace(".", "_")
-		button.text = action.name_key
-		button.set_meta(&"action", action.id)
-		if action.input_action != &"":
-			var event := InputEventAction.new()
-			event.action = action.input_action
-			button.shortcut = Shortcut.new()
-			button.shortcut.events = [event]
-			# Godot would show the shortcut in a tooltip, in English and with
-			# the action's first event, a right click for the periscope, which
-			# a button shortcut never takes.
-			button.shortcut_in_tooltip = false
+		var button := InvestigationButton.make(action)
 		button.pressed.connect(_investigate.bind(action.id))
 		_investigations.add_child(button)
 		_investigation_buttons.append(button)
@@ -128,9 +124,9 @@ func _takes_question(action_id: StringName) -> bool:
 
 
 func _asking_action() -> StringName:
-	for button: Button in _investigation_buttons:
-		if _takes_question(button.get_meta(&"action")):
-			return button.get_meta(&"action")
+	for button: InvestigationButton in _investigation_buttons:
+		if _takes_question(button.action_id):
+			return button.action_id
 	return &""
 
 
@@ -177,6 +173,11 @@ func _showing(action_id: StringName) -> bool:
 	return Game.rules.investigated_this_encounter(_shown_visitor, action_id)
 
 
+## Whether a visitor is on the screen, also while the lightning takes them.
+func shows_visitor() -> bool:
+	return _shown_visitor != &""
+
+
 func _return_to_refuge() -> void:
 	if Game.rules != null:
 		Game.submit(ReturnToRefuge.new())
@@ -210,11 +211,12 @@ func _refresh() -> void:
 	_sore_point.visible = def != null and Game.rules.last_action_hit_sore_point(_shown_visitor)
 	for button: Button in [_open, _hold, _ignore]:
 		button.disabled = def == null
-	for button: Button in _investigation_buttons:
-		button.disabled = def == null or not _offers(button.get_meta(&"action"))
+	for button: InvestigationButton in _investigation_buttons:
+		button.disabled = def == null or not _offers(button.action_id)
 	_show_questions()
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
+	_plaque.visible = def != null or not has_run or Game.rules.current_stop() == &""
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
 
@@ -243,7 +245,7 @@ func _wait_for_the_flash() -> void:
 	_show_questions()
 	for button: Button in [_open, _hold, _ignore, _return]:
 		button.disabled = true
-	for button: Button in _investigation_buttons:
+	for button: InvestigationButton in _investigation_buttons:
 		button.disabled = true
 
 

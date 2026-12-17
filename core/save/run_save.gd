@@ -12,7 +12,8 @@ extends RefCounted
 ## Raise it whenever RunState.to_dict changes, and teach migrate() the step.
 ## 2: each visitor carries its drawn tells and the current encounter (#43).
 ## 3: where the carriage is and the world drawn for each region entered (#54).
-const SAVE_VERSION := 3
+## 4: what lies at each stop of those regions (#55).
+const SAVE_VERSION := 4
 const PATH := "user://run.save"
 
 # str_to_var builds objects from text such as Object(Node, ...) and loads files
@@ -24,7 +25,7 @@ const PATH := "user://run.save"
 const OBJECT_WORDS: Array[String] = ["Object", "Resource"]
 # str_to_var takes the process down with about 10,000 nested brackets (seen on
 # Godot 4.7.2), so depth and size are checked before parsing. A real save nests
-# five levels and holds a few kilobytes.
+# six levels and holds a few kilobytes.
 const MAX_DEPTH := 16
 const MAX_BYTES := 1 << 20
 
@@ -88,6 +89,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_1_to_2(run)
 	if version < 3:
 		run = _from_2_to_3(run)
+	if version < 4:
+		run = _from_3_to_4(run)
 	return run
 
 
@@ -114,6 +117,17 @@ static func _from_2_to_3(run: Variant) -> Variant:
 	run["region"] = ""
 	run["map_node"] = ""
 	run["regions"] = {}
+	return run
+
+
+# Version 3 came before the stops: what lies at them is drawn when RunRules takes
+# the run, after the rumors' truths it already has.
+static func _from_3_to_4(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("regions") is Dictionary):
+		return run
+	for id: Variant in run["regions"]:
+		if run["regions"][id] is Dictionary:
+			run["regions"][id]["finds"] = {}
 	return run
 
 
@@ -214,7 +228,21 @@ static func _is_place_on_map(data: Dictionary) -> bool:
 		for rumor: Variant in region["rumor_truths"]:
 			if not (rumor is String and region["rumor_truths"][rumor] is bool):
 				return false
+		if not _are_finds((region as Dictionary).get("finds")):
+			return false
 	return data["region"] == "" or (regions as Dictionary).has(data["region"])
+
+
+static func _are_finds(finds: Variant) -> bool:
+	if not finds is Dictionary:
+		return false
+	for stop: Variant in finds:
+		if not (stop is String and finds[stop] is Dictionary):
+			return false
+		for find: Variant in finds[stop]:
+			if not (find is String and finds[stop][find] is bool):
+				return false
+	return true
 
 
 static func _is_count(value: Variant) -> bool:

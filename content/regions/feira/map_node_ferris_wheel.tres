@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="MapNodeDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="MapNodeDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://content/defs/map_node_def.gd" id="1_node"]
+[ext_resource type="Resource" path="res://content/regions/feira/stop_ferris_wheel.tres" id="2_stop"]
 
 [resource]
 script = ExtResource("1_node")
 id = &"map_node.feira.ferris_wheel"
 name_key = "map_node.feira.ferris_wheel.name"
 position = Vector2i(302, 85)
+stop = ExtResource("2_stop")

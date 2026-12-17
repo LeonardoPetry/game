@@ -91,3 +91,11 @@ func _new_camera() -> SeatedCamera:
 
 func _forward(camera: Camera3D) -> Vector3:
 	return -camera.global_basis.z
+
+
+# The periscope (#55) turns slower and within its painting.
+func test_another_camera_turns_by_its_own_limits_and_speed() -> void:
+	var within := Rect2(-0.2, -0.3, 0.3, 0.6)
+	assert_almost_eq(SeatedCamera.turned(Vector2.ZERO, Vector2.LEFT, 0.5, within, 0.4), Vector2(0.0, 0.2), Vector2.ONE * EPSILON)
+	assert_almost_eq(SeatedCamera.turned(Vector2.ZERO, Vector2(1.0, 1.0), 100.0, within, 0.4), within.position, Vector2.ONE * EPSILON)
+	assert_almost_eq(SeatedCamera.turned(Vector2.ZERO, Vector2(-1.0, -1.0), 100.0, within, 0.4), within.end, Vector2.ONE * EPSILON)

@@ -3,7 +3,7 @@
 # each of its points holds and which of its rumors are true is drawn per run
 # into a RegionInstance, the first time the carriage enters it (section 6).
 # Left out on purpose: the road mechanic (RoadMechanicDef) and the visitors of
-# the region, which arrive with the stops (#55) and the Feira (#49).
+# the region, which arrive with the roads' own card and the Feira (#49).
 class_name RegionDef
 extends Resource
 

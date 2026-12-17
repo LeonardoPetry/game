@@ -59,6 +59,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 O brainstorm já decidiu que finais são regras de dados conferidas em pontos fixos. A fundação generaliza isso para todas as consequências.
 
 - **Fato:** o registro imutável de algo que aconteceu. Ex.: `door_opened(visitor: hat_man, day: 2)`, `find_collected(find: lamp_oil, stop: mill)`, `hook_lost`, `road_travelled`. O registro só cresce; nada apaga um fato.
+- Da parada (card #55): `stop_searched(stop, action)` a cada busca, e `find_seen(stop, find)` na primeira vez que uma busca mostra o achado na run.
 - **Vocabulário fechado:** os tipos de fato ficam listados num arquivo só (`core/facts/fact_types.gd`), com uma linha explicando cada um. Tipo novo pode entrar a qualquer momento; renomear um tipo que o conteúdo já usa, não.
 - **Regra de consequência** (`ConsequenceRuleDef`, em dado) tem três partes:
   - **quando** é conferida: um ponto fixo (voltar ao refúgio, entrar na região, começar o dia, chegar a uma parada);
@@ -69,11 +70,11 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 ## 5. Dados de conteúdo
 
 - Cada tipo de conteúdo é uma classe `Resource` tipada (`class_name ...Def`) em `content/defs/`, com campos `@export`. Os arquivos `.tres` de cada região ficam em `content/regions/<região>/`; os sinais e as ações de investigação da porta, que valem em todas as regiões (as regras das criaturas são fixas), ficam em `content/door/`.
-- **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10).
+- **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10). Exceção: o que só existe dentro do arquivo de outro (`StageLayerDef`, as condições de uma regra, `StopFindDef`) não tem id próprio.
 - **Entre definições**, a referência é direta ao recurso (o Godot rastreia pelo `uid://`, então mover arquivo não quebra). **No estado da run**, só ids.
 - **Catálogo:** ao iniciar, um `ContentDB` carrega todas as definições, indexa por id e **valida**: id repetido, referência quebrada, chave de tradução ausente, achado sem formato para o porão. A mesma validação roda no gate (`tools/test.sh`).
 - **Mecânica de região por composição.** `RegionDef` aponta para uma `RoadMechanicDef` (`CrowdKnocks` na Feira, `SoundNavigation` no Vale Mudo, `GroundReading` no Charco). Mecânica nova = subclasse nova + a cena dela, sem `if região == ...` espalhado pelo núcleo.
-- Tipos previstos para o protótipo: `RegionDef`, `StageDef` (céu, camadas e névoa das estradas da região, card #48), `MapDef` (pontos e estradas), `MapNodeDef`, `RoadDef`, `StopDef` (camadas da vista e o que pode ser achado), `FindDef` (formato no porão, o que vira no refúgio), `VisitorDef`, `TellDef` (sinal), `InvestigationDef` (ação de investigação e custo), `QuestionDef` (pergunta do roteiro de um visitante, guardada dentro do `.tres` dele, card #79), `RumorDef`, `ConsequenceRuleDef`, `BalanceDef` (N e M dos sinais, custos de óleo, teto de castigo).
+- Tipos previstos para o protótipo: `RegionDef`, `StageDef` (céu, camadas e névoa das estradas da região, card #48), `MapDef` (pontos e estradas), `MapNodeDef`, `RoadDef`, `StopDef` (camadas da vista e o que pode ser achado, card #55; cada achado da parada é um `StopFindDef`, com o lugar na pintura, a chance e as buscas que o mostram), `FindDef` (a imagem; depois, o formato no porão e o que vira no refúgio), `VisitorDef`, `TellDef` (sinal), `InvestigationDef` (ação de investigação e custo), `QuestionDef` (pergunta do roteiro de um visitante, guardada dentro do `.tres` dele, card #79), `RumorDef`, `ConsequenceRuleDef`, `BalanceDef` (N e M dos sinais, custos de óleo, teto de castigo).
 
 ## 6. Sorteio
 
@@ -182,6 +183,7 @@ content/
   defs/               classes de dado (...Def)
   regions/feira/      mapa, paradas, visitantes, rumores e regras da Feira
   balance/            números de equilíbrio
+  finds/              achados, que podem aparecer em mais de uma região (card #55)
   door/               sinais e ações de investigação da porta, iguais em todas as regiões
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stage/, stop/, refuge/, ui/, shaders/
 assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
@@ -243,12 +245,14 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | palco / camada / céu / chão / névoa | `stage` / `layer` / `sky` / `ground` / `fog` |
 | viagem (a carruagem andando na tela) | `ride` |
 | parada | `stop` |
+| procurar (na parada) / relâmpago | `search` / `lightning` |
+| pintura (da parada) / à vista | `painting` / `in_plain_sight` |
 | achado | `find` |
 | suprimento / pista | `supply` / `clue` |
 | porão | `hold` |
 | gancho / escotilha | `hook` / `hatch` |
 | óleo / lanterna / chama | `oil` / `lantern` / `flame` |
-| periscópio | `periscope` |
+| periscópio / ocular | `periscope` / `eyepiece` |
 | porta / fresta | `door` / `door_gap` |
 | abrir / segurar / ignorar | `open` / `hold_door` / `ignore` |
 | visitante / sobrevivente | `visitor` / `survivor` |

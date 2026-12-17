@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/stop/stop_view.gd" id="1_view"]
+[ext_resource type="Script" path="res://game/carriage/seated_camera.gd" id="2_camera"]
+
+[node name="StopView" type="Node3D"]
+script = ExtResource("1_view")
+
+[node name="Mount" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+
+[node name="Periscope" type="Camera3D" parent="Mount"]
+fov = 20.0
+near = 0.05
+script = ExtResource("2_camera")

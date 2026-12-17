@@ -4,6 +4,8 @@ Os cinco achados que o porão do protótipo guarda (comida, óleo, remédio, pá
 
 Esta pasta é dos ícones de interface. Os itens que aparecem no mundo (estilo A, como a lanterna e o gancho do #36) ficam em `arte/itens/`. A separação segue os tipos `icon` e `item` do pipeline (`tools/art_pipeline/moldes.toml`).
 
+**Em uso provisório no jogo (card #55):** os cinco aparecem pintados nas paradas, em `assets/graphics/finds/`, processados com `python tools/art_pipeline process item ...`. É arte de teste: o que aparece no mundo pede o estilo A, e estes são do B. A caixa de velas (`candles.png`) não tem original aqui: é um desenho feito por script com tons da paleta, até ser gerada.
+
 - `originais/achado_<nome>.jpg`: como o Gemini entregou, com o fundo verde.
 - `previa_32px/achado_<nome>.png`: simulação de como o ícone fica no jogo, em 32×32 (a Proposta do `moldes.toml`). O recorte e o encaixe são do pipeline (`python tools/art_pipeline process icon ...`). Depois, o fundo recortado vira o tom mais escuro da paleta, como nas prévias de `arte/itens/`, e cada pixel vai para o tom mais próximo da LUT do card #39 (`assets/graphics/palette/`), com pontilhado Bayer 4×4 (amplitude de 24 por canal). Por fim, a imagem é ampliada 4× sem suavizar, só para ver na tela. É o método da prévia do `arte/retratos/LEIAME.md` e uma aproximação do shader final (#40). O vermelho é o melhor caso, como explicado em `arte/cenarios/feira/LEIAME.md`.
 

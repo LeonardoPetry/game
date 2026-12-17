@@ -7,7 +7,8 @@
 # region heard, so the map (#54) has its notes. While the map is open it covers
 # the door and the view, so both rest under it: the door is hidden, which also
 # turns off its shortcuts (Space would hold the door, F open it, unseen), and
-# the seated camera stops reading the look keys (review of #54). The overlays
+# the seated camera stops reading the look keys (review of #54). The stop's
+# plaque (#55) is hidden with the door, and lowers its periscope. The overlays
 # to come (hold, journal) share this rule when the flow controller takes it.
 extends Node
 
@@ -16,6 +17,7 @@ const TITLE_KEY := "ui.game.title"
 
 @onready var _map: Control = $Interface/Map
 @onready var _door: Control = $Interface/Door
+@onready var _stop: Control = $Interface/Stop
 @onready var _camera: Node = $WorldView/World/Carriage/SeatedCamera
 
 
@@ -36,6 +38,7 @@ func _notification(what: int) -> void:
 
 func _on_map_toggled() -> void:
 	_door.visible = not _map.visible
+	_stop.visible = not _map.visible
 	_camera.process_mode = PROCESS_MODE_DISABLED if _map.visible else PROCESS_MODE_INHERIT
 
 
