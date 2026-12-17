@@ -1,0 +1,394 @@
+# A Carruagem — visitantes da porta
+
+Dec 17, 2026 · Matheus, com o Claude
+
+## Status deste documento
+
+Tudo aqui é **Proposta** (card #47), à espera do Leonardo. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
+
+Os quatro seguem a regra da abertura proposta em `docs/brainstorm.md` ("O lado individual de cada visitante"). Ela ainda não existe no código: hoje "Perguntar" é um botão só, sem lista de perguntas. A implementação está no card #79.
+
+Cada visitante funciona como humano e como impostor, porque a natureza é sorteada a cada run. O roteiro abaixo é o da pessoa; o impostor o imita com as distorções da tabela de sinais do brainstorm. Cada um tem **uma mania só**, porque um humano mostra no máximo 1 sinal falso (`human_max_false_tells` em `content/defs/balance_def.gd`).
+
+## O elenco em uma tabela
+
+| Visitante | Paciência | Ponto sensível | Abertura | Mania (sinal falso) |
+| --- | --- | --- | --- | --- |
+| A mãe | 4 | Erguer a lanterna | Acolher, sem lanterna | Prende a respiração (`tell.no_breath`) |
+| O acendedor | 3 | Esperar o relâmpago | Confrontar e encarar pela fresta | Pisca demais (`tell.blink_rhythm`) |
+| A noiva | 5 | Abrir a fresta | Esperar calado, sem fresta | Repete frases (`tell.distorted_speech`) |
+| O menino da máscara | 3 | Olhar pelo periscópio | Acolher, sem examinar | A voz falha (`tell.pitch_slips`) |
+
+Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam sinais diferentes. Assim, nenhuma ação vira a resposta certa para todo mundo.
+
+## Como ler cada ficha
+
+- **Segredo:** a verdade que só os autores sabem. O jogo nunca a explica; ela orienta as falas e as pistas.
+- **Perguntas:** a lista que aparece em "Perguntar", com o tom escondido de cada uma. A pergunta destravada entra na lista quando a condição da abertura é cumprida, sem nenhum indicativo.
+- **Impostor:** só distorções que já estão na tabela de sinais. Nenhum sinal novo.
+- **Erro com atraso:** como o impostor que entrou se revela no refúgio. É sugestão para o card #50, que decide como o refúgio mostra isso.
+
+---
+
+## A mãe
+
+**Como é chamada:** "a mãe dele", por ela mesma. Os outros a chamam de "a mulher da boneca". Id: `visitor.mother`.
+
+**Segredo:** o filho morreu depois do pulso. Como o mundo não deixa as coisas terminarem, o que sobrou dele ficou na boneca, que era dele (objetos pessoais carregam vestígios, `docs/lore.md`). O vestígio da mãe é proteger a cria, e ele continua cumprindo essa função, agora sobre a boneca. É também o vínculo que a mantém sendo alguém: sem a boneca, ela começa a se apagar. A boneca não se mexe nem faz nada sozinha. O horror é o jeito como a mãe a trata.
+
+**Temperamento:** paciência 4. Quando acaba, as batidas apressam e a voz sobe, mas ela logo se cala ("shh") para não acordar o filho. A humana vai embora procurar outra porta; a impostora força a porta.
+
+**Ponto sensível:** erguer a lanterna. A luz cai no rosto do filho. "Apaga isso. Vai acordar ele."
+
+**Mania:** prende a respiração quando escuta, para ouvir se o filho ainda respira. Imita o sinal "não respira" e sai do shader de respiração, sem arte nova.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Por favor. Ele está com frio." / "Só até a chuva passar." |
+| Impaciência | "Ele não aguenta muito tempo aí fora." |
+| Lanterna (ponto sensível) | "Apaga isso. Vai acordar ele." |
+| Desistência (humana) | "Tem outras portas. Alguma vai abrir." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Só a mãe dele." |
+| "Ele está bem?" | acolher | "Está com frio. Só isso." |
+| "Por que está sozinha?" | confrontar | "Não estou sozinha." (recuo forte) |
+| *Destravada:* "Como ele se chama?" | — | "Às vezes esqueço o nome dele. Ele não se importa." |
+
+**Condição da abertura:** perguntar "Ele está bem?" e não erguer a lanterna.
+
+**Impostor:**
+- não prende a respiração (não copia a mania);
+- responde ao que não foi perguntado: "Ele não morde.";
+- sabe o seu nome: "Abre, [nome]. Ele quer te ver.";
+- repete "Ele está com frio." palavra por palavra.
+
+A boneca e o "meu filho" não são sinal de nada. Quem recusa a mãe por ela ser estranha recusa uma humana.
+
+**Se entra:** vigia a porta do refúgio à noite, porque o vestígio de proteger continua funcionando. Os rumores dela são sobre quem não dorme: "O homem de chapéu não fecha os olhos quando deita."
+
+**Se fica de fora:** numa parada depois, uma figura de costas se afasta com os braços curvados na frente do corpo. Ou, mais adiante, a boneca aparece sozinha no chão de uma parada e pode ser pescada com o gancho, como pista. Na versão completa, a boneca também serve de comida para a carruagem, e isso vira uma escolha pesada.
+
+**Erro com atraso:** de manhã, a boneca está sentada sozinha perto da porta do refúgio, virada para dentro, e a mulher não está mais lá.
+
+**Rumores sobre ela:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "A mulher da boneca prende o fôlego quando escuta. Desde que ele parou de chorar." | Verdade (a mania) |
+| Humano | "Não aponta luz pra ela. Ela vai embora." | Verdade (o ponto sensível; é a dica da abertura) |
+| Impostor | "Ela respira normal. Se não respirar, não abre." | Mentira sobre a mania, para levar o jogador a recusar a humana |
+
+**Voz:** sussurrada e baixa, mais lenta que as outras.
+
+**Decidido (17/12, Matheus):** o olho de vidro da boneca não brilha com a lanterna. A máscara de olhos do retrato cobre só os olhos da mãe. Um brilho na boneca fica guardado para um possível twist futuro.
+
+---
+
+## O acendedor de lampiões
+
+**Como é chamado:** "o acendedor", por ele mesmo. Os outros o chamam de "o velho dos lampiões". Id: `visitor.lamplighter`.
+
+**Segredo:** antes do pulso, ele acendia os lampiões de uma estrada. Hoje os lampiões dessa estrada nunca apagam e nunca gastam óleo, como as chamas que não consomem o combustível (`docs/lore.md`, "O mundo depois da transformação"). Ele os acende assim mesmo, toda noite, e pede óleo porque acha que precisa. É o vestígio de uma função, e é dos que mais resistem, porque ele nunca deixou de cumpri-la. A pista aponta para um fato que a lore já decidiu; não abre mistério novo.
+
+**Temperamento:** paciência 3, o mais apressado. A estrada escurece sem ele. Quando acaba, as batidas ficam duras e secas. O humano vai embora atrás de óleo em outro lugar; o impostor força a porta.
+
+De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta imitaria o sinal "batida errada" e seria um segundo sinal falso.
+
+**Ponto sensível:** esperar o relâmpago. Ficar parado no escuro é o que ele não suporta. "Não me deixa no escuro esperando."
+
+**Mania:** pisca demais. São anos olhando para a chama. Imita o sinal "pisca demais".
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Óleo. Só preciso de óleo." / "A estrada escurece sem mim." |
+| Impaciência | "Está escurecendo." |
+| Relâmpago (ponto sensível) | "Não me deixa no escuro esperando." |
+| Desistência (humano) | "Eu acho óleo em outro lugar." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Acendo os lampiões da estrada." |
+| "Está ferido?" | acolher | "Não. Tenho pressa." (recuo leve: pena o irrita) |
+| "O que você quer, de verdade?" | confrontar | "Óleo. E um teto até clarear." |
+| *Destravada:* "Quantos lampiões você ainda acende?" | — | "Todos da estrada. Eles nunca apagam. Eu acendo assim mesmo." |
+
+**Condição da abertura:** perguntar "O que você quer, de verdade?" e abrir a fresta, encarando quem bate. Ele respeita quem fala direto e olha nos olhos.
+
+**Impostor:**
+- não pisca demais (não copia a mania);
+- repete "A estrada escurece sem mim.";
+- responde ao que não foi perguntado: "Não vou acender nada aí dentro.";
+- o tom escorrega no meio da frase.
+
+**Se entra:** traz uma lata de óleo pela metade, que entra no refúgio como suprimento. Ele cuida das luzes do refúgio. Os rumores dele são sobre quem anda de noite pelas estradas.
+
+**Se fica de fora:** numa estrada depois, uma luzinha avança sozinha ao longe, à altura de uma vara. Não pede retrato: é um ponto de luz no palco.
+
+**Erro com atraso:** de manhã, todas as luzes do refúgio estão apagadas, e a lata de óleo está cheia. O impostor copiou o gesto, não a função.
+
+**Rumores sobre ele:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "O velho dos lampiões pisca sem parar. Anos olhando pra chama." | Verdade (a mania) |
+| Humano | "Não faz ele esperar no escuro." | Verdade (o ponto sensível) |
+| Impostor | "Ele nunca pisca. Fica de olho aberto o tempo todo." | Mentira sobre a mania |
+
+**Voz:** grave, rouca e rápida.
+
+---
+
+## A noiva
+
+**Como é chamada:** "a noiva", por ela mesma. Os outros a chamam de "a noiva da estrada". Id: `visitor.bride`.
+
+**Segredo:** o noivo saiu pela estrada antes da cerimônia e morreu nela. A cerimônia nunca terminou, e o mundo a reteve, como fez com as cerimônias que as comunidades mantinham funcionando (`docs/lore.md`). Ela espera um homem que nunca vai chegar e já não lembra o rosto dele. O noivo não é nenhum outro personagem; o fio fica livre para os autores.
+
+**Temperamento:** paciência 5, a mais paciente. Esperar é o que ela faz. Quando acaba, a humana para de bater e vai esperar na estrada; a impostora força a porta.
+
+**Ponto sensível:** abrir a fresta. "Não olha. Dá azar ver a noiva antes." A superstição existe nas duas línguas, então traduz.
+
+**Mania:** repete frases, sobretudo "Ele já vem.". Imita o sinal "fala distorcida".
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "É você?" / "Não. Ainda não." |
+| Impaciência | "Ele já vem. Ele já vem." |
+| Fresta (ponto sensível) | "Não olha. Dá azar ver a noiva antes." |
+| Desistência (humana) | "Eu espero na estrada, então." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "A noiva. Hoje é o dia." |
+| "Precisa de ajuda?" | acolher | "Só de um lugar pra esperar." |
+| "Ele não vem, não é?" | confrontar | "Ele já vem." (recuo forte) |
+| *Destravada:* "Quem você está esperando?" | — | "Ele disse que vinha antes de escurecer. Já escureceu tantas vezes." |
+
+**Condição da abertura:** esperar o relâmpago antes de qualquer pergunta e não abrir a fresta. É o silêncio do brainstorm: quem espera com ela, sem olhar.
+
+**Impostor:**
+- não repete "Ele já vem." (não copia a mania);
+- sabe o seu nome, e o põe no lugar do noivo: "É você, [nome].";
+- responde ao que não foi perguntado: "Ele não vai se importar.";
+- o tom escorrega no meio da frase.
+
+**Se entra:** fica na janela do refúgio, olhando a estrada. Os rumores dela são sobre quem ela viu passar: "Vi um menino de máscara na estrada. A voz dele falha."
+
+**Se fica de fora:** numa parada depois, uma figura de véu parada à beira da estrada, de costas, olhando para longe.
+
+**Erro com atraso:** de manhã, o véu está pendurado na janela do refúgio, e ela não está mais lá.
+
+**Rumores sobre ela:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "A noiva repete as coisas. É só ela." | Verdade (a mania) |
+| Humano | "Não abre a fresta pra ela. Ela some." | Verdade (o ponto sensível) |
+| Impostor | "A noiva nunca repete nada. Se repetir, não é ela." | Mentira sobre a mania |
+
+**Voz:** aguda e lenta, quase cantada.
+
+---
+
+## O menino da máscara
+
+**Como é chamado:** ele não diz o nome ("Ninguém. Estou no papel."). Os outros o chamam de "o menino do teatro". Id: `visitor.masked_boy`.
+
+**Segredo:** o pai era ator no teatro de máscaras da Feira (a parada do teatro já tem arte em `arte/cenarios/feira/`). Antes de cada espetáculo, o pai dizia: "Não tira a máscara até o pano descer." O pai morreu, e o espetáculo nunca terminou. O menino continua no papel, cumprindo a última instrução. Isso não afirma nada sobre a Feira além de que ela teve um teatro com atores, o que a arte já mostra.
+
+**Temperamento:** paciência 3. Criança não espera. Quando acaba, as batidas ficam rápidas e a voz falha mais. O humano corre de volta para a Feira; o impostor força a porta.
+
+**Ponto sensível:** olhar pelo periscópio. "Para de me olhar de cima."
+
+**Mania:** a voz falha, porque ele tem 13 anos e a voz está mudando. Imita o sinal "tom que escorrega".
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Ei. Tem lugar aí dentro?" / "Sou pequeno. Não ocupo nada." |
+| Impaciência | "Rápido. Antes que me vejam." |
+| Periscópio (ponto sensível) | "Para de me olhar de cima." |
+| Desistência (humano) | "Tá bom. Eu volto pro palco." |
+
+"Não ocupo nada" encosta no porão, onde sobrevivente ocupa espaço de carga.
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Ninguém. Estou no papel." |
+| "Cadê seu pai?" | acolher | "Atrás do pano. Ele disse pra esperar." |
+| "Tira essa máscara." | confrontar | "Não pode." (recuo forte) |
+| *Destravada:* "Até quando você usa a máscara?" | — | "Até o pano descer. O pano nunca desce." |
+
+**Condição da abertura:** perguntar "Cadê seu pai?" sem olhar pelo periscópio nem erguer a lanterna. Ele se abre com quem fala com ele sem examiná-lo.
+
+**Impostor:**
+- a voz não falha (não copia a mania);
+- sabe o seu nome: "[nome], me deixa entrar.";
+- responde ao que não foi perguntado: "A máscara não sai.";
+- repete "Sou pequeno. Não ocupo nada."
+
+**Se entra:** ouve tudo atrás das portas. Os rumores dele são o que escutou dos outros.
+
+**Se fica de fora:** na parada do teatro da Feira, uma figura pequena e parada no palco, ao longe, com a máscara virada para a carruagem. A máscara é um objeto, então se mantém igual entre imagens mais fácil que um rosto.
+
+**Erro com atraso:** de manhã, a máscara está no chão do refúgio, virada para cima, sorrindo. O menino não está mais lá.
+
+**Rumores sobre ele:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "O menino do teatro está mudando de voz. Falha toda hora." | Verdade (a mania) |
+| Humano | "Não olha ele de cima. Ele foge." | Verdade (o ponto sensível) |
+| Impostor | "A voz dele é firme. Se falhar, não abre." | Mentira sobre a mania |
+
+**Voz:** aguda e rápida, com quebras de tom.
+
+---
+
+## Prompts dos retratos
+
+Seguem `docs/guia-prompts-arte.md` e o formato dos prompts já registrados em `arte/registro.csv` para o Gemini: retrato-base + estilo A + fechamento curto. Se anexar as pranchas, cole antes a frase de referência do guia. Gere tudo no mesmo gerador dos retratos anteriores (`guia-prompts-arte.md`, "Use sempre a mesma ferramenta").
+
+A ordem é a do guia: retrato-base, aprovar, depois as variantes por edição a partir do retrato aprovado.
+
+### Fichas
+
+A ficha é colada sempre igual em todas as gerações do personagem.
+
+| Personagem | Ficha | `[MÃOS]` |
+| --- | --- | --- |
+| A mãe | `a gaunt haggard woman in her thirties who looks much older, hollow cheeks and deep dark rings under her eyes, cracked lips, greasy dark hair pulled back in a loose bun with stray strands falling over her face, a frayed dark wool shawl draped over her head and shoulders, a faded black Victorian mourning dress with a high buttoned collar, torn, stained with soot and mended with mismatched thread, carrying an old porcelain doll swaddled like an infant in a stained grey blanket, the doll's porcelain face cracked across one cheek, one glass eye missing leaving a dark hollow socket, a small faded crimson red ribbon on the doll's lace bonnet` | `both arms cradling the swaddled doll against her chest like a sleeping infant, the doll's cracked face turned toward the viewer` |
+| O acendedor | `a tall lean old man in his sixties with stooped shoulders, a weathered soot-darkened face with deep wrinkles and watery squinting eyes, grey mutton-chop whiskers, a battered flat peaked cap, a long dark wool coat with tarnished brass buttons, several missing, patched at the elbows, a leather strap across his chest holding a dented oil can and a bundle of wicks, sooty leather gloves, a long wooden lamplighter's pole with a brass hook and a small flame glowing deep crimson red at its tip, rising above his head` | `one gloved hand gripping the long pole upright beside him at waist level, the other hand at his side` |
+| A noiva | `a young woman in her early twenties with a slender build, a pale hollow face with dark circles under her eyes, seen through a sheer torn lace veil that falls from her head to her waist, her eyes clearly visible through the veil, dark hair pinned up under the veil with a few wilted fabric flowers, a yellowed and soot-stained Victorian wedding dress with a high lace collar and long sleeves, torn at one shoulder and mended with coarse dark thread, lace gloves with holes at the fingertips, a small bouquet of dried dead brown flowers` | `both hands holding the dried bouquet in front of her at waist level` |
+| O menino | `a thin boy of about thirteen, short messy dark hair, his whole face covered by a cracked papier-mache theatre mask with a fixed wide painted grin in faded crimson red and two round eye holes through which his own eyes are clearly visible, an oversized threadbare man's frock coat with the sleeves rolled up several times, a frayed collarless shirt, a grey moth-eaten knitted scarf` | `both hands clutching the front of the oversized coat closed at waist level` |
+
+**O vermelho de cada um:** a fita da boneca, a chama da vara do acendedor e o sorriso pintado da máscara. A noiva não tem vermelho. Como o gerador costuma pôr um lenço vermelho em quase todos (`arte/retratos/LEIAME.md`), o fechamento de cada prompt diz onde fica o único vermelho.
+
+**Os olhos:** a noiva e o menino têm o rosto coberto (véu e máscara), mas os olhos precisam ficar visíveis, porque o piscar e o brilho do olho são sinais da porta. As fichas pedem isso de forma explícita.
+
+### Retrato-base (3:4)
+
+**A mãe:**
+
+```
+waist-up portrait of a gaunt haggard woman in her thirties who looks much older, hollow cheeks and deep dark rings under her eyes, cracked lips, greasy dark hair pulled back in a loose bun with stray strands falling over her face, a frayed dark wool shawl draped over her head and shoulders, a faded black Victorian mourning dress with a high buttoned collar, torn, stained with soot and mended with mismatched thread, carrying an old porcelain doll swaddled like an infant in a stained grey blanket, the doll's porcelain face cracked across one cheek, one glass eye missing leaving a dark hollow socket, a small faded crimson red ribbon on the doll's lace bonnet, standing still and facing the viewer, centered, camera at eye level, the frame cuts at the waist, both shoulders visible, both arms cradling the swaddled doll against her chest like a sleeping infant, the doll's cracked face turned toward the viewer, neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
+
+dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
+
+vertical 3:4 image, plain background with no writing anywhere. The doll's ribbon is the only red in the image, no red on her clothing. Avoid: frames, borders, watermark, bright or saturated colors, blue, purple, photorealism, 3D render, anime, cartoon, rain, fog.
+```
+
+**O acendedor:**
+
+```
+waist-up portrait of a tall lean old man in his sixties with stooped shoulders, a weathered soot-darkened face with deep wrinkles and watery squinting eyes, grey mutton-chop whiskers, a battered flat peaked cap, a long dark wool coat with tarnished brass buttons, several missing, patched at the elbows, a leather strap across his chest holding a dented oil can and a bundle of wicks, sooty leather gloves, a long wooden lamplighter's pole with a brass hook and a small flame glowing deep crimson red at its tip, rising above his head, standing still and facing the viewer, centered, camera at eye level, the frame cuts at the waist, both shoulders visible, one gloved hand gripping the long pole upright beside him at waist level, the other hand at his side, neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
+
+dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
+
+vertical 3:4 image, plain background with no writing anywhere. The small flame on the pole is the only red in the image, no red on his clothing. Avoid: frames, borders, watermark, bright or saturated colors, blue, purple, photorealism, 3D render, anime, cartoon, rain, fog.
+```
+
+**A noiva:**
+
+```
+waist-up portrait of a young woman in her early twenties with a slender build, a pale hollow face with dark circles under her eyes, seen through a sheer torn lace veil that falls from her head to her waist, her eyes clearly visible through the veil, dark hair pinned up under the veil with a few wilted fabric flowers, a yellowed and soot-stained Victorian wedding dress with a high lace collar and long sleeves, torn at one shoulder and mended with coarse dark thread, lace gloves with holes at the fingertips, a small bouquet of dried dead brown flowers, standing still and facing the viewer, centered, camera at eye level, the frame cuts at the waist, both shoulders visible, both hands holding the dried bouquet in front of her at waist level, neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
+
+dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
+
+vertical 3:4 image, plain background with no writing anywhere. No red anywhere on her, the dress is yellowed ivory and sepia, the flowers are dry brown. Avoid: frames, borders, watermark, bright or saturated colors, pure white, blue, purple, photorealism, 3D render, anime, cartoon, rain, fog.
+```
+
+**O menino:**
+
+```
+waist-up portrait of a thin boy of about thirteen, short messy dark hair, his whole face covered by a cracked papier-mache theatre mask with a fixed wide painted grin in faded crimson red and two round eye holes through which his own eyes are clearly visible, an oversized threadbare man's frock coat with the sleeves rolled up several times, a frayed collarless shirt, a grey moth-eaten knitted scarf, standing still and facing the viewer, centered, camera at eye level, the frame cuts at the waist, both shoulders visible, both hands clutching the front of the oversized coat closed at waist level, neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
+
+dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
+
+vertical 3:4 image, plain background with no writing anywhere. The painted grin on the mask is the only red in the image, the scarf is grey. Avoid: frames, borders, watermark, bright or saturated colors, blue, purple, photorealism, 3D render, anime, cartoon, rain, fog.
+```
+
+### Olhos fechados (edição na mesma conversa)
+
+| Personagem | Prompt |
+| --- | --- |
+| A mãe | `Edit the image you just made: change only the woman's eyes to eyes closed, same face, same lighting. Do not change the doll. Keep everything else exactly identical: pose, clothes, colors, framing and the green background.` |
+| O acendedor | `Edit the image you just made: change only the eyes to eyes closed, same face, same lighting. Keep everything else exactly identical: pose, clothes, colors, framing and the green background.` |
+| A noiva | `Edit the image you just made: change only her eyes behind the veil to eyes closed, same face, same lighting. Do not change the veil. Keep everything else exactly identical: pose, clothes, colors, framing and the green background.` |
+| O menino | `Edit the image you just made: change only his eyes inside the mask's eye holes to eyes closed. Do not change the mask. Keep everything else exactly identical: pose, clothes, colors, framing and the green background.` |
+
+### Reencontros de longe (anexar o retrato-base aprovado)
+
+Molde do guia: `the same character as in the attached portrait, [POSE], keep exactly the same clothes, colors and silhouette, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject`
+
+| Personagem | `[POSE]` |
+| --- | --- |
+| A mãe | `full body seen from behind, walking away, small in frame, the shawl over her head, her arms curled in front of her holding the doll` |
+| O acendedor | `full body seen from behind, walking away, small in frame, holding the long pole upright with the small flame at its tip` |
+| A noiva | `full body standing still in the distance, seen from behind, facing away, the long veil hanging down her back, small in frame` |
+| O menino | `full body standing still in the distance, the smiling mask turned toward the viewer, small in frame` |
+
+### Objetos deixados para trás (1:1)
+
+Para o erro com atraso e para a boneca como achado. Molde de item do guia, com o estilo A e o fechamento curto:
+
+```
+a single [OBJETO], three-quarter view, centered, isolated on a solid flat pure green (#00FF00) background, no cast shadow
+
+dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
+
+square 1:1 image, plain background with no writing anywhere. Avoid: frames, borders, watermark, bright or saturated colors, blue, purple, photorealism, 3D render, anime, cartoon, rain, fog.
+```
+
+| Objeto | `[OBJETO]` |
+| --- | --- |
+| A boneca | `old porcelain doll swaddled like an infant in a stained grey blanket, the porcelain face cracked across one cheek, one glass eye missing leaving a dark hollow socket, a small faded crimson red ribbon on its lace bonnet` |
+| O véu | `torn sheer lace bridal veil, yellowed and soot-stained, with a few wilted fabric flowers on its comb, hanging limp` |
+| A máscara | `cracked papier-mache theatre mask lying face up, a fixed wide painted grin in faded crimson red, two round empty eye holes` |
+
+O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio apagadas.
+
+---
+
+## Continuidade
+
+**Cânone usado:**
+- objetos pessoais carregam vestígios; vínculos seguram a identidade; esquecer partes da vida; chamas que não consomem o combustível; comunidades que mantinham luzes, rotas e cerimônias — `docs/lore.md`
+- natureza sorteada e personalidade fixa; tabela de sinais; os quatro traços da personalidade — `docs/brainstorm.md`, "A porta: sinais e investigação"
+- só o impostor mente nos rumores, e mente sobre manias — `docs/brainstorm.md`, "Rumores do refúgio" (card #70)
+- 1 sinal falso por humano — `content/defs/balance_def.gd`
+- o teatro de máscaras da Feira — `arte/cenarios/feira/`
+- molde do retrato e formato dos prompts — `docs/guia-prompts-arte.md` e `arte/registro.csv`
+
+**Novos elementos (Proposta):**
+- os quatro visitantes e os segredos deles: cada segredo se apoia num trecho da lore acima, e nenhum abre mistério sem resposta;
+- o padrão do erro com atraso (o objeto deixado para trás), como sugestão para o card #50;
+- a boneca como achado nas paradas e, na versão completa, como comida da carruagem.
+
+**Fios:** avançados: a fome da carruagem (o que ela come), o destino da perda (perder o vínculo é se apagar), o mundo que retém funções e cerimônias. Nenhum fio aberto sem resposta.
+
+**Produção:**
+- imagens: 4 retratos-base, 4 de olhos fechados, 4 reencontros e 3 objetos;
+- som: 4 vozes de sílabas;
+- dados: 4 `VisitorDef`, que dependem do card #79 para as perguntas e a abertura.
+
+**Escopo:** a porta, os rumores e o erro com atraso cabem no protótipo. A boneca como comida da carruagem fica de fora dele.
+
+**Dúvidas para o Leonardo:** a regra da abertura (brainstorm) e os quatro visitantes.

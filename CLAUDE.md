@@ -97,6 +97,7 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 - `docs/stack-tecnica.md`: a stack do primeiro protótipo (renderizador, regras e dados, som, pipeline de arte) e os pontos que eram abertos, decididos em 14/12.
 - `docs/prototipo.md`: o escopo decidido do primeiro protótipo (região, exploração, o que ele precisa provar, o que fica de fora) e onde está o plano.
 - `docs/arquitetura.md`: os contratos da fundação que todo código segue (regra separada da tela, estado da run, fatos, dados, sorteio, fluxo, save, imagem, tradução, entrada, áudio, pastas, qualidade). Vale sobre a stack onde os dois divergem.
+- `docs/visitantes.md`: os visitantes da porta (segredo, personalidade, perguntas e abertura, falas, rumores) e os prompts dos retratos deles.
 - `docs/lore.md`: a fundação da lore (o mundo que esqueceu como terminar as coisas, vestígios e essência, a carruagem e sua fome, os impostores, o ciclo entre as runs) e as perguntas que seguem em aberto para os autores.
 
 ## Skills do projeto
