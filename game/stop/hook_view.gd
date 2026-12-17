@@ -266,14 +266,14 @@ func _on_fact(fact: Fact) -> void:
 		_won = true
 
 
-# The door and a new run take the player away (the road does it in leave); a run
+# The door takes the player away (the road and a new run do it in leave); a run
 # loaded with something on the rope brings them back here.
 func _refresh() -> void:
 	if _view == null:
 		return
 	var rules := Game.rules
 	if is_out():
-		if rules == null or not _view.halted() or rules.visitor_at_door() != &"":
+		if rules == null or rules.visitor_at_door() != &"":
 			_put_away()
 	elif rules != null and rules.held_by() != &"" and _view.halted():
 		_target = rules.held_find()

@@ -203,11 +203,13 @@ func test_whoever_follows_the_rope_takes_the_screen_to_the_door() -> void:
 
 func test_the_map_pauses_the_rope_and_gives_it_back() -> void:
 	_held({})
+	_step(FRAME)
+	Input.action_press(PULL)
+	_hook.pull()
+	_step(FRAME)
 	var map := _main.get_node("Interface/Map") as Control
 	map.show()
 	assert_true(_seat().current)
-	Input.action_press(PULL)
-	_hook.pull()
 	_step_for(RopePlay.SECONDS * 2.0)
 	assert_eq(_hook.phase, HookView.Phase.HELD)
 	map.hide()
@@ -226,6 +228,15 @@ func test_the_road_puts_the_hook_away() -> void:
 		assert_false(_hook.is_out(), "held: %s" % held)
 		assert_true(_seat().current)
 		_ride_out()
+
+
+func test_a_new_run_puts_the_hook_away() -> void:
+	_held({})
+	Game.start_run(SEED + 1)
+	Game.submit(HoldDoor.new(KNOCKER))
+	_step(FRAME)
+	assert_false(_hook.is_out())
+	assert_true(_seat().current)
 
 
 func test_a_run_with_something_on_the_rope_opens_on_it() -> void:
