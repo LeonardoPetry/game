@@ -231,6 +231,18 @@ func test_what_happens_during_the_last_flash_shows_once_it_ends() -> void:
 	assert_false(_figure().visible, "the human held out still at the door")
 
 
+func test_a_lightning_on_the_next_visitor_during_the_last_flash_still_flashes() -> void:
+	# REGRESSÃO — card #74, review finding 1: the door plaque waits for the flash
+	# too, but whatever reaches the core meanwhile must still show once it ends.
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 2
+	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
+	Game.submit(Investigate.new(HUMAN, LIGHTNING))
+	_step(Portrait.FLASH_STEPS[-1].x + FRAME)
+	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "the next one never came")
+	assert_gt(_portrait.flash, 0.5, "the human's lightning never flashed")
+	assert_true(_portrait.casts_shadow)
+
+
 func test_a_visitor_sent_away_by_another_action_goes_at_once() -> void:
 	# Only the lightning has something to show as they go: asking does not hold.
 	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1

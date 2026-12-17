@@ -18,6 +18,7 @@
 # never reveals facts.
 extends Control
 
+const Portrait := preload("res://game/door/portrait.gd")
 const NOBODY_KEY := "ui.door.nobody"
 const MOOD_KEYS := {
 	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
@@ -29,6 +30,10 @@ const MOOD_KEYS := {
 # changed between the last refresh and the click.
 var _shown_visitor := &""
 var _investigation_buttons: Array[Button] = []
+# Seconds left of the flash of a visitor the lightning sent away (card #74): the
+# portrait still shows them, so the plaque keeps them and offers no choice, or
+# a quick key would answer whoever comes next before the player saw them.
+var _flash_left := 0.0
 
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
@@ -43,6 +48,7 @@ var _investigation_buttons: Array[Button] = []
 
 
 func _ready() -> void:
+	set_process(false)
 	_open.pressed.connect(_answer.bind(OpenDoor))
 	_hold.pressed.connect(_answer.bind(HoldDoor))
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
@@ -97,9 +103,23 @@ func _return_to_refuge() -> void:
 		Game.submit(ReturnToRefuge.new())
 
 
+func _process(delta: float) -> void:
+	_flash_left -= delta
+	if _flash_left <= 0.0:
+		set_process(false)
+		_shown_visitor = &""
+		_refresh()
+
+
 func _refresh() -> void:
+	if _flash_left > 0.0:
+		return
 	var has_run := Game.rules != null
-	_shown_visitor = Game.rules.visitor_at_door() if has_run else &""
+	var at_door := Game.rules.visitor_at_door() if has_run else &""
+	if at_door != _shown_visitor and Portrait.goes_in_a_flash(Game.rules, _shown_visitor):
+		_wait_for_the_flash()
+		return
+	_shown_visitor = at_door
 	var def: VisitorDef = Game.content.visitor(_shown_visitor) if _shown_visitor != &"" else null
 	_visitor_name.text = def.name_key if def != null else NOBODY_KEY
 	_greeting.text = def.greeting_key if def != null else ""
@@ -114,6 +134,15 @@ func _refresh() -> void:
 	_return.disabled = not has_run
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
+
+
+func _wait_for_the_flash() -> void:
+	_flash_left = Portrait.FLASH_STEPS[-1].x
+	set_process(true)
+	for button: Button in [_open, _hold, _ignore, _return]:
+		button.disabled = true
+	for button: Button in _investigation_buttons:
+		button.disabled = true
 
 
 # A controller moves between buttons through focus, so one enabled button

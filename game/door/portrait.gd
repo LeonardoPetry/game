@@ -120,18 +120,18 @@ func _refresh(flash_over := false) -> void:
 	var visitor := rules.visitor_at_door() if rules != null else &""
 	var def: VisitorDef = Game.content.visitor(visitor) if visitor != &"" else null
 	var struck := def != null and rules.investigated_this_encounter(visitor, LIGHTNING)
-	if (
-		visitor != _visitor and not flash_over and _visitor != &"" and rules != null
-		and rules.action_that_sent_away(_visitor) == LIGHTNING
-	):
+	if visitor != _visitor and not flash_over and goes_in_a_flash(rules, _visitor):
 		_go_in_the_flash(rules.seen_tells(_visitor))
 		return
 	if visitor != _visitor:
 		_visitor = visitor
 		_show(def.portrait if def != null else null)
+		# A lightning the next visitor took while the one before still
+		# flashed strikes once the door shows them.
+		if flash_over and struck:
+			_strike()
 	elif struck and not _struck:
-		_since_strike = 0.0
-		flash = flash_at(0.0)
+		_strike()
 	_struck = struck
 	var seen: Array[StringName] = []
 	if def != null:
@@ -146,15 +146,27 @@ func _refresh(flash_over := false) -> void:
 	_apply()
 
 
+## Whether this visitor, just gone from the door, goes in a flash: the lightning
+## ended their patience, so the screen keeps them in view for FLASH_STEPS
+## (card #74). The door plaque asks it too, so no choice answers whoever comes
+## next before the player sees them.
+static func goes_in_a_flash(rules: RunRules, visitor_id: StringName) -> bool:
+	return rules != null and visitor_id != &"" and rules.action_that_sent_away(visitor_id) == LIGHTNING
+
+
 # The lightning that ended the patience: the core recorded what it showed as the
 # visitor went, so their portrait strikes and holds, with the shadow (or the
 # lack of it) the core saw, before the door shows whoever comes next.
 func _go_in_the_flash(seen: Array[StringName]) -> void:
 	_leaving = true
-	_since_strike = 0.0
-	flash = flash_at(0.0)
+	_strike()
 	casts_shadow = not seen.has(NO_SHADOW)
 	_apply()
+
+
+func _strike() -> void:
+	_since_strike = 0.0
+	flash = flash_at(0.0)
 
 
 func _show(portrait: PortraitDef) -> void:

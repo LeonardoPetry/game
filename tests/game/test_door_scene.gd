@@ -17,6 +17,8 @@ const TEST_VISITOR := &"visitor.test_knocker"
 const TEST_RULE := &"rule.test.opened_and_returned"
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
+const LIGHTNING := &"investigation.lightning"
+const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TEST_FILES: Array[String] = [
 	"res://content/test/visitor_test_knocker.tres",
@@ -281,6 +283,33 @@ func test_a_choice_goes_to_the_visitor_on_screen() -> void:
 	Game.rules.state.visitors[&"visitor.a"].place = VisitorInstance.AWAY
 	_button("OpenButton").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED, {"visitor": &"visitor.b"}), 0)
+
+
+# REGRESSÃO — card #74, review finding 2: while the portrait still flashed on the
+# visitor the lightning sent away, the plaque already offered the next one, so
+# a quick key press answered a visitor the player had not seen.
+func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() -> void:
+	var first := ContentFixture.visitor(&"visitor.a")
+	first.patience = 2
+	var second := ContentFixture.visitor(&"visitor.b")
+	var defs: Array[Resource] = [first, second]
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var door := _new_door()
+	door.set_process(false)
+	_investigation(LIGHTNING, door).pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the lightning sent the first away")
+	assert_eq(_label("VisitorName", door).text, first.name_key, "the plaque moved on during the flash")
+	for button: Button in door.find_children("*", "Button", true, false):
+		assert_true(button.disabled, "%s answers during the flash" % button.name)
+	_button("OpenButton", door).pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED), 0, "opened to someone unseen")
+	door._process(Portrait.FLASH_STEPS[-1].x)
+	assert_eq(_label("VisitorName", door).text, second.name_key, "the next one never came")
+	assert_false(_button("OpenButton", door).disabled, "the door stayed shut to the next one")
 
 
 # REGRESSÃO — review of #34, block 2, finding 9: a replaced run kept speaking
