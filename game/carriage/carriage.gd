@@ -3,13 +3,16 @@
 # world's SubViewport. It only shows what the core decided: the gap opens and
 # the lantern is raised toward the door while the visitor there has been
 # investigated with them in this encounter, and both go back when the visitor
-# leaves the door (decided by Leonardo on 15/12). The Outside quad stands in
-# for the stage outside, so the gap shows something other than the void.
+# leaves the door (decided by Leonardo on 15/12); when the lightning sent the
+# visitor away, both wait for its flash to end (card #74). The Outside quad
+# stands in for the stage outside, so the gap shows something other than the
+# void.
 # Left out on purpose: the final art (boxes stand in for it), the flame that
 # shows the oil, the red accent mark on the flame (the shader card, #40), the
 # window and periscope views and the door's sound, which come with their cards.
 extends Node3D
 
+const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
 ## How far the door swings out for the gap.
@@ -18,6 +21,10 @@ const GAP_ANGLE := deg_to_rad(14.0)
 const SETTLE_RATE := 6.0
 
 var _gap_open := false
+# The visitor the gap and the lantern answer, and the seconds left of their
+# flash when the lightning sent them away: the portrait still shows them.
+var _shown_visitor := &""
+var _flash_left := 0.0
 var _lantern_raised := false
 var _flicker_time := 0.0
 
@@ -36,6 +43,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		if _flash_left <= 0.0:
+			_shown_visitor = &""
+			_refresh()
 	_settle(1.0 - exp(-SETTLE_RATE * delta))
 	# Decoration only (section 6): a steady wobble, no generator, so it never
 	# touches a rule.
@@ -45,7 +57,13 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
+	if _flash_left > 0.0:
+		return
 	var visitor := Game.rules.visitor_at_door() if Game.rules != null else &""
+	if visitor != _shown_visitor and Portrait.goes_in_a_flash(Game.rules, _shown_visitor):
+		_flash_left = Portrait.FLASH_STEPS[-1].x
+		return
+	_shown_visitor = visitor
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
 

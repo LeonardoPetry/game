@@ -16,6 +16,8 @@ const SEED := 20261214
 const TEST_VISITOR := &"visitor.test_knocker"
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
+const LIGHTNING := &"investigation.lightning"
+const Carriage := preload("res://game/carriage/carriage.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 # Long enough for the door and the lantern to settle where the core put them.
 const SETTLE_FRAMES := 60
@@ -78,6 +80,24 @@ func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the lantern opened the gap")
 	Game.submit(IgnoreVisitor.new(TEST_VISITOR))
 	_settle()
+	assert_lantern_at("LanternRest")
+
+
+# REGRESSÃO — card #74: the portrait keeps the visitor the lightning sent away
+# until the flash is over, but the gap shut and the lantern went down at once,
+# so the second strike showed through a gap a third open.
+func test_the_gap_and_lantern_wait_for_the_flash_of_a_visitor_the_lightning_sent_away() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_settle()
+	# Patience 5: the gap costs 1, the lantern 2, then the lightning 2 + 1.
+	Game.submit(Investigate.new(TEST_VISITOR, LIGHTNING))
+	assert_eq(Game.rules.visitor_at_door(), &"", "the lightning sent the visitor away")
+	simulate(_carriage, 9, FRAME)
+	assert_almost_eq(_door_angle(), Carriage.GAP_ANGLE, 0.01, "the gap shut during the flash")
+	assert_lantern_at("LanternRaised")
+	_settle()
+	assert_almost_eq(_door_angle(), 0.0, 0.001, "the gap stayed open")
 	assert_lantern_at("LanternRest")
 
 

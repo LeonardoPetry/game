@@ -165,6 +165,38 @@ func test_the_last_action_still_reveals_its_tell() -> void:
 	assert_has(rules.seen_tells(IMPOSTOR), NO_BREATH)
 
 
+# The screen holds the visitor who goes for as long as that last action takes to
+# show (card #74): it asks which action sent them away.
+func test_the_action_that_ends_the_patience_is_the_one_that_sent_them_away() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	for i: int in 3:
+		rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	assert_eq(rules.action_that_sent_away(IMPOSTOR), LANTERN, "the impostor who forced the door")
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.action_that_sent_away(HUMAN), ASK, "the human who left")
+
+
+func test_nobody_was_sent_away_while_knocking_or_when_the_player_answered() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.action_that_sent_away(HUMAN), &"", "still knocking")
+	rules.submit(HoldDoor.new(HUMAN))
+	assert_eq(rules.action_that_sent_away(HUMAN), &"", "held out")
+	rules.submit(Investigate.new(IMPOSTOR, ASK))
+	rules.submit(OpenDoor.new(IMPOSTOR))
+	assert_eq(rules.action_that_sent_away(IMPOSTOR), &"", "let in")
+
+
+func test_whoever_comes_back_was_not_sent_away_this_encounter() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	rules.submit(StartNextDay.new())
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE, "back the next day")
+	assert_eq(rules.action_that_sent_away(HUMAN), &"")
+
+
 func test_an_investigation_that_cannot_happen_changes_nothing() -> void:
 	var rules := RunRules.start(_content(), SEED)
 	watch_signals(rules)
