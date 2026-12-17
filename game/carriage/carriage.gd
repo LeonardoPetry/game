@@ -4,9 +4,11 @@
 # the lantern is raised toward the door while the visitor there has been
 # investigated with them in this encounter, and both go back when the visitor
 # leaves the door (decided by Leonardo on 15/12); when the lightning sent the
-# visitor away, both wait for its flash to end (card #74). The Outside quad
-# stands in for the stage outside, so the gap shows something other than the
-# void.
+# visitor away, both wait for its flash to end (card #74). Outside stands the
+# stage of the region (#48): the door is at the back of the carriage, which
+# rides away from it, and a window in each side wall shows the layers passing
+# (decided by Leonardo on 16/12). There is no window to the front: the road
+# ahead is never seen.
 # The boxes wear the cabin's art (card #76): tiled textures projected in world
 # space, so a box can change size without stretching its planks, and the door
 # leaf in its own space, so the door's art swings with it. The lantern is a
@@ -17,8 +19,7 @@
 # them.
 # Left out on purpose: real 3D models (the cabin keeps its boxes), the flame
 # that shows the oil, the red accent mark on the flame (the shader card, #40),
-# the window and periscope views and the door's sound, which come with their
-# cards.
+# the periscope view and the door's sound, which come with their cards.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")

@@ -146,6 +146,21 @@ func test_the_visitor_stands_outside_the_door() -> void:
 	assert_eq(texture, (Game.content.visitor(TEST_VISITOR).portrait as PortraitDef).texture)
 
 
+# Card #48: the door is at the back and the carriage rides away from it
+# (decided by Leonardo on 16/12), so the layers pass on its sides. From the
+# bench, a look out to each side, a little toward the door, crosses no part of
+# the cabin, and the stage stands outside.
+func test_each_side_wall_has_a_window_onto_the_stage() -> void:
+	var eye := (_carriage.get_node("SeatedCamera") as Node3D).global_position
+	for side: float in [-1.0, 1.0]:
+		var outside := Vector3(side * 3.0, eye.y, eye.z - 1.3)
+		for part: Node in _carriage.get_node("Cabin").find_children("*", "MeshInstance3D", true, false):
+			var mesh := part as MeshInstance3D
+			var box := mesh.global_transform * mesh.get_aabb()
+			assert_null(box.intersects_segment(eye, outside), "%s shuts the window on the %s" % [mesh.name, "left" if side < 0.0 else "right"])
+	assert_not_null(_carriage.get_node_or_null("Stage"), "nothing stands outside")
+
+
 func _new_carriage() -> Node3D:
 	var carriage: Node3D = (load(CARRIAGE_SCENE) as PackedScene).instantiate()
 	add_child_autofree(carriage)
