@@ -308,6 +308,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: impostors must show %d tells, the creature has %d" % [numbers.id, numbers.impostor_min_tells, available])
 		if numbers.human_max_false_tells < 0 or numbers.free_actions < 0 or numbers.insistence_step < 0:
 			problems.append("%s: a number below zero" % numbers.id)
+		if numbers.hook_follow_share + numbers.hook_lost_share > 1.0:
+			problems.append("%s: the hook's follow and lost shares pass one together" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is RegionDef:

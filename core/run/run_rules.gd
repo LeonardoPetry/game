@@ -21,6 +21,11 @@ const MOOD_AT_LIMIT := &"at_limit"
 
 const LANTERN := &"investigation.lantern"
 
+## What holds the hook's rope (card #56), which the player reads on the rope:
+## debris keeps it still, something alive pulls.
+const SNAG := &"snag"
+const ALIVE := &"alive"
+
 ## What an investigation records after its investigated fact, before the
 ## visitor may leave: walking back from the leaving, these are skipped to
 ## reach the action (card #74; the questions of #79 added two).
@@ -112,6 +117,12 @@ func submit(command: Command) -> bool:
 		applied = _hear_rumor((command as HearRumor).rumor_id)
 	elif command is SearchStop:
 		applied = _search_stop((command as SearchStop).action_id)
+	elif command is PullHook:
+		applied = _pull_hook((command as PullHook).find_id, (command as PullHook).quality)
+	elif command is InsistHook:
+		applied = _insist_hook((command as InsistHook).quality)
+	elif command is ReleaseHook:
+		applied = _let_go()
 	else:
 		push_error("RunRules has no rule for command %s" % command)
 	if applied:
@@ -388,9 +399,10 @@ func current_stop() -> StringName:
 
 
 ## Whether the player can search the stop now: a knock at the door interrupts it
-## until it is answered (docs/arquitetura.md, section 7).
+## until it is answered (docs/arquitetura.md, section 7), and so does something
+## holding the hook's rope.
 func can_search_stop() -> bool:
-	return _stop_here() != null and visitor_at_door() == &""
+	return _stop_here() != null and visitor_at_door() == &"" and held_by() == &""
 
 
 ## Whether this action has searched the stop since the carriage arrived: what the
@@ -430,6 +442,49 @@ func finds_shown_by(action_id: StringName) -> Array[StringName]:
 	if not searched_this_visit(action_id):
 		return []
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return _shown_by(entry, action_id)))
+
+
+## The finds the player can throw the hook at now, in id order: what the searches
+## of this visit showed and is still there. One of the lightning is among them
+## after the flash, so it is hooked in the dark, from memory.
+func finds_to_hook() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for action: InvestigationDef in _content.investigations():
+		if action.searches_stop:
+			for id: StringName in finds_shown_by(action.id):
+				if not ids.has(id):
+					ids.append(id)
+	return _sorted(ids)
+
+
+func can_throw_hook() -> bool:
+	return can_search_stop() and has_hook() and not finds_to_hook().is_empty()
+
+
+## The chance of something holding the rope on the next throw at this stop:
+## every throw made there in the run, missed or not, stirs the place. Never for
+## the screen, which shows no chances (docs/arquitetura.md, section 2).
+func hold_chance() -> float:
+	var balance := _content.balance()
+	var throws := state.facts.count(FactTypes.HOOK_THROWN, {"stop": current_stop()})
+	return clampf(balance.hook_hold_chance + balance.hook_hold_step * throws, 0.0, 1.0)
+
+
+## What holds the rope now (SNAG or ALIVE), or &"" when nothing does.
+func held_by() -> StringName:
+	var hold := _hold()
+	return StringName(hold.args["by"]) if hold != null else &""
+
+
+## Whether the carriage still has its hook: one torn away is replaced at the
+## refuge.
+func has_hook() -> bool:
+	return not _since_refuge(FactTypes.HOOK_LOST)
+
+
+## Whether the rope hurt the player's hand since the refuge, where it heals.
+func hand_is_hurt() -> bool:
+	return _since_refuge(FactTypes.HAND_HURT)
 
 
 func _last_action_this_encounter(visitor_id: StringName) -> StringName:
@@ -516,6 +571,7 @@ func _reveals(tell_id: StringName, action_id: StringName) -> bool:
 func _return_to_refuge() -> bool:
 	if not can_return_to_refuge():
 		return false
+	_let_go()
 	state.region = &""
 	state.map_node = &""
 	_record(FactTypes.REFUGE_RETURNED)
@@ -589,6 +645,7 @@ func _travel(road_id: StringName) -> bool:
 		to = road.from.id
 	else:
 		return false
+	_let_go()
 	state.map_node = to
 	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to})
 	_check_stop_arrival()
@@ -614,6 +671,103 @@ func _search_stop(action_id: StringName) -> bool:
 	return true
 
 
+# Both numbers are drawn on every catch, so a run draws the same for a throw
+# whatever the balance says of holds. A quality that is not a number is a miss.
+func _pull_hook(find_id: StringName, quality: float) -> bool:
+	if not can_throw_hook() or not finds_to_hook().has(find_id):
+		return false
+	var balance := _content.balance()
+	var stop := current_stop()
+	var chance := hold_chance()
+	_record(FactTypes.HOOK_THROWN, {"stop": stop, "find": find_id})
+	if not quality >= balance.hook_catch_from:
+		return true
+	var rng := state.rngs.get_rng(RunRngs.HOOK)
+	var held := chance_holds(rng.randf(), chance)
+	var by := ALIVE if chance_holds(rng.randf(), balance.hook_alive_chance) else SNAG
+	if held:
+		_record(FactTypes.HOOK_HELD, {"stop": stop, "find": find_id, "by": by})
+	else:
+		_record(FactTypes.FIND_COLLECTED, {"stop": stop, "find": find_id})
+	return true
+
+
+# Debris never costs more than the find. Something alive may hurt the hand even
+# when the player wins, and takes one thing more when they lose.
+func _insist_hook(quality: float) -> bool:
+	var hold := _hold()
+	if hold == null:
+		return false
+	var balance := _content.balance()
+	var alive := StringName(hold.args["by"]) == ALIVE
+	var won := quality >= balance.hook_grip_from
+	var args := {"stop": StringName(hold.args["stop"]), "find": StringName(hold.args["find"])}
+	_record(FactTypes.FIND_COLLECTED if won else FactTypes.FIND_LOST, args)
+	if not alive:
+		return true
+	var roll := state.rngs.get_rng(RunRngs.HOOK).randf()
+	if won:
+		if chance_holds(roll, balance.hook_hurt_chance):
+			_record(FactTypes.HAND_HURT, {"stop": args["stop"]})
+	elif chance_holds(roll, balance.hook_follow_share):
+		if not _follow_rope(args["stop"]):
+			_record(FactTypes.HAND_HURT, {"stop": args["stop"]})
+	elif chance_holds(roll, balance.hook_follow_share + balance.hook_lost_share):
+		_record(FactTypes.HOOK_LOST, {"stop": args["stop"]})
+	else:
+		_record(FactTypes.HAND_HURT, {"stop": args["stop"]})
+	return true
+
+
+# Whoever was left outside knocks again, as at the start of a day. Answers
+# whether there was someone: with nobody out there, the rope hurts the hand.
+func _follow_rope(stop_id: StringName) -> bool:
+	var outside: Array[StringName] = []
+	for def: VisitorDef in _content.visitors():
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and visitor.place == VisitorInstance.AWAY:
+			outside.append(def.id)
+	if outside.is_empty():
+		return false
+	var id := outside[state.rngs.get_rng(RunRngs.HOOK).randi_range(0, outside.size() - 1)]
+	state.visitors[id].knock_again()
+	_record(FactTypes.ROPE_FOLLOWED, {"stop": stop_id, "visitor": id})
+	return true
+
+
+# Letting go loses the find. The carriage leaving, the refuge and a new day let
+# go too: no hold outlives the visit it began in.
+func _let_go() -> bool:
+	var hold := _hold()
+	if hold == null:
+		return false
+	_record(FactTypes.FIND_LOST, {"stop": StringName(hold.args["stop"]), "find": StringName(hold.args["find"])})
+	return true
+
+
+# The hold still to be answered, or null: every answer to one collects or loses
+# its find, so the last of these facts tells.
+func _hold() -> Fact:
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		match entries[i].type:
+			FactTypes.HOOK_HELD:
+				return entries[i]
+			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST, FactTypes.ROAD_TRAVELLED, FactTypes.REGION_ENTERED:
+				return null
+	return null
+
+
+func _since_refuge(type: StringName) -> bool:
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if entries[i].type == type:
+			return true
+		if entries[i].type == FactTypes.REFUGE_RETURNED:
+			return false
+	return false
+
+
 func _stop_here() -> StopDef:
 	var map := _map_of(state.region)
 	if map == null:
@@ -624,7 +778,8 @@ func _stop_here() -> StopDef:
 	return null
 
 
-# What lies at this stop in this run, in id order.
+# What still lies at this stop in this run, in id order: the world keeps what was
+# drawn, and the facts tell what the hook took from it (card #56).
 func _finds_here() -> Array[StopFindDef]:
 	var here: Array[StopFindDef] = []
 	var stop := _stop_here()
@@ -633,7 +788,9 @@ func _finds_here() -> Array[StopFindDef]:
 		return here
 	var drawn: Dictionary = world.finds.get(stop.id, {})
 	for entry: StopFindDef in _finds_of(stop):
-		if drawn.get(entry.find.id, false):
+		var which := {"stop": stop.id, "find": entry.find.id}
+		var taken := state.facts.count(FactTypes.FIND_COLLECTED, which) + state.facts.count(FactTypes.FIND_LOST, which)
+		if drawn.get(entry.find.id, false) and taken == 0:
 			here.append(entry)
 	return here
 
@@ -724,6 +881,7 @@ static func _sorted(ids: Array) -> Array[StringName]:
 # and those left knocking start over too. The day starts before the rules are
 # checked, so their facts carry the new day.
 func _start_next_day() -> void:
+	_let_go()
 	state.day += 1
 	for id: StringName in state.visitors:
 		var visitor := state.visitors[id]

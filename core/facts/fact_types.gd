@@ -43,12 +43,29 @@ const STOP_SEARCHED := &"stop_searched"
 ## A search showed the player a find for the first time in the run. Args: stop,
 ## find.
 const FIND_SEEN := &"find_seen"
+## The player threw the hook at a find, whether it caught or not (card #56).
+## Args: stop, find.
+const HOOK_THROWN := &"hook_thrown"
+## Something held the rope with the find on the hook. Args: stop, find, by
+## (RunRules.SNAG or RunRules.ALIVE).
+const HOOK_HELD := &"hook_held"
+## The hook brought the find in. Args: stop, find.
+const FIND_COLLECTED := &"find_collected"
+## The find went away with whatever held the rope. Args: stop, find.
+const FIND_LOST := &"find_lost"
+## The hook itself was torn away: none until the refuge. Args: stop.
+const HOOK_LOST := &"hook_lost"
+## The rope hurt the player's hand: the aim shakes until the refuge. Args: stop.
+const HAND_HURT := &"hand_hurt"
+## Someone left outside followed the rope to the door. Args: stop, visitor.
+const ROPE_FOLLOWED := &"rope_followed"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
 	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
-	STOP_SEARCHED, FIND_SEEN,
+	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
+	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -70,6 +87,13 @@ const ARGS: Dictionary[StringName, Array] = {
 	OPENED_UP: ["visitor"],
 	STOP_SEARCHED: ["stop", "action"],
 	FIND_SEEN: ["stop", "find"],
+	HOOK_THROWN: ["stop", "find"],
+	HOOK_HELD: ["stop", "find", "by"],
+	FIND_COLLECTED: ["stop", "find"],
+	FIND_LOST: ["stop", "find"],
+	HOOK_LOST: ["stop"],
+	HAND_HURT: ["stop"],
+	ROPE_FOLLOWED: ["stop", "visitor"],
 }
 
 

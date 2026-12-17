@@ -1,6 +1,6 @@
-# The numbers of the door (docs/arquitetura.md, section 5; docs/brainstorm.md,
-# "Equilíbrio para não punir demais"), in one file so they are tuned without
-# touching code. The catalog holds exactly one.
+# The numbers of the door and of the hook (docs/arquitetura.md, section 5;
+# docs/brainstorm.md, "Equilíbrio para não punir demais" and "Paradas"), in one
+# file so they are tuned without touching code. The catalog holds exactly one.
 # Left out on purpose: the cap on punishment per encounter, which needs a second
 # kind of cost and arrives with the Feira (#49).
 class_name BalanceDef
@@ -25,3 +25,23 @@ extends Resource
 ## How much less the opening question costs than any other (card #79), never
 ## below zero.
 @export_range(0, 10) var opening_discount: int = 1
+
+@export_group("Hook")
+## How good the aim must be for the hook to catch, and how well the player must
+## play the rope for insisting to bring the find in (card #56).
+@export_range(0.0, 1.0) var hook_catch_from: float = 0.4
+@export_range(0.0, 1.0) var hook_grip_from: float = 0.6
+## Chance of something holding the rope on the first throw at a stop, and how
+## much each throw already made there in the run adds to it.
+@export_range(0.0, 1.0) var hook_hold_chance: float = 0.2
+@export_range(0.0, 1.0) var hook_hold_step: float = 0.1
+## Share of the holds that are something alive; the others are debris.
+@export_range(0.0, 1.0) var hook_alive_chance: float = 0.5
+## Chance of the hand getting hurt even when the find is won from something
+## alive.
+@export_range(0.0, 1.0) var hook_hurt_chance: float = 0.3
+## What losing to something alive brings: someone follows the rope to the door
+## (the rare one, decided by Leonardo on 17/12), or the hook is torn away. The
+## rest of the time, the hand is hurt.
+@export_range(0.0, 1.0) var hook_follow_share: float = 0.15
+@export_range(0.0, 1.0) var hook_lost_share: float = 0.35
