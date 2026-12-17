@@ -96,6 +96,14 @@ a [IDADE E CORPO], [ROSTO E CABELO], [ROUPA PRINCIPAL], [ACESSÓRIO], [UM DETALH
 - **A posição das mãos também não entra.** Ela muda a cada pose (na porta, de costas, caído) e vai no espaço `[MÃOS]` do retrato-base. Na ficha ficam só as próprias mãos (luvas, ataduras).
 - **Vitoriano pós-apocalíptico:** roupa de época do século XIX que sobreviveu ao fim do mundo, remendada, rasgada, manchada de fuligem, com peças improvisadas de outros tecidos. Nada moderno: sem zíper, plástico, tênis ou óculos de sol. Sem jeito de faroeste: chapéu de aba larga de caubói e sobretudo *duster* puxam a IA para o Velho Oeste.
 
+**Antes de entregar um prompt** (lição do primeiro lote dos visitantes, card #47, 17/12). A cota do gerador é curta, e cada erro custa uma edição e mais uma variante de olhos fechados. Confira a ficha antes de gerar:
+
+- **Olhos claramente abertos.** Nada de semicerrado, sonolento ou na sombra. O piscar e o brilho do olho são sinais da porta, e o pipeline precisa achar a diferença entre o olho aberto e o fechado. Com `squinting eyes`, os dois retratos do acendedor saíram quase iguais, e o pipeline não achou os olhos.
+- **Nada mais claro que o pergaminho.** O tom mais claro da paleta é #B68F75. Tecido branco, marfim ou creme sai do tom; escreva `dim yellowed sepia, darkened by soot and age` e repita no fechamento. O vestido de noiva saiu com 15% da figura fora da paleta.
+- **Objeto sobre o rosto com borda e amarração.** Máscara, véu ou capuz pedem a borda visível, como estão presos (cordão, grampo) e os olhos reais aparecendo. Sem isso, o gerador funde a máscara com o rosto, como maquiagem.
+- **O detalhe que define o personagem é obrigatório.** Ele vem no começo da descrição do objeto e se repete no fechamento como "must" (`The doll must look unsettling, never cute: ...`). No meio de uma frase longa, o gerador o normaliza: a boneca macabra saiu como uma boneca comum.
+- **Meça antes de gerar a variante.** Rode `python tools/art_pipeline report portrait <imagem>` e `python tools/art_pipeline portrait <base> <olhos_fechados> <saida>` numa pasta fora do repo. Os retratos atuais ficam com distância perto de 10 e menos de 2% de pixels longe da paleta. Mais de 5% longe, ou a mensagem `olhos: a caixa não tem dois lados`, pedem edição do retrato-base antes da variante.
+
 **Fichas iniciais dos quatro sobreviventes da prancha** (painel "Sobreviventes"). Partiram do que se vê na imagem e foram levadas para o vitoriano pós-apocalíptico depois do primeiro retrato de teste, que saiu com cara de faroeste. Ajustem à vontade:
 
 | Personagem (nome provisório) | Ficha | `[MÃOS]` no retrato-base |
