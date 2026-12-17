@@ -3,6 +3,8 @@
 # language, since config/name is the project name and is not translated, and
 # starts a run for the raw door of card #34. Starting and switching stages
 # belongs to the flow controller (section 7), which takes this over in its card.
+# Until the refuge (#50) tells them, the run starts with every rumor of every
+# region heard, so the map (#54) has its notes.
 extends Node
 
 const TITLE_KEY := "ui.game.title"
@@ -12,6 +14,9 @@ func _ready() -> void:
 	_update_title()
 	if Game.rules == null:
 		Game.start_run(Game.new_seed())
+		for region: RegionDef in Game.content.regions():
+			for rumor: RumorDef in Game.content.rumors_of(region.id):
+				Game.submit(HearRumor.new(rumor.id))
 
 
 func _notification(what: int) -> void:

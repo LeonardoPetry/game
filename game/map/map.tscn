@@ -1,0 +1,56 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/map/map.gd" id="1_map"]
+[ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
+
+[node name="Map" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_map")
+
+[node name="RegionName" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 240.0
+offset_bottom = 18.0
+
+[node name="Places" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Actions" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -6.0
+offset_top = -6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="SetOutButton" type="Button" parent="Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.map.set_out"
+
+[node name="ReturnButton" type="Button" parent="Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.refuge.return"

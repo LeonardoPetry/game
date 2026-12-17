@@ -1,0 +1,189 @@
+# The map of the region (card #54; docs/brainstorm.md, "Mapa"), over the world
+# on the interface layer (docs/arquitetura.md, section 9). It only shows what
+# the core answers: the points the player has seen, the roads known, where the
+# carriage stands and the rumors heard as notes. Picking a point a road away
+# hands TravelRoad to the core; at the refuge, setting out hands EnterRegion.
+# Whether a rumor is true is never asked: the note reads the same either way.
+#
+# Left out on purpose: the woodcut art of card #59, not approved yet, so the
+# map is drawn here in plain shapes on the same 480×270 grid as its points; the
+# road in first person (#48), so the carriage moves the moment a point is
+# picked; the oil each road costs (#57); and a choice among regions, since the
+# prototype has one (docs/prototipo.md): at the refuge the map shows the first
+# region in id order.
+extends Control
+
+# Opaque: the door's plaque under the map would read through it.
+const PARCHMENT := Color(0.176471, 0.0980392, 0.0784314)
+const INK := Color(0.337255, 0.235294, 0.192157)
+const MARK := Color(0.54902, 0.411765, 0.329412)
+# Radius of a point and of the ring around the carriage, in pixels of the grid.
+const POINT_RADIUS := 3.0
+const CARRIAGE_RADIUS := 6.0
+const NOTE_WIDTH := 110.0
+
+var _region := &""
+# What _draw draws, gathered by _refresh: each known road as its two ends, each
+# seen point, and the carriage's point (or no carriage at the refuge).
+var _roads: Array[PackedVector2Array] = []
+var _points: Array[Vector2] = []
+var _carriage := Vector2.INF
+
+@onready var _region_name: Label = %RegionName
+@onready var _places: Control = %Places
+@onready var _set_out: Button = %SetOutButton
+@onready var _return: Button = %ReturnButton
+
+
+func _ready() -> void:
+	hide()
+	_set_out.pressed.connect(_on_set_out)
+	_return.pressed.connect(_on_return)
+	# Deferred: a point's button sends the command that rebuilds the buttons, and
+	# is not taken out of the tree while it still handles its own press.
+	Game.state_changed.connect(_refresh, CONNECT_DEFERRED)
+	visibility_changed.connect(_refresh, CONNECT_DEFERRED)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"map_toggle"):
+		visible = not visible
+	elif visible and event.is_action_pressed(&"ui_cancel"):
+		hide()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), PARCHMENT)
+	for road: PackedVector2Array in _roads:
+		draw_dashed_line(road[0], road[1], INK, 1.0, 3.0)
+	for point: Vector2 in _points:
+		draw_circle(point, POINT_RADIUS, INK)
+	if _carriage != Vector2.INF:
+		draw_arc(_carriage, CARRIAGE_RADIUS, 0.0, TAU, 16, MARK, 1.0)
+
+
+func _refresh() -> void:
+	if not visible or not is_node_ready():
+		return
+	var rules := Game.rules
+	_region = _region_shown()
+	var region := Game.content.region(_region) if Game.content != null else null
+	_roads.clear()
+	_points.clear()
+	_carriage = Vector2.INF
+	for child: Node in _places.get_children():
+		_places.remove_child(child)
+		child.queue_free()
+	var at_refuge := rules == null or rules.current_region() == &""
+	_region_name.text = region.name_key if region != null else ""
+	_set_out.visible = at_refuge and region != null
+	_return.visible = not at_refuge
+	_return.disabled = rules == null or not rules.can_return_to_refuge()
+	if region != null and region.map != null and rules != null:
+		_show_map(rules, region.map)
+	queue_redraw()
+	_keep_focus.call_deferred()
+
+
+func _show_map(rules: RunRules, map: MapDef) -> void:
+	var revealed := rules.revealed_nodes(_region)
+	for road_id: StringName in rules.known_roads(_region):
+		var road := Game.content.road(road_id)
+		_roads.append(PackedVector2Array([Vector2(road.from.position), Vector2(road.to.position)]))
+	for node: MapNodeDef in map.nodes:
+		if node == null or not revealed.has(node.id):
+			continue
+		_points.append(Vector2(node.position))
+		_add_place_button(rules, node)
+		if node.id == rules.carriage_node():
+			_carriage = Vector2(node.position)
+	for rumor_id: StringName in rules.heard_rumors(_region):
+		_add_note(Game.content.rumor(rumor_id))
+
+
+# The point's name under its dot, as a button: a point a road away is the only
+# kind that can be picked, so a controller moves the focus between the next
+# stretches only. Measured once in the tree, where it has the theme's font.
+func _add_place_button(rules: RunRules, node: MapNodeDef) -> void:
+	var button := Button.new()
+	button.name = String(node.id).replace(".", "_")
+	button.text = node.name_key
+	button.flat = true
+	var road_id := rules.road_to(node.id)
+	button.disabled = road_id == &""
+	button.set_meta(&"road", road_id)
+	button.pressed.connect(_on_travel.bind(road_id))
+	_places.add_child(button)
+	button.reset_size()
+	button.position = _inside(Vector2(node.position) + Vector2(-button.size.x / 2.0, POINT_RADIUS + 1.0), button.size)
+
+
+# Above the point it names, since the name sits under it, and on the side with
+# room for it.
+func _add_note(rumor: RumorDef) -> void:
+	var label := Label.new()
+	label.name = String(rumor.id).replace(".", "_")
+	label.text = rumor.note_key
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = NOTE_WIDTH
+	label.add_theme_color_override(&"font_color", MARK)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_places.add_child(label)
+	label.reset_size()
+	var at := Vector2(rumor.node.position)
+	var right := at.x + CARRIAGE_RADIUS + label.size.x <= size.x
+	var x := at.x + CARRIAGE_RADIUS if right else at.x - CARRIAGE_RADIUS - label.size.x
+	label.position = _inside(Vector2(x, at.y - POINT_RADIUS - label.size.y), label.size)
+
+
+func _inside(at: Vector2, box: Vector2) -> Vector2:
+	return at.clamp(Vector2.ZERO, (size - box).max(Vector2.ZERO))
+
+
+func _region_shown() -> StringName:
+	if Game.rules != null and Game.rules.current_region() != &"":
+		return Game.rules.current_region()
+	if Game.content == null or Game.content.regions().is_empty():
+		return &""
+	return Game.content.regions()[0].id
+
+
+func _on_travel(road_id: StringName) -> void:
+	if Game.rules != null and road_id != &"":
+		Game.submit(TravelRoad.new(road_id))
+
+
+func _on_set_out() -> void:
+	if Game.rules != null and _region != &"":
+		Game.submit(EnterRegion.new(_region))
+
+
+func _on_return() -> void:
+	if Game.rules != null:
+		Game.submit(ReturnToRefuge.new())
+
+
+# A controller moves through focus, so an enabled button always holds it while
+# the map is open: the first point a road away, else setting out or going back.
+func _keep_focus() -> void:
+	if not visible:
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled:
+		return
+	for child: Node in _places.get_children():
+		if child is Button and not (child as Button).disabled:
+			(child as Button).grab_focus()
+			return
+	for button: Button in [_set_out, _return]:
+		if button.visible and not button.disabled:
+			button.grab_focus()
+			return

@@ -131,7 +131,8 @@ func _refresh() -> void:
 		button.disabled = def == null
 	for button: Button in _investigation_buttons:
 		button.disabled = def == null or _showing(button.get_meta(&"action"))
-	_return.disabled = not has_run
+	# Away from the map's entry the way back is road by road, on the map (#54).
+	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
 
