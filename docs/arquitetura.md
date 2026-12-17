@@ -70,7 +70,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 ## 5. Dados de conteúdo
 
 - Cada tipo de conteúdo é uma classe `Resource` tipada (`class_name ...Def`) em `content/defs/`, com campos `@export`. Os arquivos `.tres` de cada região ficam em `content/regions/<região>/`; os sinais e as ações de investigação da porta, que valem em todas as regiões (as regras das criaturas são fixas), ficam em `content/door/`.
-- **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10).
+- **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10). Exceção: o que só existe dentro do arquivo de outro (`StageLayerDef`, as condições de uma regra, `StopFindDef`) não tem id próprio.
 - **Entre definições**, a referência é direta ao recurso (o Godot rastreia pelo `uid://`, então mover arquivo não quebra). **No estado da run**, só ids.
 - **Catálogo:** ao iniciar, um `ContentDB` carrega todas as definições, indexa por id e **valida**: id repetido, referência quebrada, chave de tradução ausente, achado sem formato para o porão. A mesma validação roda no gate (`tools/test.sh`).
 - **Mecânica de região por composição.** `RegionDef` aponta para uma `RoadMechanicDef` (`CrowdKnocks` na Feira, `SoundNavigation` no Vale Mudo, `GroundReading` no Charco). Mecânica nova = subclasse nova + a cena dela, sem `if região == ...` espalhado pelo núcleo.
@@ -183,6 +183,7 @@ content/
   defs/               classes de dado (...Def)
   regions/feira/      mapa, paradas, visitantes, rumores e regras da Feira
   balance/            números de equilíbrio
+  finds/              achados, que podem aparecer em mais de uma região (card #55)
   door/               sinais e ações de investigação da porta, iguais em todas as regiões
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stage/, stop/, refuge/, ui/, shaders/
 assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/

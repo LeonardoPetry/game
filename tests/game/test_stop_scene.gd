@@ -355,6 +355,37 @@ func test_a_click_on_a_button_that_is_off_is_left_alone() -> void:
 	assert_signal_emitted(button, "pressed")
 
 
+# The searches' keys and the right click rest under the map with the plaque.
+func test_under_the_map_no_search_answers() -> void:
+	_go_to_stop()
+	(_main.get_node("Interface/Map") as Control).show()
+	await _right_click()
+	for pressed: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_Q
+		key.pressed = pressed
+		_window.push_input(key, true)
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 0)
+	assert_false(_view.periscope_up)
+	(_main.get_node("Interface/Map") as Control).hide()
+	await _right_click()
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 1, "the click never reached the stop")
+
+
+func test_the_periscope_turns_within_its_painting_and_slowly() -> void:
+	_go_to_stop()
+	assert_eq(_periscope().turn_speed, StopView.PERISCOPE_TURN_SPEED)
+	assert_lt(_periscope().limits.size.y, SeatedCamera.SEAT_LIMITS.size.y)
+
+
+func test_the_painting_is_whole_close_to_its_place_and_gone_far_from_it() -> void:
+	for side: float in [-1.0, 1.0]:
+		assert_eq(StopView.presence_at(side * StopView.WHOLE_WITHIN), 1.0)
+		assert_lt(StopView.presence_at(side * (StopView.WHOLE_WITHIN + 0.5)), 1.0)
+		assert_gt(StopView.presence_at(side * (StopView.GONE_AT - 0.5)), 0.0)
+		assert_eq(StopView.presence_at(side * StopView.GONE_AT), 0.0)
+
+
 func test_the_lens_reaches_every_edge_of_the_painting() -> void:
 	var lens := deg_to_rad(9.0)
 	var limits := StopView.lens_limits(Vector2(16.0, 7.0), 8.0, 4.0, lens)

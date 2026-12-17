@@ -2,6 +2,7 @@
 # painting, whether the run puts it there and which searches show it. It lives
 # inside its StopDef's file, so it has no id of its own: the run and the facts
 # name it by its stop and its find.
+# Left out on purpose: how many of the find lie there (the hold, #58).
 class_name StopFindDef
 extends Resource
 

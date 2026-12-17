@@ -19,6 +19,8 @@ const MOOD_UNEASY := &"uneasy"
 const MOOD_IMPATIENT := &"impatient"
 const MOOD_AT_LIMIT := &"at_limit"
 
+const LANTERN := &"investigation.lantern"
+
 ## What an investigation records after its investigated fact, before the
 ## visitor may leave: walking back from the leaving, these are skipped to
 ## reach the action (card #74; the questions of #79 added two).
@@ -404,6 +406,15 @@ func searched_this_visit(action_id: StringName) -> bool:
 		if fact.type == FactTypes.STOP_SEARCHED and fact.args.get("action") == action_id:
 			return true
 	return false
+
+
+## Whether the lantern hangs at the window, lighting the stop: from its search
+## until the carriage leaves, except while it is raised at a visitor.
+func lantern_lights_stop() -> bool:
+	if not searched_this_visit(LANTERN):
+		return false
+	var visitor := visitor_at_door()
+	return visitor == &"" or not investigated_this_encounter(visitor, LANTERN)
 
 
 ## The finds of this stop painted in plain sight, in id order: there for anyone

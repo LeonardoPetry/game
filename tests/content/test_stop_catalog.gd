@@ -87,8 +87,12 @@ func test_the_same_find_twice_at_a_stop_is_an_error() -> void:
 
 func test_a_find_outside_the_painting_is_an_error() -> void:
 	var defs := ContentFixture.region_with_stop()
-	_stop(defs).finds[1].at = Vector2i(630, 100)
-	_assert_error(defs, "%s: %s lies outside the painting" % [STOP, DARK])
+	for at: Vector2i in [Vector2i(630, 100), Vector2i(100, 270), Vector2i(-1, 100), Vector2i(100, -1)]:
+		_stop(defs).finds[1].at = at
+		_assert_error(defs, "%s: %s lies outside the painting" % [STOP, DARK])
+	for at: Vector2i in [Vector2i.ZERO, Vector2i(629, 269)]:
+		_stop(defs).finds[1].at = at
+		assert_eq(ContentFixture.db(defs).errors, PackedStringArray(), "%s is in the painting" % at)
 
 
 func test_a_find_no_search_reveals_is_an_error() -> void:

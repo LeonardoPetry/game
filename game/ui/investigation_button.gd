@@ -3,6 +3,7 @@
 # input_action. A button shortcut never takes a mouse button, so the button
 # listens for those itself: the right click is the periscope's first entry in
 # the input map (review of #45).
+# Left out on purpose: when the action is offered, which each plaque decides.
 class_name InvestigationButton
 extends Button
 

@@ -83,7 +83,7 @@ func _refresh() -> void:
 	_shown_visitor = visitor
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
-	_lantern_at_window = Game.rules != null and Game.rules.searched_this_visit(LANTERN)
+	_lantern_at_window = Game.rules != null and Game.rules.lantern_lights_stop()
 
 
 func _settle(weight: float) -> void:

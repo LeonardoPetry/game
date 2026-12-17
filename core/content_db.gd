@@ -208,10 +208,6 @@ func stop(id: StringName) -> StopDef:
 	return _by_id.get(id) as StopDef
 
 
-func find(id: StringName) -> FindDef:
-	return _by_id.get(id) as FindDef
-
-
 func rumor(id: StringName) -> RumorDef:
 	return _by_id.get(id) as RumorDef
 
