@@ -4,7 +4,7 @@ Dec 17, 2026 · Matheus, com o Claude
 
 ## Status deste documento
 
-Tudo aqui é **Proposta** (card #47), à espera do Leonardo. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
+Tudo aqui é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
 
 Os quatro seguem a regra da abertura proposta em `docs/brainstorm.md` ("O lado individual de cada visitante"). Ela ainda não existe no código: hoje "Perguntar" é um botão só, sem lista de perguntas. A implementação está no card #79.
 
