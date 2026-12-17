@@ -27,7 +27,7 @@ revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 [sub_resource type="Resource" id="Resource_food"]
 script = ExtResource("3_entry")
 find = ExtResource("find_food")
-at = Vector2i(213, 208)
+at = Vector2i(240, 215)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
 in_plain_sight = true

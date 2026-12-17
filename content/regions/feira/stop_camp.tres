@@ -36,7 +36,7 @@ in_plain_sight = true
 [sub_resource type="Resource" id="Resource_candles"]
 script = ExtResource("3_entry")
 find = ExtResource("find_candles")
-at = Vector2i(138, 162)
+at = Vector2i(130, 199)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("lightning")])
 
