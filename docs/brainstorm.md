@@ -170,7 +170,7 @@ Como o gancho entrou no jogo (card #56, tudo **Proposta**, menos a última linha
 | Errar | O achado continua lá, mas cada lançamento na parada, certo ou errado, aumenta a chance de algo segurar a corda | Errar perde o achado: pune a mira e não cria o "lanço mais uma vez?" |
 | Algo segura | A corda conta o que é, sem texto: parada é entulho, puxando num ritmo é algo vivo. O jogador observa quanto quiser antes de puxar | Sortear às cegas: insistir viraria cara ou coroa |
 | Insistir | Puxar quando a corda cede e aliviar quando ela puxa, por uns 4 segundos. Soltar perde o achado e mais nada | Apertar um botão e ver o resultado |
-| Quanto custa perder | Entulho: só o achado. Algo vivo: o achado e mais um castigo. Vencer algo vivo também pode ferir a mão. Com a mão já ferida, perder leva o gancho no lugar dela, para insistir nunca sair de graça | Um castigo só para tudo; com a mão já ferida, perder custar só o achado, como soltar |
+| Quanto custa perder | Entulho: só o achado. Algo vivo: o achado e mais um castigo. Vencer algo vivo também pode ferir a mão. Com a mão já ferida, perder para algo vivo leva o gancho no lugar dela, para insistir contra ele nunca sair de graça | Um castigo só para tudo; com a mão já ferida, perder custar só o achado, como soltar |
 | Quanto dura | Mão ferida (a mira treme) e gancho perdido (nada de coletar) duram até o refúgio | Curar com o tempo: ninguém voltaria por causa disso |
 | Os três castigos (**Decidido** pelo Leonardo em 17/12) | Mão ferida, gancho perdido e, bem mais raro, alguém deixado de fora segue a corda e bate à porta. Os números ficam em `content/defs/balance_def.gd` | Só um deles |
 

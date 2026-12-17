@@ -728,7 +728,8 @@ func _insist_hook(quality: float) -> bool:
 
 
 # A hand already hurt has nothing more to give the rope, so the hook goes in its
-# place: losing must always cost more than letting go.
+# place: losing to something alive must cost more than letting go. Debris costs
+# only the find, the same as letting go.
 func _lose_to_the_rope(stop_id: StringName) -> void:
 	_record(FactTypes.HOOK_LOST if hand_is_hurt() else FactTypes.HAND_HURT, {"stop": stop_id})
 
