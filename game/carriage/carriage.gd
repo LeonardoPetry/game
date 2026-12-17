@@ -7,9 +7,17 @@
 # visitor away, both wait for its flash to end (card #74). The Outside quad
 # stands in for the stage outside, so the gap shows something other than the
 # void.
-# Left out on purpose: the final art (boxes stand in for it), the flame that
-# shows the oil, the red accent mark on the flame (the shader card, #40), the
-# window and periscope views and the door's sound, which come with their cards.
+# The boxes wear the cabin's art (card #76): tiled textures projected in world
+# space, so a box can change size without stretching its planks, and the door
+# leaf in its own space, so the door's art swings with it. The lantern is a
+# sprite drawn unlit, with a small flame drawn over it: the flame is what the
+# oil will shrink (#57). The roots on the left wall are a Proposal that waits
+# for card #17 (what the living carriage is); deleting the Roots node removes
+# them.
+# Left out on purpose: real 3D models (the cabin keeps its boxes), the flame
+# that shows the oil, the red accent mark on the flame (the shader card, #40),
+# the window and periscope views and the door's sound, which come with their
+# cards.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
