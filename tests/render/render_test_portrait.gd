@@ -78,10 +78,10 @@ func test_the_shine_lights_both_eye_points_and_not_shut_eyes() -> void:
 	assert_eq(shining.get_pixel(2 + 4, 20), dark.get_pixel(2 + 4, 20), "the shine reached the body")
 
 
-func test_the_shine_glows_around_the_eye_and_fades() -> void:
-	# Card #77: a shine the size of the eye point was 1 to 2 px of the 480×270
-	# screen through the gap at 26°, lost on the skin the lantern lights. The
-	# glow spreads past the eye, dimmer than its core, and stops short of the body.
+func test_the_shine_darkens_a_rim_around_it_inside_the_eye() -> void:
+	# Card #77: through the gap at 26°, a lone light point was 1 to 2 px of the
+	# 480×270 screen, lost on the skin the lantern lights. A dark rim around it
+	# keeps it a lit eye; a glow over the face (tried first) made the eye vanish.
 	var dark := await _render_figure({})
 	_screen.queue_free()
 	var shining := await _render_figure({&"shine": 1.0})
@@ -89,15 +89,14 @@ func test_the_shine_glows_around_the_eye_and_fades() -> void:
 	var shut := await _render_figure({&"shine": 1.0, &"eyes_shut": 1.0})
 	_screen.queue_free()
 	var shut_dark := await _render_figure({&"eyes_shut": 1.0})
-	var core := Vector2i(7, 6 + HEADROOM)
-	# 3 px of art below the left eye point, nearly 6 from the right one.
-	var halo := Vector2i(7, 9 + HEADROOM)
-	var lift := shining.get_pixel(halo.x, halo.y).get_luminance() - dark.get_pixel(halo.x, halo.y).get_luminance()
-	assert_gt(lift, 0.05, "no glow 3 px of art from the eye")
-	assert_lt(shining.get_pixel(halo.x, halo.y).get_luminance(), shining.get_pixel(core.x, core.y).get_luminance(), "the glow is as bright as the eye")
-	assert_eq(shut.get_pixel(halo.x, halo.y), shut_dark.get_pixel(halo.x, halo.y), "a glow around shut eyes")
-	# 8 px of art below the eye: past the glow.
-	assert_eq(shining.get_pixel(7, 14 + HEADROOM), dark.get_pixel(7, 14 + HEADROOM), "the glow reached the chest")
+	# Inside the eye box, 2 px of art from the left eye point and 3 from the right.
+	var rim := Vector2i(9, 6 + HEADROOM)
+	var drop := dark.get_pixel(rim.x, rim.y).get_luminance() - shining.get_pixel(rim.x, rim.y).get_luminance()
+	assert_gt(drop, 0.1, "no dark rim 2 px of art from the eye")
+	assert_eq(shut.get_pixel(rim.x, rim.y), shut_dark.get_pixel(rim.x, rim.y), "a rim around shut eyes")
+	# Just below the eye box, as close to the eye point as the rim: the face stays.
+	var cheek := Vector2i(7, 8 + HEADROOM)
+	assert_eq(shining.get_pixel(cheek.x, cheek.y), dark.get_pixel(cheek.x, cheek.y), "the rim left the eye box")
 
 
 func test_the_lightning_brightens_the_figure() -> void:
