@@ -4,7 +4,7 @@ Dec 16, 2026 · Matheus, com o Leonardo, com o Claude
 
 ## Status deste documento
 
-**Decidido** pelos dois em 16/12/2026 como fundação da lore (card #75). O texto é do Matheus, e o Leonardo aprovou a base. Cada seção abaixo vale como **Decidido**, salvo onde está marcada **Proposta**. O que segue em aberto está escrito como pergunta, no fim.
+**Decidido** pelos dois em 16/12/2026 como fundação da lore (card #75). O texto é do Matheus, e o Leonardo aprovou a base. Cada seção abaixo vale como **Decidido**, salvo o trecho marcado **Proposta** em "A carruagem" e a última seção, "Em aberto para nós, autores", que só lista perguntas. Quando uma seção decidida diz "ainda não sabemos", o decidido é que aquilo segue em aberto.
 
 Este documento reúne só a lore: a natureza do mundo, o que aconteceu, como as coisas se relacionam e que propósitos ainda persistem. Regras, sistemas, escolhas e implementação ficam no brainstorm e no protótipo. Onde a lore toca uma regra que já existe, a seção diz qual.
 
@@ -94,5 +94,6 @@ As histórias de cada um ainda serão consolidadas a partir do funcionamento ger
 - Que verdade liga a fome da carruagem, os vestígios e o destino de inexistência?
 - A carruagem sem alimento devora quem carrega (esta lore) ou para no meio de uma região (final "Fome" do brainstorm)? As duas coisas podem ser a mesma fome em dois momentos.
 - Quem é o protagonista da run seguinte quando a run termina por outro motivo que não um impostor (Fome, Sozinho, A porta aberta)?
+- Que continuidades entre runs deixam o jogador deduzir o ciclo, se pelo brainstorm só sobrevivem a galeria de finais e o diário de lore descoberto?
 
 Essas questões são caminhos de criação, não respostas estabelecidas.
