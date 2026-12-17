@@ -36,7 +36,7 @@ revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 [sub_resource type="Resource" id="Resource_medicine"]
 script = ExtResource("3_entry")
 find = ExtResource("find_medicine")
-at = Vector2i(306, 152)
+at = Vector2i(306, 155)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("lightning")])
 
