@@ -8,6 +8,8 @@
 # key  = recorta o fundo verde #00FF00 (o céu e o mapa não têm fundo verde)
 # fit  = "height": reduz para a altura dada, mantendo a proporção
 #        "box":    corta a borda vazia e encaixa no retângulo, centralizado
+# trim = num molde "height", true tira a borda vazia antes de reduzir (o padrão
+#        é manter: o cenário guarda o céu acima dos telhados)
 # erode_px = quantos pixels da borda da figura somem no recorte, na resolução
 #        original, para não sobrar contorno verde
 
@@ -79,6 +81,32 @@ height = 128
 key = false
 fit = "height"
 height = 192
+
+# A mão do jogador que sobe na direção da porta (card #83), desenhada no mundo,
+# sob o shader. Sem a borda vazia, o braço encosta na borda de baixo.
+[kinds.hand]
+key = true
+fit = "height"
+trim = true
+height = 120
+erode_px = 1
+
+# A tábua das placas da interface (card #83). O jogo a estica pelas bordas
+# (9-slice), então a tábua precisa chegar às quatro bordas da imagem.
+[kinds.plaque]
+key = true
+fit = "height"
+trim = true
+height = 24
+erode_px = 1
+
+# A mãozinha ☞ que marca a placa escolhida (card #83), do lado do texto.
+[kinds.pointer]
+key = true
+fit = "box"
+width = 20
+height = 12
+erode_px = 1
 
 # Decalque projetado sobre as paredes (as raízes da carruagem viva).
 [kinds.decal]

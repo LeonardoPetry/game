@@ -104,8 +104,11 @@ Os tamanhos ficam em `moldes.toml` e são **Proposta**: nenhum documento os fixa
 | `texture` | não | textura que se repete no interior 3D: a imagem inteira, 128 px de altura, sem cortar borda (card #76) |
 | `door` | não | a porta da cabine, peça única: 192 px de altura (card #76) |
 | `decal` | sim | decalque projetado nas paredes da cabine: corta a borda vazia e centraliza em 128×128 (card #76) |
+| `hand` | sim | a mão do jogador na porta: corta a borda vazia e reduz para 120 px de altura, com o braço na borda de baixo (card #83) |
+| `plaque` | sim | a tábua das placas da interface: corta a borda vazia e reduz para 24 px de altura, para o jogo esticar pelas bordas (card #83) |
+| `pointer` | sim | a mãozinha ☞ que marca a placa escolhida: corta a borda vazia e centraliza em 20×12 (card #83) |
 
-Ficam de fora, de propósito, os outros tipos do guia: criatura, mão do jogador e carta de enxerto. Nenhum deles tem tamanho decidido, e as cartas de enxerto estão fora do protótipo (`docs/prototipo.md`). Quando um deles for usado, ele ganha um molde aqui; até lá, o pipeline recusa o tipo com uma mensagem.
+Ficam de fora, de propósito, os outros tipos do guia: criatura e carta de enxerto. Nenhum deles tem tamanho decidido, e as cartas de enxerto estão fora do protótipo (`docs/prototipo.md`). Quando um deles for usado, ele ganha um molde aqui; até lá, o pipeline recusa o tipo com uma mensagem.
 
 **Corte na cintura:** o prompt não conseguiu o corte em dois lotes (#65, pergunta 2), então o pipeline corta. Antes, a margem vazia em volta da figura sai, para que o verde a mais que o gerador deixou não mude o tamanho da figura. O padrão é uma fração da altura da figura, contada a partir do topo da cabeça (`waist = 0.70`). Quando o cinto de uma imagem cair longe do padrão, ela ganha um valor próprio em `[waist_overrides]`, pelo nome do arquivo sem extensão.
 
