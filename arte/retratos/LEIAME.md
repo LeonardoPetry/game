@@ -91,3 +91,21 @@ A prévia segue o método do primeiro lote, com o recorte do verde em resoluçã
 - **Duas variantes de olhos fechados são montagem, não geração.** Na noiva e no menino, a região dos olhos da variante do 1º lote foi colada sobre a imagem editada, que não mudou o rosto. Funciona porque o piscar só usa a caixa dos olhos (`game/door/portrait.gdshader`). O método está no `registro.csv`.
 - **Olhos no pipeline:** `art_pipeline portrait` acha os olhos da mãe, da noiva e do menino. No acendedor, o brilho da íris esquerda apaga o olho direito, e os olhos vão à mão até o card #81: `eye_rect = Rect2i(59, 39, 19, 5)`, `eye_points = PackedVector2Array(61.5, 40.0, 75.5, 41.5)`.
 - **O corte na cintura falhou de novo,** como nos dois lotes anteriores: os oito vão até a coxa, e o corte fica com o pipeline.
+
+## Na fresta do jogo
+
+A prévia de 160 px acima é uma aproximação: não tem o shader final, a lanterna nem a fresta. Para ver os quatro como o jogador os vê, eles entraram **temporariamente** no catálogo, com a arte passada pelo `art_pipeline portrait`, e foram capturados com `python tools/art_pipeline prancha`. Os arquivos temporários foram apagados depois; a integração de verdade fica com o card #79. Todas as capturas ficam em `previa_jogo/`, no ângulo do jogo (26°), em escala 1: `<visitante>_fresta26_base.png` (fresta aberta), `_brilho.png` (lanterna erguida) e `_relampago.png`.
+
+Quantos pixels da tela de 480×270 cada sinal muda a 26°, pela prancha:
+
+| Visitante | Figura | Respiração | Piscar | Brilho do olho | Sombra no relâmpago |
+| --- | --- | --- | --- | --- | --- |
+| mae | 703 | 498 | **0** | **0** | 50 |
+| acendedor | 623 | 450 | **2** | 3 | 53 |
+| noiva | 765 | 508 | 7 | 4 | **3** |
+| menino | 715 | 524 | 10 | 5 | 20 |
+
+- **A mãe não mostra os olhos na fresta, em nenhum ângulo** (piscar e brilho em 0 px de 10° a 50°). O rosto dela está deslocado para a direita no retrato: os olhos ficam de −2 a +18 px do centro, contra mais ou menos −12 a +12 px nos outros cinco retratos do jogo. Como a fresta mostra o lado esquerdo do retrato, os olhos dela ficam atrás da borda. Do jeito que está, dois sinais da porta não aparecem nela.
+- **O piscar do acendedor quase não aparece** (2 px). Os olhos dele são pequenos e escuros sob a aba do boné. É justamente a mania dele: na tela, o "pisca demais" não se distingue.
+- **A sombra no relâmpago da noiva quase não aparece** (3 px). A figura clara se confunde com o clarão.
+- O menino segue o padrão dos retratos de teste do card #77 (piscar de 6 a 9 px).
