@@ -1,0 +1,128 @@
+# The catalog checks for the stops of card #55 (docs/arquitetura.md, section 5):
+# a find nothing could ever show, or a stop no point of the map has, fails here,
+# in the gate, instead of leaving the player searching for nothing.
+extends GutTest
+
+const STOP := ContentFixture.STOP
+const DARK := ContentFixture.FIND_DARK
+const FEIRA := &"region.feira"
+
+
+func test_the_fixture_has_no_errors() -> void:
+	assert_eq(ContentFixture.db(ContentFixture.region_with_stop()).errors, PackedStringArray())
+
+
+# The gate is the edge of the region and has no stop (docs/prototipo.md: four
+# points).
+func test_every_point_of_the_feira_but_the_gate_has_a_stop_with_finds() -> void:
+	var map := ContentDB.load_dir().region(FEIRA).map
+	assert_null(map.entry.stop, "the gate has a stop")
+	for node: MapNodeDef in map.nodes:
+		if node != map.entry:
+			assert_not_null(node.stop, "%s has no stop" % node.id)
+			if node.stop != null:
+				assert_gt(node.stop.finds.size(), 0, "%s has nothing to find" % node.id)
+
+
+# A rumor no find answers is a lie whatever the run drew.
+func test_every_rumor_of_the_feira_speaks_of_a_find() -> void:
+	var content := ContentDB.load_dir()
+	for rumor: RumorDef in content.rumors_of(FEIRA):
+		assert_not_null(rumor.find, "%s speaks of no find" % rumor.id)
+
+
+func test_a_stop_on_no_point_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	(ContentFixture.find(defs, ContentFixture.NEAR) as MapNodeDef).stop = null
+	_assert_error(defs, "%s: no point of a map has it" % STOP)
+
+
+func test_a_stop_on_two_points_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	(ContentFixture.find(defs, ContentFixture.FAR) as MapNodeDef).stop = _stop(defs)
+	_assert_error(defs, "%s: more than one point has it" % STOP)
+
+
+func test_a_stop_outside_the_catalog_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	defs.erase(_stop(defs))
+	_assert_error(defs, "%s: '%s' is not in the catalog" % [ContentFixture.NEAR, STOP])
+
+
+func test_a_stop_without_a_view_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).layers.clear()
+	_assert_error(defs, "%s: it has no layers" % STOP)
+
+
+func test_a_stop_layer_without_an_image_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).layers[0].texture = null
+	_assert_error(defs, "%s: layer 0 has no image" % STOP)
+
+
+func test_an_empty_find_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).finds[1] = null
+	_assert_error(defs, "%s: find 1 is empty" % STOP)
+	defs = ContentFixture.region_with_stop()
+	_stop(defs).finds[1].find = null
+	_assert_error(defs, "%s: find 1 is empty" % STOP)
+
+
+# The run keeps what lies at a stop by find, so two of the same would be one.
+func test_the_same_find_twice_at_a_stop_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).finds[0].find = _stop(defs).finds[1].find
+	_assert_error(defs, "%s: '%s' is listed twice" % [STOP, DARK])
+
+
+func test_a_find_outside_the_painting_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).finds[1].at = Vector2i(630, 100)
+	_assert_error(defs, "%s: %s lies outside the painting" % [STOP, DARK])
+
+
+func test_a_find_no_search_reveals_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).finds[1].revealed_by.clear()
+	_assert_error(defs, "%s: no search reveals %s" % [STOP, DARK])
+
+
+func test_a_find_revealed_by_an_action_that_searches_no_stop_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).finds[1].revealed_by = [ContentFixture.find(defs, ContentFixture.ASK) as InvestigationDef]
+	_assert_error(defs, "%s: %s does not search a stop, so it cannot reveal %s" % [STOP, ContentFixture.ASK, DARK])
+
+
+# Either way the rumor would be a lie in every run.
+func test_a_rumor_of_a_find_that_is_not_at_its_point_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	(ContentFixture.find(defs, ContentFixture.RUMOR_FAR) as RumorDef).find = _stop(defs).finds[1].find
+	_assert_error(defs, "%s: %s is not among the finds of its point" % [ContentFixture.RUMOR_FAR, DARK])
+
+
+# One could be true and the other false in the same run.
+func test_two_rumors_of_the_same_find_are_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	for id: StringName in [ContentFixture.RUMOR_NEAR, ContentFixture.RUMOR_NEAR_LIE]:
+		(ContentFixture.find(defs, id) as RumorDef).find = _stop(defs).finds[1].find
+	_assert_error(defs, "%s: more than one rumor speaks of %s" % [STOP, DARK])
+
+
+func test_a_find_without_an_image_or_a_size_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	var dark := ContentFixture.find(defs, DARK) as FindDef
+	dark.texture = null
+	dark.height = 0.0
+	_assert_error(defs, "%s: it has no image" % DARK)
+	_assert_error(defs, "%s: it needs a height above zero" % DARK)
+
+
+func _stop(defs: Array[Resource]) -> StopDef:
+	return ContentFixture.find(defs, STOP) as StopDef
+
+
+func _assert_error(defs: Array[Resource], expected: String) -> void:
+	var errors := ContentFixture.db(defs).errors
+	assert_has(errors, expected, "errors were: %s" % [errors])

@@ -3,8 +3,6 @@
 # drawn for the run the first time the carriage entered the region, by id only.
 # Where the carriage has been and which rumors were heard live in the fact log
 # (road_travelled, rumor_heard), not here, so there is one record of them.
-# Left out on purpose: what each point holds, which the stops card (#55) draws
-# into this same instance.
 class_name RegionInstance
 extends RefCounted
 
@@ -13,6 +11,10 @@ var region_id: StringName
 ## it, no query of RunRules hands it out, and the note on the map reads the
 ## same either way.
 var rumor_truths: Dictionary[StringName, bool] = {}
+## Whether each find of each stop lies there in this run: stop id -> {find id:
+## bool}. The absent ones are kept too, so a find the content adds later is told
+## apart from one the draw left out. Only the rules read it.
+var finds: Dictionary[StringName, Dictionary] = {}
 
 
 func _init(id: StringName) -> void:
@@ -23,11 +25,20 @@ func to_dict() -> Dictionary:
 	var truths := {}
 	for rumor: StringName in rumor_truths:
 		truths[String(rumor)] = rumor_truths[rumor]
-	return {"region_id": String(region_id), "rumor_truths": truths}
+	var lying := {}
+	for stop: StringName in finds:
+		lying[String(stop)] = {}
+		for find: StringName in finds[stop]:
+			lying[String(stop)][String(find)] = finds[stop][find]
+	return {"region_id": String(region_id), "rumor_truths": truths, "finds": lying}
 
 
 static func from_dict(data: Dictionary) -> RegionInstance:
 	var region := RegionInstance.new(StringName(data["region_id"]))
 	for rumor: String in data["rumor_truths"]:
 		region.rumor_truths[StringName(rumor)] = data["rumor_truths"][rumor]
+	for stop: String in data["finds"]:
+		region.finds[StringName(stop)] = {}
+		for find: String in data["finds"][stop]:
+			region.finds[StringName(stop)][StringName(find)] = data["finds"][stop][find]
 	return region

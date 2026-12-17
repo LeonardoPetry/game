@@ -25,6 +25,8 @@ const ID_PREFIXES := {
 	&"RumorDef": "rumor.",
 	&"StageDef": "stage.",
 	&"QuestionDef": "question.",
+	&"StopDef": "stop.",
+	&"FindDef": "find.",
 }
 
 ## Lowercase words joined by dots, at least two: visitor.hat_man, stop.feira.well.
@@ -46,11 +48,15 @@ var _balance: BalanceDef
 # How many maps list each point and each road, and how many regions use each
 # map and each stage, found before the checks: a point or road on no map, a
 # point on two maps, a map no region or two regions use, a stage no region uses,
-# or a rumor about a point on no map is an error.
+# or a rumor about a point on no map is an error. And which points have each
+# stop: none, or more than one, is an error too.
 var _maps_by_node: Dictionary[StringName, int] = {}
 var _maps_by_road: Dictionary[StringName, int] = {}
 var _regions_by_map: Dictionary[StringName, int] = {}
 var _regions_by_stage: Dictionary[StringName, int] = {}
+var _nodes_by_stop: Dictionary[StringName, Array] = {}
+# stop id -> {find id: the rumors that speak of it}.
+var _rumors_by_stop: Dictionary[StringName, Dictionary] = {}
 # Built once, since the catalog never changes: the map screen asks on every
 # change of the run.
 var _rumors_by_region: Dictionary[StringName, Array] = {}
@@ -117,6 +123,10 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 				db._regions_by_map[region.map.id] = db._regions_by_map.get(region.map.id, 0) + 1
 			if region.stage != null:
 				db._regions_by_stage[region.stage.id] = db._regions_by_stage.get(region.stage.id, 0) + 1
+		elif db._by_id[id] is MapNodeDef:
+			var node := db._by_id[id] as MapNodeDef
+			if node.stop != null:
+				db._nodes_by_stop.get_or_add(node.stop.id, []).append(node.id)
 	db._index_rumors()
 	for id: StringName in db._ids_in_order:
 		db.errors.append_array(db._check(db._by_id[id], translation))
@@ -190,6 +200,14 @@ func road(id: StringName) -> RoadDef:
 	return _by_id.get(id) as RoadDef
 
 
+func stop(id: StringName) -> StopDef:
+	return _by_id.get(id) as StopDef
+
+
+func find(id: StringName) -> FindDef:
+	return _by_id.get(id) as FindDef
+
+
 func rumor(id: StringName) -> RumorDef:
 	return _by_id.get(id) as RumorDef
 
@@ -223,7 +241,18 @@ func _index_questions(regex: RegEx) -> void:
 			_by_id[question.id] = question
 
 
+## The rumor that speaks of this find at this stop, or null when none does.
+func rumor_of_find(stop_id: StringName, find_id: StringName) -> RumorDef:
+	var rumors: Array = _rumors_by_stop.get(stop_id, {}).get(find_id, [])
+	return rumors[0] if not rumors.is_empty() else null
+
+
 func _index_rumors() -> void:
+	for id: StringName in _ids_in_order:
+		var told := _by_id[id] as RumorDef
+		if told != null and told.find != null and told.node != null and told.node.stop != null:
+			var by_find: Dictionary = _rumors_by_stop.get_or_add(told.node.stop.id, {})
+			by_find.get_or_add(told.find.id, []).append(told)
 	for def: RegionDef in regions():
 		if def.map == null:
 			continue
@@ -308,6 +337,16 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: it is on no map" % node.id)
 		elif maps > 1:
 			problems.append("%s: it is on more than one map" % node.id)
+		if node.stop != null:
+			problems.append_array(_check_refs(node.id, [node.stop]))
+	elif def is StopDef:
+		problems.append_array(_check_stop(def as StopDef))
+	elif def is FindDef:
+		var find_def := def as FindDef
+		if find_def.texture == null:
+			problems.append("%s: it has no image" % find_def.id)
+		if find_def.height <= 0.0:
+			problems.append("%s: it needs a height above zero" % find_def.id)
 	elif def is RoadDef:
 		var road_def := def as RoadDef
 		if _maps_by_road.get(road_def.id, 0) == 0:
@@ -327,6 +366,10 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_refs(rumor_def.id, [rumor_def.node]))
 			if _maps_by_node.get(rumor_def.node.id, 0) == 0:
 				problems.append("%s: its point is on no map" % rumor_def.id)
+		if rumor_def.find != null:
+			problems.append_array(_check_refs(rumor_def.id, [rumor_def.find]))
+			if not _lies_at(rumor_def.find, rumor_def.node):
+				problems.append("%s: %s is not among the finds of its point" % [rumor_def.id, rumor_def.find.id])
 	elif def is ConsequenceRuleDef:
 		var rule := def as ConsequenceRuleDef
 		if not Checkpoints.is_known(rule.checkpoint):
@@ -373,23 +416,66 @@ static func _check_stage(stage: StageDef) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if stage.sky == null:
 		problems.append("%s: it has no sky" % stage.id)
-	if stage.layers.is_empty():
-		problems.append("%s: it has no layers" % stage.id)
 	if stage.fog_begin < 0.0 or stage.fog_end <= stage.fog_begin:
 		problems.append("%s: the fog must end past where it begins" % stage.id)
+	problems.append_array(_check_layers(stage.id, stage.layers))
 	for index: int in stage.layers.size():
-		var layer := stage.layers[index]
+		if stage.layers[index] != null and stage.layers[index].distance >= stage.fog_end:
+			problems.append("%s: layer %d stands where the fog already hides everything" % [stage.id, index])
+	return problems
+
+
+# The layers of a stage or of a stop.
+static func _check_layers(owner: StringName, layers: Array[StageLayerDef]) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if layers.is_empty():
+		problems.append("%s: it has no layers" % owner)
+	for index: int in layers.size():
+		var layer := layers[index]
 		if layer == null:
-			problems.append("%s: layer %d is empty" % [stage.id, index])
+			problems.append("%s: layer %d is empty" % [owner, index])
 			continue
 		if layer.texture == null:
-			problems.append("%s: layer %d has no image" % [stage.id, index])
+			problems.append("%s: layer %d has no image" % [owner, index])
 		if layer.distance <= 0.0 or layer.height <= 0.0:
-			problems.append("%s: layer %d needs a distance and a height above zero" % [stage.id, index])
+			problems.append("%s: layer %d needs a distance and a height above zero" % [owner, index])
 		elif layer.rise <= -layer.height:
-			problems.append("%s: layer %d is sunk whole under the ground" % [stage.id, index])
-		if layer.distance >= stage.fog_end:
-			problems.append("%s: layer %d stands where the fog already hides everything" % [stage.id, index])
+			problems.append("%s: layer %d is sunk whole under the ground" % [owner, index])
+	return problems
+
+
+# A find nothing shows, or painted outside the view, would leave the player
+# searching for nothing.
+func _check_stop(stop_def: StopDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var nodes: Array = _nodes_by_stop.get(stop_def.id, [])
+	if nodes.is_empty():
+		problems.append("%s: no point of a map has it" % stop_def.id)
+	elif nodes.size() > 1:
+		problems.append("%s: more than one point has it" % stop_def.id)
+	problems.append_array(_check_layers(stop_def.id, stop_def.layers))
+	var painting: Texture2D = null
+	if not stop_def.layers.is_empty() and stop_def.layers[0] != null:
+		painting = stop_def.layers[0].texture
+	var found: Array[FindDef] = []
+	for index: int in stop_def.finds.size():
+		var entry := stop_def.finds[index]
+		if entry == null or entry.find == null:
+			problems.append("%s: find %d is empty" % [stop_def.id, index])
+			continue
+		found.append(entry.find)
+		if painting != null and not Rect2i(Vector2i.ZERO, Vector2i(painting.get_size())).has_point(entry.at):
+			problems.append("%s: %s lies outside the painting" % [stop_def.id, entry.find.id])
+		if entry.revealed_by.is_empty():
+			problems.append("%s: no search reveals %s" % [stop_def.id, entry.find.id])
+		problems.append_array(_check_refs(stop_def.id, entry.revealed_by))
+		for action: InvestigationDef in entry.revealed_by:
+			if action != null and not action.searches_stop:
+				problems.append("%s: %s does not search a stop, so it cannot reveal %s" % [stop_def.id, action.id, entry.find.id])
+		var rumors: Array = _rumors_by_stop.get(stop_def.id, {}).get(entry.find.id, [])
+		if rumors.size() > 1:
+			problems.append("%s: more than one rumor speaks of %s" % [stop_def.id, entry.find.id])
+	problems.append_array(_check_refs(stop_def.id, found))
 	return problems
 
 
@@ -445,6 +531,12 @@ func _check_map(map: MapDef) -> PackedStringArray:
 		if not reached.has(id):
 			problems.append("%s: no road reaches %s from the entry" % [map.id, id])
 	return problems
+
+
+static func _lies_at(find_def: FindDef, node: MapNodeDef) -> bool:
+	if node == null or node.stop == null:
+		return false
+	return node.stop.finds.any(func(entry: StopFindDef) -> bool: return entry != null and entry.find == find_def)
 
 
 # The non-empty references of a list, each once; _check_refs reports the rest.

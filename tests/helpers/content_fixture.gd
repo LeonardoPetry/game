@@ -21,6 +21,17 @@ const NEAR_FAR := &"road.test.near_far"
 const GATE_SIDE := &"road.test.gate_side"
 const RUMOR_FAR := &"rumor.test.far"
 const RUMOR_SIDE := &"rumor.test.side"
+const PERISCOPE := &"investigation.periscope"
+const LIGHTNING := &"investigation.lightning"
+const STOP := &"stop.test.near"
+const FIND_PLAIN := &"find.plain"
+const FIND_DARK := &"find.dark"
+const FIND_FLASH := &"find.flash"
+const FIND_ABSENT := &"find.absent"
+const FIND_TOLD := &"find.told"
+const FIND_LIED := &"find.lied"
+const RUMOR_NEAR := &"rumor.test.near"
+const RUMOR_NEAR_LIE := &"rumor.test.near_lie"
 
 
 static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:
@@ -145,6 +156,54 @@ static func region() -> Array[Resource]:
 		def, map, def.stage, gate, near, far, side, gate_near, near_far, gate_side,
 		rumor(RUMOR_FAR, far, 1.0), rumor(RUMOR_SIDE, side, 0.0),
 	]
+
+
+# The region above with a stop at its near point (card #55), and the door, whose
+# lantern searches it too. One find lies in plain sight; the lantern shows one
+# and the lightning another; one is never there. The last two are tied to rumors
+# and their own chance says the opposite, so only the rumor can decide them.
+static func region_with_stop() -> Array[Resource]:
+	var defs := region()
+	defs.append_array(door())
+	var lantern := find(defs, LANTERN) as InvestigationDef
+	var periscope := investigation(PERISCOPE)
+	var lightning := investigation(LIGHTNING)
+	for action: InvestigationDef in [lantern, periscope, lightning]:
+		action.searches_stop = true
+	var near := find(defs, NEAR) as MapNodeDef
+	var told := rumor(RUMOR_NEAR, near, 1.0)
+	var lie := rumor(RUMOR_NEAR_LIE, near, 0.0)
+	var stop := StopDef.new()
+	stop.id = STOP
+	stop.layers = [stage().layers[0]]
+	stop.finds = [
+		stop_find(FIND_PLAIN, periscope, 1.0),
+		stop_find(FIND_DARK, lantern, 1.0),
+		stop_find(FIND_FLASH, lightning, 1.0),
+		stop_find(FIND_ABSENT, lantern, 0.0),
+		stop_find(FIND_TOLD, lantern, 0.0),
+		stop_find(FIND_LIED, lantern, 1.0),
+	]
+	told.find = stop.finds[4].find
+	lie.find = stop.finds[5].find
+	stop.finds[0].in_plain_sight = true
+	near.stop = stop
+	defs.append_array([periscope, lightning, told, lie, stop])
+	for entry: StopFindDef in stop.finds:
+		defs.append(entry.find)
+	return defs
+
+
+static func stop_find(id: StringName, revealed_by: InvestigationDef, chance: float) -> StopFindDef:
+	var found := FindDef.new()
+	found.id = id
+	found.texture = image_texture(96, 96)
+	var def := StopFindDef.new()
+	def.find = found
+	def.at = Vector2i(300, 240)
+	def.chance = chance
+	def.revealed_by = [revealed_by]
+	return def
 
 
 # A stage of two layers, a near one and a far one, with images of the size the

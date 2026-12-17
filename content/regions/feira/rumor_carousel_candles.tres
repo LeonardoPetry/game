@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="RumorDef" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="RumorDef" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://content/defs/rumor_def.gd" id="1_rumor"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_carousel.tres" id="2_node"]
+[ext_resource type="Resource" path="res://content/finds/find_candles.tres" id="3_find"]
 
 [resource]
 script = ExtResource("1_rumor")
 id = &"rumor.feira.carousel_candles"
 note_key = "rumor.feira.carousel_candles.note"
 node = ExtResource("2_node")
+find = ExtResource("3_find")
 true_chance = 0.5

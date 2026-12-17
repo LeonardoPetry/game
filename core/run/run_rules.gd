@@ -108,6 +108,8 @@ func submit(command: Command) -> bool:
 		applied = _travel((command as TravelRoad).road_id)
 	elif command is HearRumor:
 		applied = _hear_rumor((command as HearRumor).rumor_id)
+	elif command is SearchStop:
+		applied = _search_stop((command as SearchStop).action_id)
 	else:
 		push_error("RunRules has no rule for command %s" % command)
 	if applied:
@@ -377,6 +379,48 @@ static func _is_opening(def: VisitorDef, question_id: StringName) -> bool:
 	return question_id != &"" and def.opening_question != null and def.opening_question.id == question_id
 
 
+## The stop the carriage is at, or &"" at the refuge and at a point without one.
+func current_stop() -> StringName:
+	var stop := _stop_here()
+	return stop.id if stop != null else &""
+
+
+## Whether the player can search the stop now: a knock at the door interrupts it
+## until it is answered (docs/arquitetura.md, section 7).
+func can_search_stop() -> bool:
+	return _stop_here() != null and visitor_at_door() == &""
+
+
+## Whether this action has searched the stop since the carriage arrived: what the
+## screen keeps showing (the lantern raised) until it leaves.
+func searched_this_visit(action_id: StringName) -> bool:
+	if _stop_here() == null:
+		return false
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		var fact := entries[i]
+		if fact.type == FactTypes.ROAD_TRAVELLED or fact.type == FactTypes.REGION_ENTERED:
+			return false
+		if fact.type == FactTypes.STOP_SEARCHED and fact.args.get("action") == action_id:
+			return true
+	return false
+
+
+## The finds of this stop painted in plain sight, in id order: there for anyone
+## to see, even before a search makes them out.
+func finds_in_plain_sight() -> Array[StringName]:
+	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return entry.in_plain_sight))
+
+
+## The finds this action shows at this stop, in id order, once it has searched
+## it in this visit; before that, none, so the screen never learns of a find the
+## player has not looked for.
+func finds_shown_by(action_id: StringName) -> Array[StringName]:
+	if not searched_this_visit(action_id):
+		return []
+	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return _shown_by(entry, action_id)))
+
+
 func _last_action_this_encounter(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or visitor.actions_taken == 0:
@@ -477,6 +521,7 @@ func _enter_region(region_id: StringName) -> bool:
 	state.map_node = region.map.entry.id
 	_record(FactTypes.REGION_ENTERED, {"region": region_id})
 	_check_rules(Checkpoints.REGION_ENTER)
+	_check_stop_arrival()
 	return true
 
 
@@ -485,7 +530,9 @@ func _enter_region(region_id: StringName) -> bool:
 # or hears of them, nor on the other regions. Drawn again on each entry and on
 # load, it fills only what is missing: the same sequence gives every rumor the
 # same roll, so the truths already drawn stay, and a rumor the content added
-# after the draw gets the one a new run would.
+# after the draw gets the one a new run would. The finds of the stops come after
+# the rumors, since a rumor decides the find it speaks of; that find takes its
+# roll all the same, so tying it to a rumor moves no other.
 func _draw_world(region_id: StringName) -> void:
 	if not state.regions.has(region_id):
 		state.regions[region_id] = RegionInstance.new(region_id)
@@ -495,6 +542,17 @@ func _draw_world(region_id: StringName) -> void:
 		var roll := rng.randf()
 		if not world.rumor_truths.has(rumor.id):
 			world.rumor_truths[rumor.id] = chance_holds(roll, rumor.true_chance)
+	for stop: StopDef in _stops_of(_map_of(region_id)):
+		if not world.finds.has(stop.id):
+			world.finds[stop.id] = {}
+		var drawn := world.finds[stop.id]
+		for entry: StopFindDef in _finds_of(stop):
+			var lies_there := chance_holds(rng.randf(), entry.chance)
+			var rumor := _content.rumor_of_find(stop.id, entry.find.id)
+			if rumor != null:
+				lies_there = world.rumor_truths.get(rumor.id, false)
+			if not drawn.has(entry.find.id):
+				drawn[entry.find.id] = lies_there
 
 
 ## Whether a roll in [0, 1] falls within this chance. randf() can return 1.0,
@@ -518,7 +576,85 @@ func _travel(road_id: StringName) -> bool:
 		return false
 	state.map_node = to
 	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to})
+	_check_stop_arrival()
 	return true
+
+
+func _check_stop_arrival() -> void:
+	if _stop_here() != null:
+		_check_rules(Checkpoints.STOP_ARRIVE)
+
+
+# Searching again is another search (another flash to wait for), but a find is
+# seen for the first time only once.
+func _search_stop(action_id: StringName) -> bool:
+	var action := _content.investigation(action_id)
+	if not can_search_stop() or action == null or not action.searches_stop:
+		return false
+	var stop := current_stop()
+	_record(FactTypes.STOP_SEARCHED, {"stop": stop, "action": action_id})
+	for find_id: StringName in finds_shown_by(action_id):
+		if state.facts.count(FactTypes.FIND_SEEN, {"stop": stop, "find": find_id}) == 0:
+			_record(FactTypes.FIND_SEEN, {"stop": stop, "find": find_id})
+	return true
+
+
+func _stop_here() -> StopDef:
+	var map := _map_of(state.region)
+	if map == null:
+		return null
+	for node: MapNodeDef in map.nodes:
+		if node != null and node.id == state.map_node:
+			return node.stop
+	return null
+
+
+# What lies at this stop in this run, in id order.
+func _finds_here() -> Array[StopFindDef]:
+	var here: Array[StopFindDef] = []
+	var stop := _stop_here()
+	var world: RegionInstance = state.regions.get(state.region)
+	if stop == null or world == null:
+		return here
+	var drawn: Dictionary = world.finds.get(stop.id, {})
+	for entry: StopFindDef in _finds_of(stop):
+		if drawn.get(entry.find.id, false):
+			here.append(entry)
+	return here
+
+
+static func _shown_by(entry: StopFindDef, action_id: StringName) -> bool:
+	return entry.revealed_by.any(func(action: InvestigationDef) -> bool: return action != null and action.id == action_id)
+
+
+static func _ids_of_finds(entries: Array[StopFindDef]) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for entry: StopFindDef in entries:
+		ids.append(entry.find.id)
+	return ids
+
+
+# The stops of a map in id order, the order the world draws them in.
+static func _stops_of(map: MapDef) -> Array[StopDef]:
+	var stops: Array[StopDef] = []
+	if map == null:
+		return stops
+	for node: MapNodeDef in map.nodes:
+		if node != null and node.stop != null:
+			stops.append(node.stop)
+	stops.sort_custom(func(a: StopDef, b: StopDef) -> bool: return String(a.id) < String(b.id))
+	return stops
+
+
+# The finds of a stop in id order; the empty ones are catalog errors, which the
+# game only logs.
+static func _finds_of(stop: StopDef) -> Array[StopFindDef]:
+	var entries: Array[StopFindDef] = []
+	for entry: StopFindDef in stop.finds:
+		if entry != null and entry.find != null:
+			entries.append(entry)
+	entries.sort_custom(func(a: StopFindDef, b: StopFindDef) -> bool: return String(a.find.id) < String(b.find.id))
+	return entries
 
 
 func _hear_rumor(rumor_id: StringName) -> bool:

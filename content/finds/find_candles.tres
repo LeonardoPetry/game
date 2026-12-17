@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FindDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://content/defs/find_def.gd" id="1_find"]
+[ext_resource type="Texture2D" path="res://assets/graphics/finds/candles.png" id="2_image"]
+
+[resource]
+script = ExtResource("1_find")
+id = &"find.candles"
+texture = ExtResource("2_image")
+height = 0.45

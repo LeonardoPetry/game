@@ -330,3 +330,69 @@ func _run_on_the_map(content: ContentDB) -> RunRules:
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	return rules
+
+
+# A run saved before the stops (#55), on the road with its world drawn: the
+# truths stay and the stops are drawn when the rules take the run, as a new run
+# with that seed would have them. Written out as version 3 wrote it, like the
+# version 2 one above.
+func test_a_version_3_run_is_brought_up_to_date() -> void:
+	var v3 := {
+		"save_version": 3,
+		"run": {
+			"run_seed": 5,
+			"day": 1,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5},
+			"region": "region.test",
+			"map_node": "map_node.test.near",
+			"regions": {"region.test": {"region_id": "region.test", "rumor_truths": {"rumor.test.near": false}}},
+			"visitors": {},
+			"facts": [{"type": "region_entered", "day": 1, "args": {"region": "region.test"}}],
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v3))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.map_node, ContentFixture.NEAR)
+	var content := ContentFixture.db(ContentFixture.region_with_stop())
+	var world := RunRules.new(content, back).state.regions[ContentFixture.REGION]
+	assert_false(world.rumor_truths[ContentFixture.RUMOR_NEAR], "a truth already drawn changed")
+	assert_true(world.finds[ContentFixture.STOP][ContentFixture.FIND_DARK])
+	assert_false(world.finds[ContentFixture.STOP][ContentFixture.FIND_TOLD], "the find ignores the rumor's saved truth")
+
+
+func test_a_run_at_a_stop_comes_back_the_same() -> void:
+	var content := ContentFixture.db(ContentFixture.region_with_stop())
+	var played := _run_at_a_stop(content)
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_eq(var_to_str(back.to_dict()), var_to_str(played.state.to_dict()))
+	var loaded := RunRules.new(content, back)
+	assert_true(loaded.searched_this_visit(ContentFixture.LANTERN), "the lantern came down on loading")
+	assert_eq(loaded.finds_shown_by(ContentFixture.LANTERN), played.finds_shown_by(ContentFixture.LANTERN))
+
+
+func test_stop_values_outside_their_shape_are_rejected() -> void:
+	var region := String(ContentFixture.REGION)
+	var stop := String(ContentFixture.STOP)
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["regions"][region].erase("finds"),
+		func(run: Dictionary) -> void: run["regions"][region]["finds"] = [],
+		func(run: Dictionary) -> void: run["regions"][region]["finds"][stop] = "find.dark",
+		func(run: Dictionary) -> void: run["regions"][region]["finds"][stop]["find.dark"] = 1,
+		func(run: Dictionary) -> void: run["regions"][region]["finds"][stop][7] = true,
+		func(run: Dictionary) -> void: run["regions"][region]["finds"][7] = {},
+	]
+	var text := RunSave.to_text(_run_at_a_stop(ContentFixture.db(ContentFixture.region_with_stop())).state)
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+func _run_at_a_stop(content: ContentDB) -> RunRules:
+	var rules := RunRules.start(content, 20261217)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	rules.submit(SearchStop.new(ContentFixture.LANTERN))
+	return rules

@@ -38,11 +38,17 @@ const QUESTION_ASKED := &"question_asked"
 ## The player asked the opening question the encounter unlocked: the visitor
 ## opened up. Args: visitor.
 const OPENED_UP := &"opened_up"
+## The player searched the stop the carriage is at. Args: stop, action.
+const STOP_SEARCHED := &"stop_searched"
+## A search showed the player a find for the first time in the run. Args: stop,
+## find.
+const FIND_SEEN := &"find_seen"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
 	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
+	STOP_SEARCHED, FIND_SEEN,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -62,6 +68,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	RUMOR_HEARD: ["rumor"],
 	QUESTION_ASKED: ["visitor", "question", "tone"],
 	OPENED_UP: ["visitor"],
+	STOP_SEARCHED: ["stop", "action"],
+	FIND_SEEN: ["stop", "find"],
 }
 
 

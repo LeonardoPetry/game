@@ -7,3 +7,4 @@ script = ExtResource("1_investigation")
 id = &"investigation.lantern"
 name_key = "investigation.lantern.name"
 input_action = &"lantern"
+searches_stop = true

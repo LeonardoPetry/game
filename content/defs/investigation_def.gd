@@ -19,3 +19,6 @@ extends Resource
 ## offers the list, and the command names the question. A visitor with no
 ## questions answers the action alone.
 @export var asks_question := false
+## Whether it also searches a stop (docs/brainstorm.md, "Paradas"), where it
+## costs no patience: nobody is waiting.
+@export var searches_stop: bool = false
