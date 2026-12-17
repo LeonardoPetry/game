@@ -4,6 +4,8 @@
 #   python tools/art_pipeline report  <tipo> <original> [<original> ...]
 #   python tools/art_pipeline lut     [--out <pasta>]
 #   python tools/art_pipeline portrait <original> <olhos_fechados> <saida>
+#   python tools/art_pipeline prancha  [--godot <exe>] [--angulos 10,14,26] [--visitantes <id>,<id>]
+#                                      [--saida build/prancha-fresta] [--so-pagina]
 #
 # process: chroma key, mold of the kind (moldes.toml), reduction to the game size.
 # report:  the same processing in memory, then one line per image with its
@@ -15,6 +17,11 @@
 #          <saida>_eyes_closed.png and <saida>_normal.png, and prints the box
 #          where the eyes close and the middle of each eye, for the eye_rect
 #          and eye_points of its PortraitDef.
+# prancha: the gap board (card #71, prancha.py): runs the game in Godot, with a
+#          window, and writes a page comparing the door's gap at several angles,
+#          with the pixels each tell of the portrait changes. Godot comes from
+#          --godot or the GODOT variable, as in tools/test.sh; --so-pagina only
+#          rebuilds the page from the last capture.
 #
 # Left out on purpose: writing into assets/graphics/ by itself. Which original
 # becomes a game asset is a decision of the two (arte/registro.csv, "situacao"),
@@ -32,6 +39,7 @@ import lut
 import molds
 import palette
 import portrait
+import prancha
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -88,6 +96,32 @@ def write_portrait(config, base_path, closed_path, out):
     return 0
 
 
+def board(args):
+    # Godot runs with --path <repo>: a relative folder would be another one there.
+    out = os.path.abspath(args.saida)
+    capture_dir = os.path.join(out, prancha.CAPTURE_DIR)
+    if not args.so_pagina:
+        try:
+            angles = prancha.parse_angles(args.angulos)
+        except ValueError as err:
+            print(err, file=sys.stderr)
+            return 2
+        if not args.godot:
+            print("Diga onde está o Godot: --godot <exe> ou a variável GODOT, como no tools/test.sh", file=sys.stderr)
+            return 2
+        visitors = [v.strip() for v in args.visitantes.split(",") if v.strip()]
+        print(f"capturando {len(angles)} ângulos no Godot (abre uma janela por uns 20 segundos)...")
+        code, log = prancha.capture(args.godot, REPO, capture_dir, angles, visitors)
+        if code != 0:
+            print(log, file=sys.stderr)
+            print(f"a captura em {capture_dir} saiu com {code}", file=sys.stderr)
+            return 1
+        prancha.stamp_origin(capture_dir, prancha.origin_label(REPO))
+    page = prancha.build(capture_dir, out)
+    print(page)
+    return 0
+
+
 def br(value, digits):
     return f"{value:.{digits}f}".replace(".", ",")
 
@@ -108,10 +142,19 @@ def main(argv):
     f.add_argument("source")
     f.add_argument("eyes_closed")
     f.add_argument("output", help="caminho sem extensão, como assets/graphics/portraits/hat_man")
+    b = sub.add_parser("prancha", help="compara ângulos da fresta da porta, no jogo, numa página")
+    b.add_argument("--godot", default=os.environ.get("GODOT", ""), help="executável do Godot (padrão: a variável GODOT)")
+    b.add_argument("--angulos", default=prancha.DEFAULT_ANGLES, help="graus separados por vírgula; o ângulo do jogo entra sempre")
+    b.add_argument("--visitantes", default="", help="ids separados por vírgula (padrão: todo visitante com retrato)")
+    b.add_argument("--saida", default=os.path.join(REPO, prancha.DEFAULT_OUT))
+    b.add_argument("--so-pagina", action="store_true", help="só refaz a página a partir da última captura")
     args = parser.parse_args(argv)
     # The Windows console defaults to cp1252; the report has "×" and accents.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
+
+    if args.command == "prancha":
+        return board(args)
 
     if args.command == "lut":
         for path in lut.write_lut(*lut.build_lut(*palette.load_palette(GUIDE)), args.out):

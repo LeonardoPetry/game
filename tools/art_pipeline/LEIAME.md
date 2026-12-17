@@ -72,6 +72,23 @@ O comando grava três imagens com o mesmo tamanho, e imprime as duas linhas que 
 - **Os olhos são o que muda muito numa mancha, no alto da figura.** A edição deixa pixels soltos que mudam muito (um fio de cabelo, um ponto no chapéu), então só conta pixel com pelo menos dois vizinhos que também mudaram, e só nos 40% de cima. A caixa impressa é um ponto de partida: o `PortraitDef` guarda a que vale, que pode ser ajustada à mão.
 - **Os dois olhos se separam pela maior faixa de colunas vazias entre eles**, de pelo menos 3 px (os retratos de teste têm 11 e 12), e não pelo meio da caixa: com um olho meio coberto, o meio cai dentro do outro. Sem essa faixa, o comando não imprime `eye_points` e pede para marcar à mão.
 
+## Prancha da fresta (card #71)
+
+Mostra o visitante pela fresta da porta em vários ângulos, no jogo de verdade e com o shader final, e mede quantos pixels da tela cada sinal do retrato muda em cada ângulo: respiração, piscar, brilho do olho sob a lanterna e sombra do relâmpago. Serve para conferir o que o jogador vê sempre que mudar um retrato, a cabine, a lanterna ou o ângulo da porta.
+
+```
+GODOT="<caminho do Godot>" python tools/art_pipeline prancha
+```
+
+- O comando abre uma janela do Godot por uns 20 segundos, porque sem janela o Godot não renderiza. Ele usa o mesmo `GODOT` do `tools/test.sh`; `--godot <exe>` também serve.
+- Gera `build/prancha-fresta/index.html`, que abre direto no navegador. `build/` fica fora do git.
+- A janela abre em 1440×810 (o jogo em 3×). O pontilhado do shader muda com a escala, então numa tela menor os números saem um pouco diferentes. A página diz a escala usada; só compare pranchas da mesma escala.
+- `--angulos 10,20,26,30` escolhe os graus. O ângulo do jogo (`GAP_ANGLE`) entra sempre, marcado como "hoje".
+- `--visitantes visitor.test_knocker` escolhe quem aparece. Sem ele, entram todos os visitantes do catálogo que têm retrato.
+- `--so-pagina` refaz só a página, a partir da última captura.
+
+A captura fica em `prancha_fresta.gd`, que roda pelo caminho completo porque o Godot ignora `tools/`. Os testes cobrem só a montagem da página (`test_prancha.py`). A captura precisa de janela e fica fora do gate.
+
 ## Tipos e moldes
 
 Os tamanhos ficam em `moldes.toml` e são **Proposta**: nenhum documento os fixava. Trocar um número ali não mexe no código.

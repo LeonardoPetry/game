@@ -24,8 +24,11 @@ extends Node3D
 const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
-## How far the door swings out for the gap.
-const GAP_ANGLE := deg_to_rad(14.0)
+## How far the door swings out for the gap. 26°, decided by Matheus on 16/12
+## (card #71) from the angle comparison: the 14° of the blockout showed half the
+## face and no lightning shadow at all; past 40° the door frame cuts the
+## portrait and nothing is gained.
+const GAP_ANGLE := deg_to_rad(26.0)
 ## How quickly the door and the lantern reach where the core put them.
 const SETTLE_RATE := 6.0
 
