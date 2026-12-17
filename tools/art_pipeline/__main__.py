@@ -97,7 +97,9 @@ def write_portrait(config, base_path, closed_path, out):
 
 
 def board(args):
-    capture_dir = os.path.join(args.saida, prancha.CAPTURE_DIR)
+    # Godot runs with --path <repo>: a relative folder would be another one there.
+    out = os.path.abspath(args.saida)
+    capture_dir = os.path.join(out, prancha.CAPTURE_DIR)
     if not args.so_pagina:
         try:
             angles = prancha.parse_angles(args.angulos)
@@ -108,13 +110,14 @@ def board(args):
             print("Diga onde está o Godot: --godot <exe> ou a variável GODOT, como no tools/test.sh", file=sys.stderr)
             return 2
         visitors = [v.strip() for v in args.visitantes.split(",") if v.strip()]
-        print(f"capturando {len(angles)} ângulos no Godot (abre uma janela por cerca de um minuto)...")
+        print(f"capturando {len(angles)} ângulos no Godot (abre uma janela por uns 20 segundos)...")
         code, log = prancha.capture(args.godot, REPO, capture_dir, angles, visitors)
         if code != 0:
             print(log, file=sys.stderr)
-            print(f"a captura saiu com {code}", file=sys.stderr)
+            print(f"a captura em {capture_dir} saiu com {code}", file=sys.stderr)
             return 1
-    page = prancha.build(capture_dir, args.saida, prancha.origin_label(REPO))
+        prancha.stamp_origin(capture_dir, prancha.origin_label(REPO))
+    page = prancha.build(capture_dir, out)
     print(page)
     return 0
 

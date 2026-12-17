@@ -7,7 +7,9 @@
 #
 # Two steps. prancha_fresta.gd runs the game in Godot (with a window: without one
 # Godot does not render) and writes 480×270 screenshots plus medidas.json into
-# <saida>/captura/. build() then crops them to what the gap changes, makes the
+# <saida>/captura/, emptied first so no file of an older capture stays; the
+# checkout it ran on is stamped into medidas.json, so a page rebuilt later
+# (--so-pagina) still names it. build() then crops them to what the gap changes, makes the
 # breathing GIFs and writes <saida>/index.html from prancha.html, a page that
 # opens straight from the disk.
 #
@@ -29,9 +31,9 @@ CAPTURE_DIR = "captura"
 MANIFEST = "medidas.json"
 DEFAULT_OUT = os.path.join("build", "prancha-fresta")
 DEFAULT_ANGLES = "10,14,18,22,26,30,35,40,50"
-# A capture of two visitors at ten angles takes about a minute on the
-# Matheus PC; ten minutes means something is stuck.
-CAPTURE_TIMEOUT_S = 600
+# A capture of two visitors at ten angles takes about 20 s on the Matheus PC;
+# five minutes means something is stuck (the script also quits by itself then).
+CAPTURE_TIMEOUT_S = 300
 
 # What each picture shows, by the suffix the capture gives its file. "anim" is the
 # GIF built here; the others are single frames.
@@ -124,7 +126,7 @@ def _tag(key, angle):
     return f"{key}_{angle:02d}"
 
 
-def build(capture_dir, out_dir, origin, template=TEMPLATE):
+def build(capture_dir, out_dir, template=TEMPLATE):
     """Writes out_dir/index.html and out_dir/img/ from a capture; returns the
     page's path. The crop is one box for every picture, around everything the
     gap changes against the shut door (angle 0) at any angle."""
@@ -169,7 +171,8 @@ def build(capture_dir, out_dir, origin, template=TEMPLATE):
             frames[0].save(os.path.join(img_dir, f"{tag}_anim.gif"), save_all=True, append_images=frames[1:], duration=durations, loop=0)
 
     data = {
-        "origem": origin,
+        "origem": manifest.get("origem", "origem desconhecida"),
+        "escala": manifest.get("escala"),
         "angulo_atual": manifest["angulo_atual"],
         "angulos": angles,
         "recorte": list(box),
@@ -186,14 +189,35 @@ def build(capture_dir, out_dir, origin, template=TEMPLATE):
 
 
 def capture(godot, repo, capture_dir, angles, visitors):
-    """Runs prancha_fresta.gd in Godot, with a window. The script lives in tools/,
-    which Godot ignores (.gdignore), so it goes by its full path."""
-    os.makedirs(capture_dir, exist_ok=True)
+    """Runs prancha_fresta.gd in Godot, with a window, into an emptied
+    capture_dir; returns Godot's exit code and what it printed. The script lives
+    in tools/, which Godot ignores (.gdignore), so it goes by its full path, and
+    so does the folder: Godot runs from the project, not from here."""
+    capture_dir = os.path.abspath(capture_dir)
+    if os.path.isdir(capture_dir):
+        shutil.rmtree(capture_dir)
+    os.makedirs(capture_dir)
     args = [godot, "--path", repo, "-s", CAPTURE_SCRIPT, "--", capture_dir, ",".join(str(a) for a in angles)]
     if visitors:
         args.append(",".join(visitors))
-    done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=CAPTURE_TIMEOUT_S)
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=CAPTURE_TIMEOUT_S)
+    except subprocess.TimeoutExpired as err:
+        said = "".join(part.decode("utf-8", "replace") if isinstance(part, bytes) else part for part in (err.output, err.stderr) if part)
+        return 1, f"{said}\na captura passou de {CAPTURE_TIMEOUT_S} s e foi interrompida"
+    except OSError as err:
+        return 1, f"o Godot não abriu ({godot}): {err}"
     return done.returncode, done.stdout + done.stderr
+
+
+def stamp_origin(capture_dir, label):
+    """Writes into the capture's medidas.json the checkout it ran on."""
+    path = os.path.join(capture_dir, MANIFEST)
+    with open(path, encoding="utf-8") as f:
+        manifest = json.load(f)
+    manifest["origem"] = label
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
 
 
 def origin_label(repo):

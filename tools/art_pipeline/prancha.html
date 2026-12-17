@@ -123,7 +123,7 @@ const W=D.recorte[2]-D.recorte[0], H=D.recorte[3]-D.recorte[1];
 const s={a:ANG.includes(D.angulo_atual)?D.angulo_atual:ANG[0],v:VIS[0].chave,st:ST[0][0]};
 const src=(v,a,st)=>`img/${v}_${pad(a)}_${st}.${st==="anim"?"gif":"png"}`;
 const vis=()=>VIS.find(x=>x.chave===s.v);
-$("origin").textContent=`Captura de ${D.origem}. Ângulo do jogo hoje: ${D.angulo_atual}°.`;
+$("origin").textContent=`Captura de ${D.origem}, com a janela em ${D.escala}× (o pontilhado do shader muda com a escala: só compare pranchas da mesma). Ângulo do jogo hoje: ${D.angulo_atual}°.`;
 $("view").width=W*3;$("view").height=H*3;
 function btns(id,items,key){
   $(id).insertAdjacentHTML("beforeend",items.map(([val,lab])=>`<button type="button" data-k="${key}" data-v="${esc(val)}"${key==="a"&&val===D.angulo_atual?' class="cur"':''}>${esc(lab)}</button>`).join(""));

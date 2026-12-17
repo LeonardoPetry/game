@@ -35,6 +35,16 @@ const BREATH_RISE := 2.0
 ## Frames after a change before the screen shows it (the accent mask follows
 ## the world a frame later).
 const SETTLE_FRAMES := 3
+## A capture takes about 20 s. An error in the middle stops the coroutine but
+## not Godot: past this, the script quits by itself, before prancha.py gives up.
+const WATCHDOG_S := 240.0
+## The nodes of the main scene the capture moves, by path from it.
+const CARRIAGE := "WorldView/World/Carriage"
+const NODES: Array[String] = [
+	"WorldView", CARRIAGE + "/SeatedCamera", CARRIAGE + "/Cabin/DoorHinge", CARRIAGE + "/Cabin/Lantern",
+	CARRIAGE + "/Cabin/LanternRest", CARRIAGE + "/Cabin/LanternRaised", CARRIAGE + "/Portrait/Figure",
+	CARRIAGE + "/Portrait/Shadow", CARRIAGE + "/Portrait/Backdrop",
+]
 
 var _out := ""
 var _game: Node
@@ -48,9 +58,12 @@ var _shadow: MeshInstance3D
 var _figure_material: ShaderMaterial
 var _shadow_material: ShaderMaterial
 var _backdrop_material: ShaderMaterial
+## The scale of the game in the window at the last frame taken.
+var _scale := 0
 
 
 func _initialize() -> void:
+	create_timer(WATCHDOG_S).timeout.connect(_fail.bind("passou de %d s: veja o erro acima" % WATCHDOG_S))
 	_run.call_deferred()
 
 
@@ -61,6 +74,9 @@ func _run() -> void:
 		return
 	_out = args[0]
 	DirAccess.make_dir_recursive_absolute(_out)
+	# The final shader dithers at the window's resolution, so the counts depend
+	# on the scale: 3×, the default window, unless the screen is smaller.
+	DisplayServer.window_set_size(SCREEN * 3)
 	var angles := _angles(args[1])
 	if angles.is_empty():
 		_fail("nenhum ângulo válido em %s" % args[1])
@@ -77,14 +93,21 @@ func _run() -> void:
 		return
 	var entries: Array[Dictionary] = []
 	for visitor: VisitorDef in visitors:
-		entries.append(await _capture(visitor, angles))
+		var entry := await _capture(visitor, angles)
+		if entry.is_empty():
+			return
+		entries.append(entry)
 	var manifest := {
+		"escala": _scale,
 		"angulo_atual": _current_angle(),
 		"angulos": angles,
 		"tela": [SCREEN.x, SCREEN.y],
 		"visitantes": entries,
 	}
 	var file := FileAccess.open(_out.path_join("medidas.json"), FileAccess.WRITE)
+	if file == null:
+		_fail("não deu para gravar em %s: %s" % [_out, error_string(FileAccess.get_open_error())])
+		return
 	file.store_string(JSON.stringify(manifest, "  "))
 	file.close()
 	print("prancha: %d visitantes, %d ângulos em %s" % [entries.size(), angles.size(), _out])
@@ -130,7 +153,8 @@ func _capture(visitor: VisitorDef, angles: Array[int]) -> Dictionary:
 			defs.append(load(folder.path_join(file)))
 	_game.content = ContentDB.from_defs(defs, load(TRANSLATION) as Translation)
 	_game.start_run(SEED)
-	await _open_main()
+	if not await _open_main():
+		return {}
 	_game.submit(Investigate.new(visitor.id, DOOR_GAP))
 	_game.submit(Investigate.new(visitor.id, LANTERN))
 	await _frames(SETTLE_FRAMES)
@@ -174,13 +198,19 @@ func _capture(visitor: VisitorDef, angles: Array[int]) -> Dictionary:
 	}
 
 
-func _open_main() -> void:
+## False, after _fail, when the scene lacks a node the capture moves: a
+## renamed node must stop the capture with its name, not leave Godot open.
+func _open_main() -> bool:
 	if _main != null:
 		_main.queue_free()
 		await process_frame
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	root.add_child(_main)
 	await _frames(SETTLE_FRAMES)
+	for path: String in NODES:
+		if not _main.has_node(path):
+			_fail("a cena principal não tem mais %s" % path)
+			return false
 	# Still grain: two frames that differ only in a tell differ only there.
 	_main.get_node("WorldView").set(&"grain_interval", 0.0)
 	_carriage = _main.get_node("WorldView/World/Carriage")
@@ -195,6 +225,7 @@ func _open_main() -> void:
 	_figure_material = _figure.material_override
 	_shadow_material = _shadow.material_override
 	_backdrop_material = (_portrait.get_node("Backdrop") as MeshInstance3D).material_override
+	return true
 
 
 ## One frame of the screen. The portrait at the middle of a breath with open
@@ -212,10 +243,24 @@ func _shot(angle: int, lantern_raised: bool, params: Dictionary, figure := true,
 	_figure.visible = figure
 	_shadow.visible = figure
 	await _frames(SETTLE_FRAMES)
-	var image := root.get_texture().get_image()
-	if image.get_size() != SCREEN:
-		image.resize(SCREEN.x, SCREEN.y, Image.INTERPOLATE_NEAREST)
-	return image
+	var window := root.get_texture().get_image()
+	_scale = mini(window.get_width() / SCREEN.x, window.get_height() / SCREEN.y)
+	return _game_picture(window)
+
+
+## The game's 480×270 picture out of the window's. The window is whatever size
+## the screen allowed, and the game sits in it at a whole scale, centred between
+## black bars (stretch canvas_items, scale_mode integer): cut that box and bring
+## it back to one pixel per game pixel, which is exact at a whole scale.
+static func _game_picture(window: Image) -> Image:
+	var size := window.get_size()
+	var scale := mini(size.x / SCREEN.x, size.y / SCREEN.y)
+	if scale < 1:
+		return window
+	var box := Rect2i((size - SCREEN * scale) / 2, SCREEN * scale)
+	var picture := window.get_region(box)
+	picture.resize(SCREEN.x, SCREEN.y, Image.INTERPOLATE_NEAREST)
+	return picture
 
 
 func _diff(a: Image, b: Image) -> int:

@@ -82,6 +82,7 @@ GODOT="<caminho do Godot>" python tools/art_pipeline prancha
 
 - O comando abre uma janela do Godot por uns 20 segundos, porque sem janela o Godot não renderiza. Ele usa o mesmo `GODOT` do `tools/test.sh`; `--godot <exe>` também serve.
 - Gera `build/prancha-fresta/index.html`, que abre direto no navegador. `build/` fica fora do git.
+- A janela abre em 1440×810 (o jogo em 3×). O pontilhado do shader muda com a escala, então numa tela menor os números saem um pouco diferentes. A página diz a escala usada; só compare pranchas da mesma escala.
 - `--angulos 10,20,26,30` escolhe os graus. O ângulo do jogo (`GAP_ANGLE`) entra sempre, marcado como "hoje".
 - `--visitantes visitor.test_knocker` escolhe quem aparece. Sem ele, entram todos os visitantes do catálogo que têm retrato.
 - `--so-pagina` refaz só a página, a partir da última captura.
