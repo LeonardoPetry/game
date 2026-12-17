@@ -15,7 +15,7 @@ Dec 14, 2026 · Leonardo e Matheus, com o Claude
 
 O playtest (card #53) responde essas quatro perguntas, e daí sai o próximo passo.
 
-**Decidido (16/12, os dois, card #70):** além dos dois autores, amigos próximos, entre 10 e 12 pessoas, jogam os protótipos. Quem escreveu as regras já sabe a tabela de sinais e não testa a descoberta deles, então só quem joga de fora responde a pergunta 1.
+**Decidido (16/12, os dois, card #70):** além dos dois autores, amigos próximos, entre 10 e 12 pessoas, jogam os protótipos. Veio do parecer frio do card #70: quem escreveu as regras já sabe a tabela de sinais e não testa a descoberta deles.
 
 ## O que entra
 

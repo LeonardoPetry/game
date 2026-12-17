@@ -253,7 +253,8 @@ Como a personalidade é fixa, os sobreviventes do refúgio podem contar sobre el
 **Decidido (16/12, os dois, card #70):**
 
 - **Todos os sobreviventes do refúgio dão rumores** sobre os personagens que ainda vão aparecer.
-- **Os humanos dão rumores corretos. Só o impostor mente**, e de forma sutil: fica ambíguo, ou mente sobre uma mania (diz que alguém gagueja quando não gagueja). Assim ele leva o jogador a recusar um sobrevivente de verdade. É esse o custo de deixar um impostor entrar: lá dentro, ele envenena os rumores.
+- **Os humanos dão rumores corretos. Só o impostor mente**, e de forma sutil: fica ambíguo, ou mente sobre uma mania (diz que alguém gagueja quando não gagueja). Assim ele leva o jogador a recusar um sobrevivente de verdade. É a resposta do card #70 à pergunta "que custo cobra o impostor que entrou no refúgio?".
+- **Vale para os rumores sobre personagens.** Os rumores sobre lugares, que viram anotações no mapa (ver "Mapa"), seguem como proposta.
 - **O rumor é uma dica, não uma certeza.** Saber que a costureira pisca muito só descarta essa suspeita. Na porta, o impostor ainda pode errar outras manias e comportamentos, ou até conhecer a mania e imitá-la, deixando escapar algo em outro ponto.
 
 ### Investigar custa caro (decidido)
