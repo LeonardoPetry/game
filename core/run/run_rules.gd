@@ -719,12 +719,18 @@ func _insist_hook(quality: float) -> bool:
 			_record(FactTypes.HAND_HURT, {"stop": args["stop"]})
 	elif chance_holds(roll, balance.hook_follow_share):
 		if not _follow_rope(args["stop"]):
-			_record(FactTypes.HAND_HURT, {"stop": args["stop"]})
+			_lose_to_the_rope(args["stop"])
 	elif chance_holds(roll, balance.hook_follow_share + balance.hook_lost_share):
 		_record(FactTypes.HOOK_LOST, {"stop": args["stop"]})
 	else:
-		_record(FactTypes.HAND_HURT, {"stop": args["stop"]})
+		_lose_to_the_rope(args["stop"])
 	return true
+
+
+# A hand already hurt has nothing more to give the rope, so the hook goes in its
+# place: losing must always cost more than letting go.
+func _lose_to_the_rope(stop_id: StringName) -> void:
+	_record(FactTypes.HOOK_LOST if hand_is_hurt() else FactTypes.HAND_HURT, {"stop": stop_id})
 
 
 # Whoever was left outside knocks again, as at the start of a day. Answers
@@ -754,13 +760,15 @@ func _let_go() -> bool:
 
 
 # The hold still to be answered, or null: every answer to one collects or loses
-# its find, so the last of these facts tells.
+# its find, so the last of these facts tells. A run saved before its find left
+# the catalog or the stop holds nothing: the screen would look for it in a
+# painting that no longer has it.
 func _hold() -> Fact:
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
 		match entries[i].type:
 			FactTypes.HOOK_HELD:
-				return entries[i]
+				return entries[i] if finds_to_hook().has(StringName(entries[i].args["find"])) else null
 			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST:
 				return null
 	return null

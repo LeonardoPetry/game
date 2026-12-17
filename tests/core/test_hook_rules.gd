@@ -151,6 +151,18 @@ func test_losing_to_something_alive_hurts_the_hand_by_default() -> void:
 	assert_true(rules.can_throw_hook(), "a hurt hand still throws, badly")
 
 
+# REGRESSÃO — review of #56: with the hand already hurt, losing to something
+# alive cost only the find, the same as letting go, so insisting was free.
+func test_losing_with_the_hand_already_hurt_tears_the_hook_away() -> void:
+	var rules := _held({"hook_alive_chance": 1.0, "hook_follow_share": 0.0, "hook_lost_share": 0.0})
+	rules.submit(InsistHook.new(BAD))
+	rules.submit(PullHook.new(TOLD, GOOD))
+	assert_eq(rules.held_by(), RunRules.ALIVE)
+	rules.submit(InsistHook.new(BAD))
+	assert_false(rules.has_hook())
+	assert_eq(_count(rules, FactTypes.HAND_HURT), 1)
+
+
 func test_the_hurt_and_the_lost_hook_last_until_the_refuge() -> void:
 	var hurt := _held({"hook_alive_chance": 1.0, "hook_follow_share": 0.0, "hook_lost_share": 0.0})
 	hurt.submit(InsistHook.new(BAD))
@@ -211,6 +223,24 @@ func test_a_run_saved_with_something_on_the_rope_goes_on() -> void:
 	var again := RunRules.new(_db({"hook_alive_chance": 1.0}), state)
 	assert_eq(again.held_by(), RunRules.ALIVE)
 	assert_true(again.submit(ReleaseHook.new()))
+
+
+# REGRESSÃO — review of #56: the screen asks the painting where the held find
+# hangs, and one gone from the catalog since the save is nowhere in it.
+func test_a_hold_on_a_find_gone_from_the_catalog_holds_nothing() -> void:
+	var rules := _held({})
+	var state := RunSave.from_text(RunSave.to_text(rules.state))
+	var defs := _defs({})
+	var stop := ContentFixture.find(defs, STOP) as StopDef
+	for entry: StopFindDef in stop.finds.duplicate():
+		if entry.find.id == DARK:
+			stop.finds.erase(entry)
+	defs.erase(ContentFixture.find(defs, DARK))
+	var again := RunRules.new(ContentFixture.db(defs), state)
+	assert_eq(again.held_by(), &"")
+	assert_eq(again.held_find(), &"")
+	assert_true(again.can_throw_hook())
+	assert_false(again.submit(ReleaseHook.new()))
 
 
 func test_a_quality_that_is_no_number_is_a_miss() -> void:
