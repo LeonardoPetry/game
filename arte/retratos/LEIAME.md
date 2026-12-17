@@ -67,7 +67,7 @@ Por isso o primeiro lote foi medido de novo do mesmo jeito: compare os lotes por
 
 # Terceiro lote: os visitantes da porta (card #80)
 
-Os quatro visitantes de `docs/visitantes.md`: a mãe, o acendedor, a noiva e o menino da máscara. O Matheus os gerou em 17/12/2026 no Gemini, com as duas pranchas anexadas e as fichas do doc como estavam no commit `b2b65b3`. Três precisaram de edição na mesma conversa, e o que cada erro ensinou virou "Antes de entregar um prompt" em `docs/guia-prompts-arte.md`. **Nenhum está aprovado:** falta o OK do Leonardo. O prompt completo e as edições de cada imagem estão em `arte/registro.csv`.
+Os quatro visitantes de `docs/visitantes.md`: a mãe, o acendedor, a noiva e o menino da máscara. O Matheus os gerou em 17/12/2026 no Gemini, com as duas pranchas anexadas e as fichas do doc como estavam no commit `b2b65b3`. O acendedor foi gerado de novo, com um prompt novo, depois da prévia na fresta (ver "Na fresta do jogo"). A noiva e o menino precisaram de edição na mesma conversa, e o que cada erro ensinou virou "Antes de entregar um prompt" em `docs/guia-prompts-arte.md`. **Nenhum está aprovado:** falta o OK do Leonardo. O prompt completo e as edições de cada imagem estão em `arte/registro.csv`.
 
 - `originais/<visitante>.jpg` e `<visitante>_olhos_fechados.(jpg|png)`: o par que vale para o jogo, 864×1152, com o fundo verde.
 - `originais/mae_espelho.png` e `mae_olhos_fechados_espelho.png`: a mãe espelhada, que é a que vale para o jogo (ver "Na fresta do jogo"). Os `.jpg` dela ficam como fonte.
@@ -79,18 +79,18 @@ A prévia segue o método do primeiro lote, com o recorte do verde em resoluçã
 | Retrato | Distância média | Longe da paleta | Vermelho |
 | --- | --- | --- | --- |
 | mae / mae_olhos_fechados | 12,1 / 11,9 | 3,9 / 4,0% | 0,00% nos dois |
-| acendedor / acendedor_olhos_fechados | 7,2 / 7,2 | 0,2 / 0,1% | 0,14 / 0,13% |
+| acendedor / acendedor_olhos_fechados | 9,1 / 8,9 | 1,5 / 1,5% | 0,07% nos dois |
 | noiva / noiva_olhos_fechados | 17,2 / 17,2 | 7,6 / 7,6% | 0,00% nos dois |
 | menino / menino_olhos_fechados | 14,4 / 14,3 | 4,9 / 4,8% | 0,01% nos dois |
 | *1º lote:* noiva_lote1 / menino_lote1 | 22,8 / 14,1 | 14,8 / 4,4% | 0,00 / 0,02% |
 
 ## O que o terceiro lote mostrou
 
-- **As edições do Gemini mexem pouco.** O acendedor abriu os olhos e o menino ganhou borda e cordão na máscara, mas pedir para escurecer a noiva duas vezes levou de 22,8 a 17,3 na primeira edição e só a 17,2 na segunda. A edição da boneca da mãe (rachadura e um olho faltando) não mudou a imagem e foi descartada.
+- **As edições do Gemini mexem pouco.** O menino ganhou borda e cordão na máscara, mas pedir para escurecer a noiva duas vezes levou de 22,8 a 17,3 na primeira edição e só a 17,2 na segunda. A edição da boneca da mãe (rachadura e um olho faltando) não mudou a imagem e foi descartada.
 - **O que fica longe da paleta na noiva são brilhos espalhados** (renda, luvas, rosto pálido), não uma área grande. O shader leva esses pixels ao tom pergaminho. Ela foi aceita assim.
 - **O vermelho escuro some na medida e na prévia.** A fita da boneca e o sorriso da máscara são vermelhos de sombra, que a medida não conta e a prévia, sem eles, leva para o marrom. No jogo, o shader tem os dois vermelhos de sombra (card #40). Só a chama do acendedor aparece como vermelho aceso.
 - **Duas variantes de olhos fechados são montagem, não geração.** Na noiva e no menino, a região dos olhos da variante do 1º lote foi colada sobre a imagem editada, que não mudou o rosto. Funciona porque o piscar só usa a caixa dos olhos (`game/door/portrait.gdshader`). O método está no `registro.csv`.
-- **Olhos no pipeline:** `art_pipeline portrait` acha os olhos da mãe, da noiva e do menino. No acendedor, o brilho da íris esquerda apaga o olho direito, e os olhos vão à mão até o card #81: `eye_rect = Rect2i(59, 39, 19, 5)`, `eye_points = PackedVector2Array(61.5, 40.0, 75.5, 41.5)`.
+- **Olhos no pipeline:** `art_pipeline portrait` acha os olhos da mãe, da noiva e do menino. No acendedor, a detecção falha nas duas versões ("a caixa não tem dois lados"), e os olhos vão à mão até o card #81. Na versão atual, pela diferença entre as duas imagens já recortadas: `eye_rect = Rect2i(55, 41, 22, 5)`, `eye_points = PackedVector2Array(58.5, 43.0, 72.5, 43.5)`.
 - **O corte na cintura falhou de novo,** como nos dois lotes anteriores: os oito vão até a coxa, e o corte fica com o pipeline.
 
 ## Na fresta do jogo
@@ -102,11 +102,11 @@ Quantos pixels da tela de 480×270 cada sinal muda a 26°, pela prancha:
 | Visitante | Figura | Respiração | Piscar | Brilho do olho | Sombra no relâmpago |
 | --- | --- | --- | --- | --- | --- |
 | mae (espelhada) | 706 | 509 | 5 | 4 | 74 |
-| acendedor | 623 | 450 | **2** | 3 | 53 |
+| acendedor (2ª versão) | 668 | 435 | 6 | 6 | 14 |
 | noiva | 765 | 508 | 7 | 4 | **3** |
 | menino | 715 | 524 | 10 | 5 | 20 |
 
 - **A mãe vai espelhada.** No original, o rosto dela está deslocado para a direita: os olhos ficam de −2 a +18 px do centro, contra mais ou menos −12 a +12 px nos outros cinco retratos do jogo. Como a fresta mostra o lado esquerdo do retrato, os olhos ficavam atrás da borda em todos os ângulos, com piscar e brilho em 0 px de 10° a 50°. Espelhada, os olhos vão para −17 a +2 px, e os dois sinais aparecem (5 e 4 px a 26°). A boneca troca de braço, o que não muda nada na ficha. Os olhos da versão espelhada: `eye_rect = Rect2i(49, 36, 20, 4)`, `eye_points = PackedVector2Array(50.0, 37.5, 67.1, 37.2)`.
-- **O piscar do acendedor quase não aparece** (2 px). Os olhos dele são pequenos e escuros sob a aba do boné. É justamente a mania dele: na tela, o "pisca demais" não se distingue.
+- **O acendedor foi gerado de novo.** Na 1ª versão, o piscar mudava só 2 px: os olhos eram pequenos e ficavam escuros sob a aba do boné e a fuligem, e piscar demais é justamente a mania dele. O prompt novo tira o boné, limpa a área dos olhos, pede olhos foscos bem abertos e o rosto no centro. Com isso, o piscar foi a 6 px e o brilho a 6 px. A sombra no relâmpago caiu de 53 para 14 px, mas ele não depende desse sinal.
 - **A sombra no relâmpago da noiva quase não aparece** (3 px). A figura clara se confunde com o clarão.
 - O menino segue o padrão dos retratos de teste do card #77 (piscar de 6 a 9 px).
