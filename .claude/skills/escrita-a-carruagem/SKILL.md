@@ -21,6 +21,7 @@ O repositório é privado. Nesta conversa, o cânone é o que você leu agora: a
 
 Documentos principais (os nomes podem mudar, confira):
 
+- `docs/lore.md`: a fundação da lore (o mundo que esqueceu como terminar as coisas, vestígios e essência, a carruagem e sua fome, os impostores, o ciclo entre as runs) e as perguntas em aberto. Leia em toda tarefa de lore, mistério, diário e finais.
 - `docs/brainstorm.md`: direção gráfica, arte por IA, escopo, exploração, consequências e finais, a porta (sinais e investigação), som e vozes.
 - `docs/prototipo.md`: o que entra e o que fica de fora do primeiro protótipo.
 - `docs/guia-prompts-arte.md`: molde das fichas e dos retratos, paleta, regras dos prompts, fichas de sobreviventes já escritas.
