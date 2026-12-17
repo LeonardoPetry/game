@@ -246,6 +246,14 @@ A **personalidade é fixa**, escrita no roteiro do personagem; só a natureza é
 - **Abertura:** o que a faz revelar mais, como dizer o nome de um conhecido ou ficar em silêncio.
 - **Manias:** gaguejar, piscar muito, respirar pesado por um ferimento. São os sinais falsos dos humanos.
 
+**Proposta (17/12, Matheus, card #47; implementação no card #79): a abertura não tem botão.** Ela vem da postura do jogador naquele encontro: acolher quem está fragilizado, mostrar firmeza a quem é firme, esperar calado com quem espera.
+
+- "Perguntar" abre uma lista curta de perguntas do roteiro do visitante. Cada pergunta tem um tom escondido nos dados: acolher, confrontar ou neutro.
+- Cada visitante tem uma condição de abertura nos dados: os tons escolhidos e as ações feitas ou evitadas no encontro. Por exemplo, a mãe de `docs/visitantes.md` se abre com quem pergunta se o filho está bem e não ergue a lanterna.
+- Cumprida a condição, uma pergunta nova entra na lista como qualquer outra, sem nenhum indicativo.
+- Se o jogador a escolher, a abertura acontece: a pergunta custa menos paciência, e a resposta é a fala mais longa do roteiro. Na impostora, é onde os sinais que já existem (tom que escorrega, frases repetidas) têm mais chance de aparecer. A abertura não cria sinal novo.
+- A dica para achar a abertura vem dos rumores do refúgio ("não aponta luz pra ela"), nunca de um texto na tela.
+
 Como a personalidade é fixa, os sobreviventes do refúgio podem contar sobre ela ("o ferreiro gagueja desde criança"). Os rumores viram ferramenta de investigação, e o impostor que imita o ferreiro talvez não copie a gagueira. A escrita fica viável: cada personagem tem um roteiro só, e o impostor o imita com distorções por regra. A escrita dupla fica no que acontece depois que ele entra no refúgio.
 
 ### Rumores do refúgio (decidido)
