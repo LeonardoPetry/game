@@ -124,7 +124,7 @@ msgstr "O carroção de um vendedor de óleo parou ao pé da roda-gigante."
 msgid "visitor.mother.name"
 msgstr "A mãe"
 
-#. Fala de a mãe ao bater, ouvida pela porta.
+#. O que a mãe diz ao bater, ouvido pela porta.
 msgid "visitor.mother.greeting"
 msgstr "Por favor. Ele está com frio. Só até a chuva passar."
 
@@ -164,7 +164,7 @@ msgstr "Às vezes esqueço o nome dele. Ele não se importa."
 msgid "visitor.lamplighter.name"
 msgstr "O acendedor"
 
-#. Fala de o acendedor ao bater, ouvida pela porta.
+#. O que o acendedor diz ao bater, ouvido pela porta.
 msgid "visitor.lamplighter.greeting"
 msgstr "Óleo. Só preciso de óleo. A estrada escurece sem mim."
 
@@ -204,7 +204,7 @@ msgstr "Todos da estrada. Eles nunca apagam. Eu acendo assim mesmo."
 msgid "visitor.bride.name"
 msgstr "A noiva"
 
-#. Fala de a noiva ao bater, ouvida pela porta.
+#. O que a noiva diz ao bater, ouvido pela porta.
 msgid "visitor.bride.greeting"
 msgstr "É você? Não. Ainda não."
 
@@ -244,7 +244,7 @@ msgstr "Ele disse que vinha antes de escurecer. Já escureceu tantas vezes."
 msgid "visitor.masked_boy.name"
 msgstr "O menino da máscara"
 
-#. Fala de o menino da máscara ao bater, ouvida pela porta.
+#. O que o menino da máscara diz ao bater, ouvido pela porta.
 msgid "visitor.masked_boy.greeting"
 msgstr "Ei. Tem lugar aí dentro? Sou pequeno. Não ocupo nada."
 
