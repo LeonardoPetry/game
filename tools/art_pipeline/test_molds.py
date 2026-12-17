@@ -51,10 +51,11 @@ def load(text=CONFIG):
 
 class LoadMoldsTest(unittest.TestCase):
     def test_repo_molds_have_the_kinds_of_the_prototype(self):
-        # Creature, player's hand, graft card and 3D texture are left out on
-        # purpose (tools/art_pipeline/LEIAME.md, "Tipos e moldes").
+        # Creature, player's hand and graft card are left out on purpose
+        # (tools/art_pipeline/LEIAME.md, "Tipos e moldes"); the cabin's kinds
+        # came with card #76.
         config = molds.load_molds(os.path.join(HERE, "moldes.toml"))
-        for kind in ("scenery", "sky", "portrait", "item", "icon", "map"):
+        for kind in ("scenery", "sky", "portrait", "item", "icon", "map", "texture", "door", "decal"):
             self.assertIn(kind, config.kinds)
 
     def test_unknown_kind_is_an_error(self):
@@ -111,6 +112,42 @@ class ApplyMoldTest(unittest.TestCase):
     def test_empty_image_in_a_box_is_an_error(self):
         with self.assertRaises(ValueError):
             load().apply("item", np.zeros((10, 10, 4), dtype=np.uint8), "nothing")
+
+
+
+class CabinMoldsTest(unittest.TestCase):
+    # The cabin's kinds as moldes.toml has them (card #76): the sizes are where
+    # the behavior lives, so these read the repo's file, not the test CONFIG.
+    def setUp(self):
+        self.config = molds.load_molds(os.path.join(HERE, "moldes.toml"))
+
+    def test_texture_keeps_the_whole_square_edge_to_edge(self):
+        # A margin anywhere would show as a seam every time the texture repeats.
+        src = opaque(256, 256)
+        src[:, :128, :3] = 0
+        out = self.config.apply("texture", src, "wall")
+        self.assertEqual((128, 128), out.shape[:2])
+        self.assertTrue((out[:, :, 3] == 255).all())
+        self.assertEqual(0, int(out[:, 63, :3].max()))  # the dark half ends at the middle
+        self.assertEqual((86, 60, 49), tuple(int(c) for c in out[:, 64, :3].min(axis=0)))
+
+    def test_texture_off_square_gets_no_empty_bands(self):
+        # A material ignores the alpha: an empty band would tile as a black stripe.
+        out = self.config.apply("texture", opaque(2048, 1536), "wall")
+        self.assertEqual(128, out.shape[0])
+        self.assertTrue((out[:, :, 3] == 255).all())
+
+    def test_door_is_one_piece_192_tall_keeping_its_aspect(self):
+        out = self.config.apply("door", opaque(1512, 2688), "door")
+        self.assertEqual((192, 108), out.shape[:2])
+        self.assertTrue((out[:, :, 3] == 255).all())
+
+    def test_decal_trims_the_empty_border_into_its_box(self):
+        src = np.zeros((400, 400, 4), dtype=np.uint8)
+        src[100:300, 100:300] = opaque(200, 200)
+        out = self.config.apply("decal", src, "roots")
+        self.assertEqual((128, 128), out.shape[:2])
+        self.assertTrue((out[:, :, 3] == 255).all())
 
 
 if __name__ == "__main__":

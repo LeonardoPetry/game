@@ -62,3 +62,28 @@ height = 270
 # Corte da cintura próprio de uma imagem, pelo nome do arquivo sem extensão.
 # Exemplo: homem_chapeu_pintado = 0.74
 [waist_overrides]
+
+# Interior da carruagem (card #76). A cabine aparece a uns 190 px por metro a
+# 1 m da câmera (480×270, fov 70), e a 128 px cada repetição cobre de 0,625 a
+# 2 m conforme a escala no material. Sem recorte nem corte de borda: a
+# textura vai de ponta a ponta, ou a repetição mostraria a emenda. Pela
+# altura e não por caixa: um original fora do 1:1 ganharia faixas vazias.
+[kinds.texture]
+key = false
+fit = "height"
+height = 128
+
+# A porta inteira, vista por dentro: uma peça só, esticada sobre a folha.
+# A ~1,7 m da câmera, a folha de 1,6 m ocupa uns 180 px de altura.
+[kinds.door]
+key = false
+fit = "height"
+height = 192
+
+# Decalque projetado sobre as paredes (as raízes da carruagem viva).
+[kinds.decal]
+key = true
+fit = "box"
+width = 128
+height = 128
+erode_px = 1
