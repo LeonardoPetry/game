@@ -248,6 +248,15 @@ A **personalidade é fixa**, escrita no roteiro do personagem; só a natureza é
 
 Como a personalidade é fixa, os sobreviventes do refúgio podem contar sobre ela ("o ferreiro gagueja desde criança"). Os rumores viram ferramenta de investigação, e o impostor que imita o ferreiro talvez não copie a gagueira. A escrita fica viável: cada personagem tem um roteiro só, e o impostor o imita com distorções por regra. A escrita dupla fica no que acontece depois que ele entra no refúgio.
 
+### Rumores do refúgio (decidido)
+
+**Decidido (16/12, os dois, card #70):**
+
+- **Todos os sobreviventes do refúgio dão rumores** sobre os personagens que ainda vão aparecer.
+- **Os humanos dão rumores corretos. Só o impostor mente**, e de forma sutil: fica ambíguo, ou mente sobre uma mania (diz que alguém gagueja quando não gagueja). Assim ele leva o jogador a recusar um sobrevivente de verdade. É a resposta do card #70 à pergunta "que custo cobra o impostor que entrou no refúgio?".
+- **Vale para os rumores sobre personagens.** Os rumores sobre lugares, que viram anotações no mapa (ver "Mapa"), seguem como proposta.
+- **O rumor é uma dica, não uma certeza.** Saber que a costureira pisca muito só descarta essa suspeita. Na porta, o impostor ainda pode errar outras manias e comportamentos, ou até conhecer a mania e imitá-la, deixando escapar algo em outro ponto.
+
 ### Investigar custa caro (decidido)
 
 Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, forçar a porta ou ir embora: perguntar, abrir a fresta, olhar pelo periscópio, erguer a lanterna, esperar um relâmpago. Investigar mais deixa a decisão mais fácil, mas cobra. Todos os custos abaixo entram, equilibrados:
@@ -345,6 +354,5 @@ O brainstorm continua depois da leitura do Leonardo. As decisões acima podem se
 
 - **A carruagem viva:** alimentar, enxertos, tolerância e rejeição, e o que ela é.
 - **As mecânicas de habilidade de cada região** em detalhe.
-- **O refúgio e a dedução** do traidor atrasado.
-- **O primeiro protótipo:** o esboço sugere uma região, a mecânica da porta e a volta ao refúgio.
-- **As perguntas de história do esboço:** o que aconteceu com o mundo, o que é a carruagem, quem é o protagonista.
+- **O refúgio e a dedução** do traidor atrasado. Os rumores já estão decididos (ver "Rumores do refúgio"); falta o resto.
+- **As perguntas de história do esboço:** o que aconteceu com o mundo, o que é a carruagem, quem é o protagonista. A fundação está em `docs/lore.md`; o que segue em aberto está na última seção dela.
