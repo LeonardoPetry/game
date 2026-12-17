@@ -1,10 +1,10 @@
-# Ícones dos achados do porão (card #59)
+# Ícones dos achados do porão (cards #59 e #84)
 
 Os cinco achados que o porão do protótipo guarda (comida, óleo, remédio, página e máscara), gerados pelo Leonardo em 15/12/2026 no Gemini com os prompts v2 do Matheus e as pranchas 1 e 2 anexadas. São do estilo B do guia (gravura sobre pergaminho), em 2048×2048. **Nenhum está aprovado.** O prompt completo de cada imagem está em `arte/registro.csv`.
 
 Esta pasta é dos ícones de interface. Os itens que aparecem no mundo (estilo A, como a lanterna e o gancho do #36) ficam em `arte/itens/`. A separação segue os tipos `icon` e `item` do pipeline (`tools/art_pipeline/moldes.toml`).
 
-**Em uso provisório no jogo (card #55):** os cinco aparecem pintados nas paradas, em `assets/graphics/finds/`, processados com `python tools/art_pipeline process item ...`. É arte de teste: o que aparece no mundo pede o estilo A, e estes são do B. A caixa de velas (`candles.png`) não tem original aqui: é um desenho feito por script com tons da paleta, até ser gerada.
+A caixa de velas, o sexto achado, entrou em 17/12/2026 (card #84), gerada pelo Leonardo com o texto dos outros cinco, mas sem a frase do vermelho no estilo-base. Nas paradas, o jogo usou estes ícones como arte de teste do #55 até o #84; hoje usa as versões do estilo A, em `arte/itens/`.
 
 - `originais/achado_<nome>.jpg`: como o Gemini entregou, com o fundo verde.
 - `previa_32px/achado_<nome>.png`: simulação de como o ícone fica no jogo, em 32×32 (a Proposta do `moldes.toml`). O recorte e o encaixe são do pipeline (`python tools/art_pipeline process icon ...`). Depois, o fundo recortado vira o tom mais escuro da paleta, como nas prévias de `arte/itens/`, e cada pixel vai para o tom mais próximo da LUT do card #39 (`assets/graphics/palette/`), com pontilhado Bayer 4×4 (amplitude de 24 por canal). Por fim, a imagem é ampliada 4× sem suavizar, só para ver na tela. É o método da prévia do `arte/retratos/LEIAME.md` e uma aproximação do shader final (#40). O vermelho é o melhor caso, como explicado em `arte/cenarios/feira/LEIAME.md`.
@@ -20,6 +20,7 @@ Saída do `python tools/art_pipeline report icon` (no tamanho de 32 px). A cor m
 | remédio | 8,4 | 0,0% | 0,00% | #493528 |
 | página | 14,0 | 1,3% | 0,00% | #9C8063 |
 | máscara | 8,9 | 0,2% | 0,00% | #513B2C |
+| velas | 8,9 | 0,2% | 0,00% | #4E382E |
 
 ## O que o lote mostrou
 
