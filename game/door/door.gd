@@ -9,22 +9,37 @@
 # core offers, one button each; the opening question shows up there like any
 # other, with nothing to tell it apart, and the visitor's answer takes the
 # place of the greeting. A visitor with no script is asked as before.
-# At a stop (card #55) with nobody at the door the plaque leaves the screen to
-# the searches of the stop (game/stop/stop.gd).
+# A knock shows no plaque (card #83, Matheus's design of 17/12): the player
+# goes to the door first, with a click on the cabin's door or the interact key,
+# and approach_changed takes the camera there and raises the hand
+# (game/carriage/carriage.gd). Only then the plaques come up: the choices on
+# the right, the investigations and the questions on the left, and what the
+# visitor says as a subtitle below the gap, letter by letter. Cancel, or a
+# click outside the plaques, goes back to the bench, and so does a door left
+# with nobody at it. On the bench only the way back to the refuge stays, in the
+# corner.
+# At a stop (card #55) with nobody at the door the bench's plaque leaves the
+# screen to the searches of the stop (game/stop/stop.gd).
 # Text is set as translation keys, which the controls translate on their own
 # and again when the language changes.
-# The full-screen root lets the mouse through to the world, but the plaque
-# catches it: it sits in the camera's edge bands, and a cursor resting on it
-# must not turn the view away from the door (SeatedCamera.cursor_turns).
+# The full-screen root lets the mouse through to the world, but at the door the
+# plaques' backdrop takes the cursor: resting on it must not turn the view
+# (SeatedCamera.cursor_turns), and its left click is the way back to the bench.
+# It only passes the mouse on, so the right click still reaches the hovered
+# investigation (game/ui/investigation_button.gd).
 # The visitor's portrait, with the tells seen on it, is drawn in the world by
-# game/door/portrait.tscn (card #44), not on this plaque.
-# Left out on purpose: voice and sound, which carry the reaction in card #46;
-# the woodcut finish of the plaques. The fact list is
-# a debug aid, shown only when running from the editor so a playtest build
-# never reveals facts.
+# game/door/portrait.tscn (card #44), not here.
+# Left out on purpose: voice and sound, which carry the reaction in card #46.
+# The fact list is a debug aid, shown only when running from the editor so a
+# playtest build never reveals facts.
 extends Control
 
+## The player went to the door, or back to the bench.
+signal approach_changed(at_door: bool)
+
 const Portrait := preload("res://game/door/portrait.gd")
+## Seconds per letter of what the visitor says.
+const LETTER_TIME := 0.03
 const NOBODY_KEY := "ui.door.nobody"
 const MOOD_KEYS := {
 	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
@@ -44,8 +59,12 @@ var _flash_left := 0.0
 # visitor with a script. It closes on a question, a second press or a new
 # visitor.
 var _asking := false
+var _at_door := false
+var _spoken_text := ""
+var _letters: Tween
 
-@onready var _plaque: Control = $Plaque
+@onready var _plaque: Control = %Plaque
+@onready var _bench: Control = %Bench
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
 @onready var _mood: Label = %Mood
@@ -70,12 +89,65 @@ func _ready() -> void:
 	# Shown again when the map (#54) closes: the focus left with the map.
 	visibility_changed.connect(_keep_focus)
 	_facts.visible = OS.has_feature("editor")
+	_plaque.gui_input.connect(_on_backdrop_input)
+	add_child(PlaquePointer.new())
+	_refresh()
+
+
+## Takes the player to the door, when someone is there to go to.
+func go_to_door() -> void:
+	if _at_door or _shown_visitor == &"" or _flash_left > 0.0:
+		return
+	_set_at_door(true)
+
+
+## Takes the player back to the bench.
+func leave_door() -> void:
+	if _at_door:
+		_set_at_door(false)
+
+
+## Whether the player stands at the door, with the plaques up.
+func is_at_door() -> bool:
+	return _at_door
+
+
+func _set_at_door(at_door: bool) -> void:
+	_at_door = at_door
+	_asking = false
+	approach_changed.emit(at_door)
 	_refresh()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if PlaqueInput.press_focused(self, event):
-		get_viewport().set_input_as_handled()
+	if not is_visible_in_tree():
+		return
+	# The mouse goes to the door by clicking it in the cabin; its left click is
+	# also interact, which would go anywhere on the screen.
+	if not _at_door and _shown_visitor != &"" and not event is InputEventMouseButton and event.is_action_pressed(&"interact"):
+		go_to_door()
+	elif _at_door and event.is_action_pressed(&"ui_cancel"):
+		_cancel()
+	elif not PlaqueInput.press_focused(self, event):
+		return
+	get_viewport().set_input_as_handled()
+
+
+# Cancel closes the open question list first, and only then leaves the door.
+func _cancel() -> void:
+	if _asking:
+		_asking = false
+		_refresh()
+	else:
+		leave_door()
+
+
+# Between the plaques the backdrop takes the click: back to the bench.
+func _on_backdrop_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		leave_door()
+		accept_event()
 
 
 # Made once, from the catalog the game started with.
@@ -150,6 +222,7 @@ func _show_questions() -> void:
 		button.name = String(question_id).replace(".", "_")
 		button.text = Game.content.question(question_id).text_key
 		button.set_meta(&"question", question_id)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.pressed.connect(_ask.bind(question_id))
 		_questions.add_child(button)
 
@@ -203,8 +276,11 @@ func _refresh() -> void:
 		_asking = false
 	_shown_visitor = at_door
 	var def: VisitorDef = Game.content.visitor(_shown_visitor) if _shown_visitor != &"" else null
+	if def == null and _at_door:
+		_set_at_door(false)
+		return
 	_visitor_name.text = def.name_key if def != null else NOBODY_KEY
-	_greeting.text = _spoken(def)
+	_say(_spoken(def))
 	var mood := Game.rules.visitor_mood(_shown_visitor) if def != null else &""
 	_mood.text = MOOD_KEYS.get(mood, "")
 	_mood.visible = _mood.text != ""
@@ -216,9 +292,24 @@ func _refresh() -> void:
 	_show_questions()
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
-	_plaque.visible = def != null or not has_run or Game.rules.current_stop() == &""
+	_plaque.visible = _at_door
+	_bench.visible = not _at_door and (not has_run or Game.rules.current_stop() == &"")
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
+
+
+# A new line is spelled out letter by letter, as it is heard through the door;
+# the same line is not spelled again on each refresh.
+func _say(text: String) -> void:
+	_greeting.text = text
+	if text == _spoken_text:
+		return
+	_spoken_text = text
+	if _letters != null:
+		_letters.kill()
+	_greeting.visible_ratio = 0.0
+	_letters = create_tween()
+	_letters.tween_property(_greeting, ^"visible_ratio", 1.0, LETTER_TIME * tr(text).length())
 
 
 # What the visitor on screen said last: the answer to the last question of the
@@ -262,10 +353,15 @@ func _keep_focus() -> void:
 	if _asking:
 		_focus_first_question.call_deferred()
 		return
-	for button: Button in [_open, _return]:
-		if not button.disabled:
-			button.grab_focus.call_deferred()
-			return
+	_focus_choice.call_deferred(_open if _at_door else _return)
+
+
+# Deferred, and only then checked: the door's own visibility_changed comes
+# before its children learn they are shown again, so the bench's button still
+# reads as hidden when the map closes.
+func _focus_choice(choice: Button) -> void:
+	if not choice.disabled and choice.is_visible_in_tree():
+		choice.grab_focus()
 
 
 func _fact_lines() -> String:

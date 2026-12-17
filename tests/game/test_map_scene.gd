@@ -180,6 +180,9 @@ func test_the_open_map_puts_the_door_and_the_view_to_rest_until_it_closes() -> v
 	var map: Control = main.get_node("Interface/Map")
 	var door: Control = main.get_node("Interface/Door")
 	var camera: Node = main.get_node("WorldView/World/Carriage/SeatedCamera")
+	# The plaques come up at the door (card #83); on the bench the controller
+	# reaches the door through the interact key, with no button to focus.
+	door.call(&"go_to_door")
 	map.show()
 	await get_tree().process_frame
 	assert_false(door.visible, "the door's shortcuts act under the map")

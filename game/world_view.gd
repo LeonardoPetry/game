@@ -17,6 +17,9 @@
 # Nor occlusion: a marked thing behind an unmarked one still marks those pixels,
 # and there the colour of what is in front decides (docs/arquitetura.md, 9).
 #
+# World picks physics objects under the cursor, for the click on the cabin's
+# door (card #83).
+#
 # AccentMask lives inside World on purpose: a SubViewportContainer draws every
 # SubViewport child it has, and the mask must not be drawn on screen.
 class_name WorldView

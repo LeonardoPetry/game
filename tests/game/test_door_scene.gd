@@ -8,6 +8,8 @@
 # real content (which knocks first if its id sorts first) does not break these
 # tests. The Game autoload is shared by every test file, so its catalog and run
 # are put back after this file.
+# Since card #83 the plaques come up only once the player goes to the door, so
+# each test stands at the door unless it says otherwise: _new_door goes there.
 extends GutTest
 
 const DOOR_SCENE := "res://game/door/door.tscn"
@@ -20,6 +22,7 @@ const LANTERN := &"investigation.lantern"
 const LIGHTNING := &"investigation.lightning"
 const ASK := &"investigation.ask"
 const Portrait := preload("res://game/door/portrait.gd")
+const DoorScreen := preload("res://game/door/door.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TEST_FILES: Array[String] = [
 	"res://tests/fixtures/visitor_test_knocker.tres",
@@ -272,6 +275,98 @@ func test_the_controller_takes_the_focused_button() -> void:
 	assert_eq(Game.rules.state.facts.count(FactTypes.REFUGE_RETURNED), 1)
 
 
+# Card #83: a knock shows no plaque; the player goes to the door first, and the
+# way home stays on the bench.
+func test_a_knock_shows_no_plaque_until_the_player_goes_to_the_door() -> void:
+	_door.free()
+	_door = _new_door(false)
+	watch_signals(_door)
+	assert_false(_label_or_box("Plaque").visible, "the plaques came up on the bench")
+	assert_true(_label_or_box("Bench").visible)
+	_door.call(&"go_to_door")
+	assert_true(_label_or_box("Plaque").visible)
+	assert_false(_label_or_box("Bench").visible, "the way home shows at the door")
+	assert_signal_emitted_with_parameters(_door, "approach_changed", [true])
+
+
+func test_the_interact_key_goes_to_the_door_and_cancel_comes_back() -> void:
+	_door.free()
+	_door = _new_door(false)
+	await wait_process_frames(1)
+	_push_action(&"interact")
+	assert_true(_door.call(&"is_at_door"), "the interact key left the player on the bench")
+	_push_action(&"ui_cancel")
+	assert_false(_door.call(&"is_at_door"))
+
+
+# The left click is also interact: anywhere on the screen it must not take the
+# player to the door, only on the door itself (the cabin's DoorPick).
+func test_a_click_anywhere_does_not_go_to_the_door() -> void:
+	_door.free()
+	_door = _new_door(false)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	assert_true(click.is_action_pressed(&"interact"), "the left click is no longer interact")
+	_door._unhandled_input(click)
+	assert_false(_door.call(&"is_at_door"))
+
+
+func test_cancel_closes_the_questions_before_leaving_the_door() -> void:
+	_meet_the_mother()
+	_investigation(ASK).pressed.emit()
+	assert_true(_label_or_box("Questions").visible)
+	_push_action(&"ui_cancel")
+	assert_false(_label_or_box("Questions").visible)
+	assert_true(_door.call(&"is_at_door"), "cancel left the door with the list open")
+	_push_action(&"ui_cancel")
+	assert_false(_door.call(&"is_at_door"))
+
+
+func test_a_click_beside_the_plaques_goes_back_to_the_bench() -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	_label_or_box("Plaque").gui_input.emit(click)
+	assert_false(_door.call(&"is_at_door"))
+
+
+func test_a_door_left_empty_sends_the_player_back_to_the_bench() -> void:
+	watch_signals(_door)
+	_button("OpenButton").pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"")
+	assert_false(_door.call(&"is_at_door"))
+	assert_signal_emitted_with_parameters(_door, "approach_changed", [false])
+
+
+func test_the_next_visitor_keeps_the_player_at_the_door() -> void:
+	Game.content = ContentFixture.db([ContentFixture.visitor(&"visitor.a"), ContentFixture.visitor(&"visitor.b")])
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	_button("IgnoreButton").pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b")
+	assert_true(_door.call(&"is_at_door"))
+
+
+func test_with_nobody_knocking_there_is_no_door_to_go_to() -> void:
+	Game.content = ContentFixture.db([])
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	assert_false(_door.call(&"is_at_door"))
+	assert_false(_label_or_box("Plaque").visible)
+
+
+func test_the_line_is_spelled_out_letter_by_letter() -> void:
+	var greeting := _label("Greeting")
+	assert_lt(greeting.visible_ratio, 1.0, "the whole line came at once")
+	await wait_seconds(DoorScreen.LETTER_TIME * tr(greeting.text).length() + 0.3)
+	assert_eq(greeting.visible_ratio, 1.0)
+	Game.state_changed.emit()
+	assert_eq(greeting.visible_ratio, 1.0, "the same line was spelled again")
+
+
 func test_the_controller_takes_the_focused_question() -> void:
 	_meet_the_mother()
 	_investigation(ASK).grab_focus()
@@ -307,9 +402,11 @@ func test_the_door_lets_the_mouse_through_outside_its_buttons() -> void:
 # the view turns away from the door while the player reads or picks an action.
 # The plaque catching the mouse is what puts every point of it in the interface:
 # labels and the containers inside ignore the mouse, so the hover falls to it.
+# Since card #83 it is the full-screen backdrop at the door, and it passes the
+# mouse on instead of stopping it, so the right click reaches an investigation.
 func test_the_cursor_on_the_plaque_is_over_the_interface() -> void:
 	var plaque := _door.find_child("Plaque", true, false) as Control
-	assert_eq(plaque.mouse_filter, Control.MOUSE_FILTER_STOP, "the plaque lets the cursor through to the world")
+	assert_ne(plaque.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the plaque lets the cursor through to the world")
 	assert_false(SeatedCamera.cursor_turns(plaque), "the camera turns over the plaque")
 
 
@@ -499,10 +596,19 @@ func _question_button(text: String) -> Button:
 	return null
 
 
-func _new_door() -> Control:
+func _new_door(at_door := true) -> Control:
 	var door: Control = (load(DOOR_SCENE) as PackedScene).instantiate()
 	add_child_autofree(door)
+	if at_door:
+		door.call(&"go_to_door")
 	return door
+
+
+func _push_action(action: StringName) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	get_viewport().push_input(event)
 
 
 func _label(node_name: String, door: Node = _door) -> Label:
