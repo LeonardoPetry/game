@@ -24,10 +24,15 @@ const ID_PREFIXES := {
 	&"RoadDef": "road.",
 	&"RumorDef": "rumor.",
 	&"StageDef": "stage.",
+	&"QuestionDef": "question.",
 }
 
 ## Lowercase words joined by dots, at least two: visitor.hat_man, stop.feira.well.
 const ID_PATTERN := "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+
+## What an opening condition may count: the facts RunRules records for an
+## encounter at the door, before the visitor leaves it.
+const ENCOUNTER_FACTS: Array[StringName] = [FactTypes.INVESTIGATED, FactTypes.QUESTION_ASKED]
 
 ## The interface a map is drawn on (docs/arquitetura.md, section 9): a point
 ## outside it would never show.
@@ -89,6 +94,7 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 			db.errors.append("%s: id is used twice" % id)
 			continue
 		db._by_id[id] = def
+	db._index_questions(regex)
 	db._ids_in_order.assign(db._by_id.keys())
 	db._ids_in_order.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	# Found before the checks, which compare each visitor's quirks with it.
@@ -128,6 +134,10 @@ func visitors() -> Array[VisitorDef]:
 		if _by_id[id] is VisitorDef:
 			found.append(_by_id[id])
 	return found
+
+
+func question(id: StringName) -> QuestionDef:
+	return _by_id.get(id) as QuestionDef
 
 
 func investigation(id: StringName) -> InvestigationDef:
@@ -192,6 +202,27 @@ func rumors_of(region_id: StringName) -> Array[RumorDef]:
 	return found
 
 
+# A question lives inside its visitor's .tres (QuestionDef), so it reaches the
+# catalog through the visitor; indexed like a file of its own, it gets the same
+# id checks and can be named by facts and condition filters. The same resource
+# met twice is one question; another with its id is a repeated id.
+func _index_questions(regex: RegEx) -> void:
+	var visitors: Array[VisitorDef] = []
+	for def: Resource in _by_id.values():
+		if def is VisitorDef:
+			visitors.append(def)
+	for visitor: VisitorDef in visitors:
+		for question: QuestionDef in visitor.questions + [visitor.opening_question]:
+			if question == null or _by_id.get(question.id) == question:
+				continue
+			if regex.search(String(question.id)) == null or not String(question.id).begins_with(ID_PREFIXES[&"QuestionDef"]):
+				errors.append("%s: id must be lowercase and start with question." % question.id)
+			if _by_id.has(question.id):
+				errors.append("%s: id is used twice" % question.id)
+				continue
+			_by_id[question.id] = question
+
+
 func _index_rumors() -> void:
 	for def: RegionDef in regions():
 		if def.map == null:
@@ -223,6 +254,13 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_refs(visitor_def.id, [visitor_def.portrait]))
 		if _balance != null and visitor_def.quirks.size() > _balance.human_max_false_tells:
 			problems.append("%s: %d quirks, a human shows at most %d" % [visitor_def.id, visitor_def.quirks.size(), _balance.human_max_false_tells])
+		problems.append_array(_check_script(visitor_def))
+	elif def is QuestionDef:
+		var question := def as QuestionDef
+		problems.append_array(_check_key(question.id, question.text_key, translation))
+		problems.append_array(_check_key(question.id, question.answer_key, translation))
+		if not QuestionDef.TONES.has(StringName(question.tone)):
+			problems.append("%s: unknown tone '%s'" % [question.id, question.tone])
 	elif def is InvestigationDef:
 		var action := def as InvestigationDef
 		problems.append_array(_check_key(action.id, action.name_key, translation))
@@ -418,6 +456,44 @@ static func _distinct(refs: Array) -> Array:
 			seen[ref.get(&"id")] = true
 			found.append(ref)
 	return found
+
+
+# The script of card #79: the opening comes with its condition and stands apart
+# from the questions it joins, and the condition counts only what an encounter
+# records, or it would never hold (or always, with EXACTLY 0).
+func _check_script(visitor: VisitorDef) -> PackedStringArray:
+	var problems := _check_refs(visitor.id, visitor.questions)
+	if not visitor.questions.is_empty() and not investigations().any(
+		func(action: InvestigationDef) -> bool: return action.asks_question
+	):
+		problems.append("%s: has questions, and no investigation asks them" % visitor.id)
+	if (visitor.opening_question == null) != (visitor.opening_condition == null):
+		problems.append("%s: the opening question and its condition come together" % visitor.id)
+	if visitor.opening_question == null:
+		return problems
+	problems.append_array(_check_refs(visitor.id, [visitor.opening_question]))
+	if visitor.questions.is_empty():
+		problems.append("%s: an opening question with no questions to join" % visitor.id)
+	if visitor.questions.has(visitor.opening_question):
+		problems.append("%s: the opening question is also in the questions" % visitor.id)
+	if visitor.opening_condition != null:
+		problems.append_array(_check_condition(visitor.id, visitor.opening_condition))
+		for type: StringName in _fact_types_in(visitor.opening_condition):
+			if not ENCOUNTER_FACTS.has(type):
+				problems.append("%s: the opening condition counts %s facts, which an encounter never records" % [visitor.id, type])
+	return problems
+
+
+static func _fact_types_in(condition: ConditionDef) -> Array[StringName]:
+	var types: Array[StringName] = []
+	if condition is FactCountDef:
+		types.append((condition as FactCountDef).fact_type)
+	elif condition is AllOfDef or condition is AnyOfDef:
+		for child: ConditionDef in condition.get(&"conditions"):
+			types.append_array(_fact_types_in(child))
+	elif condition is NotDef:
+		types.append_array(_fact_types_in((condition as NotDef).condition))
+	return types
 
 
 static func _check_key(id: StringName, key: String, translation: Translation) -> PackedStringArray:

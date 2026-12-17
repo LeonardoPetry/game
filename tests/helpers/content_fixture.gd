@@ -40,6 +40,15 @@ static func investigation(id: StringName, patience_cost: int = 1) -> Investigati
 	return def
 
 
+static func question(id: StringName, tone: StringName = QuestionDef.NEUTRAL) -> QuestionDef:
+	var def := QuestionDef.new()
+	def.id = id
+	def.text_key = "%s.text" % id
+	def.answer_key = "%s.answer" % id
+	def.tone = tone
+	return def
+
+
 static func tell(id: StringName, revealed_by: Array[InvestigationDef]) -> TellDef:
 	var def := TellDef.new()
 	def.id = id
@@ -61,6 +70,7 @@ static func balance(impostor_tells: Array[TellDef], min_tells: int = 1, max_fals
 # one of the two.
 static func door() -> Array[Resource]:
 	var ask := investigation(ASK)
+	ask.asks_question = true
 	var lantern := investigation(LANTERN, 2)
 	var no_breath := tell(NO_BREATH, [ask])
 	var eye_shine := tell(EYE_SHINE, [lantern])
@@ -203,6 +213,11 @@ static func db(defs: Array[Resource]) -> ContentDB:
 		if def is VisitorDef:
 			translation.add_message((def as VisitorDef).name_key, "nome")
 			translation.add_message((def as VisitorDef).greeting_key, "fala")
+			var visitor := def as VisitorDef
+			for question: QuestionDef in visitor.questions + [visitor.opening_question]:
+				if question != null:
+					translation.add_message(question.text_key, "pergunta")
+					translation.add_message(question.answer_key, "resposta")
 		elif def is InvestigationDef:
 			translation.add_message((def as InvestigationDef).name_key, "ação")
 		elif def is RegionDef:

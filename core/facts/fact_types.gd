@@ -32,11 +32,17 @@ const REGION_ENTERED := &"region_entered"
 const ROAD_TRAVELLED := &"road_travelled"
 ## Someone told the player a rumor, now a note on the map. Args: rumor.
 const RUMOR_HEARD := &"rumor_heard"
+## The player asked a visitor at the door one question of their script (card
+## #79). Args: visitor, question, tone (QuestionDef.TONES).
+const QUESTION_ASKED := &"question_asked"
+## The player asked the opening question the encounter unlocked: the visitor
+## opened up. Args: visitor.
+const OPENED_UP := &"opened_up"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
 	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
-	ROAD_TRAVELLED, RUMOR_HEARD,
+	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -54,6 +60,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	REGION_ENTERED: ["region"],
 	ROAD_TRAVELLED: ["road", "from", "to"],
 	RUMOR_HEARD: ["rumor"],
+	QUESTION_ASKED: ["visitor", "question", "tone"],
+	OPENED_UP: ["visitor"],
 }
 
 

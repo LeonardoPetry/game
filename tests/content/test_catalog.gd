@@ -255,8 +255,97 @@ func test_a_visitor_whose_portrait_is_outside_the_catalog_is_an_error() -> void:
 	_assert_error([visitor], "visitor.a: 'portrait.a' is not in the catalog")
 
 
+func test_a_visitor_with_a_valid_script_has_no_errors() -> void:
+	var db := ContentFixture.db([_scripted()])
+	assert_eq(db.errors, PackedStringArray())
+	assert_not_null(db.question(&"question.a.welcome"), "the opening question is indexed too")
+
+
+func test_a_question_without_its_translation_is_an_error() -> void:
+	var visitor := _scripted()
+	var defs: Array[Resource] = [visitor]
+	defs.append_array(ContentFixture.door())
+	var translation := _translation_for(visitor)
+	translation.add_message("question.a.who.text", "pergunta")
+	var db := ContentDB.from_defs(defs, translation)
+	_assert_has_error(db, "question.a.who: translation key 'question.a.who.answer' is missing")
+
+
+func test_an_unknown_tone_is_an_error() -> void:
+	var visitor := _scripted()
+	visitor.questions[0].tone = "pity"
+	_assert_error([visitor], "question.a.who: unknown tone 'pity'")
+
+
+func test_a_question_id_without_its_prefix_is_an_error() -> void:
+	var visitor := _scripted()
+	visitor.questions[0].id = &"visitor.a.who"
+	_assert_error([visitor], "visitor.a.who: id must be lowercase and start with question.")
+
+
+func test_one_question_id_in_two_visitors_is_an_error() -> void:
+	var other := _scripted(&"visitor.b")
+	other.questions[0].id = &"question.a.who"
+	_assert_error([_scripted(), other], "question.a.who: id is used twice")
+
+
+func test_an_opening_question_without_its_condition_is_an_error() -> void:
+	var visitor := _scripted()
+	visitor.opening_condition = null
+	_assert_error([visitor], "visitor.a: the opening question and its condition come together")
+
+
+func test_an_opening_with_no_questions_to_join_is_an_error() -> void:
+	var visitor := _scripted()
+	visitor.questions = []
+	_assert_error([visitor], "visitor.a: an opening question with no questions to join")
+
+
+func test_an_opening_question_also_in_the_questions_is_an_error() -> void:
+	var visitor := _scripted()
+	visitor.questions.append(visitor.opening_question)
+	_assert_error([visitor], "visitor.a: the opening question is also in the questions")
+
+
+func test_an_opening_condition_on_facts_an_encounter_never_records_is_an_error() -> void:
+	var visitor := _scripted()
+	visitor.opening_condition = ContentFixture.fact_count(FactTypes.DOOR_OPENED)
+	_assert_error([visitor], "visitor.a: the opening condition counts door_opened facts")
+
+
+func test_a_broken_opening_condition_is_an_error() -> void:
+	var visitor := _scripted()
+	visitor.opening_condition = ContentFixture.fact_count(
+		FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 1, {"mood": "calm"}
+	)
+	_assert_error([visitor], "visitor.a: question_asked facts carry no arg 'mood'")
+
+
+func test_questions_no_investigation_asks_are_an_error() -> void:
+	var door := ContentFixture.door()
+	(door[0] as InvestigationDef).asks_question = false
+	var defs: Array[Resource] = [_scripted()]
+	defs.append_array(door)
+	_assert_error(defs, "visitor.a: has questions, and no investigation asks them")
+
+
 func _visitor() -> VisitorDef:
 	return ContentFixture.visitor(&"visitor.a")
+
+
+# A visitor with a script of two questions and an opening for whoever welcomes.
+func _scripted(id: StringName = &"visitor.a") -> VisitorDef:
+	var visitor := ContentFixture.visitor(id)
+	var short := String(id).trim_prefix("visitor.")
+	visitor.questions = [
+		ContentFixture.question(StringName("question.%s.who" % short)),
+		ContentFixture.question(StringName("question.%s.welcome" % short), QuestionDef.WELCOME),
+	]
+	visitor.opening_question = ContentFixture.question(StringName("question.%s.name" % short))
+	visitor.opening_condition = ContentFixture.fact_count(
+		FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 1, {"tone": "welcome"}
+	)
+	return visitor
 
 
 func _rule() -> ConsequenceRuleDef:

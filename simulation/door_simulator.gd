@@ -10,6 +10,9 @@
 # actions is played and the one that shows most counts. A player does not know
 # which set that is; how a player who guesses fares is for the playtest and #64.
 # The sets double with each action of content/door (5 today, 32 replays a run).
+# Asking a visitor with a script (card #79) asks the first question offered:
+# every question reveals what asking reveals, so which one never changes the
+# tells, and the cheaper opening is left out, which can only show fewer.
 # Left out on purpose: an impostor's N spread over several encounters (holding
 # the door and coming back is stricter to leave out: a catalog that fails here
 # may still be fair, never the reverse), finals being reachable and runs never
@@ -110,7 +113,7 @@ static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dic
 		for id: StringName in impostors:
 			for i: int in actions.size():
 				if mask & (1 << i):
-					rules.submit(Investigate.new(id, actions[i].id))
+					rules.submit(_investigation(rules, id, actions[i].id))
 			if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
 				shown[id][1] = maxi(shown[id][1], rules.seen_tells(id).size())
 
@@ -126,5 +129,13 @@ static func _humans_over_the_run(rules: RunRules, content: ContentDB, shown: Dic
 		for action: InvestigationDef in content.investigations():
 			if rules.state.visitors[id].place != VisitorInstance.OUTSIDE:
 				rules.submit(StartNextDay.new())
-			rules.submit(Investigate.new(id, action.id))
+			rules.submit(_investigation(rules, id, action.id))
 		shown[id][1] = rules.seen_tells(id).size()
+
+
+# The command a player gives for this action now: asking a visitor with a
+# script names a question, or the core refuses it and nothing is seen.
+static func _investigation(rules: RunRules, visitor_id: StringName, action_id: StringName) -> Investigate:
+	var offered := rules.questions_offered(visitor_id)
+	var asks := rules.action_cost(visitor_id, action_id) < 0 and not offered.is_empty()
+	return Investigate.new(visitor_id, action_id, offered[0] if asks else &"")

@@ -22,3 +22,6 @@ extends Resource
 ## from which they are at the limit: what the screen shows instead of a price.
 @export_range(0.0, 1.0) var impatient_from: float = 0.4
 @export_range(0.0, 1.0) var at_limit_from: float = 0.75
+## How much less the opening question costs than any other (card #79), never
+## below zero.
+@export_range(0, 10) var opening_discount: int = 1
