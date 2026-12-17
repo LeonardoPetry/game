@@ -1,0 +1,143 @@
+# The catalog checks for the maps of card #54 (docs/arquitetura.md, section 5):
+# a map whose drawing or graph is broken fails here, in the gate, instead of
+# leaving a point the carriage can never reach or a road that goes nowhere.
+extends GutTest
+
+const REGION := ContentFixture.REGION
+const GATE := ContentFixture.GATE
+const NEAR := ContentFixture.NEAR
+const FAR := ContentFixture.FAR
+const SIDE := ContentFixture.SIDE
+const FEIRA := &"region.feira"
+
+
+func test_the_real_catalog_has_the_feira_with_an_entry_and_four_points() -> void:
+	var db := ContentDB.load_dir()
+	var feira := db.region(FEIRA)
+	assert_not_null(feira)
+	assert_not_null(feira.map.entry)
+	assert_eq(feira.map.nodes.size(), 5, "the entry and the four points of docs/prototipo.md")
+	assert_gt(db.rumors_of(FEIRA).size(), 0)
+
+
+func test_a_valid_region_has_no_errors() -> void:
+	assert_eq(ContentFixture.db(ContentFixture.region()).errors, PackedStringArray())
+
+
+func test_a_region_without_a_map_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_find(defs, REGION).set(&"map", null)
+	_assert_error(defs, "%s: it has no map" % REGION)
+
+
+func test_a_map_without_an_entry_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_find(defs, &"map.test").set(&"entry", null)
+	_assert_error(defs, "map.test: it has no entry")
+
+
+func test_an_entry_that_is_not_a_point_of_the_map_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	var elsewhere := ContentFixture.map_node(&"map_node.test.elsewhere")
+	defs.append(elsewhere)
+	_find(defs, &"map.test").set(&"entry", elsewhere)
+	_assert_error(defs, "map.test: the entry is not one of its points")
+
+
+func test_a_road_to_a_point_outside_its_map_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	var elsewhere := ContentFixture.map_node(&"map_node.test.elsewhere")
+	var road := ContentFixture.road(&"road.test.out", _find(defs, GATE), elsewhere)
+	defs.append_array([elsewhere, road])
+	(_find(defs, &"map.test") as MapDef).roads.append(road)
+	_assert_error(defs, "map.test: road.test.out leads to a point outside the map")
+
+
+func test_a_road_from_a_point_to_itself_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	var road := ContentFixture.road(&"road.test.loop", _find(defs, GATE), _find(defs, GATE))
+	defs.append(road)
+	(_find(defs, &"map.test") as MapDef).roads.append(road)
+	_assert_error(defs, "road.test.loop: it starts and ends at the same point")
+
+
+func test_a_road_without_both_ends_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_find(defs, ContentFixture.GATE_SIDE).set(&"to", null)
+	_assert_error(defs, "%s: it needs a point at each end" % ContentFixture.GATE_SIDE)
+
+
+func test_two_roads_between_the_same_points_are_an_error() -> void:
+	var defs := ContentFixture.region()
+	var again := ContentFixture.road(&"road.test.again", _find(defs, NEAR), _find(defs, GATE))
+	defs.append(again)
+	(_find(defs, &"map.test") as MapDef).roads.append(again)
+	_assert_error(defs, "map.test: two roads join %s and %s" % [GATE, NEAR])
+
+
+func test_a_point_no_road_reaches_from_the_entry_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	var island := ContentFixture.map_node(&"map_node.test.island")
+	defs.append(island)
+	(_find(defs, &"map.test") as MapDef).nodes.append(island)
+	_assert_error(defs, "map.test: no road reaches map_node.test.island from the entry")
+
+
+func test_a_point_drawn_outside_the_480x270_interface_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_find(defs, FAR).set(&"position", Vector2i(480, 60))
+	_assert_error(defs, "%s: drawn at (480, 60), outside the 480×270 interface" % FAR)
+
+
+func test_a_point_on_two_maps_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	var other := MapDef.new()
+	other.id = &"map.other"
+	other.entry = _find(defs, SIDE)
+	other.nodes = [_find(defs, SIDE)]
+	defs.append(other)
+	_assert_error(defs, "%s: it is on more than one map" % SIDE)
+
+
+func test_a_rumor_about_a_point_on_no_map_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	var nowhere := ContentFixture.map_node(&"map_node.test.nowhere")
+	defs.append_array([nowhere, ContentFixture.rumor(&"rumor.test.nowhere", nowhere)])
+	_assert_error(defs, "rumor.test.nowhere: its point is on no map")
+
+
+func test_a_rumor_without_a_point_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_find(defs, ContentFixture.RUMOR_FAR).set(&"node", null)
+	_assert_error(defs, "%s: it is about no point" % ContentFixture.RUMOR_FAR)
+
+
+func test_a_map_listing_a_point_outside_the_catalog_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	defs.erase(_find(defs, FAR))
+	_assert_error(defs, "map.test: '%s' is not in the catalog" % FAR)
+
+
+func test_region_point_and_rumor_texts_need_their_translation() -> void:
+	var db := ContentDB.from_defs(ContentFixture.region() + ContentFixture.door(), Translation.new())
+	for key: String in ["region.test.name", "%s.name" % GATE, "%s.note" % ContentFixture.RUMOR_FAR]:
+		_assert_has_error(db, "translation key '%s' is missing" % key)
+
+
+func _find(defs: Array[Resource], id: StringName) -> Resource:
+	for def: Resource in defs:
+		if def.get(&"id") == id:
+			return def
+	return null
+
+
+func _assert_error(defs: Array[Resource], expected: String) -> void:
+	_assert_has_error(ContentFixture.db(defs), expected)
+
+
+func _assert_has_error(db: ContentDB, expected: String) -> void:
+	for error: String in db.errors:
+		if error.contains(expected):
+			pass_test(error)
+			return
+	fail_test("no error mentions %s; errors: %s" % [expected, db.errors])

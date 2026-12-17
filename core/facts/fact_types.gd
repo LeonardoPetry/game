@@ -24,10 +24,19 @@ const TELL_SEEN := &"tell_seen"
 const VISITOR_LEFT := &"visitor_left"
 ## An impostor ran out of patience and forced the door open. Args: visitor.
 const DOOR_FORCED := &"door_forced"
+## The carriage left the refuge for a region and stopped at its entry. Args:
+## region.
+const REGION_ENTERED := &"region_entered"
+## The carriage took a road from one point of the map to another. Args: road,
+## from, to (map points).
+const ROAD_TRAVELLED := &"road_travelled"
+## Someone told the player a rumor, now a note on the map. Args: rumor.
+const RUMOR_HEARD := &"rumor_heard"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
-	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED,
+	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
+	ROAD_TRAVELLED, RUMOR_HEARD,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -42,6 +51,9 @@ const ARGS: Dictionary[StringName, Array] = {
 	TELL_SEEN: ["visitor", "tell"],
 	VISITOR_LEFT: ["visitor"],
 	DOOR_FORCED: ["visitor"],
+	REGION_ENTERED: ["region"],
+	ROAD_TRAVELLED: ["road", "from", "to"],
+	RUMOR_HEARD: ["rumor"],
 }
 
 

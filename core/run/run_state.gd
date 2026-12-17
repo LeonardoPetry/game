@@ -9,6 +9,14 @@ extends RefCounted
 var run_seed: int
 var day: int = 1
 var rngs: RunRngs
+## The region the carriage is in, or &"" at the refuge.
+var region: StringName = &""
+## The point of the region's map where the carriage stands, or &"" at the
+## refuge.
+var map_node: StringName = &""
+## The world drawn for each region the carriage has entered in this run, kept
+## after it goes back, so entering again finds the same world.
+var regions: Dictionary[StringName, RegionInstance] = {}
 var visitors: Dictionary[StringName, VisitorInstance] = {}
 var facts := FactLog.new()
 
@@ -22,10 +30,16 @@ func to_dict() -> Dictionary:
 	var visitor_data := {}
 	for id: StringName in visitors:
 		visitor_data[String(id)] = visitors[id].to_dict()
+	var region_data := {}
+	for id: StringName in regions:
+		region_data[String(id)] = regions[id].to_dict()
 	return {
 		"run_seed": run_seed,
 		"day": day,
 		"rngs": rngs.to_dict(),
+		"region": String(region),
+		"map_node": String(map_node),
+		"regions": region_data,
 		"visitors": visitor_data,
 		"facts": facts.to_array(),
 	}
@@ -35,6 +49,10 @@ static func from_dict(data: Dictionary) -> RunState:
 	var state := RunState.new(int(data["run_seed"]))
 	state.day = int(data["day"])
 	state.rngs = RunRngs.from_dict(data["rngs"])
+	state.region = StringName(data["region"])
+	state.map_node = StringName(data["map_node"])
+	for id: String in data["regions"]:
+		state.regions[StringName(id)] = RegionInstance.from_dict(data["regions"][id])
 	for id: String in data["visitors"]:
 		state.visitors[StringName(id)] = VisitorInstance.from_dict(data["visitors"][id])
 	state.facts = FactLog.from_array(data["facts"])

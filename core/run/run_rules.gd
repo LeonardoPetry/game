@@ -92,11 +92,13 @@ func submit(command: Command) -> bool:
 		_start_next_day()
 		applied = true
 	elif command is ReturnToRefuge:
-		# Not checked against where the carriage is: the RunState has no place
-		# for it until the map and flow cards, which add the check.
-		_record(FactTypes.REFUGE_RETURNED)
-		_check_rules(Checkpoints.REFUGE_RETURN)
-		applied = true
+		applied = _return_to_refuge()
+	elif command is EnterRegion:
+		applied = _enter_region((command as EnterRegion).region_id)
+	elif command is TravelRoad:
+		applied = _travel((command as TravelRoad).road_id)
+	elif command is HearRumor:
+		applied = _hear_rumor((command as HearRumor).rumor_id)
 	else:
 		push_error("RunRules has no rule for command %s" % command)
 	if applied:
@@ -223,6 +225,92 @@ func last_action_hit_sore_point(visitor_id: StringName) -> bool:
 	return last != &"" and last == def.sore_point.id
 
 
+## The region the carriage is in, or &"" at the refuge.
+func current_region() -> StringName:
+	return state.region
+
+
+## The point of the map where the carriage stands, or &"" at the refuge.
+func carriage_node() -> StringName:
+	return state.map_node
+
+
+## Whether the carriage can go back to the refuge now: from the refuge itself,
+## or from the entry of the map, since the way back is the known way, road by
+## road (docs/brainstorm.md, "Pressão"). A region gone from the catalog lets it
+## go back from anywhere, so a run saved with it is never stranded.
+func can_return_to_refuge() -> bool:
+	var map := _map_of(state.region)
+	return state.region == &"" or map == null or map.entry == null or map.entry.id == state.map_node
+
+
+## The points of this region's map the player has seen, in id order: the
+## entry, every point the carriage reached and those a road away from it (the
+## carriage passed near them), and the points of the rumors heard. The rest is
+## fog (docs/brainstorm.md, "Mapa").
+func revealed_nodes(region_id: StringName) -> Array[StringName]:
+	var map := _map_of(region_id)
+	if map == null:
+		return []
+	var revealed := {}
+	if map.entry != null:
+		revealed[map.entry.id] = true
+	var reached := _reached_nodes(region_id, map)
+	for road: RoadDef in map.roads:
+		if road == null or road.from == null or road.to == null:
+			continue
+		if reached.has(road.from.id) or reached.has(road.to.id):
+			revealed[road.from.id] = true
+			revealed[road.to.id] = true
+	for rumor_id: StringName in heard_rumors(region_id):
+		revealed[_content.rumor(rumor_id).node.id] = true
+	return _sorted(revealed.keys())
+
+
+## The roads of this region's map the player knows, in id order: those leaving
+## a point the carriage reached. A point seen only in a rumor shows without its
+## roads.
+func known_roads(region_id: StringName) -> Array[StringName]:
+	var map := _map_of(region_id)
+	if map == null:
+		return []
+	var reached := _reached_nodes(region_id, map)
+	var known: Array[StringName] = []
+	for road: RoadDef in map.roads:
+		if road != null and road.from != null and road.to != null and (reached.has(road.from.id) or reached.has(road.to.id)):
+			known.append(road.id)
+	return _sorted(known)
+
+
+## The road from where the carriage stands to this point, or &"" when no road
+## joins them: what the screen offers as the next stretch.
+func road_to(node_id: StringName) -> StringName:
+	var map := _map_of(state.region)
+	if map == null or node_id == state.map_node:
+		return &""
+	for road: RoadDef in map.roads:
+		if road == null or road.from == null or road.to == null:
+			continue
+		var ends := [road.from.id, road.to.id]
+		if ends.has(state.map_node) and ends.has(node_id):
+			return road.id
+	return &""
+
+
+## The rumors heard about this region's points, in the order heard: the notes
+## on its map. Whether each one is true is never asked here.
+func heard_rumors(region_id: StringName) -> Array[StringName]:
+	var heard: Array[StringName] = []
+	var of_region := _content.rumors_of(region_id)
+	for fact: Fact in state.facts.entries():
+		if fact.type != FactTypes.RUMOR_HEARD:
+			continue
+		var rumor := _content.rumor(StringName(fact.args["rumor"]))
+		if rumor != null and of_region.has(rumor):
+			heard.append(rumor.id)
+	return heard
+
+
 func _last_action_this_encounter(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or visitor.actions_taken == 0:
@@ -295,6 +383,101 @@ func _reveals(tell_id: StringName, action_id: StringName) -> bool:
 		if action != null and action.id == action_id:
 			return true
 	return false
+
+
+# Back from the refuge too, as before the map existed, so the door's rules keep
+# their fixed point while the flow card (#51) decides when the run is there.
+func _return_to_refuge() -> bool:
+	if not can_return_to_refuge():
+		return false
+	state.region = &""
+	state.map_node = &""
+	_record(FactTypes.REFUGE_RETURNED)
+	_check_rules(Checkpoints.REFUGE_RETURN)
+	return true
+
+
+func _enter_region(region_id: StringName) -> bool:
+	var region := _content.region(region_id)
+	if state.region != &"" or region == null or region.map == null or region.map.entry == null:
+		return false
+	if not state.regions.has(region_id):
+		state.regions[region_id] = _draw_world(region_id)
+	state.region = region_id
+	state.map_node = region.map.entry.id
+	_record(FactTypes.REGION_ENTERED, {"region": region_id})
+	_check_rules(Checkpoints.REGION_ENTER)
+	return true
+
+
+# The whole region at once, from the world generator, in id order (section 6):
+# what a point holds never depends on the order the player visits or hears of
+# them.
+func _draw_world(region_id: StringName) -> RegionInstance:
+	var world := RegionInstance.new(region_id)
+	var rng := state.rngs.get_rng(RunRngs.WORLD)
+	for rumor: RumorDef in _content.rumors_of(region_id):
+		world.rumor_truths[rumor.id] = chance_holds(rng.randf(), rumor.true_chance)
+	return world
+
+
+## Whether a roll in [0, 1] falls within this chance. randf() can return 1.0,
+## so a chance of 1.0 always holds and one of 0.0 never does.
+static func chance_holds(roll: float, chance: float) -> bool:
+	return chance >= 1.0 or roll < chance
+
+
+func _travel(road_id: StringName) -> bool:
+	var road := _content.road(road_id)
+	var map := _map_of(state.region)
+	if road == null or map == null or not map.roads.has(road) or road.from == null or road.to == null:
+		return false
+	var from := state.map_node
+	var to: StringName
+	if road.from.id == from:
+		to = road.to.id
+	elif road.to.id == from:
+		to = road.from.id
+	else:
+		return false
+	state.map_node = to
+	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to})
+	return true
+
+
+func _hear_rumor(rumor_id: StringName) -> bool:
+	if _content.rumor(rumor_id) == null or state.facts.count(FactTypes.RUMOR_HEARD, {"rumor": rumor_id}) > 0:
+		return false
+	_record(FactTypes.RUMOR_HEARD, {"rumor": rumor_id})
+	return true
+
+
+func _map_of(region_id: StringName) -> MapDef:
+	var region := _content.region(region_id)
+	return region.map if region != null else null
+
+
+# The entry once the carriage has entered, and the far end of every road taken
+# on this map: where it has been. The near end was reached before the road.
+func _reached_nodes(region_id: StringName, map: MapDef) -> Dictionary:
+	var reached := {}
+	if map.entry != null and state.facts.count(FactTypes.REGION_ENTERED, {"region": region_id}) > 0:
+		reached[map.entry.id] = true
+	var roads := {}
+	for road: RoadDef in map.roads:
+		if road != null:
+			roads[road.id] = true
+	for fact: Fact in state.facts.entries():
+		if fact.type == FactTypes.ROAD_TRAVELLED and roads.has(StringName(fact.args["road"])):
+			reached[StringName(fact.args["to"])] = true
+	return reached
+
+
+static func _sorted(ids: Array) -> Array[StringName]:
+	var sorted: Array[StringName] = []
+	sorted.assign(ids)
+	sorted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return sorted
 
 
 # Whoever is not inside knocks in a new encounter: those left out come back,

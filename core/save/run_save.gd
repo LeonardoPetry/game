@@ -11,7 +11,8 @@ extends RefCounted
 
 ## Raise it whenever RunState.to_dict changes, and teach migrate() the step.
 ## 2: each visitor carries its drawn tells and the current encounter (#43).
-const SAVE_VERSION := 2
+## 3: where the carriage is and the world drawn for each region entered (#54).
+const SAVE_VERSION := 3
 const PATH := "user://run.save"
 
 # str_to_var builds objects from text such as Object(Node, ...) and loads files
@@ -86,6 +87,8 @@ static func read(path: String = PATH) -> RunState:
 static func migrate(version: int, run: Variant) -> Variant:
 	if version < 2:
 		run = _from_1_to_2(run)
+	if version < 3:
+		run = _from_2_to_3(run)
 	return run
 
 
@@ -101,6 +104,17 @@ static func _from_1_to_2(run: Variant) -> Variant:
 			visitor["tells"] = []
 			visitor["actions_taken"] = 0
 			visitor["patience_spent"] = 0
+	return run
+
+
+# Version 2 came before the map: the carriage was always at the refuge, and no
+# region had been entered, so none had its world drawn.
+static func _from_2_to_3(run: Variant) -> Variant:
+	if not run is Dictionary:
+		return run
+	run["region"] = ""
+	run["map_node"] = ""
+	run["regions"] = {}
 	return run
 
 
@@ -156,6 +170,8 @@ static func _is_run(run: Variant) -> bool:
 		var tells: Variant = visitor.get("tells")
 		if not tells is Array or (tells as Array).any(func(tell: Variant) -> bool: return not tell is String):
 			return false
+	if not _is_place_on_map(data):
+		return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:
 		return false
@@ -172,6 +188,29 @@ static func _is_run(run: Variant) -> bool:
 			if not (FactTypes.ARGS[type].has(str(key)) and ARG_TYPES.has(typeof(args[key]))):
 				return false
 	return true
+
+
+# The carriage is either at the refuge (no region, no point) or on a point of a
+# region whose world was drawn when it entered; the ids are checked against the
+# catalog by the rules, which treat an unknown one as a map with nothing on it.
+static func _is_place_on_map(data: Dictionary) -> bool:
+	if not _has_strings(data, ["region", "map_node"]):
+		return false
+	if (data["region"] == "") != (data["map_node"] == ""):
+		return false
+	var regions: Variant = data.get("regions")
+	if not regions is Dictionary:
+		return false
+	for id: Variant in regions:
+		var region: Variant = regions[id]
+		if not (id is String and region is Dictionary and _has_strings(region, ["region_id"])):
+			return false
+		if region["region_id"] != id or not (region as Dictionary).get("rumor_truths") is Dictionary:
+			return false
+		for rumor: Variant in region["rumor_truths"]:
+			if not (rumor is String and region["rumor_truths"][rumor] is bool):
+				return false
+	return data["region"] == "" or (regions as Dictionary).has(data["region"])
 
 
 static func _is_count(value: Variant) -> bool:
