@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="StageDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://content/defs/stage_def.gd" id="1_stage"]
+[ext_resource type="Script" path="res://content/defs/stage_layer_def.gd" id="2_layer"]
+[ext_resource type="Texture2D" path="res://assets/graphics/stage/feira/sky.png" id="3_sky"]
+[ext_resource type="Texture2D" path="res://assets/graphics/stage/feira/far.png" id="4_far"]
+[ext_resource type="Texture2D" path="res://assets/graphics/stage/feira/middle.png" id="5_middle"]
+[ext_resource type="Texture2D" path="res://assets/graphics/stage/feira/near.png" id="6_near"]
+
+[sub_resource type="Resource" id="Resource_far"]
+script = ExtResource("2_layer")
+texture = ExtResource("4_far")
+distance = 40.0
+height = 30.0
+
+[sub_resource type="Resource" id="Resource_middle"]
+script = ExtResource("2_layer")
+texture = ExtResource("5_middle")
+distance = 14.0
+height = 10.0
+
+[sub_resource type="Resource" id="Resource_near"]
+script = ExtResource("2_layer")
+texture = ExtResource("6_near")
+distance = 5.0
+height = 6.0
+
+[resource]
+script = ExtResource("1_stage")
+id = &"stage.feira"
+sky = ExtResource("3_sky")
+layers = Array[ExtResource("2_layer")]([SubResource("Resource_far"), SubResource("Resource_middle"), SubResource("Resource_near")])
+ground_color = Color(0.177, 0.14, 0.098, 1)
+fog_color = Color(0.205, 0.159, 0.113, 1)
+fog_begin = 6.0
+fog_end = 60.0

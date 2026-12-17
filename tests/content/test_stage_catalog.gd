@@ -1,0 +1,88 @@
+# The catalog checks for the stage of card #48 (docs/arquitetura.md, section 5):
+# a stage with a layer the carriage could never see, or a region with nothing
+# outside its roads, fails here, in the gate, instead of showing the void.
+extends GutTest
+
+const REGION := ContentFixture.REGION
+const STAGE := ContentFixture.STAGE
+const FEIRA := &"region.feira"
+
+
+func test_the_feira_rides_through_a_sky_and_its_layers() -> void:
+	var feira := ContentDB.load_dir().region(FEIRA)
+	assert_not_null(feira.stage, "the Feira has no stage")
+	assert_not_null(feira.stage.sky)
+	assert_gt(feira.stage.layers.size(), 1)
+
+
+func test_a_region_without_a_stage_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_find(defs, REGION).set(&"stage", null)
+	_assert_error(defs, "%s: it has no stage" % REGION)
+
+
+func test_a_stage_outside_the_catalog_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	defs.erase(_find(defs, STAGE))
+	_assert_error(defs, "%s: '%s' is not in the catalog" % [REGION, STAGE])
+
+
+func test_a_stage_without_a_sky_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).sky = null
+	_assert_error(defs, "%s: it has no sky" % STAGE)
+
+
+func test_a_stage_without_layers_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).layers.clear()
+	_assert_error(defs, "%s: it has no layers" % STAGE)
+
+
+func test_an_empty_layer_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).layers[1] = null
+	_assert_error(defs, "%s: layer 1 is empty" % STAGE)
+
+
+func test_a_layer_without_an_image_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).layers[0].texture = null
+	_assert_error(defs, "%s: layer 0 has no image" % STAGE)
+
+
+func test_a_layer_at_no_distance_or_of_no_height_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).layers[0].distance = 0.0
+	_stage(defs).layers[1].height = -1.0
+	_assert_error(defs, "%s: layer 0 needs a distance and a height above zero" % STAGE)
+	_assert_error(defs, "%s: layer 1 needs a distance and a height above zero" % STAGE)
+
+
+func test_a_fog_that_ends_before_it_begins_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).fog_end = _stage(defs).fog_begin
+	_assert_error(defs, "%s: the fog must end past where it begins" % STAGE)
+
+
+# Past the end of the fog a layer is all fog: it would cost a panel and never
+# show (card #48).
+func test_a_layer_past_the_end_of_the_fog_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_stage(defs).layers[1].distance = _stage(defs).fog_end
+	_assert_error(defs, "%s: layer 1 stands where the fog already hides everything" % STAGE)
+
+
+func _stage(defs: Array[Resource]) -> StageDef:
+	return _find(defs, STAGE) as StageDef
+
+
+func _find(defs: Array[Resource], id: StringName) -> Resource:
+	var def := ContentFixture.find(defs, id)
+	assert_not_null(def, "no %s in the fixture" % id)
+	return def
+
+
+func _assert_error(defs: Array[Resource], expected: String) -> void:
+	var errors := ContentFixture.db(defs).errors
+	assert_has(errors, expected, "errors were: %s" % [errors])

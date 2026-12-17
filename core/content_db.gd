@@ -23,6 +23,7 @@ const ID_PREFIXES := {
 	&"MapNodeDef": "map_node.",
 	&"RoadDef": "road.",
 	&"RumorDef": "rumor.",
+	&"StageDef": "stage.",
 }
 
 ## Lowercase words joined by dots, at least two: visitor.hat_man, stop.feira.well.
@@ -245,6 +246,12 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: it has no map" % region_def.id)
 		else:
 			problems.append_array(_check_refs(region_def.id, [region_def.map]))
+		if region_def.stage == null:
+			problems.append("%s: it has no stage" % region_def.id)
+		else:
+			problems.append_array(_check_refs(region_def.id, [region_def.stage]))
+	elif def is StageDef:
+		problems.append_array(_check_stage(def as StageDef))
 	elif def is MapDef:
 		problems.append_array(_check_map(def as MapDef))
 	elif def is MapNodeDef:
@@ -312,6 +319,30 @@ static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 		problems.append("%s: the eye points must be two, inside the eye box" % portrait.id)
 	if portrait.shoulders <= 0.0 or portrait.shoulders >= 1.0:
 		problems.append("%s: shoulders must be between 0 and 1" % portrait.id)
+	return problems
+
+
+# A layer the carriage could never see costs panels and shows the void around
+# it: no image, no size, or standing where the fog already hides everything.
+static func _check_stage(stage: StageDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if stage.sky == null:
+		problems.append("%s: it has no sky" % stage.id)
+	if stage.layers.is_empty():
+		problems.append("%s: it has no layers" % stage.id)
+	if stage.fog_begin < 0.0 or stage.fog_end <= stage.fog_begin:
+		problems.append("%s: the fog must end past where it begins" % stage.id)
+	for index: int in stage.layers.size():
+		var layer := stage.layers[index]
+		if layer == null:
+			problems.append("%s: layer %d is empty" % [stage.id, index])
+			continue
+		if layer.texture == null:
+			problems.append("%s: layer %d has no image" % [stage.id, index])
+		if layer.distance <= 0.0 or layer.height <= 0.0:
+			problems.append("%s: layer %d needs a distance and a height above zero" % [stage.id, index])
+		elif layer.distance >= stage.fog_end:
+			problems.append("%s: layer %d stands where the fog already hides everything" % [stage.id, index])
 	return problems
 
 
