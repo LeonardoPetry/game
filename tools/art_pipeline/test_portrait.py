@@ -151,17 +151,42 @@ class EyeRectTest(unittest.TestCase):
         self.assertIsNone(portrait.eye_points(base, closed))
 
     def test_a_small_eye_beside_a_bright_one_is_still_an_eye(self):
-        # The lamplighter (card #81): the iris shine of one eye changes far more
+        # REGRESSÃO #81, the lamplighter: the iris shine of one eye changes far more
         # than the other, small eye, whose core above half of that peak is two
         # pixels. Cleaned again on its own, the core vanished, and with it the
-        # second eye.
+        # second eye. The eye comes back whole, not as those two pixels: the
+        # box is what closes at a blink.
         base = figure()
         closed = base.copy()
         closed[40:44, 45:52, :3] = (0, 0, 0)  # changes 150
         closed[40:42, 60:63, :3] = (110, 70, 50)  # changes 40
         closed[40, 60:62, :3] = (70, 30, 10)  # changes 80, above 150 // 2
-        self.assertEqual((45, 40, 17, 4), portrait.eye_rect(base, closed))
-        self.assertEqual([(48.0, 41.5), (60.5, 40.0)], portrait.eye_points(base, closed))
+        self.assertEqual((45, 40, 18, 4), portrait.eye_rect(base, closed))
+        self.assertEqual([(48.0, 41.5), (61.0, 40.5)], portrait.eye_points(base, closed))
+
+    def test_a_strand_of_hair_above_the_eyes_is_not_brought_back(self):
+        # A strand one pixel wide with one dark pixel on it, above the eyes: its
+        # core also vanishes in the second cleaning, but it is not on the rows
+        # of the eyes, so it stays out.
+        base = figure()
+        closed = base.copy()
+        closed[40:44, 45:52, :3] = (0, 0, 0)
+        closed[40:44, 60:67, :3] = (0, 0, 0)
+        closed[30:36, 80, :3] = (110, 70, 50)
+        closed[32, 80, :3] = (0, 0, 0)
+        self.assertEqual((45, 40, 22, 4), portrait.eye_rect(base, closed))
+        self.assertEqual([(48.0, 41.5), (63.0, 41.5)], portrait.eye_points(base, closed))
+
+    def test_a_streak_left_with_two_pixels_is_no_eye(self):
+        # A streak one pixel wide, on the rows of the eyes (a strand over the
+        # temple), keeps only its middle after the first cleaning: two pixels,
+        # under MIN_EYE_PIXELS. Brought back, it would widen the box past it.
+        base = figure()
+        closed = base.copy()
+        closed[40:44, 45:52, :3] = (0, 0, 0)
+        closed[40:44, 60:67, :3] = (0, 0, 0)
+        closed[40:44, 80, :3] = (60, 40, 30)
+        self.assertEqual((45, 40, 22, 4), portrait.eye_rect(base, closed))
 
     def test_identical_images_have_no_eyes(self):
         self.assertIsNone(portrait.eye_rect(figure(), figure()))
