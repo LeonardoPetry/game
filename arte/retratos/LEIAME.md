@@ -70,6 +70,7 @@ Por isso o primeiro lote foi medido de novo do mesmo jeito: compare os lotes por
 Os quatro visitantes de `docs/visitantes.md`: a mãe, o acendedor, a noiva e o menino da máscara. O Matheus os gerou em 17/12/2026 no Gemini, com as duas pranchas anexadas e as fichas do doc como estavam no commit `b2b65b3`. Três precisaram de edição na mesma conversa, e o que cada erro ensinou virou "Antes de entregar um prompt" em `docs/guia-prompts-arte.md`. **Nenhum está aprovado:** falta o OK do Leonardo. O prompt completo e as edições de cada imagem estão em `arte/registro.csv`.
 
 - `originais/<visitante>.jpg` e `<visitante>_olhos_fechados.(jpg|png)`: o par que vale para o jogo, 864×1152, com o fundo verde.
+- `originais/mae_espelho.png` e `mae_olhos_fechados_espelho.png`: a mãe espelhada, que é a que vale para o jogo (ver "Na fresta do jogo"). Os `.jpg` dela ficam como fonte.
 - `originais/noiva_lote1*.jpg` e `menino_lote1*.jpg`: o 1º lote dos dois, guardado porque é a fonte das montagens.
 - `previa_160px/`: mesmo nome em `.png`, só dos oito finais. `_folha_lote80.png` junta os oito, na ordem mãe, acendedor, noiva e menino, cada um aberto e fechado.
 
@@ -100,12 +101,12 @@ Quantos pixels da tela de 480×270 cada sinal muda a 26°, pela prancha:
 
 | Visitante | Figura | Respiração | Piscar | Brilho do olho | Sombra no relâmpago |
 | --- | --- | --- | --- | --- | --- |
-| mae | 703 | 498 | **0** | **0** | 50 |
+| mae (espelhada) | 706 | 509 | 5 | 4 | 74 |
 | acendedor | 623 | 450 | **2** | 3 | 53 |
 | noiva | 765 | 508 | 7 | 4 | **3** |
 | menino | 715 | 524 | 10 | 5 | 20 |
 
-- **A mãe não mostra os olhos na fresta, em nenhum ângulo** (piscar e brilho em 0 px de 10° a 50°). O rosto dela está deslocado para a direita no retrato: os olhos ficam de −2 a +18 px do centro, contra mais ou menos −12 a +12 px nos outros cinco retratos do jogo. Como a fresta mostra o lado esquerdo do retrato, os olhos dela ficam atrás da borda. Do jeito que está, dois sinais da porta não aparecem nela.
+- **A mãe vai espelhada.** No original, o rosto dela está deslocado para a direita: os olhos ficam de −2 a +18 px do centro, contra mais ou menos −12 a +12 px nos outros cinco retratos do jogo. Como a fresta mostra o lado esquerdo do retrato, os olhos ficavam atrás da borda em todos os ângulos, com piscar e brilho em 0 px de 10° a 50°. Espelhada, os olhos vão para −17 a +2 px, e os dois sinais aparecem (5 e 4 px a 26°). A boneca troca de braço, o que não muda nada na ficha. Os olhos da versão espelhada: `eye_rect = Rect2i(49, 36, 20, 4)`, `eye_points = PackedVector2Array(50.0, 37.5, 67.1, 37.2)`.
 - **O piscar do acendedor quase não aparece** (2 px). Os olhos dele são pequenos e escuros sob a aba do boné. É justamente a mania dele: na tela, o "pisca demais" não se distingue.
 - **A sombra no relâmpago da noiva quase não aparece** (3 px). A figura clara se confunde com o clarão.
 - O menino segue o padrão dos retratos de teste do card #77 (piscar de 6 a 9 px).
