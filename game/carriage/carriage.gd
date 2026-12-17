@@ -10,8 +10,9 @@
 # The boxes wear the cabin's art (card #76): tiled textures projected in world
 # space, so a box can change size without stretching its planks, and the door
 # leaf in its own space, so the door's art swings with it. The lantern is a
-# sprite drawn unlit, with a small flame drawn over it: the flame is what the
-# oil will shrink (#57). The roots on the left wall are a Proposal that waits
+# sprite drawn unlit, with a small flame just in front of it: the flame is what
+# the oil will shrink (#57). Raised, it hangs left of the gap's line of sight
+# (card #76): the sprite is wider than the old cylinder and hid the visitor. The roots on the left wall are a Proposal that waits
 # for card #17 (what the living carriage is); deleting the Roots node removes
 # them.
 # Left out on purpose: real 3D models (the cabin keeps its boxes), the flame

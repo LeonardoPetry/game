@@ -84,7 +84,7 @@ Os tamanhos ficam em `moldes.toml` e são **Proposta**: nenhum documento os fixa
 | `item` | sim | corta a borda vazia e centraliza em 96×96 |
 | `icon` | sim | corta a borda vazia e centraliza em 32×32 |
 | `map` | não | cabe em 480×270, centralizado |
-| `texture` | não | textura que se repete no interior 3D: a imagem inteira em 128×128, sem cortar borda (card #76) |
+| `texture` | não | textura que se repete no interior 3D: a imagem inteira, 128 px de altura, sem cortar borda (card #76) |
 | `door` | não | a porta da cabine, peça única: 192 px de altura (card #76) |
 | `decal` | sim | decalque projetado nas paredes da cabine: corta a borda vazia e centraliza em 128×128 (card #76) |
 

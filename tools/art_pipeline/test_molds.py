@@ -131,6 +131,12 @@ class CabinMoldsTest(unittest.TestCase):
         self.assertEqual(0, int(out[:, 63, :3].max()))  # the dark half ends at the middle
         self.assertEqual((86, 60, 49), tuple(int(c) for c in out[:, 64, :3].min(axis=0)))
 
+    def test_texture_off_square_gets_no_empty_bands(self):
+        # A material ignores the alpha: an empty band would tile as a black stripe.
+        out = self.config.apply("texture", opaque(2048, 1536), "wall")
+        self.assertEqual(128, out.shape[0])
+        self.assertTrue((out[:, :, 3] == 255).all())
+
     def test_door_is_one_piece_192_tall_keeping_its_aspect(self):
         out = self.config.apply("door", opaque(1512, 2688), "door")
         self.assertEqual((192, 108), out.shape[:2])

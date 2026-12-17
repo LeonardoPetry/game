@@ -3,7 +3,7 @@
 A arte do interior da carruagem, que até aqui era a cabine em bloqueio do #42. O Leonardo gerou as sete imagens em 16/12/2026 no Gemini, com as pranchas 1 e 2 anexadas e os prompts montados pelo Claude a partir do guia: as texturas pela seção 5 de "Outros assets" (textura para o interior 3D), a lanterna e as raízes pelo estilo A com fundo verde. O prompt completo de cada uma está em `arte/registro.csv`.
 
 - `originais/cabine_<peça>.jpg`: como o Gemini entregou (2048×2048; a porta em 1512×2688).
-- `previa_jogo/`: quadros do jogo com a arte aplicada, já pelo shader final. `porta.png` é a vista de quem está sentado; `quatro_vistas.png` mostra a lanterna em repouso e erguida na porta, a parede esquerda com as raízes e o chão.
+- `previa_jogo/`: quadros do jogo com a arte aplicada, já pelo shader final. `porta_fresta_lanterna.png` é a vista de quem está sentado, com a fresta aberta, a lanterna erguida e a visitante de teste na fresta; `parede_raizes.png` mostra a parede esquerda com as raízes, perto da porta.
 - No jogo, em `assets/graphics/cabin/`, pelos tipos `texture`, `door`, `item` e `decal` do pipeline (`tools/art_pipeline/moldes.toml`).
 
 | Peça | Arquivo no jogo | Onde está na cabine |
@@ -11,9 +11,9 @@ A arte do interior da carruagem, que até aqui era a cabine em bloqueio do #42. 
 | parede | `wall.png` | paredes e a parede da porta; uma repetição por altura de parede (1,9 m) |
 | piso | `floor.png` | chão; uma repetição a cada 2 m |
 | teto | `ceiling.png` | teto; uma repetição a cada 2 m |
-| couro do banco | `bench_leather.png` | o banco inteiro; uma repetição a cada 0,6 m |
+| couro do banco | `bench_leather.png` | o banco inteiro; uma repetição a cada 0,625 m |
 | porta | `door.png` | a folha da porta, esticada de 0,7 × 1,6 m; dobradiças à esquerda, como o `DoorHinge` |
-| lanterna | `lantern.png` | sprite sempre de frente, sem sombra de luz, com a chama pequena desenhada por cima |
+| lanterna | `lantern.png` | sprite sempre de frente, sem sombra de luz, com a chama pequena logo à frente; erguida, fica à esquerda da linha da fresta |
 | raízes | `roots.png` | decalque na parede esquerda, perto da porta (**Proposta**) |
 
 ## Medição

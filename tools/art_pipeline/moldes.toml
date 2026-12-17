@@ -64,14 +64,13 @@ height = 270
 [waist_overrides]
 
 # Interior da carruagem (card #76). A cabine aparece a uns 190 px por metro a
-# 1 m da câmera (480×270, fov 70), e a 128 px cada repetição cobre de 0,7 a
-# 1,9 m conforme a escala no material. Sem recorte nem corte de borda: a
-# textura vai de ponta a ponta, ou a repetição mostraria a emenda.
+# 1 m da câmera (480×270, fov 70), e a 128 px cada repetição cobre de 0,625 a
+# 2 m conforme a escala no material. Sem recorte nem corte de borda: a
+# textura vai de ponta a ponta, ou a repetição mostraria a emenda. Pela
+# altura e não por caixa: um original fora do 1:1 ganharia faixas vazias.
 [kinds.texture]
 key = false
-fit = "box"
-trim = false
-width = 128
+fit = "height"
 height = 128
 
 # A porta inteira, vista por dentro: uma peça só, esticada sobre a folha.
