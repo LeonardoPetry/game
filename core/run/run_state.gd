@@ -1,8 +1,9 @@
 # Everything the run knows, in one object (docs/arquitetura.md, section 3): the
-# seed and its generators, the day, the visitors of the run and the fact log.
-# It holds ids, never resources, and turns into primitives and back, which is
-# all the save needs. Fields for the map, oil, hold and refuge arrive with the
-# cards that use them, each with a save_version bump (RunSave).
+# seed and its generators, the day, where the carriage is, the world drawn for
+# each region entered, the visitors of the run and the fact log. It holds ids,
+# never resources, and turns into primitives and back, which is all the save
+# needs. Fields for the oil, hold and refuge arrive with the cards that use
+# them, each with a save_version bump (RunSave).
 class_name RunState
 extends RefCounted
 

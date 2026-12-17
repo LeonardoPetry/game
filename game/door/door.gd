@@ -55,6 +55,8 @@ func _ready() -> void:
 	_return.pressed.connect(_return_to_refuge)
 	_make_investigation_buttons()
 	Game.state_changed.connect(_refresh)
+	# Shown again when the map (#54) closes: the focus left with the map.
+	visibility_changed.connect(_keep_focus)
 	_facts.visible = OS.has_feature("editor")
 	_refresh()
 
@@ -149,8 +151,10 @@ func _wait_for_the_flash() -> void:
 # A controller moves between buttons through focus, so one enabled button
 # always holds it; a disabled one would leave the controller stuck.
 func _keep_focus() -> void:
-	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
-	if focused is Button and not (focused as Button).disabled:
+	if not is_visible_in_tree():
+		return
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled:
 		return
 	for button: Button in [_open, _return]:
 		if not button.disabled:

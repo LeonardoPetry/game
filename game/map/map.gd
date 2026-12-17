@@ -23,6 +23,9 @@ const CARRIAGE_RADIUS := 6.0
 const NOTE_WIDTH := 110.0
 
 var _region := &""
+# One rebuild per frame however many changes arrive in it (the rumors the main
+# scene tells at the start come one command each).
+var _refresh_queued := false
 # What _draw draws, gathered by _refresh: each known road as its two ends, each
 # seen point, and the carriage's point (or no carriage at the refuge).
 var _roads: Array[PackedVector2Array] = []
@@ -39,10 +42,8 @@ func _ready() -> void:
 	hide()
 	_set_out.pressed.connect(_on_set_out)
 	_return.pressed.connect(_on_return)
-	# Deferred: a point's button sends the command that rebuilds the buttons, and
-	# is not taken out of the tree while it still handles its own press.
-	Game.state_changed.connect(_refresh, CONNECT_DEFERRED)
-	visibility_changed.connect(_refresh, CONNECT_DEFERRED)
+	Game.state_changed.connect(_queue_refresh)
+	visibility_changed.connect(_queue_refresh)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -50,6 +51,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		visible = not visible
 	elif visible and event.is_action_pressed(&"ui_cancel"):
 		hide()
+	elif visible and event.is_action_pressed(&"interact"):
+		# The project's ui_accept has no controller button, so interact (A on a
+		# controller) takes the focused point (review of #54).
+		var focused := get_viewport().gui_get_focus_owner()
+		if not (focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled):
+			return
+		(focused as Button).pressed.emit()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -70,7 +78,16 @@ func _draw() -> void:
 		draw_arc(_carriage, CARRIAGE_RADIUS, 0.0, TAU, 16, MARK, 1.0)
 
 
+# Deferred: a point's button sends the command that rebuilds the buttons, and
+# is not taken out of the tree while it still handles its own press.
+func _queue_refresh() -> void:
+	if not _refresh_queued:
+		_refresh_queued = true
+		_refresh.call_deferred()
+
+
 func _refresh() -> void:
+	_refresh_queued = false
 	if not visible or not is_node_ready():
 		return
 	var rules := Game.rules
@@ -87,6 +104,7 @@ func _refresh() -> void:
 	_set_out.visible = at_refuge and region != null
 	_return.visible = not at_refuge
 	_return.disabled = rules == null or not rules.can_return_to_refuge()
+	_return.focus_mode = Control.FOCUS_NONE if _return.disabled else Control.FOCUS_ALL
 	if region != null and region.map != null and rules != null:
 		_show_map(rules, region.map)
 	queue_redraw()
@@ -119,7 +137,8 @@ func _add_place_button(rules: RunRules, node: MapNodeDef) -> void:
 	button.flat = true
 	var road_id := rules.road_to(node.id)
 	button.disabled = road_id == &""
-	button.set_meta(&"road", road_id)
+	# A disabled button still takes the focus by arrows or d-pad (review of #54).
+	button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
 	button.pressed.connect(_on_travel.bind(road_id))
 	_places.add_child(button)
 	button.reset_size()

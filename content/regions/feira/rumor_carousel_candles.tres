@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_rumor")
-id = &"rumor.feira.carousel_child"
-note_key = "rumor.feira.carousel_child.note"
+id = &"rumor.feira.carousel_candles"
+note_key = "rumor.feira.carousel_candles.note"
 node = ExtResource("2_node")
 true_chance = 0.5

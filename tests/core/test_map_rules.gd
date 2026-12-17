@@ -2,6 +2,8 @@
 # das regiões"): entering a region, taking roads, the fog over what was not
 # seen, rumors as notes, and the world drawn once per run when the carriage
 # first enters.
+# Left out on purpose: what each point holds (#55) and the oil of each road
+# (#57), which their cards test; the map screen (tests/game/test_map_scene.gd).
 extends GutTest
 
 const SEED := 20261216
@@ -16,6 +18,7 @@ const GATE_SIDE := ContentFixture.GATE_SIDE
 const RUMOR_FAR := ContentFixture.RUMOR_FAR
 const RUMOR_SIDE := ContentFixture.RUMOR_SIDE
 const ENTERED_RULE := &"rule.entered"
+const OTHER_REGION := &"region.other"
 
 
 func test_a_new_run_starts_at_the_refuge() -> void:
@@ -198,16 +201,98 @@ func test_what_was_heard_before_entering_does_not_change_the_world() -> void:
 		assert_eq(heard_first.state.regions[REGION].rumor_truths, entered_first.state.regions[REGION].rumor_truths)
 
 
-func test_drawing_the_world_moves_only_the_world_generator() -> void:
+# Each region draws from its own generator, derived from the run seed and the
+# region's id, so no generator of the run moves and no region's world depends
+# on the others (review of #54).
+func test_drawing_a_world_moves_no_generator_of_the_run() -> void:
 	var rules := _start()
 	var before := rules.state.rngs.to_dict()
 	rules.submit(EnterRegion.new(REGION))
-	var after := rules.state.rngs.to_dict()
-	for system: StringName in RunRngs.SYSTEMS:
-		if system == RunRngs.WORLD:
-			assert_ne(after[String(system)], before[String(system)], "the world was not drawn from its generator")
-		else:
-			assert_eq(after[String(system)], before[String(system)], "%s moved" % system)
+	assert_eq(rules.state.rngs.to_dict(), before)
+
+
+# REGRESSÃO — review of #54, block 1: one world generator for every region made
+# a region's world depend on which region the player entered first.
+func test_a_regions_world_does_not_depend_on_the_regions_entered_before() -> void:
+	var content := ContentFixture.db(_content_with_chance_defs(0.5) + _second_region())
+	for run_seed: int in range(10):
+		var other_first := RunRules.start(content, run_seed)
+		other_first.submit(EnterRegion.new(REGION))
+		other_first.submit(ReturnToRefuge.new())
+		other_first.submit(EnterRegion.new(OTHER_REGION))
+		var straight := RunRules.start(content, run_seed)
+		straight.submit(EnterRegion.new(OTHER_REGION))
+		assert_eq(other_first.state.regions[OTHER_REGION].rumor_truths, straight.state.regions[OTHER_REGION].rumor_truths)
+
+
+# REGRESSÃO — review of #54, block 1: a rumor added to the content after a save
+# drew the region's world had no truth, and the stops card would read nothing.
+# The rumors are 50% here, so a load that drew every truth again would show
+# (review of #54, block 2).
+func test_a_rumor_added_after_the_draw_gets_its_truth_and_the_others_keep_theirs() -> void:
+	var played_content := _content_with_chance(0.5)
+	var defs := _content_with_chance_defs(0.5)
+	defs.append(ContentFixture.rumor(&"rumor.test.later", ContentFixture.find(defs, NEAR), 1.0))
+	var later_content := ContentFixture.db(defs)
+	for run_seed: int in range(20):
+		var played := RunRules.start(played_content, run_seed)
+		played.submit(EnterRegion.new(REGION))
+		var drawn: Dictionary = played.state.regions[REGION].rumor_truths.duplicate()
+		# Forged as if the first draw had come out the other way, so a second
+		# full draw would overwrite it.
+		played.state.regions[REGION].rumor_truths[RUMOR_FAR] = not drawn[RUMOR_FAR]
+		var loaded := RunRules.new(later_content, RunState.from_dict(played.state.to_dict()))
+		var truths: Dictionary = loaded.state.regions[REGION].rumor_truths
+		assert_eq(truths.get(&"rumor.test.later"), true)
+		assert_eq(truths[RUMOR_FAR], not drawn[RUMOR_FAR], "a truth already drawn was drawn again")
+		assert_eq(truths[RUMOR_SIDE], drawn[RUMOR_SIDE])
+
+
+# The world follows the ids, not the order the files were found in: a PC that
+# lists content/ in another order draws the same world (review of #54, block 2).
+func test_the_world_follows_the_ids_not_the_order_of_the_files() -> void:
+	var defs := _content_with_chance_defs(0.5)
+	var reversed := defs.duplicate()
+	reversed.reverse()
+	var forward := ContentFixture.db(defs)
+	var backward := ContentFixture.db(reversed)
+	for run_seed: int in range(20):
+		var a := RunRules.start(forward, run_seed)
+		var b := RunRules.start(backward, run_seed)
+		a.submit(EnterRegion.new(REGION))
+		b.submit(EnterRegion.new(REGION))
+		assert_eq(a.state.regions[REGION].rumor_truths, b.state.regions[REGION].rumor_truths)
+
+
+# Two regions keep their maps apart: a rumor, a road taken or a road offered in
+# one never shows in the other (review of #54, block 2).
+func test_a_region_shows_only_its_own_rumors_and_roads() -> void:
+	var rules := RunRules.start(ContentFixture.db(ContentFixture.region() + _second_region()), SEED)
+	rules.submit(HearRumor.new(RUMOR_FAR))
+	rules.submit(EnterRegion.new(OTHER_REGION))
+	assert_eq(rules.heard_rumors(OTHER_REGION), [])
+	assert_false(rules.revealed_nodes(OTHER_REGION).has(FAR))
+	assert_false(rules.submit(TravelRoad.new(GATE_NEAR)), "a road of the other region was taken")
+	rules.submit(TravelRoad.new(&"road.other.gate_far"))
+	assert_eq(rules.known_roads(REGION), [], "a road of the other region lifted this one's fog")
+
+
+# REGRESSÃO — review of #54, block 1: a save on a point the content took off
+# the map stranded the carriage, with no road and no way back.
+func test_a_carriage_on_a_point_gone_from_the_map_can_go_back() -> void:
+	var rules := _entered()
+	rules.state.map_node = &"map_node.test.gone"
+	assert_true(rules.can_return_to_refuge())
+	assert_true(rules.submit(ReturnToRefuge.new()))
+
+
+# REGRESSÃO — review of #54, block 1: the point where the carriage stands
+# counted as reached only through the fact of the road it came by.
+func test_where_the_carriage_stands_counts_as_reached_without_the_road_it_came_by() -> void:
+	var rules := _entered()
+	rules.state.map_node = NEAR
+	assert_has(rules.revealed_nodes(REGION), FAR)
+	assert_has(rules.known_roads(REGION), NEAR_FAR)
 
 
 func test_entering_again_keeps_the_world_of_the_run() -> void:
@@ -261,8 +346,30 @@ func _entered() -> RunRules:
 
 
 func _content_with_chance(chance: float) -> ContentDB:
+	return ContentFixture.db(_content_with_chance_defs(chance))
+
+
+func _content_with_chance_defs(chance: float) -> Array[Resource]:
 	var defs := ContentFixture.region()
 	for def: Resource in defs:
 		if def is RumorDef:
 			(def as RumorDef).true_chance = chance
-	return ContentFixture.db(defs)
+	return defs
+
+
+# A second region, a road long, with a 50% rumor about its far point.
+func _second_region() -> Array[Resource]:
+	var gate := ContentFixture.map_node(&"map_node.other.gate")
+	var far := ContentFixture.map_node(&"map_node.other.far")
+	var road := ContentFixture.road(&"road.other.gate_far", gate, far)
+	var map := MapDef.new()
+	map.id = &"map.other"
+	map.entry = gate
+	map.nodes = [gate, far]
+	map.roads = [road]
+	var region := RegionDef.new()
+	region.id = OTHER_REGION
+	region.name_key = "region.other.name"
+	region.map = map
+	return [region, map, gate, far, road, ContentFixture.rumor(&"rumor.other.far", far, 0.5)]
+

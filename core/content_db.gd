@@ -37,9 +37,16 @@ var _by_id: Dictionary[StringName, Resource] = {}
 # Sorted once: the catalog never changes after it is built.
 var _ids_in_order: Array[StringName] = []
 var _balance: BalanceDef
-# How many maps list each point, found before the checks: a point on two maps
-# or a rumor about a point on none is an error.
+# How many maps list each point and each road, and how many regions use each
+# map, found before the checks: a point or road on no map, a point on two maps,
+# a map no region or two regions use, or a rumor about a point on no map is an
+# error.
 var _maps_by_node: Dictionary[StringName, int] = {}
+var _maps_by_road: Dictionary[StringName, int] = {}
+var _regions_by_map: Dictionary[StringName, int] = {}
+# Built once, since the catalog never changes: the map screen asks on every
+# change of the run.
+var _rumors_by_region: Dictionary[StringName, Array] = {}
 
 
 ## Loads every .tres under root and checks translation keys against pt_BR, the
@@ -94,6 +101,12 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 		if db._by_id[id] is MapDef:
 			for node: MapNodeDef in _distinct((db._by_id[id] as MapDef).nodes):
 				db._maps_by_node[node.id] = db._maps_by_node.get(node.id, 0) + 1
+			for road: RoadDef in _distinct((db._by_id[id] as MapDef).roads):
+				db._maps_by_road[road.id] = db._maps_by_road.get(road.id, 0) + 1
+		elif db._by_id[id] is RegionDef and (db._by_id[id] as RegionDef).map != null:
+			var map_id := (db._by_id[id] as RegionDef).map.id
+			db._regions_by_map[map_id] = db._regions_by_map.get(map_id, 0) + 1
+	db._index_rumors()
 	for id: StringName in db._ids_in_order:
 		db.errors.append_array(db._check(db._by_id[id], translation))
 	return db
@@ -174,18 +187,24 @@ func rumor(id: StringName) -> RumorDef:
 ## the world draws their truth in, whatever order they are heard in.
 func rumors_of(region_id: StringName) -> Array[RumorDef]:
 	var found: Array[RumorDef] = []
-	var def := region(region_id)
-	if def == null or def.map == null:
-		return found
-	var on_map := {}
-	for node: MapNodeDef in def.map.nodes:
-		if node != null:
-			on_map[node.id] = true
-	for id: StringName in _ids_in_order:
-		var rumor_def := _by_id[id] as RumorDef
-		if rumor_def != null and rumor_def.node != null and on_map.has(rumor_def.node.id):
-			found.append(rumor_def)
+	found.assign(_rumors_by_region.get(region_id, []))
 	return found
+
+
+func _index_rumors() -> void:
+	for def: RegionDef in regions():
+		if def.map == null:
+			continue
+		var on_map := {}
+		for node: MapNodeDef in def.map.nodes:
+			if node != null:
+				on_map[node.id] = true
+		var found: Array[RumorDef] = []
+		for id: StringName in _ids_in_order:
+			var rumor_def := _by_id[id] as RumorDef
+			if rumor_def != null and rumor_def.node != null and on_map.has(rumor_def.node.id):
+				found.append(rumor_def)
+		_rumors_by_region[def.id] = found
 
 
 func _check(def: Resource, translation: Translation) -> PackedStringArray:
@@ -237,10 +256,15 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		problems.append_array(_check_key(node.id, node.name_key, translation))
 		if not Rect2i(Vector2i.ZERO, MAP_AREA).has_point(node.position):
 			problems.append("%s: drawn at %s, outside the 480×270 interface" % [node.id, node.position])
-		if _maps_by_node.get(node.id, 0) > 1:
+		var maps: int = _maps_by_node.get(node.id, 0)
+		if maps == 0:
+			problems.append("%s: it is on no map" % node.id)
+		elif maps > 1:
 			problems.append("%s: it is on more than one map" % node.id)
 	elif def is RoadDef:
 		var road_def := def as RoadDef
+		if _maps_by_road.get(road_def.id, 0) == 0:
+			problems.append("%s: it is on no map" % road_def.id)
 		if road_def.from == null or road_def.to == null:
 			problems.append("%s: it needs a point at each end" % road_def.id)
 		elif road_def.from.id == road_def.to.id:
@@ -301,6 +325,11 @@ static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 # same points would make the road the screen offers (RunRules.road_to) ambiguous.
 func _check_map(map: MapDef) -> PackedStringArray:
 	var problems := PackedStringArray()
+	var regions_using: int = _regions_by_map.get(map.id, 0)
+	if regions_using == 0:
+		problems.append("%s: no region uses it" % map.id)
+	elif regions_using > 1:
+		problems.append("%s: more than one region uses it" % map.id)
 	problems.append_array(_check_refs(map.id, map.nodes))
 	problems.append_array(_check_refs(map.id, map.roads))
 	var on_map := {}

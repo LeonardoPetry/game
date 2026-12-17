@@ -135,6 +135,14 @@ static func region() -> Array[Resource]:
 	]
 
 
+## The definition with this id among defs, or null.
+static func find(defs: Array[Resource], id: StringName) -> Resource:
+	for def: Resource in defs:
+		if def.get(&"id") == id:
+			return def
+	return null
+
+
 static func rule(id: StringName, checkpoint: StringName, condition: ConditionDef) -> ConsequenceRuleDef:
 	var def := ConsequenceRuleDef.new()
 	def.id = id

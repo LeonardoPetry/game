@@ -3,6 +3,8 @@
 # a pick into a command. The catalog is the small region of ContentFixture, so
 # content added to the Feira does not break these tests. The Game autoload is
 # shared by every test file, so its catalog and run are put back after this one.
+# Left out on purpose: how the map looks (plain shapes until the art of #59 is
+# approved), checked by eye in captures rather than here.
 extends GutTest
 
 const MAP_SCENE := "res://game/map/map.tscn"
@@ -20,9 +22,15 @@ func before_all() -> void:
 	_saved_rules = Game.rules
 
 
+# Put back connected: start_run cut the saved run from Game's signals, and a
+# run that no longer speaks through them leaves every later scene unrefreshed
+# (review of #54).
 func after_all() -> void:
 	Game.content = _saved_content
 	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
 
 
 func before_each() -> void:
@@ -110,6 +118,49 @@ func test_the_open_map_gives_the_focus_to_the_next_stretch() -> void:
 	await _open()
 	await get_tree().process_frame
 	assert_eq(get_viewport().gui_get_focus_owner(), _place(ContentFixture.NEAR))
+
+
+# REGRESSÃO — review of #54, block 3: a controller had no button that pressed a
+# focused point; interact (E, or A on a controller) does.
+func test_interact_takes_the_focused_point() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	await _open()
+	await get_tree().process_frame
+	_map._unhandled_input(_action(&"interact"))
+	assert_eq(Game.rules.carriage_node(), ContentFixture.NEAR)
+
+
+# REGRESSÃO — review of #54, block 3: the focus stopped on points that cannot be
+# picked and on a going back that was off.
+func test_only_what_can_be_picked_takes_the_focus() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	await _open()
+	assert_eq(_place(ContentFixture.NEAR).focus_mode, Control.FOCUS_NONE, "the carriage is already there")
+	assert_eq(_place(ContentFixture.FAR).focus_mode, Control.FOCUS_ALL)
+	assert_eq(_button("ReturnButton").focus_mode, Control.FOCUS_NONE, "the way back is from the entry")
+
+
+# REGRESSÃO — review of #54, block 3: under the open map the door kept its
+# shortcuts (Space held the door, F opened it unseen), the look keys turned the
+# view, and closing the map left no button with the focus.
+func test_the_open_map_puts_the_door_and_the_view_to_rest_until_it_closes() -> void:
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var map: Control = main.get_node("Interface/Map")
+	var door: Control = main.get_node("Interface/Door")
+	var camera: Node = main.get_node("WorldView/World/Carriage/SeatedCamera")
+	map.show()
+	await get_tree().process_frame
+	assert_false(door.visible, "the door's shortcuts act under the map")
+	assert_eq(camera.process_mode, Node.PROCESS_MODE_DISABLED)
+	map.hide()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(door.visible)
+	assert_eq(camera.process_mode, Node.PROCESS_MODE_INHERIT)
+	var focused := get_viewport().gui_get_focus_owner()
+	assert_true(focused != null and door.is_ancestor_of(focused), "no door button took the focus back")
 
 
 func test_the_main_scene_draws_the_map_over_the_door() -> void:

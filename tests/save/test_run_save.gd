@@ -260,12 +260,27 @@ func test_a_loaded_run_goes_on_from_where_the_carriage_stood() -> void:
 
 
 # A run saved before the map (#54): it loads at the refuge, with no region
-# entered yet.
+# entered yet. Written out as version 2 wrote it, so a later version that
+# changes these fields still migrates a real version 2 file.
 func test_a_version_2_run_is_brought_up_to_date() -> void:
-	var run := _played_run().state.to_dict()
-	for key: String in ["region", "map_node", "regions"]:
-		run.erase(key)
-	var back := RunSave.from_text(var_to_str({"save_version": 2, "run": run}))
+	var v2 := {
+		"save_version": 2,
+		"run": {
+			"run_seed": 5,
+			"day": 1,
+			"rngs": RunState.new(5).rngs.to_dict(),
+			"visitors": {"visitor.knocker": {
+				"visitor_id": "visitor.knocker", "nature": "human", "place": "away",
+				"tells": [], "actions_taken": 1, "patience_spent": 1,
+			}},
+			"facts": [
+				{"type": "investigated", "day": 1, "args": {"visitor": "visitor.knocker", "action": "investigation.ask"}},
+				{"type": "door_held", "day": 1, "args": {"visitor": "visitor.knocker"}},
+				{"type": "refuge_returned", "day": 1, "args": {}},
+			],
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v2))
 	assert_not_null(back)
 	assert_eq(back.region, &"")
 	assert_eq(back.map_node, &"")
@@ -288,9 +303,15 @@ func test_map_values_outside_their_shape_are_rejected() -> void:
 		func(run: Dictionary) -> void: run["region"] = "",
 		func(run: Dictionary) -> void: run["regions"].erase(region),
 		func(run: Dictionary) -> void: run["facts"][-1]["args"]["by"] = "road.test.gate_near",
+		# REGRESSÃO — review of #54, block 1: a fact without its args, or with a
+		# number for an id, loaded and broke the fog on every query.
+		func(run: Dictionary) -> void: run["facts"][-1]["args"].erase("to"),
+		func(run: Dictionary) -> void: run["facts"][-1]["args"]["to"] = 7,
+		func(run: Dictionary) -> void: run["facts"][0]["args"] = {},
 	]
+	var text := RunSave.to_text(_run_on_the_map(_map_content()).state)
 	for i: int in cases.size():
-		var data: Dictionary = str_to_var(RunSave.to_text(_run_on_the_map(_map_content()).state))
+		var data: Dictionary = str_to_var(text)
 		cases[i].call(data["run"])
 		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
 

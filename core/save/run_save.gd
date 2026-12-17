@@ -27,7 +27,6 @@ const OBJECT_WORDS: Array[String] = ["Object", "Resource"]
 # five levels and holds a few kilobytes.
 const MAX_DEPTH := 16
 const MAX_BYTES := 1 << 20
-const ARG_TYPES: Array[Variant.Type] = [TYPE_STRING, TYPE_STRING_NAME, TYPE_INT, TYPE_FLOAT, TYPE_BOOL]
 
 
 static func to_text(state: RunState) -> String:
@@ -183,9 +182,14 @@ static func _is_run(run: Variant) -> bool:
 		var type := StringName(fact["type"])
 		if not FactTypes.is_known(type) or fact["day"] < 1:
 			return false
+		# Exactly the args the type carries, each an id: the rules read them
+		# without a guard (review of #54).
 		var args: Dictionary = fact["args"]
-		for key: Variant in args:
-			if not (FactTypes.ARGS[type].has(str(key)) and ARG_TYPES.has(typeof(args[key]))):
+		var carried: Array = FactTypes.ARGS[type]
+		if args.size() != carried.size():
+			return false
+		for key: String in carried:
+			if not (args.get(key) is String or args.get(key) is StringName):
 				return false
 	return true
 

@@ -88,9 +88,9 @@ msgstr "Esperar um relâmpago"
 msgid "ui.map.set_out"
 msgstr "Partir"
 
-#. Região do protótipo (docs/prototipo.md). Proposta: nome do esboço.
+#. Região do protótipo, com o nome de docs/lore.md e docs/prototipo.md.
 msgid "region.feira.name"
-msgstr "Feira dos Sorridentes"
+msgstr "A Feira dos Sorridentes"
 
 #. Ponto do mapa da Feira: por onde a carruagem entra e sai da região.
 msgid "map_node.feira.gate.name"
@@ -112,10 +112,10 @@ msgstr "Roda-gigante"
 msgid "map_node.feira.camp.name"
 msgstr "Acampamento"
 
-#. Rumor anotado no mapa, pode ser mentira. Proposta (card #54): texto provisório até o refúgio (#50) e os visitantes (#47).
-msgid "rumor.feira.carousel_child.note"
-msgstr "Viram uma criança escondida entre os cavalos do carrossel."
+#. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório até o refúgio (#50).
+msgid "rumor.feira.carousel_candles.note"
+msgstr "Dizem que ficaram caixas de velas debaixo dos cavalos do carrossel."
 
-#. Rumor anotado no mapa, pode ser mentira. Proposta (card #54): texto provisório até o refúgio (#50) e os visitantes (#47).
+#. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório até o refúgio (#50).
 msgid "rumor.feira.wheel_oil.note"
 msgstr "O carroção de um vendedor de óleo parou ao pé da roda-gigante."

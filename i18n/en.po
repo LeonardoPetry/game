@@ -88,9 +88,10 @@ msgstr "Wait for lightning"
 msgid "ui.map.set_out"
 msgstr "Set out"
 
-#. The prototype's region (docs/prototipo.md). Proposta: name from the sketch.
+#. The prototype's region, named as in docs/lore.md. The smiling ones are its
+#. people, not the fair.
 msgid "region.feira.name"
-msgstr "The Smiling Fair"
+msgstr "The Fair of the Smiling Ones"
 
 #. Point on the Fair's map: where the carriage enters and leaves the region.
 msgid "map_node.feira.gate.name"
@@ -112,10 +113,10 @@ msgstr "Ferris wheel"
 msgid "map_node.feira.camp.name"
 msgstr "Camp"
 
-#. Rumor noted on the map; it may be a lie. Proposta (card #54): placeholder text until the refuge (#50) and the visitors (#47).
-msgid "rumor.feira.carousel_child.note"
-msgstr "A child was seen hiding among the carousel horses."
+#. Rumor about a place, noted on the map; it may be a lie (rumors about people follow another rule). Proposta (card #54): placeholder text until the refuge (#50).
+msgid "rumor.feira.carousel_candles.note"
+msgstr "Crates of candles are said to lie under the carousel horses."
 
-#. Rumor noted on the map; it may be a lie. Proposta (card #54): placeholder text until the refuge (#50) and the visitors (#47).
+#. Rumor about a place, noted on the map; it may be a lie (rumors about people follow another rule). Proposta (card #54): placeholder text until the refuge (#50).
 msgid "rumor.feira.wheel_oil.note"
 msgstr "An oil seller's wagon stopped at the foot of the Ferris wheel."
