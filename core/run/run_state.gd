@@ -2,8 +2,9 @@
 # seed and its generators, the day, where the carriage is, the world drawn for
 # each region entered, the visitors of the run and the fact log. It holds ids,
 # never resources, and turns into primitives and back, which is all the save
-# needs. Fields for the oil, hold and refuge arrive with the cards that use
-# them, each with a save_version bump (RunSave).
+# needs. Fields for the hold and refuge arrive with the cards that use them,
+# each with a save_version bump (RunSave). The oil (#57) needs none: it comes
+# from the roads and searches in the fact log.
 class_name RunState
 extends RefCounted
 

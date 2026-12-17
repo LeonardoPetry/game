@@ -158,7 +158,7 @@ Como as paradas entraram no jogo (card #55, tudo **Proposta**):
 | Onde a vista fica | Atrás da carruagem e à direita, virada para o banco. Assim a mesma pintura aparece na janela da direita, na fresta e no periscópio | Ao lado da estrada, como as outras camadas: a fresta nunca a mostraria |
 | Que busca mostra cada achado | Cada achado diz quais buscas o mostram. O que está **à vista** já está pintado desde a chegada, pequeno demais para ler da janela, e o periscópio aproxima. O da lanterna aparece enquanto ela está erguida na janela. O do relâmpago, só no clarão | Qualquer busca mostra tudo: aí basta a mais barata, e as três viram uma só |
 | O que há em cada parada | Sorteado uma vez por run, junto com o mundo da região. O achado de que um rumor fala existe exatamente quando o rumor é verdadeiro | Sortear na chegada: a ordem das visitas mudaria o que há nos pontos |
-| Quanto custa procurar | Nada, até o óleo (#57) | Inventar um custo agora e trocar depois |
+| Quanto custa procurar | A busca com a lanterna gasta óleo; o periscópio e o relâmpago, nada (#57, ver "Pressão") | Inventar um custo agora e trocar depois |
 | Se alguém bate à porta | A busca para e o periscópio baixa, até a porta ser respondida | Deixar procurar com alguém batendo: a porta perderia a urgência |
 | Lanterna | Fica na janela até a carruagem partir, ou até ser erguida para quem está na porta | Erguer e baixar à mão: mais um botão sem decisão nenhuma |
 
@@ -188,6 +188,19 @@ Como o gancho entrou no jogo (card #56, tudo **Proposta**, menos a última linha
 - **O óleo da lanterna** é o relógio. Cada estrada gasta um pouco. Ele aparece na própria chama dentro da cabine, que diminui, nunca numa barra na tela.
 - **Quanto mais longe e por mais tempo, pior:** a sanidade cai mais rápido e a porta bate mais. Sem óleo, o periscópio fica cego e a lanterna não revela mais nada nas paradas.
 - **O jogador decide quando voltar.** Voltar também gasta óleo, estrada por estrada, pelo caminho conhecido. Ir longe demais pode deixar a carruagem sem luz na volta. É o equivalente ao pânico da noite no Dredge.
+
+Como o óleo entrou no jogo (card #57; as quatro primeiras linhas são **Decidido** pelo Leonardo em 17/12, o resto é **Proposta**):
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| O que gasta óleo | Cada estrada, na ida e na volta, e cada busca com a lanterna numa parada. O periscópio e o relâmpago não gastam | Só as estradas: o tempo parado não pesaria |
+| O que muda sem óleo | Só nas paradas: o periscópio fica cego e a lanterna não revela nada. O relâmpago segue mostrando, e o que está à vista vem com ele. Na porta, a lanterna e o periscópio seguem revelando sinais | Apagar também a porta: mexeria no N/M dos sinais e pediria o simulador de novo |
+| A porta bate mais | Fica para a sequência da Feira (#49). O núcleo já mede quão longe e há quanto tempo a carruagem está fora (`expedition_strain`), e essa medida segue contando com a lanterna vazia | Criar agora o sistema que decide quando alguém bate |
+| Onde a lanterna se enche | Cheia a cada volta ao refúgio. Quando o porão (#58) existir, o óleo achado nas paradas passa a decidir quanto o refúgio tem | O óleo pescado encher a lanterna na hora |
+| Comprimento da estrada | Cada estrada tem um comprimento (de 1 a 10), e cada unidade queima o mesmo tanto. As cinco da Feira têm 1 | Um custo só por estrada: "mais longe" seria só contar estradas |
+| A última gota | A busca com a lanterna que gasta a última gota acende a parada até a carruagem partir, e o periscópio enxerga por essa luz. Até lá, a chama fica morrendo | A lanterna apagar no meio da busca: a última gota se perderia |
+| A chama | Quatro estados: cheia, baixa (metade gasta), morrendo (80% gasta) e apagada. Ela diminui e escurece a cabine; apagada, a cabine fica no escuro | Uma chama que diminui sem degraus: a tela leria o número exato, contra "nunca uma barra" |
+| Números iniciais | A lanterna leva 12; cada unidade de estrada gasta 2; a busca com a lanterna gasta 1. Dá a volta inteira da Feira (5 estradas) com duas buscas de lanterna, e não as quatro paradas com lanterna. Os números ficam em `content/defs/balance_def.gd` e no `.tres` da lanterna, para o playtest (#53) ajustar | — |
 
 ### Porão (proposta)
 

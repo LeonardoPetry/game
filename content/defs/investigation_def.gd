@@ -22,3 +22,9 @@ extends Resource
 ## Whether it also searches a stop (docs/brainstorm.md, "Paradas"), where it
 ## costs no patience: nobody is waiting.
 @export var searches_stop: bool = false
+## Oil one search of a stop burns (card #57). At the door it burns none.
+@export_range(0, 10) var oil_cost: int = 0
+## Whether at a stop it sees by the lantern's light, and so shows nothing once
+## the lantern is out (card #57). At the door it shows as before (decided by
+## Leonardo on 17/12).
+@export var needs_light: bool = false

@@ -8,3 +8,4 @@ id = &"investigation.periscope"
 name_key = "investigation.periscope.name"
 input_action = &"periscope"
 searches_stop = true
+needs_light = true

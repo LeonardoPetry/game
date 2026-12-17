@@ -13,6 +13,7 @@ const SEED := 20261217
 const FRAME := 1.0 / 30.0
 const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
+const StopScreen := preload("res://game/stop/stop.gd")
 const KNOCKER := &"visitor.knocker"
 const PERISCOPE := ContentFixture.PERISCOPE
 const LANTERN := ContentFixture.LANTERN
@@ -161,6 +162,32 @@ func test_a_find_only_the_periscope_makes_out_shows_only_through_it() -> void:
 	_button(PERISCOPE).pressed.emit()
 	_step(FRAME)
 	assert_eq(_visible_finds(), [])
+
+
+# Card #57: the periscope sees by the lantern's light, so with the lantern out
+# the eyepiece shows nothing, but for the lightning's flash.
+func test_without_oil_the_periscope_is_blind_but_for_the_flash() -> void:
+	var defs := ContentFixture.region_with_stop()
+	(ContentFixture.find(defs, PERISCOPE) as InvestigationDef).needs_light = true
+	var balance := ContentFixture.find(defs, &"balance.door") as BalanceDef
+	balance.lantern_oil = balance.oil_per_length
+	_start(defs)
+	_go_to_stop()
+	_button(PERISCOPE).pressed.emit()
+	_step(FRAME)
+	assert_true((_stop as StopScreen).periscope_blind())
+	Game.submit(SearchStop.new(LIGHTNING))
+	_step(FRAME)
+	assert_false((_stop as StopScreen).periscope_blind(), "the flash shows nothing through it")
+	_step(1.0)
+	assert_true((_stop as StopScreen).periscope_blind())
+
+
+func test_with_oil_the_periscope_sees() -> void:
+	_go_to_stop()
+	_button(PERISCOPE).pressed.emit()
+	_step(FRAME)
+	assert_false((_stop as StopScreen).periscope_blind())
 
 
 func test_the_periscope_button_raises_and_lowers_it() -> void:

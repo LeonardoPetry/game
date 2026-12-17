@@ -226,6 +226,7 @@ texture_filter = 0
 texture = ExtResource("9_lantern")
 
 [node name="LanternFlame" type="MeshInstance3D" parent="Cabin/Lantern"]
+unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.035, 0)
 cast_shadow = 0
 mesh = SubResource("SphereMesh_flame")

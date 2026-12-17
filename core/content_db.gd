@@ -299,6 +299,10 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		problems.append_array(_check_key(action.id, action.name_key, translation))
 		if action.patience_cost < 0:
 			problems.append("%s: patience cost below zero" % action.id)
+		if action.oil_cost < 0:
+			problems.append("%s: oil cost below zero" % action.id)
+		if (action.oil_cost > 0 or action.needs_light) and not action.searches_stop:
+			problems.append("%s: only a search of a stop burns or needs oil" % action.id)
 	elif def is TellDef:
 		var tell := def as TellDef
 		if tell.revealed_by.is_empty():
@@ -314,6 +318,10 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: a number below zero" % numbers.id)
 		if numbers.hook_follow_share + numbers.hook_lost_share > 1.0:
 			problems.append("%s: the hook's follow and lost shares pass one together" % numbers.id)
+		if numbers.lantern_oil < 1 or numbers.oil_per_length < 0:
+			problems.append("%s: the lantern holds no oil or a road gives it back" % numbers.id)
+		if numbers.flame_low_from > numbers.flame_dying_from:
+			problems.append("%s: the flame would be dying before it burns low" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is RegionDef:
@@ -357,6 +365,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		var road_def := def as RoadDef
 		if _maps_by_road.get(road_def.id, 0) == 0:
 			problems.append("%s: it is on no map" % road_def.id)
+		if road_def.length < 1:
+			problems.append("%s: length below one" % road_def.id)
 		if road_def.from == null or road_def.to == null:
 			problems.append("%s: it needs a point at each end" % road_def.id)
 		elif road_def.from.id == road_def.to.id:

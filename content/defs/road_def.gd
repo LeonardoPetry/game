@@ -1,7 +1,7 @@
 # A road between two points of a map (docs/brainstorm.md, "Estradas"). It runs
 # both ways: the way back is the way out (docs/brainstorm.md, "Pressão").
-# Left out on purpose: how long and how dangerous it is, which the oil (#57)
-# and the roads (#48) cards add.
+# Left out on purpose: how dangerous it is, which the road mechanic of the
+# region brings.
 class_name RoadDef
 extends Resource
 
@@ -9,3 +9,6 @@ extends Resource
 @export var id: StringName
 @export var from: MapNodeDef
 @export var to: MapNodeDef
+## How long it is: each length burns BalanceDef.oil_per_length of the lantern's
+## oil, on the way out and on the way back (card #57).
+@export_range(1, 10) var length: int = 1

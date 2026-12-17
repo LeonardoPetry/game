@@ -2,7 +2,7 @@
 # a map whose drawing or graph is broken fails here, in the gate, instead of
 # leaving a point the carriage can never reach or a road that goes nowhere.
 # The stops at each point are checked in test_stop_catalog.gd.
-# Left out on purpose: the length of a road (#57), which its card checks.
+# Left out on purpose: the length of a road (#57), checked in test_oil_catalog.gd.
 extends GutTest
 
 const REGION := ContentFixture.REGION

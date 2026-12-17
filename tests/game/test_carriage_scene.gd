@@ -111,6 +111,28 @@ func test_a_new_run_shuts_the_gap() -> void:
 	assert_almost_eq(_door_angle(), 0.0, 0.001)
 
 
+# Card #57: the flame is where the player reads the oil. The catalog here has
+# no map, so the roads are put in the log by hand: a road gone from the catalog
+# still burns one length (tests/core/test_oil_rules.gd).
+func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
+	_settle()
+	var flame := _carriage.find_child("LanternFlame") as MeshInstance3D
+	var light := _carriage.find_child("LanternLight") as OmniLight3D
+	var full_size := flame.scale.x
+	var full_light := light.light_energy
+	assert_true(flame.visible)
+	var balance := Game.content.balance()
+	var roads_to_low := ceili(balance.lantern_oil * balance.flame_low_from / balance.oil_per_length)
+	_burn_roads(roads_to_low)
+	assert_eq(Game.rules.flame(), RunRules.FLAME_LOW)
+	assert_lt(flame.scale.x, full_size * 0.9, "the flame did not shrink")
+	assert_lt(light.light_energy, full_light * 0.9, "the cabin did not dim")
+	_burn_roads(ceili(float(balance.lantern_oil) / balance.oil_per_length) - roads_to_low)
+	assert_eq(Game.rules.flame(), RunRules.FLAME_OUT)
+	assert_false(flame.visible, "the flame burns with no oil")
+	assert_eq(light.light_energy, 0.0)
+
+
 # The cabin is loaded the whole game (section 7), also before any run starts.
 func test_without_a_run_the_cabin_shows_nothing_open() -> void:
 	Game.rules = null
@@ -184,6 +206,13 @@ func _new_carriage() -> Node3D:
 
 func _settle() -> void:
 	simulate(_carriage, SETTLE_FRAMES, FRAME)
+
+
+func _burn_roads(count: int) -> void:
+	for i: int in count:
+		Game.rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": &"", "to": &""})
+	Game.state_changed.emit()
+	_settle()
 
 
 func _door_angle() -> float:

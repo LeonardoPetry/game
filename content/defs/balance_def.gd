@@ -1,6 +1,7 @@
-# The numbers of the door and of the hook (docs/arquitetura.md, section 5;
-# docs/brainstorm.md, "Equilíbrio para não punir demais" and "Paradas"), in one
-# file so they are tuned without touching code. The catalog holds exactly one.
+# The numbers of the door, of the hook and of the oil (docs/arquitetura.md,
+# section 5; docs/brainstorm.md, "Equilíbrio para não punir demais", "Paradas"
+# and "Pressão"), in one file so they are tuned without touching code. The
+# catalog holds exactly one.
 # Left out on purpose: the cap on punishment per encounter, which needs a second
 # kind of cost and arrives with the Feira (#49).
 class_name BalanceDef
@@ -45,3 +46,14 @@ extends Resource
 ## rest of the time, the hand is hurt.
 @export_range(0.0, 1.0) var hook_follow_share: float = 0.15
 @export_range(0.0, 1.0) var hook_lost_share: float = 0.35
+
+@export_group("Oil")
+## What a full lantern holds: it leaves the refuge full (card #57). The oil is
+## never shown; the player reads it from the flame.
+@export_range(1, 100) var lantern_oil: int = 12
+## Oil burned by each length of road (RoadDef.length), both ways.
+@export_range(0, 100) var oil_per_length: int = 2
+## Share of a full lantern burned from which the flame burns low, and from which
+## it is dying: what the screen shows instead of the oil.
+@export_range(0.0, 1.0) var flame_low_from: float = 0.5
+@export_range(0.0, 1.0) var flame_dying_from: float = 0.8
