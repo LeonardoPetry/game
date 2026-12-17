@@ -355,5 +355,4 @@ O brainstorm continua depois da leitura do Leonardo. As decisões acima podem se
 - **A carruagem viva:** alimentar, enxertos, tolerância e rejeição, e o que ela é.
 - **As mecânicas de habilidade de cada região** em detalhe.
 - **O refúgio e a dedução** do traidor atrasado. Os rumores já estão decididos (ver "Rumores do refúgio"); falta o resto.
-- **O primeiro protótipo:** o esboço sugere uma região, a mecânica da porta e a volta ao refúgio.
-- **As perguntas de história do esboço:** o que aconteceu com o mundo, o que é a carruagem, quem é o protagonista.
+- **As perguntas de história do esboço:** o que aconteceu com o mundo, o que é a carruagem, quem é o protagonista. A fundação está em `docs/lore.md`; o que segue em aberto está na última seção dela.
