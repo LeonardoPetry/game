@@ -4,11 +4,12 @@
 # lowers the periscope on the view (game/stop/stop_view.gd), which shows what
 # came of it.
 #
-# It stands in the corner, not across the bottom as the door's plaque does: the
-# cursor near the window's edge turns the camera, and the player must be able to
-# look down at the ground of the painting. It shows only while the carriage
-# stands at a stop with nobody at the door; a knock lowers the periscope and
-# gives the screen back to the door.
+# It stands in the corner, not across the bottom: the cursor near the window's
+# edge turns the camera, and the player must be able to look down at the ground
+# of the painting. It shows only while the carriage stands at a stop with
+# nobody at the door; a knock lowers the periscope and gives the screen back to
+# the door. Its searches are wooden plaques with the woodcut pointer beside the
+# chosen one, as at the door (card #83, game/ui/plaque_pointer.gd).
 #
 # Its last button takes the hook out (card #56). While the hook is out the
 # searches rest, and that button puts it away or lets go of what holds the rope;
@@ -17,7 +18,6 @@
 # The periscope sees by the lantern's light (card #57): once the lantern is out
 # the eyepiece shows nothing, but for the lightning's flash. What a search
 # burns shows only on the cabin's flame, never on the plaque.
-# Left out on purpose: the woodcut finish of the plaques (#83).
 extends Control
 
 const DoorScreen := preload("res://game/door/door.gd")
@@ -57,6 +57,7 @@ func _ready() -> void:
 				_searches.add_child(button)
 				_buttons.append(button)
 	_eyepiece.draw.connect(_draw_eyepiece)
+	add_child(PlaquePointer.new())
 	_eyepiece.resized.connect(_eyepiece.queue_redraw)
 	view.periscope_moved.connect(_refresh)
 	_hook_button.pressed.connect(_on_hook_pressed)
