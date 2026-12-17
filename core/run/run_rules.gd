@@ -149,6 +149,31 @@ func investigated_this_encounter(visitor_id: StringName, action_id: StringName) 
 	return false
 
 
+## The investigation that spent the last of this visitor's patience, when that
+## is how they last left the door; &"" while they knock or when the player
+## answered. What it showed was seen as they went (_investigate), so the screen
+## asks it to keep the visitor in view while that action shows (card #74).
+func action_that_sent_away(visitor_id: StringName) -> StringName:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	if visitor == null or visitor.place == VisitorInstance.OUTSIDE:
+		return &""
+	var sent_away := false
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		var fact := entries[i]
+		if fact.args.get("visitor") != visitor_id or fact.type == FactTypes.TELL_SEEN:
+			continue
+		if not sent_away:
+			if fact.type != FactTypes.VISITOR_LEFT and fact.type != FactTypes.DOOR_FORCED:
+				return &""
+			sent_away = true
+		elif fact.type == FactTypes.INVESTIGATED:
+			return StringName(fact.args["action"])
+		else:
+			return &""
+	return &""
+
+
 ## The patience this action would take now from a visitor outside, or -1 when
 ## the action cannot happen. Never shown to the player, who reads it from the
 ## visitor's mood instead (visitor_mood). The first

@@ -193,6 +193,53 @@ func test_a_human_keeps_their_shadow_in_the_lightning() -> void:
 	assert_gt(_shadow_param(&"strength"), 0.0, "the shadow is not drawn in the flash")
 
 
+func test_regression_lightning_that_ends_the_patience_still_flashes_on_the_impostor() -> void:
+	# REGRESSÃO (card #74): the core records the tell as seen as the visitor goes,
+	# but the scene swapped to the next portrait at once and zeroed the flash.
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 2
+	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
+	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
+	assert_gt(_portrait.flash, 0.5, "no flash")
+	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "the impostor's face")
+	assert_false(_portrait.casts_shadow, "the missing shadow")
+	_step(0.02)
+	assert_eq(_shadow_param(&"strength"), 0.0, "a shadow drawn in the flash")
+	_step(0.5)
+	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "the next one never came")
+	assert_eq(_portrait.flash, 0.0, "the flash never ended")
+
+
+func test_regression_lightning_that_ends_the_patience_shows_the_human_shadow_as_they_go() -> void:
+	Game.submit(HoldDoor.new(IMPOSTOR))
+	(Game.content.visitor(HUMAN) as VisitorDef).patience = 2
+	Game.submit(Investigate.new(HUMAN, LIGHTNING))
+	assert_eq(Game.rules.visitor_at_door(), &"", "the human left")
+	assert_gt(_portrait.flash, 0.5, "no flash")
+	assert_true(_figure().visible, "the human vanished before the flash")
+	_step(0.02)
+	assert_gt(_shadow_param(&"strength"), 0.0, "the shadow is not drawn in the flash")
+	_step(0.5)
+	assert_false(_figure().visible, "the human stayed at an empty door")
+
+
+func test_what_happens_during_the_last_flash_shows_once_it_ends() -> void:
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 2
+	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
+	Game.submit(HoldDoor.new(HUMAN))
+	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "cut short")
+	_step(0.5)
+	assert_false(_figure().visible, "the human held out still at the door")
+
+
+func test_a_visitor_sent_away_by_another_action_goes_at_once() -> void:
+	# Only the lightning has something to show as they go: asking does not hold.
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
+	Game.submit(Investigate.new(IMPOSTOR, &"investigation.ask"))
+	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
+	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture)
+	assert_eq(_portrait.flash, 0.0)
+
+
 func test_the_humans_quirk_shows_once_seen_and_they_still_breathe() -> void:
 	Game.submit(HoldDoor.new(IMPOSTOR))
 	assert_false(_portrait.blinks_fast, "the quirk shows before it is seen")
