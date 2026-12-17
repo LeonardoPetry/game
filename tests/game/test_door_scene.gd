@@ -374,6 +374,26 @@ func test_the_posture_adds_the_opening_to_the_list_unmarked() -> void:
 	assert_eq(Game.rules.state.facts.count(FactTypes.OPENED_UP, {"visitor": &"visitor.mother"}), 1)
 
 
+# REGRESSÃO — review of #79: when the open list was made again (the lantern
+# raised by its shortcut takes the opening away), the focus stayed on a
+# question button freed at the end of the frame, and a controller lost the
+# plaque.
+func test_a_controller_keeps_a_button_when_the_open_list_changes() -> void:
+	_meet_the_mother()
+	_investigation(ASK).pressed.emit()
+	_question_button("question.mother.is_he_ok.text").pressed.emit()
+	_investigation(ASK).pressed.emit()
+	await wait_frames(1)
+	assert_eq(get_viewport().gui_get_focus_owner(), _question_button("question.mother.who.text"))
+	_investigation(LANTERN).pressed.emit()
+	assert_true(_label_or_box("Questions").visible, "the list stays open")
+	await wait_frames(2)
+	var focused := get_viewport().gui_get_focus_owner()
+	assert_not_null(focused, "nothing holds the focus")
+	if focused != null:
+		assert_true(_door.is_ancestor_of(focused) and not (focused as Button).disabled)
+
+
 # The lamplighter knocks before the mother (id order); her questions must not
 # open on their own when she takes his place.
 func test_a_new_visitor_closes_the_list() -> void:

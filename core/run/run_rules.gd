@@ -19,6 +19,13 @@ const MOOD_UNEASY := &"uneasy"
 const MOOD_IMPATIENT := &"impatient"
 const MOOD_AT_LIMIT := &"at_limit"
 
+## What an investigation records after its investigated fact, before the
+## visitor may leave: walking back from the leaving, these are skipped to
+## reach the action (card #74; the questions of #79 added two).
+const RECORDED_AFTER_INVESTIGATED: Array[StringName] = [
+	FactTypes.QUESTION_ASKED, FactTypes.OPENED_UP, FactTypes.TELL_SEEN,
+]
+
 var state: RunState
 var _content: ContentDB
 
@@ -151,7 +158,7 @@ func action_that_sent_away(visitor_id: StringName) -> StringName:
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
 		var fact := entries[i]
-		if fact.args.get("visitor") != visitor_id or fact.type == FactTypes.TELL_SEEN:
+		if fact.args.get("visitor") != visitor_id or RECORDED_AFTER_INVESTIGATED.has(fact.type):
 			continue
 		if not sent_away:
 			if fact.type != FactTypes.VISITOR_LEFT and fact.type != FactTypes.DOOR_FORCED:

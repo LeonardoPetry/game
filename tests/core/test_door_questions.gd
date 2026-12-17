@@ -143,6 +143,21 @@ func test_the_last_question_of_the_encounter_is_what_the_visitor_answers() -> vo
 	assert_eq(rules.last_question(HUMAN), &"", "a new encounter")
 
 
+# REGRESSÃO — review of #79: the walk back from the visitor leaving stopped at
+# the question_asked fact recorded after the investigation, so the screen
+# forgot which action sent the visitor away (card #74).
+func test_a_question_that_spends_the_last_patience_is_what_sent_the_visitor_away() -> void:
+	var content := _content()
+	content.visitor(HUMAN).patience = 2
+	var rules := RunRules.start(content, SEED)
+	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, IS_OK)))
+	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, NAME)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE, "the opening costs nothing here")
+	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, WHO)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY)
+	assert_eq(rules.action_that_sent_away(HUMAN), ASK)
+
+
 func test_the_catalog_finds_a_question_by_id() -> void:
 	var content := _content()
 	var question := content.question(_id(HUMAN, IS_OK))

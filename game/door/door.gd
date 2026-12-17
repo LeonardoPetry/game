@@ -253,7 +253,12 @@ func _keep_focus() -> void:
 	if not is_visible_in_tree():
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled:
+	# A question button made stale by a new offer is freed at the end of the
+	# frame, taking the focus with it (review of #79).
+	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled and not focused.is_queued_for_deletion():
+		return
+	if _asking:
+		_focus_first_question.call_deferred()
 		return
 	for button: Button in [_open, _return]:
 		if not button.disabled:
