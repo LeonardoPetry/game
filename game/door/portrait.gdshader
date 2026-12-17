@@ -7,7 +7,11 @@
 // - Blinking: inside the eye box, the eyes-closed variant replaces the base. Only
 //   the box, because the generator's edit moved the rest of the variant a little.
 // - The eye that catches the lantern: a small shine on each eye point, in a light
-//   tone and not the reserved red (decided by Matheus on 16/12).
+//   tone and not the reserved red (decided by Matheus on 16/12), inside a rim
+//   `shine_rim` pixels wide that the shine darkens in the eye box (card #77):
+//   the point alone was 1 to 2 px of the screen through the gap, lost on the
+//   lit skin, and the palette has no tone lighter than that skin. A glow over
+//   the face, tried first, made the eye vanish.
 // - The lantern: the figure is lit, with the pipeline's normal map for relief.
 // - `fill`: the night's light outside, as emission, so a figure no lamp reaches
 //   still shows through the gap; `flash` adds the lightning on top of it.
@@ -36,6 +40,10 @@ uniform float eyes_shut = 0.0;
 uniform float shine = 0.0;
 uniform vec3 shine_color : source_color = vec3(0.96, 0.9, 0.78);
 uniform float shine_radius = 1.2;
+// Width in pixels of art of the dark rim around the shine, and how much of the
+// eye's color it takes away.
+uniform float shine_rim = 1.5;
+uniform float rim_darkness = 0.85;
 uniform float fill = 0.35;
 uniform float flash = 0.0;
 
@@ -52,9 +60,11 @@ void fragment() {
 	if (in_eyes && eyes_shut > 0.5) {
 		color.rgb = texture(eyes_closed, uv).rgb;
 	}
-	float glint = step(distance(cell + 0.5, eye_points.xy), shine_radius)
-		+ step(distance(cell + 0.5, eye_points.zw), shine_radius);
-	glint = min(glint, 1.0) * shine * (1.0 - step(0.5, eyes_shut));
+	float near = min(distance(cell + 0.5, eye_points.xy), distance(cell + 0.5, eye_points.zw));
+	float open_shine = shine * (1.0 - step(0.5, eyes_shut));
+	float glint = step(near, shine_radius) * open_shine;
+	float rim = (in_eyes && near > shine_radius && near <= shine_radius + shine_rim) ? 1.0 : 0.0;
+	color.rgb *= 1.0 - rim_darkness * rim * open_shine;
 	ALBEDO = color.rgb;
 	ALPHA = color.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

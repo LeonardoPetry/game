@@ -6,6 +6,8 @@
 // a light from the carriage's side would be blocked by the carriage itself, and
 // the flash only lasts a few frames anyway. Same pixel grid as the figure
 // (portrait.gdshader), without the breath, which a few frames would not show.
+// The quad sits 10 cm to the visitor's left, the side the door gap shows from
+// the seat (card #77): 6 cm to the right hid it behind the door's edge.
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 

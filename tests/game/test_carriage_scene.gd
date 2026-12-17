@@ -161,6 +161,19 @@ func test_each_side_wall_has_a_window_onto_the_stage() -> void:
 	assert_not_null(_carriage.get_node_or_null("Stage"), "nothing stands outside")
 
 
+func test_the_lightning_shadow_falls_where_the_gap_shows_it() -> void:
+	# Card #77: the shadow sat to the visitor's right, behind the door's edge,
+	# and at 26° the hooded woman showed 0 px of it: a human looked like a
+	# creature. The gap shows the visitor's left side from the seat.
+	var camera := _carriage.get_node("SeatedCamera") as Camera3D
+	var portrait := _carriage.get_node("Portrait") as Node3D
+	var figure := camera.unproject_position((portrait.get_node("Figure") as Node3D).global_position)
+	var shadow := camera.unproject_position((portrait.get_node("Shadow") as Node3D).global_position)
+	# Pixels of the 480×270 screen: the shadow must stand clear of the figure
+	# toward the gap, not hide behind it (6 cm to the right gave under 1 px).
+	assert_gt(figure.x - shadow.x, 8.0, "the shadow hides behind the visitor or the door")
+
+
 func _new_carriage() -> Node3D:
 	var carriage: Node3D = (load(CARRIAGE_SCENE) as PackedScene).instantiate()
 	add_child_autofree(carriage)
