@@ -107,11 +107,6 @@ func leave_door() -> void:
 		_set_at_door(false)
 
 
-## Whether the player stands at the door, with the plaques up.
-func is_at_door() -> bool:
-	return _at_door
-
-
 func _set_at_door(at_door: bool) -> void:
 	_at_door = at_door
 	_asking = false

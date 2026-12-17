@@ -229,12 +229,14 @@ func test_the_main_scene_ties_the_door_screen_to_the_cabin() -> void:
 	var world := main.find_child("World") as SubViewport
 	var carriage := main.find_child("Carriage")
 	var door := main.get_node("Interface/Door")
+	var plaque := door.get_node("Plaque") as Control
+	var camera := carriage.find_child("SeatedCamera") as SeatedCamera
 	assert_true(world.physics_object_picking, "the world does not pick the door under the cursor")
 	carriage.emit_signal(&"door_pressed")
-	assert_true(door.call(&"is_at_door"), "the click on the door did not reach the door's screen")
-	assert_true(carriage.call(&"is_at_door"), "the door's screen did not take the cabin to the door")
+	assert_true(plaque.visible, "the click on the door did not reach the door's screen")
+	assert_false(camera.turning, "the door's screen did not take the cabin to the door")
 	door.call(&"leave_door")
-	assert_false(carriage.call(&"is_at_door"))
+	assert_true(camera.turning)
 
 
 func assert_lantern_at(marker: String) -> void:

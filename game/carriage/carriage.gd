@@ -120,11 +120,6 @@ func approach_door(at_door: bool) -> void:
 		_on_door_hovered(false)
 
 
-## Whether the camera is held at the door.
-func is_at_door() -> bool:
-	return _at_door
-
-
 func _on_door_input(_camera_seen: Node, event: InputEvent, _at: Vector3, _normal: Vector3, _shape: int) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and not _at_door:

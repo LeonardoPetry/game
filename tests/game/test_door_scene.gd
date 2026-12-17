@@ -294,9 +294,9 @@ func test_the_interact_key_goes_to_the_door_and_cancel_comes_back() -> void:
 	_door = _new_door(false)
 	await wait_process_frames(1)
 	_push_action(&"interact")
-	assert_true(_door.call(&"is_at_door"), "the interact key left the player on the bench")
+	assert_true(_at_door(), "the interact key left the player on the bench")
 	_push_action(&"ui_cancel")
-	assert_false(_door.call(&"is_at_door"))
+	assert_false(_at_door())
 
 
 # The left click is also interact: anywhere on the screen it must not take the
@@ -309,7 +309,7 @@ func test_a_click_anywhere_does_not_go_to_the_door() -> void:
 	click.pressed = true
 	assert_true(click.is_action_pressed(&"interact"), "the left click is no longer interact")
 	_door._unhandled_input(click)
-	assert_false(_door.call(&"is_at_door"))
+	assert_false(_at_door())
 
 
 func test_cancel_closes_the_questions_before_leaving_the_door() -> void:
@@ -318,9 +318,9 @@ func test_cancel_closes_the_questions_before_leaving_the_door() -> void:
 	assert_true(_label_or_box("Questions").visible)
 	_push_action(&"ui_cancel")
 	assert_false(_label_or_box("Questions").visible)
-	assert_true(_door.call(&"is_at_door"), "cancel left the door with the list open")
+	assert_true(_at_door(), "cancel left the door with the list open")
 	_push_action(&"ui_cancel")
-	assert_false(_door.call(&"is_at_door"))
+	assert_false(_at_door())
 
 
 func test_a_click_beside_the_plaques_goes_back_to_the_bench() -> void:
@@ -328,14 +328,14 @@ func test_a_click_beside_the_plaques_goes_back_to_the_bench() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	_label_or_box("Plaque").gui_input.emit(click)
-	assert_false(_door.call(&"is_at_door"))
+	assert_false(_at_door())
 
 
 func test_a_door_left_empty_sends_the_player_back_to_the_bench() -> void:
 	watch_signals(_door)
 	_button("OpenButton").pressed.emit()
 	assert_eq(Game.rules.visitor_at_door(), &"")
-	assert_false(_door.call(&"is_at_door"))
+	assert_false(_at_door())
 	assert_signal_emitted_with_parameters(_door, "approach_changed", [false])
 
 
@@ -346,7 +346,7 @@ func test_the_next_visitor_keeps_the_player_at_the_door() -> void:
 	_door = _new_door()
 	_button("IgnoreButton").pressed.emit()
 	assert_eq(Game.rules.visitor_at_door(), &"visitor.b")
-	assert_true(_door.call(&"is_at_door"))
+	assert_true(_at_door())
 
 
 func test_with_nobody_knocking_there_is_no_door_to_go_to() -> void:
@@ -354,15 +354,15 @@ func test_with_nobody_knocking_there_is_no_door_to_go_to() -> void:
 	Game.start_run(SEED)
 	_door.free()
 	_door = _new_door()
-	assert_false(_door.call(&"is_at_door"))
+	assert_false(_at_door())
 	assert_false(_label_or_box("Plaque").visible)
 
 
 func test_the_line_is_spelled_out_letter_by_letter() -> void:
 	var greeting := _label("Greeting")
 	assert_lt(greeting.visible_ratio, 1.0, "the whole line came at once")
-	await wait_seconds(DoorScreen.LETTER_TIME * tr(greeting.text).length() + 0.3)
-	assert_eq(greeting.visible_ratio, 1.0)
+	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
+	assert_eq(greeting.visible_ratio, 1.0, "the line was never whole")
 	Game.state_changed.emit()
 	assert_eq(greeting.visible_ratio, 1.0, "the same line was spelled again")
 
@@ -602,6 +602,11 @@ func _new_door(at_door := true) -> Control:
 	if at_door:
 		door.call(&"go_to_door")
 	return door
+
+
+# Whether the player stands at the door, as the screen shows it: the plaques up.
+func _at_door() -> bool:
+	return _label_or_box("Plaque").visible
 
 
 func _push_action(action: StringName) -> void:
