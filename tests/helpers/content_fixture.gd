@@ -10,6 +10,16 @@ const ASK := &"investigation.ask"
 const LANTERN := &"investigation.lantern"
 const NO_BREATH := &"tell.no_breath"
 const EYE_SHINE := &"tell.eye_shine"
+const REGION := &"region.test"
+const GATE := &"map_node.test.gate"
+const NEAR := &"map_node.test.near"
+const FAR := &"map_node.test.far"
+const SIDE := &"map_node.test.side"
+const GATE_NEAR := &"road.test.gate_near"
+const NEAR_FAR := &"road.test.near_far"
+const GATE_SIDE := &"road.test.gate_side"
+const RUMOR_FAR := &"rumor.test.far"
+const RUMOR_SIDE := &"rumor.test.side"
 
 
 static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:
@@ -73,6 +83,66 @@ static func image_texture(width: int, height: int) -> ImageTexture:
 	return ImageTexture.create_from_image(Image.create_empty(width, height, false, Image.FORMAT_RGBA8))
 
 
+static func map_node(id: StringName, position: Vector2i = Vector2i(10, 10)) -> MapNodeDef:
+	var def := MapNodeDef.new()
+	def.id = id
+	def.name_key = "%s.name" % id
+	def.position = position
+	return def
+
+
+static func road(id: StringName, from: MapNodeDef, to: MapNodeDef) -> RoadDef:
+	var def := RoadDef.new()
+	def.id = id
+	def.from = from
+	def.to = to
+	return def
+
+
+static func rumor(id: StringName, node: MapNodeDef, true_chance: float = 0.5) -> RumorDef:
+	var def := RumorDef.new()
+	def.id = id
+	def.note_key = "%s.note" % id
+	def.node = node
+	def.true_chance = true_chance
+	return def
+
+
+# A small region: the gate is the entry, the near point and the side point are
+# a road away from it, and the far point is a road past the near one, so it
+# stays in the fog until the carriage reaches the near point. One rumor is
+# always true, about the far point, and one never is, about the side point.
+static func region() -> Array[Resource]:
+	var gate := map_node(GATE, Vector2i(20, 200))
+	var near := map_node(NEAR, Vector2i(120, 150))
+	var far := map_node(FAR, Vector2i(300, 60))
+	var side := map_node(SIDE, Vector2i(200, 220))
+	var gate_near := road(GATE_NEAR, gate, near)
+	var near_far := road(NEAR_FAR, near, far)
+	var gate_side := road(GATE_SIDE, gate, side)
+	var map := MapDef.new()
+	map.id = &"map.test"
+	map.entry = gate
+	map.nodes = [gate, near, far, side]
+	map.roads = [gate_near, near_far, gate_side]
+	var def := RegionDef.new()
+	def.id = REGION
+	def.name_key = "region.test.name"
+	def.map = map
+	return [
+		def, map, gate, near, far, side, gate_near, near_far, gate_side,
+		rumor(RUMOR_FAR, far, 1.0), rumor(RUMOR_SIDE, side, 0.0),
+	]
+
+
+## The definition with this id among defs, or null.
+static func find(defs: Array[Resource], id: StringName) -> Resource:
+	for def: Resource in defs:
+		if def.get(&"id") == id:
+			return def
+	return null
+
+
 static func rule(id: StringName, checkpoint: StringName, condition: ConditionDef) -> ConsequenceRuleDef:
 	var def := ConsequenceRuleDef.new()
 	def.id = id
@@ -110,4 +180,10 @@ static func db(defs: Array[Resource]) -> ContentDB:
 			translation.add_message((def as VisitorDef).greeting_key, "fala")
 		elif def is InvestigationDef:
 			translation.add_message((def as InvestigationDef).name_key, "ação")
+		elif def is RegionDef:
+			translation.add_message((def as RegionDef).name_key, "região")
+		elif def is MapNodeDef:
+			translation.add_message((def as MapNodeDef).name_key, "ponto")
+		elif def is RumorDef:
+			translation.add_message((def as RumorDef).note_key, "rumor")
 	return ContentDB.from_defs(all, translation)

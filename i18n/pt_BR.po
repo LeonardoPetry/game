@@ -83,3 +83,39 @@ msgstr "Erguer a lanterna"
 #. Porta: esperar um relâmpago iluminar quem bate.
 msgid "investigation.lightning.name"
 msgstr "Esperar um relâmpago"
+
+#. Mapa: partir do refúgio para a região mostrada no mapa.
+msgid "ui.map.set_out"
+msgstr "Partir"
+
+#. Região do protótipo, com o nome de docs/lore.md e docs/prototipo.md.
+msgid "region.feira.name"
+msgstr "A Feira dos Sorridentes"
+
+#. Ponto do mapa da Feira: por onde a carruagem entra e sai da região.
+msgid "map_node.feira.gate.name"
+msgstr "Portão da Feira"
+
+#. Ponto do mapa da Feira (parada do card #59).
+msgid "map_node.feira.mask_theater.name"
+msgstr "Teatro de máscaras"
+
+#. Ponto do mapa da Feira (parada do card #59).
+msgid "map_node.feira.carousel.name"
+msgstr "Carrossel"
+
+#. Ponto do mapa da Feira (parada do card #59).
+msgid "map_node.feira.ferris_wheel.name"
+msgstr "Roda-gigante"
+
+#. Ponto do mapa da Feira (parada do card #59).
+msgid "map_node.feira.camp.name"
+msgstr "Acampamento"
+
+#. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório até o refúgio (#50).
+msgid "rumor.feira.carousel_candles.note"
+msgstr "Dizem que ficaram caixas de velas debaixo dos cavalos do carrossel."
+
+#. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório até o refúgio (#50).
+msgid "rumor.feira.wheel_oil.note"
+msgstr "O carroção de um vendedor de óleo parou ao pé da roda-gigante."

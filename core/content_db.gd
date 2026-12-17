@@ -18,16 +18,35 @@ const ID_PREFIXES := {
 	&"TellDef": "tell.",
 	&"BalanceDef": "balance.",
 	&"PortraitDef": "portrait.",
+	&"RegionDef": "region.",
+	&"MapDef": "map.",
+	&"MapNodeDef": "map_node.",
+	&"RoadDef": "road.",
+	&"RumorDef": "rumor.",
 }
 
 ## Lowercase words joined by dots, at least two: visitor.hat_man, stop.feira.well.
 const ID_PATTERN := "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+
+## The interface a map is drawn on (docs/arquitetura.md, section 9): a point
+## outside it would never show.
+const MAP_AREA := Vector2i(480, 270)
 
 var errors := PackedStringArray()
 var _by_id: Dictionary[StringName, Resource] = {}
 # Sorted once: the catalog never changes after it is built.
 var _ids_in_order: Array[StringName] = []
 var _balance: BalanceDef
+# How many maps list each point and each road, and how many regions use each
+# map, found before the checks: a point or road on no map, a point on two maps,
+# a map no region or two regions use, or a rumor about a point on no map is an
+# error.
+var _maps_by_node: Dictionary[StringName, int] = {}
+var _maps_by_road: Dictionary[StringName, int] = {}
+var _regions_by_map: Dictionary[StringName, int] = {}
+# Built once, since the catalog never changes: the map screen asks on every
+# change of the run.
+var _rumors_by_region: Dictionary[StringName, Array] = {}
 
 
 ## Loads every .tres under root and checks translation keys against pt_BR, the
@@ -79,6 +98,16 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 	if balances != 1:
 		db.errors.append("the catalog needs exactly one balance, it has %d" % balances)
 	for id: StringName in db._ids_in_order:
+		if db._by_id[id] is MapDef:
+			for node: MapNodeDef in _distinct((db._by_id[id] as MapDef).nodes):
+				db._maps_by_node[node.id] = db._maps_by_node.get(node.id, 0) + 1
+			for road: RoadDef in _distinct((db._by_id[id] as MapDef).roads):
+				db._maps_by_road[road.id] = db._maps_by_road.get(road.id, 0) + 1
+		elif db._by_id[id] is RegionDef and (db._by_id[id] as RegionDef).map != null:
+			var map_id := (db._by_id[id] as RegionDef).map.id
+			db._regions_by_map[map_id] = db._regions_by_map.get(map_id, 0) + 1
+	db._index_rumors()
+	for id: StringName in db._ids_in_order:
 		db.errors.append_array(db._check(db._by_id[id], translation))
 	return db
 
@@ -129,6 +158,51 @@ func rules_at(checkpoint: StringName) -> Array[ConsequenceRuleDef]:
 	return found
 
 
+func region(id: StringName) -> RegionDef:
+	return _by_id.get(id) as RegionDef
+
+
+## Every region, in id order.
+func regions() -> Array[RegionDef]:
+	var found: Array[RegionDef] = []
+	for id: StringName in _ids_in_order:
+		if _by_id[id] is RegionDef:
+			found.append(_by_id[id])
+	return found
+
+
+func road(id: StringName) -> RoadDef:
+	return _by_id.get(id) as RoadDef
+
+
+func rumor(id: StringName) -> RumorDef:
+	return _by_id.get(id) as RumorDef
+
+
+## The rumors about the points of this region's map, in id order: the order
+## the world draws their truth in, whatever order they are heard in.
+func rumors_of(region_id: StringName) -> Array[RumorDef]:
+	var found: Array[RumorDef] = []
+	found.assign(_rumors_by_region.get(region_id, []))
+	return found
+
+
+func _index_rumors() -> void:
+	for def: RegionDef in regions():
+		if def.map == null:
+			continue
+		var on_map := {}
+		for node: MapNodeDef in def.map.nodes:
+			if node != null:
+				on_map[node.id] = true
+		var found: Array[RumorDef] = []
+		for id: StringName in _ids_in_order:
+			var rumor_def := _by_id[id] as RumorDef
+			if rumor_def != null and rumor_def.node != null and on_map.has(rumor_def.node.id):
+				found.append(rumor_def)
+		_rumors_by_region[def.id] = found
+
+
 func _check(def: Resource, translation: Translation) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if def is VisitorDef:
@@ -164,6 +238,44 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: a number below zero" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
+	elif def is RegionDef:
+		var region_def := def as RegionDef
+		problems.append_array(_check_key(region_def.id, region_def.name_key, translation))
+		if region_def.map == null:
+			problems.append("%s: it has no map" % region_def.id)
+		else:
+			problems.append_array(_check_refs(region_def.id, [region_def.map]))
+	elif def is MapDef:
+		problems.append_array(_check_map(def as MapDef))
+	elif def is MapNodeDef:
+		var node := def as MapNodeDef
+		problems.append_array(_check_key(node.id, node.name_key, translation))
+		if not Rect2i(Vector2i.ZERO, MAP_AREA).has_point(node.position):
+			problems.append("%s: drawn at %s, outside the 480×270 interface" % [node.id, node.position])
+		var maps: int = _maps_by_node.get(node.id, 0)
+		if maps == 0:
+			problems.append("%s: it is on no map" % node.id)
+		elif maps > 1:
+			problems.append("%s: it is on more than one map" % node.id)
+	elif def is RoadDef:
+		var road_def := def as RoadDef
+		if _maps_by_road.get(road_def.id, 0) == 0:
+			problems.append("%s: it is on no map" % road_def.id)
+		if road_def.from == null or road_def.to == null:
+			problems.append("%s: it needs a point at each end" % road_def.id)
+		elif road_def.from.id == road_def.to.id:
+			problems.append("%s: it starts and ends at the same point" % road_def.id)
+		else:
+			problems.append_array(_check_refs(road_def.id, [road_def.from, road_def.to]))
+	elif def is RumorDef:
+		var rumor_def := def as RumorDef
+		problems.append_array(_check_key(rumor_def.id, rumor_def.note_key, translation))
+		if rumor_def.node == null:
+			problems.append("%s: it is about no point" % rumor_def.id)
+		else:
+			problems.append_array(_check_refs(rumor_def.id, [rumor_def.node]))
+			if _maps_by_node.get(rumor_def.node.id, 0) == 0:
+				problems.append("%s: its point is on no map" % rumor_def.id)
 	elif def is ConsequenceRuleDef:
 		var rule := def as ConsequenceRuleDef
 		if not Checkpoints.is_known(rule.checkpoint):
@@ -201,6 +313,71 @@ static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 	if portrait.shoulders <= 0.0 or portrait.shoulders >= 1.0:
 		problems.append("%s: shoulders must be between 0 and 1" % portrait.id)
 	return problems
+
+
+# The drawing is free, the graph is not: the carriage enters at the entry and
+# goes back from it (RunRules.can_return_to_refuge), so every point must be a
+# road away from it, every road must stay on the map, and two roads between the
+# same points would make the road the screen offers (RunRules.road_to) ambiguous.
+func _check_map(map: MapDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var regions_using: int = _regions_by_map.get(map.id, 0)
+	if regions_using == 0:
+		problems.append("%s: no region uses it" % map.id)
+	elif regions_using > 1:
+		problems.append("%s: more than one region uses it" % map.id)
+	problems.append_array(_check_refs(map.id, map.nodes))
+	problems.append_array(_check_refs(map.id, map.roads))
+	var on_map := {}
+	for node: MapNodeDef in _distinct(map.nodes):
+		on_map[node.id] = true
+	var links := {}
+	var pairs := {}
+	for road: RoadDef in _distinct(map.roads):
+		if road.from == null or road.to == null or road.from.id == road.to.id:
+			continue
+		if not (on_map.has(road.from.id) and on_map.has(road.to.id)):
+			problems.append("%s: %s leads to a point outside the map" % [map.id, road.id])
+			continue
+		var ends: Array[StringName] = [road.from.id, road.to.id]
+		if String(ends[1]) < String(ends[0]):
+			ends.reverse()
+		var pair := "%s %s" % ends
+		if pairs.has(pair):
+			problems.append("%s: two roads join %s and %s" % [map.id, ends[0], ends[1]])
+		pairs[pair] = true
+		for i: int in 2:
+			if not links.has(ends[i]):
+				links[ends[i]] = []
+			(links[ends[i]] as Array).append(ends[1 - i])
+	if map.entry == null:
+		problems.append("%s: it has no entry" % map.id)
+		return problems
+	if not on_map.has(map.entry.id):
+		problems.append("%s: the entry is not one of its points" % map.id)
+		return problems
+	var reached := {map.entry.id: true}
+	var queue: Array[StringName] = [map.entry.id]
+	while not queue.is_empty():
+		for next: StringName in links.get(queue.pop_back(), []):
+			if not reached.has(next):
+				reached[next] = true
+				queue.append(next)
+	for id: StringName in on_map:
+		if not reached.has(id):
+			problems.append("%s: no road reaches %s from the entry" % [map.id, id])
+	return problems
+
+
+# The non-empty references of a list, each once; _check_refs reports the rest.
+static func _distinct(refs: Array) -> Array:
+	var found := []
+	var seen := {}
+	for ref: Resource in refs:
+		if ref != null and not seen.has(ref.get(&"id")):
+			seen[ref.get(&"id")] = true
+			found.append(ref)
+	return found
 
 
 static func _check_key(id: StringName, key: String, translation: Translation) -> PackedStringArray:

@@ -258,6 +258,7 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | paciência / insistência | `patience` / `insistence` |
 | equilíbrio (os números do jogo) | `balance` |
 | rumor | `rumor` |
+| anotação (de um rumor, no mapa) / entrada (do mapa) | `note` / `entry` |
 | enxerto / rejeição | `graft` / `rejection` |
 | sanidade | `sanity` |
 | fato / regra de consequência | `fact` / `consequence_rule` |

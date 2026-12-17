@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RoadDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://content/defs/road_def.gd" id="1_road"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_gate.tres" id="2_from"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_mask_theater.tres" id="3_to"]
+
+[resource]
+script = ExtResource("1_road")
+id = &"road.feira.gate_mask_theater"
+from = ExtResource("2_from")
+to = ExtResource("3_to")

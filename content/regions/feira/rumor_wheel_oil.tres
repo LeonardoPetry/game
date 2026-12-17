@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RumorDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://content/defs/rumor_def.gd" id="1_rumor"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_ferris_wheel.tres" id="2_node"]
+
+[resource]
+script = ExtResource("1_rumor")
+id = &"rumor.feira.wheel_oil"
+note_key = "rumor.feira.wheel_oil.note"
+node = ExtResource("2_node")
+true_chance = 0.5

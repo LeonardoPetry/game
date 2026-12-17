@@ -48,6 +48,26 @@ static func _shift_right(value: int, bits: int) -> int:
 	return (value >> bits) & ((1 << (64 - bits)) - 1)
 
 
+## A generator of the world system for one region, derived from the run seed and
+## the region's id, which the run never keeps: a region's world is drawn from
+## its own sequence, so it never depends on the regions entered before it nor
+## on regions added to the content later (review of #54).
+static func for_region(run_seed: int, region_id: StringName) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = derive_seed(run_seed ^ fnv1a(String(region_id)), SYSTEMS.find(WORLD))
+	return rng
+
+
+## FNV-1a over the UTF-8 bytes: plain arithmetic, so it stays the same when the
+## engine's hash() changes, like derive_seed.
+static func fnv1a(text: String) -> int:
+	# 0xcbf29ce484222325 and 0x100000001b3, the 64-bit offset and prime.
+	var hash := -3750763034362895579
+	for byte: int in text.to_utf8_buffer():
+		hash = (hash ^ byte) * 1099511628211
+	return hash
+
+
 func get_rng(system: StringName) -> RandomNumberGenerator:
 	if not _rngs.has(system):
 		push_error("no random generator for system %s" % system)

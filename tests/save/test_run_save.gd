@@ -239,3 +239,94 @@ func _with_run(change: Callable) -> String:
 	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
 	change.call(data["run"])
 	return var_to_str(data)
+
+
+func test_a_run_on_the_map_comes_back_the_same() -> void:
+	var state := _run_on_the_map(_map_content()).state
+	var back := RunSave.from_text(RunSave.to_text(state))
+	assert_not_null(back)
+	assert_eq(back.to_dict(), state.to_dict())
+	assert_eq(back.map_node, ContentFixture.NEAR)
+
+
+func test_a_loaded_run_goes_on_from_where_the_carriage_stood() -> void:
+	var content := _map_content()
+	var played := _run_on_the_map(content)
+	var loaded := RunRules.new(content, RunSave.from_text(RunSave.to_text(played.state)))
+	assert_eq(loaded.state.regions[ContentFixture.REGION].rumor_truths, played.state.regions[ContentFixture.REGION].rumor_truths)
+	assert_eq(loaded.revealed_nodes(ContentFixture.REGION), played.revealed_nodes(ContentFixture.REGION))
+	assert_false(loaded.can_return_to_refuge())
+	assert_true(loaded.submit(TravelRoad.new(ContentFixture.NEAR_FAR)))
+
+
+# A run saved before the map (#54): it loads at the refuge, with no region
+# entered yet. Written out as version 2 wrote it, so a later version that
+# changes these fields still migrates a real version 2 file.
+func test_a_version_2_run_is_brought_up_to_date() -> void:
+	var v2 := {
+		"save_version": 2,
+		"run": {
+			"run_seed": 5,
+			"day": 1,
+			"rngs": RunState.new(5).rngs.to_dict(),
+			"visitors": {"visitor.knocker": {
+				"visitor_id": "visitor.knocker", "nature": "human", "place": "away",
+				"tells": [], "actions_taken": 1, "patience_spent": 1,
+			}},
+			"facts": [
+				{"type": "investigated", "day": 1, "args": {"visitor": "visitor.knocker", "action": "investigation.ask"}},
+				{"type": "door_held", "day": 1, "args": {"visitor": "visitor.knocker"}},
+				{"type": "refuge_returned", "day": 1, "args": {}},
+			],
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v2))
+	assert_not_null(back)
+	assert_eq(back.region, &"")
+	assert_eq(back.map_node, &"")
+	assert_eq(back.regions.size(), 0)
+	assert_eq(back.facts.count(FactTypes.REFUGE_RETURNED), 1)
+
+
+func test_map_values_outside_their_shape_are_rejected() -> void:
+	var region := String(ContentFixture.REGION)
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["region"] = 5,
+		func(run: Dictionary) -> void: run["map_node"] = &"map_node.test.near",
+		func(run: Dictionary) -> void: run.erase("map_node"),
+		func(run: Dictionary) -> void: run["regions"] = [],
+		func(run: Dictionary) -> void: run["regions"][region] = "world",
+		func(run: Dictionary) -> void: run["regions"][region]["region_id"] = "region.other",
+		func(run: Dictionary) -> void: run["regions"][region]["rumor_truths"] = [],
+		func(run: Dictionary) -> void: run["regions"][region]["rumor_truths"]["rumor.test.far"] = 1,
+		func(run: Dictionary) -> void: run["map_node"] = "",
+		func(run: Dictionary) -> void: run["region"] = "",
+		func(run: Dictionary) -> void: run["regions"].erase(region),
+		func(run: Dictionary) -> void: run["facts"][-1]["args"]["by"] = "road.test.gate_near",
+		# REGRESSÃO — review of #54, block 1: a fact without its args, or with a
+		# number for an id, loaded and broke the fog on every query.
+		func(run: Dictionary) -> void: run["facts"][-1]["args"].erase("to"),
+		func(run: Dictionary) -> void: run["facts"][-1]["args"]["to"] = 7,
+		func(run: Dictionary) -> void: run["facts"][0]["args"] = {},
+	]
+	var text := RunSave.to_text(_run_on_the_map(_map_content()).state)
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+func _map_content() -> ContentDB:
+	var defs := ContentFixture.region()
+	defs.append(ContentFixture.visitor(&"visitor.knocker"))
+	return ContentFixture.db(defs)
+
+
+# On the near point, a road past the entry, with a rumor heard and the world
+# drawn: every map field of the RunState holds something.
+func _run_on_the_map(content: ContentDB) -> RunRules:
+	var rules := RunRules.start(content, BIG_SEED)
+	rules.submit(HearRumor.new(ContentFixture.RUMOR_FAR))
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	return rules

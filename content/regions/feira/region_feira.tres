@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RegionDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://content/defs/region_def.gd" id="1_region"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_feira.tres" id="2_map"]
+
+[resource]
+script = ExtResource("1_region")
+id = &"region.feira"
+name_key = "region.feira.name"
+map = ExtResource("2_map")
