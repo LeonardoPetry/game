@@ -290,7 +290,7 @@ func test_a_choice_goes_to_the_visitor_on_screen() -> void:
 # a quick key press answered a visitor the player had not seen.
 func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() -> void:
 	var first := ContentFixture.visitor(&"visitor.a")
-	first.patience = 2
+	first.patience = 1
 	var second := ContentFixture.visitor(&"visitor.b")
 	var defs: Array[Resource] = [first, second]
 	for folder: String in DOOR_CONTENT:

@@ -67,7 +67,7 @@ Por isso o primeiro lote foi medido de novo do mesmo jeito: compare os lotes por
 
 # Terceiro lote: os visitantes da porta (card #80)
 
-Os quatro visitantes de `docs/visitantes.md`: a mãe, o acendedor, a noiva e o menino da máscara. O Matheus os gerou em 17/12/2026 no Gemini, com as duas pranchas anexadas e as fichas do doc como estavam no commit `b2b65b3`. A mãe e o acendedor foram gerados de novo, com prompts novos, depois da prévia na fresta (ver "Na fresta do jogo"). A noiva e o menino precisaram de edição na mesma conversa, e o que cada erro ensinou virou "Antes de entregar um prompt" em `docs/guia-prompts-arte.md`. **Nenhum está aprovado:** falta o OK do Leonardo. O prompt completo e as edições de cada imagem estão em `arte/registro.csv`.
+Os quatro visitantes de `docs/visitantes.md`: a mãe, o acendedor, a noiva e o menino da máscara. O Matheus os gerou em 17/12/2026 no Gemini, com as duas pranchas anexadas e as fichas do doc como estavam no commit `b2b65b3`. A mãe e o acendedor foram gerados de novo, com prompts novos, depois da prévia na fresta (ver "Na fresta do jogo"). A noiva e o menino precisaram de edição na mesma conversa, e o que cada erro ensinou virou "Antes de entregar um prompt" em `docs/guia-prompts-arte.md`. O Leonardo escolheu os quatro em 17/12, e eles entraram no jogo no card #79 (`assets/graphics/portraits/`: `mother`, `lamplighter`, `bride` e `masked_boy`). O prompt completo e as edições de cada imagem estão em `arte/registro.csv`.
 
 - `originais/<visitante>.jpg` e `<visitante>_olhos_fechados.(jpg|png)`: o par que vale para o jogo, 864×1152, com o fundo verde.
 - `originais/noiva_lote1*.jpg` e `menino_lote1*.jpg`: o 1º lote dos dois, guardado porque é a fonte das montagens.

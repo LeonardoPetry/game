@@ -119,3 +119,163 @@ msgstr "Dizem que ficaram caixas de velas debaixo dos cavalos do carrossel."
 #. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório até o refúgio (#50).
 msgid "rumor.feira.wheel_oil.note"
 msgstr "O carroção de um vendedor de óleo parou ao pé da roda-gigante."
+
+#. Visitante da porta (docs/visitantes.md, card #79): como aparece na placa.
+msgid "visitor.mother.name"
+msgstr "A mãe"
+
+#. Fala de a mãe ao bater, ouvida pela porta.
+msgid "visitor.mother.greeting"
+msgstr "Por favor. Ele está com frio. Só até a chuva passar."
+
+#. A mãe: pergunta de tom neutral.
+msgid "question.mother.who.text"
+msgstr "Quem é você?"
+
+#. Resposta.
+msgid "question.mother.who.answer"
+msgstr "Só a mãe dele."
+
+#. A mãe: pergunta de tom welcome.
+msgid "question.mother.is_he_ok.text"
+msgstr "Ele está bem?"
+
+#. Resposta.
+msgid "question.mother.is_he_ok.answer"
+msgstr "Está com frio. Só isso."
+
+#. A mãe: pergunta de tom confront.
+msgid "question.mother.why_alone.text"
+msgstr "Por que está sozinha?"
+
+#. Resposta.
+msgid "question.mother.why_alone.answer"
+msgstr "Não estou sozinha."
+
+#. A mãe: pergunta de abertura, destravada pela postura (acolher e não erguer a lanterna).
+msgid "question.mother.his_name.text"
+msgstr "Como ele se chama?"
+
+#. Resposta.
+msgid "question.mother.his_name.answer"
+msgstr "Às vezes esqueço o nome dele. Ele não se importa."
+
+#. Visitante da porta (docs/visitantes.md, card #79): como aparece na placa.
+msgid "visitor.lamplighter.name"
+msgstr "O acendedor"
+
+#. Fala de o acendedor ao bater, ouvida pela porta.
+msgid "visitor.lamplighter.greeting"
+msgstr "Óleo. Só preciso de óleo. A estrada escurece sem mim."
+
+#. O acendedor: pergunta de tom neutral.
+msgid "question.lamplighter.who.text"
+msgstr "Quem é você?"
+
+#. Resposta.
+msgid "question.lamplighter.who.answer"
+msgstr "Acendo os lampiões da estrada."
+
+#. O acendedor: pergunta de tom welcome.
+msgid "question.lamplighter.are_you_hurt.text"
+msgstr "Está ferido?"
+
+#. Resposta.
+msgid "question.lamplighter.are_you_hurt.answer"
+msgstr "Não. Tenho pressa."
+
+#. O acendedor: pergunta de tom confront.
+msgid "question.lamplighter.what_you_want.text"
+msgstr "O que você quer, de verdade?"
+
+#. Resposta.
+msgid "question.lamplighter.what_you_want.answer"
+msgstr "Óleo. E um teto até clarear."
+
+#. O acendedor: pergunta de abertura, destravada pela postura (confrontar e abrir a fresta).
+msgid "question.lamplighter.how_many_lamps.text"
+msgstr "Quantos lampiões você ainda acende?"
+
+#. Resposta.
+msgid "question.lamplighter.how_many_lamps.answer"
+msgstr "Todos da estrada. Eles nunca apagam. Eu acendo assim mesmo."
+
+#. Visitante da porta (docs/visitantes.md, card #79): como aparece na placa.
+msgid "visitor.bride.name"
+msgstr "A noiva"
+
+#. Fala de a noiva ao bater, ouvida pela porta.
+msgid "visitor.bride.greeting"
+msgstr "É você? Não. Ainda não."
+
+#. A noiva: pergunta de tom neutral.
+msgid "question.bride.who.text"
+msgstr "Quem é você?"
+
+#. Resposta.
+msgid "question.bride.who.answer"
+msgstr "A noiva. Hoje é o dia."
+
+#. A noiva: pergunta de tom welcome.
+msgid "question.bride.need_help.text"
+msgstr "Precisa de ajuda?"
+
+#. Resposta.
+msgid "question.bride.need_help.answer"
+msgstr "Só de um lugar pra esperar."
+
+#. A noiva: pergunta de tom confront.
+msgid "question.bride.not_coming.text"
+msgstr "Ele não vem, não é?"
+
+#. Resposta.
+msgid "question.bride.not_coming.answer"
+msgstr "Ele já vem."
+
+#. A noiva: pergunta de abertura, destravada pela postura (esperar o relâmpago antes de qualquer pergunta, sem abrir a fresta).
+msgid "question.bride.waiting_for.text"
+msgstr "Quem você está esperando?"
+
+#. Resposta.
+msgid "question.bride.waiting_for.answer"
+msgstr "Ele disse que vinha antes de escurecer. Já escureceu tantas vezes."
+
+#. Visitante da porta (docs/visitantes.md, card #79): como aparece na placa.
+msgid "visitor.masked_boy.name"
+msgstr "O menino da máscara"
+
+#. Fala de o menino da máscara ao bater, ouvida pela porta.
+msgid "visitor.masked_boy.greeting"
+msgstr "Ei. Tem lugar aí dentro? Sou pequeno. Não ocupo nada."
+
+#. O menino da máscara: pergunta de tom neutral.
+msgid "question.masked_boy.who.text"
+msgstr "Quem é você?"
+
+#. Resposta.
+msgid "question.masked_boy.who.answer"
+msgstr "Ninguém. Estou no papel."
+
+#. O menino da máscara: pergunta de tom welcome.
+msgid "question.masked_boy.where_father.text"
+msgstr "Cadê seu pai?"
+
+#. Resposta.
+msgid "question.masked_boy.where_father.answer"
+msgstr "Atrás do pano. Ele disse pra esperar."
+
+#. O menino da máscara: pergunta de tom confront.
+msgid "question.masked_boy.take_off_mask.text"
+msgstr "Tira essa máscara."
+
+#. Resposta.
+msgid "question.masked_boy.take_off_mask.answer"
+msgstr "Não pode."
+
+#. O menino da máscara: pergunta de abertura, destravada pela postura (acolher sem olhar pelo periscópio nem erguer a lanterna).
+msgid "question.masked_boy.until_when.text"
+msgstr "Até quando você usa a máscara?"
+
+#. Resposta.
+msgid "question.masked_boy.until_when.answer"
+msgstr "Até o pano descer. O pano nunca desce."

@@ -89,8 +89,10 @@ func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 func test_the_gap_and_lantern_wait_for_the_flash_of_a_visitor_the_lightning_sent_away() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	Game.submit(Investigate.new(TEST_VISITOR, &"investigation.ask"))
 	_settle()
-	# Patience 5: the gap costs 1, the lantern 2, then the lightning 2 + 1.
+	# Patience 5: the gap and the lantern cost 1 each, asking 1 + 1 of
+	# insistence, then the lightning 1 + 2.
 	Game.submit(Investigate.new(TEST_VISITOR, LIGHTNING))
 	assert_eq(Game.rules.visitor_at_door(), &"", "the lightning sent the visitor away")
 	simulate(_carriage, 9, FRAME)

@@ -6,3 +6,4 @@
 script = ExtResource("1_investigation")
 id = &"investigation.ask"
 name_key = "investigation.ask.name"
+asks_question = true

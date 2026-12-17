@@ -6,4 +6,3 @@
 script = ExtResource("1_investigation")
 id = &"investigation.lightning"
 name_key = "investigation.lightning.name"
-patience_cost = 2

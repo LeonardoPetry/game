@@ -196,7 +196,7 @@ func test_a_human_keeps_their_shadow_in_the_lightning() -> void:
 func test_regression_lightning_that_ends_the_patience_still_flashes_on_the_impostor() -> void:
 	# REGRESSÃO (card #74): the core records the tell as seen as the visitor goes,
 	# but the scene swapped to the next portrait at once and zeroed the flash.
-	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 2
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
 	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
 	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
 	assert_gt(_portrait.flash, 0.5, "no flash")
@@ -211,7 +211,7 @@ func test_regression_lightning_that_ends_the_patience_still_flashes_on_the_impos
 
 func test_regression_lightning_that_ends_the_patience_shows_the_human_shadow_as_they_go() -> void:
 	Game.submit(HoldDoor.new(IMPOSTOR))
-	(Game.content.visitor(HUMAN) as VisitorDef).patience = 2
+	(Game.content.visitor(HUMAN) as VisitorDef).patience = 1
 	Game.submit(Investigate.new(HUMAN, LIGHTNING))
 	assert_eq(Game.rules.visitor_at_door(), &"", "the human left")
 	assert_gt(_portrait.flash, 0.5, "no flash")
@@ -223,7 +223,7 @@ func test_regression_lightning_that_ends_the_patience_shows_the_human_shadow_as_
 
 
 func test_what_happens_during_the_last_flash_shows_once_it_ends() -> void:
-	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 2
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
 	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
 	Game.submit(HoldDoor.new(HUMAN))
 	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "cut short")
@@ -234,7 +234,7 @@ func test_what_happens_during_the_last_flash_shows_once_it_ends() -> void:
 func test_a_lightning_on_the_next_visitor_during_the_last_flash_still_flashes() -> void:
 	# REGRESSÃO — card #74, review finding 1: the door plaque waits for the flash
 	# too, but whatever reaches the core meanwhile must still show once it ends.
-	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 2
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
 	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
 	Game.submit(Investigate.new(HUMAN, LIGHTNING))
 	_step(Portrait.FLASH_STEPS[-1].x + FRAME)

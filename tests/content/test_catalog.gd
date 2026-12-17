@@ -329,6 +329,18 @@ func test_questions_no_investigation_asks_are_an_error() -> void:
 	_assert_error(defs, "visitor.a: has questions, and no investigation asks them")
 
 
+func test_the_real_catalog_gives_every_scripted_visitor_an_opening() -> void:
+	var db := ContentDB.load_dir()
+	var scripted := 0
+	for visitor: VisitorDef in db.visitors():
+		if visitor.questions.is_empty():
+			continue
+		scripted += 1
+		assert_between(visitor.questions.size(), 2, 3, "%s: the list is short" % visitor.id)
+		assert_not_null(visitor.opening_question, "%s has no opening" % visitor.id)
+	assert_eq(scripted, 4, "the four visitors of docs/visitantes.md")
+
+
 func _visitor() -> VisitorDef:
 	return ContentFixture.visitor(&"visitor.a")
 

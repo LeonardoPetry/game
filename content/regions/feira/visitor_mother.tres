@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="VisitorDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
+[ext_resource type="Script" path="res://content/defs/question_def.gd" id="2_question"]
+[ext_resource type="Script" path="res://content/defs/fact_count_def.gd" id="3_fact_count"]
+[ext_resource type="Script" path="res://content/defs/all_of_def.gd" id="4_all_of"]
+[ext_resource type="Script" path="res://content/defs/condition_def.gd" id="5_condition"]
+[ext_resource type="Script" path="res://content/defs/tell_def.gd" id="6_tell"]
+[ext_resource type="Resource" path="res://content/door/investigation_lantern.tres" id="7_sore_point"]
+[ext_resource type="Resource" path="res://content/door/tell_no_breath.tres" id="8_quirk"]
+[ext_resource type="Resource" path="res://content/regions/feira/portrait_mother.tres" id="9_portrait"]
+
+[sub_resource type="Resource" id="Resource_who"]
+script = ExtResource("2_question")
+id = &"question.mother.who"
+text_key = "question.mother.who.text"
+answer_key = "question.mother.who.answer"
+tone = "neutral"
+
+[sub_resource type="Resource" id="Resource_is_he_ok"]
+script = ExtResource("2_question")
+id = &"question.mother.is_he_ok"
+text_key = "question.mother.is_he_ok.text"
+answer_key = "question.mother.is_he_ok.answer"
+tone = "welcome"
+
+[sub_resource type="Resource" id="Resource_why_alone"]
+script = ExtResource("2_question")
+id = &"question.mother.why_alone"
+text_key = "question.mother.why_alone.text"
+answer_key = "question.mother.why_alone.answer"
+tone = "confront"
+
+[sub_resource type="Resource" id="Resource_his_name"]
+script = ExtResource("2_question")
+id = &"question.mother.his_name"
+text_key = "question.mother.his_name.text"
+answer_key = "question.mother.his_name.answer"
+tone = "neutral"
+
+[sub_resource type="Resource" id="Resource_c0"]
+script = ExtResource("3_fact_count")
+fact_type = &"question_asked"
+filter = {
+"tone": "welcome"
+}
+comparison = 0
+count = 1
+
+[sub_resource type="Resource" id="Resource_c1"]
+script = ExtResource("3_fact_count")
+fact_type = &"investigated"
+filter = {
+"action": &"investigation.lantern"
+}
+comparison = 2
+count = 0
+
+[sub_resource type="Resource" id="Resource_opening"]
+script = ExtResource("4_all_of")
+conditions = Array[ExtResource("5_condition")]([SubResource("Resource_c0"), SubResource("Resource_c1")])
+
+[resource]
+script = ExtResource("1_visitor")
+id = &"visitor.mother"
+name_key = "visitor.mother.name"
+greeting_key = "visitor.mother.greeting"
+impostor_chance = 0.5
+patience = 4
+sore_point = ExtResource("7_sore_point")
+quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
+portrait = ExtResource("9_portrait")
+questions = Array[ExtResource("2_question")]([SubResource("Resource_who"), SubResource("Resource_is_he_ok"), SubResource("Resource_why_alone")])
+opening_question = SubResource("Resource_his_name")
+opening_condition = SubResource("Resource_opening")
