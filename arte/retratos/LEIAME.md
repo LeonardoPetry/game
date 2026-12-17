@@ -64,3 +64,30 @@ Por isso o primeiro lote foi medido de novo do mesmo jeito: compare os lotes por
 - **O corte na cintura falhou de novo:** os oito vão até o alto da coxa, com o cinto entre 60% e 80% da altura (medido a olho). Os oito começam no mesmo ponto, com o topo da cabeça perto de 6% da altura (também a olho). Junto com o primeiro lote, são dois lotes sem obedecer ao corte, então o corte deve ficar com o pipeline (card #41), não com o prompt.
 - **Olhos fechados:** a edição manteve pose, roupa e enquadramento, mas mexeu um pouco na imagem toda: o PSNR entre o retrato aberto e o fechado fica entre 35 e 38 dB. Para o piscar (card #44), use da variante só a região dos olhos, por cima do retrato-base. Trocar a imagem inteira faria o resto do retrato tremer a cada piscada.
 - **O homem de chapéu seguiu a ficha nova:** cartola, sem cara de faroeste. O rosto e a pose lembram os do primeiro lote, porque uma ficha quase igual faz o gerador desenhar a mesma pessoa.
+
+# Terceiro lote: os visitantes da porta (card #80)
+
+Os quatro visitantes de `docs/visitantes.md`: a mãe, o acendedor, a noiva e o menino da máscara. O Matheus os gerou em 17/12/2026 no Gemini, com as duas pranchas anexadas e as fichas do doc como estavam no commit `b2b65b3`. Três precisaram de edição na mesma conversa, e o que cada erro ensinou virou "Antes de entregar um prompt" em `docs/guia-prompts-arte.md`. **Nenhum está aprovado:** falta o OK do Leonardo. O prompt completo e as edições de cada imagem estão em `arte/registro.csv`.
+
+- `originais/<visitante>.jpg` e `<visitante>_olhos_fechados.(jpg|png)`: o par que vale para o jogo, 864×1152, com o fundo verde.
+- `originais/noiva_lote1*.jpg` e `menino_lote1*.jpg`: o 1º lote dos dois, guardado porque é a fonte das montagens.
+- `previa_160px/`: mesmo nome em `.png`, só dos oito finais. `_folha_lote80.png` junta os oito, na ordem mãe, acendedor, noiva e menino, cada um aberto e fechado.
+
+A prévia segue o método do primeiro lote, com o recorte do verde em resolução cheia do segundo lote (`chroma.key_green` do pipeline, antes de reduzir). A medição é a do segundo lote, feita com `python tools/art_pipeline report portrait`.
+
+| Retrato | Distância média | Longe da paleta | Vermelho |
+| --- | --- | --- | --- |
+| mae / mae_olhos_fechados | 12,1 / 11,9 | 3,9 / 4,0% | 0,00% nos dois |
+| acendedor / acendedor_olhos_fechados | 7,2 / 7,2 | 0,2 / 0,1% | 0,14 / 0,13% |
+| noiva / noiva_olhos_fechados | 17,2 / 17,2 | 7,6 / 7,6% | 0,00% nos dois |
+| menino / menino_olhos_fechados | 14,4 / 14,3 | 4,9 / 4,8% | 0,01% nos dois |
+| *1º lote:* noiva_lote1 / menino_lote1 | 22,8 / 14,1 | 14,8 / 4,4% | 0,00 / 0,02% |
+
+## O que o terceiro lote mostrou
+
+- **As edições do Gemini mexem pouco.** O acendedor abriu os olhos e o menino ganhou borda e cordão na máscara, mas pedir para escurecer a noiva duas vezes levou de 22,8 a 17,3 na primeira edição e só a 17,2 na segunda. A edição da boneca da mãe (rachadura e um olho faltando) não mudou a imagem e foi descartada.
+- **O que fica longe da paleta na noiva são brilhos espalhados** (renda, luvas, rosto pálido), não uma área grande. O shader leva esses pixels ao tom pergaminho. Ela foi aceita assim.
+- **O vermelho escuro some na medida e na prévia.** A fita da boneca e o sorriso da máscara são vermelhos de sombra, que a medida não conta e a prévia, sem eles, leva para o marrom. No jogo, o shader tem os dois vermelhos de sombra (card #40). Só a chama do acendedor aparece como vermelho aceso.
+- **Duas variantes de olhos fechados são montagem, não geração.** Na noiva e no menino, a região dos olhos da variante do 1º lote foi colada sobre a imagem editada, que não mudou o rosto. Funciona porque o piscar só usa a caixa dos olhos (`game/door/portrait.gdshader`). O método está no `registro.csv`.
+- **Olhos no pipeline:** `art_pipeline portrait` acha os olhos da mãe, da noiva e do menino. No acendedor, o brilho da íris esquerda apaga o olho direito, e os olhos vão à mão até o card #81: `eye_rect = Rect2i(59, 39, 19, 5)`, `eye_points = PackedVector2Array(61.5, 40.0, 75.5, 41.5)`.
+- **O corte na cintura falhou de novo,** como nos dois lotes anteriores: os oito vão até a coxa, e o corte fica com o pipeline.
