@@ -71,8 +71,9 @@ func test_the_ride_eases_in_and_out_and_stops() -> void:
 		assert_true(Stage.ride_speed(Stage.RIDE_SECONDS * step / 40.0) >= 0.0, "it rides backwards")
 
 
-# Until the refuge has a view of its own (#50), the night stands outside it,
-# not the void behind the visitor at the gap (review of #48).
+# REGRESSÃO — review of #48, block 2: at the refuge, with no stage, the gap
+# and the windows showed the void. Until the refuge has a view of its own
+# (#50), the night stands outside it.
 func test_at_the_refuge_only_the_night_stands_outside() -> void:
 	assert_eq(_panels().size(), 0)
 	assert_not_null(_stage.get_node_or_null("FogDome"), "the void stands outside the refuge")
@@ -116,11 +117,9 @@ func test_setting_out_and_taking_a_road_each_ride_a_while() -> void:
 	assert_gt(_stage.traveled, after_setting_out, "taking a road does not ride")
 
 
-# The first panel of each row stands half a panel from the carriage, so a
-# short ride moves it without wrapping it around.
-# A road taken mid-ride goes on at the speed of the ride under way, so the
-# stage never stops dead, also when the ride was already slowing down (review
-# of #48).
+# REGRESSÃO — review of #48, block 2: a road taken mid-ride dropped the speed
+# to nothing for a frame and eased in again. It goes on at the speed of the
+# ride under way, also when the ride was already slowing down.
 func test_a_road_taken_mid_ride_keeps_its_speed() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	for into: float in [0.5, 0.9]:
@@ -131,9 +130,9 @@ func test_a_road_taken_mid_ride_keeps_its_speed() -> void:
 		assert_true(_stage.riding)
 
 
-# The sky, the ground and the dome follow the stage's fog: with a longer fog
-# the layers still stand in front of the sky and the ground still fades out
-# before its edge (review of #48).
+# REGRESSÃO — review of #48, block 2: the sky, the ground and the dome stood at
+# fixed distances, so a longer fog put the layers behind the sky and showed the
+# ground's edge. They follow the stage's fog.
 func test_the_sky_and_the_ground_reach_past_a_long_fog() -> void:
 	var def := Game.content.region(ContentFixture.REGION).stage
 	def.fog_end = 120.0
@@ -148,6 +147,8 @@ func test_the_sky_and_the_ground_reach_past_a_long_fog() -> void:
 	assert_gt(dome.radius, absf((skies[0] as Node3D).global_position.x) * 1.2, "the dome cuts the sky")
 
 
+# The first panel of each row stands half a panel from the carriage, so a
+# short ride moves it without wrapping it around.
 func test_the_panels_on_both_sides_follow_the_ride_toward_the_door() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	var distance := ContentFixture.stage().layers[0].distance

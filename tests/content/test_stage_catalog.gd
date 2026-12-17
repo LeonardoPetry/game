@@ -30,7 +30,8 @@ func test_a_stage_outside_the_catalog_is_an_error() -> void:
 	_assert_error(defs, "%s: '%s' is not in the catalog" % [REGION, STAGE])
 
 
-# Like a map no region uses (review of #54): its sky and layers would never show.
+# REGRESSÃO — review of #48, block 1: a stage no region uses passed the
+# catalog, like a map no region used before #54; its sky and layers never show.
 func test_a_stage_no_region_uses_is_an_error() -> void:
 	var defs := ContentFixture.region()
 	var spare := ContentFixture.stage()
@@ -71,8 +72,8 @@ func test_a_layer_at_no_distance_or_of_no_height_is_an_error() -> void:
 	_assert_error(defs, "%s: layer 1 needs a distance and a height above zero" % STAGE)
 
 
-# Both problems of one layer show in one run, so fixing one does not uncover
-# the other only in the next gate (review of #48).
+# REGRESSÃO — review of #48, block 1: a layer of no height past the fog showed
+# only the first problem, and the second waited for the next gate.
 func test_a_layer_of_no_height_past_the_fog_shows_both_problems() -> void:
 	var defs := ContentFixture.region()
 	_stage(defs).layers[0].height = 0.0
@@ -81,6 +82,8 @@ func test_a_layer_of_no_height_past_the_fog_shows_both_problems() -> void:
 	_assert_error(defs, "%s: layer 0 stands where the fog already hides everything" % STAGE)
 
 
+# REGRESSÃO — review of #48, block 1: a rise of minus the height buried the
+# whole layer under the ground, and the catalog let it pass.
 func test_a_layer_sunk_whole_under_the_ground_is_an_error() -> void:
 	var defs := ContentFixture.region()
 	_stage(defs).layers[1].rise = -_stage(defs).layers[1].height

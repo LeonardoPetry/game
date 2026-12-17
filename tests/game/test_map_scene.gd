@@ -95,8 +95,9 @@ func test_picking_a_point_takes_the_road_and_lifts_the_fog_past_it() -> void:
 	assert_true(_button("ReturnButton").disabled, "the way back is from the entry")
 
 
-# Card #48: the ride plays on the stage behind the map, so the map closes each
-# time the carriage moves: setting out, taking a road and going back.
+# REGRESSÃO — card #48: the map stayed open over the ride the stage plays
+# behind it. It closes each time the carriage moves: setting out, taking a road
+# and going back.
 func test_the_map_closes_when_the_carriage_moves() -> void:
 	await _open()
 	_button("SetOutButton").pressed.emit()

@@ -41,6 +41,11 @@ const SKY_PAST_FOG := 1.5
 ## What stands outside the refuge: the night of the cabin's blockout.
 const REFUGE_NIGHT := Color(0.13, 0.13, 0.15)
 const REFUGE_DOME_RADIUS := 30.0
+## How tall the sky is: twice the tangent of this angle times its distance,
+## from the ground up, so its top ends near 60° above the eye. A side window
+## shows about 20° above it (its top edge 0.35 m over the eye, 1 m away), so the
+## sky's edge never shows, with room left for a taller window.
+const SKY_HALF_ANGLE := deg_to_rad(40.0)
 
 ## How far the carriage has ridden since the stage was set up, in metres.
 var traveled := 0.0
@@ -182,7 +187,7 @@ func _slide() -> void:
 
 func _sky(image: Texture2D, material: ShaderMaterial, distance: float, side: float) -> MeshInstance3D:
 	var mesh := QuadMesh.new()
-	var height := 2.0 * distance * tan(deg_to_rad(40.0))
+	var height := 2.0 * distance * tan(SKY_HALF_ANGLE)
 	mesh.size = Vector2(height * image.get_width() / float(image.get_height()), height)
 	var sky := MeshInstance3D.new()
 	sky.mesh = mesh
