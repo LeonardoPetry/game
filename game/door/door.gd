@@ -60,8 +60,9 @@ var _investigation_buttons: Array[InvestigationButton] = []
 # comes next before the player saw them.
 var _departure_left := 0.0
 # The question list is open: the player pressed an action that asks, on a
-# visitor with a script. It closes on a question, a second press or a new
-# visitor.
+# visitor with a script. It takes the investigations' place, so the column
+# never grows over the visitor's lines (card #93). It closes on a question,
+# Back (or cancel) or a new visitor.
 var _asking := false
 var _at_door := false
 var _spoken_text := ""
@@ -79,6 +80,7 @@ var _letters: Tween
 @onready var _return: Button = %ReturnButton
 @onready var _investigations: Container = %Investigations
 @onready var _questions: Container = %Questions
+@onready var _back: Button = %BackButton
 @onready var _facts: Label = %Facts
 
 
@@ -88,6 +90,7 @@ func _ready() -> void:
 	_hold.pressed.connect(_answer.bind(HoldDoor))
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
 	_return.pressed.connect(_return_to_refuge)
+	_back.pressed.connect(_close_questions)
 	_make_investigation_buttons()
 	Game.state_changed.connect(_refresh)
 	# Shown again when the map (#54) closes: the focus left with the map.
@@ -151,10 +154,19 @@ func _unhandled_input(event: InputEvent) -> void:
 # Cancel closes the open question list first, and only then leaves the door.
 func _cancel() -> void:
 	if _asking:
-		_asking = false
-		_refresh()
+		_close_questions()
 	else:
 		leave_door()
+
+
+# Back to the investigations, paying nothing; the focus returns to the action
+# that opened the list, so a controller keeps its place.
+func _close_questions() -> void:
+	_asking = false
+	_refresh()
+	for button: InvestigationButton in _investigation_buttons:
+		if button.action_id == _asking_action():
+			_focus_choice.call_deferred(button)
 
 
 # Between the plaques the backdrop takes the click: back to the bench.
@@ -225,6 +237,9 @@ func _show_questions() -> void:
 	var offered := Game.rules.questions_offered(_shown_visitor) if _asking else ([] as Array[StringName])
 	_asking = not offered.is_empty()
 	_questions.visible = _asking
+	_investigations.visible = not _asking
+	_back.visible = _asking
+	_back.disabled = not _asking
 	var shown: Array[StringName] = []
 	for button: Button in _live_questions():
 		shown.append(button.get_meta(&"question"))

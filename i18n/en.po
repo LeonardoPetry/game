@@ -44,6 +44,9 @@ msgstr "Fists on the door. Whoever is outside will not wait much longer."
 msgid "ui.door.sore_point"
 msgstr "A sharp flinch outside. That bothered them more than the rest."
 
+msgid "ui.door.back"
+msgstr "Back"
+
 #. Take the carriage back to the refuge.
 msgid "ui.refuge.return"
 msgstr "Return to the refuge"
