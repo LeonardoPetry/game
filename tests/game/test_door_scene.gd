@@ -239,6 +239,23 @@ func test_a_sigh_shows_for_a_while_as_the_time_wears_the_visitor() -> void:
 	assert_false(_label("Sigh", screen).visible, "the sigh never faded")
 
 
+# Sighs counted before the door was shown (the player walking, another day) are
+# not news: the plaque shows only those that come while it is up.
+func test_the_door_shown_after_the_sighs_does_not_show_them() -> void:
+	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
+	visitor.patience = 20
+	visitor.seconds_per_patience = 10.0
+	var defs: Array[Resource] = [visitor]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	Game.submit(PassTime.new(300))
+	assert_gt(Game.rules.visitor_sighs(&"visitor.a"), 0)
+	var screen := _new_door()
+	screen.set_process(false)
+	assert_false(_label("Sigh", screen).visible, "old sighs shown as new")
+
+
 func test_the_reactions_are_translated() -> void:
 	for language: String in ["pt_BR", "en"]:
 		var translation := load("res://i18n/%s.po" % language) as Translation

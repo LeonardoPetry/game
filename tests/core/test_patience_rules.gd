@@ -120,6 +120,27 @@ func test_the_floor_reserves_the_sore_point_at_its_price() -> void:
 	assert_eq(_worn(rules), 500 - 460 - 1)
 
 
+# The balance's numbers, not constants: a sigh every half point, and 3 s of door
+# a action, so the floor is 500 - (200 + 30) - 1 steps.
+func test_the_sighs_and_the_floor_follow_the_balance() -> void:
+	var content := ContentFixture.db([_visitor(KNOCKER, 0.0)])
+	content.balance().sigh_every = 0.5
+	content.balance().door_seconds_per_action = 3.0
+	var rules := RunRules.start(content, SEED)
+	rules.submit(PassTime.new(100000))
+	assert_eq(_worn(rules), 269)
+	assert_eq(rules.visitor_sighs(KNOCKER), 5)
+
+
+# A catalog without a balance has no door rules (visitor_mood): the time wears
+# nobody, and nothing breaks.
+func test_without_a_balance_the_time_wears_nobody() -> void:
+	var content := ContentFixture.db([_visitor(KNOCKER, 0.0)])
+	var rules := RunRules.new(ContentDB.from_defs([_visitor(KNOCKER, 0.0)], Translation.new()), RunRules.start(content, SEED).state)
+	rules.submit(PassTime.new(1000))
+	assert_eq(_worn(rules), 0)
+
+
 # The floor and the sighs are the same for a human and an impostor: one that
 # waited differently would give its nature away.
 func test_time_wears_a_human_and_an_impostor_alike() -> void:

@@ -1142,10 +1142,10 @@ func _start_next_day() -> void:
 	_check_rules(Checkpoints.DAY_START)
 
 
-# Records no fact and draws nothing of its own: time passes every tenth of a
-# second, so a fact each would grow the log by ten a second. Only the lightning it
-# reaches falls (card #90), and the visitor it tires leaves (card #91), each in
-# turn, so a long step brings the same lightning, wear, facts and draws as many
+# Records no fact of its own and draws nothing for each step: time passes every
+# tenth of a second, so a fact each would grow the log by ten a second. Only what
+# it reaches records: the lightning that falls (card #90) and the visitor it tires
+# out, who leaves (card #91), each in turn, so a long step brings the same lightning, wear, facts and draws as many
 # short ones: at any frame rate. When a day ends is still open
 # (docs/brainstorm.md, "Em aberto"), so the time only grows until StartNextDay.
 func _pass_time(steps: int) -> bool:
@@ -1186,7 +1186,9 @@ func _wear(steps: int) -> int:
 	var visitor_id := visitor_at_door()
 	var def := _content.visitor(visitor_id) if visitor_id != &"" else null
 	var per_point := _steps_per_point(def) if def != null else 0
-	if per_point <= 0:
+	# Without a balance the door has no rules at all (visitor_mood): no floor to
+	# keep, so the time wears nobody.
+	if per_point <= 0 or _content.balance() == null:
 		return steps
 	var visitor := state.visitors[visitor_id]
 	var left := def.patience * per_point - visitor.patience_spent * per_point - visitor.worn_steps
@@ -1207,21 +1209,20 @@ func _wear(steps: int) -> int:
 # Dearest over every set of N tells a creature may draw, cheapest over the sets
 # of actions that show them: the floor cannot hang on the drawn tells, or
 # waiting would tell an impostor from a human. The opening's discount is left
-# out: it only makes the actions cheaper.
+# out: it only makes the actions cheaper. Asked only with a balance (_wear).
 func _reserve_steps(def: VisitorDef) -> int:
 	if _content.patience_reserves.has(def.id):
 		return _content.patience_reserves[def.id]
 	var balance := _content.balance()
 	var actions := _content.investigations()
 	var per_point := _steps_per_point(def)
-	var door_steps := roundi(balance.door_seconds_per_action * PassTime.STEPS_PER_SECOND) if balance != null else 0
+	var door_steps := roundi(balance.door_seconds_per_action * PassTime.STEPS_PER_SECOND)
 	var sought: Array[TellDef] = []
-	if balance != null:
-		for tell: TellDef in balance.impostor_tells:
-			if tell != null and not tell.by_weather() and not sought.has(tell):
-				sought.append(tell)
+	for tell: TellDef in balance.impostor_tells:
+		if tell != null and not tell.by_weather() and not sought.has(tell):
+			sought.append(tell)
 	var reserve := 0
-	var size := mini(balance.impostor_min_tells, sought.size()) if balance != null else 0
+	var size := mini(balance.impostor_min_tells, sought.size())
 	for tells: Array[TellDef] in _subsets_of_size(sought, size):
 		var cheapest := -1
 		for mask: int in range(1 << actions.size()):
