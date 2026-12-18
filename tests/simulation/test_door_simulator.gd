@@ -94,7 +94,7 @@ func test_a_human_who_shows_more_quirks_than_m_is_reported() -> void:
 # With 1 patience, any action sends the human away, so one encounter shows one
 # quirk. Whoever is left out knocks again the next day, and the other action
 # then shows the second.
-func test_a_human_shows_its_quirks_across_days() -> void:
+func test_a_human_shows_its_quirks_across_encounters() -> void:
 	var report := DoorSimulator.run_batch(_door(0.0, 1, 1, [NO_BREATH, EYE_SHINE]), 1, 1)
 	assert_eq(report.most_human_tells, 2)
 	assert_false(report.passed())

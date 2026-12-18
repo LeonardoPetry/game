@@ -2,7 +2,8 @@
 # investigação"): impostors show at least N of the creature's tells, humans
 # show only their quirks, investigating reveals tells at a price in patience,
 # and a visitor whose patience runs out leaves (human) or forces the door
-# (impostor). Whoever was left out knocks again the next day.
+# (impostor). Whoever was turned away knocks again only when a road brings them
+# in a later expedition (card #94, tests/core/test_knock_rules.gd).
 extends GutTest
 
 const SEED := 20261214
@@ -19,7 +20,7 @@ func test_an_impostor_shows_between_n_and_all_of_the_creature_tells() -> void:
 	var creature: Array[StringName] = [&"tell.a", &"tell.b", &"tell.c", &"tell.d"]
 	var sizes := {}
 	for run_seed: int in range(60):
-		var tells := RunRules.start(content, run_seed).state.visitors[IMPOSTOR].tells
+		var tells := Knocks.everyone(RunRules.start(content, run_seed)).state.visitors[IMPOSTOR].tells
 		assert_between(tells.size(), 2, 4, "seed %d" % run_seed)
 		for tell: StringName in tells:
 			assert_has(creature, tell)
@@ -29,14 +30,14 @@ func test_an_impostor_shows_between_n_and_all_of_the_creature_tells() -> void:
 
 
 func test_a_human_draws_no_tells() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	assert_eq(rules.state.visitors[HUMAN].tells, [] as Array[StringName])
 
 
 func test_the_same_seed_draws_the_same_tells() -> void:
 	var content := _four_tells_content(1)
-	var first := RunRules.start(content, SEED).state.visitors[IMPOSTOR].tells
-	var second := RunRules.start(content, SEED).state.visitors[IMPOSTOR].tells
+	var first := Knocks.everyone(RunRules.start(content, SEED)).state.visitors[IMPOSTOR].tells
+	var second := Knocks.everyone(RunRules.start(content, SEED)).state.visitors[IMPOSTOR].tells
 	assert_eq(first, second)
 
 
@@ -47,7 +48,7 @@ func test_drawing_tells_does_not_change_the_natures() -> void:
 	for run_seed: int in range(20):
 		var drawn: Array[Array] = []
 		for content: ContentDB in catalogs:
-			var state := RunRules.start(content, run_seed).state
+			var state := Knocks.everyone(RunRules.start(content, run_seed)).state
 			# The generator's state too: a draw that comes later in the visitors
 			# system must not move with the tells either.
 			drawn.append([
@@ -67,12 +68,12 @@ func test_an_impostor_tells_do_not_depend_on_the_visitors_before_it() -> void:
 		var drawn: Array = []
 		for earlier_chance: float in [0.0, 1.0]:
 			var content := _four_tells_content(1, [ContentFixture.visitor(&"visitor.a", earlier_chance)])
-			drawn.append(RunRules.start(content, run_seed).state.visitors[IMPOSTOR].tells)
+			drawn.append(Knocks.everyone(RunRules.start(content, run_seed)).state.visitors[IMPOSTOR].tells)
 		assert_eq(drawn[0], drawn[1], "seed %d" % run_seed)
 
 
 func test_an_action_reveals_only_the_tells_it_can_reach() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	assert_true(rules.submit(Investigate.new(IMPOSTOR, ASK)))
 	assert_eq(rules.seen_tells(IMPOSTOR), [NO_BREATH] as Array[StringName])
 	assert_eq(rules.state.facts.count(FactTypes.INVESTIGATED, {"visitor": IMPOSTOR, "action": ASK}), 1)
@@ -82,14 +83,14 @@ func test_an_action_reveals_only_the_tells_it_can_reach() -> void:
 
 
 func test_a_human_shows_only_their_quirks() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
 	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName], "the quirk, and nothing drawn")
 
 
 func test_a_tell_seen_once_is_not_recorded_again() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(IMPOSTOR, ASK))
 	rules.submit(Investigate.new(IMPOSTOR, ASK))
 	assert_eq(rules.state.facts.count(FactTypes.INVESTIGATED, {"visitor": IMPOSTOR}), 2)
@@ -99,7 +100,7 @@ func test_a_tell_seen_once_is_not_recorded_again() -> void:
 # docs/brainstorm.md: the first actions are almost free and the price rises
 # with insistence. The price is never shown (card #45): the mood carries it.
 func test_the_price_rises_after_the_free_actions() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	var prices: Array[int] = []
 	for i: int in 4:
 		prices.append(rules.action_cost(HUMAN, ASK))
@@ -109,7 +110,7 @@ func test_the_price_rises_after_the_free_actions() -> void:
 
 
 func test_the_sore_point_costs_double() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	assert_eq(rules.action_cost(HUMAN, LANTERN), 4, "the lantern costs 2, doubled for this visitor")
 	assert_eq(rules.action_cost(IMPOSTOR, LANTERN), 2)
 
@@ -117,7 +118,7 @@ func test_the_sore_point_costs_double() -> void:
 # REGRESSÃO — review of #43, finding 10: the sore point doubled the
 # insistence too; the brainstorm doubles the action's price.
 func test_the_sore_point_doubles_the_price_not_the_insistence() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	# Third action: the lantern's 2, doubled, plus 1 of insistence.
@@ -125,7 +126,7 @@ func test_the_sore_point_doubles_the_price_not_the_insistence() -> void:
 
 
 func test_there_is_no_price_for_an_action_that_cannot_happen() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	assert_eq(rules.action_cost(HUMAN, &"investigation.nothing"), -1)
 	assert_eq(rules.action_cost(&"visitor.nobody", ASK), -1)
 	rules.submit(OpenDoor.new(HUMAN))
@@ -133,7 +134,7 @@ func test_there_is_no_price_for_an_action_that_cannot_happen() -> void:
 
 
 func test_a_human_out_of_patience_leaves() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	# Patience 5: the lantern costs 4 for them, then asking costs 1.
 	rules.submit(Investigate.new(HUMAN, LANTERN))
 	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE)
@@ -144,7 +145,7 @@ func test_a_human_out_of_patience_leaves() -> void:
 
 
 func test_an_impostor_out_of_patience_forces_the_door() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	for i: int in 3:
 		rules.submit(Investigate.new(IMPOSTOR, LANTERN))
 	# 2 + 2 + 3 = 7 against patience 5, so the third one ends it.
@@ -157,7 +158,7 @@ func test_an_impostor_out_of_patience_forces_the_door() -> void:
 # The action that ends the patience still happens: what it showed was seen as
 # the visitor went.
 func test_the_last_action_still_reveals_its_tell() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
 	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
 	rules.submit(Investigate.new(IMPOSTOR, ASK))
@@ -168,7 +169,7 @@ func test_the_last_action_still_reveals_its_tell() -> void:
 # The screen holds the visitor who goes for as long as that last action takes to
 # show (card #74): it asks which action sent them away.
 func test_the_action_that_ends_the_patience_is_the_one_that_sent_them_away() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	for i: int in 3:
 		rules.submit(Investigate.new(IMPOSTOR, LANTERN))
 	assert_eq(rules.action_that_sent_away(IMPOSTOR), LANTERN, "the impostor who forced the door")
@@ -178,7 +179,7 @@ func test_the_action_that_ends_the_patience_is_the_one_that_sent_them_away() -> 
 
 
 func test_nobody_was_sent_away_while_knocking_or_when_the_player_answered() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	assert_eq(rules.action_that_sent_away(HUMAN), &"", "still knocking")
 	rules.submit(HoldDoor.new(HUMAN))
@@ -189,16 +190,16 @@ func test_nobody_was_sent_away_while_knocking_or_when_the_player_answered() -> v
 
 
 func test_whoever_comes_back_was_not_sent_away_this_encounter() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
 	rules.submit(Investigate.new(HUMAN, ASK))
-	rules.submit(StartNextDay.new())
-	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE, "back the next day")
+	Knocks.again(rules)
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE, "back in a new encounter")
 	assert_eq(rules.action_that_sent_away(HUMAN), &"")
 
 
 func test_an_investigation_that_cannot_happen_changes_nothing() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	watch_signals(rules)
 	assert_false(rules.submit(Investigate.new(HUMAN, &"investigation.nothing")))
 	assert_false(rules.submit(Investigate.new(&"visitor.nobody", ASK)))
@@ -218,7 +219,7 @@ func test_a_tell_listed_twice_is_seen_once() -> void:
 	human.quirks = [door[3], door[3]]
 	var defs: Array[Resource] = [human]
 	defs.append_array(door)
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := Knocks.everyone(RunRules.start(ContentFixture.db(defs), SEED))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
 	assert_eq(rules.state.facts.count(FactTypes.TELL_SEEN), 1)
 
@@ -232,17 +233,16 @@ func test_an_empty_reference_in_content_does_not_stop_the_door() -> void:
 	human.quirks = [null, door[3]]
 	var defs: Array[Resource] = [human]
 	defs.append_array(door)
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := Knocks.everyone(RunRules.start(ContentFixture.db(defs), SEED))
 	assert_true(rules.submit(Investigate.new(HUMAN, LANTERN)))
 	assert_eq(rules.seen_tells(HUMAN), [EYE_SHINE] as Array[StringName])
 
 
-func test_whoever_was_left_out_knocks_again_the_next_day() -> void:
-	var rules := RunRules.start(_content(), SEED)
+func test_whoever_was_left_out_knocks_again_in_a_new_encounter() -> void:
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
 	rules.submit(HoldDoor.new(HUMAN))
-	assert_true(rules.submit(StartNextDay.new()))
-	assert_eq(rules.state.day, 2)
+	Knocks.again(rules)
 	var human: VisitorInstance = rules.state.visitors[HUMAN]
 	assert_eq(human.place, VisitorInstance.OUTSIDE)
 	assert_eq(human.actions_taken, 0, "a new encounter")
@@ -254,11 +254,11 @@ func test_whoever_was_left_out_knocks_again_the_next_day() -> void:
 # REGRESSÃO — review of #43, finding 1: only those sent away started a new
 # encounter, so a visitor investigated and left unanswered carried yesterday's
 # insistence and spent patience into the new day.
-func test_the_next_day_is_a_new_encounter_for_whoever_was_left_knocking() -> void:
-	var rules := RunRules.start(_content(), SEED)
+func test_knocking_again_is_a_new_encounter_for_whoever_was_left_knocking() -> void:
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	for i: int in 3:
 		rules.submit(Investigate.new(HUMAN, ASK))
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	assert_eq(rules.state.visitors[HUMAN].actions_taken, 0)
 	assert_eq(rules.state.visitors[HUMAN].patience_spent, 4)
 	assert_eq(rules.action_cost(HUMAN, ASK), 1)
@@ -266,14 +266,14 @@ func test_the_next_day_is_a_new_encounter_for_whoever_was_left_knocking() -> voi
 
 # REGRESSÃO — review of #43, finding 6, decided by Leonardo on 14/12: the
 # insistence starts over each encounter, but the patience spent is for the
-# whole run. Otherwise holding the door and waiting a day would buy endless
+# whole run. Otherwise holding the door and knocking again would buy endless
 # cheap actions, and investigating would stop costing.
-func test_holding_and_waiting_a_day_does_not_buy_more_patience() -> void:
-	var rules := RunRules.start(_content(), SEED)
+func test_holding_and_knocking_again_does_not_buy_more_patience() -> void:
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(HoldDoor.new(HUMAN))
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE, "4 of 5 spent")
@@ -281,18 +281,8 @@ func test_holding_and_waiting_a_day_does_not_buy_more_patience() -> void:
 	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY, "the fifth point of patience")
 
 
-func test_the_next_day_brings_back_the_ignored_and_those_who_left() -> void:
-	var rules := RunRules.start(_content(), SEED)
-	rules.submit(IgnoreVisitor.new(IMPOSTOR))
-	rules.submit(Investigate.new(HUMAN, LANTERN))
-	rules.submit(Investigate.new(HUMAN, ASK))
-	rules.submit(StartNextDay.new())
-	assert_eq(rules.state.visitors[IMPOSTOR].place, VisitorInstance.OUTSIDE)
-	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE)
-
-
 func test_the_next_day_leaves_whoever_is_inside_inside() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(OpenDoor.new(HUMAN))
 	rules.submit(StartNextDay.new())
 	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.INSIDE)
@@ -301,7 +291,7 @@ func test_the_next_day_leaves_whoever_is_inside_inside() -> void:
 func test_the_next_day_checks_the_day_start_rules() -> void:
 	var visitor := ContentFixture.visitor(HUMAN, 0.0)
 	var rule := ContentFixture.rule(&"rule.someone_held", Checkpoints.DAY_START, ContentFixture.fact_count(FactTypes.DOOR_HELD))
-	var rules := RunRules.start(ContentFixture.db([visitor, rule]), SEED)
+	var rules := Knocks.everyone(RunRules.start(ContentFixture.db([visitor, rule]), SEED))
 	rules.submit(HoldDoor.new(HUMAN))
 	rules.submit(StartNextDay.new())
 	var fired := rules.state.facts.entries().filter(func(fact: Fact) -> bool: return fact.type == FactTypes.RULE_FIRED)
@@ -312,7 +302,7 @@ func test_the_next_day_checks_the_day_start_rules() -> void:
 # What the door shows (card #42): the gap stays open and the lantern stays
 # raised from the action until the visitor leaves the door.
 func test_an_action_shows_until_the_visitor_leaves_the_door() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	assert_false(rules.investigated_this_encounter(HUMAN, LANTERN))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
 	assert_true(rules.investigated_this_encounter(HUMAN, LANTERN))
@@ -322,7 +312,7 @@ func test_an_action_shows_until_the_visitor_leaves_the_door() -> void:
 
 
 func test_an_action_on_one_visitor_does_not_show_on_another() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
 	assert_false(rules.investigated_this_encounter(HUMAN, LANTERN))
 
@@ -331,9 +321,9 @@ func test_an_action_on_one_visitor_does_not_show_on_another() -> void:
 # door does not reopen yesterday's gap. The impostor, since the lantern is the
 # human's sore point and two days of actions would spend all their patience.
 func test_a_new_encounter_starts_with_nothing_shown() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	assert_false(rules.investigated_this_encounter(IMPOSTOR, LANTERN))
 	rules.submit(Investigate.new(IMPOSTOR, ASK))
 	assert_eq(rules.state.visitors[IMPOSTOR].place, VisitorInstance.OUTSIDE)
@@ -342,7 +332,7 @@ func test_a_new_encounter_starts_with_nothing_shown() -> void:
 
 
 func test_nothing_shows_for_a_visitor_the_run_does_not_have() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	assert_false(rules.investigated_this_encounter(&"visitor.nobody", LANTERN))
 
 
@@ -401,12 +391,12 @@ func _distinct(values: Array[StringName]) -> Dictionary:
 # The player reads the visitor's patience from how they react, so the rules
 # answer a mood, never the patience left.
 func test_a_visitor_nobody_has_questioned_is_calm() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	assert_eq(rules.visitor_mood(HUMAN), RunRules.MOOD_CALM)
 
 
 func test_the_mood_follows_the_patience_spent() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	var moods: Array[StringName] = [rules.visitor_mood(HUMAN)]
 	for i: int in 3:
 		rules.submit(Investigate.new(HUMAN, ASK))
@@ -421,22 +411,22 @@ func test_the_mood_follows_the_patience_spent() -> void:
 func test_the_mood_thresholds_come_from_the_balance() -> void:
 	var content := _content()
 	content.balance().impatient_from = 0.2
-	var rules := RunRules.start(content, SEED)
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	assert_eq(rules.visitor_mood(HUMAN), RunRules.MOOD_IMPATIENT, "1 of 5 spent, impatient from 20%")
 
 
 func test_a_visitor_left_knocking_comes_back_as_impatient_as_they_left() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(Investigate.new(HUMAN, ASK))
 	rules.submit(HoldDoor.new(HUMAN))
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	assert_eq(rules.visitor_mood(HUMAN), RunRules.MOOD_IMPATIENT)
 
 
 func test_a_visitor_away_from_the_door_has_no_mood() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(IgnoreVisitor.new(HUMAN))
 	assert_eq(rules.visitor_mood(HUMAN), &"")
 	assert_eq(rules.visitor_mood(&"visitor.nobody"), &"")
@@ -446,7 +436,7 @@ func test_hitting_the_sore_point_shows_until_the_next_action() -> void:
 	var content := _content()
 	# Enough patience to stay at the door after the doubled lantern and a question.
 	content.visitor(HUMAN).patience = 20
-	var rules := RunRules.start(content, SEED)
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
 	assert_true(rules.last_action_hit_sore_point(HUMAN), "the lantern is this visitor's sore point")
 	rules.submit(Investigate.new(HUMAN, ASK))
@@ -455,15 +445,177 @@ func test_hitting_the_sore_point_shows_until_the_next_action() -> void:
 
 
 func test_an_action_that_is_not_the_sore_point_does_not_show_as_one() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	assert_false(rules.last_action_hit_sore_point(HUMAN), "nothing done yet")
 	rules.submit(Investigate.new(IMPOSTOR, LANTERN))
 	assert_false(rules.last_action_hit_sore_point(IMPOSTOR), "the impostor has no sore point")
 
 
 func test_a_new_encounter_starts_without_the_sore_point_showing() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
 	rules.submit(HoldDoor.new(HUMAN))
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	assert_false(rules.last_action_hit_sore_point(HUMAN))
+
+
+# Abrir and Deixar subir (card #94; docs/brainstorm.md, "A jornada da porta, dos
+# visitantes e do refúgio"): the visitor travels inside or on the step, and 2
+# fit in each.
+func test_letting_climb_puts_the_visitor_on_the_step() -> void:
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
+	assert_true(rules.submit(LetClimb.new(HUMAN)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.ON_STEP)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_CLIMBED, {"visitor": HUMAN}), 1)
+	assert_false(rules.submit(LetClimb.new(HUMAN)), "only someone knocking climbs")
+
+
+func test_the_door_refuses_a_third_inside() -> void:
+	var rules := Knocks.everyone(RunRules.start(_three_visitors(), SEED))
+	assert_true(rules.submit(OpenDoor.new(&"visitor.a")))
+	assert_true(rules.submit(OpenDoor.new(&"visitor.b")))
+	assert_false(rules.has_room(VisitorInstance.INSIDE))
+	assert_false(rules.submit(OpenDoor.new(&"visitor.c")))
+	assert_eq(rules.state.visitors[&"visitor.c"].place, VisitorInstance.OUTSIDE)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_OPENED, {"visitor": &"visitor.c"}), 0)
+	assert_true(rules.has_room(VisitorInstance.ON_STEP), "the step is apart from the inside")
+
+
+func test_the_step_refuses_a_third() -> void:
+	var rules := Knocks.everyone(RunRules.start(_three_visitors(), SEED))
+	assert_true(rules.submit(LetClimb.new(&"visitor.a")))
+	assert_true(rules.submit(LetClimb.new(&"visitor.b")))
+	assert_false(rules.has_room(VisitorInstance.ON_STEP))
+	assert_false(rules.submit(LetClimb.new(&"visitor.c")))
+	assert_eq(rules.state.visitors[&"visitor.c"].place, VisitorInstance.OUTSIDE)
+	assert_true(rules.has_room(VisitorInstance.INSIDE))
+
+
+func test_the_room_comes_from_the_balance() -> void:
+	var content := _three_visitors()
+	content.balance().inside_room = 1
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	assert_true(rules.submit(OpenDoor.new(&"visitor.a")))
+	assert_false(rules.submit(OpenDoor.new(&"visitor.b")))
+
+
+# Forcing the door asks no room: whoever forces it is in.
+func test_an_impostor_forces_in_with_no_room() -> void:
+	var content := _three_visitors()
+	content.balance().inside_room = 0
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var impostor := &"visitor.c"
+	rules.state.visitors[impostor].nature = VisitorInstance.IMPOSTOR
+	while rules.state.visitors[impostor].place == VisitorInstance.OUTSIDE:
+		assert_true(rules.submit(Investigate.new(impostor, ASK)))
+	assert_eq(rules.state.visitors[impostor].place, VisitorInstance.INSIDE)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": impostor}), 1)
+
+
+func test_encounter_end_names_how_it_ended() -> void:
+	var ends := {
+		OpenDoor: FactTypes.DOOR_OPENED,
+		LetClimb: FactTypes.VISITOR_CLIMBED,
+		HoldDoor: FactTypes.DOOR_HELD,
+		IgnoreVisitor: FactTypes.VISITOR_IGNORED,
+	}
+	for command: GDScript in ends:
+		var rules := Knocks.everyone(RunRules.start(_content(), SEED))
+		assert_eq(rules.encounter_end(HUMAN), &"", "knocking, nothing ended")
+		rules.submit(command.new(HUMAN) as Command)
+		assert_eq(rules.encounter_end(HUMAN), ends[command])
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.encounter_end(HUMAN), FactTypes.VISITOR_LEFT)
+	for i: int in 3:
+		rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	assert_eq(rules.encounter_end(IMPOSTOR), FactTypes.DOOR_FORCED)
+	assert_eq(rules.encounter_end(&"visitor.nobody"), &"")
+
+
+# A new encounter is not ended by how the last one ended.
+func test_a_new_encounter_has_not_ended() -> void:
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
+	rules.submit(HoldDoor.new(HUMAN))
+	rules.state.visitors[HUMAN].knock_again()
+	assert_eq(rules.encounter_end(HUMAN), &"")
+
+
+func _three_visitors() -> ContentDB:
+	var defs: Array[Resource] = [
+		ContentFixture.visitor(&"visitor.a", 0.0),
+		ContentFixture.visitor(&"visitor.b", 0.0),
+		ContentFixture.visitor(&"visitor.c", 0.0),
+	]
+	defs.append_array(ContentFixture.door())
+	return ContentFixture.db(defs)
+
+
+# Holding the door (card #94; docs/brainstorm.md, "Recusar: Segurar e
+# Ignorar"): the scene comes from the personality, the same for a human and an
+# impostor. Only one who forces the door asks for a contest, measured on the
+# screen as presses and decided here.
+func test_holding_a_sad_visitor_sends_them_away() -> void:
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
+	assert_eq(rules._content.visitor(HUMAN).held_reaction, VisitorDef.HELD_SAD)
+	assert_eq(rules.presses_to_hold(HUMAN), 0)
+	assert_true(rules.submit(HoldDoor.new(HUMAN)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": HUMAN}), 1)
+
+
+func test_holding_one_who_forces_with_enough_presses_keeps_them_out() -> void:
+	var rules := Knocks.everyone(RunRules.start(_forcing(HUMAN), SEED))
+	var needed := rules.presses_to_hold(HUMAN)
+	assert_gt(needed, 0)
+	assert_true(rules.submit(HoldDoor.new(HUMAN, needed)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": HUMAN}), 1)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_FORCED), 0)
+
+
+# A human who forces the door gets in too: the contest is the same for both.
+func test_holding_one_who_forces_with_too_few_lets_them_in() -> void:
+	for id: StringName in [HUMAN, IMPOSTOR]:
+		var rules := Knocks.everyone(RunRules.start(_forcing(id), SEED))
+		assert_true(rules.submit(HoldDoor.new(id, rules.presses_to_hold(id) - 1)))
+		assert_eq(rules.state.visitors[id].place, VisitorInstance.INSIDE, "%s" % id)
+		assert_eq(rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": id}), 1, "the player held")
+		assert_eq(rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": id}), 1)
+		assert_eq(rules.encounter_end(id), FactTypes.DOOR_FORCED)
+
+
+func test_forcing_through_a_hold_asks_no_room() -> void:
+	var content := _forcing(HUMAN)
+	content.balance().inside_room = 0
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	rules.submit(HoldDoor.new(HUMAN))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.INSIDE)
+
+
+func test_the_less_patient_push_harder() -> void:
+	var content := _forcing(HUMAN)
+	content.visitor(IMPOSTOR).held_reaction = VisitorDef.HELD_FORCES
+	content.visitor(HUMAN).patience = 20
+	content.visitor(IMPOSTOR).patience = 1
+	var balance := content.balance()
+	balance.hold_seconds = 2.0
+	balance.hold_presses_per_second_least = 1.0
+	balance.hold_presses_per_second_most = 20.0
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	assert_eq(rules.presses_to_hold(HUMAN), 2, "the most patient: 2 s at 1 a second")
+	assert_eq(rules.presses_to_hold(IMPOSTOR), 40, "the least patient: 2 s at 20 a second")
+	assert_eq(rules.presses_to_hold(&"visitor.nobody"), 0)
+
+
+func test_a_hold_with_negative_presses_is_refused() -> void:
+	var rules := Knocks.everyone(RunRules.start(_forcing(HUMAN), SEED))
+	assert_false(rules.submit(HoldDoor.new(HUMAN, -1)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE)
+
+
+func _forcing(id: StringName) -> ContentDB:
+	var content := _content()
+	content.visitor(id).held_reaction = VisitorDef.HELD_FORCES
+	return content

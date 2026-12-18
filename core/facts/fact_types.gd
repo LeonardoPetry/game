@@ -11,6 +11,12 @@ const DOOR_OPENED := &"door_opened"
 const DOOR_HELD := &"door_held"
 ## The player let a visitor knock without answering. Args: visitor.
 const VISITOR_IGNORED := &"visitor_ignored"
+## The player let a visitor climb onto the step, to travel outside (card #94).
+## Args: visitor.
+const VISITOR_CLIMBED := &"visitor_climbed"
+## A visitor a road brought knocked at the door (card #94). The prologue's knock,
+## there from the start, records none. Args: visitor.
+const VISITOR_KNOCKED := &"visitor_knocked"
 ## The carriage came back to the refuge. No args.
 const REFUGE_RETURNED := &"refuge_returned"
 ## A consequence rule's condition held at its checkpoint. Args: rule.
@@ -22,7 +28,9 @@ const INVESTIGATED := &"investigated"
 const TELL_SEEN := &"tell_seen"
 ## A human ran out of patience at the door and went away. Args: visitor.
 const VISITOR_LEFT := &"visitor_left"
-## An impostor ran out of patience and forced the door open. Args: visitor.
+## A visitor forced the door open: an impostor out of patience, or one who
+## forces it and won the contest against the player holding it (card #94).
+## Args: visitor.
 const DOOR_FORCED := &"door_forced"
 ## The carriage left the refuge for a region and stopped at its entry. Args:
 ## region.
@@ -77,7 +85,8 @@ const ALL: Array[StringName] = [
 	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
-	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT,
+	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
+	VISITOR_KNOCKED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -108,6 +117,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	ROPE_FOLLOWED: ["stop", "visitor"],
 	LIGHTNING_STRUCK: ["post", "stop", "visitor"],
 	WAITED_OUT: ["visitor"],
+	VISITOR_CLIMBED: ["visitor"],
+	VISITOR_KNOCKED: ["visitor"],
 }
 
 

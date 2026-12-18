@@ -162,6 +162,8 @@ func test_the_door_still_reveals_with_the_lantern_out() -> void:
 	(ContentFixture.find(defs, &"balance.door") as BalanceDef).impostor_min_tells = 2
 	defs.append(ContentFixture.visitor(&"visitor.knocker", 1.0))
 	var rules := _at_stop(defs)
+	# Knocking at the stop: the road left the prologue's knock behind (#94).
+	Knocks.again(rules)
 	assert_false(rules.lantern_burns())
 	assert_true(rules.submit(Investigate.new(&"visitor.knocker", LANTERN)))
 	assert_eq(rules.seen_tells(&"visitor.knocker"), _ids([ContentFixture.EYE_SHINE]))
@@ -196,7 +198,7 @@ func _defs(full: int, per_length: int) -> Array[Resource]:
 func _start(defs: Array[Resource]) -> RunRules:
 	var db := ContentFixture.db(defs)
 	assert_eq(db.errors, PackedStringArray())
-	return RunRules.start(db, SEED)
+	return Knocks.everyone(RunRules.start(db, SEED))
 
 
 func _at_stop(defs: Array[Resource]) -> RunRules:

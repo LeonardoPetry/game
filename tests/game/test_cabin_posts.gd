@@ -12,6 +12,7 @@ const MAIN_SCENE := "res://game/main.tscn"
 const SEED := 20261218
 const FRAME := 1.0 / 30.0
 const KNOCKER := &"visitor.knocker"
+const Portrait := preload("res://game/door/portrait.gd")
 const NEXT := &"visitor.next"
 const PERISCOPE := ContentFixture.PERISCOPE
 
@@ -40,6 +41,7 @@ func before_each() -> void:
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_main)
 	_posts().drives_mouse = false
@@ -102,6 +104,7 @@ func test_the_door_s_post_raises_the_hand_and_leaving_lowers_it() -> void:
 func test_when_the_core_stands_the_player_up_the_screen_follows() -> void:
 	assert_true(_posts().enter(RunState.POST_DOOR))
 	Game.start_run(SEED + 1)
+	Knocks.everyone(Game.rules)
 	assert_eq(Game.rules.state.post, RunState.WALKING)
 	_posts()._process(FRAME)
 	assert_true(_walker().walking, "the eyes stayed at the door")
@@ -129,6 +132,8 @@ func test_the_periscope_looks_at_the_visitor_and_pays_once() -> void:
 func test_the_periscope_stands_the_player_up_when_the_visitor_goes() -> void:
 	assert_true(_posts().enter(RunState.POST_PERISCOPE))
 	Game.submit(HoldDoor.new(KNOCKER))
+	# The door holds whoever it answered for a while (card #94).
+	(_main.get_node("Interface/Door") as Control)._process(Portrait.departure_seconds(Game.rules, KNOCKER))
 	for frame: int in 200:
 		_posts()._process(FRAME)
 		if Game.rules.state.post == RunState.WALKING:
@@ -146,6 +151,7 @@ func test_the_roof_s_lens_does_not_stay_on_the_next_visitor() -> void:
 	defs.append(ContentFixture.visitor(NEXT))
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	_posts()._process(FRAME)
 	var first := Game.rules.visitor_at_door()
 	assert_true(_posts().enter(RunState.POST_PERISCOPE))

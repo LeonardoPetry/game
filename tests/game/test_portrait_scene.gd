@@ -54,6 +54,7 @@ func before_each() -> void:
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(1)
+	Knocks.everyone(Game.rules)
 	# Those of the weather too, which the draw leaves to luck.
 	var every: Array[StringName] = []
 	for tell: TellDef in tells:
@@ -71,23 +72,23 @@ func test_the_visitor_at_the_door_shows_their_portrait() -> void:
 
 
 func test_the_next_visitor_brings_their_own_portrait() -> void:
-	Game.submit(HoldDoor.new(IMPOSTOR))
+	_hold(IMPOSTOR)
 	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture)
 	assert_eq(_param(&"eyes_closed"), (Game.content.visitor(HUMAN).portrait as PortraitDef).eyes_closed)
 	assert_eq(_param(&"relief"), (Game.content.visitor(HUMAN).portrait as PortraitDef).normal_map)
 
 
 func test_nobody_at_the_door_shows_nobody() -> void:
-	Game.submit(HoldDoor.new(IMPOSTOR))
-	Game.submit(HoldDoor.new(HUMAN))
+	_hold(IMPOSTOR)
+	_hold(HUMAN)
 	assert_false(_figure().visible)
 
 
 func test_a_door_empty_from_the_start_shows_nobody() -> void:
 	# The scene can load with nobody knocking (a run between visitors, or no run
 	# yet): the empty quad of the scene file must not show.
-	Game.submit(HoldDoor.new(IMPOSTOR))
-	Game.submit(HoldDoor.new(HUMAN))
+	_hold(IMPOSTOR)
+	_hold(HUMAN)
 	var fresh: Node3D = (load(PORTRAIT_SCENE) as PackedScene).instantiate()
 	add_child_autofree(fresh)
 	assert_false((fresh.get_node("Figure") as MeshInstance3D).visible, "the figure")
@@ -102,7 +103,7 @@ func test_the_figure_is_the_size_of_its_portrait_standing_on_the_waist() -> void
 		var expected := Vector2(texture.get_width(), texture.get_height() + Portrait.HEADROOM) * Portrait.PIXEL_SIZE
 		assert_eq((_figure().mesh as QuadMesh).size, expected, "%s quad" % visitor)
 		assert_almost_eq(_figure().position.y - expected.y / 2.0, 0.0, 0.0001, "%s waist" % visitor)
-		Game.submit(HoldDoor.new(visitor))
+		_hold(visitor)
 
 
 func test_two_portraits_never_share_their_material_or_quad() -> void:
@@ -168,15 +169,16 @@ func test_the_shine_waits_for_the_lantern_when_the_visitor_comes_back() -> void:
 	# The tell stays seen for the whole run, but the lantern goes back down when
 	# the visitor leaves the door: the eyes only shine while it is raised.
 	Game.submit(Investigate.new(IMPOSTOR, LANTERN))
-	Game.submit(HoldDoor.new(IMPOSTOR))
-	Game.submit(HoldDoor.new(HUMAN))
-	Game.submit(StartNextDay.new())
+	_hold(IMPOSTOR)
+	_hold(HUMAN)
+	Knocks.again(Game.rules)
+	Game.state_changed.emit()
 	assert_eq(Game.rules.visitor_at_door(), IMPOSTOR, "the impostor is back")
 	assert_false(_portrait.eyes_shine)
 
 
 func test_a_humans_eyes_do_not_shine_under_the_lantern() -> void:
-	Game.submit(HoldDoor.new(IMPOSTOR))
+	_hold(IMPOSTOR)
 	Game.submit(Investigate.new(HUMAN, LANTERN))
 	assert_false(_portrait.eyes_shine)
 
@@ -194,7 +196,7 @@ func test_the_lightning_flashes_once_and_the_impostor_casts_no_shadow() -> void:
 
 
 func test_a_human_keeps_their_shadow_in_the_lightning() -> void:
-	Game.submit(HoldDoor.new(IMPOSTOR))
+	_hold(IMPOSTOR)
 	_look_through_the_gap(HUMAN)
 	_lightning()
 	assert_gt(_portrait.flash, 0.5)
@@ -281,7 +283,7 @@ func test_a_visitor_another_action_sent_away_stays_in_view_as_they_go() -> void:
 
 
 func test_the_humans_quirk_shows_once_seen_and_they_still_breathe() -> void:
-	Game.submit(HoldDoor.new(IMPOSTOR))
+	_hold(IMPOSTOR)
 	assert_false(_portrait.blinks_fast, "the quirk shows before it is seen")
 	Game.submit(Investigate.new(HUMAN, DOOR_GAP))
 	assert_true(_portrait.blinks_fast)
@@ -293,6 +295,41 @@ func test_the_humans_quirk_shows_once_seen_and_they_still_breathe() -> void:
 func _look_through_the_gap(visitor_id: StringName) -> void:
 	Game.submit(EnterPost.new(RunState.POST_DOOR))
 	Game.submit(Investigate.new(visitor_id, DOOR_GAP))
+
+
+# Card #94: whoever the door answered goes as the answer says, in through the
+# door, up onto the step or aside out of the gap (the backdrop stands just
+# behind them, so there is no depth to go back into), and the next portrait
+# stands where they stood.
+func test_who_is_let_in_goes_toward_the_door() -> void:
+	Game.submit(OpenDoor.new(IMPOSTOR))
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) - 2.0 * FRAME)
+	assert_gt(_portrait.leave_offset().z, 0.1)
+
+
+func test_who_climbs_goes_up_onto_the_step() -> void:
+	Game.submit(LetClimb.new(IMPOSTOR))
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) - 2.0 * FRAME)
+	assert_gt(_portrait.leave_offset().y, 0.1)
+
+
+func test_who_is_turned_away_walks_out_of_the_gap() -> void:
+	for command: Command in [HoldDoor.new(IMPOSTOR), IgnoreVisitor.new(IMPOSTOR)]:
+		Game.start_run(1)
+		Knocks.everyone(Game.rules)
+		Game.state_changed.emit()
+		Game.submit(command)
+		_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) - 2.0 * FRAME)
+		assert_lt(_portrait.leave_offset().x, -0.1, "%s" % command.get_script().get_global_name())
+		_step(4.0 * FRAME)
+		assert_eq(_portrait.leave_offset(), Vector3.ZERO, "the next one stands where they stood")
+
+
+# Holds the door against the visitor and lets them go: since card #94 every
+# answer holds them in view for a while.
+func _hold(visitor: StringName) -> void:
+	Game.submit(HoldDoor.new(visitor))
+	_step(Portrait.departure_seconds(Game.rules, visitor) + FRAME)
 
 
 # Time runs to the next lightning of the day's weather.

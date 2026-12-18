@@ -112,15 +112,15 @@ func test_the_floor_prices_the_rest_of_n_after_the_actions_taken() -> void:
 	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.OUTSIDE, "no time was left to answer")
 
 
-# REGRESSÃO — achado 3 da revisão do #91: quem esgotou a paciência volta no dia
-# seguinte e espera uma resposta, como antes do #91; o tempo o mandava embora
+# REGRESSÃO — achado 3 da revisão do #91: quem esgotou a paciência volta (numa
+# expedição seguinte, desde o #94) e espera uma resposta, como antes do #91; o tempo o mandava embora
 # no primeiro passo na porta, sem ter gasto nada.
 func test_a_human_who_ran_out_comes_back_and_waits_for_an_answer() -> void:
 	var rules := _rules(0.0)
 	rules.submit(EnterPost.new(RunState.POST_DOOR))
 	rules.submit(PassTime.new(500))
 	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.AWAY)
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	rules.submit(EnterPost.new(RunState.POST_DOOR))
 	rules.submit(PassTime.new(100))
 	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.OUTSIDE)
@@ -268,13 +268,13 @@ func test_a_visitor_without_a_pace_never_wears() -> void:
 
 
 # The patience worn stays worn, like the patience spent: holding the door and
-# waiting a day must not buy a fresh visitor.
-func test_the_time_worn_stays_worn_on_the_next_day() -> void:
+# knocking again must not buy a fresh visitor.
+func test_the_time_worn_stays_worn_in_a_new_encounter() -> void:
 	var rules := _rules(0.0)
 	rules.submit(EnterPost.new(RunState.POST_DOOR))
 	rules.submit(PassTime.new(120))
 	rules.submit(HoldDoor.new(KNOCKER))
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	assert_eq(_worn(rules), 120)
 	assert_eq(rules.visitor_mood(KNOCKER), RunRules.MOOD_UNEASY)
 
@@ -283,8 +283,9 @@ func _rules(impostor_chance: float) -> RunRules:
 	return RunRules.start(ContentFixture.db([_visitor(KNOCKER, impostor_chance)]), SEED)
 
 
+# Both knocking: since card #94 only the first knocks at the start.
 func _two_visitors() -> RunRules:
-	return RunRules.start(ContentFixture.db([_visitor(KNOCKER, 0.0), _visitor(SECOND, 0.0)]), SEED)
+	return Knocks.everyone(RunRules.start(ContentFixture.db([_visitor(KNOCKER, 0.0), _visitor(SECOND, 0.0)]), SEED))
 
 
 func _visitor(id: StringName, impostor_chance: float) -> VisitorDef:

@@ -358,6 +358,8 @@ func test_a_knock_gets_the_player_up_from_the_window() -> void:
 	_enter(RunState.POST_DOOR)
 	assert_true(door_plaque.visible)
 	Game.submit(HoldDoor.new(KNOCKER))
+	# The door holds whoever it answered for a while (card #94).
+	door._process(Portrait.departure_seconds(Game.rules, KNOCKER))
 	_step(FRAME)
 	assert_false(door_plaque.visible)
 	assert_eq(Game.rules.state.post, RunState.WALKING)
@@ -527,6 +529,7 @@ func _start(defs: Array[Resource]) -> void:
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	Game.submit(HoldDoor.new(KNOCKER))
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	# A window of its own: GUT's panel covers the real one and takes the clicks.

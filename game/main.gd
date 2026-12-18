@@ -28,6 +28,7 @@ const TITLE_KEY := "ui.game.title"
 func _ready() -> void:
 	_map.visibility_changed.connect(_on_map_toggled)
 	_door.approach_changed.connect(_carriage.approach_door)
+	_door.contest_changed.connect(_carriage.push_against_door)
 	_update_title()
 	if Game.rules == null:
 		Game.start_run(Game.new_seed())

@@ -10,7 +10,9 @@ Os quatro seguem a regra da abertura decidida em `docs/brainstorm.md` ("O lado i
 
 No card #79, o simulador mostrou que a paciência proposta não deixava todo impostor mostrar N sinais na porta. O Matheus decidiu baixar a lanterna e o relâmpago para 1 de paciência, como as outras ações, e subir o acendedor de 3 para 4. Descartado: subir a paciência de todos (mãe e acendedor iriam a 7, invertendo o temperamento).
 
-A condição é conferida sobre o encontro atual, a cada ação: se a postura se quebra (a lanterna erguida depois de acolher a mãe), a pergunta destravada sai da lista. No encontro do dia seguinte, tudo recomeça.
+A condição é conferida sobre o encontro atual, a cada ação: se a postura se quebra (a lanterna erguida depois de acolher a mãe), a pergunta destravada sai da lista. Quando o visitante volta a bater, num encontro novo, tudo recomeça.
+
+**Decidido pelo Leonardo no card #94:** segurar a porta arma uma cena que depende da personalidade, igual no humano e no impostor. O acendedor força a porta, e o jogador precisa vencer a disputa apertando rápido; se perder, ele entra. A mãe fica triste e se cala ("shh"), a noiva faz drama e culpa o jogador pelo que nem aconteceu, e o menino chora e corre. A reação é o campo `held_reaction` de cada `.tres`. A fala de cada um, na linha "Segurado" das fichas, é **Proposta** do Claude.
 
 Cada visitante funciona como humano e como impostor, porque a natureza é sorteada a cada run. O roteiro abaixo é o da pessoa; o impostor o imita com as distorções da tabela de sinais do brainstorm. Cada um tem **uma mania só**, porque um humano mostra no máximo 1 sinal falso (`human_max_false_tells` em `content/defs/balance_def.gd`).
 
@@ -54,6 +56,7 @@ Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam s
 | Impaciência | "Ele não aguenta muito tempo aí fora." |
 | Lanterna (ponto sensível) | "Apaga isso. Vai acordar ele." |
 | Desistência (humana) | "Tem outras portas. Alguma vai abrir." |
+| Segurada (fica triste) | "Shh, shh. Ninguém quer a gente aqui." |
 
 **Perguntas:**
 
@@ -116,6 +119,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Impaciência | "Está escurecendo." |
 | Esperar (ponto sensível) | "Não me deixa no escuro esperando." |
 | Desistência (humano) | "Eu acho óleo em outro lugar." |
+| Segurado (força a porta) | "Solta essa porta. A estrada não espera." |
 
 **Perguntas:**
 
@@ -172,6 +176,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Impaciência | "Ele já vem. Ele já vem." |
 | Fresta (ponto sensível) | "Não olha. Dá azar ver a noiva antes." |
 | Desistência (humana) | "Eu espero na estrada, então." |
+| Segurada (culpa você) | "Foi você que mandou ele embora." |
 
 **Perguntas:**
 
@@ -228,6 +233,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Impaciência | "Rápido. Antes que me vejam." |
 | Periscópio (ponto sensível) | "Para de me olhar de cima." |
 | Desistência (humano) | "Tá bom. Eu volto pro palco." |
+| Segurado (chora e corre) | "Tudo bem. Eu nem queria entrar." |
 
 "Não ocupo nada" encosta no porão, onde sobrevivente ocupa espaço de carga.
 
