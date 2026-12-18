@@ -1,4 +1,8 @@
-# Pipeline de som (card #38)
+# Pipeline de som (cards #38 e #46)
+
+Tem dois trabalhos: o ambiente em loop (`loop`, card #38) e as sílabas das vozes (`syllables` e `bank`, card #46).
+
+## Ambiente em loop
 
 Leva um som de banco (o original em `som/`) até o arquivo que o jogo toca em loop (`assets/audio/`). Faz quatro coisas:
 
@@ -11,7 +15,7 @@ Não normaliza o volume: a mistura foi escolhida de ouvido sobre os originais, e
 
 ## Instalar
 
-O mesmo do pipeline de arte (`tools/art_pipeline/LEIAME.md`): Python 3.12 ou mais novo, com `python -m pip install -r tools/requirements.txt`. Daqui, só o numpy é usado.
+O mesmo do pipeline de arte (`tools/art_pipeline/LEIAME.md`): Python 3.12 ou mais novo, com `python -m pip install -r tools/requirements.txt`. Daqui, só o numpy e o PyAV (`av`) são usados. O PyAV traz o próprio ffmpeg e só é carregado para ler os m4a das sílabas, que o Gravador de Som do Windows grava em AAC.
 
 ## Usar
 
@@ -28,6 +32,27 @@ python tools/audio_pipeline loop <original.wav> <saida.wav> [--start S] [--end S
 O caminho de saída é sempre quem roda que escolhe: virar som do jogo é uma decisão dos dois, registrada na coluna `situacao` do `som/registro.csv`.
 
 No Godot, o `.import` de cada WAV de loop precisa de `edit/loop_mode=2` (repetir para a frente). Com o padrão (`0`), o som toca uma vez e para, porque os WAVs gerados aqui não trazem marcação de loop.
+
+## Sílabas das vozes
+
+Cada gravação bruta de `som/silabas/` (card #37) tem as 30 sílabas do roteiro, 3 vezes cada, com silêncio entre elas. O `syllables` acha cada sílaba pela energia (o silêncio das gravações é zero digital), corta com uma margem e fades curtos, deixa todas no mesmo nível (-20 dBFS RMS, pico até -1 dBFS) e grava um WAV mono por sílaba:
+
+```
+python tools/audio_pipeline syllables <bruto.wav|bruto.m4a> <pasta> [--start S] [--end S] [--first-take N] [--rate HZ]
+```
+
+- `--start` e `--end` limitam ao trecho falado, em segundos: os sussurros, no fim de cada gravação, ficam de fora.
+- Os arquivos saem como `<sílaba>_<n>.wav`, com `n` de `--first-take` (padrão 1) a `--first-take + 2`. Uma segunda tomada da mesma pessoa começa em 4, para não sobrescrever a primeira.
+- `--rate` é a taxa de saída (padrão 24000): a voz passa pelo passa-baixa da porta, e 24 kHz cobre até 12 kHz.
+- Se o trecho não tiver exatamente 90 sílabas, nada é gravado, e o erro diz quantas achou: uma sílaba a mais ou a menos trocaria o nome de todas as seguintes.
+
+Depois, o `bank` escreve o banco que o jogo lê (`SyllableBankDef`), com cada WAV da pasta pelo caminho `res://`. Rode da raiz do repo, que é de onde o caminho é contado:
+
+```
+python tools/audio_pipeline bank <pasta> <saida.tres> --id syllables.<nome>
+```
+
+Os comandos usados em cada gravação estão em `som/silabas/LEIAME.md`.
 
 ## Testes
 

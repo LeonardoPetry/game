@@ -1,7 +1,11 @@
 # Python packages of the art and audio pipelines (tools/art_pipeline,
-# tools/audio_pipeline; the audio one needs only numpy). Pinned to the versions
-# the tests ran with; tools/test.sh runs those tests on both PCs and in CI.
+# tools/audio_pipeline). The audio one needs numpy, and av (PyAV, with its own
+# ffmpeg) only to read the m4a takes of the voices' syllables (card #46): the
+# Windows recorder writes AAC, and nothing else on the two PCs decodes it.
+# Pinned to the versions the tests ran with; tools/test.sh runs those tests on
+# both PCs and in CI.
 # Install: python -m pip install -r tools/requirements.txt
 # Python 3.12 or newer: numpy 2.5 has no build for 3.11.
 numpy==2.5.5
 pillow==13.0.0
+av==19.1.0

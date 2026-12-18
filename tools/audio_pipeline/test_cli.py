@@ -12,9 +12,14 @@ import loop
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+# The messages are Portuguese, with accents: the child writes UTF-8, as the
+# test reads it, whatever the Windows console's code page.
+CHILD_ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
+
+
 def run(*args):
     return subprocess.run(
-        [sys.executable, HERE, *args], capture_output=True, text=True, encoding="utf-8"
+        [sys.executable, HERE, *args], capture_output=True, text=True, encoding="utf-8", env=CHILD_ENV
     )
 
 
@@ -54,6 +59,65 @@ class CliTest(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("erro:", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
+
+
+class SyllablesCliTest(unittest.TestCase):
+    """The voices' cut (card #46): a take with the script's 90 syllables, as
+    tone bursts between digital silences."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def _take(self, count):
+        rate = 48000
+        t = np.arange(int(rate * 0.2)) / rate
+        tone = 0.3 * np.sin(2 * np.pi * 220 * t)
+        parts = [np.zeros(rate)]
+        for _ in range(count):
+            parts += [tone, np.zeros(rate)]
+        path = os.path.join(self.dir.name, "bruto.wav")
+        loop.write_wav(path, np.concatenate(parts)[:, None], rate)
+        return path
+
+    def test_syllables_writes_one_file_per_syllable_at_the_voice_rate(self):
+        out = os.path.join(self.dir.name, "voz")
+        result = run("syllables", self._take(90), out, "--first-take", "4")
+        self.assertEqual(0, result.returncode, result.stderr)
+        files = sorted(os.listdir(out))
+        self.assertEqual(90, len(files))
+        self.assertIn("ma_4.wav", files)
+        self.assertIn("fu_6.wav", files)
+        y, rate = loop.read_wav(os.path.join(out, "ma_4.wav"))
+        self.assertEqual(24000, rate)
+        self.assertEqual(1, y.shape[1])
+        self.assertIn("90 sílabas", result.stdout)
+
+    def test_a_take_off_the_script_writes_nothing(self):
+        out = os.path.join(self.dir.name, "voz")
+        result = run("syllables", self._take(89), out)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("89", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertFalse(os.path.exists(out))
+
+    def test_bank_lists_the_folder_by_its_path_in_the_game(self):
+        folder = os.path.join(self.dir.name, "assets", "voz")
+        os.makedirs(folder)
+        for name in ("mo_1.wav", "ma_1.wav", "notas.txt"):
+            open(os.path.join(folder, name), "wb").close()
+        out = os.path.join(self.dir.name, "content", "bank.tres")
+        result = subprocess.run(
+            [sys.executable, HERE, "bank", os.path.join("assets", "voz"), os.path.join("content", "bank.tres"),
+             "--id", "syllables.teste"],
+            capture_output=True, text=True, encoding="utf-8", cwd=self.dir.name, env=CHILD_ENV,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        with open(out, encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn('path="res://assets/voz/ma_1.wav" id="2"', text)
+        self.assertIn('path="res://assets/voz/mo_1.wav" id="3"', text)
+        self.assertNotIn("notas", text)
 
 
 if __name__ == "__main__":
