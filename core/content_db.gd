@@ -60,6 +60,10 @@ var _rumors_by_stop: Dictionary[StringName, Dictionary] = {}
 # Built once, since the catalog never changes: the map screen asks on every
 # change of the run.
 var _rumors_by_region: Dictionary[StringName, Array] = {}
+# Filled by RunRules on the first ask, since it comes from the catalog alone:
+# the patience the time leaves each visitor away from the door (card #91),
+# asked ten times a second, and in every replay of the simulator.
+var patience_reserves: Dictionary[StringName, int] = {}
 
 
 ## Loads every .tres under root and checks translation keys against pt_BR, the
@@ -280,6 +284,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
 		if visitor_def.patience < 1:
 			problems.append("%s: patience below one" % visitor_def.id)
+		if visitor_def.seconds_per_patience < 0.0:
+			problems.append("%s: a pace of patience below zero" % visitor_def.id)
 		if visitor_def.sore_point != null:
 			problems.append_array(_check_refs(visitor_def.id, [visitor_def.sore_point]))
 		problems.append_array(_check_refs(visitor_def.id, visitor_def.quirks))
@@ -329,6 +335,10 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: the dry and rain chances pass one together" % numbers.id)
 		if minf(numbers.lightning_every_dry, minf(numbers.lightning_every_rain, numbers.lightning_every_storm)) < 0.0:
 			problems.append("%s: a lightning gap below zero" % numbers.id)
+		if numbers.sigh_every <= 0.0 or numbers.sigh_every > 1.0:
+			problems.append("%s: a sigh must come between none and one point of patience" % numbers.id)
+		if numbers.door_seconds_per_action < 0.0:
+			problems.append("%s: the seconds of door for each action are below zero" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is RegionDef:

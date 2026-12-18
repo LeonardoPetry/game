@@ -15,7 +15,8 @@ extends RefCounted
 ## 4: what lies at each stop of those regions (#55).
 ## 5: the time of day and the post the player stands at (#87).
 ## 6: the weather generator, the day's weather and the next lightning (#90).
-const SAVE_VERSION := 6
+## 7: the patience the time wore off each visitor (#91).
+const SAVE_VERSION := 7
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -100,6 +101,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_4_to_5(run)
 	if version < 6:
 		run = _from_5_to_6(run)
+	if version < 7:
+		run = _from_6_to_7(run)
 	return run
 
 
@@ -171,6 +174,16 @@ static func _from_5_to_6(run: Variant) -> Variant:
 	return run
 
 
+# Version 6 came before the time wore patience: nobody was worn.
+static func _from_6_to_7(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("visitors") is Dictionary):
+		return run
+	for id: Variant in run["visitors"]:
+		if run["visitors"][id] is Dictionary:
+			run["visitors"][id]["worn_steps"] = 0
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -218,7 +231,7 @@ static func _is_run(run: Variant) -> bool:
 			return false
 		if not (VisitorInstance.NATURES.has(StringName(visitor["nature"])) and VisitorInstance.PLACES.has(StringName(visitor["place"]))):
 			return false
-		if not (_is_count(visitor.get("actions_taken")) and _is_count(visitor.get("patience_spent"))):
+		if not (_is_count(visitor.get("actions_taken")) and _is_count(visitor.get("patience_spent")) and _is_count(visitor.get("worn_steps"))):
 			return false
 		var tells: Variant = visitor.get("tells")
 		if not tells is Array or (tells as Array).any(func(tell: Variant) -> bool: return not tell is String):

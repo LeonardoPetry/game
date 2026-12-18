@@ -563,3 +563,56 @@ func test_weather_values_outside_their_shape_are_rejected() -> void:
 		var data: Dictionary = str_to_var(text)
 		cases[i].call(data["run"])
 		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+func test_the_patience_worn_by_the_time_comes_back_the_same() -> void:
+	var played := _played_run()
+	played.state.visitors[&"visitor.other"].worn_steps = 137
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.visitors[&"visitor.other"].worn_steps, 137)
+
+
+# A run saved before the patience fell with time (#91): no time ever wore
+# anybody, so each visitor starts with nothing worn. Written out as version 6
+# wrote it.
+func test_a_version_6_run_is_brought_up_to_date() -> void:
+	var v6 := {
+		"save_version": 6,
+		"run": {
+			"run_seed": 6,
+			"day": 2,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5, "weather": 6},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {
+				"visitor.knocker": {
+					"visitor_id": "visitor.knocker", "nature": "human", "place": "outside",
+					"tells": [], "actions_taken": 1, "patience_spent": 2,
+				},
+			},
+			"facts": [],
+			"time_of_day": 80,
+			"post": "door",
+			"weather": "rain",
+			"next_lightning": 300,
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v6))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.visitors[&"visitor.knocker"].worn_steps, 0)
+	assert_eq(back.visitors[&"visitor.knocker"].patience_spent, 2)
+
+
+func test_worn_values_outside_their_shape_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["worn_steps"] = -1,
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["worn_steps"] = "3",
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"].erase("worn_steps"),
+	]
+	for i: int in cases.size():
+		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)

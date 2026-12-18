@@ -55,6 +55,29 @@ func test_an_impostor_that_reaches_n_only_by_the_weather_is_reported() -> void:
 	assert_eq(report.fewest_impostor_tells, 0)
 
 
+# Card #91: the simulator waits the door's 6 s before each action, and the time
+# wears this visitor a point every 5 s. Asking and the lantern take 3 of its 4
+# points, and the 12 s at the door 2.4 more: the lantern comes as it forces the
+# door, too late.
+func test_door_time_that_takes_what_n_needs_is_reported() -> void:
+	var content := _door(1.0, 4)
+	content.visitor(VISITOR).seconds_per_patience = 5.0
+	var report := DoorSimulator.run_batch(content, 1, 10)
+	assert_eq(report.violations.size(), 10, "the time at the door was not played")
+	assert_eq(report.fewest_impostor_tells, 1)
+
+
+# The worst case of #91: the player away from the door until the floor (1 step
+# short of the reserve), then the 6 s before each action. At a point a minute,
+# the two actions and their 12 s leave exactly that step: still at the door.
+func test_an_impostor_waited_down_to_the_floor_still_shows_n() -> void:
+	var content := _door(1.0, 4)
+	content.visitor(VISITOR).seconds_per_patience = 60.0
+	var report := DoorSimulator.run_batch(content, 1, 10)
+	assert_true(report.passed(), "\n".join(report.violations))
+	assert_eq(report.fewest_impostor_tells, 2)
+
+
 # The catalog check refuses more quirks than M; the simulator measures what
 # play shows, which later cards (sanity, #64) change without touching quirks.
 # A quirk seen by the action that ends the patience still counts: it was seen.
