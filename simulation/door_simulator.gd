@@ -10,6 +10,10 @@
 # actions is played and the one that shows most counts. A player does not know
 # which set that is; how a player who guesses fares is for the playtest and #64.
 # The sets double with each action of content/door (5 today, 32 replays a run).
+# The tells of the weather (TellDef.by_weather) never count for N (card #90):
+# rain and lightning are luck, which no set of actions brings about. The
+# simulator passes no time, so no lightning falls in it anyway; a human's quirks
+# all count for M, weather or not.
 # Asking a visitor with a script (card #79) asks the first question offered:
 # every question reveals what asking reveals, so which one never changes the
 # tells, and the cheaper opening is left out, which can only show fewer.
@@ -115,7 +119,8 @@ static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dic
 				if mask & (1 << i):
 					rules.submit(_investigation(rules, id, actions[i].id))
 			if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
-				shown[id][1] = maxi(shown[id][1], rules.seen_tells(id).size())
+				var sought := rules.seen_tells(id).filter(func(tell_id: StringName) -> bool: return not _by_weather(content, tell_id))
+				shown[id][1] = maxi(shown[id][1], sought.size())
 
 
 # Whoever is left out knocks again the next day, a human who ran out of
@@ -131,6 +136,11 @@ static func _humans_over_the_run(rules: RunRules, content: ContentDB, shown: Dic
 				rules.submit(StartNextDay.new())
 			rules.submit(_investigation(rules, id, action.id))
 		shown[id][1] = rules.seen_tells(id).size()
+
+
+static func _by_weather(content: ContentDB, tell_id: StringName) -> bool:
+	var tell := content.tell(tell_id)
+	return tell != null and tell.by_weather()
 
 
 # The command a player gives for this action now: asking a visitor with a

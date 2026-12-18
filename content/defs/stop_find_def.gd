@@ -12,8 +12,12 @@ extends Resource
 ## Chance of lying there in a run. A rumor about it (RumorDef.find) decides
 ## instead.
 @export_range(0.0, 1.0) var chance: float = 0.5
-## The searches that show it, the only way it counts as seen.
+## The searches that show it. With the lightning (shown_by_lightning), the only
+## ways it counts as seen; one of the two at least.
 @export var revealed_by: Array[InvestigationDef] = []
+## The flash of a lightning shows it, when one falls while the player looks at the
+## stop from the window or the periscope (card #90).
+@export var shown_by_lightning := false
 ## Painted from the moment the carriage arrives, too small to make out from the
 ## window: the periscope only brings it close. Off, it stays in the dark until
 ## one of the searches shows it.

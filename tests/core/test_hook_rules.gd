@@ -32,6 +32,20 @@ func test_only_what_a_search_of_this_visit_showed_can_be_hooked() -> void:
 	assert_false(rules.can_throw_hook(), "the last visit's search still counted")
 
 
+# The lightning's find is hooked after the flash, in the dark and from memory
+# (docs/brainstorm.md, "Paradas"), and what lies in plain sight comes with the
+# flash too (card #90: the flash is no longer a search).
+func test_what_the_lightning_showed_can_be_hooked_after_the_flash() -> void:
+	var rules := _at_stop({})
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(PassTime.new(rules.state.next_lightning - rules.state.time_of_day))
+	rules.submit(PassTime.new(1))
+	assert_eq(rules.finds_to_hook(), _ids([FLASH, PLAIN]))
+	assert_true(rules.submit(PullHook.new(FLASH, GOOD)))
+	_leave_and_come_back(rules)
+	assert_false(rules.can_throw_hook(), "the last visit's flash still counted")
+
+
 # REGRESSÃO — review of #56: a perfect throw at a find the player could see came
 # back empty, because only the periscope made it count.
 func test_a_find_in_plain_sight_can_be_hooked_after_any_search() -> void:

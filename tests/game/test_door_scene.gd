@@ -19,7 +19,7 @@ const TEST_VISITOR := &"visitor.test_knocker"
 const TEST_RULE := &"rule.test.opened_and_returned"
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
-const LIGHTNING := &"investigation.lightning"
+const WAIT := &"investigation.wait"
 const ASK := &"investigation.ask"
 const Portrait := preload("res://game/door/portrait.gd")
 const DoorScreen := preload("res://game/door/door.gd")
@@ -299,13 +299,15 @@ func test_a_button_has_focus_so_a_controller_reaches_every_choice() -> void:
 # REGRESSÃO — review of #34, block 2, finding 3: the full-screen root stopped
 # every mouse event before it reached the world under it.
 # REGRESSÃO — triage of #55: ui_accept has no controller button, so the A button
-# left "ignore", "return to the refuge" and the lightning out of its reach. Sent
+# left "ignore", "return to the refuge" and the lightning (now waiting) out of
+# its reach. Sent
 # as a real button through the window.
 func test_the_controller_takes_the_focused_button() -> void:
 	await wait_process_frames(1)
-	_investigation(LIGHTNING).grab_focus()
+	_investigation(WAIT).grab_focus()
 	_press_a()
-	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": LIGHTNING}), 1)
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": WAIT}), 1)
+	_door.call(&"_process", DoorScreen.WAIT_SECONDS)
 	# The way home is at the door, so before Ignore sends the visitor away.
 	_button("ReturnButton").grab_focus()
 	_press_a()
@@ -481,10 +483,11 @@ func test_a_choice_goes_to_the_visitor_on_screen() -> void:
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED, {"visitor": &"visitor.b"}), 0)
 
 
-# REGRESSÃO — card #74, review finding 2: while the portrait still flashed on the
-# visitor the lightning sent away, the plaque already offered the next one, so
-# a quick key press answered a visitor the player had not seen.
-func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() -> void:
+# REGRESSÃO — card #74, review finding 2: while the portrait still showed the
+# visitor an action sent away (the lightning then, waiting since #90), the
+# plaque already offered the next one, so a quick key press answered a visitor
+# the player had not seen.
+func test_the_plaque_waits_for_a_visitor_the_wait_sent_away() -> void:
 	var first := ContentFixture.visitor(&"visitor.a")
 	first.patience = 1
 	var second := ContentFixture.visitor(&"visitor.b")
@@ -494,11 +497,11 @@ func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() 
 	Game.start_run(SEED)
 	var door := _new_door()
 	door.set_process(false)
-	_investigation(LIGHTNING, door).pressed.emit()
-	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the lightning sent the first away")
-	assert_eq(_label("VisitorName", door).text, first.name_key, "the plaque moved on during the flash")
+	_investigation(WAIT, door).pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the wait sent the first away")
+	assert_eq(_label("VisitorName", door).text, first.name_key, "the plaque moved on as they went")
 	for button: Button in door.find_children("*", "Button", true, false):
-		assert_true(button.disabled, "%s answers during the flash" % button.name)
+		assert_true(button.disabled, "%s answers as they go" % button.name)
 	_button("OpenButton", door).pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED), 0, "opened to someone unseen")
 	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
@@ -549,8 +552,9 @@ func test_the_plaque_keeps_a_visitor_the_last_question_sent_away_with_their_answ
 
 
 # REGRESSÃO — review of #83, finding 5: the plaques stayed over the view of a
-# player who left the door while the lightning took its visitor.
-func test_leaving_during_the_flash_takes_the_plaques_down() -> void:
+# player who left the door while an action (the lightning then) took its
+# visitor.
+func test_leaving_during_a_departure_takes_the_plaques_down() -> void:
 	var first := ContentFixture.visitor(&"visitor.a")
 	first.patience = 1
 	var defs: Array[Resource] = [first, ContentFixture.visitor(&"visitor.b")]
@@ -559,7 +563,7 @@ func test_leaving_during_the_flash_takes_the_plaques_down() -> void:
 	Game.start_run(SEED)
 	var door := _new_door()
 	door.set_process(false)
-	_investigation(LIGHTNING, door).pressed.emit()
+	_investigation(WAIT, door).pressed.emit()
 	door.call(&"leave_door")
 	assert_false(door.find_child("Plaque", true, false).visible, "the plaques stayed up on the bench")
 
@@ -858,3 +862,38 @@ func _add_door_content(defs: Array[Resource]) -> void:
 	for folder: String in DOOR_CONTENT:
 		for file: String in ResourceLoader.list_directory(folder):
 			defs.append(load(folder.path_join(file)))
+
+
+# Card #90 (decided by Leonardo on 18/12): waiting keeps the player quiet for a
+# few seconds, with every plaque off, while the time runs and may bring a
+# lightning; then it is offered again, since each wait is another chance.
+func test_waiting_keeps_the_plaques_off_for_a_while_then_offers_it_again() -> void:
+	_door.set_process(false)
+	_investigation(WAIT).pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": WAIT}), 1)
+	for button: Button in _door.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree():
+			assert_true(button.disabled, "%s answers while the player waits" % button.name)
+	_door.call(&"_process", DoorScreen.WAIT_SECONDS * 0.9)
+	assert_true(_button("OpenButton").disabled, "the silence ended early")
+	_door.call(&"_process", DoorScreen.WAIT_SECONDS * 0.2)
+	assert_false(_button("OpenButton").disabled, "the silence never ended")
+	assert_false(_investigation(WAIT).disabled, "waiting is taken once an encounter")
+	_investigation(WAIT).pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": WAIT}), 2)
+
+
+# The silence is the screen's, and the core may move the door on meanwhile (a
+# hold from the map, a new day): the next visitor finds the plaques on.
+func test_a_new_visitor_ends_the_silence() -> void:
+	var defs: Array[Resource] = [ContentFixture.visitor(&"visitor.a"), ContentFixture.visitor(&"visitor.b")]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var door := _new_door()
+	door.set_process(false)
+	_investigation(WAIT, door).pressed.emit()
+	assert_true(_button("OpenButton", door).disabled)
+	Game.submit(HoldDoor.new(&"visitor.a"))
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b")
+	assert_false(_button("OpenButton", door).disabled, "the silence outlived its visitor")

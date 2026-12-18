@@ -57,3 +57,14 @@ extends Resource
 ## it is dying: what the screen shows instead of the oil.
 @export_range(0.0, 1.0) var flame_low_from: float = 0.5
 @export_range(0.0, 1.0) var flame_dying_from: float = 0.8
+
+@export_group("Weather")
+## Chance of a dry day and of a day of rain; the rest are storms (card #90,
+## numbers chosen by Leonardo on 18/12 for the playtest #53).
+@export_range(0.0, 1.0) var dry_chance: float = 0.35
+@export_range(0.0, 1.0) var rain_chance: float = 0.4
+## Seconds between two lightnings on average, by the day's weather: each gap is
+## drawn between half of it and half again. 0: none falls that day.
+@export_range(0.0, 3600.0) var lightning_every_dry: float = 120.0
+@export_range(0.0, 3600.0) var lightning_every_rain: float = 40.0
+@export_range(0.0, 3600.0) var lightning_every_storm: float = 15.0

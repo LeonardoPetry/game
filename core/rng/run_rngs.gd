@@ -1,8 +1,9 @@
 # One random generator per system, each derived from the run seed
 # (docs/arquitetura.md, section 6). A new draw in one system never shifts the
-# results of another, so old runs replay the same in the simulator. Every
-# system the document names exists from the start, so a card that begins to
-# draw in one does not change the save format.
+# results of another, so old runs replay the same in the simulator. The systems
+# the document named at first came together, so a card that began to draw in one
+# did not change the save format; the weather came later (card #90), with save
+# version 6.
 class_name RunRngs
 extends RefCounted
 
@@ -11,8 +12,10 @@ const VISITORS := &"visitors"
 const TELLS := &"tells"
 const DOOR := &"door"
 const HOOK := &"hook"
+## The day's weather and when each lightning falls (card #90).
+const WEATHER := &"weather"
 # Append only: a system's place in this list is part of its seed derivation.
-const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK]
+const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK, WEATHER]
 
 # splitmix64 constants, written as the signed values of 0x9E3779B97F4A7C15,
 # 0xBF58476D1CE4E5B9 and 0x94D049BB133111EB (GDScript int is signed 64-bit).
@@ -66,6 +69,14 @@ static func fnv1a(text: String) -> int:
 	for byte: int in text.to_utf8_buffer():
 		hash = (hash ^ byte) * 1099511628211
 	return hash
+
+
+## The state of a system's generator before it draws anything: where a save made
+## before the system existed starts it (RunSave).
+static func fresh_state(run_seed: int, system: StringName) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = derive_seed(run_seed, SYSTEMS.find(system))
+	return rng.state
 
 
 func get_rng(system: StringName) -> RandomNumberGenerator:

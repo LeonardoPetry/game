@@ -22,7 +22,6 @@ const GATE_SIDE := &"road.test.gate_side"
 const RUMOR_FAR := &"rumor.test.far"
 const RUMOR_SIDE := &"rumor.test.side"
 const PERISCOPE := &"investigation.periscope"
-const LIGHTNING := &"investigation.lightning"
 const STOP := &"stop.test.near"
 const FIND_PLAIN := &"find.plain"
 const FIND_DARK := &"find.dark"
@@ -160,16 +159,16 @@ static func region() -> Array[Resource]:
 
 # The region above with a stop at its near point (card #55), and the door, whose
 # lantern searches it too. One find lies in plain sight; the lantern shows one
-# and the lightning another; one is never there. The last two are tied to rumors
-# and their own chance says the opposite, so only the rumor can decide them.
+# and the lightning's flash another (card #90); one is never there. The last two
+# are tied to rumors and their own chance says the opposite, so only the rumor
+# can decide them.
 static func region_with_stop() -> Array[Resource]:
 	var defs := region()
 	defs.append_array(door())
 	var lantern := find(defs, LANTERN) as InvestigationDef
 	var periscope := investigation(PERISCOPE)
 	periscope.post = RunState.POST_PERISCOPE
-	var lightning := investigation(LIGHTNING)
-	for action: InvestigationDef in [lantern, periscope, lightning]:
+	for action: InvestigationDef in [lantern, periscope]:
 		action.searches_stop = true
 	var near := find(defs, NEAR) as MapNodeDef
 	var told := rumor(RUMOR_NEAR, near, 1.0)
@@ -180,7 +179,7 @@ static func region_with_stop() -> Array[Resource]:
 	stop.finds = [
 		stop_find(FIND_PLAIN, periscope, 1.0),
 		stop_find(FIND_DARK, lantern, 1.0),
-		stop_find(FIND_FLASH, lightning, 1.0),
+		stop_find(FIND_FLASH, null, 1.0),
 		stop_find(FIND_ABSENT, lantern, 0.0),
 		stop_find(FIND_TOLD, lantern, 0.0),
 		stop_find(FIND_LIED, lantern, 1.0),
@@ -189,7 +188,7 @@ static func region_with_stop() -> Array[Resource]:
 	lie.find = stop.finds[5].find
 	stop.finds[0].in_plain_sight = true
 	near.stop = stop
-	defs.append_array([periscope, lightning, told, lie, stop])
+	defs.append_array([periscope, told, lie, stop])
 	for entry: StopFindDef in stop.finds:
 		defs.append(entry.find)
 	return defs
@@ -203,7 +202,11 @@ static func stop_find(id: StringName, revealed_by: InvestigationDef, chance: flo
 	def.find = found
 	def.at = Vector2i(300, 240)
 	def.chance = chance
-	def.revealed_by = [revealed_by]
+	# No search: the lightning's flash shows it (card #90).
+	if revealed_by == null:
+		def.shown_by_lightning = true
+	else:
+		def.revealed_by = [revealed_by]
 	return def
 
 

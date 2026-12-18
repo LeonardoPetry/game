@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://content/defs/all_of_def.gd" id="4_all_of"]
 [ext_resource type="Script" path="res://content/defs/condition_def.gd" id="5_condition"]
 [ext_resource type="Script" path="res://content/defs/tell_def.gd" id="6_tell"]
-[ext_resource type="Resource" path="res://content/door/investigation_lightning.tres" id="7_sore_point"]
+[ext_resource type="Resource" path="res://content/door/investigation_wait.tres" id="7_sore_point"]
 [ext_resource type="Resource" path="res://content/door/tell_blink_rhythm.tres" id="8_quirk"]
 [ext_resource type="Resource" path="res://content/regions/feira/portrait_lamplighter.tres" id="9_portrait"]
 

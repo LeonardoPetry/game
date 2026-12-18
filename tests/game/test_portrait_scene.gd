@@ -1,7 +1,9 @@
 # The portrait at the door (card #44): it shows a tell only once the core has
 # recorded it as seen (tell_seen), so the scene never decides what the visitor
 # gives away. An impostor here shows every tell of the creature and a human
-# only the quirk of blinking a lot, so each test knows what can be seen.
+# only the quirk of blinking a lot, so each test knows what can be seen. The
+# lightning is the weather (card #90): it falls as time passes, and flashes
+# whoever is at the door.
 #
 # The shader itself (game/door/portrait.gdshader) needs a renderer: its tests
 # are in tests/render/render_test_portrait.gd. Here, headless, the tests read
@@ -15,7 +17,7 @@ const IMPOSTOR := &"visitor.a_impostor"
 const HUMAN := &"visitor.b_human"
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
-const LIGHTNING := &"investigation.lightning"
+const WAIT := &"investigation.wait"
 const FRAME := 1.0 / 60.0
 
 var _portrait: Node3D
@@ -41,7 +43,8 @@ func before_each() -> void:
 		defs.append(def)
 		if def is TellDef:
 			tells.append(def)
-	defs.append(ContentFixture.balance(tells, tells.size()))
+	var outside_the_weather := tells.filter(func(tell: TellDef) -> bool: return not tell.by_weather())
+	defs.append(ContentFixture.balance(tells, outside_the_weather.size()))
 	var impostor := ContentFixture.visitor(IMPOSTOR, 1.0)
 	impostor.portrait = load("res://tests/fixtures/portrait_hat_man.tres")
 	var human := ContentFixture.visitor(HUMAN, 0.0)
@@ -51,6 +54,11 @@ func before_each() -> void:
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(1)
+	# Those of the weather too, which the draw leaves to luck.
+	var every: Array[StringName] = []
+	for tell: TellDef in tells:
+		every.append(tell.id)
+	Game.rules.state.visitors[IMPOSTOR].tells = every
 	_portrait = (load(PORTRAIT_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_portrait)
 	# Stepped by hand, so a test knows how much time went by.
@@ -175,7 +183,8 @@ func test_a_humans_eyes_do_not_shine_under_the_lantern() -> void:
 
 func test_the_lightning_flashes_once_and_the_impostor_casts_no_shadow() -> void:
 	assert_eq(_portrait.flash, 0.0, "a flash before the lightning")
-	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
+	_look_through_the_gap(IMPOSTOR)
+	_lightning()
 	assert_gt(_portrait.flash, 0.5, "no flash")
 	assert_false(_portrait.casts_shadow)
 	_step(2.0)
@@ -186,61 +195,52 @@ func test_the_lightning_flashes_once_and_the_impostor_casts_no_shadow() -> void:
 
 func test_a_human_keeps_their_shadow_in_the_lightning() -> void:
 	Game.submit(HoldDoor.new(IMPOSTOR))
-	Game.submit(Investigate.new(HUMAN, LIGHTNING))
+	_look_through_the_gap(HUMAN)
+	_lightning()
 	assert_gt(_portrait.flash, 0.5)
 	assert_true(_portrait.casts_shadow)
 	_step(0.02)
 	assert_gt(_shadow_param(&"strength"), 0.0, "the shadow is not drawn in the flash")
 
 
-func test_regression_lightning_that_ends_the_patience_still_flashes_on_the_impostor() -> void:
-	# REGRESSÃO (card #74): the core records the tell as seen as the visitor goes,
-	# but the scene swapped to the next portrait at once and zeroed the flash.
+# The lightning falls whoever looks; the missing shadow is a tell, which the
+# core records only for a player who sees the visitor then. Until it does, the
+# impostor casts one like anyone.
+func test_a_lightning_nobody_watched_flashes_with_the_shadow() -> void:
+	_lightning()
+	assert_gt(_portrait.flash, 0.5, "the weather flashed only for a watcher")
+	assert_true(_portrait.casts_shadow, "the scene gave the tell away")
+	_step(0.02)
+	assert_gt(_shadow_param(&"strength"), 0.0)
+
+
+# Waiting is not the lightning: it only lets time run (card #90).
+func test_waiting_strikes_no_lightning() -> void:
+	Game.submit(Investigate.new(IMPOSTOR, WAIT))
+	assert_eq(_portrait.flash, 0.0)
+
+
+# A visitor an action sent away stays in view while they go (#86); the weather
+# goes on meanwhile, and a lightning then flashes on them.
+func test_a_lightning_while_a_visitor_goes_flashes_on_them() -> void:
 	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
-	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
+	Game.submit(Investigate.new(IMPOSTOR, DOOR_GAP))
 	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
+	_lightning()
 	assert_gt(_portrait.flash, 0.5, "no flash")
 	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "the impostor's face")
-	assert_false(_portrait.casts_shadow, "the missing shadow")
-	_step(0.02)
-	assert_eq(_shadow_param(&"strength"), 0.0, "a shadow drawn in the flash")
 	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) + FRAME)
 	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "the next one never came")
-	assert_eq(_portrait.flash, 0.0, "the flash never ended")
+	assert_eq(_portrait.flash, 0.0, "the flash went on to the next visitor")
 
 
-func test_regression_lightning_that_ends_the_patience_shows_the_human_shadow_as_they_go() -> void:
-	Game.submit(HoldDoor.new(IMPOSTOR))
-	(Game.content.visitor(HUMAN) as VisitorDef).patience = 1
-	Game.submit(Investigate.new(HUMAN, LIGHTNING))
-	assert_eq(Game.rules.visitor_at_door(), &"", "the human left")
-	assert_gt(_portrait.flash, 0.5, "no flash")
-	assert_true(_figure().visible, "the human vanished before the flash")
-	_step(0.02)
-	assert_gt(_shadow_param(&"strength"), 0.0, "the shadow is not drawn in the flash")
-	_step(Portrait.departure_seconds(Game.rules, HUMAN) + FRAME)
-	assert_false(_figure().visible, "the human stayed at an empty door")
-
-
-func test_what_happens_during_the_last_flash_shows_once_it_ends() -> void:
+func test_what_happens_during_a_departure_shows_once_it_ends() -> void:
 	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
-	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
+	Game.submit(Investigate.new(IMPOSTOR, DOOR_GAP))
 	Game.submit(HoldDoor.new(HUMAN))
 	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "cut short")
 	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) + FRAME)
 	assert_false(_figure().visible, "the human held out still at the door")
-
-
-func test_a_lightning_on_the_next_visitor_during_the_last_flash_still_flashes() -> void:
-	# REGRESSÃO — card #74, review finding 1: the door plaque waits for the flash
-	# too, but whatever reaches the core meanwhile must still show once it ends.
-	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
-	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
-	Game.submit(Investigate.new(HUMAN, LIGHTNING))
-	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) + FRAME)
-	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "the next one never came")
-	assert_gt(_portrait.flash, 0.5, "the human's lightning never flashed")
-	assert_true(_portrait.casts_shadow)
 
 
 # REGRESSÃO — card #86: only the lightning held the visitor it sent away, so any
@@ -285,6 +285,18 @@ func test_the_humans_quirk_shows_once_seen_and_they_still_breathe() -> void:
 	Game.submit(Investigate.new(HUMAN, DOOR_GAP))
 	assert_true(_portrait.blinks_fast)
 	assert_true(_portrait.breathing)
+
+
+# The player stands at the door and opens the gap on this visitor: they are in
+# view when a lightning falls.
+func _look_through_the_gap(visitor_id: StringName) -> void:
+	Game.submit(EnterPost.new(RunState.POST_DOOR))
+	Game.submit(Investigate.new(visitor_id, DOOR_GAP))
+
+
+# Time runs to the next lightning of the day's weather.
+func _lightning() -> void:
+	Game.submit(PassTime.new(Game.rules.state.next_lightning - Game.rules.state.time_of_day))
 
 
 func _step(seconds: float) -> void:

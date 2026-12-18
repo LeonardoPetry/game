@@ -1,6 +1,6 @@
 # An investigation action at the door (docs/brainstorm.md, "Investigar custa
-# caro"): ask, open the gap, look through the periscope, raise the lantern, wait
-# for lightning. Each one costs the visitor's patience. The price is never shown
+# caro"): ask, open the gap, look through the periscope, raise the lantern,
+# wait. Each one costs the visitor's patience. The price is never shown
 # (card #45, decided on 15/12): the player reads it from how the visitor reacts.
 # Left out on purpose: the costs to the region, to the player and to the grafts,
 # which arrive with the Feira (#49), sanity and grafts.

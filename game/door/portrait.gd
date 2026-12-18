@@ -10,14 +10,14 @@
 #   Matheus on 16/12: "pisca demais", not "never blinks");
 # - tell.eye_shine: the eyes shine while the lantern is raised at them;
 # - tell.no_shadow_in_lightning: the flash shows no shadow behind them.
-# The lightning flashes once, when the core records the lightning action of
-# this encounter, also when it is the action that sends the visitor away.
+# The lightning is the weather (card #90): it flashes whenever the core records
+# one falling, whoever is at the door, and the shadow goes once the core has
+# seen the tell, which it does only for a player who sees the visitor then.
 # Any action that spends the last patience holds the visitor in view while what
 # it showed is seen (card #86, decided by Matheus on 18/12, the same for a
-# human and an impostor): the tells it revealed, the answer spelled and read,
-# the lightning's flash to its end (#74). Only then the door moves on. Breathing, the
-# blinking rhythm and the flash are decoration (section 6): their own
-# generator, never a rule.
+# human and an impostor): the tells it revealed, the answer spelled and read.
+# Only then the door moves on. Breathing and the blinking rhythm are decoration
+# (section 6): their own generator, never a rule.
 #
 # Left out on purpose: the tells the portrait does not carry (rain that does not
 # wet, the voice ones), which come with the rain and the voice (#46); the
@@ -30,7 +30,6 @@ const BLINK_RHYTHM := &"tell.blink_rhythm"
 const EYE_SHINE := &"tell.eye_shine"
 const NO_SHADOW := &"tell.no_shadow_in_lightning"
 const LANTERN := &"investigation.lantern"
-const LIGHTNING := &"investigation.lightning"
 
 ## Metres per pixel of the art: a portrait cut at the waist, 160 px tall, is a
 ## person about 0.9 m from the waist up.
@@ -69,7 +68,6 @@ var _visitor := &""
 ## departure_seconds; the door catches up with the core after that (#74, #86).
 var _leaving := false
 var _leaving_left := 0.0
-var _struck := false
 var _since_strike := INF
 var _breath_time := 0.0
 var _until_blink := 0.0
@@ -86,6 +84,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	Game.state_changed.connect(_refresh)
+	Game.fact_recorded.connect(_on_fact)
 	# Nobody yet: _refresh only shows a portrait when the visitor changes, and
 	# with the door empty from the start it would not, leaving the scene's
 	# empty quad on screen.
@@ -132,20 +131,12 @@ func _refresh(gone := false) -> void:
 	var rules := Game.rules
 	var visitor := rules.visitor_at_door() if rules != null else &""
 	var def: VisitorDef = Game.content.visitor(visitor) if visitor != &"" else null
-	var struck := def != null and rules.investigated_this_encounter(visitor, LIGHTNING)
 	if visitor != _visitor and not gone and departure_seconds(rules, _visitor) > 0.0:
 		_go(rules)
 		return
 	if visitor != _visitor:
 		_visitor = visitor
 		_show(def.portrait if def != null else null)
-		# A lightning the next visitor took while the one before still
-		# flashed strikes once the door shows them.
-		if gone and struck:
-			_strike()
-	elif struck and not _struck:
-		_strike()
-	_struck = struck
 	var seen: Array[StringName] = []
 	if def != null:
 		seen = rules.seen_tells(visitor)
@@ -156,15 +147,9 @@ func _refresh(gone := false) -> void:
 	_apply()
 
 
-## Whether this visitor, just gone from the door, goes in a flash: the lightning
-## ended their patience, so their portrait strikes as they go (card #74).
-static func goes_in_a_flash(rules: RunRules, visitor_id: StringName) -> bool:
-	return rules != null and visitor_id != &"" and rules.action_that_sent_away(visitor_id) == LIGHTNING
-
-
 ## How long this visitor, just gone from the door, stays in view: 0 unless an
 ## action spent their last patience. Then their answer to it is spelled and
-## read, and a lightning flashes to its end (cards #74 and #86). The door plaque
+## read (cards #74 and #86). The door plaque
 ## and the cabin ask it too, so no choice answers whoever comes next before the
 ## player has seen this one go.
 static func departure_seconds(rules: RunRules, visitor_id: StringName) -> float:
@@ -177,14 +162,12 @@ static func departure_seconds(rules: RunRules, visitor_id: StringName) -> float:
 	var question := Game.content.question(rules.question_that_sent_away(visitor_id))
 	if question != null:
 		seconds += LETTER_TIME * TranslationServer.translate(question.answer_key).length()
-	if action == LIGHTNING:
-		seconds = maxf(seconds, FLASH_STEPS[-1].x)
 	return seconds
 
 
 # An action ended the patience: the core recorded what it showed as the visitor
-# went, so their portrait holds with the tells now seen, and strikes for the
-# lightning, before the door shows whoever comes next. The encounter's queries
+# went, so their portrait holds with the tells now seen before the door shows
+# whoever comes next. The encounter's queries
 # stop at the door, so the shine keeps the lantern raised before, or comes with
 # the lantern that sent them away.
 func _go(rules: RunRules) -> void:
@@ -195,9 +178,14 @@ func _go(rules: RunRules) -> void:
 	_blink_fast(seen.has(BLINK_RHYTHM))
 	eyes_shine = seen.has(EYE_SHINE) and (eyes_shine or rules.action_that_sent_away(_visitor) == LANTERN)
 	casts_shadow = not seen.has(NO_SHADOW)
-	if goes_in_a_flash(rules, _visitor):
-		_strike()
 	_apply()
+
+
+# The flash lights the outside behind the gap whoever is there, and the visitor
+# with it; whether it shows their shadow is the core's (_refresh).
+func _on_fact(fact: Fact) -> void:
+	if fact.type == FactTypes.LIGHTNING_STRUCK:
+		_strike()
 
 
 func _strike() -> void:

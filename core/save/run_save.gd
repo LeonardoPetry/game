@@ -14,7 +14,8 @@ extends RefCounted
 ## 3: where the carriage is and the world drawn for each region entered (#54).
 ## 4: what lies at each stop of those regions (#55).
 ## 5: the time of day and the post the player stands at (#87).
-const SAVE_VERSION := 5
+## 6: the weather generator, the day's weather and the next lightning (#90).
+const SAVE_VERSION := 6
 const PATH := "user://run.save"
 
 # str_to_var builds objects from text such as Object(Node, ...) and loads files
@@ -94,6 +95,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_3_to_4(run)
 	if version < 5:
 		run = _from_4_to_5(run)
+	if version < 6:
+		run = _from_5_to_6(run)
 	return run
 
 
@@ -141,6 +144,19 @@ static func _from_4_to_5(run: Variant) -> Variant:
 		return run
 	run["time_of_day"] = 0
 	run["post"] = String(RunState.WALKING)
+	return run
+
+
+# Version 5 came before the weather: its generator starts where a new run with
+# that seed would have it, since nothing drew from it yet, and the day's weather
+# and its first lightning are drawn when RunRules takes the run, which has the
+# balance this file does not.
+static func _from_5_to_6(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("rngs") is Dictionary and (run as Dictionary).get("run_seed") is int):
+		return run
+	run["rngs"][String(RunRngs.WEATHER)] = RunRngs.fresh_state(run["run_seed"], RunRngs.WEATHER)
+	run["weather"] = ""
+	run["next_lightning"] = RunState.NO_LIGHTNING
 	return run
 
 
@@ -201,6 +217,13 @@ static func _is_run(run: Variant) -> bool:
 	if not (_is_count(data.get("time_of_day")) and data.get("post") is String):
 		return false
 	if data["post"] != String(RunState.WALKING) and not RunState.POSTS.has(StringName(data["post"])):
+		return false
+	# No weather is a run saved before it, whose weather the rules draw on load.
+	if not (data.get("weather") is String and data.get("next_lightning") is int):
+		return false
+	if data["weather"] != "" and not RunState.WEATHERS.has(StringName(data["weather"])):
+		return false
+	if data["next_lightning"] < RunState.NO_LIGHTNING:
 		return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:

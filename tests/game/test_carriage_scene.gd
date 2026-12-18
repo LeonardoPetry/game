@@ -17,7 +17,7 @@ const SEED := 20261214
 const TEST_VISITOR := &"visitor.test_knocker"
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
-const LIGHTNING := &"investigation.lightning"
+const WAIT := &"investigation.wait"
 const Carriage := preload("res://game/carriage/carriage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
@@ -86,20 +86,21 @@ func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 	assert_lantern_at("LanternRest")
 
 
-# REGRESSÃO — card #74: the portrait keeps the visitor the lightning sent away
-# until the flash is over, but the gap shut and the lantern went down at once,
-# so the second strike showed through a gap a third open.
-func test_the_gap_and_lantern_wait_for_the_flash_of_a_visitor_the_lightning_sent_away() -> void:
+# REGRESSÃO — card #74: the portrait keeps the visitor an action sent away (the
+# lightning then, waiting since #90) while they go, but the gap shut and the
+# lantern went down at once, so the second strike showed through a gap a third
+# open.
+func test_the_gap_and_lantern_wait_for_a_visitor_the_wait_sent_away() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
 	Game.submit(Investigate.new(TEST_VISITOR, &"investigation.ask"))
 	_settle()
 	# Patience 5: the gap and the lantern cost 1 each, asking 1 + 1 of
-	# insistence, then the lightning 1 + 2.
-	Game.submit(Investigate.new(TEST_VISITOR, LIGHTNING))
-	assert_eq(Game.rules.visitor_at_door(), &"", "the lightning sent the visitor away")
+	# insistence, then waiting 1 + 2.
+	Game.submit(Investigate.new(TEST_VISITOR, WAIT))
+	assert_eq(Game.rules.visitor_at_door(), &"", "the wait sent the visitor away")
 	simulate(_carriage, 9, FRAME)
-	assert_almost_eq(_door_angle(), Carriage.GAP_ANGLE, 0.01, "the gap shut during the flash")
+	assert_almost_eq(_door_angle(), Carriage.GAP_ANGLE, 0.01, "the gap shut as they went")
 	assert_lantern_at("LanternAtDoor")
 	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME) + SETTLE_FRAMES, FRAME)
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the gap stayed open")
@@ -157,20 +158,20 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	assert_eq(light.light_energy, 0.0)
 
 
-# REGRESSÃO — review of #57: the flash of a visitor the lightning sent away holds the door
-# and the lantern, but not the flame.
-func test_the_flame_follows_the_oil_during_a_visitor_s_flash() -> void:
+# REGRESSÃO — review of #57: a visitor an action sent away (the lightning then)
+# holds the door and the lantern while they go, but not the flame.
+func test_the_flame_follows_the_oil_while_a_visitor_goes() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
 	Game.submit(Investigate.new(TEST_VISITOR, &"investigation.ask"))
 	_settle()
-	Game.submit(Investigate.new(TEST_VISITOR, LIGHTNING))
+	Game.submit(Investigate.new(TEST_VISITOR, WAIT))
 	simulate(_carriage, 2, FRAME)
 	for i: int in ceili(float(Game.content.balance().lantern_oil) / Game.content.balance().oil_per_length):
 		Game.rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": &"", "to": &""})
 	Game.state_changed.emit()
 	simulate(_carriage, 2, FRAME)
-	assert_false((_carriage.find_child("LanternFlame") as MeshInstance3D).visible, "the flame waited for the flash")
+	assert_false((_carriage.find_child("LanternFlame") as MeshInstance3D).visible, "the flame waited for the departure")
 
 
 # The cabin is loaded the whole game (section 7), also before any run starts.

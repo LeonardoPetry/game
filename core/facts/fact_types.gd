@@ -61,13 +61,17 @@ const HOOK_LOST := &"hook_lost"
 const HAND_HURT := &"hand_hurt"
 ## Someone left outside followed the rope to the door. Args: stop, visitor.
 const ROPE_FOLLOWED := &"rope_followed"
+## A lightning fell, as the day's weather had it (card #90). Args: post (where
+## the player stood, "" walking), stop (the stop its flash lit from the window or
+## the periscope, or "" when it lit none).
+const LIGHTNING_STRUCK := &"lightning_struck"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
 	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
-	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED,
+	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -96,6 +100,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	HOOK_LOST: ["stop"],
 	HAND_HURT: ["stop"],
 	ROPE_FOLLOWED: ["stop", "visitor"],
+	LIGHTNING_STRUCK: ["post", "stop"],
 }
 
 

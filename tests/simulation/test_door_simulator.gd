@@ -33,6 +33,28 @@ func test_an_impostor_that_shows_n_tells_with_patience_left_passes() -> void:
 	assert_eq(report.fewest_impostor_tells, 2)
 
 
+# Card #90: the tells of the weather never count for N. Asking (2 patience)
+# shows no_breath only as the impostor forces the door, too late; the gap (1)
+# shows the rain that does not wet, every day of rain, with patience left. That
+# is luck, not something every run gives, so the impostor is reported.
+func test_an_impostor_that_reaches_n_only_by_the_weather_is_reported() -> void:
+	var ask := ContentFixture.investigation(ASK, 2)
+	var gap := ContentFixture.investigation(&"investigation.door_gap")
+	var no_breath := ContentFixture.tell(NO_BREATH, [ask])
+	var rain := ContentFixture.tell(&"tell.rain_does_not_wet", [gap])
+	rain.needs_rain = true
+	var visitor := ContentFixture.visitor(VISITOR, 1.0)
+	visitor.patience = 2
+	var balance := ContentFixture.balance([no_breath, rain], 1)
+	balance.dry_chance = 0.0
+	balance.rain_chance = 1.0
+	var content := ContentFixture.db([ask, gap, no_breath, rain, balance, visitor])
+	assert_eq(content.errors, PackedStringArray())
+	var report := DoorSimulator.run_batch(content, 1, 10)
+	assert_eq(report.violations.size(), 10, "the rain counted for N")
+	assert_eq(report.fewest_impostor_tells, 0)
+
+
 # The catalog check refuses more quirks than M; the simulator measures what
 # play shows, which later cards (sanity, #64) change without touching quirks.
 # A quirk seen by the action that ends the patience still counts: it was seen.

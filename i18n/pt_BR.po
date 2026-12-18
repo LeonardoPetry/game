@@ -83,9 +83,9 @@ msgstr "Olhar pelo periscópio"
 msgid "investigation.lantern.name"
 msgstr "Erguer a lanterna"
 
-#. Porta: esperar um relâmpago iluminar quem bate.
-msgid "investigation.lightning.name"
-msgstr "Esperar um relâmpago"
+#. Porta: ficar calado enquanto o tempo corre, o que pode trazer um relâmpago.
+msgid "investigation.wait.name"
+msgstr "Esperar"
 
 #. Mapa: partir do refúgio para a região mostrada no mapa.
 msgid "ui.map.set_out"

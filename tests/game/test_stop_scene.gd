@@ -2,7 +2,8 @@
 # carriage, each find shows only under the search that reveals it, the periscope
 # is a second camera the player raises by stopping at its post, and the window's
 # plaque offers the searches while the carriage stands there with nobody at the
-# door (card #88).
+# door (card #88). The lightning is the weather (card #90): no plaque calls it,
+# it flashes as the time comes, and its find shows to whoever looked.
 # The catalog is the small region of ContentFixture with its stop. The Game
 # autoload is shared by every test file, so its catalog and run are put back.
 # Left out on purpose: how a stop looks (the light, the sizes), checked by eye
@@ -18,7 +19,6 @@ const StopScreen := preload("res://game/stop/stop.gd")
 const KNOCKER := &"visitor.knocker"
 const PERISCOPE := ContentFixture.PERISCOPE
 const LANTERN := ContentFixture.LANTERN
-const LIGHTNING := ContentFixture.LIGHTNING
 
 var _window: SubViewport
 var _main: Node
@@ -131,7 +131,8 @@ func test_a_find_hangs_where_the_content_put_it() -> void:
 func test_each_find_shows_only_under_its_search() -> void:
 	_go_to_stop()
 	assert_eq(_visible_finds(), [ContentFixture.FIND_PLAIN])
-	Game.submit(SearchStop.new(LIGHTNING))
+	_enter(RunState.POST_WINDOW)
+	_lightning()
 	_step(FRAME)
 	assert_eq(_visible_finds(), [ContentFixture.FIND_FLASH, ContentFixture.FIND_PLAIN])
 	_step(Portrait.FLASH_STEPS[-1].x)
@@ -141,11 +142,14 @@ func test_each_find_shows_only_under_its_search() -> void:
 	assert_eq(_visible_finds(), [ContentFixture.FIND_DARK, ContentFixture.FIND_PLAIN, ContentFixture.FIND_TOLD])
 
 
+# The lightning flashes the stage whoever looks; its find shows only to whoever
+# looked from the window or the periscope.
 func test_every_lightning_flashes() -> void:
 	_go_to_stop()
 	for time: int in 2:
-		Game.submit(SearchStop.new(LIGHTNING))
+		_lightning()
 		_step(FRAME)
+		assert_eq(_visible_finds(), [ContentFixture.FIND_PLAIN], "walking, the flash showed its find")
 		assert_gt(_view.flash, 0.0, "no flash the time %d" % time)
 		_step(1.0)
 		assert_eq(_view.flash, 0.0)
@@ -177,7 +181,7 @@ func test_without_oil_the_periscope_is_blind_but_for_the_flash() -> void:
 	_enter(RunState.POST_PERISCOPE)
 	_step(FRAME)
 	assert_true((_stop as StopScreen).periscope_blind())
-	Game.submit(SearchStop.new(LIGHTNING))
+	_lightning()
 	_step(FRAME)
 	assert_false((_stop as StopScreen).periscope_blind(), "the flash shows nothing through it")
 	_step(1.0)
@@ -225,7 +229,8 @@ func test_the_periscope_has_no_button_at_the_window() -> void:
 	_go_to_stop()
 	_enter(RunState.POST_WINDOW)
 	assert_null(_button(PERISCOPE))
-	assert_not_null(_button(LIGHTNING))
+	assert_not_null(_button(LANTERN))
+	assert_eq(_stop.find_children("*", "InvestigationButton", true, false).size(), 1, "a plaque calls the lightning")
 
 
 func test_only_the_camera_in_use_turns() -> void:
@@ -352,28 +357,26 @@ func test_a_knock_gets_the_player_up_from_the_window() -> void:
 
 func test_the_controller_takes_the_focused_search() -> void:
 	_go_to_stop()
+	_take_lantern()
 	_enter(RunState.POST_WINDOW)
 	await wait_process_frames(2)
-	_button(LIGHTNING).grab_focus()
+	_button(LANTERN).grab_focus()
 	var press := InputEventJoypadButton.new()
 	press.button_index = JOY_BUTTON_A
 	press.pressed = true
 	_window.push_input(press)
-	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED, {"action": LIGHTNING}), 1)
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED, {"action": LANTERN}), 1)
 
 
-func test_the_lantern_is_offered_once_and_the_lightning_again_after_its_flash() -> void:
+func test_the_lantern_is_offered_once_a_visit() -> void:
 	_go_to_stop()
 	_take_lantern()
 	_enter(RunState.POST_WINDOW)
 	_button(LANTERN).pressed.emit()
-	_button(LIGHTNING).pressed.emit()
 	_step(FRAME)
 	assert_true(_button(LANTERN).disabled)
-	assert_true(_button(LIGHTNING).disabled)
 	_step(1.0)
 	assert_true(_button(LANTERN).disabled)
-	assert_false(_button(LIGHTNING).disabled)
 
 
 # Card #88: the lantern is raised at the window only from the hand, and its
@@ -390,21 +393,6 @@ func test_the_lantern_is_raised_at_the_window_only_from_the_hand() -> void:
 	assert_false(_button(LANTERN).disabled)
 	_button(LANTERN).pressed.emit()
 	assert_false(_posts().lantern_in_hand(), "the lantern hangs at the window and is in hand too")
-
-
-# REGRESSÃO — review of #55, block 2: the flash turned the lightning button off
-# and the focus jumped to the lantern, which the next press then raised.
-func test_the_focus_stays_on_the_lightning_through_its_flash() -> void:
-	_go_to_stop()
-	_take_lantern()
-	_enter(RunState.POST_WINDOW)
-	_button(LIGHTNING).grab_focus()
-	_button(LIGHTNING).pressed.emit()
-	_step(FRAME)
-	assert_true(_button(LIGHTNING).disabled)
-	assert_true(_button(LIGHTNING).has_focus(), "the focus jumped in the flash")
-	_step(1.0)
-	assert_true(_button(LIGHTNING).has_focus())
 
 
 # REGRESSÃO — review of #55, block 2: a knock took the lantern off the window and
@@ -542,6 +530,11 @@ func _start(defs: Array[Resource]) -> void:
 	_stop = _main.get_node("Interface/Stop")
 	_periscope().follows_cursor = false
 	_posts().drives_mouse = false
+
+
+# Time runs to the next lightning of the day's weather (card #90).
+func _lightning() -> void:
+	Game.submit(PassTime.new(Game.rules.state.next_lightning - Game.rules.state.time_of_day))
 
 
 func _go_to_stop() -> void:

@@ -4,8 +4,10 @@
 # choice into SearchStop for the core, and raises and lowers the periscope on
 # the view (game/stop/stop_view.gd), which shows what came of it.
 #
-# At the right window it shows the searches taken from there (the lantern, the
-# lightning); raising the lantern is offered only to a player who carries it.
+# At the right window it shows the searches taken from there (the lantern);
+# raising the lantern is offered only to a player who carries it. The lightning
+# is the weather (card #90): no plaque calls it, and its flash shows the stop to
+# whoever stands at the window or the periscope when it falls.
 # The periscope is a post of its own: posts.gd calls look_through_periscope as
 # the player stops there. At the hatch it shows the hook (card #56): the button
 # puts it away or lets go of what holds the rope; the throw and the pull are
@@ -111,11 +113,11 @@ func look_through_periscope() -> void:
 	view.raise_periscope()
 
 
-# Waiting for another lightning is another search; the lantern, once a visit.
+# Each search once a visit: the lantern stays raised until the carriage leaves.
 func _search(action_id: StringName) -> void:
 	if not _plaque.visible or _hook.is_out():
 		return
-	if action_id == StopView.LIGHTNING or not Game.rules.searched_this_visit(action_id):
+	if not Game.rules.searched_this_visit(action_id):
 		Game.submit(SearchStop.new(action_id))
 
 
@@ -152,8 +154,6 @@ func _update() -> void:
 	_note.visible = _feels
 	for button: InvestigationButton in _buttons:
 		match button.action_id:
-			StopView.LIGHTNING:
-				button.disabled = view.flash > 0.0
 			StopView.LANTERN:
 				button.disabled = not lantern_in_hand or (shown and Game.rules.searched_this_visit(button.action_id))
 			_:
@@ -174,9 +174,7 @@ func _update() -> void:
 		_keep_focus()
 
 
-# A controller moves between buttons through focus, as on the door's plaque. The
-# lightning keeps it while its flash turns the button off for a moment: moved to
-# the next one, a second press would raise the lantern instead.
+# A controller moves between buttons through focus, as on the door's plaque.
 func _keep_focus() -> void:
 	if not is_visible_in_tree():
 		return
@@ -184,8 +182,7 @@ func _keep_focus() -> void:
 	if focused == _hook_button and (_hook.is_out() or not _hook_button.disabled):
 		return
 	if focused is InvestigationButton and is_ancestor_of(focused) and focused.is_visible_in_tree():
-		var button := focused as InvestigationButton
-		if not button.disabled or button.action_id == StopView.LIGHTNING:
+		if not (focused as InvestigationButton).disabled:
 			return
 	if _hook.is_out():
 		_hook_button.grab_focus()

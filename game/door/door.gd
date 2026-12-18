@@ -19,6 +19,9 @@
 # plaques offer only the actions taken from the door: one with a post of its own
 # (the periscope, InvestigationDef.post) is taken there, and raising the lantern
 # is offered only to a player who carries it (decided by Leonardo on 18/12).
+# Waiting (card #90, decided by Leonardo on 18/12) keeps the player quiet for
+# WAIT_SECONDS with every plaque off, while the time runs and may bring a
+# lightning; it is offered again after that, since each wait is another chance.
 # The way back to the refuge stays in the lower right at the door, so a
 # controller reaches it while someone knocks; walking, it is on the map (#54),
 # and nothing of this screen holds the focus, or interact would press it
@@ -42,6 +45,9 @@ signal approach_changed(at_door: bool)
 
 const Portrait := preload("res://game/door/portrait.gd")
 const LANTERN := &"investigation.lantern"
+const WAIT := &"investigation.wait"
+## How long a wait keeps the player quiet at the door (card #90).
+const WAIT_SECONDS := 4.0
 ## Seconds per letter of what the visitor says: the portrait's pace, which a
 ## departure waits for (card #86).
 const LETTER_TIME := Portrait.LETTER_TIME
@@ -61,6 +67,8 @@ var _investigation_buttons: Array[InvestigationButton] = []
 # said as they went and offers no choice, or a quick key would answer whoever
 # comes next before the player saw them.
 var _departure_left := 0.0
+# Seconds left of the player's silence after waiting: the plaques stay off.
+var _silence_left := 0.0
 # The question list is open: the player pressed an action that asks, on a
 # visitor with a script. It takes the investigations' place, so the column
 # never grows over the visitor's lines (card #93). It closes on a question,
@@ -231,6 +239,11 @@ func _investigate(action_id: StringName) -> void:
 		_asking = true
 		_refresh()
 		_focus_first_question.call_deferred()
+	elif action_id == WAIT:
+		if Game.submit(Investigate.new(_shown_visitor, action_id)):
+			_silence_left = WAIT_SECONDS
+			set_process(true)
+			_refresh()
 	elif not _showing(action_id):
 		Game.submit(Investigate.new(_shown_visitor, action_id))
 
@@ -315,11 +328,17 @@ func _return_to_refuge() -> void:
 
 
 func _process(delta: float) -> void:
-	_departure_left -= delta
-	if _departure_left <= 0.0:
+	if _silence_left > 0.0:
+		_silence_left -= delta
+		if _silence_left <= 0.0:
+			_refresh()
+	if _departure_left > 0.0:
+		_departure_left -= delta
+		if _departure_left <= 0.0:
+			_shown_visitor = &""
+			_refresh()
+	if _silence_left <= 0.0 and _departure_left <= 0.0:
 		set_process(false)
-		_shown_visitor = &""
-		_refresh()
 
 
 func _refresh() -> void:
@@ -332,6 +351,7 @@ func _refresh() -> void:
 		return
 	if at_door != _shown_visitor:
 		_asking = false
+		_silence_left = 0.0
 	_shown_visitor = at_door
 	var def: VisitorDef = Game.content.visitor(_shown_visitor) if _shown_visitor != &"" else null
 	if def == null and _at_door:
@@ -350,6 +370,11 @@ func _refresh() -> void:
 	_show_questions()
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
+	if _silence_left > 0.0:
+		for button: Button in [_open, _hold, _ignore, _return]:
+			button.disabled = true
+		for button: InvestigationButton in _investigation_buttons:
+			button.disabled = true
 	_show_where()
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
@@ -378,12 +403,15 @@ func _spoken(def: VisitorDef) -> String:
 	return question.answer_key if question != null else def.greeting_key
 
 
-# The lantern is offered only to a player who carries it (card #88). An action
-# that asks a visitor with a script is offered while a question is
-# left; any other, while it is not already showing this encounter.
+# The lantern is offered only to a player who carries it (card #88), and waiting
+# always (card #90). An action that asks a visitor with a script is offered
+# while a question is left; any other, while it is not already showing this
+# encounter.
 func _offers(action_id: StringName) -> bool:
 	if action_id == LANTERN and not lantern_in_hand:
 		return false
+	if action_id == WAIT:
+		return true
 	if _takes_question(action_id):
 		return not Game.rules.questions_offered(_shown_visitor).is_empty()
 	return not _showing(action_id)

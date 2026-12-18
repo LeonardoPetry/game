@@ -450,3 +450,65 @@ func test_time_and_post_values_outside_their_shape_are_rejected() -> void:
 		var data: Dictionary = str_to_var(text)
 		cases[i].call(data["run"])
 		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+func test_the_weather_and_the_next_lightning_come_back_the_same() -> void:
+	var played := _played_run()
+	played.state.weather = RunState.WEATHER_STORM
+	played.state.next_lightning = 456
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.weather, RunState.WEATHER_STORM)
+	assert_eq(back.next_lightning, 456)
+	assert_eq(back.rngs.to_dict(), played.state.rngs.to_dict())
+
+
+# A run saved before the weather (#90) has no weather generator: it starts where
+# a new run with that seed would, the other generators keep their place, and the
+# rules draw the day's weather as they take the run. Written out as version 5
+# wrote it.
+func test_a_version_5_run_is_brought_up_to_date() -> void:
+	var v5 := {
+		"save_version": 5,
+		"run": {
+			"run_seed": 5,
+			"day": 3,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {},
+			"facts": [],
+			"time_of_day": 80,
+			"post": "door",
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v5))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.rngs.to_dict()[String(RunRngs.HOOK)], 5)
+	assert_eq(back.rngs.to_dict()[String(RunRngs.WEATHER)], RunRngs.from_seed(5).to_dict()[String(RunRngs.WEATHER)])
+	assert_eq(back.weather, &"")
+	var rules := RunRules.new(ContentFixture.db([]), back)
+	assert_has(RunState.WEATHERS, rules.state.weather)
+	assert_gt(rules.state.next_lightning, 80)
+
+
+func test_weather_values_outside_their_shape_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["weather"] = "hail",
+		func(run: Dictionary) -> void: run["weather"] = 1,
+		func(run: Dictionary) -> void: run.erase("weather"),
+		func(run: Dictionary) -> void: run["next_lightning"] = -2,
+		func(run: Dictionary) -> void: run["next_lightning"] = "10",
+		func(run: Dictionary) -> void: run.erase("next_lightning"),
+		func(run: Dictionary) -> void: run["rngs"].erase(String(RunRngs.WEATHER)),
+	]
+	var text := RunSave.to_text(_played_run().state)
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)

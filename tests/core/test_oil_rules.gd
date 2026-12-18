@@ -11,7 +11,6 @@ const SEED := 20261217
 const STOP := ContentFixture.STOP
 const LANTERN := ContentFixture.LANTERN
 const PERISCOPE := ContentFixture.PERISCOPE
-const LIGHTNING := ContentFixture.LIGHTNING
 const PLAIN := ContentFixture.FIND_PLAIN
 const DARK := ContentFixture.FIND_DARK
 const FLASH := ContentFixture.FIND_FLASH
@@ -39,8 +38,9 @@ func test_the_lantern_starts_full_and_each_road_burns_its_length_both_ways() -> 
 func test_only_the_lantern_search_burns_at_a_stop() -> void:
 	var rules := _at_stop(_defs(10, 2))
 	rules.submit(SearchStop.new(PERISCOPE))
-	rules.submit(SearchStop.new(LIGHTNING))
-	assert_eq(rules.oil_left(), 8, "the periscope and the lightning burned oil")
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(PassTime.new(rules.state.next_lightning))
+	assert_eq(rules.oil_left(), 8, "the periscope or the lightning burned oil")
 	rules.submit(SearchStop.new(LANTERN))
 	assert_eq(rules.oil_left(), 7)
 	rules.submit(SearchStop.new(LANTERN))
@@ -118,11 +118,13 @@ func test_the_flame_shrinks_as_the_oil_burns() -> void:
 func test_without_oil_the_periscope_and_the_lantern_show_nothing_at_a_stop() -> void:
 	var rules := _at_stop(_defs(2, 2))
 	assert_false(rules.lantern_burns())
-	for action: StringName in [PERISCOPE, LANTERN, LIGHTNING]:
+	for action: StringName in [PERISCOPE, LANTERN]:
 		assert_true(rules.submit(SearchStop.new(action)), "%s refused in the dark" % action)
+	rules.submit(EnterPost.new(RunState.POST_PERISCOPE))
+	rules.submit(PassTime.new(rules.state.next_lightning - rules.state.time_of_day))
 	assert_eq(rules.finds_shown_by(PERISCOPE), _ids([]))
 	assert_eq(rules.finds_shown_by(LANTERN), _ids([]))
-	assert_eq(rules.finds_shown_by(LIGHTNING), _ids([FLASH]))
+	assert_eq(rules.finds_shown_by_lightning(), _ids([FLASH]))
 	assert_false(rules.lantern_lights_stop(), "a dead lantern lights the stop")
 	assert_eq(_seen(rules), _ids([FLASH]))
 	assert_eq(rules.finds_to_hook(), _ids([FLASH, PLAIN]))
