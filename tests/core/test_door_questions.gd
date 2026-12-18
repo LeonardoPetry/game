@@ -158,6 +158,33 @@ func test_a_question_that_spends_the_last_patience_is_what_sent_the_visitor_away
 	assert_eq(rules.action_that_sent_away(HUMAN), ASK)
 
 
+# REGRESSÃO — card #86: the question that spent the last patience was answered
+# as the visitor went, but last_question looks only at a visitor still knocking,
+# so the screen swapped to the next one without the answer ever showing.
+func test_the_question_that_sent_the_visitor_away_is_the_one_they_answered_as_they_went() -> void:
+	var content := _content()
+	content.visitor(HUMAN).patience = 2
+	var rules := RunRules.start(content, SEED)
+	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, IS_OK)))
+	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, NAME)))
+	assert_eq(rules.question_that_sent_away(HUMAN), &"", "still knocking")
+	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, WHO)))
+	assert_eq(rules.question_that_sent_away(HUMAN), _id(HUMAN, WHO))
+
+
+# The answer of an earlier question of the same encounter is not what they said
+# as they went.
+func test_an_action_that_asks_nothing_sends_the_visitor_away_with_no_answer() -> void:
+	var content := _content()
+	content.visitor(HUMAN).patience = 2
+	var rules := RunRules.start(content, SEED)
+	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, WHO)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE)
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	assert_eq(rules.action_that_sent_away(HUMAN), LANTERN)
+	assert_eq(rules.question_that_sent_away(HUMAN), &"", "the answer to an earlier question")
+
+
 func test_the_catalog_finds_a_question_by_id() -> void:
 	var content := _content()
 	var question := content.question(_id(HUMAN, IS_OK))

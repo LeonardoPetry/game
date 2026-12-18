@@ -457,9 +457,37 @@ func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() 
 		assert_true(button.disabled, "%s answers during the flash" % button.name)
 	_button("OpenButton", door).pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED), 0, "opened to someone unseen")
-	door._process(Portrait.FLASH_STEPS[-1].x)
+	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
 	assert_eq(_label("VisitorName", door).text, second.name_key, "the next one never came")
 	assert_false(_button("OpenButton", door).disabled, "the door stayed shut to the next one")
+
+
+# REGRESSÃO — card #86: the question that spent the last patience was answered
+# as the visitor went, but the plaque moved on to the next one at once, so the
+# click on the question seemed to do nothing and the visitor just vanished.
+func test_the_plaque_keeps_a_visitor_the_last_question_sent_away_with_their_answer() -> void:
+	var first := ContentFixture.visitor(&"visitor.a")
+	first.patience = 1
+	var question := ContentFixture.question(&"question.a.who")
+	first.questions.append(question)
+	var second := ContentFixture.visitor(&"visitor.b")
+	var defs: Array[Resource] = [first, second]
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var door := _new_door()
+	door.set_process(false)
+	_investigation(ASK, door).pressed.emit()
+	(door.find_child("Questions", true, false).get_child(0) as Button).pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the question sent the first away")
+	assert_eq(_label("VisitorName", door).text, first.name_key, "the plaque moved on as they answered")
+	assert_eq(_label("Greeting", door).text, question.answer_key, "the answer never showed")
+	for button: Button in door.find_children("*", "Button", true, false):
+		assert_true(button.disabled or button.is_queued_for_deletion(), "%s answers as they go" % button.name)
+	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
+	assert_eq(_label("VisitorName", door).text, second.name_key, "the next one never came")
 
 
 # REGRESSÃO — review of #83, finding 5: the plaques stayed over the view of a
