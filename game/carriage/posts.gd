@@ -104,7 +104,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not use(walker.aimed()):
 			return
 	elif post() != RunState.WALKING and event.is_action_pressed(&"leave_post"):
-		leave()
+		# Back at the door closes the open questions first, as cancel does
+		# (card #102): this node hears it before the door.
+		if not (post() == RunState.POST_DOOR and door.call(&"close_open_list")):
+			leave()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -231,8 +234,8 @@ func _at_stop() -> bool:
 	return Game.rules.can_search_stop() and view.halted()
 
 
-# The door's screen ends the door's post on its own: a click between the
-# plaques, cancel, a door left with nobody at it.
+# The door's screen ends the door's post on its own: cancel, a door left with
+# nobody at it.
 func _on_door_approach(at_door: bool) -> void:
 	if not at_door and post() == RunState.POST_DOOR:
 		leave(true)

@@ -5,9 +5,9 @@
 # meant to talk answered the door, the controller's B held it, a click on the
 # visitor's line got the player up, a scene playing out looked frozen, and once
 # the door was empty nothing in the cabin said how to go on.
-# The catalog is the test region with a stop and one knocker, as in
-# test_cabin_posts.gd, plus waiting, which the real door always offers; the
-# Game autoload is shared, so its catalog and run are put back.
+# The catalog is the test region with a stop and one knocker with a question to
+# ask, as in test_cabin_posts.gd, plus waiting, which the real door always
+# offers; the Game autoload is shared, so its catalog and run are put back.
 # Left out on purpose: the look of the plaques (the HUD card, #103).
 extends GutTest
 
@@ -49,21 +49,29 @@ func after_each() -> void:
 
 # A player who reached the door with interact presses it again to talk: the
 # focus sat on Open, and interact (E, the controller's A) or Enter pressed it.
+# The focus comes to asking, which only opens the questions: the talk the
+# player pressed for, whatever other action sorts before it in the catalog.
+# Each press on a door of its own, as a player arrives.
 func test_pressing_on_after_arriving_never_answers_the_door() -> void:
 	for press: Callable in [_key.bind(KEY_E), _key.bind(KEY_ENTER), _pad.bind(JOY_BUTTON_A)]:
+		await _open([ContentFixture.investigation(&"investigation.aroma")])
 		await _arrive_with_interact()
+		assert_eq(_window.gui_get_focus_owner(), _door_button(&"investigation_ask"), "the focus did not come to asking")
 		await press.call()
 		assert_eq(_answers(), 0, "%s answered the door" % press)
 		assert_eq(Game.rules.state.post, RunState.POST_DOOR)
-		var focused := _window.gui_get_focus_owner()
-		assert_false(focused != null and focused.name in ["OpenButton", "ClimbButton", "HoldButton", "IgnoreButton"], "the focus is on a choice: %s" % focused)
-		await _key(KEY_R)
+		assert_true(_door_node("Questions").is_visible_in_tree(), "%s did not open the questions" % press)
 
 
 # B is back on every controller: it held the door, and did not close the map
 # nor the pause.
 func test_the_controller_s_b_steps_back_and_never_holds() -> void:
 	await _arrive_with_interact()
+	await _pad(JOY_BUTTON_A)
+	assert_true(_door_node("Questions").is_visible_in_tree())
+	await _pad(JOY_BUTTON_B)
+	assert_false(_door_node("Questions").is_visible_in_tree(), "B did not close the questions")
+	assert_eq(Game.rules.state.post, RunState.POST_DOOR, "B left the door with the questions open, as cancel does not")
 	await _pad(JOY_BUTTON_B)
 	assert_eq(_answers(), 0, "B answered the door")
 	assert_eq(Game.rules.state.post, RunState.WALKING, "B did not get up from the door")
@@ -124,6 +132,8 @@ func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	await wait_process_frames(2)
 	assert_false(hint.visible, "the hint shows while someone knocks")
 	Game.submit(IgnoreVisitor.new(KNOCKER))
+	await wait_process_frames(2)
+	assert_false(hint.visible, "the hint shows while the visitor still goes")
 	await wait_seconds(Portrait.departure_seconds(Game.rules, KNOCKER) + 0.2)
 	assert_true(hint.visible, "nothing says how to go on")
 	assert_string_contains(tr(hint.text), "M")
@@ -131,6 +141,11 @@ func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_false(hint.is_visible_in_tree(), "the hint shows over the map")
 	await _key(KEY_M)
 	assert_true(hint.is_visible_in_tree())
+	# Riding to a stop, the window is about to have a use.
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	await wait_process_frames(2)
+	assert_false(hint.visible, "the hint shows on the way to a stop")
 
 
 # Raising the lantern without it in hand was offered off, with nothing saying
@@ -153,7 +168,9 @@ func _open(extra: Array[Resource]) -> void:
 	if is_instance_valid(_window):
 		_window.free()
 	var defs := ContentFixture.region_with_stop()
-	defs.append(ContentFixture.visitor(KNOCKER))
+	var knocker := ContentFixture.visitor(KNOCKER)
+	knocker.questions = [ContentFixture.question(&"question.knocker.who")]
+	defs.append(knocker)
 	defs.append(ContentFixture.investigation(DoorScreen.WAIT))
 	defs.append_array(extra)
 	Game.content = ContentFixture.db(defs)

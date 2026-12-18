@@ -536,7 +536,7 @@ func test_a_click_just_after_the_contest_keeps_the_player_at_the_door() -> void:
 	click.pressed = true
 	_label_or_box("Plaque").gui_input.emit(click)
 	assert_true(_at_door(), "the click right after the contest got the player up")
-	_door._process(DoorScreen.AFTER_CONTEST_SECONDS)
+	_door._process(1.0)
 	_label_or_box("Plaque").gui_input.emit(click)
 	assert_true(_at_door(), "a later click on the backdrop got the player up")
 

@@ -89,8 +89,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _hook.is_out() and event.is_action_pressed(&"hook_pull"):
 		_hook.pull()
 	elif _hook.phase == HookView.Phase.AIM and event.is_action_pressed(&"ui_cancel"):
-		# Only the plaque's button lets the rope go: Esc and B are reached for by
-		# reflex, and letting go loses the find for the run.
+		# Esc puts the aim away and keeps the player at the hatch; the
+		# controller's B is leave_post too, which the posts hear first, so it
+		# gets the player up, stopping the aim (card #102). Neither lets the rope
+		# go: only the plaque's button does, since both are reached for by reflex
+		# and letting go loses the find for the run.
 		_hook.stop()
 	elif not PlaqueInput.press_focused(self, event):
 		return

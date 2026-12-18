@@ -1,8 +1,11 @@
 # The map's key, shown while nothing in the cabin has a use (card #102): the map
 # is a key, not a post (docs/brainstorm.md, "Andar pela cabine e os postos"), so
 # once the door is empty and the carriage stands at no stop the sight lights on
-# nothing, and walking was all a player could find. It names the keyboard key
-# the map_toggle action has, so a key moved in the options is told right.
+# nothing, and walking was all a player could find. Not while a use is coming on
+# its own: a visitor still going from the door, or the ride to a stop, whose
+# window takes the player when the carriage halts. It names the keyboard key the
+# map_toggle action has each time it shows, so a key moved in the options is
+# told right.
 # Left out on purpose: the controller's button, whose name depends on the pad,
 # and where the hint sits in the HUD to come (card #103).
 extends Label
@@ -11,6 +14,7 @@ const KEY := "ui.hint.map"
 
 @export var posts: CabinPosts
 @export var map: Control
+@export var door: Control
 
 
 func _init() -> void:
@@ -19,17 +23,25 @@ func _init() -> void:
 	visible = false
 
 
-func _ready() -> void:
-	_tell()
-
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_tell()
 
 
 func _process(_delta: float) -> void:
-	visible = Game.rules != null and not map.visible and posts.post() == RunState.WALKING and not posts.any_post_usable()
+	var shown := _nothing_to_do()
+	if shown and not visible:
+		_tell()
+	visible = shown
+
+
+func _nothing_to_do() -> bool:
+	var rules := Game.rules
+	if rules == null or map.visible or posts.post() != RunState.WALKING:
+		return false
+	if door.call(&"shows_visitor") or rules.can_search_stop():
+		return false
+	return not posts.any_post_usable()
 
 
 func _tell() -> void:
@@ -42,9 +54,11 @@ func _key_name() -> String:
 		if key == null:
 			continue
 		var code := key.keycode
+		# The label of that key on the player's layout; with no display (the
+		# tests run headless) there is no layout to ask.
+		if code == KEY_NONE and DisplayServer.get_name() != "headless":
+			code = DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
 		if code == KEY_NONE:
-			# The label of that key on the player's layout; with no display (the
-			# tests run headless) there is no layout to ask.
-			code = key.physical_keycode if DisplayServer.get_name() == "headless" else DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
+			code = key.physical_keycode
 		return OS.get_keycode_string(code)
 	return ""

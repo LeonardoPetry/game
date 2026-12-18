@@ -34,7 +34,8 @@
 # plaques' backdrop takes the cursor and swallows its left click, which is
 # interact too and would reach the world. It only passes the mouse on, so a
 # right click still reaches leave_post.
-# The focus comes to an investigation, never to a choice: interact, Enter and the
+# The focus comes to asking (else another investigation), never to a choice
+# while one is offered: interact, Enter and the
 # controller's A press the focused button, and the player who came to the door
 # with interact presses it again to talk (card #102), which answered the door.
 # While a scene plays out (the visitor going, the player's silence, the contest)
@@ -50,8 +51,8 @@
 # focus, as it does the investigations.
 # Holding the door against one who forces it starts the contest (card #94,
 # game/door/hold_contest.gd): for hold_seconds the visitor pushes and says
-# their line, every plaque is off, and each press of door_hold or left click
-# counts. Leaving the door ends it with the presses so far; the core decides.
+# their line, the plaques leave the screen, and each press of door_hold,
+# interact (the left click among them) or ui_accept counts. Leaving the door ends it with the presses so far; the core decides.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
 # The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
 # in the editor's binary, so an exported build never reveals facts. Shown from
@@ -76,10 +77,6 @@ const SIGH_SECONDS := 3.0
 const LETTER_TIME := Portrait.LETTER_TIME
 const NOBODY_KEY := "ui.door.nobody"
 const PUSH_BACK_KEY := "ui.door.push_back"
-## Seconds after the contest in which a press still counts for nothing, rather
-## than reaching the plaques: whoever presses fast passes its end unaware, with
-## no meter, and the plaques coming back would take the press as a choice.
-const AFTER_CONTEST_SECONDS := 0.6
 const MOOD_KEYS := {
 	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
 	RunRules.MOOD_IMPATIENT: "ui.door.mood.impatient",
@@ -114,7 +111,6 @@ var _contest: HoldContest
 # takes no answer meant for the old one.
 var _contest_visitor := &""
 var _contest_rules: RunRules
-var _after_contest_left := 0.0
 
 ## The player carries the lantern (game/carriage/posts.gd): only then it can be
 ## raised at the visitor.
@@ -217,7 +213,7 @@ func _scene_playing() -> bool:
 # Before the plaques: in the contest a left click is a press, never a way up
 # from the door. On the map (the door hidden) a press does not count.
 func _input(event: InputEvent) -> void:
-	if not (_contest.running() or _after_contest_left > 0.0) or not is_visible_in_tree():
+	if not _contest.running() or not is_visible_in_tree():
 		return
 	# interact (the left click among them) and ui_accept too: they are what
 	# starts the contest through the focused Hold, and the player keeps pressing
@@ -242,6 +238,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif not PlaqueInput.press_focused(self, event):
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Closes the open question list, if one is: leave_post comes to the cabin's
+## posts before cancel comes here, and the controller's B is both (card #102).
+## Answers whether it closed one.
+func close_open_list() -> bool:
+	if not _asking:
+		return false
+	_close_questions()
+	return true
 
 
 # Cancel closes the open question list first, and only then leaves the door.
@@ -320,8 +326,9 @@ func _on_contest_finished(presses: int) -> void:
 	if Game.rules != null and Game.rules == _contest_rules and visitor != &"":
 		Game.submit(HoldDoor.new(visitor, presses))
 	_contest_rules = null
-	_after_contest_left = AFTER_CONTEST_SECONDS
-	set_process(true)
+	# Whoever presses fast passes the end unaware, with no meter: the visitor's
+	# departure (at least Portrait.ANSWER_SECONDS) keeps the plaques away, so a
+	# late press takes no choice.
 	_refresh()
 
 
@@ -441,9 +448,7 @@ func _process(delta: float) -> void:
 	if _sigh_left > 0.0:
 		_sigh_left -= delta
 		_sigh.visible = _sigh_left > 0.0
-	if _after_contest_left > 0.0:
-		_after_contest_left -= delta
-	if _silence_left <= 0.0 and _departure_left <= 0.0 and _sigh_left <= 0.0 and _after_contest_left <= 0.0:
+	if _silence_left <= 0.0 and _departure_left <= 0.0 and _sigh_left <= 0.0:
 		set_process(false)
 
 
@@ -602,14 +607,22 @@ func _keep_focus() -> void:
 	_focus_choice.call_deferred(_first_offer())
 
 
-# The first investigation the player can take, and a choice only when none is:
-# the focused button is what interact presses (card #102). Open is off while the
-# carriage is full (card #94), and a disabled button would leave a controller
-# with none.
+# Asking first, then any other investigation the player can take, and a choice
+# only when none is: the focused button is what interact presses (card #102),
+# and asking only opens the questions, the talk a player pressing on came for.
+# Open is off while the carriage is full (card #94), and a disabled button would
+# leave a controller with none.
 func _first_offer() -> Button:
+	var first: InvestigationButton = null
 	for button: InvestigationButton in _investigation_buttons:
-		if button.visible and not button.disabled:
+		if not button.visible or button.disabled:
+			continue
+		if _takes_question(button.action_id):
 			return button
+		if first == null:
+			first = button
+	if first != null:
+		return first
 	for choice: Button in [_open, _climb, _hold, _ignore]:
 		if not choice.disabled:
 			return choice
