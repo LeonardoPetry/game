@@ -1,4 +1,5 @@
-# Python packages of the art pipeline (tools/art_pipeline). Pinned to the versions
+# Python packages of the art and audio pipelines (tools/art_pipeline,
+# tools/audio_pipeline; the audio one needs only numpy). Pinned to the versions
 # the tests ran with; tools/test.sh runs those tests on both PCs and in CI.
 # Install: python -m pip install -r tools/requirements.txt
 # Python 3.12 or newer: numpy 2.5 has no build for 3.11.
