@@ -121,6 +121,7 @@ var lantern_in_hand := false:
 @onready var _bench: Control = %Bench
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
+@onready var _voice: VisitorVoice = $Voice
 @onready var _mood: Label = %Mood
 @onready var _sore_point: Label = %SorePoint
 @onready var _sigh: Label = %Sigh
@@ -499,8 +500,10 @@ func _show_sighs(def: VisitorDef) -> void:
 	_sigh.visible = def != null and _sigh_left > 0.0
 
 
-# A new line is spelled out letter by letter, as it is heard through the door;
-# the same line is not spelled again on each refresh.
+# A new line is spelled out letter by letter, as it is heard through the door,
+# and the visitor's voice murmurs it in step (card #46); the same line is not
+# spelled again on each refresh. Spelled again at the door, it is heard again:
+# the voice follows the letters, so the two never part.
 func _say(text: String) -> void:
 	_greeting.text = text
 	if text == _spoken_text:
@@ -511,6 +514,8 @@ func _say(text: String) -> void:
 	_greeting.visible_ratio = 0.0
 	_letters = create_tween()
 	_letters.tween_property(_greeting, ^"visible_ratio", 1.0, LETTER_TIME * tr(text).length())
+	var def := Game.content.visitor(_shown_visitor) if _shown_visitor != &"" and text != "" else null
+	_voice.say(tr(text), def.voice if def != null else null, LETTER_TIME)
 
 
 # What the visitor on screen said last: the answer to the last question of the

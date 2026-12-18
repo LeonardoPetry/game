@@ -745,6 +745,31 @@ func test_the_line_is_spelled_out_letter_by_letter() -> void:
 	assert_eq(greeting.visible_ratio, 1.0, "the same line was spelled again")
 
 
+# The visitor speaks each line in their voice as it is spelled (card #46): one
+# syllable per word start and each few letters, all of them by the time the
+# line is whole. The fixture's syllables are silent.
+func test_the_visitor_speaks_the_line_in_their_voice() -> void:
+	var def := Game.content.visitor(Game.rules.visitor_at_door())
+	def.voice = ContentFixture.voice()
+	_door.free()
+	_door = _new_door()
+	var greeting := _label("Greeting")
+	var voice := _door.find_child("Voice", true, false) as VisitorVoice
+	var expected := VisitorVoice.syllable_letters(tr(greeting.text), def.voice.letters_per_syllable).size()
+	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
+	await wait_physics_frames(2)
+	def.voice = null
+	assert_not_null(voice, "the door has no voice")
+	if voice != null:
+		assert_eq(voice.spoken, expected, "the voice and the letters went apart")
+
+
+func test_a_visitor_without_a_voice_says_the_line_in_silence() -> void:
+	var greeting := _label("Greeting")
+	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
+	assert_eq((_door.find_child("Voice", true, false) as VisitorVoice).spoken, 0)
+
+
 # REGRESSÃO — review of #83, finding 3: the line was spelled while the player
 # was still on the bench, so it came whole once they reached the door.
 func test_the_line_is_spelled_when_the_player_reaches_the_door() -> void:
@@ -1082,6 +1107,10 @@ func _meet_the_mother(before: Array[String] = []) -> void:
 	for key: String in before + ["mother"] as Array[String]:
 		defs.append(load("res://content/regions/feira/visitor_%s.tres" % key))
 		defs.append(load("res://content/regions/feira/portrait_%s.tres" % key))
+		# The bank the voice draws from (card #46), once however many share it.
+		var bank := (defs[-2] as VisitorDef).voice.bank
+		if not defs.has(bank):
+			defs.append(bank)
 	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())

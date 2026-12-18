@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://game/door/door.gd" id="1_door"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://game/door/visitor_voice.gd" id="20_voice"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_open"]
 action = &"door_open"
@@ -190,3 +191,7 @@ alignment = 2
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.refuge.return"
+
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+bus = &"Voices"
+script = ExtResource("20_voice")
