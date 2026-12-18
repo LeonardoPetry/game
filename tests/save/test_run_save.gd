@@ -396,3 +396,57 @@ func _run_at_a_stop(content: ContentDB) -> RunRules:
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	rules.submit(SearchStop.new(ContentFixture.LANTERN))
 	return rules
+
+
+func test_the_time_of_day_and_the_post_come_back_the_same() -> void:
+	var played := _played_run()
+	played.submit(PassTime.new(123))
+	played.submit(EnterPost.new(RunState.POST_HATCH))
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.time_of_day, 123)
+	assert_eq(back.post, RunState.POST_HATCH)
+
+
+# A run saved before the clock (#87): its day starts over, since no time was
+# ever counted, and the player is walking, as every run before the posts was.
+# Written out as version 4 wrote it.
+func test_a_version_4_run_is_brought_up_to_date() -> void:
+	var v4 := {
+		"save_version": 4,
+		"run": {
+			"run_seed": 5,
+			"day": 3,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {},
+			"facts": [],
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v4))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.day, 3)
+	assert_eq(back.time_of_day, 0)
+	assert_eq(back.post, RunState.WALKING)
+
+
+func test_time_and_post_values_outside_their_shape_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["time_of_day"] = -1,
+		func(run: Dictionary) -> void: run["time_of_day"] = "10",
+		func(run: Dictionary) -> void: run.erase("time_of_day"),
+		func(run: Dictionary) -> void: run["post"] = "garden",
+		func(run: Dictionary) -> void: run["post"] = 7,
+		func(run: Dictionary) -> void: run.erase("post"),
+	]
+	var text := RunSave.to_text(_played_run().state)
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)

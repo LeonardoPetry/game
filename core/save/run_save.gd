@@ -13,7 +13,8 @@ extends RefCounted
 ## 2: each visitor carries its drawn tells and the current encounter (#43).
 ## 3: where the carriage is and the world drawn for each region entered (#54).
 ## 4: what lies at each stop of those regions (#55).
-const SAVE_VERSION := 4
+## 5: the time of day and the post the player stands at (#87).
+const SAVE_VERSION := 5
 const PATH := "user://run.save"
 
 # str_to_var builds objects from text such as Object(Node, ...) and loads files
@@ -91,6 +92,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_2_to_3(run)
 	if version < 4:
 		run = _from_3_to_4(run)
+	if version < 5:
+		run = _from_4_to_5(run)
 	return run
 
 
@@ -128,6 +131,16 @@ static func _from_3_to_4(run: Variant) -> Variant:
 	for id: Variant in run["regions"]:
 		if run["regions"][id] is Dictionary:
 			run["regions"][id]["finds"] = {}
+	return run
+
+
+# Version 4 came before the clock and the posts: no time was ever counted, so
+# the day starts over, and every run was played walking.
+static func _from_4_to_5(run: Variant) -> Variant:
+	if not run is Dictionary:
+		return run
+	run["time_of_day"] = 0
+	run["post"] = String(RunState.WALKING)
 	return run
 
 
@@ -184,6 +197,10 @@ static func _is_run(run: Variant) -> bool:
 		if not tells is Array or (tells as Array).any(func(tell: Variant) -> bool: return not tell is String):
 			return false
 	if not _is_place_on_map(data):
+		return false
+	if not (_is_count(data.get("time_of_day")) and data.get("post") is String):
+		return false
+	if data["post"] != String(RunState.WALKING) and not RunState.POSTS.has(StringName(data["post"])):
 		return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:

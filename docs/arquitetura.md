@@ -45,7 +45,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - **Habilidade é medida na tela, consequência é decidida no núcleo.** No gancho, a cena mede quão bem o jogador mirou e puxou e manda esse resultado no comando (`PullHook(quality = 0.8)`). O que vem preso no gancho, o núcleo decide com o sorteio.
 - **Estado escondido fica escondido.** Valores que o design quer invisíveis (confiança, consequências acumuladas, óleo exato) só são lidos pelas regras. A tela pergunta ao núcleo **o que o jogador percebe** (o tamanho da chama, se a pessoa na porta respira) e nunca o número. É assim que a fundação protege o princípio "nunca uma barra".
 - Comandos também servem ao simulador e aos testes: os dois alimentam o núcleo com a mesma sequência de comandos que um jogador produziria.
-- **Proposta do card #85: o tempo também é um comando.** O relógio corre o tempo todo (a paciência cai e a lanterna acesa gasta óleo), mas o núcleo nunca lê o relógio do sistema: a tela soma o tempo de jogo e o entrega como `PassTime(passos)`, em passos inteiros (por exemplo, décimos de segundo), guardando o resto para o próximo; só a pausa não manda tempo. Com passos inteiros, uma pergunta feita no instante de um relâmpago cai do mesmo lado em qualquer FPS, e o simulador e os testes continuam reproduzindo uma run só com comandos. Entrar num posto e sair dele também são comandos (`EnterPost(posto)`, `LeavePost`), porque as regras precisam saber onde o jogador estava quando o relâmpago caiu.
+- **O tempo também é um comando** (decidido no card #85, no código desde o #87). O relógio corre o tempo todo (a paciência cai e a lanterna acesa gasta óleo), mas o núcleo nunca lê o relógio do sistema: a tela soma o tempo de jogo e o entrega como `PassTime(passos)`, em passos inteiros (por exemplo, décimos de segundo), guardando o resto para o próximo; só a pausa não manda tempo. Com passos inteiros, uma pergunta feita no instante de um relâmpago cai do mesmo lado em qualquer FPS, e o simulador e os testes continuam reproduzindo uma run só com comandos. Entrar num posto e sair dele também são comandos (`EnterPost(posto)`, `LeavePost`), porque as regras precisam saber onde o jogador estava quando o relâmpago caiu. Um passo é um décimo de segundo (`PassTime.STEPS_PER_SECOND`), e quem soma os quadros é o `GameClock` (`game/clock.gd`), sob o `Main`, que pausa com a árvore. O `PassTime` não grava fato nem sorteia, e é o único comando que não dispara `state_changed`: ele chega dez vezes por segundo, e toda tela se redesenha nesse sinal. Os cards que tornam o tempo perceptível avisam a tela quando o que o jogador percebe muda.
 
 ## 3. Estado da run
 
@@ -54,7 +54,8 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - **O que já aconteceu fica só no registro de fatos.** Os sinais que o jogador já viu são fatos (`tell_seen`), e a instância não guarda uma cópia: as regras de consequência contam fatos, e dois registros do mesmo dado acabam divergindo.
 - **O estado guarda ids, nunca referências a recursos.** É isso que deixa o save simples e o conteúdo mudar sem corromper runs.
 - **Serializável desde o dia 1:** `to_dict()` e `from_dict()` só com tipos primitivos, mesmo antes de existir a tela de save (ver Save).
-- **Proposta do card #85:** o `RunState` ganha o clima do dia, o posto em que o jogador está, a hora do dia, se a lanterna está acesa e o óleo como campo, porque o gasto por tempo não sai mais só dos fatos de estrada e busca. Cada campo vem com `save_version` aumentado e migração (seção 8). Com isso, a frase acima "o óleo (contado a partir do registro de fatos, card #57)" deixa de valer.
+- Desde o card #87, o `RunState` guarda a hora do dia (`time_of_day`, em passos desde o começo do dia, zerada a cada dia novo) e o posto em que o jogador está (`post`; andando, nenhum), no save da versão 5. Para trocar de posto, o jogador se levanta primeiro (`LeavePost`).
+- **Proposta do card #85:** o `RunState` ganha ainda o clima do dia, se a lanterna está acesa e o óleo como campo, porque o gasto por tempo não sai mais só dos fatos de estrada e busca. Cada campo vem com `save_version` aumentado e migração (seção 8). Com isso, a frase acima "o óleo (contado a partir do registro de fatos, card #57)" deixa de valer.
 
 ## 4. Fatos e regras de consequência
 
@@ -284,3 +285,5 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | aviso / final | `warning` / `ending` |
 | diário / galeria de finais | `journal` / `endings_gallery` |
 | seed da run | `run_seed` |
+| relógio / passo (do relógio) / hora do dia | `clock` / `step` / `time_of_day` |
+| posto / andando (fora de um posto) | `post` / `walking` |

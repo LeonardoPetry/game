@@ -4,9 +4,19 @@
 # never resources, and turns into primitives and back, which is all the save
 # needs. Fields for the hold and refuge arrive with the cards that use them,
 # each with a save_version bump (RunSave). The oil (#57) needs none: it comes
-# from the roads and searches in the fact log.
+# from the roads and searches in the fact log. The time of day and the post
+# (#87) are fields: time passes every tenth of a second, too often for a fact.
 class_name RunState
 extends RefCounted
+
+## Where the player stands still to use something (card #87): walking is no
+## post at all.
+const WALKING := &""
+const POST_DOOR := &"door"
+const POST_WINDOW := &"window"
+const POST_PERISCOPE := &"periscope"
+const POST_HATCH := &"hatch"
+const POSTS: Array[StringName] = [POST_DOOR, POST_WINDOW, POST_PERISCOPE, POST_HATCH]
 
 var run_seed: int
 var day: int = 1
@@ -21,6 +31,10 @@ var map_node: StringName = &""
 var regions: Dictionary[StringName, RegionInstance] = {}
 var visitors: Dictionary[StringName, VisitorInstance] = {}
 var facts := FactLog.new()
+## Game time since the day began, in PassTime steps.
+var time_of_day: int = 0
+## The post the player stands at, or WALKING.
+var post: StringName = WALKING
 
 
 func _init(seed_of_run: int) -> void:
@@ -44,6 +58,8 @@ func to_dict() -> Dictionary:
 		"regions": region_data,
 		"visitors": visitor_data,
 		"facts": facts.to_array(),
+		"time_of_day": time_of_day,
+		"post": String(post),
 	}
 
 
@@ -58,4 +74,6 @@ static func from_dict(data: Dictionary) -> RunState:
 	for id: String in data["visitors"]:
 		state.visitors[StringName(id)] = VisitorInstance.from_dict(data["visitors"][id])
 	state.facts = FactLog.from_array(data["facts"])
+	state.time_of_day = int(data["time_of_day"])
+	state.post = StringName(data["post"])
 	return state

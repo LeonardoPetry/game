@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://game/door/door.tscn" id="2_door"]
@@ -6,9 +6,13 @@
 [ext_resource type="PackedScene" path="res://game/world_view.tscn" id="4_world_view"]
 [ext_resource type="PackedScene" path="res://game/map/map.tscn" id="5_map"]
 [ext_resource type="PackedScene" path="res://game/stop/stop.tscn" id="6_stop"]
+[ext_resource type="Script" path="res://game/clock.gd" id="7_clock"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
+
+[node name="Clock" type="Node" parent="."]
+script = ExtResource("7_clock")
 
 [node name="WorldView" parent="." instance=ExtResource("4_world_view")]
 
