@@ -204,7 +204,7 @@ func test_regression_lightning_that_ends_the_patience_still_flashes_on_the_impos
 	assert_false(_portrait.casts_shadow, "the missing shadow")
 	_step(0.02)
 	assert_eq(_shadow_param(&"strength"), 0.0, "a shadow drawn in the flash")
-	_step(0.5)
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) + FRAME)
 	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "the next one never came")
 	assert_eq(_portrait.flash, 0.0, "the flash never ended")
 
@@ -218,7 +218,7 @@ func test_regression_lightning_that_ends_the_patience_shows_the_human_shadow_as_
 	assert_true(_figure().visible, "the human vanished before the flash")
 	_step(0.02)
 	assert_gt(_shadow_param(&"strength"), 0.0, "the shadow is not drawn in the flash")
-	_step(0.5)
+	_step(Portrait.departure_seconds(Game.rules, HUMAN) + FRAME)
 	assert_false(_figure().visible, "the human stayed at an empty door")
 
 
@@ -227,7 +227,7 @@ func test_what_happens_during_the_last_flash_shows_once_it_ends() -> void:
 	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
 	Game.submit(HoldDoor.new(HUMAN))
 	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "cut short")
-	_step(0.5)
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) + FRAME)
 	assert_false(_figure().visible, "the human held out still at the door")
 
 
@@ -237,19 +237,46 @@ func test_a_lightning_on_the_next_visitor_during_the_last_flash_still_flashes() 
 	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
 	Game.submit(Investigate.new(IMPOSTOR, LIGHTNING))
 	Game.submit(Investigate.new(HUMAN, LIGHTNING))
-	_step(Portrait.FLASH_STEPS[-1].x + FRAME)
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) + FRAME)
 	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "the next one never came")
 	assert_gt(_portrait.flash, 0.5, "the human's lightning never flashed")
 	assert_true(_portrait.casts_shadow)
 
 
-func test_a_visitor_sent_away_by_another_action_goes_at_once() -> void:
-	# Only the lightning has something to show as they go: asking does not hold.
+# REGRESSÃO — card #86: only the lightning held the visitor it sent away, so any
+# other action that spent the last patience swapped the portrait at once and
+# what it showed was never seen. Matheus decided on 18/12 that every such
+# departure holds, the same for a human and an impostor.
+# REGRESSÃO — card #86, review finding 1: the gap that spent the last patience
+# showed the fast blinking, but the blink waited out the slow rhythm's gap, longer
+# than the departure, so the visitor went without blinking once.
+func test_the_fast_blinking_the_last_gap_showed_blinks_while_the_visitor_goes() -> void:
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
+	Game.submit(Investigate.new(IMPOSTOR, DOOR_GAP))
+	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
+	assert_true(_portrait.blinks_fast)
+	var blinks := _blinks_over(Portrait.departure_seconds(Game.rules, IMPOSTOR) - FRAME)
+	assert_gt(blinks, 1, "blinks while going")
+
+
+# Card #86: the encounter's queries stop at the door, so the shine comes with the
+# lantern that sent the visitor away.
+func test_the_lantern_that_sent_the_impostor_away_shows_their_eyes_shine() -> void:
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
+	Game.submit(Investigate.new(IMPOSTOR, LANTERN))
+	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
+	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "the impostor's face")
+	assert_true(_portrait.eyes_shine, "the eyes went dark as they went")
+
+
+func test_a_visitor_another_action_sent_away_stays_in_view_as_they_go() -> void:
 	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
 	Game.submit(Investigate.new(IMPOSTOR, &"investigation.ask"))
 	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
-	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture)
-	assert_eq(_portrait.flash, 0.0)
+	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "gone before the answer")
+	assert_eq(_portrait.flash, 0.0, "asking struck a lightning")
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) + FRAME)
+	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "the next one never came")
 
 
 func test_the_humans_quirk_shows_once_seen_and_they_still_breathe() -> void:

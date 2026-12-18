@@ -31,16 +31,18 @@
 # The visitor's portrait, with the tells seen on it, is drawn in the world by
 # game/door/portrait.tscn (card #44), not here.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
-# The fact list is a debug aid, shown only when running from the editor so a
-# playtest build never reveals facts.
+# The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
+# in the editor's binary, so an exported build never reveals facts. Shown from
+# the start it lay under the left plaques and cut their text (card #86).
 extends Control
 
 ## The player went to the door, or back to the bench.
 signal approach_changed(at_door: bool)
 
 const Portrait := preload("res://game/door/portrait.gd")
-## Seconds per letter of what the visitor says.
-const LETTER_TIME := 0.03
+## Seconds per letter of what the visitor says: the portrait's pace, which a
+## departure waits for (card #86).
+const LETTER_TIME := Portrait.LETTER_TIME
 const NOBODY_KEY := "ui.door.nobody"
 const MOOD_KEYS := {
 	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
@@ -52,10 +54,11 @@ const MOOD_KEYS := {
 # changed between the last refresh and the click.
 var _shown_visitor := &""
 var _investigation_buttons: Array[InvestigationButton] = []
-# Seconds left of the flash of a visitor the lightning sent away (card #74): the
-# portrait still shows them, so the plaque keeps them and offers no choice, or
-# a quick key would answer whoever comes next before the player saw them.
-var _flash_left := 0.0
+# Seconds left of the departure of a visitor an action sent away (cards #74 and
+# #86): the portrait still shows them, so the plaque keeps them with what they
+# said as they went and offers no choice, or a quick key would answer whoever
+# comes next before the player saw them.
+var _departure_left := 0.0
 # The question list is open: the player pressed an action that asks, on a
 # visitor with a script. It closes on a question, a second press or a new
 # visitor.
@@ -89,7 +92,7 @@ func _ready() -> void:
 	Game.state_changed.connect(_refresh)
 	# Shown again when the map (#54) closes: the focus left with the map.
 	visibility_changed.connect(_keep_focus)
-	_facts.visible = OS.has_feature("editor")
+	_facts.visible = false
 	_plaque.gui_input.connect(_on_backdrop_input)
 	add_child(PlaquePointer.new())
 	_refresh()
@@ -97,7 +100,7 @@ func _ready() -> void:
 
 ## Takes the player to the door, when someone is there to go to.
 func go_to_door() -> void:
-	if _at_door or _shown_visitor == &"" or _flash_left > 0.0:
+	if _at_door or _shown_visitor == &"" or _departure_left > 0.0:
 		return
 	_set_at_door(true)
 
@@ -117,7 +120,7 @@ func _set_at_door(at_door: bool) -> void:
 		_spoken_text = ""
 	approach_changed.emit(at_door)
 	_refresh()
-	# Outside _refresh, which waits while the lightning takes a visitor: the
+	# Outside _refresh, which waits while a visitor goes: the
 	# plaques must leave with the player even then (review of #83, finding 5).
 	_show_where()
 
@@ -137,6 +140,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		go_to_door()
 	elif _at_door and event.is_action_pressed(&"ui_cancel"):
 		_cancel()
+	elif OS.has_feature("editor") and event.is_action_pressed(&"debug_facts"):
+		_facts.visible = not _facts.visible
+		_facts.text = _fact_lines() if _facts.visible and Game.rules != null else ""
 	elif not PlaqueInput.press_focused(self, event):
 		return
 	get_viewport().set_input_as_handled()
@@ -255,7 +261,7 @@ func _showing(action_id: StringName) -> bool:
 	return Game.rules.investigated_this_encounter(_shown_visitor, action_id)
 
 
-## Whether a visitor is on the screen, also while the lightning takes them.
+## Whether a visitor is on the screen, also while they go.
 func shows_visitor() -> bool:
 	return _shown_visitor != &""
 
@@ -266,20 +272,20 @@ func _return_to_refuge() -> void:
 
 
 func _process(delta: float) -> void:
-	_flash_left -= delta
-	if _flash_left <= 0.0:
+	_departure_left -= delta
+	if _departure_left <= 0.0:
 		set_process(false)
 		_shown_visitor = &""
 		_refresh()
 
 
 func _refresh() -> void:
-	if _flash_left > 0.0:
+	if _departure_left > 0.0:
 		return
 	var has_run := Game.rules != null
 	var at_door := Game.rules.visitor_at_door() if has_run else &""
-	if at_door != _shown_visitor and Portrait.goes_in_a_flash(Game.rules, _shown_visitor):
-		_wait_for_the_flash()
+	if at_door != _shown_visitor and Portrait.departure_seconds(Game.rules, _shown_visitor) > 0.0:
+		_wait_for_the_departure()
 		return
 	if at_door != _shown_visitor:
 		_asking = false
@@ -337,9 +343,16 @@ func _offers(action_id: StringName) -> bool:
 	return not _showing(action_id)
 
 
-func _wait_for_the_flash() -> void:
-	_flash_left = Portrait.FLASH_STEPS[-1].x
+# The encounter's queries stop at the door, so what the visitor said as they
+# went, and whether it hit the sore point, come from the action that sent them.
+func _wait_for_the_departure() -> void:
+	_departure_left = Portrait.departure_seconds(Game.rules, _shown_visitor)
 	set_process(true)
+	var question := Game.content.question(Game.rules.question_that_sent_away(_shown_visitor))
+	if question != null:
+		_say(question.answer_key)
+	var def := Game.content.visitor(_shown_visitor)
+	_sore_point.visible = def != null and def.sore_point != null and Game.rules.action_that_sent_away(_shown_visitor) == def.sore_point.id
 	_asking = false
 	_show_questions()
 	for button: Button in [_open, _hold, _ignore, _return]:

@@ -3,8 +3,9 @@
 # world's SubViewport. It only shows what the core decided: the gap opens and
 # the lantern is raised toward the door while the visitor there has been
 # investigated with them in this encounter, and both go back when the visitor
-# leaves the door (decided by Leonardo on 15/12); when the lightning sent the
-# visitor away, both wait for its flash to end (card #74). Outside stands the
+# leaves the door (decided by Leonardo on 15/12); when an action sent the
+# visitor away, both stay for the departure, and the gap or the lantern that
+# action paid for comes too (cards #74 and #86). Outside stands the
 # stage of the region (#48): the door is at the back of the carriage, which
 # rides away from it, and a window in each side wall shows the layers passing
 # (decided by Leonardo on 16/12). There is no window to the front: the road
@@ -60,9 +61,9 @@ const HAND_OVERHANG := 30.0
 
 var _gap_open := false
 # The visitor the gap and the lantern answer, and the seconds left of their
-# flash when the lightning sent them away: the portrait still shows them.
+# departure when an action sent them away: the portrait still shows them.
 var _shown_visitor := &""
-var _flash_left := 0.0
+var _departure_left := 0.0
 var _lantern_raised := false
 var _lantern_at_window := false
 var _flame := RunRules.FLAME_FULL
@@ -96,9 +97,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _flash_left > 0.0:
-		_flash_left -= delta
-		if _flash_left <= 0.0:
+	if _departure_left > 0.0:
+		_departure_left -= delta
+		if _departure_left <= 0.0:
 			_shown_visitor = &""
 			_refresh()
 	_settle(1.0 - exp(-SETTLE_RATE * delta))
@@ -134,14 +135,20 @@ func _on_door_hovered(hovered: bool) -> void:
 	Input.set_default_cursor_shape(shape)
 
 
-# The flame follows the core even while a visitor's flash holds the door.
+# The flame follows the core even while a visitor's departure holds the door.
 func _refresh() -> void:
 	_flame = Game.rules.flame() if Game.rules != null else RunRules.FLAME_FULL
-	if _flash_left > 0.0:
+	if _departure_left > 0.0:
 		return
 	var visitor := Game.rules.visitor_at_door() if Game.rules != null else &""
-	if visitor != _shown_visitor and Portrait.goes_in_a_flash(Game.rules, _shown_visitor):
-		_flash_left = Portrait.FLASH_STEPS[-1].x
+	var departure := Portrait.departure_seconds(Game.rules, _shown_visitor) if visitor != _shown_visitor else 0.0
+	if departure > 0.0:
+		_departure_left = departure
+		# The encounter's queries stop at the door: the action that sent them
+		# away is the last one of it.
+		var sent := Game.rules.action_that_sent_away(_shown_visitor)
+		_gap_open = _gap_open or sent == DOOR_GAP
+		_lantern_raised = _lantern_raised or sent == LANTERN
 		return
 	_shown_visitor = visitor
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)

@@ -171,11 +171,33 @@ func investigated_this_encounter(visitor_id: StringName, action_id: StringName) 
 ## The investigation that spent the last of this visitor's patience, when that
 ## is how they last left the door; &"" while they knock or when the player
 ## answered. What it showed was seen as they went (_investigate), so the screen
-## asks it to keep the visitor in view while that action shows (card #74).
+## asks it to keep the visitor in view while that action shows (cards #74, #86).
 func action_that_sent_away(visitor_id: StringName) -> StringName:
+	var at := _investigation_that_sent_away(visitor_id)
+	return StringName(state.facts.entries()[at].args["action"]) if at >= 0 else &""
+
+
+## The question asked by the investigation that sent this visitor away, which
+## they answered as they went; &"" when that investigation asked nothing. The
+## encounter queries (last_question) stop at the door, so the screen asks this
+## one to show the answer while the visitor is still in view (card #86).
+func question_that_sent_away(visitor_id: StringName) -> StringName:
+	var at := _investigation_that_sent_away(visitor_id)
+	if at < 0:
+		return &""
+	var entries := state.facts.entries()
+	for i: int in range(at + 1, entries.size()):
+		var fact := entries[i]
+		if fact.type == FactTypes.QUESTION_ASKED and fact.args.get("visitor") == visitor_id:
+			return StringName(fact.args["question"])
+	return &""
+
+
+# Where in the log the investigation that sent this visitor away is, or -1.
+func _investigation_that_sent_away(visitor_id: StringName) -> int:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	if visitor == null or visitor.place == VisitorInstance.OUTSIDE:
-		return &""
+		return -1
 	var sent_away := false
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
@@ -184,13 +206,13 @@ func action_that_sent_away(visitor_id: StringName) -> StringName:
 			continue
 		if not sent_away:
 			if fact.type != FactTypes.VISITOR_LEFT and fact.type != FactTypes.DOOR_FORCED:
-				return &""
+				return -1
 			sent_away = true
 		elif fact.type == FactTypes.INVESTIGATED:
-			return StringName(fact.args["action"])
+			return i
 		else:
-			return &""
-	return &""
+			return -1
+	return -1
 
 
 ## The patience this action would take now from a visitor outside, or -1 when

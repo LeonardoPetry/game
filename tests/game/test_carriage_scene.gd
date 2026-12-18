@@ -18,6 +18,7 @@ const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
 const LIGHTNING := &"investigation.lightning"
 const Carriage := preload("res://game/carriage/carriage.gd")
+const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 # Long enough for the door and the lantern to settle where the core put them.
 const SETTLE_FRAMES := 60
@@ -43,9 +44,7 @@ func before_each() -> void:
 		load("res://tests/fixtures/visitor_test_knocker.tres"),
 		load("res://tests/fixtures/portrait_hat_man.tres"),
 	]
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
@@ -98,9 +97,30 @@ func test_the_gap_and_lantern_wait_for_the_flash_of_a_visitor_the_lightning_sent
 	simulate(_carriage, 9, FRAME)
 	assert_almost_eq(_door_angle(), Carriage.GAP_ANGLE, 0.01, "the gap shut during the flash")
 	assert_lantern_at("LanternRaised")
-	_settle()
+	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME) + SETTLE_FRAMES, FRAME)
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the gap stayed open")
 	assert_lantern_at("LanternRest")
+
+
+# REGRESSÃO — card #86: the cabin held the door only for the lightning, so the
+# gap the last patience paid for never opened: the visitor was gone before it.
+# The visitor is a copy: the .tres is cached and shared with the other tests.
+func test_the_gap_that_sends_the_visitor_away_opens_while_they_go() -> void:
+	var visitor := (load("res://tests/fixtures/visitor_test_knocker.tres") as VisitorDef).duplicate() as VisitorDef
+	visitor.patience = 1
+	var defs: Array[Resource] = [visitor, load("res://tests/fixtures/portrait_hat_man.tres")]
+	_add_door_content(defs)
+	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
+	Game.start_run(SEED)
+	_carriage.free()
+	_carriage = _new_carriage()
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	assert_eq(Game.rules.visitor_at_door(), &"", "the gap sent the visitor away")
+	var departure := Portrait.departure_seconds(Game.rules, TEST_VISITOR)
+	simulate(_carriage, floori(departure * 0.8 / FRAME), FRAME)
+	assert_almost_eq(_door_angle(), Carriage.GAP_ANGLE, 0.01, "the gap never opened as they went")
+	simulate(_carriage, ceili(departure / FRAME) + SETTLE_FRAMES, FRAME)
+	assert_almost_eq(_door_angle(), 0.0, 0.001, "the gap stayed open after they went")
 
 
 func test_a_new_run_shuts_the_gap() -> void:
@@ -304,3 +324,10 @@ func _burn_roads(count: int) -> void:
 
 func _door_angle() -> float:
 	return (_carriage.find_child("DoorHinge") as Node3D).rotation.y
+
+
+# The door's real actions and questions, after the defs a test brings.
+func _add_door_content(defs: Array[Resource]) -> void:
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))

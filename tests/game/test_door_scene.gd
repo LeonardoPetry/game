@@ -49,9 +49,7 @@ func before_each() -> void:
 	var defs: Array[Resource] = []
 	for path: String in TEST_FILES:
 		defs.append(load(path))
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
@@ -180,6 +178,26 @@ func test_hitting_the_sore_point_shows_a_sharper_reaction() -> void:
 	assert_eq(_label("SorePoint", screen).text, "ui.door.sore_point")
 	_investigation(ContentFixture.ASK, screen).pressed.emit()
 	assert_false(_label("SorePoint", screen).visible, "still shown after a plain question")
+
+
+# Card #86: the encounter's queries stop at the door, so the sore point the
+# last action hit comes from the action that sent the visitor away.
+func test_the_sore_point_the_last_action_hit_shows_while_the_visitor_goes() -> void:
+	var door := ContentFixture.door()
+	var first := ContentFixture.visitor(&"visitor.a", 0.0)
+	first.patience = 1
+	first.sore_point = door[1]
+	var defs: Array[Resource] = [first, ContentFixture.visitor(&"visitor.b", 1.0)]
+	defs.append_array(door)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var screen := _new_door()
+	_investigation(ContentFixture.LANTERN, screen).pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the lantern sent the visitor away")
+	assert_eq(_label("VisitorName", screen).text, first.name_key, "the plaque moved on at once")
+	assert_true(_label("SorePoint", screen).visible, "the lantern in their face went unnoticed as they went")
+	screen._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
+	assert_false(_label("SorePoint", screen).visible, "still shown for the next one")
 
 
 func test_the_reactions_are_translated() -> void:
@@ -443,9 +461,7 @@ func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() 
 	first.patience = 1
 	var second := ContentFixture.visitor(&"visitor.b")
 	var defs: Array[Resource] = [first, second]
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
 	var door := _new_door()
@@ -457,9 +473,51 @@ func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() 
 		assert_true(button.disabled, "%s answers during the flash" % button.name)
 	_button("OpenButton", door).pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED), 0, "opened to someone unseen")
-	door._process(Portrait.FLASH_STEPS[-1].x)
+	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
 	assert_eq(_label("VisitorName", door).text, second.name_key, "the next one never came")
 	assert_false(_button("OpenButton", door).disabled, "the door stayed shut to the next one")
+
+
+# REGRESSÃO — card #86: the fact list showed whenever the game ran from the
+# editor's binary, which is how both of us playtest, and lay under the left
+# plaques, cutting their text. It starts hidden, and F3 (debug_facts) shows it
+# only in the editor's binary (decided by Matheus on 18/12).
+func test_the_fact_list_starts_hidden_and_the_debug_key_shows_it() -> void:
+	var facts := _label("Facts")
+	assert_false(facts.visible, "the fact list covers the plaques from the start")
+	_investigation(DOOR_GAP).pressed.emit()
+	_press_f3()
+	assert_eq(facts.visible, OS.has_feature("editor"), "F3 did not show it in the editor")
+	if facts.visible:
+		assert_string_contains(facts.text, "visitor", "shown empty")
+	_press_f3()
+	assert_false(facts.visible, "F3 did not hide it again")
+
+
+# REGRESSÃO — card #86: the question that spent the last patience was answered
+# as the visitor went, but the plaque moved on to the next one at once, so the
+# click on the question seemed to do nothing and the visitor just vanished.
+func test_the_plaque_keeps_a_visitor_the_last_question_sent_away_with_their_answer() -> void:
+	var first := ContentFixture.visitor(&"visitor.a")
+	first.patience = 1
+	var question := ContentFixture.question(&"question.a.who")
+	first.questions.append(question)
+	var second := ContentFixture.visitor(&"visitor.b")
+	var defs: Array[Resource] = [first, second]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var door := _new_door()
+	door.set_process(false)
+	_investigation(ASK, door).pressed.emit()
+	(door.find_child("Questions", true, false).get_child(0) as Button).pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the question sent the first away")
+	assert_eq(_label("VisitorName", door).text, first.name_key, "the plaque moved on as they answered")
+	assert_eq(_label("Greeting", door).text, question.answer_key, "the answer never showed")
+	for button: Button in door.find_children("*", "Button", true, false):
+		assert_true(button.disabled or button.is_queued_for_deletion(), "%s answers as they go" % button.name)
+	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
+	assert_eq(_label("VisitorName", door).text, second.name_key, "the next one never came")
 
 
 # REGRESSÃO — review of #83, finding 5: the plaques stayed over the view of a
@@ -468,9 +526,7 @@ func test_leaving_during_the_flash_takes_the_plaques_down() -> void:
 	var first := ContentFixture.visitor(&"visitor.a")
 	first.patience = 1
 	var defs: Array[Resource] = [first, ContentFixture.visitor(&"visitor.b")]
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
 	var door := _new_door()
@@ -608,9 +664,7 @@ func _meet_the_mother(before: Array[String] = []) -> void:
 	for key: String in before + ["mother"] as Array[String]:
 		defs.append(load("res://content/regions/feira/visitor_%s.tres" % key))
 		defs.append(load("res://content/regions/feira/portrait_%s.tres" % key))
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
@@ -618,6 +672,14 @@ func _meet_the_mother(before: Array[String] = []) -> void:
 	_door = _new_door()
 	if before.is_empty():
 		assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
+
+
+func _press_f3() -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_F3
+		event.pressed = pressed
+		get_viewport().push_input(event)
 
 
 func _press_a() -> void:
@@ -701,3 +763,10 @@ func _all_text(node: Node) -> String:
 	for child: Node in node.get_children():
 		text += _all_text(child)
 	return text
+
+
+# The door's real actions and questions, after the defs a test brings.
+func _add_door_content(defs: Array[Resource]) -> void:
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))
