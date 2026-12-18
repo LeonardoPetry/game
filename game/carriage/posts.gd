@@ -28,8 +28,10 @@
 # the periscope, lowered under it, comes up again when it closes, if the stop
 # is still there. Whether a post still has a use is this screen's to judge:
 # the core only keeps where the player is (the simulator does not walk).
-# Left out on purpose: a pause screen (the pause card frees the cursor too), and
-# what the sight names; it only opens wider on something usable.
+# The pause (game/ui/pause.gd) frees the cursor itself and stops this node with
+# the tree; the next frame after it catches the cursor again if the player walks.
+# Left out on purpose: what the sight names; it only opens wider on something
+# usable.
 class_name CabinPosts
 extends Node
 

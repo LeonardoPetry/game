@@ -13,6 +13,22 @@ msgstr ""
 msgid "ui.game.title"
 msgstr "The Carriage"
 
+#. Pause (Esc or Start): the title of the screen that stops the game.
+msgid "ui.pause.title"
+msgstr "Paused"
+
+#. Pause: the name of the slider for the volume of all the game's sound.
+msgid "ui.pause.volume"
+msgstr "Volume"
+
+#. Pause: the volume as a percentage, beside the slider. {percent} is the number (100 is the game's mix).
+msgid "ui.pause.volume_value"
+msgstr "{percent}%"
+
+#. Pause: the plaque that closes the pause and gives the game back.
+msgid "ui.pause.resume"
+msgstr "Resume"
+
 #. Door: nobody is knocking now.
 msgid "ui.door.nobody"
 msgstr "Nobody is knocking."

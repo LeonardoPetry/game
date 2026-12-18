@@ -5,6 +5,7 @@
 [ext_resource type="AudioStream" uid="uid://bwe5d0667pavy" path="res://assets/audio/ambience/wind.wav" id="3_wind"]
 
 [node name="Ambience" type="Node"]
+process_mode = 3
 
 [node name="Rain" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("1_rain")

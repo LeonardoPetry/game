@@ -13,6 +13,22 @@ msgstr ""
 msgid "ui.game.title"
 msgstr "A Carruagem"
 
+#. Pausa (Esc ou Start): o título da tela que para o jogo.
+msgid "ui.pause.title"
+msgstr "Pausa"
+
+#. Pausa: o nome do controle deslizante do volume de todo o som do jogo.
+msgid "ui.pause.volume"
+msgstr "Volume"
+
+#. Pausa: o volume em porcentagem, ao lado do controle. {percent} é o número (100 é a mistura do jogo).
+msgid "ui.pause.volume_value"
+msgstr "{percent}%"
+
+#. Pausa: a placa que fecha a pausa e devolve o jogo.
+msgid "ui.pause.resume"
+msgstr "Continuar"
+
 #. Porta: ninguém está batendo agora.
 msgid "ui.door.nobody"
 msgstr "Ninguém bate à porta."

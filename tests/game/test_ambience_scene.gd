@@ -54,6 +54,19 @@ func test_the_sounds_start_by_themselves() -> void:
 		assert_true(player.autoplay, "%s does not autoplay" % sound)
 
 
+# The pause stops the tree, and a stopped player goes quiet: the ambience runs
+# on under it, or the volume slider of the pause would move in silence.
+func test_the_sounds_go_on_under_the_pause() -> void:
+	get_tree().paused = true
+	var playing: Array[StringName] = []
+	for sound: StringName in BUS_BY_SOUND:
+		var player := _player(sound)
+		if player != null and player.can_process():
+			playing.append(sound)
+	get_tree().paused = false
+	assert_eq(playing.size(), BUS_BY_SOUND.size(), "only %s go on under the pause" % [playing])
+
+
 func _player(sound: StringName) -> AudioStreamPlayer:
 	var player := _ambience.get_node_or_null(NodePath(sound)) as AudioStreamPlayer
 	if player == null:
