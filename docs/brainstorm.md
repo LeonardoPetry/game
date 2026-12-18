@@ -288,13 +288,41 @@ A **personalidade é fixa**, escrita no roteiro do personagem; só a natureza é
 
 **Decidido (17/12, Matheus e Leonardo, card #47; implementado no card #79): a abertura não tem botão.** Ela vem da postura do jogador naquele encontro: acolher quem está fragilizado, mostrar firmeza a quem é firme, esperar calado com quem espera.
 
-- "Perguntar" abre uma lista curta de perguntas do roteiro do visitante. Cada pergunta tem um tom escondido nos dados: acolher, confrontar ou neutro.
+- As perguntas do roteiro do visitante são opções da conversa com ele (ver "O diálogo com os visitantes", logo abaixo; até 18/12, "Perguntar" abria uma lista curta). Cada opção de resposta tem um tom escondido nos dados: acolher, confrontar ou neutro.
 - Cada visitante tem uma condição de abertura nos dados: os tons escolhidos e as ações feitas ou evitadas no encontro. Por exemplo, a mãe de `docs/visitantes.md` se abre com quem pergunta se o filho está bem e não ergue a lanterna.
-- Cumprida a condição, uma pergunta nova entra na lista como qualquer outra, sem nenhum indicativo.
+- Cumprida a condição, uma opção nova aparece entre as outras da conversa, sem nenhum indicativo.
 - Se o jogador a escolher, a abertura acontece: a pergunta custa menos paciência, e a resposta é a fala mais longa do roteiro. Na impostora, ela é uma pergunta como as outras: mostra os sinais da fala que perguntar já mostra (tom que escorrega, frases repetidas), e nenhum sinal novo.
 - A dica para achar a abertura vem dos rumores do refúgio ("não aponta luz pra ela"), nunca de um texto na tela.
 
 Como a personalidade é fixa, os sobreviventes do refúgio podem contar sobre ela ("o ferreiro gagueja desde criança"). Os rumores viram ferramenta de investigação, e o impostor que imita o ferreiro talvez não copie a gagueira. A escrita fica viável: cada personagem tem um roteiro só, e o impostor o imita com distorções por regra. A escrita dupla fica no que acontece depois que ele entra no refúgio.
+
+### O diálogo com os visitantes
+
+**Decidido (Leonardo, 18/12, card #100):** a conversa é uma árvore de falas e opções.
+
+- No posto da porta, clicar no visitante começa a conversa: ele diz uma frase curta.
+- Depois aparecem as opções de resposta. Escolhida uma, o visitante responde, e vêm opções novas, até a conversa acabar.
+- A fala surge aos poucos, letra a letra, como se ele estivesse falando, e com a voz dele (as sílabas gravadas, ver "Som e vozes"). Clicar completa a fala na hora.
+- Uma fala grande pode vir em partes, sem dar espaço para o jogador responder: a parte fica na tela para dar tempo de ler, o clique passa para a próxima, e as opções só aparecem depois da última.
+- Uma opção pode ser uma ação em vez de uma resposta: dar um item, dar um recurso, encerrar a conversa, não falar nada.
+- No protótipo, o Claude escolhe as falas, as consequências e as escolhas (card #89). Os diálogos definitivos ficam para o Leonardo e o Matheus (card #101).
+
+Como a árvore encaixa no resto da porta (**Proposta** do Claude, para o card #89):
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Onde fica a árvore | Dentro do `.tres` de cada visitante, como as perguntas hoje: nós com as partes da fala e as opções, e cada opção com o texto, o tom, o custo de paciência, a condição para aparecer, o efeito e o nó seguinte. As perguntas de hoje viram opções e mantêm os ids, que os fatos e os saves guardam | Um arquivo de diálogo à parte do visitante: o autor leria o roteiro em dois lugares |
+| O que custa paciência | Cada opção tem o seu custo nos dados, 1 por padrão. Uma fala curta e o "…" podem custar 0, e o ponto sensível segue custando o dobro | Toda fala custar 1: a mãe (paciência 4) se esgotaria em quatro trocas, e a conversa viraria contagem |
+| Os sinais | Uma opção de resposta conta como perguntar: mostra os sinais da fala que perguntar já mostra, e nenhum sinal novo. O texto é o mesmo no humano e no impostor | O impostor distorcer o texto da conversa (saber o seu nome, responder ao que não foi perguntado): fica para o card #101, porque cada fala pediria duas versões |
+| A abertura | Igual à de cima, só que dentro da árvore: a opção destravada aparece sem indicativo e sai se a postura se quebra | Um ramo próprio da abertura: o jogador veria que a conversa mudou de rumo |
+| Não falar nada | O "…" é o Esperar de hoje: sai a placa, fica a ação no núcleo, com o mesmo silêncio de uns 4 s. O ponto sensível do acendedor e a abertura da noiva continuam valendo | Manter a placa Esperar ao lado da conversa: o jogador teria dois jeitos de calar |
+| Encerrar a conversa | A conversa acaba, e o visitante continua na porta esperando a decisão, com a paciência caindo por tempo | Encerrar contar como Ignorar: o jogador perderia a chance de investigar depois de falar |
+| Dar um recurso | No protótipo, só um caso: dar óleo ao acendedor. Gasta óleo, e ele vai embora satisfeito, seja humano ou impostor. É uma troca, óleo no lugar do risco | Uma reação diferente por natureza: seria um sinal de graça, fora do N e do M |
+| A decisão e as investigações | Abrir, Deixar subir, Segurar e Ignorar continuam nas placas, fora da conversa. A lanterna, a fresta e o periscópio também: usar um deles no meio da conversa faz o visitante reagir, e depois a conversa volta às opções | A decisão como opção da conversa: decidir deixaria de ser um gesto, contra a mão e as placas do #83 |
+| Clicar para completar | Corta também as sílabas da voz que faltavam | A voz seguir até o fim: voz e texto se separariam, contra o #46 |
+| Onde vale | Só na porta, no protótipo. O formato dos dados serve à conversa na fogueira do refúgio depois | Construir as duas juntas: a fogueira ainda não tem as falas |
+
+O menu de perguntas com Voltar (#93) sai com a árvore.
 
 ### Rumores do refúgio (decidido)
 
@@ -357,7 +385,7 @@ Descartado: construir em duas etapas, com o relógio, a lanterna por tempo e a l
 | O mapa (**Decidido**) | Uma tecla (**M**), de qualquer lugar, e não um posto. Ele não para o relógio: só a pausa para | Mapa como posto e como tecla ao mesmo tempo: ninguém iria ao posto, e o M pararia a porta para o jogador pensar |
 | Investigar exige ir até o objeto (**Decidido**) | A lanterna se pega e se carrega; o periscópio fica no lugar dele. Enquanto o jogador vai, o visitante espera e se irrita | Escolher tudo no posto da porta: andar não teria sentido |
 | A lanterna na porta (**Decidido**) | Erguê-la para o visitante continua sendo uma ação do posto da porta. Chegar com ela acesa na mão ilumina a cabine, mas não conta como erguê-la | Contar a luz da mão como erguer: a mãe se ofenderia e o olho brilharia sem o jogador escolher nada |
-| O diálogo na porta (**Decidido**) | À la No, I'm Not a Human: as perguntas como falas escritas e a resposta em legenda perto da fresta. As placas Abrir / Deixar subir / Segurar / Ignorar podem usar a arte de madeira do #83 | A placa única de hoje |
+| O diálogo na porta (**Decidido**) | À la No, I'm Not a Human: as perguntas como falas escritas e a resposta em legenda perto da fresta. As placas Abrir / Deixar subir / Segurar / Ignorar podem usar a arte de madeira do #83. Desde 18/12, a conversa é uma árvore de falas e opções (ver "O diálogo com os visitantes") | A placa única de hoje |
 | A batida longe da porta (**Decidido**) | Além do som, a porta treme e solta poeira, para quem está no fundo da cabine ou joga sem som | Só o som: exclui quem não ouve |
 
 O #83 levou a câmera do banco à porta, com a mão e as placas, e o #88 (18/12) trocou o banco pelo andar livre: a porta virou o posto da porta, a placa 2D da parada saiu, e as buscas ficaram nos postos da janela e do periscópio. Escolhas do Leonardo no #88:
@@ -382,7 +410,7 @@ Escolhas do Leonardo no #90 (18/12):
 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
-| Como se espera (**Decidido**) | Uma placa do posto da porta que custa paciência como as outras investigações e deixa o jogador calado por uns 4 s, com as placas apagadas. O relâmpago que cair nesse tempo aparece. Depois do silêncio, ela é oferecida de novo: cada espera é outra chance | Uma ação instantânea, que só cobra e registra; ou esperar sortear na hora se cai um relâmpago, à parte dos que caem sozinhos |
+| Como se espera (**Decidido**; a placa vira o "…" da conversa desde 18/12, ver "O diálogo com os visitantes") | Uma placa do posto da porta que custa paciência como as outras investigações e deixa o jogador calado por uns 4 s, com as placas apagadas. O relâmpago que cair nesse tempo aparece. Depois do silêncio, ela é oferecida de novo: cada espera é outra chance | Uma ação instantânea, que só cobra e registra; ou esperar sortear na hora se cai um relâmpago, à parte dos que caem sozinhos |
 | Quem vê a sombra que falta (**Decidido**) | O relâmpago a mostra a quem vê o visitante quando ele cai: no posto da porta com a fresta aberta neste encontro, ou no posto do periscópio. Com a porta fechada não se vê ninguém | Bastar estar no posto da porta; ou só a fresta, sem o periscópio |
 | O dia seco (**Decidido**) | Existe na Feira, com relâmpagos raros. Números provisórios no `BalanceDef`, para o playtest #53: 35% seco, 40% chuva, 25% tempestade; um relâmpago a cada ~2 min no seco, ~40 s na chuva e ~15 s na tempestade, cada intervalo sorteado entre a metade e uma vez e meia | A Feira sem dia seco; ou o dia seco sem relâmpago |
 | A chuva que não molha (**Decidido**) | Só aparece em dia de chuva ou tempestade, pela fresta ou pelo periscópio, como antes | — |
