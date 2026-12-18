@@ -167,6 +167,75 @@ func test_the_knock_draws_only_from_the_door_generator() -> void:
 
 
 # Out on the map after one road, with the prologue's visitor let in.
+# REGRESSÃO — revisão do #94: a batida de uma estrada caía sobre quem já
+# estava à porta (trazido pela corda, por exemplo), e dois batiam ao mesmo tempo.
+func test_a_knock_finds_the_door_taken_and_brings_no_one() -> void:
+	var rules := _out_on_the_map(1.0)
+	rules.state.visitors[B].knock_again()
+	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+	assert_eq(rules.visitor_at_door(), B)
+	assert_eq(rules.state.visitors[C].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), 0)
+
+
+# REGRESSÃO — revisão do #94: entrar na região ignorava quem batia antes de
+# gravar region_entered, então essa recusa caía fora da expedição e a pessoa
+# voltava a bater na primeira estrada.
+func test_whoever_the_carriage_drove_off_from_stays_away_that_expedition() -> void:
+	var defs := ContentFixture.region()
+	defs.append(ContentFixture.visitor(A, 0.0))
+	defs.append_array(ContentFixture.door())
+	var content := ContentFixture.db(defs)
+	content.balance().knock_chance = 1.0
+	var rules := RunRules.start(content, SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"")
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), 0)
+
+
+# REGRESSÃO — revisão do #94: voltar ao refúgio estando nele ignorava quem
+# batia, embora a carruagem não fosse a lugar nenhum.
+func test_returning_while_at_the_refuge_leaves_nobody_behind() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_true(rules.submit(ReturnToRefuge.new()))
+	assert_eq(rules.visitor_at_door(), A)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED), 0)
+
+
+# REGRESSÃO — revisão do #94: a lotação contava todo mundo que já tinha
+# entrado na run, e depois de dois a porta só podia recusar. Quem volta ao
+# refúgio fica nele, até a fogueira (fatia 3) escolher quem viaja.
+func test_the_room_counts_only_who_boarded_since_the_refuge() -> void:
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
+	rules._content.balance().inside_room = 1
+	rules.submit(OpenDoor.new(A))
+	assert_false(rules.has_room(VisitorInstance.INSIDE))
+	assert_false(rules.submit(OpenDoor.new(B)))
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(ReturnToRefuge.new())
+	assert_true(rules.has_room(VisitorInstance.INSIDE))
+	rules.state.visitors[B].knock_again()
+	assert_true(rules.submit(OpenDoor.new(B)))
+
+
+# REGRESSÃO — revisão do #94: o dia novo deixou de começar um encontro novo
+# para quem continuava batendo, e a insistência e a fresta de ontem valiam hoje.
+# Quem estava longe segue longe: o dia não traz ninguém.
+func test_a_new_day_starts_a_new_encounter_for_whoever_still_knocks() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(A, ContentFixture.ASK))
+	assert_eq(rules.state.visitors[A].actions_taken, 1)
+	rules.state.visitors[C].knock_again()
+	rules.submit(LetClimb.new(C))
+	rules.submit(StartNextDay.new())
+	assert_eq(rules.state.visitors[A].place, VisitorInstance.OUTSIDE)
+	assert_eq(rules.state.visitors[A].actions_taken, 0)
+	assert_eq(rules.state.visitors[B].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.visitors[C].place, VisitorInstance.ON_STEP, "whoever climbed knocked again")
+
+
 func _out_on_the_map(chance: float) -> RunRules:
 	var rules := RunRules.start(_content(chance), SEED)
 	rules.submit(OpenDoor.new(A))

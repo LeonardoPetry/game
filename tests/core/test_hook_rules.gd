@@ -214,6 +214,29 @@ func test_with_nobody_left_outside_the_hand_is_hurt_instead() -> void:
 	assert_true(rules.hand_is_hurt())
 
 
+# REGRESSÃO — revisão do #94: desde que só o primeiro bate no começo, todos os
+# outros começam longe, e a corda puxava quem nunca bateu. Segue a corda só
+# alguém deixado de fora (Decidido em 17/12), e não nesta mesma expedição.
+func test_only_someone_turned_away_before_follows_the_rope() -> void:
+	var never_knocked := _held_with_visitors([], [OpenDoor.new(KNOCKER)])
+	never_knocked.submit(InsistHook.new(BAD))
+	assert_eq(_count(never_knocked, FactTypes.ROPE_FOLLOWED), 0, "a stranger followed")
+	assert_true(never_knocked.hand_is_hurt())
+	var this_expedition := _held_with_visitors([], [])
+	assert_eq(_count(this_expedition, FactTypes.VISITOR_IGNORED, {"visitor": KNOCKER}), 1, "left knocking as the carriage went")
+	this_expedition.submit(InsistHook.new(BAD))
+	assert_eq(_count(this_expedition, FactTypes.ROPE_FOLLOWED), 0, "turned away this expedition and followed")
+
+
+# REGRESSÃO — revisão do #94: com alguém já batendo, a corda trazia um segundo.
+func test_nobody_follows_the_rope_to_a_door_already_taken() -> void:
+	var rules := _held_with_visitors([HoldDoor.new(KNOCKER)], [])
+	rules.state.visitors[&"visitor.other"].knock_again()
+	rules.submit(InsistHook.new(BAD))
+	assert_eq(_count(rules, FactTypes.ROPE_FOLLOWED), 0)
+	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.AWAY)
+
+
 # The carriage cannot go with something on the rope, so going lets it go; a run
 # can never leave the hold behind and find it at another stop.
 func test_leaving_lets_go() -> void:
@@ -349,6 +372,25 @@ func _harm(rules: RunRules) -> int:
 		_count(rules, FactTypes.HOOK_LOST) + _count(rules, FactTypes.HAND_HURT)
 		+ _count(rules, FactTypes.ROPE_FOLLOWED)
 	)
+
+
+# Two visitors, the knocker answered at the refuge with `before` (nothing:
+# left knocking as the carriage goes) and the other one, who never knocked,
+# answered with `other_answers` if the door brings them; then something alive
+# holds the rope and losing always sends someone.
+func _held_with_visitors(before: Array, other_answers: Array) -> RunRules:
+	var defs := _defs({"hook_hold_chance": 1.0, "hook_alive_chance": 1.0, "hook_follow_share": 1.0})
+	defs.append(ContentFixture.visitor(KNOCKER))
+	defs.append(ContentFixture.visitor(&"visitor.other"))
+	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	for answer: Command in before + other_answers:
+		rules.submit(answer)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	rules.submit(SearchStop.new(LANTERN))
+	rules.submit(PullHook.new(DARK, GOOD))
+	assert_eq(rules.held_by(), RunRules.ALIVE)
+	return rules
 
 
 func _count(rules: RunRules, type: StringName, filter: Dictionary = {}) -> int:

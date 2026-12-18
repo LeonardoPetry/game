@@ -16,8 +16,9 @@ const INSIDE := &"inside"
 ## Let climb onto the step: travels outside the carriage, holding on, where
 ## the carriage does not keep them safe (card #94).
 const ON_STEP := &"on_step"
-## Held off, ignored or gone out of patience. Whoever was left out comes back
-## (docs/esboco.md) at the start of the next day.
+## Held off, ignored, gone out of patience, or not come yet: every visitor but
+## the first starts here. A road's knock brings one back in a later expedition
+## (card #94).
 const AWAY := &"away"
 
 const NATURES: Array[StringName] = [HUMAN, IMPOSTOR]

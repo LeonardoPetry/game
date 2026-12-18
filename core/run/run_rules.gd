@@ -227,14 +227,20 @@ func presses_to_hold(visitor_id: StringName) -> int:
 
 ## Whether one more fits inside the carriage or on its step (card #94). Only
 ## the player's answer asks it: whoever forces the door is in all the same.
+## Only who boarded since the carriage was last at the refuge counts: whoever
+## came back stays there until the fogueira (slice 3) chooses who travels.
 func has_room(place: StringName) -> bool:
 	var balance := _content.balance()
 	var room := 0
 	if balance != null:
 		room = balance.inside_room if place == VisitorInstance.INSIDE else balance.step_room if place == VisitorInstance.ON_STEP else 0
+	var boarded := {}
+	for fact: Fact in _facts_since(FactTypes.REFUGE_RETURNED):
+		if [FactTypes.DOOR_OPENED, FactTypes.VISITOR_CLIMBED, FactTypes.DOOR_FORCED].has(fact.type):
+			boarded[fact.args.get("visitor")] = true
 	var taken := 0
 	for visitor: VisitorInstance in state.visitors.values():
-		if visitor.place == place:
+		if visitor.place == place and boarded.has(visitor.visitor_id):
 			taken += 1
 	return taken < room
 
@@ -852,7 +858,9 @@ func _return_to_refuge() -> bool:
 	if not can_return_to_refuge():
 		return false
 	_let_go()
-	_leave_behind()
+	# At the refuge already, the carriage goes nowhere: nobody is left behind.
+	if state.region != &"":
+		_leave_behind()
 	state.next_knock = RunState.NO_KNOCK
 	state.region = &""
 	state.map_node = &""
@@ -865,11 +873,13 @@ func _enter_region(region_id: StringName) -> bool:
 	var region := _content.region(region_id)
 	if state.region != &"" or region == null or region.map == null or region.map.entry == null:
 		return false
-	_leave_behind()
 	_draw_world(region_id)
 	state.region = region_id
 	state.map_node = region.map.entry.id
 	_record(FactTypes.REGION_ENTERED, {"region": region_id})
+	# After region_entered, so whoever is left knocking was turned away in this
+	# expedition and does not knock again in it.
+	_leave_behind()
 	_check_rules(Checkpoints.REGION_ENTER)
 	_check_stop_arrival()
 	return true
@@ -976,8 +986,11 @@ func _draw_knock() -> void:
 
 
 # Whoever knocks is drawn among those out in the world who were not turned away
-# in this expedition, in id order. Nobody left: the knock falls on no one.
+# in this expedition, in id order. Nobody left, or the door already taken (the
+# rope brought someone): the knock falls on no one.
 func _knock() -> void:
+	if visitor_at_door() != &"":
+		return
 	var can_come: Array[StringName] = []
 	for def: VisitorDef in _content.visitors():
 		var visitor: VisitorInstance = state.visitors.get(def.id)
@@ -989,6 +1002,13 @@ func _knock() -> void:
 	state.visitors[knocker].knock_again()
 	_record(FactTypes.VISITOR_KNOCKED, {"visitor": knocker})
 	_perceived = true
+
+
+func _was_turned_away(visitor_id: StringName) -> bool:
+	for fact: Fact in state.facts.entries():
+		if TURNED_AWAY.has(fact.type) and fact.args.get("visitor") == visitor_id:
+			return true
+	return false
 
 
 func _turned_away_this_expedition(visitor_id: StringName) -> bool:
@@ -1083,13 +1103,17 @@ func _lose_to_the_rope(stop_id: StringName) -> void:
 	_record(FactTypes.HOOK_LOST if hand_is_hurt() else FactTypes.HAND_HURT, {"stop": stop_id})
 
 
-# Whoever was left outside knocks again, as at the start of a day. Answers
-# whether there was someone: with nobody out there, the rope hurts the hand.
+# Someone left out follows the rope and knocks (Decidido on 17/12): a visitor
+# turned away before this expedition, as a road's knock would bring them (card
+# #94), never one who never knocked. Answers whether there was someone: with
+# nobody out there, or the door already taken, the rope hurts the hand.
 func _follow_rope(stop_id: StringName) -> bool:
+	if visitor_at_door() != &"":
+		return false
 	var outside: Array[StringName] = []
 	for def: VisitorDef in _content.visitors():
 		var visitor: VisitorInstance = state.visitors.get(def.id)
-		if visitor != null and visitor.place == VisitorInstance.AWAY:
+		if visitor != null and visitor.place == VisitorInstance.AWAY and _was_turned_away(def.id) and not _turned_away_this_expedition(def.id):
 			outside.append(def.id)
 	if outside.is_empty():
 		return false
@@ -1283,9 +1307,9 @@ static func _sorted(ids: Array) -> Array[StringName]:
 	return sorted
 
 
-# Whoever is not inside knocks in a new encounter: those left out come back,
-# and those left knocking start over too. The day starts before the rules are
-# checked, so their facts carry the new day.
+# Whoever is still knocking starts a new encounter; those away stay away, since
+# the knocks come from the roads (card #94). The day starts before the rules
+# are checked, so their facts carry the new day.
 func _start_next_day() -> void:
 	_let_go()
 	state.day += 1
@@ -1296,6 +1320,9 @@ func _start_next_day() -> void:
 	# The knocks come from the roads (card #94), not from the day: a knock on
 	# its way stays with the day it was drawn for.
 	state.next_knock = RunState.NO_KNOCK
+	for visitor: VisitorInstance in state.visitors.values():
+		if visitor.place == VisitorInstance.OUTSIDE:
+			visitor.knock_again()
 	_check_rules(Checkpoints.DAY_START)
 
 

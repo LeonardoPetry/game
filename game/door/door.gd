@@ -68,6 +68,11 @@ const SIGH_SECONDS := 3.0
 const LETTER_TIME := Portrait.LETTER_TIME
 const NOBODY_KEY := "ui.door.nobody"
 const PUSH_BACK_KEY := "ui.door.push_back"
+## Seconds after the contest in which a press still counts for nothing, rather
+## than reaching the plaques: whoever presses fast passes its end unaware, with
+## no meter, and a click on the backdrop would get them up before they saw how
+## it ended.
+const AFTER_CONTEST_SECONDS := 0.6
 const MOOD_KEYS := {
 	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
 	RunRules.MOOD_IMPATIENT: "ui.door.mood.impatient",
@@ -102,6 +107,7 @@ var _contest: HoldContest
 # takes no answer meant for the old one.
 var _contest_visitor := &""
 var _contest_rules: RunRules
+var _after_contest_left := 0.0
 
 ## The player carries the lantern (game/carriage/posts.gd): only then it can be
 ## raised at the visitor.
@@ -193,13 +199,16 @@ func _show_where() -> void:
 # Before the plaques: in the contest a left click is a press, never a way up
 # from the door. On the map (the door hidden) a press does not count.
 func _input(event: InputEvent) -> void:
-	if not _contest.running() or not is_visible_in_tree():
+	if not (_contest.running() or _after_contest_left > 0.0) or not is_visible_in_tree():
 		return
-	var click := event as InputEventMouseButton
-	var clicked := click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
-	if clicked or event.is_action_pressed(&"door_hold"):
-		_contest.press()
-		get_viewport().set_input_as_handled()
+	# interact (the left click among them) and ui_accept too: they are what
+	# starts the contest through the focused Hold, and the player keeps pressing
+	# the key they started with (review of #94).
+	for action: StringName in [&"door_hold", &"interact", &"ui_accept"]:
+		if event.is_action_pressed(action):
+			_contest.press()
+			get_viewport().set_input_as_handled()
+			return
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -252,6 +261,9 @@ func _close_questions() -> void:
 func _on_backdrop_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		if _contest.running() or _after_contest_left > 0.0:
+			accept_event()
+			return
 		leave_door()
 		accept_event()
 
@@ -279,6 +291,8 @@ func _hold_door() -> void:
 		return
 	_contest_visitor = _shown_visitor
 	_contest_rules = Game.rules
+	# The questions close: asking mid-contest would spend patience (review of #94).
+	_asking = false
 	_contest.start(Game.content.balance().hold_seconds)
 	contest_changed.emit(true)
 	_refresh()
@@ -291,6 +305,8 @@ func _on_contest_finished(presses: int) -> void:
 	if Game.rules != null and Game.rules == _contest_rules and visitor != &"":
 		Game.submit(HoldDoor.new(visitor, presses))
 	_contest_rules = null
+	_after_contest_left = AFTER_CONTEST_SECONDS
+	set_process(true)
 	_refresh()
 
 
@@ -410,12 +426,22 @@ func _process(delta: float) -> void:
 	if _sigh_left > 0.0:
 		_sigh_left -= delta
 		_sigh.visible = _sigh_left > 0.0
-	if _silence_left <= 0.0 and _departure_left <= 0.0 and _sigh_left <= 0.0:
+	if _after_contest_left > 0.0:
+		_after_contest_left -= delta
+	if _silence_left <= 0.0 and _departure_left <= 0.0 and _sigh_left <= 0.0 and _after_contest_left <= 0.0:
 		set_process(false)
 
 
 func _refresh() -> void:
 	if _departure_left > 0.0:
+		return
+	if _contest.running() and (Game.rules != _contest_rules or Game.rules.visitor_at_door() != _contest_visitor):
+		# The time goes on in the contest: patience run out, or another run, took
+		# the visitor away. Nobody is left to hold, so nothing is submitted; the
+		# contest's end refreshes the door (review of #94).
+		_contest_visitor = &""
+		_contest_rules = null
+		_contest.stop()
 		return
 	var has_run := Game.rules != null
 	var at_door := Game.rules.visitor_at_door() if has_run else &""
@@ -434,7 +460,7 @@ func _refresh() -> void:
 		_set_at_door(false)
 		return
 	_visitor_name.text = def.name_key if def != null else NOBODY_KEY
-	_say(_spoken(def))
+	_say(def.held_line_key if _contest.running() and def != null else _spoken(def))
 	var mood := Game.rules.visitor_mood(_shown_visitor) if def != null else &""
 	_mood.text = MOOD_KEYS.get(mood, "")
 	_mood.visible = _mood.text != ""
@@ -450,7 +476,6 @@ func _refresh() -> void:
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
 	if _contest.running() and def != null:
-		_say(def.held_line_key)
 		_mood.text = PUSH_BACK_KEY
 		_mood.visible = true
 		_sore_point.visible = false
@@ -552,7 +577,16 @@ func _keep_focus() -> void:
 	if _asking:
 		_focus_first_question.call_deferred()
 		return
-	_focus_choice.call_deferred(_open)
+	_focus_choice.call_deferred(_first_choice())
+
+
+# The first choice the player can take: Open is off while the carriage is full
+# (card #94), and a disabled button would leave a controller with none.
+func _first_choice() -> Button:
+	for choice: Button in [_open, _climb, _hold, _ignore]:
+		if not choice.disabled:
+			return choice
+	return _open
 
 
 # Deferred, and only then checked: the door's own visibility_changed comes

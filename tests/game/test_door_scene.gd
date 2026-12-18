@@ -353,6 +353,21 @@ func test_a_full_place_takes_its_plaque_away() -> void:
 	assert_false(_button("IgnoreButton").disabled)
 
 
+# REGRESSÃO — revisão do #94: com o lugar de dentro cheio, o foco ia só para o
+# Abrir, desligado, e o controle ficava sem nenhum botão na porta.
+func test_a_full_carriage_still_gives_a_controller_a_button() -> void:
+	Game.content = ContentFixture.db([ContentFixture.visitor(&"visitor.a")])
+	Game.content.balance().inside_room = 0
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	await wait_process_frames(1)
+	var focused := _door.get_viewport().gui_get_focus_owner() as Button
+	assert_not_null(focused, "no button has focus")
+	if focused != null:
+		assert_true(_door.is_ancestor_of(focused) and not focused.disabled)
+
+
 func test_the_climb_plaque_answers_its_key() -> void:
 	assert_true(InputMap.has_action(&"door_climb"))
 	var events := _button("ClimbButton").shortcut.events
@@ -461,6 +476,78 @@ func test_a_replaced_run_takes_no_answer_from_an_old_contest() -> void:
 	_contest()._process(Game.content.balance().hold_seconds)
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_HELD), 0)
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_FORCED), 0)
+
+
+# REGRESSÃO — revisão do #94, achado 1 do commit da disputa: o tempo segue na
+# disputa, e quem o tempo mandava embora no meio dela deixava a porta
+# sacudindo e os cliques engolidos até o fim, com os apertos jogados fora.
+func test_the_contest_ends_when_its_visitor_is_gone() -> void:
+	var forcing := ContentFixture.visitor(&"visitor.a", 0.0)
+	forcing.held_reaction = VisitorDef.HELD_FORCES
+	forcing.patience = 1
+	forcing.seconds_per_patience = 1.0
+	Game.content = ContentFixture.db([forcing])
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	_door.set_process(false)
+	watch_signals(_door)
+	Game.submit(EnterPost.new(RunState.POST_DOOR))
+	_button("HoldButton").pressed.emit()
+	assert_true(_contest().running())
+	Game.submit(PassTime.new(20))
+	assert_eq(Game.rules.encounter_end(&"visitor.a"), FactTypes.VISITOR_LEFT)
+	assert_false(_contest().running(), "the contest went on with nobody to hold")
+	assert_signal_emitted_with_parameters(_door, "contest_changed", [false])
+	assert_eq(_label("Greeting").text, "ui.door.knocks_stop")
+
+
+# REGRESSÃO — achado 2: cada refresh na disputa (um suspiro, um relâmpago)
+# soletrava a fala de novo desde a primeira letra.
+func test_a_refresh_in_the_contest_does_not_spell_the_line_again() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	_label("Greeting").visible_ratio = 1.0
+	Game.state_changed.emit()
+	assert_eq(_label("Greeting").visible_ratio, 1.0)
+
+
+# REGRESSÃO — achado 3: a lista de perguntas aberta seguia ligada na disputa, e
+# perguntar no meio dela gastava paciência.
+func test_holding_closes_the_question_list() -> void:
+	_meet_the_mother(["lamplighter"])
+	_investigation(ASK).pressed.emit()
+	assert_true(_label_or_box("Questions").visible)
+	_button("HoldButton").pressed.emit()
+	assert_true(_contest().running())
+	assert_false(_label_or_box("Questions").visible)
+	assert_true(_button("BackButton").disabled)
+
+
+# REGRESSÃO — achado 4: sem medidor, quem aperta rápido passa do fim da disputa,
+# e o próximo clique no fundo tirava o jogador da porta antes de ver o resultado.
+func test_a_click_just_after_the_contest_keeps_the_player_at_the_door() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	_contest()._process(Game.content.balance().hold_seconds)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	_label_or_box("Plaque").gui_input.emit(click)
+	assert_true(_at_door(), "the click right after the contest got the player up")
+	_door._process(DoorScreen.AFTER_CONTEST_SECONDS)
+	_label_or_box("Plaque").gui_input.emit(click)
+	assert_false(_at_door())
+
+
+# REGRESSÃO — achado 5: o interact e o confirmar, que começam a disputa pelo
+# foco, não contavam nela.
+func test_the_keys_that_start_the_contest_count_in_it() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	for action: StringName in [&"interact", &"ui_accept", &"door_hold"]:
+		_door._input(_press(action))
+	assert_eq(_contest().presses, 3)
 
 
 func test_the_contest_prompt_is_translated() -> void:

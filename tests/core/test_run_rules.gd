@@ -164,9 +164,9 @@ func test_the_screen_hears_each_fact_and_each_change() -> void:
 	watch_signals(rules)
 	rules.submit(OpenDoor.new(KNOCKER))
 	rules.submit(ReturnToRefuge.new())
-	# door_opened, visitor_ignored (the other one, left knocking as the carriage
-	# went, card #94), refuge_returned and rule_fired.
-	assert_signal_emit_count(rules, "fact_recorded", 4)
+	# door_opened, refuge_returned and rule_fired: at the refuge already, the
+	# other one is not left behind (card #94).
+	assert_signal_emit_count(rules, "fact_recorded", 3)
 	assert_signal_emit_count(rules, "state_changed", 2)
 
 
