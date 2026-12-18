@@ -360,7 +360,13 @@ Descartado: construir em duas etapas, com o relógio, a lanterna por tempo e a l
 | O diálogo na porta (**Decidido**) | À la No, I'm Not a Human: as perguntas como falas escritas e a resposta em legenda perto da fresta. As placas Abrir / Segurar / Ignorar podem usar a arte de madeira do #83 | A placa única de hoje |
 | A batida longe da porta (**Decidido**) | Além do som, a porta treme e solta poeira, para quem está no fundo da cabine ou joga sem som | Só o som: exclui quem não ouve |
 
-O #83 (porta em primeira pessoa, com a mão e as placas, em andamento) vai levar a câmera do banco à porta. Ele vira o posto da porta, e o andar livre chega até ele.
+O #83 levou a câmera do banco à porta, com a mão e as placas, e o #88 (18/12) trocou o banco pelo andar livre: a porta virou o posto da porta, a placa 2D da parada saiu, e as buscas ficaram nos postos da janela e do periscópio. Escolhas do Leonardo no #88:
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Sair do posto (**Decidido**) | Clique direito, R e LB | Esc: já fecha o mapa e vai abrir a pausa |
+| A mira do gancho (**Decidido**) | Sai do W A S D e vai para o mouse e o analógico direito, como o olhar | Mirar no W A S D: as mesmas teclas andariam e mirariam |
+| O periscópio durante uma batida (**Proposta**, provisória até o playtest) | Olha o visitante de cima, por uma câmera no teto com o anel da ocular. É a investigação do periscópio, paga uma vez por encontro | Periscópio só nas paradas: a investigação do periscópio sumiria da porta |
 
 ### O relâmpago vira clima
 
