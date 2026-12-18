@@ -25,6 +25,10 @@ msgstr "Volume"
 msgid "ui.pause.volume_value"
 msgstr "{percent}%"
 
+#. Aviso no canto quando nada na cabine tem uso: a tecla que abre o mapa ({key} é o nome da tecla).
+msgid "ui.hint.map"
+msgstr "{key}: abrir o mapa"
+
 #. Pausa: a placa que fecha a pausa e devolve o jogo.
 msgid "ui.pause.resume"
 msgstr "Continuar"

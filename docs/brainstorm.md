@@ -392,7 +392,7 @@ O #83 levou a câmera do banco à porta, com a mão e as placas, e o #88 (18/12)
 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
-| Sair do posto (**Decidido**) | Clique direito, R e LB | Esc: já fecha o mapa e vai abrir a pausa |
+| Sair do posto (**Decidido**) | Clique direito, R e LB. **Decidido pelo Leonardo em 18/12 (card #102), à espera do OK do Matheus na PR:** também o B do controle, que passa a ser "voltar" em todo lugar (na porta fecha antes a lista de perguntas; fecha o mapa e a pausa) e deixa de segurar a porta. Um clique fora das placas da porta não tira mais o jogador dela: quem lê a fala do visitante clica ali | Esc: já fecha o mapa e abre a pausa, que o B só fecha |
 | A mira do gancho (**Decidido**) | Sai do W A S D e vai para o mouse e o analógico direito, como o olhar | Mirar no W A S D: as mesmas teclas andariam e mirariam |
 | O periscópio durante uma batida (**Proposta**, provisória até o playtest) | Olha o visitante de cima, por uma câmera no teto com o anel da ocular. É a investigação do periscópio, paga uma vez por encontro | Periscópio só nas paradas: a investigação do periscópio sumiria da porta |
 
