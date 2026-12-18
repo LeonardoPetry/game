@@ -126,24 +126,39 @@ def names(count, first_take):
     return ["%s_%d" % (syllable, first_take + n) for syllable in SCRIPT for n in range(REPEATS)]
 
 
-def bank_tres(bank_id, game_paths):
-    """The text of a SyllableBankDef (.tres) listing the syllables by path.
-    Godot fills in the uids the next time the editor saves it; a path is
-    enough to load it."""
+def whisper_names(count, first):
+    """File names of count whispered syllables: whisper_<first>, whisper_<first + 1>...
+    Whispers follow no count: some are too faint for the level to part, and a
+    voice draws them at random, so whatever the cut finds is kept."""
+    if count < 1:
+        raise ValueError("nenhum sussurro entre --start e --end")
+    return ["whisper_%d" % (first + n) for n in range(count)]
+
+
+def bank_tres(bank_id, game_paths, whisper_paths=()):
+    """The text of a SyllableBankDef (.tres) listing the syllables, and the
+    whispers apart, by path. Godot fills in the uids the next time the editor
+    saves it; a path is enough to load it."""
+    every = list(game_paths) + list(whisper_paths)
     lines = [
-        '[gd_resource type="Resource" script_class="SyllableBankDef" load_steps=%d format=3]' % (len(game_paths) + 2),
+        '[gd_resource type="Resource" script_class="SyllableBankDef" load_steps=%d format=3]' % (len(every) + 2),
         "",
         '[ext_resource type="Script" path="res://content/defs/syllable_bank_def.gd" id="1"]',
     ]
-    for n, path in enumerate(game_paths, start=2):
+    for n, path in enumerate(every, start=2):
         lines.append('[ext_resource type="AudioStream" path="%s" id="%d"]' % (path, n))
-    refs = ", ".join('ExtResource("%d")' % n for n in range(2, len(game_paths) + 2))
+
+    def refs(first, count):
+        return ", ".join('ExtResource("%d")' % n for n in range(first, first + count))
+
     lines += [
         "",
         "[resource]",
         'script = ExtResource("1")',
         'id = &"%s"' % bank_id,
-        "syllables = Array[AudioStream]([%s])" % refs,
-        "",
+        "syllables = Array[AudioStream]([%s])" % refs(2, len(game_paths)),
     ]
+    if whisper_paths:
+        lines.append("whispers = Array[AudioStream]([%s])" % refs(2 + len(game_paths), len(whisper_paths)))
+    lines.append("")
     return "\n".join(lines)

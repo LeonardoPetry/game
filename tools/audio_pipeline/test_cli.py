@@ -96,10 +96,20 @@ class SyllablesCliTest(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertFalse(os.path.exists(out))
 
+    def test_whispers_are_cut_whatever_their_count(self):
+        out = os.path.join(self.dir.name, "voz")
+        result = run("syllables", self._take(27), out, "--whisper", "--first-take", "31")
+        self.assertEqual(0, result.returncode, result.stderr)
+        files = sorted(os.listdir(out))
+        self.assertEqual(27, len(files))
+        self.assertIn("whisper_31.wav", files)
+        self.assertIn("whisper_57.wav", files)
+        self.assertIn("27 sussurros", result.stdout)
+
     def test_bank_lists_the_folder_by_its_path_in_the_game(self):
         folder = os.path.join(self.dir.name, "assets", "voz")
         os.makedirs(folder)
-        for name in ("mo_1.wav", "ma_1.wav", "notas.txt"):
+        for name in ("mo_1.wav", "ma_1.wav", "whisper_1.wav", "notas.txt"):
             open(os.path.join(folder, name), "wb").close()
         out = os.path.join(self.dir.name, "content", "bank.tres")
         result = subprocess.run(
@@ -113,6 +123,8 @@ class SyllablesCliTest(unittest.TestCase):
         self.assertIn('path="res://assets/voz/ma_1.wav" id="2"', text)
         self.assertIn('path="res://assets/voz/mo_1.wav" id="3"', text)
         self.assertNotIn("notas", text)
+        self.assertIn('whispers = Array[AudioStream]([ExtResource("4")])', text)
+        self.assertIn("2 sílabas e 1 sussurros", result.stdout)
 
 
 if __name__ == "__main__":

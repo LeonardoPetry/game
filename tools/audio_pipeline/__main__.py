@@ -3,7 +3,7 @@
 #   python tools/audio_pipeline loop <original.wav> <saida.wav>
 #                                    [--start S] [--end S] [--crossfade S] [--rate HZ]
 #   python tools/audio_pipeline syllables <bruto> <pasta> [--start S] [--end S]
-#                                         [--first-take N] [--rate HZ]
+#                                         [--first-take N] [--rate HZ] [--whisper]
 #   python tools/audio_pipeline bank <pasta> <saida.tres> --id syllables.<nome>
 #
 # loop: cuts the original from --start to --end (seconds), brings it down to
@@ -14,10 +14,11 @@
 #       between --start and --end, one mono WAV per syllable at --rate (24000
 #       by default: the voice goes through the door's low-pass), named
 #       <sílaba>_<n> from --first-take on. Writes nothing unless the take has
-#       the script's 90 syllables.
+#       the script's 90 syllables. With --whisper the stretch is the whispered
+#       list: any count, named whisper_<n> from --first-take on.
 # bank: writes the SyllableBankDef that lists the WAVs of a folder by their
 #       res:// path, which is the folder's path from where it runs (the repo
-#       root).
+#       root); the whisper_* files go in a list of their own.
 #
 # Left out on purpose: writing into assets/audio/ by itself. Which original
 # becomes a game sound is a decision of the two (som/registro.csv, "situacao"),
@@ -51,6 +52,7 @@ def main(argv):
     cmd.add_argument("--end", type=float, default=None)
     cmd.add_argument("--first-take", type=int, default=1)
     cmd.add_argument("--rate", type=int, default=24000)
+    cmd.add_argument("--whisper", action="store_true")
     cmd = sub.add_parser("bank", help="write the SyllableBankDef of a folder of syllables")
     cmd.add_argument("pasta")
     cmd.add_argument("saida")
@@ -85,7 +87,10 @@ def _syllables(args):
         mono, rate = loop.decimate(mono[:, None], rate, args.rate)
         mono = loop.trim(mono, rate, args.start, args.end)[:, 0]
         found = syllables.find_segments(mono, rate)
-        names = syllables.names(len(found), args.first_take)
+        if args.whisper:
+            names = syllables.whisper_names(len(found), args.first_take)
+        else:
+            names = syllables.names(len(found), args.first_take)
     except ValueError as err:
         print("erro: %s" % err, file=sys.stderr)
         return 1
@@ -93,7 +98,7 @@ def _syllables(args):
     for name, (start, end) in zip(names, found):
         piece = syllables.normalize(syllables.cut(mono, rate, start, end))
         loop.write_wav(os.path.join(args.pasta, name + ".wav"), piece[:, None], rate)
-    print("%d sílabas em %s, %d Hz" % (len(names), args.pasta, rate))
+    print("%d %s em %s, %d Hz" % (len(names), "sussurros" if args.whisper else "sílabas", args.pasta, rate))
     return 0
 
 
@@ -106,13 +111,14 @@ def _bank(args):
     if not files:
         print("erro: nenhum .wav em %s" % args.pasta, file=sys.stderr)
         return 1
-    paths = ["res://%s/%s" % (folder, name) for name in files]
+    paths = ["res://%s/%s" % (folder, name) for name in files if not name.startswith("whisper_")]
+    whispers = ["res://%s/%s" % (folder, name) for name in files if name.startswith("whisper_")]
     out_folder = os.path.dirname(args.saida)
     if out_folder:
         os.makedirs(out_folder, exist_ok=True)
     with open(args.saida, "w", encoding="utf-8", newline="\n") as f:
-        f.write(syllables.bank_tres(args.id, paths))
-    print("%s: %d sílabas" % (args.saida, len(paths)))
+        f.write(syllables.bank_tres(args.id, paths, whispers))
+    print("%s: %d sílabas e %d sussurros" % (args.saida, len(paths), len(whispers)))
     return 0
 
 

@@ -38,15 +38,16 @@ No Godot, o `.import` de cada WAV de loop precisa de `edit/loop_mode=2` (repetir
 Cada gravação bruta de `som/silabas/` (card #37) tem as 30 sílabas do roteiro, 3 vezes cada, com silêncio entre elas. O `syllables` acha cada sílaba pela energia (o silêncio das gravações é zero digital), corta com uma margem e fades curtos, deixa todas no mesmo nível (-20 dBFS RMS, pico até -1 dBFS) e grava um WAV mono por sílaba:
 
 ```
-python tools/audio_pipeline syllables <bruto.wav|bruto.m4a> <pasta> [--start S] [--end S] [--first-take N] [--rate HZ]
+python tools/audio_pipeline syllables <bruto.wav|bruto.m4a> <pasta> [--start S] [--end S] [--first-take N] [--rate HZ] [--whisper]
 ```
 
-- `--start` e `--end` limitam ao trecho falado, em segundos: os sussurros, no fim de cada gravação, ficam de fora.
+- `--start` e `--end` limitam o trecho, em segundos: o falado, ou os sussurros, que ficam no fim de cada gravação.
 - Os arquivos saem como `<sílaba>_<n>.wav`, com `n` de `--first-take` (padrão 1) a `--first-take + 2`. Uma segunda tomada da mesma pessoa começa em 4, para não sobrescrever a primeira.
 - `--rate` é a taxa de saída (padrão 24000): a voz passa pelo passa-baixa da porta, e 24 kHz cobre até 12 kHz.
 - Se o trecho não tiver exatamente 90 sílabas, nada é gravado, e o erro diz quantas achou: uma sílaba a mais ou a menos trocaria o nome de todas as seguintes.
+- Com `--whisper`, o trecho é o dos sussurros: vale qualquer contagem, porque alguns são fracos demais para o volume separar e a voz os sorteia, e os arquivos saem como `whisper_<n>.wav`, de `--first-take` em diante.
 
-Depois, o `bank` escreve o banco que o jogo lê (`SyllableBankDef`), com cada WAV da pasta pelo caminho `res://`. Rode da raiz do repo, que é de onde o caminho é contado:
+Depois, o `bank` escreve o banco que o jogo lê (`SyllableBankDef`), com cada WAV da pasta pelo caminho `res://`, e os `whisper_*` numa lista à parte. Rode da raiz do repo, que é de onde o caminho é contado:
 
 ```
 python tools/audio_pipeline bank <pasta> <saida.tres> --id syllables.<nome>

@@ -87,6 +87,13 @@ class NameTest(unittest.TestCase):
     def test_a_second_take_goes_on_from_its_first_number(self):
         self.assertEqual(syllables.names(90, first_take=4)[:3], ["ma_4", "ma_5", "ma_6"])
 
+    # The whispers follow no count: some are too faint to part by level, and a
+    # voice draws them at random, so whatever the cut finds is numbered.
+    def test_whispers_are_numbered_whatever_their_count(self):
+        self.assertEqual(["whisper_5", "whisper_6"], syllables.whisper_names(2, 5))
+        with self.assertRaises(ValueError):
+            syllables.whisper_names(0, 1)
+
     def test_a_count_that_is_not_the_script_is_refused(self):
         with self.assertRaisesRegex(ValueError, "89"):
             syllables.names(89, first_take=1)
@@ -127,6 +134,18 @@ class BankTest(unittest.TestCase):
         self.assertIn('path="res://assets/audio/voices/leonardo/ma_2.wav" id="3"', text)
         self.assertIn('syllables = Array[AudioStream]([ExtResource("2"), ExtResource("3")])', text)
         self.assertIn("load_steps=4", text)
+        self.assertNotIn("whispers", text)
+
+    def test_the_whispers_go_in_a_list_of_their_own(self):
+        text = syllables.bank_tres(
+            "syllables.leonardo",
+            ["res://v/ma_1.wav"],
+            ["res://v/whisper_1.wav", "res://v/whisper_2.wav"],
+        )
+        self.assertIn('path="res://v/whisper_2.wav" id="4"', text)
+        self.assertIn('syllables = Array[AudioStream]([ExtResource("2")])', text)
+        self.assertIn('whispers = Array[AudioStream]([ExtResource("3"), ExtResource("4")])', text)
+        self.assertIn("load_steps=5", text)
 
 
 if __name__ == "__main__":
