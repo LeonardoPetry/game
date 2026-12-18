@@ -146,7 +146,7 @@ O desenho tem cinco peças, todas decididas na forma, com os detalhes propostos:
 ### Paradas (proposta)
 
 - Chegar a um ponto para a carruagem diante de uma **vista fixa**: um painel de 3 ou 4 camadas visto pela janela, pelo periscópio e pela fresta. A câmera continua dentro da cabine.
-- **Procurar:** o periscópio aproxima, a lanterna revela, o relâmpago mostra por um instante o que a escuridão escondia. Coisas que dá para pegar aparecem como detalhes na pintura, não como ícones brilhando.
+- **Procurar:** o periscópio aproxima, a lanterna revela, o relâmpago mostra por um instante o que a escuridão escondia. Coisas que dá para pegar aparecem como detalhes na pintura, não como ícones brilhando. O relâmpago deixa de ser busca e vira clima (card #85, ver "O relâmpago vira clima").
 - **Coletar sem sair, pela escotilha:** a ferramenta base é um gancho preso a uma corda, num minijogo curto (de 5 a 15 segundos) de mirar e puxar. O risco: algo segura do outro lado. Soltar perde o item; insistir pode trazer o item, um ferimento, perda de sanidade ou algo pior.
 - **Enxertos mudam a coleta:** por exemplo, um braço da própria carruagem alcança mais longe, mas ela fica com parte do que pega. É o que o brainstorm já pede dos equipamentos: abrir mecânicas, não só somar números.
 - O Charco de Ossos já tinha "decidir quanto saquear antes de o chão fechar". Nele, essa mecânica vira as paradas.
@@ -161,6 +161,8 @@ Como as paradas entraram no jogo (card #55, tudo **Proposta**):
 | Quanto custa procurar | A busca com a lanterna gasta óleo; o periscópio e o relâmpago, nada (#57, ver "Pressão") | Inventar um custo agora e trocar depois |
 | Se alguém bate à porta | A busca para e o periscópio baixa, até a porta ser respondida | Deixar procurar com alguém batendo: a porta perderia a urgência |
 | Lanterna | Fica na janela até a carruagem partir, ou até ser erguida para quem está na porta | Erguer e baixar à mão: mais um botão sem decisão nenhuma |
+
+O card #85 revê esta tabela: a janela vira um posto da cabine, o relâmpago cai sozinho e a lanterna é levada à mão (ver "A cabine em primeira pessoa, o clima e o relógio").
 
 Como o gancho entrou no jogo (card #56, tudo **Proposta**, menos a última linha):
 
@@ -201,6 +203,8 @@ Como o óleo entrou no jogo (card #57; as quatro primeiras linhas são **Decidid
 | A última gota | A busca com a lanterna que gasta a última gota acende a parada até a carruagem partir, e o periscópio enxerga por essa luz. Até lá, a chama fica morrendo | A lanterna apagar no meio da busca: a última gota se perderia |
 | A chama | Quatro estados: cheia, baixa (metade gasta), morrendo (80% gasta) e apagada. Ela diminui e escurece a cabine; apagada, a cabine fica no escuro | Uma chama que diminui sem degraus: a tela leria o número exato, contra "nunca uma barra" |
 | Números iniciais | A lanterna leva 12; cada unidade de estrada gasta 2; a busca com a lanterna gasta 1. Dá a volta inteira da Feira (5 estradas) com duas buscas de lanterna, e não as quatro paradas com lanterna. Os números ficam em `content/defs/balance_def.gd` e no `.tres` da lanterna, para o playtest (#53) ajustar | — |
+
+O card #85 revê as linhas "O que gasta óleo" e "A última gota": a lanterna passa a gastar enquanto está acesa, e viajar com ou sem luz vira escolha (ver "O jogo passa a ter relógio").
 
 ### Porão (proposta)
 
@@ -303,7 +307,7 @@ Como a personalidade é fixa, os sobreviventes do refúgio podem contar sobre el
 
 ### Investigar custa caro (decidido)
 
-Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, forçar a porta ou ir embora: perguntar, abrir a fresta, olhar pelo periscópio, erguer a lanterna, esperar um relâmpago. Investigar mais deixa a decisão mais fácil, mas cobra. Todos os custos abaixo entram, equilibrados:
+Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, forçar a porta ou ir embora: perguntar, abrir a fresta, olhar pelo periscópio, erguer a lanterna, esperar um relâmpago. Investigar mais deixa a decisão mais fácil, mas cobra. Todos os custos abaixo entram, equilibrados (o card #85 troca "esperar um relâmpago" por esperar na porta enquanto o tempo corre, e faz a paciência cair também com o tempo):
 
 | Quem paga | Custo |
 | --- | --- |
@@ -322,6 +326,55 @@ Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, força
 - A sanidade se recupera por escolhas (uma conversa com alguém de confiança, uma noite tranquila), não por rotina.
 - Todo impostor mostra pelo menos N sinais, e humanos mostram no máximo M sinais falsos. A sanidade baixa injeta sinais falsos nos dois.
 - Todos os números ficam num arquivo de dados, ajustável sem mexer em código. Um simulador joga milhares de runs sorteadas e confere que toda run é resolvível por observação, que todo final é alcançável e que nenhuma combinação trava o jogo.
+
+## A cabine em primeira pessoa, o clima e o relógio
+
+Card #85, brainstorm do Leonardo com o Claude em 17/12. **Decidido** marca o que o Leonardo escolheu, e **Proposta**, o que o Claude sugeriu. Esta seção muda trechos Decididos (a câmera sentada do #42, a lista de ações de "Investigar custa caro", o óleo do #57 e a seção 11 da arquitetura): ela só vale quando o Matheus aprovar a PR.
+
+**Por quê:** no primeiro teste jogado (17/12, com a `main` em `f0f40b5`), a câmera sentada que gira com o cursor na borda da tela não funcionou. Alguns comandos clicados não responderam, e o diálogo na porta ficou confuso, com saudação, reação, perguntas e investigações amontoadas numa placa só. O relâmpago, um botão de busca, dava a impressão de que o protagonista o invocava.
+
+### Andar pela cabine e os postos
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Onde se anda (**Decidido**) | Só dentro da cabine, com colisão. Ela pode crescer numa versão futura | Descer da carruagem nas paradas: contraria "o jogador nunca sai dela" e pede outro jogo de arte |
+| Como se anda (**Decidido**) | W A S D andam, o mouse olha, e uma mira no centro da tela aponta o que dá para usar | A câmera sentada que gira pela borda (#42), que não funcionou no teste |
+| A porta (**Decidido**) | Mirar na porta e clicar leva a câmera a um ângulo fixo, escolhido para ficar bonito, e solta o cursor, como em No, I'm Not a Human. Dali se responde, pergunta, segura e abre. Uma tecla volta a andar | Mirar em cada placa com a mira: lento para uma conversa |
+| Os outros postos (Proposta) | O mesmo padrão vale para tudo que se usa parado: a janela da parada, o periscópio, a escotilha do gancho e o mapa. Mirar e clicar trava a câmera nele; a mesma tecla volta a andar. O **M** segue abrindo o mapa de qualquer lugar | Uma placa 2D por posto, como a da parada hoje |
+| Investigar exige ir até o objeto (**Decidido**) | A lanterna se pega e se carrega; o periscópio fica no lugar dele. Enquanto o jogador vai, o visitante espera e perde paciência | Escolher tudo no posto da porta, como hoje: andar não teria sentido |
+| O diálogo na porta (**Decidido**) | À la No, I'm Not a Human: as perguntas como falas escritas e a resposta em legenda perto da fresta. As placas Abrir / Segurar / Ignorar podem manter a arte do #83 | A placa única de hoje |
+
+O #83 (porta em primeira pessoa, com a mão e as placas) já faz a câmera ir do banco à porta. Ele vira o posto da porta, e o andar livre chega até ele.
+
+### O relâmpago vira clima
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| O que é (**Decidido**) | Um acontecimento do mundo, nunca uma ação nem um botão. Cada dia sorteia um clima (seco, chuva, tempestade), e os relâmpagos caem sozinhos, mais na chuva e na tempestade | O botão "relâmpago", que parece um poder |
+| Na parada (**Decidido**) | O clarão mostra o achado do relâmpago quando cai, se o jogador estiver olhando. Em dia de tempestade, a lanterna faz menos falta | — |
+| Na porta (**Decidido**) | Ficar na porta esperando é o jeito de ver a sombra no relâmpago, e a espera gasta a paciência do visitante: muito no seco, pouco na tempestade. Assim o sinal da sombra continua ao alcance de quem pagar por ele, e a regra N/M segue de pé | O relâmpago só por sorte: num dia seco, um impostor poderia ficar com menos de N sinais |
+| Com um impostor na porta (**Decidido**) | Há chance de o relâmpago cair antes, para o sinal da sombra não passar sempre despercebido | — |
+| Como fazer isso sem virar sinal (Proposta) | Garantir pelo menos um relâmpago antes de a paciência do impostor acabar, com a espera sorteada do mesmo jeito para humano e impostor. Se o relâmpago caísse claramente mais rápido com o impostor, a rapidez viraria um sinal e ninguém precisaria olhar a sombra | Encurtar a espera do impostor |
+
+### O jogo passa a ter relógio
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Paciência (**Decidido**) | Cai com o tempo, e não só por ação. Cada visitante tem a sua, maior ou menor, pelo temperamento | Só por ação: andar até o periscópio sairia de graça |
+| As ações (Proposta) | Continuam cobrando a sua parte, e o ponto sensível continua dobrando o preço. O tempo soma por cima | O tempo como único custo: o ponto sensível sumiria |
+| Quando o relógio corre (**Decidido**) | O tempo todo, também andando pela cabine sem ninguém na porta. Menus e pausa param o relógio | Só nos encontros e nas paradas |
+| A lanterna (**Decidido**) | Gasta óleo enquanto está acesa, e o jogador acende e apaga quando quiser. No escuro, um recrutado que seja impostor tem mais chance de agir | Gastar só ao usar (o #57): deixá-la acesa não custaria nada |
+| Viajar com ou sem luz (**Decidido**) | Escolha do jogador. Cada região tem o seu risco: em umas é mais seguro no escuro, em outras com luz | A estrada gastar óleo sempre (o #57) |
+| O óleo (Proposta) | Vira um campo do estado da run, porque não sai mais só das estradas e buscas registradas. A chama da cabine segue sendo o único lugar onde ele aparece | Continuar derivando dos fatos: cada acender e apagar viraria um fato com hora |
+
+### Em aberto
+
+- Quanto dura um dia e quando a noite acaba, já que o relógio corre sempre.
+- O que um impostor recrutado faz no escuro (fica para o refúgio e o erro com atraso, #50).
+- O risco de cada região com e sem luz.
+- O que acontece com um visitante irritado ou frustrado, além de ir embora.
+- Quais comandos clicados não responderam no teste de 17/12: pode ser um defeito que voltaria no esquema novo.
+- Como ficam os números do óleo do #57 (lanterna 12, estrada 2, busca 1) quando ele passa a queimar por tempo.
 
 ## Som e vozes
 

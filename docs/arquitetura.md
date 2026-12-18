@@ -45,6 +45,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - **Habilidade é medida na tela, consequência é decidida no núcleo.** No gancho, a cena mede quão bem o jogador mirou e puxou e manda esse resultado no comando (`PullHook(quality = 0.8)`). O que vem preso no gancho, o núcleo decide com o sorteio.
 - **Estado escondido fica escondido.** Valores que o design quer invisíveis (confiança, consequências acumuladas, óleo exato) só são lidos pelas regras. A tela pergunta ao núcleo **o que o jogador percebe** (o tamanho da chama, se a pessoa na porta respira) e nunca o número. É assim que a fundação protege o princípio "nunca uma barra".
 - Comandos também servem ao simulador e aos testes: os dois alimentam o núcleo com a mesma sequência de comandos que um jogador produziria.
+- **Proposta do card #85: o tempo também é um comando.** O relógio corre o tempo todo (a paciência cai e a lanterna acesa gasta óleo), mas o núcleo nunca lê o relógio do sistema: a tela soma o tempo de jogo e o entrega como `PassTime(segundos)`, e menus e pausa não mandam tempo. Assim o simulador e os testes continuam reproduzindo uma run só com comandos.
 
 ## 3. Estado da run
 
@@ -53,6 +54,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - **O que já aconteceu fica só no registro de fatos.** Os sinais que o jogador já viu são fatos (`tell_seen`), e a instância não guarda uma cópia: as regras de consequência contam fatos, e dois registros do mesmo dado acabam divergindo.
 - **O estado guarda ids, nunca referências a recursos.** É isso que deixa o save simples e o conteúdo mudar sem corromper runs.
 - **Serializável desde o dia 1:** `to_dict()` e `from_dict()` só com tipos primitivos, mesmo antes de existir a tela de save (ver Save).
+- **Proposta do card #85:** o `RunState` ganha a hora do dia, o clima do dia, se a lanterna está acesa e o óleo como campo, porque o gasto por tempo não sai mais só dos fatos de estrada e busca. Cada campo vem com `save_version` aumentado e migração (seção 8).
 
 ## 4. Fatos e regras de consequência
 
@@ -83,6 +85,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Cada run tem uma **seed** sorteada no início e guardada no estado.
 - **Um gerador por sistema**, derivado da seed da run: mundo (o que há em cada ponto, quais rumores são verdadeiros), visitantes (natureza), sinais, porta (quando bate), gancho. Assim, uma chamada aleatória nova num sistema não muda o resultado dos outros, e o simulador continua reproduzindo runs antigas.
 - **O mundo da região é sorteado inteiro ao entrar nela**, e não ponto a ponto. Assim o conteúdo de um ponto não depende da ordem em que o jogador visitou os outros.
+- **Proposta do card #85:** um gerador novo, o do clima, sorteia o clima de cada dia e quando cai cada relâmpago. É do núcleo, e não da tela, porque o relâmpago revela sinais e achados.
 - O estado de cada gerador (`RandomNumberGenerator.state`) vai no save.
 - Aleatoriedade só de enfeite (variação de tom de um rangido, gotas de chuva) usa um gerador próprio da tela, que **nunca** afeta regra e não é salvo.
 
@@ -91,6 +94,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - **A carruagem é o palco fixo.** O jogador nunca sai dela, então a cena do **interior 3D fica carregada o tempo todo**. O que troca é o lado de fora (o "palco" da estrada, a vista da parada, o refúgio) e as sobreposições de interface (mapa, porão, diário).
 - **Um controlador de fluxo** (`game/flow/`) é o único que troca de etapa: prólogo → refúgio → mapa → estrada → parada → volta → refúgio → final. Nenhuma cena troca de etapa por conta própria.
 - **A porta é um encontro que interrompe** qualquer etapa da expedição (estrada ou parada) e devolve o jogador ao ponto onde estava.
+- **Proposta do card #85:** dentro da cabine o jogador anda e olha livremente. Cada lugar que se usa parado (porta, janela, periscópio, escotilha, mapa) é um **posto**: mirar e clicar trava a câmera nele e solta o cursor, e uma tecla volta a andar. A batida não teleporta o jogador para a porta: ele precisa ir até ela, e o relógio corre enquanto isso.
 - **Autoloads no mínimo:** um `Game` (estado da run, catálogo e entrada dos comandos) e o controlador de fluxo. Autoload novo só com mudança neste documento.
 
 ## 8. Save
@@ -152,6 +156,7 @@ Pedida desde o início, porque é o refactor mais espalhado que existe: texto fi
 ## 11. Entrada
 
 - Ações nomeadas pela **intenção** no InputMap: `look`, `interact`, `door_open`, `door_hold`, `periscope`, `lantern`, `hook_aim`, `hook_pull`, `map_toggle`, `hold_toggle`, `pause`.
+- **Proposta do card #85:** entram `move` (andar, quatro ações `move_*`, no W A S D e no analógico esquerdo) e `leave_post` (sair do posto). `look` sai do W A S D e fica no mouse e no analógico direito. `interact` passa a usar o que está na mira, ou o que está sob o cursor dentro de um posto. `lantern` acende e apaga a lanterna na mão. `periscope` sai, porque o periscópio vira um posto.
 - No Godot, uma intenção de dois eixos (`look`, `hook_aim`) vira quatro ações (`look_left`, `look_right`, `look_up`, `look_down`), lidas juntas com `Input.get_vector`. O movimento do mouse na câmera é a única leitura direta de dispositivo.
 - Os eventos de controle valem para qualquer controle (`device = -1`), nunca só para o primeiro conectado.
 - **Nenhum código checa tecla ou botão**, só ações.
