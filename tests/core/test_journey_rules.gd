@@ -130,8 +130,8 @@ func test_an_impostor_inside_may_put_the_lantern_out_until_the_next_road() -> vo
 	assert_true(rules.lantern_burns(), "lit again on the next road")
 
 
-# A lantern put out burns nothing: raising it at the stop shows nothing, and
-# must not cost the oil it still holds (review of card #96).
+# REGRESSÃO — review of #96, finding 1: a lantern put out burns nothing.
+# Raising it at the stop shows nothing, and must not cost the oil it still holds.
 func test_a_lantern_put_out_burns_no_oil_at_the_stop() -> void:
 	var defs := ContentFixture.region_with_stop()
 	var lantern := ContentFixture.find(defs, ContentFixture.LANTERN) as InvestigationDef
@@ -159,9 +159,9 @@ func test_a_lantern_put_out_burns_no_oil_at_the_stop() -> void:
 	assert_eq(rules.oil_left(), oil - road.length * balance.oil_per_length, "the search in the dark is never charged later")
 
 
-# Every harm of one road reads the lantern and the oil as the road found them,
-# so what an impostor does never hangs on what one before it in id order is
-# (docs/arquitetura.md, section 6; review of card #96).
+# REGRESSÃO — review of #96, finding 2: every harm of one road reads the lantern
+# and the oil as the road found them, so what an impostor does never hangs on
+# what one before it in id order is (docs/arquitetura.md, section 6).
 func test_one_impostor_harming_does_not_change_the_next_ones_harm() -> void:
 	var outcomes: Array = []
 	for first_chance: float in [0.0, 1.0]:
