@@ -19,10 +19,15 @@ const HELD_REACTIONS: Array[StringName] = [HELD_FORCES, HELD_SAD, HELD_BLAMES]
 @export var id: StringName
 @export var name_key: String
 @export var greeting_key: String
+## The most patience a visitor can have (the patience field's range).
+const MOST_PATIENCE := 20
+
 ## Chance of being drawn as an impostor at the start of each run.
 @export_range(0.0, 1.0) var impostor_chance: float = 0.5
 ## Temperament: the patience spent on investigation before the visitor gives
 ## up (a human leaves, an impostor forces the door).
+## The range is MOST_PATIENCE's, written out because an export hint takes no
+## constant: the contest reads the temper against it.
 @export_range(1, 20) var patience: int = 5
 ## Temperament too (card #91): seconds of waiting at the door that wear one
 ## point of patience, a fraction a step at a time. 0: the time never wears this

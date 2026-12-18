@@ -205,7 +205,7 @@ static func departure_seconds(rules: RunRules, visitor_id: StringName) -> float:
 ## knocks that stop. "" while they knock, or for one the run never saw.
 static func farewell_key(rules: RunRules, visitor_id: StringName) -> String:
 	var end := rules.encounter_end(visitor_id) if rules != null else &""
-	if end == FactTypes.DOOR_OPENED or end == FactTypes.DOOR_FORCED:
+	if RunRules.WENT_IN.has(end):
 		return "ui.door.went_in"
 	if end == FactTypes.VISITOR_CLIMBED:
 		return "ui.door.climbed"
@@ -227,7 +227,7 @@ func _go(rules: RunRules) -> void:
 	_leaving_left = departure_seconds(rules, _visitor)
 	_leaving_total = _leaving_left
 	var end := rules.encounter_end(_visitor)
-	if end == FactTypes.DOOR_OPENED or end == FactTypes.DOOR_FORCED:
+	if RunRules.WENT_IN.has(end):
 		_going = GO_IN
 	elif end == FactTypes.VISITOR_CLIMBED:
 		_going = GO_UP

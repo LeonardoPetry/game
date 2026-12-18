@@ -174,7 +174,7 @@ Como o gancho entrou no jogo (card #56, tudo **Proposta**, menos a última linha
 | Insistir | Puxar quando a corda cede e aliviar quando ela puxa, por uns 4 segundos. Soltar perde o achado e mais nada | Apertar um botão e ver o resultado |
 | Quanto custa perder | Entulho: só o achado. Algo vivo: o achado e mais um castigo. Vencer algo vivo também pode ferir a mão. Com a mão já ferida, perder para algo vivo leva o gancho no lugar dela, para insistir contra ele nunca sair de graça | Um castigo só para tudo; com a mão já ferida, perder custar só o achado, como soltar |
 | Quanto dura | Mão ferida (a mira treme) e gancho perdido (nada de coletar) duram até o refúgio | Curar com o tempo: ninguém voltaria por causa disso |
-| Os três castigos (**Decidido** pelo Leonardo em 17/12) | Mão ferida, gancho perdido e, bem mais raro, alguém deixado de fora segue a corda e bate à porta. Os números ficam em `content/defs/balance_def.gd` | Só um deles |
+| Os três castigos (**Decidido** pelo Leonardo em 17/12) | Mão ferida, gancho perdido e, bem mais raro, alguém deixado de fora segue a corda e bate à porta. Os números ficam em `content/defs/balance_def.gd`. Desde o card #94 (**Proposta**): o deixado de fora é alguém recusado antes desta expedição, nunca quem ainda não bateu, e a corda toma o lugar da batida que a estrada sorteou | Só um deles |
 
 ### O que se encontra (proposta)
 

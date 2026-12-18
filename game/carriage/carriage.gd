@@ -269,7 +269,7 @@ func _refresh() -> void:
 		_gap_open = _gap_open or sent == DOOR_GAP
 		_lantern_raised = _lantern_raised or sent == LANTERN
 		var end := Game.rules.encounter_end(_shown_visitor)
-		_door_open = end == FactTypes.DOOR_OPENED or end == FactTypes.DOOR_FORCED
+		_door_open = RunRules.WENT_IN.has(end)
 		return
 	_shown_visitor = visitor
 	_door_open = false

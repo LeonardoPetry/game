@@ -558,7 +558,7 @@ func _three_visitors() -> ContentDB:
 # screen as presses and decided here.
 func test_holding_a_sad_visitor_sends_them_away() -> void:
 	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
-	assert_eq(rules.held_reaction(HUMAN), VisitorDef.HELD_SAD)
+	assert_eq(rules._content.visitor(HUMAN).held_reaction, VisitorDef.HELD_SAD)
 	assert_eq(rules.presses_to_hold(HUMAN), 0)
 	assert_true(rules.submit(HoldDoor.new(HUMAN)))
 	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY)

@@ -237,6 +237,19 @@ func test_nobody_follows_the_rope_to_a_door_already_taken() -> void:
 	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.AWAY)
 
 
+# REGRESSÃO — checklist do #94: a corda trazia alguém e a batida que a estrada
+# já tinha sorteado vinha depois, duas batidas sem estrada no meio.
+func test_whoever_the_rope_brings_takes_the_place_of_the_road_knock() -> void:
+	var rules := _held_with_visitors([HoldDoor.new(KNOCKER)], [], {"knock_chance": 1.0, "knock_chance_per_strain": 0.0})
+	assert_ne(rules.state.next_knock, RunState.NO_KNOCK, "the road drew no knock")
+	rules.submit(InsistHook.new(BAD))
+	assert_eq(rules.visitor_at_door(), KNOCKER)
+	rules.submit(OpenDoor.new(KNOCKER))
+	rules.submit(PassTime.new(100000))
+	assert_eq(_count(rules, FactTypes.VISITOR_KNOCKED), 0)
+	assert_eq(rules.visitor_at_door(), &"")
+
+
 # The carriage cannot go with something on the rope, so going lets it go; a run
 # can never leave the hold behind and find it at another stop.
 func test_leaving_lets_go() -> void:
@@ -378,8 +391,8 @@ func _harm(rules: RunRules) -> int:
 # left knocking as the carriage goes) and the other one, who never knocked,
 # answered with `other_answers` if the door brings them; then something alive
 # holds the rope and losing always sends someone.
-func _held_with_visitors(before: Array, other_answers: Array) -> RunRules:
-	var defs := _defs({"hook_hold_chance": 1.0, "hook_alive_chance": 1.0, "hook_follow_share": 1.0})
+func _held_with_visitors(before: Array, other_answers: Array, numbers: Dictionary = {}) -> RunRules:
+	var defs := _defs(numbers.merged({"hook_hold_chance": 1.0, "hook_alive_chance": 1.0, "hook_follow_share": 1.0}))
 	defs.append(ContentFixture.visitor(KNOCKER))
 	defs.append(ContentFixture.visitor(&"visitor.other"))
 	var rules := RunRules.start(ContentFixture.db(defs), SEED)

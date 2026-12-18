@@ -166,7 +166,6 @@ func test_the_knock_draws_only_from_the_door_generator() -> void:
 	assert_eq(drawn[0], drawn[1])
 
 
-# Out on the map after one road, with the prologue's visitor let in.
 # REGRESSÃO — revisão do #94: a batida de uma estrada caía sobre quem já
 # estava à porta (trazido pela corda, por exemplo), e dois batiam ao mesmo tempo.
 func test_a_knock_finds_the_door_taken_and_brings_no_one() -> void:
@@ -236,6 +235,7 @@ func test_a_new_day_starts_a_new_encounter_for_whoever_still_knocks() -> void:
 	assert_eq(rules.state.visitors[C].place, VisitorInstance.ON_STEP, "whoever climbed knocked again")
 
 
+# Out on the map after one road, with the prologue's visitor let in.
 func _out_on_the_map(chance: float) -> RunRules:
 	var rules := RunRules.start(_content(chance), SEED)
 	rules.submit(OpenDoor.new(A))

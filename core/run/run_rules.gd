@@ -44,6 +44,10 @@ const ENCOUNTER_ENDS: Array[StringName] = [
 
 ## The facts of a visitor turned away from the door: held, ignored or gone out
 ## of patience. They knock again only in a later expedition (card #94).
+## The ends of an encounter that put the visitor inside the carriage: the
+## door, the portrait and the cabin all show them going in (card #94).
+const WENT_IN: Array[StringName] = [FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED]
+
 const TURNED_AWAY: Array[StringName] = [
 	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT,
 ]
@@ -206,13 +210,6 @@ func visitor_at_door() -> StringName:
 	return &""
 
 
-## How the visitor takes the door held against them (VisitorDef.HELD_REACTIONS),
-## or &"" for one the run does not have. Personality, so the screen may ask.
-func held_reaction(visitor_id: StringName) -> StringName:
-	var def := _content.visitor(visitor_id)
-	return def.held_reaction if def != null else &""
-
-
 ## The presses the player needs in the contest to keep this visitor out: 0 for
 ## one who does not force the door. The less patient, the harder they push.
 func presses_to_hold(visitor_id: StringName) -> int:
@@ -220,7 +217,8 @@ func presses_to_hold(visitor_id: StringName) -> int:
 	var balance := _content.balance()
 	if def == null or balance == null or def.held_reaction != VisitorDef.HELD_FORCES:
 		return 0
-	var temper := (20.0 - clampf(def.patience, 1.0, 20.0)) / 19.0
+	var most := float(VisitorDef.MOST_PATIENCE)
+	var temper := (most - clampf(def.patience, 1.0, most)) / (most - 1.0)
 	var rate := lerpf(balance.hold_presses_per_second_least, balance.hold_presses_per_second_most, temper)
 	return ceili(balance.hold_seconds * rate)
 
@@ -236,7 +234,7 @@ func has_room(place: StringName) -> bool:
 		room = balance.inside_room if place == VisitorInstance.INSIDE else balance.step_room if place == VisitorInstance.ON_STEP else 0
 	var boarded := {}
 	for fact: Fact in _facts_since(FactTypes.REFUGE_RETURNED):
-		if [FactTypes.DOOR_OPENED, FactTypes.VISITOR_CLIMBED, FactTypes.DOOR_FORCED].has(fact.type):
+		if WENT_IN.has(fact.type) or fact.type == FactTypes.VISITOR_CLIMBED:
 			boarded[fact.args.get("visitor")] = true
 	var taken := 0
 	for visitor: VisitorInstance in state.visitors.values():
@@ -1103,9 +1101,11 @@ func _lose_to_the_rope(stop_id: StringName) -> void:
 	_record(FactTypes.HOOK_LOST if hand_is_hurt() else FactTypes.HAND_HURT, {"stop": stop_id})
 
 
-# Someone left out follows the rope and knocks (Decidido on 17/12): a visitor
-# turned away before this expedition, as a road's knock would bring them (card
-# #94), never one who never knocked. Answers whether there was someone: with
+# Someone left out follows the rope and knocks (Decidido on 17/12). Who counts
+# as left out is card #94's reading, a Proposta in docs/brainstorm.md: a visitor
+# turned away before this expedition, as a road's knock would bring them, never
+# one who never knocked. The rope takes the place of a knock the road drew: never
+# two knocks without a road between them. Answers whether there was someone: with
 # nobody out there, or the door already taken, the rope hurts the hand.
 func _follow_rope(stop_id: StringName) -> bool:
 	if visitor_at_door() != &"":
@@ -1119,6 +1119,7 @@ func _follow_rope(stop_id: StringName) -> bool:
 		return false
 	var id := outside[state.rngs.get_rng(RunRngs.HOOK).randi_range(0, outside.size() - 1)]
 	state.visitors[id].knock_again()
+	state.next_knock = RunState.NO_KNOCK
 	_record(FactTypes.ROPE_FOLLOWED, {"stop": stop_id, "visitor": id})
 	return true
 
