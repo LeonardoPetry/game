@@ -329,6 +329,35 @@ func test_fewer_than_one_letter_per_syllable_is_an_error() -> void:
 	_assert_error([visitor, visitor.voice.bank], "visitor.a: the voice needs at least one letter per syllable")
 
 
+# A voice that whispers draws from the bank's whispers: a bank without them
+# would leave those syllables silent.
+func test_a_voice_that_whispers_from_a_bank_without_whispers_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.voice = ContentFixture.voice()
+	visitor.voice.whisper_chance = 0.5
+	visitor.voice.bank.whispers = []
+	_assert_error([visitor, visitor.voice.bank], "visitor.a: the voice whispers, but syllables.a has no whispers")
+
+
+func test_nerves_and_whispers_past_their_bounds_are_an_error() -> void:
+	var visitor := _visitor()
+	visitor.voice = ContentFixture.voice()
+	visitor.voice.whisper_chance = 1.5
+	_assert_error([visitor, visitor.voice.bank], "visitor.a: the voice's whisper chance must stay between 0 and 1")
+	visitor.voice.whisper_chance = 0.0
+	visitor.voice.nerves = -0.1
+	_assert_error([visitor, visitor.voice.bank], "visitor.a: the voice's nerves must stay between 0 and 1")
+	visitor.voice.nerves = 0.0
+	visitor.voice.tremble = 0.5
+	_assert_error([visitor, visitor.voice.bank], "visitor.a: the voice's tremble must stay between 0 and 0.2")
+
+
+func test_a_bank_with_an_empty_whisper_is_an_error() -> void:
+	var bank := ContentFixture.voice().bank
+	bank.whispers = [null]
+	_assert_error([bank], "syllables.a: whisper 0 is empty")
+
+
 func test_a_bank_without_syllables_or_with_an_empty_slot_is_an_error() -> void:
 	var bank := ContentFixture.voice().bank
 	bank.syllables = []

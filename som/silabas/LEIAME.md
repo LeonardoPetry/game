@@ -35,11 +35,14 @@ Cada tomada passou pelo `syllables` da ferramenta de som (`tools/audio_pipeline/
 python tools/audio_pipeline syllables som/silabas/leonardo_bruto.wav assets/audio/voices/leonardo --start 5.0 --end 121.0
 python tools/audio_pipeline syllables som/silabas/matheus_bruto_1.m4a assets/audio/voices/matheus --start 5.0 --end 103.8 --first-take 1
 python tools/audio_pipeline syllables som/silabas/matheus_bruto_2.m4a assets/audio/voices/matheus --start 0 --end 94.8 --first-take 4
+python tools/audio_pipeline syllables som/silabas/leonardo_bruto.wav assets/audio/voices/leonardo --start 121.5 --whisper
+python tools/audio_pipeline syllables som/silabas/matheus_bruto_1.m4a assets/audio/voices/matheus --start 104.0 --whisper --first-take 1
+python tools/audio_pipeline syllables som/silabas/matheus_bruto_2.m4a assets/audio/voices/matheus --start 99.5 --whisper --first-take 92
 python tools/audio_pipeline bank assets/audio/voices/leonardo content/voices/syllables_leonardo.tres --id syllables.leonardo
 python tools/audio_pipeline bank assets/audio/voices/matheus content/voices/syllables_matheus.tres --id syllables.matheus
 ```
 
 - As três acharam as 90 sílabas do roteiro, nos inícios marcados acima. O `--end` da tomada 2 do Matheus para antes do som a mais em 95,1 s.
 - Os nomes seguem o roteiro: `ma_1` a `ma_3` são a trinca do "ma". Na pasta do Matheus, `ma_4` a `ma_6` vêm da segunda tomada.
-- Os sussurros ficaram de fora: só a sanidade baixa os usa, e ela não está no protótipo.
+- Os sussurros também foram cortados, como `whisper_<n>`, sem contar sílaba por sílaba: o volume separou 32 do Leonardo, 91 da tomada 1 do Matheus e 27 da tomada 2. O primeiro timbre, sem eles, soou como brinquedo (card #46), e as vozes da porta sussurram parte das sílabas. Algum sopro forte (o "t" e o "f" do Leonardo) ficou junto do sussurro.
 - Cada sílaba saiu no mesmo nível (-20 dBFS RMS), a 24 kHz, mono. O timbre de cada visitante (o banco, o tom e o ritmo) fica no `.tres` dele.

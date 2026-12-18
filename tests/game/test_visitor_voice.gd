@@ -62,6 +62,77 @@ func test_each_syllable_plays_on_the_voices_bus_within_the_voices_pitch() -> voi
 	assert_eq(_voice.volume_db, -6.0)
 
 
+func test_a_voice_that_always_whispers_draws_only_whispers() -> void:
+	var voice := ContentFixture.voice()
+	voice.whisper_chance = 1.0
+	_voice.say("Abra a porta", voice, LETTER_TIME)
+	for step: int in 5:
+		assert_has(voice.bank.whispers, _voice.stream)
+		_voice.advance(LETTER_TIME * 3.0)
+
+
+func test_a_voice_that_never_whispers_draws_no_whisper() -> void:
+	var voice := ContentFixture.voice()
+	_voice.say("Abra a porta", voice, LETTER_TIME)
+	for step: int in 5:
+		assert_does_not_have(voice.bank.whispers, _voice.stream)
+		_voice.advance(LETTER_TIME * 3.0)
+
+
+# A scared voice wavers inside the syllable, around the pitch it was drawn at,
+# never past the tremble's share of it.
+func test_a_trembling_voice_wavers_inside_the_syllable() -> void:
+	var voice := ContentFixture.voice()
+	voice.pitch_low = 1.0
+	voice.pitch_high = 1.0
+	voice.tremble = 0.1
+	_voice.say("Aaaaaaaaaaaaaaaaaaaaa", voice, LETTER_TIME)
+	var low := INF
+	var high := -INF
+	for step: int in 40:
+		_voice.advance(0.01)
+		low = minf(low, _voice.pitch_scale)
+		high = maxf(high, _voice.pitch_scale)
+	assert_gt(high - low, 0.05, "the pitch never wavered")
+	assert_gte(low, 0.9 - 0.0001)
+	assert_lte(high, 1.1 + 0.0001)
+
+
+func test_a_steady_voice_holds_its_pitch() -> void:
+	var voice := ContentFixture.voice()
+	voice.pitch_low = 1.0
+	voice.pitch_high = 1.0
+	_voice.say("Aaaaaaaaaaaaaaaaaaaaa", voice, LETTER_TIME)
+	for step: int in 20:
+		_voice.advance(0.01)
+		assert_eq(_voice.pitch_scale, 1.0)
+
+
+# Nerves move the syllables, never ahead of their letter and never far past it,
+# and some lines swallow a syllable and others stutter one. Seeded, so the same
+# lines always come out the same.
+func test_nerves_make_the_pace_unsteady_but_never_early_or_lost() -> void:
+	var voice := ContentFixture.voice()
+	voice.nerves = 1.0
+	var steady := VisitorVoice.syllable_letters("Abra a porta, por favor", voice.letters_per_syllable).size()
+	var counts := {}
+	for line: int in 40:
+		_voice.seed_decoration(line)
+		_voice.say("Abra a porta, por favor", voice, LETTER_TIME)
+		assert_eq(_voice.spoken, 1, "the first syllable waited")
+		_voice.advance(LETTER_TIME * (23 + VisitorVoice.NERVOUS_DELAY_LETTERS) + 0.2)
+		counts[_voice.spoken] = true
+		assert_between(_voice.spoken, steady / 2, steady * 2)
+	assert_true(counts.keys().any(func(n: int) -> bool: return n < steady), "no line swallowed a syllable")
+	assert_true(counts.keys().any(func(n: int) -> bool: return n > steady), "no line stuttered")
+
+
+# A syllable rings out under the next one instead of being cut: cut, the voice
+# chattered like a toy.
+func test_a_new_syllable_lets_the_last_one_ring() -> void:
+	assert_gt(_voice.max_polyphony, 1)
+
+
 func test_hush_stops_the_line_where_it_is() -> void:
 	_voice.say("Abra a porta", ContentFixture.voice(), LETTER_TIME)
 	_voice.hush()

@@ -44,6 +44,9 @@ const MAP_AREA := Vector2i(480, 270)
 ## The pitch a voice may play at (pitch_scale, card #46): at zero or below the
 ## player stops, and past 3 a syllable is a click.
 const VOICE_PITCH := Vector2(0.5, 3.0)
+## How far a voice's tremble may shake its pitch: past a fifth of it the
+## syllable warbles like a siren instead of wavering.
+const VOICE_TREMBLE := 0.2
 
 var errors := PackedStringArray()
 var _by_id: Dictionary[StringName, Resource] = {}
@@ -456,8 +459,9 @@ static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 	return problems
 
 
-## A voice the door can speak with (card #46): a bank to draw from, a pitch
-## range that is a range, and at least one letter per syllable. Public because
+## A voice the door can speak with (card #46): a bank to draw from (with
+## whispers, if it whispers), a pitch range that is a range, at least one letter
+## per syllable, and nerves, whispers and tremble inside their bounds. Public because
 ## the door asks it too: the game only logs catalog errors.
 static func check_voice(owner: StringName, voice: VoiceDef) -> PackedStringArray:
 	var problems := PackedStringArray()
@@ -471,6 +475,14 @@ static func check_voice(owner: StringName, voice: VoiceDef) -> PackedStringArray
 		problems.append("%s: the voice's pitch goes from %s down to %s" % [owner, voice.pitch_low, voice.pitch_high])
 	if voice.letters_per_syllable < 1:
 		problems.append("%s: the voice needs at least one letter per syllable" % owner)
+	if voice.whisper_chance < 0.0 or voice.whisper_chance > 1.0:
+		problems.append("%s: the voice's whisper chance must stay between 0 and 1" % owner)
+	elif voice.whisper_chance > 0.0 and voice.bank != null and (voice.bank.whispers.is_empty() or voice.bank.whispers.has(null)):
+		problems.append("%s: the voice whispers, but %s has no whispers" % [owner, voice.bank.id])
+	if voice.nerves < 0.0 or voice.nerves > 1.0:
+		problems.append("%s: the voice's nerves must stay between 0 and 1" % owner)
+	if voice.tremble < 0.0 or voice.tremble > VOICE_TREMBLE:
+		problems.append("%s: the voice's tremble must stay between 0 and %s" % [owner, VOICE_TREMBLE])
 	return problems
 
 
@@ -482,6 +494,9 @@ static func check_bank(bank: SyllableBankDef) -> PackedStringArray:
 	for i: int in bank.syllables.size():
 		if bank.syllables[i] == null:
 			problems.append("%s: syllable %d is empty" % [bank.id, i])
+	for i: int in bank.whispers.size():
+		if bank.whispers[i] == null:
+			problems.append("%s: whisper %d is empty" % [bank.id, i])
 	return problems
 
 
