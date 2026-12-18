@@ -28,8 +28,10 @@ func _notification(what: int) -> void:
 		_tell()
 
 
+# With no keyboard key on the map (moved to the controller only), there is no
+# key to name, and a hint without one would read as a broken line.
 func _process(_delta: float) -> void:
-	var shown := _nothing_to_do()
+	var shown := _nothing_to_do() and _key_name() != ""
 	if shown and not visible:
 		_tell()
 	visible = shown

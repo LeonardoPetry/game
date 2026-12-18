@@ -16,6 +16,7 @@ const SEED := 20261218
 const KNOCKER := &"visitor.knocker"
 const Portrait := preload("res://game/door/portrait.gd")
 const DoorScreen := preload("res://game/door/door.gd")
+const Stage := preload("res://game/stage/stage.gd")
 const ANSWERS: Array[StringName] = [
 	FactTypes.DOOR_OPENED, FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_CLIMBED,
 ]
@@ -47,7 +48,8 @@ func after_each() -> void:
 	get_tree().paused = false
 
 
-# A player who reached the door with interact presses it again to talk: the
+# REGRESSÃO — card #102: a player who reached the door with interact presses it
+# again to talk: the
 # focus sat on Open, and interact (E, the controller's A) or Enter pressed it.
 # The focus comes to asking, which only opens the questions: the talk the
 # player pressed for, whatever other action sorts before it in the catalog.
@@ -63,8 +65,9 @@ func test_pressing_on_after_arriving_never_answers_the_door() -> void:
 		assert_true(_door_node("Questions").is_visible_in_tree(), "%s did not open the questions" % press)
 
 
-# B is back on every controller: it held the door, and did not close the map
-# nor the pause.
+# REGRESSÃO — card #102: B is back on every controller: it held the door, and
+# did not close the map nor the pause. With the questions open it closes them
+# first, as cancel does (review of #102, finding 1).
 func test_the_controller_s_b_steps_back_and_never_holds() -> void:
 	await _arrive_with_interact()
 	await _pad(JOY_BUTTON_A)
@@ -85,7 +88,8 @@ func test_the_controller_s_b_steps_back_and_never_holds() -> void:
 	assert_false(get_tree().paused, "B did not close the pause")
 
 
-# Reading the visitor's line, or missing a plaque, is no way out: the click fell
+# REGRESSÃO — card #102: reading the visitor's line, or missing a plaque, is no
+# way out: the click fell
 # on the plaques' backdrop, which got the player up.
 func test_a_click_off_the_buttons_keeps_the_player_at_the_door() -> void:
 	await _arrive_with_interact()
@@ -98,7 +102,8 @@ func test_a_click_off_the_buttons_keeps_the_player_at_the_door() -> void:
 	assert_eq(_answers(), 0)
 
 
-# While the visitor goes, or the player keeps quiet, every plaque was off and
+# REGRESSÃO — card #102: while the visitor goes, or the player keeps quiet,
+# every plaque was off and
 # still shown, which read as a frozen game: only the line stays.
 func test_the_plaques_leave_while_the_visitor_goes() -> void:
 	await _arrive_with_interact()
@@ -122,8 +127,9 @@ func test_the_plaques_leave_while_the_player_waits() -> void:
 	assert_true(focused is Button and _main.get_node("Interface/Door").is_ancestor_of(focused), "no door button took the focus back")
 
 
-# Once the door was empty nothing in the cabin had a use, and nothing said the
-# map (a key, not a post) is the way on: only walking was left.
+# REGRESSÃO — card #102: once the door was empty nothing in the cabin had a use,
+# and nothing said the map (a key, not a post) is the way on: only walking was
+# left. Not while a use comes on its own (review of #102, finding 5).
 func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	var hint := _main.get_node_or_null("Interface/MapHint") as Label
 	assert_not_null(hint, "nothing in the interface tells the map's key")
@@ -134,7 +140,7 @@ func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	await wait_process_frames(2)
 	assert_false(hint.visible, "the hint shows while the visitor still goes")
-	await wait_seconds(Portrait.departure_seconds(Game.rules, KNOCKER) + 0.2)
+	await _let_the_visitor_go()
 	assert_true(hint.visible, "nothing says how to go on")
 	assert_string_contains(tr(hint.text), "M")
 	await _key(KEY_M)
@@ -148,7 +154,8 @@ func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_false(hint.visible, "the hint shows on the way to a stop")
 
 
-# Raising the lantern without it in hand was offered off, with nothing saying
+# REGRESSÃO — card #102: raising the lantern without it in hand was offered
+# off, with nothing saying
 # why (Leonardo, 18/12: the option is not needed then).
 func test_raising_the_lantern_shows_only_with_it_in_hand() -> void:
 	await _arrive_with_interact()
@@ -160,6 +167,45 @@ func test_raising_the_lantern_shows_only_with_it_in_hand() -> void:
 	assert_true(stop_lantern.visible)
 	_posts().call(&"_set_lantern_in_hand", false)
 	assert_false(stop_lantern.visible, "the window offers a lantern the player does not carry")
+
+
+# REGRESSÃO — card #102, review: the hint names the map's key as the InputMap
+# has it when it shows, not as it was when the screen started.
+func test_the_map_hint_names_the_key_the_map_has_now() -> void:
+	var events := InputMap.action_get_events(&"map_toggle")
+	var moved := InputEventKey.new()
+	moved.physical_keycode = KEY_K
+	InputMap.action_erase_events(&"map_toggle")
+	InputMap.action_add_event(&"map_toggle", moved)
+	Game.submit(IgnoreVisitor.new(KNOCKER))
+	await _let_the_visitor_go()
+	var hint := _main.get_node("Interface/MapHint") as Label
+	var shown := hint.text
+	InputMap.action_erase_events(&"map_toggle")
+	for event: InputEvent in events:
+		InputMap.action_add_event(&"map_toggle", event)
+	assert_true(hint.visible)
+	assert_string_contains(shown, "K", "the hint names the key the map had")
+
+
+# REGRESSÃO — card #102, review: B is leave_post, so at the hatch with the hook
+# aimed it gets the player up and puts the aim away; it never lets a rope go.
+func test_the_controller_s_b_gets_up_from_the_hatch() -> void:
+	Game.submit(IgnoreVisitor.new(KNOCKER))
+	await _let_the_visitor_go()
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	_main.get_node("WorldView/World/Carriage/Stage").call(&"_process", Stage.RIDE_SECONDS + 1.0)
+	await wait_process_frames(3)
+	# The lantern's search shows the finds the hook can reach (card #56).
+	assert_true(Game.submit(SearchStop.new(ContentFixture.LANTERN)))
+	await wait_process_frames(2)
+	assert_true(_posts().enter(RunState.POST_HATCH), "the hatch had no use at the stop")
+	var hook := (_main.get_node("WorldView/World/Carriage/StopView") as StopView).hook()
+	assert_eq(hook.phase, HookView.Phase.AIM)
+	await _pad(JOY_BUTTON_B)
+	assert_eq(Game.rules.state.post, RunState.WALKING, "B did not get up from the hatch")
+	assert_eq(hook.phase, HookView.Phase.AWAY, "the aim stayed out")
 
 
 # The main scene on the test catalog, plus these definitions, in a window of the
@@ -189,7 +235,7 @@ func _arrive_with_interact() -> void:
 	if Game.rules.visitor_at_door() == &"":
 		Knocks.everyone(Game.rules)
 		Game.state_changed.emit()
-		await wait_seconds(0.1)
+		await wait_process_frames(2)
 	var walker := _walker()
 	walker.global_position = Vector3(0.0, 0.0, -0.3)
 	walker.angles = Vector2.ZERO
@@ -197,6 +243,12 @@ func _arrive_with_interact() -> void:
 	await wait_physics_frames(2)
 	await _key(KEY_E)
 	assert_eq(Game.rules.state.post, RunState.POST_DOOR, "interact with the sight on the door did not take the post")
+
+
+# The visitor's departure, on the door's own clock rather than the wall's.
+func _let_the_visitor_go() -> void:
+	_main.get_node("Interface/Door").call(&"_process", Portrait.departure_seconds(Game.rules, KNOCKER))
+	await wait_process_frames(2)
 
 
 func _answers() -> int:

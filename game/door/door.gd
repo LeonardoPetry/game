@@ -35,9 +35,9 @@
 # interact too and would reach the world. It only passes the mouse on, so a
 # right click still reaches leave_post.
 # The focus comes to asking (else another investigation), never to a choice
-# while one is offered: interact, Enter and the
-# controller's A press the focused button, and the player who came to the door
-# with interact presses it again to talk (card #102), which answered the door.
+# while one is offered: interact, Enter and the controller's A press the focused
+# button, and the player who came to the door with interact presses it again to
+# talk (card #102), which answered the door.
 # While a scene plays out (the visitor going, the player's silence, the contest)
 # the choices and the investigations leave the screen and only the visitor's
 # line stays: shown off, they read as a frozen game (card #102).
@@ -52,7 +52,8 @@
 # Holding the door against one who forces it starts the contest (card #94,
 # game/door/hold_contest.gd): for hold_seconds the visitor pushes and says
 # their line, the plaques leave the screen, and each press of door_hold,
-# interact (the left click among them) or ui_accept counts. Leaving the door ends it with the presses so far; the core decides.
+# interact (the left click among them) or ui_accept counts. Leaving the door
+# ends it with the presses so far; the core decides.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
 # The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
 # in the editor's binary, so an exported build never reveals facts. Shown from
