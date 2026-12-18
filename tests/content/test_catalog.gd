@@ -65,6 +65,22 @@ func test_a_missing_translation_key_is_an_error() -> void:
 	_assert_has_error(ContentDB.from_defs([visitor], translation), "visitor.a.not_translated")
 
 
+# The reaction to being held is part of the personality (card #94): one of the
+# three, with the line they say.
+func test_an_unknown_held_reaction_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.held_reaction = &"shrugs"
+	_assert_error([visitor], "shrugs")
+
+
+func test_a_missing_held_line_is_an_error() -> void:
+	var visitor := _visitor()
+	var translation := _translation_for(visitor)
+	translation.add_message(visitor.held_line_key, "fala")
+	visitor.held_line_key = "visitor.a.held_not_translated"
+	_assert_has_error(ContentDB.from_defs([visitor], translation), "visitor.a.held_not_translated")
+
+
 func test_an_unknown_checkpoint_is_an_error() -> void:
 	var rule := _rule()
 	rule.checkpoint = &"midnight"
@@ -140,6 +156,16 @@ func test_the_real_catalog_has_the_door() -> void:
 	assert_not_null(db.balance())
 	assert_gt(db.balance().impostor_tells.size(), 0)
 	assert_not_null(db.investigation(&"investigation.ask"))
+
+
+# Decided by Leonardo on card #94 (docs/visitantes.md): the lamplighter forces
+# the door, the mother and the boy are sad, the bride blames the player.
+func test_the_real_catalog_holds_the_decided_reactions_to_the_held_door() -> void:
+	var db := ContentDB.load_dir()
+	assert_eq(db.visitor(&"visitor.lamplighter").held_reaction, VisitorDef.HELD_FORCES)
+	assert_eq(db.visitor(&"visitor.mother").held_reaction, VisitorDef.HELD_SAD)
+	assert_eq(db.visitor(&"visitor.bride").held_reaction, VisitorDef.HELD_BLAMES)
+	assert_eq(db.visitor(&"visitor.masked_boy").held_reaction, VisitorDef.HELD_SAD)
 
 
 func test_the_investigations_come_in_id_order() -> void:
@@ -414,6 +440,7 @@ func _translation_for(visitor: VisitorDef) -> Translation:
 	var translation := Translation.new()
 	translation.add_message(visitor.name_key, "nome")
 	translation.add_message(visitor.greeting_key, "fala")
+	translation.add_message(visitor.held_line_key, "fala")
 	return translation
 
 

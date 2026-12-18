@@ -281,8 +281,10 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if def is VisitorDef:
 		var visitor_def := def as VisitorDef
-		for key: String in [visitor_def.name_key, visitor_def.greeting_key]:
+		for key: String in [visitor_def.name_key, visitor_def.greeting_key, visitor_def.held_line_key]:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
+		if not VisitorDef.HELD_REACTIONS.has(visitor_def.held_reaction):
+			problems.append("%s: held reaction '%s' is none of %s" % [visitor_def.id, visitor_def.held_reaction, VisitorDef.HELD_REACTIONS])
 		if visitor_def.patience < 1:
 			problems.append("%s: patience below one" % visitor_def.id)
 		if visitor_def.seconds_per_patience < 0.0:

@@ -64,6 +64,10 @@ msgstr "Visitante de teste"
 msgid "visitor.test_knocker.greeting"
 msgstr "Abra, por favor. Está frio aqui fora."
 
+#. O que o visitante de teste diz quando o jogador segura a porta contra ele (card #94).
+msgid "visitor.test_knocker.held"
+msgstr "Então eu procuro outro abrigo."
+
 #. Segunda visitante de teste (card #44), com a mania de piscar muito; só os testes a usam (tests/fixtures/), fora do jogo desde o card #82.
 msgid "visitor.test_hooded.name"
 msgstr "Moça de capuz (teste)"
@@ -71,6 +75,10 @@ msgstr "Moça de capuz (teste)"
 #. Fala da segunda visitante de teste, ouvida pela porta.
 msgid "visitor.test_hooded.greeting"
 msgstr "Me deixe entrar antes que eles voltem."
+
+#. O que a moça de capuz (teste) diz quando o jogador segura a porta contra ele (card #94).
+msgid "visitor.test_hooded.held"
+msgstr "Por favor. Não."
 
 #. Porta: fazer uma pergunta a quem bate.
 msgid "investigation.ask.name"
@@ -136,6 +144,10 @@ msgstr "A mãe"
 msgid "visitor.mother.greeting"
 msgstr "Por favor. Ele está com frio. Só até a chuva passar."
 
+#. O que a mãe diz quando o jogador segura a porta contra ele (card #94).
+msgid "visitor.mother.held"
+msgstr "Shh, shh. Ninguém quer a gente aqui."
+
 #. A mãe: pergunta de tom neutral.
 msgid "question.mother.who.text"
 msgstr "Quem é você?"
@@ -175,6 +187,10 @@ msgstr "O acendedor"
 #. O que o acendedor diz ao bater, ouvido pela porta.
 msgid "visitor.lamplighter.greeting"
 msgstr "Óleo. Só preciso de óleo. A estrada escurece sem mim."
+
+#. O que o acendedor diz quando o jogador segura a porta contra ele (card #94).
+msgid "visitor.lamplighter.held"
+msgstr "Solta essa porta. A estrada não espera."
 
 #. O acendedor: pergunta de tom neutral.
 msgid "question.lamplighter.who.text"
@@ -216,6 +232,10 @@ msgstr "A noiva"
 msgid "visitor.bride.greeting"
 msgstr "É você? Não. Ainda não."
 
+#. O que a noiva diz quando o jogador segura a porta contra ele (card #94).
+msgid "visitor.bride.held"
+msgstr "Foi você que mandou ele embora."
+
 #. A noiva: pergunta de tom neutral.
 msgid "question.bride.who.text"
 msgstr "Quem é você?"
@@ -255,6 +275,10 @@ msgstr "O menino da máscara"
 #. O que o menino da máscara diz ao bater, ouvido pela porta.
 msgid "visitor.masked_boy.greeting"
 msgstr "Ei. Tem lugar aí dentro? Sou pequeno. Não ocupo nada."
+
+#. O que o menino diz quando o jogador segura a porta contra ele (card #94).
+msgid "visitor.masked_boy.held"
+msgstr "Tudo bem. Eu nem queria entrar."
 
 #. O menino da máscara: pergunta de tom neutral.
 msgid "question.masked_boy.who.text"

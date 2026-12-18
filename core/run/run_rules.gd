@@ -152,7 +152,7 @@ func submit(command: Command) -> bool:
 	elif command is LetClimb:
 		applied = _answer_door((command as LetClimb).visitor_id, FactTypes.VISITOR_CLIMBED, VisitorInstance.ON_STEP)
 	elif command is HoldDoor:
-		applied = _answer_door((command as HoldDoor).visitor_id, FactTypes.DOOR_HELD, VisitorInstance.AWAY)
+		applied = _hold_door((command as HoldDoor).visitor_id, (command as HoldDoor).presses)
 	elif command is IgnoreVisitor:
 		applied = _answer_door((command as IgnoreVisitor).visitor_id, FactTypes.VISITOR_IGNORED, VisitorInstance.AWAY)
 	elif command is Investigate:
@@ -204,6 +204,25 @@ func visitor_at_door() -> StringName:
 		if visitor != null and visitor.place == VisitorInstance.OUTSIDE:
 			return def.id
 	return &""
+
+
+## How the visitor takes the door held against them (VisitorDef.HELD_REACTIONS),
+## or &"" for one the run does not have. Personality, so the screen may ask.
+func held_reaction(visitor_id: StringName) -> StringName:
+	var def := _content.visitor(visitor_id)
+	return def.held_reaction if def != null else &""
+
+
+## The presses the player needs in the contest to keep this visitor out: 0 for
+## one who does not force the door. The less patient, the harder they push.
+func presses_to_hold(visitor_id: StringName) -> int:
+	var def := _content.visitor(visitor_id)
+	var balance := _content.balance()
+	if def == null or balance == null or def.held_reaction != VisitorDef.HELD_FORCES:
+		return 0
+	var temper := (20.0 - clampf(def.patience, 1.0, 20.0)) / 19.0
+	var rate := lerpf(balance.hold_presses_per_second_least, balance.hold_presses_per_second_most, temper)
+	return ceili(balance.hold_seconds * rate)
 
 
 ## Whether one more fits inside the carriage or on its step (card #94). Only
@@ -724,6 +743,17 @@ func _answer_door(visitor_id: StringName, fact_type: StringName, new_place: Stri
 		return false
 	visitor.place = new_place
 	_record(fact_type, {"visitor": visitor_id})
+	return true
+
+
+# Held against one who forces it, the door gives if the player pressed too
+# little: the visitor is in, with no room asked, as when the patience runs out.
+func _hold_door(visitor_id: StringName, presses: int) -> bool:
+	if presses < 0 or not _answer_door(visitor_id, FactTypes.DOOR_HELD, VisitorInstance.AWAY):
+		return false
+	if presses < presses_to_hold(visitor_id):
+		state.visitors[visitor_id].place = VisitorInstance.INSIDE
+		_record(FactTypes.DOOR_FORCED, {"visitor": visitor_id})
 	return true
 
 

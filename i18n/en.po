@@ -64,6 +64,10 @@ msgstr "Test visitor"
 msgid "visitor.test_knocker.greeting"
 msgstr "Please, open up. It is cold out here."
 
+#. What the test visitor says when the player holds the door against them (card #94).
+msgid "visitor.test_knocker.held"
+msgstr "Then I'll find other shelter."
+
 #. Second test visitor (card #44), who blinks a lot; used only by the tests (tests/fixtures/), out of the game since card #82.
 msgid "visitor.test_hooded.name"
 msgstr "Hooded woman (test)"
@@ -71,6 +75,10 @@ msgstr "Hooded woman (test)"
 #. The second test visitor's line, heard through the door.
 msgid "visitor.test_hooded.greeting"
 msgstr "Let me in before they come back."
+
+#. What the hooded woman (test) says when the player holds the door against them (card #94).
+msgid "visitor.test_hooded.held"
+msgstr "Please. No."
 
 #. Door: ask the visitor a question.
 msgid "investigation.ask.name"
@@ -137,6 +145,10 @@ msgstr "The mother"
 msgid "visitor.mother.greeting"
 msgstr "Please. He's cold. Just until the rain stops."
 
+#. What the mother says when the player holds the door against them (card #94).
+msgid "visitor.mother.held"
+msgstr "Shh, shh. Nobody wants us here."
+
 #. The mother: question, neutral tone.
 msgid "question.mother.who.text"
 msgstr "Who are you?"
@@ -176,6 +188,10 @@ msgstr "The lamplighter"
 #. What the lamplighter says when knocking, heard through the door.
 msgid "visitor.lamplighter.greeting"
 msgstr "Oil. I only need oil. The road goes dark without me."
+
+#. What the lamplighter says when the player holds the door against them (card #94).
+msgid "visitor.lamplighter.held"
+msgstr "Let go of the door. The road won't wait."
 
 #. The lamplighter: question, neutral tone.
 msgid "question.lamplighter.who.text"
@@ -217,6 +233,10 @@ msgstr "The bride"
 msgid "visitor.bride.greeting"
 msgstr "Is it you? No. Not yet."
 
+#. What the bride says when the player holds the door against them (card #94).
+msgid "visitor.bride.held"
+msgstr "You're the one who sent him away."
+
 #. The bride: question, neutral tone.
 msgid "question.bride.who.text"
 msgstr "Who are you?"
@@ -256,6 +276,10 @@ msgstr "The masked boy"
 #. What the masked boy says when knocking, heard through the door.
 msgid "visitor.masked_boy.greeting"
 msgstr "Hey. Is there room in there? I'm small. I don't take up any space."
+
+#. What the boy says when the player holds the door against them (card #94).
+msgid "visitor.masked_boy.held"
+msgstr "Fine. I didn't even want to come in."
 
 #. The masked boy: question, neutral tone.
 msgid "question.masked_boy.who.text"

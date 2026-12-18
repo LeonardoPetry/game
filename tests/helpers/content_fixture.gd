@@ -38,6 +38,7 @@ static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:
 	def.id = id
 	def.name_key = "%s.name" % id
 	def.greeting_key = "%s.greeting" % id
+	def.held_line_key = "%s.held" % id
 	def.impostor_chance = impostor_chance
 	return def
 
@@ -280,6 +281,7 @@ static func db(defs: Array[Resource]) -> ContentDB:
 		if def is VisitorDef:
 			translation.add_message((def as VisitorDef).name_key, "nome")
 			translation.add_message((def as VisitorDef).greeting_key, "fala")
+			translation.add_message((def as VisitorDef).held_line_key, "fala")
 			var visitor := def as VisitorDef
 			for question: QuestionDef in visitor.questions + [visitor.opening_question]:
 				if question != null:

@@ -84,6 +84,14 @@ extends Resource
 @export_range(0.0, 600.0) var knock_delay_least: float = 3.0
 @export_range(0.0, 600.0) var knock_delay_most: float = 12.0
 
+@export_group("Hold")
+## The contest against one who forces the door (card #94): it lasts hold_seconds,
+## and the player must press this many times a second, from least for the most
+## patient visitor (20) to most for the least patient (1).
+@export_range(0.5, 10.0) var hold_seconds: float = 3.0
+@export_range(0.0, 30.0) var hold_presses_per_second_least: float = 4.0
+@export_range(0.0, 30.0) var hold_presses_per_second_most: float = 7.0
+
 @export_group("Weather")
 ## Chance of a dry day and of a day of rain; the rest are storms (card #90,
 ## numbers chosen by Leonardo on 18/12 for the playtest #53).

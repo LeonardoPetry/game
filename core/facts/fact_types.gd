@@ -28,7 +28,9 @@ const INVESTIGATED := &"investigated"
 const TELL_SEEN := &"tell_seen"
 ## A human ran out of patience at the door and went away. Args: visitor.
 const VISITOR_LEFT := &"visitor_left"
-## An impostor ran out of patience and forced the door open. Args: visitor.
+## A visitor forced the door open: an impostor out of patience, or one who
+## forces it and won the contest against the player holding it (card #94).
+## Args: visitor.
 const DOOR_FORCED := &"door_forced"
 ## The carriage left the refuge for a region and stopped at its entry. Args:
 ## region.

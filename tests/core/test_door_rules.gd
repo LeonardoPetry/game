@@ -550,3 +550,72 @@ func _three_visitors() -> ContentDB:
 	]
 	defs.append_array(ContentFixture.door())
 	return ContentFixture.db(defs)
+
+
+# Holding the door (card #94; docs/brainstorm.md, "Recusar: Segurar e
+# Ignorar"): the scene comes from the personality, the same for a human and an
+# impostor. Only one who forces the door asks for a contest, measured on the
+# screen as presses and decided here.
+func test_holding_a_sad_visitor_sends_them_away() -> void:
+	var rules := Knocks.everyone(RunRules.start(_content(), SEED))
+	assert_eq(rules.held_reaction(HUMAN), VisitorDef.HELD_SAD)
+	assert_eq(rules.presses_to_hold(HUMAN), 0)
+	assert_true(rules.submit(HoldDoor.new(HUMAN)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": HUMAN}), 1)
+
+
+func test_holding_one_who_forces_with_enough_presses_keeps_them_out() -> void:
+	var rules := Knocks.everyone(RunRules.start(_forcing(HUMAN), SEED))
+	var needed := rules.presses_to_hold(HUMAN)
+	assert_gt(needed, 0)
+	assert_true(rules.submit(HoldDoor.new(HUMAN, needed)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": HUMAN}), 1)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_FORCED), 0)
+
+
+# A human who forces the door gets in too: the contest is the same for both.
+func test_holding_one_who_forces_with_too_few_lets_them_in() -> void:
+	for id: StringName in [HUMAN, IMPOSTOR]:
+		var rules := Knocks.everyone(RunRules.start(_forcing(id), SEED))
+		assert_true(rules.submit(HoldDoor.new(id, rules.presses_to_hold(id) - 1)))
+		assert_eq(rules.state.visitors[id].place, VisitorInstance.INSIDE, "%s" % id)
+		assert_eq(rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": id}), 1, "the player held")
+		assert_eq(rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": id}), 1)
+		assert_eq(rules.encounter_end(id), FactTypes.DOOR_FORCED)
+
+
+func test_forcing_through_a_hold_asks_no_room() -> void:
+	var content := _forcing(HUMAN)
+	content.balance().inside_room = 0
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	rules.submit(HoldDoor.new(HUMAN))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.INSIDE)
+
+
+func test_the_less_patient_push_harder() -> void:
+	var content := _forcing(HUMAN)
+	content.visitor(IMPOSTOR).held_reaction = VisitorDef.HELD_FORCES
+	content.visitor(HUMAN).patience = 20
+	content.visitor(IMPOSTOR).patience = 1
+	var balance := content.balance()
+	balance.hold_seconds = 2.0
+	balance.hold_presses_per_second_least = 1.0
+	balance.hold_presses_per_second_most = 20.0
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	assert_eq(rules.presses_to_hold(HUMAN), 2, "the most patient: 2 s at 1 a second")
+	assert_eq(rules.presses_to_hold(IMPOSTOR), 40, "the least patient: 2 s at 20 a second")
+	assert_eq(rules.presses_to_hold(&"visitor.nobody"), 0)
+
+
+func test_a_hold_with_negative_presses_is_refused() -> void:
+	var rules := Knocks.everyone(RunRules.start(_forcing(HUMAN), SEED))
+	assert_false(rules.submit(HoldDoor.new(HUMAN, -1)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE)
+
+
+func _forcing(id: StringName) -> ContentDB:
+	var content := _content()
+	content.visitor(id).held_reaction = VisitorDef.HELD_FORCES
+	return content
