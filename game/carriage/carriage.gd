@@ -106,6 +106,7 @@ var _door_angle := 0.0
 @onready var _light_energy: float = _lantern_light.light_energy
 @onready var _lantern_in_hand: Marker3D = %LanternInHand
 @onready var _lantern_pick: Area3D = %LanternPick
+@onready var _lantern_hook: Area3D = %LanternHook
 @onready var _hand: Control = %Hand
 @onready var _dust: CPUParticles3D = %KnockDust
 @onready var _visitor_periscope: SeatedCamera = %VisitorPeriscope
@@ -162,7 +163,9 @@ func visitor_periscope() -> SeatedCamera:
 ## Whether the lantern hangs where the player can take it: not while it is raised
 ## at a visitor, nor already in hand.
 func lantern_can_be_taken() -> bool:
-	return not lantern_in_hand and not _lantern_raised
+	# Hung at the window by its search it stays there, lighting the stop, until
+	# the carriage rides on: the core counts the stop lit (review of #88).
+	return not lantern_in_hand and not _lantern_raised and not _lantern_at_window
 
 
 ## Whether a knock is shaking the door now.
@@ -205,9 +208,12 @@ func _knock_on(delta: float) -> void:
 
 # A lantern raised or in hand is not there to be found by the sight, which would
 # find the one in hand before anything it points at.
+# The empty hook is where the lantern hangs, in the same shape: both on the
+# usable layer, the sight's ray found either one (review of #88).
 func _update_lantern_pick() -> void:
 	if _lantern_pick != null:
 		_lantern_pick.collision_layer = USABLE_LAYER if lantern_can_be_taken() else 0
+		_lantern_hook.collision_layer = USABLE_LAYER if lantern_in_hand else 0
 
 
 # The flame follows the core even while a visitor's departure holds the door.

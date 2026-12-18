@@ -12,6 +12,7 @@ const MAIN_SCENE := "res://game/main.tscn"
 const SEED := 20261218
 const FRAME := 1.0 / 30.0
 const KNOCKER := &"visitor.knocker"
+const NEXT := &"visitor.next"
 const PERISCOPE := ContentFixture.PERISCOPE
 
 var _main: Node
@@ -136,6 +137,45 @@ func test_the_periscope_stands_the_player_up_when_the_visitor_goes() -> void:
 	assert_true(_walker().eyes.current)
 
 
+# REGRESSÃO — review of #88: the door showed someone the whole time the next
+# visitor took the first one's place, so the lens stayed on the new face,
+# which the periscope never looked at.
+func test_the_roof_s_lens_does_not_stay_on_the_next_visitor() -> void:
+	var defs := ContentFixture.region_with_stop()
+	defs.append(ContentFixture.visitor(KNOCKER))
+	defs.append(ContentFixture.visitor(NEXT))
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	_posts()._process(FRAME)
+	var first := Game.rules.visitor_at_door()
+	assert_true(_posts().enter(RunState.POST_PERISCOPE))
+	Game.submit(HoldDoor.new(first))
+	assert_ne(Game.rules.visitor_at_door(), &"", "nobody knocked after the first")
+	assert_ne(Game.rules.visitor_at_door(), first)
+	_posts()._process(FRAME)
+	assert_eq(Game.rules.state.post, RunState.WALKING, "the lens stayed on the next visitor")
+	assert_true(_walker().eyes.current)
+
+
+# REGRESSÃO — review of #88: the core saves the post, and a run loaded at the
+# door left the eyes free with the cursor loose and nothing of the door up.
+func test_a_run_loaded_at_a_post_opens_there_or_walking() -> void:
+	var state := RunSave.from_text(RunSave.to_text(Game.rules.state))
+	state.post = RunState.POST_DOOR
+	_swap_in(state)
+	_posts()._process(FRAME)
+	assert_false(_walker().walking, "loaded at the door, the eyes walk")
+	assert_true(_door_plaque().visible)
+	assert_true(_posts().leave())
+	# At the window, but the carriage stands at the refuge: no use, so walking.
+	state = RunSave.from_text(RunSave.to_text(Game.rules.state))
+	state.post = RunState.POST_WINDOW
+	_swap_in(state)
+	_posts()._process(FRAME)
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+	assert_true(_walker().walking)
+
+
 func test_the_lantern_is_taken_from_its_hook_and_hung_back() -> void:
 	var lantern := _carriage().get_node("%LanternPick") as Area3D
 	var hook := _carriage().get_node("%LanternHook") as Area3D
@@ -158,6 +198,16 @@ func test_under_the_map_the_sight_uses_nothing() -> void:
 	assert_eq(Game.rules.state.post, RunState.WALKING)
 	_posts().covered = false
 	assert_false(_walker().covered)
+
+
+# As a load does: a new RunRules on a saved state, wired to Game's signals.
+func _swap_in(state: RunState) -> void:
+	Game.rules.fact_recorded.disconnect(Game.fact_recorded.emit)
+	Game.rules.state_changed.disconnect(Game.state_changed.emit)
+	Game.rules = RunRules.new(Game.content, state)
+	Game.rules.fact_recorded.connect(Game.fact_recorded.emit)
+	Game.rules.state_changed.connect(Game.state_changed.emit)
+	Game.state_changed.emit()
 
 
 func _interact() -> InputEventAction:

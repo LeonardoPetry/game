@@ -12,9 +12,11 @@
 # hatch while the hook can be thrown or is out. When that use ends (a knock
 # interrupts the stop, the carriage rides on, the visitor goes), the player is
 # stood up. At the hatch, leave_post waits while the hook flies or something
-# holds the rope: only the plaque's button lets go of it (game/stop/stop.gd). A
-# run loaded with something on the rope opens on the hook (game/stop/
-# hook_view.gd), and the player is at the hatch again.
+# holds the rope: only the plaque's button lets go of it (game/stop/stop.gd).
+# The core keeps the post in the save: a run loaded at a post opens there, if
+# the post still has a use, and walking otherwise (review of #88). A run loaded
+# with something on the rope opens on the hook (game/stop/hook_view.gd), and so
+# at the hatch.
 #
 # The lantern is picked up from where it hangs and carried (decided by Leonardo
 # on 18/12): in hand is only the screen's, since no rule reads it, and the door
@@ -54,6 +56,8 @@ var covered := false:
 # own (a new day, a new run), and the screen follows.
 var _at := RunState.WALKING
 var _looking_at_visitor := false
+# Whom the roof's lens looks at: another at the door is not theirs to see.
+var _watched := &""
 var _lantern_lit_stop := false
 
 
@@ -147,6 +151,12 @@ func usable(at: StringName) -> bool:
 func enter(at: StringName) -> bool:
 	if post() != RunState.WALKING or not usable(at) or not Game.submit(EnterPost.new(at)):
 		return false
+	_show_post(at)
+	return true
+
+
+# The screen's half of a post: the eyes, and what the post opens.
+func _show_post(at: StringName) -> void:
 	_at = at
 	walker.lock_to(carriage.call(&"post_spot", at) as Node3D)
 	match at:
@@ -157,7 +167,6 @@ func enter(at: StringName) -> bool:
 		RunState.POST_HATCH:
 			if not view.hook().is_out():
 				view.hook().take_out()
-	return true
 
 
 ## Gets up from the post. Unless forced, not while the hook flies or something
@@ -209,6 +218,13 @@ func _keep_posts_in_step() -> void:
 	var at := post()
 	if _at != RunState.WALKING and at != _at:
 		_stood_up(_at)
+	elif _at == RunState.WALKING and at != RunState.WALKING:
+		# A run loaded (or swapped in) at a post this screen never entered.
+		if usable(at):
+			_show_post(at)
+		else:
+			Game.submit(LeavePost.new())
+		return
 	if at == RunState.WALKING and view.hook().is_out() and not covered:
 		enter(RunState.POST_HATCH)
 		return
@@ -217,7 +233,7 @@ func _keep_posts_in_step() -> void:
 		RunState.POST_WINDOW:
 			kept = _at_stop()
 		RunState.POST_PERISCOPE:
-			kept = door.call(&"shows_visitor") if _looking_at_visitor else view.periscope_up and _at_stop()
+			kept = _still_watched() if _looking_at_visitor else view.periscope_up and _at_stop()
 		RunState.POST_HATCH:
 			kept = usable(RunState.POST_HATCH)
 	if not kept:
@@ -232,15 +248,25 @@ func _look_through_periscope() -> void:
 		if not Game.rules.investigated_this_encounter(visitor, PERISCOPE):
 			Game.submit(Investigate.new(visitor, PERISCOPE))
 		_looking_at_visitor = true
+		_watched = visitor
 		(carriage.call(&"visitor_periscope") as Camera3D).make_current()
 		eyepiece.show()
 	else:
 		stop.call(&"look_through_periscope")
 
 
+# The lens stays on the one it looked at while they go, but not on whoever
+# knocks next: that one was never looked at, and the periscope's tells of the
+# first would be drawn on a face they were never paid for (review of #88).
+func _still_watched() -> bool:
+	var at_door := Game.rules.visitor_at_door()
+	return door.call(&"shows_visitor") and (at_door == _watched or at_door == &"")
+
+
 func _stop_looking_through_periscope() -> void:
 	if _looking_at_visitor:
 		_looking_at_visitor = false
+		_watched = &""
 		walker.eyes.make_current()
 		eyepiece.hide()
 	view.lower_periscope()

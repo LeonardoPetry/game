@@ -53,6 +53,9 @@ var _blend := 0.0
 
 func _ready() -> void:
 	eyes.top_level = true
+	# Before the cabin, its parent, which places the lantern in hand on the eyes:
+	# after it, the lantern trailed the head by a frame (review of #88).
+	process_priority = -1
 	place_eyes(0.0)
 
 

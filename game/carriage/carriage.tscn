@@ -408,7 +408,7 @@ transform = Transform3D(1, 0, 0, 0, 0.5, -0.866025, 0, 0.866025, 0.5, 0.55, 1.55
 [node name="LanternHook" type="Area3D" parent="Cabin"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.55, 0.45)
-collision_layer = 2
+collision_layer = 0
 collision_mask = 0
 monitoring = false
 monitorable = false

@@ -245,6 +245,32 @@ func test_the_lantern_in_hand_follows_the_eyes_and_leaves_the_sight() -> void:
 	assert_eq(pick.collision_layer, 0)
 
 
+# REGRESSÃO — review of #88: the empty hook sat on the usable layer in the same
+# place and shape as the lantern hanging on it, and the sight's ray found either
+# one, so aiming at the lantern could do nothing. Through the sight, as played.
+func test_the_sight_finds_the_hanging_lantern_and_then_its_empty_hook() -> void:
+	var walker := _carriage.get_node("Walker") as CabinWalker
+	var rest := (_carriage.get_node("%LanternRest") as Node3D).global_position
+	# Clear of the bench, which would push the body out of it.
+	walker.global_position = Vector3(rest.x - 0.5, 0.0, rest.z - 0.2)
+	var at := rest - (walker.global_position + Vector3(0.0, CabinWalker.EYE_HEIGHT, 0.0))
+	walker.angles = Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	walker.place_eyes(1.0)
+	for frame: int in 3:
+		await wait_physics_frames(1)
+		assert_eq(walker.aimed(), _carriage.get_node("%LanternPick"), "the sight missed the lantern on its hook")
+	_carriage.set(&"lantern_in_hand", true)
+	await wait_physics_frames(2)
+	assert_eq(walker.aimed(), _carriage.get_node("%LanternHook"), "the sight missed the empty hook")
+
+
+# REGRESSÃO — review of #88: the cabin, parent of the walker, placed the lantern
+# in hand before the walker placed the eyes, so it trailed the head a frame.
+func test_the_eyes_move_before_the_lantern_in_hand_follows_them() -> void:
+	var walker := _carriage.get_node("Walker") as CabinWalker
+	assert_lt(walker.process_priority, _carriage.process_priority, "the lantern in hand is placed before the eyes")
+
+
 # Card #88 (docs/brainstorm.md, "A batida longe da porta"): the knock shakes the
 # door and shakes dust down, again while nobody comes, and stops for a player at
 # the door or a door left alone.
@@ -330,8 +356,10 @@ func test_each_side_wall_has_a_window_onto_the_stage() -> void:
 func test_the_lightning_shadow_falls_where_the_gap_shows_it() -> void:
 	# Card #77: the shadow sat to the visitor's right, behind the door's edge,
 	# and at 26° the hooded woman showed 0 px of it: a human looked like a
-	# creature. The gap shows the visitor's left side from the door's post
-	# (card #88), where the player stands to look.
+	# creature. Since card #88 the measure is from the door's post, where the
+	# player stands to look. It checks only that the shadow's middle stands
+	# clear of the figure's: whether the door's edge hides it there is the gap
+	# board's count (tools/art_pipeline/prancha_fresta.gd).
 	var walker := _carriage.get_node("Walker") as CabinWalker
 	walker.lock_to(_carriage.get_node("%DoorSpot") as Node3D)
 	walker.place_eyes(1.0)
