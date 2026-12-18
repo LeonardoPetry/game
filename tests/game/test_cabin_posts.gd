@@ -68,6 +68,33 @@ func test_a_post_locks_the_eyes_and_leave_post_frees_them() -> void:
 	assert_false(_door_plaque().visible, "the door's plaques stayed up behind a player walking")
 
 
+# The real way in: the sight on the door and interact. Was the click on the
+# door of #83 (test_carriage_scene.gd), which asked to go there once.
+func test_interact_with_the_sight_on_the_door_stops_there() -> void:
+	var walker := _walker()
+	walker.global_position = Vector3(0.0, 0.0, -0.3)
+	walker.angles = Vector2.ZERO
+	walker.place_eyes(1.0)
+	await wait_physics_frames(2)
+	assert_eq(walker.aimed(), _carriage().get_node("%DoorPick"), "the sight does not find the door")
+	assert_true(_posts().can_use(walker.aimed()))
+	_posts()._unhandled_input(_interact())
+	assert_eq(Game.rules.state.post, RunState.POST_DOOR)
+	assert_true(_door_plaque().visible)
+	_posts()._unhandled_input(_interact())
+	assert_eq(Game.rules.state.post, RunState.POST_DOOR, "interact at the post got up or went elsewhere")
+
+
+# The door's screen and the cabin move together: at the door's post the hand
+# rises, and getting up lowers it (was test_the_main_scene_ties_the_door_screen
+# _to_the_cabin, through the bench).
+func test_the_door_s_post_raises_the_hand_and_leaving_lowers_it() -> void:
+	assert_true(_posts().enter(RunState.POST_DOOR))
+	assert_true(_carriage().get(&"_at_door"), "the hand stayed down at the door")
+	assert_true(_posts().leave())
+	assert_false(_carriage().get(&"_at_door"))
+
+
 # A new run (and a new day, tests/core/test_time_rules.gd) begins with the player
 # walking: the screen stands up too, or the eyes stay locked at a door the core
 # no longer has them at.
@@ -127,13 +154,17 @@ func test_under_the_map_the_sight_uses_nothing() -> void:
 	_posts().covered = true
 	assert_true(_walker().covered)
 	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_VISIBLE)
-	var interact := InputEventAction.new()
-	interact.action = &"interact"
-	interact.pressed = true
-	_posts()._unhandled_input(interact)
+	_posts()._unhandled_input(_interact())
 	assert_eq(Game.rules.state.post, RunState.WALKING)
 	_posts().covered = false
 	assert_false(_walker().covered)
+
+
+func _interact() -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = &"interact"
+	event.pressed = true
+	return event
 
 
 func _investigated() -> int:
