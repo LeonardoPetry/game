@@ -225,22 +225,29 @@ func presses_to_hold(visitor_id: StringName) -> int:
 
 ## Whether one more fits inside the carriage or on its step (card #94). Only
 ## the player's answer asks it: whoever forces the door is in all the same.
-## Only who boarded since the carriage was last at the refuge counts: whoever
-## came back stays there until the fogueira (slice 3) chooses who travels.
 func has_room(place: StringName) -> bool:
 	var balance := _content.balance()
 	var room := 0
 	if balance != null:
 		room = balance.inside_room if place == VisitorInstance.INSIDE else balance.step_room if place == VisitorInstance.ON_STEP else 0
+	return travellers(place).size() < room
+
+
+## Who travels in this place, inside or on the step, in id order: only who
+## boarded since the carriage was last at the refuge. Whoever came back stays
+## there until the fogueira (#97) chooses who travels. What the room counts, what
+## a road may befall (card #96) and who the stop's view shows holding the step.
+func travellers(place: StringName) -> Array[StringName]:
 	var boarded := {}
 	for fact: Fact in _facts_since(FactTypes.REFUGE_RETURNED):
 		if WENT_IN.has(fact.type) or fact.type == FactTypes.VISITOR_CLIMBED:
 			boarded[fact.args.get("visitor")] = true
-	var taken := 0
-	for visitor: VisitorInstance in state.visitors.values():
-		if visitor.place == place and boarded.has(visitor.visitor_id):
-			taken += 1
-	return taken < room
+	var riding: Array[StringName] = []
+	for def: VisitorDef in _content.visitors():
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and visitor.place == place and boarded.has(def.id):
+			riding.append(def.id)
+	return riding
 
 
 ## How the visitor's last encounter at the door ended, as the type of the fact
@@ -692,10 +699,11 @@ func hand_is_hurt() -> bool:
 
 
 ## The oil left in the lantern, which leaves the refuge full: each road burns its
-## length both ways, and each search of a stop its own oil (card #57). The
-## screen asks flame() instead.
+## length both ways, each search of a stop its own oil (card #57), and an
+## impostor riding inside may take some (card #96). The screen asks flame()
+## instead.
 func oil_left() -> int:
-	return maxi(0, _content.balance().lantern_oil - expedition_strain())
+	return maxi(0, _content.balance().lantern_oil - expedition_strain() - _oil_taken())
 
 
 ## How far and how long the carriage has been out since the refuge, in the oil
@@ -709,8 +717,10 @@ func expedition_strain() -> int:
 ## Whether the lantern burns: while it has oil, and at a stop until the carriage
 ## leaves when a search there burned the last drop. Since it burns the whole
 ## visit once it came lit, this is whether the carriage arrived with oil left.
+## An impostor inside may put it out on the road: it stays out until the next
+## one (card #96).
 func lantern_burns() -> bool:
-	return _content.balance().lantern_oil - _oil_burned(false) > 0
+	return _content.balance().lantern_oil - _oil_burned(false) - _oil_taken() > 0 and not _snuffed_this_visit()
 
 
 ## How the flame burns now, from the share of the lantern burned (BalanceDef
@@ -940,6 +950,8 @@ func _travel(road_id: StringName) -> bool:
 	_leave_behind()
 	state.map_node = to
 	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to})
+	# Before the knock: a lantern put out on the way is dark for it too.
+	_journey(road_id)
 	_draw_knock()
 	_check_stop_arrival()
 	return true
@@ -956,6 +968,68 @@ func knock_chance() -> float:
 	if not lantern_burns():
 		chance *= balance.knock_dark_factor
 	return minf(chance, 1.0)
+
+
+## The chance that this road, taken from here, loses each one riding the step
+## (card #96): the longer the road and the expedition, the likelier, and more in
+## the dark. The same for a human and an impostor.
+func step_loss_chance_on(road_id: StringName) -> float:
+	var balance := _content.balance()
+	var road := _content.road(road_id)
+	if balance == null:
+		return 0.0
+	var length := road.length if road != null else 1
+	var chance := minf(balance.step_loss_chance + balance.step_loss_per_length * length + balance.step_loss_per_strain * expedition_strain(), balance.step_loss_most)
+	if not lantern_burns():
+		chance *= balance.step_loss_dark_factor
+	return minf(chance, 1.0)
+
+
+## The chance that an impostor riding inside does some small harm on the next
+## road (card #96): more in the dark, as docs/brainstorm.md, "O custo do
+## escuro", has it.
+func mischief_chance() -> float:
+	var balance := _content.balance()
+	if balance == null:
+		return 0.0
+	var chance := balance.mischief_chance
+	if not lantern_burns():
+		chance *= balance.mischief_dark_factor
+	return minf(chance, 1.0)
+
+
+# What a road befalls those who ride with the carriage (card #96), in id order,
+# from the journey generator alone (section 6). Each one draws two rolls whatever
+# their nature and place, so what happens to one never depends on what the
+# others are. Read after the road is recorded: its oil is burned, its length
+# counts for the strain, and a lantern put out at the last stop burns again.
+func _journey(road_id: StringName) -> void:
+	var balance := _content.balance()
+	var rng := state.rngs.get_rng(RunRngs.JOURNEY)
+	var loss := step_loss_chance_on(road_id)
+	var on_step := travellers(VisitorInstance.ON_STEP)
+	var inside := travellers(VisitorInstance.INSIDE)
+	for def: VisitorDef in _content.visitors():
+		if not (on_step.has(def.id) or inside.has(def.id)):
+			continue
+		var roll := rng.randf()
+		var which := rng.randf()
+		var visitor := state.visitors[def.id]
+		if on_step.has(def.id) and chance_holds(roll, loss):
+			visitor.place = VisitorInstance.LOST
+			var how := FactTypes.VISITOR_FLED if visitor.nature == VisitorInstance.IMPOSTOR else FactTypes.VISITOR_FELL
+			_record(how, {"visitor": def.id})
+		elif inside.has(def.id) and visitor.nature == VisitorInstance.IMPOSTOR and balance != null and chance_holds(roll, mischief_chance()):
+			_harm(def.id, chance_holds(which, balance.mischief_snuff_share))
+
+
+# Putting out a lantern already out does nothing, so that harm takes oil instead;
+# with no oil left either, there is nothing to harm, and no fact says otherwise.
+func _harm(visitor_id: StringName, snuff: bool) -> void:
+	if snuff and lantern_burns():
+		_record(FactTypes.LANTERN_SNUFFED, {"visitor": visitor_id})
+	elif oil_left() > 0:
+		_record(FactTypes.OIL_TAKEN, {"visitor": visitor_id})
 
 
 # Driving off from someone knocking is pretending nobody knocked: they are left
@@ -1173,6 +1247,30 @@ func _oil_burned(with_this_visit: bool) -> int:
 			if action != null:
 				burned += action.oil_cost
 	return burned
+
+
+# The oil impostors took since the refuge (card #96). Not part of the strain:
+# taking oil is no distance, so the knocks do not count it.
+func _oil_taken() -> int:
+	var balance := _content.balance()
+	var taken := 0
+	for fact: Fact in _facts_since(FactTypes.REFUGE_RETURNED):
+		if fact.type == FactTypes.OIL_TAKEN:
+			taken += balance.mischief_oil
+	return taken
+
+
+# Whether an impostor put the lantern out on the road that brought the carriage
+# here: it stays out until the next road.
+func _snuffed_this_visit() -> bool:
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		var type := entries[i].type
+		if type == FactTypes.LANTERN_SNUFFED:
+			return true
+		if type == FactTypes.ROAD_TRAVELLED or type == FactTypes.REGION_ENTERED or type == FactTypes.REFUGE_RETURNED:
+			return false
+	return false
 
 
 ## Whether this search of a stop sees now: one by the lantern's light sees

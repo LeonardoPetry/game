@@ -79,6 +79,19 @@ const LIGHTNING_STRUCK := &"lightning_struck"
 ## so whoever walks back from the leaving finds no investigation behind it.
 ## Args: visitor.
 const WAITED_OUT := &"waited_out"
+## A human riding the step fell on a road, screaming (card #96): what is violent
+## is heard. Args: visitor.
+const VISITOR_FELL := &"visitor_fell"
+## An impostor riding the step let go on a road, without a sound (card #96):
+## only who looks finds them gone. Args: visitor.
+const VISITOR_FLED := &"visitor_fled"
+## An impostor riding inside took some oil on a road (card #96), as much as
+## BalanceDef.mischief_oil, read when the oil is counted, like a road's length.
+## Args: visitor.
+const OIL_TAKEN := &"oil_taken"
+## An impostor riding inside put the lantern out on a road (card #96): it stays
+## out until the next road. Args: visitor.
+const LANTERN_SNUFFED := &"lantern_snuffed"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
@@ -86,7 +99,7 @@ const ALL: Array[StringName] = [
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
-	VISITOR_KNOCKED,
+	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -119,6 +132,10 @@ const ARGS: Dictionary[StringName, Array] = {
 	WAITED_OUT: ["visitor"],
 	VISITOR_CLIMBED: ["visitor"],
 	VISITOR_KNOCKED: ["visitor"],
+	VISITOR_FELL: ["visitor"],
+	VISITOR_FLED: ["visitor"],
+	OIL_TAKEN: ["visitor"],
+	LANTERN_SNUFFED: ["visitor"],
 }
 
 
