@@ -75,7 +75,8 @@ const ROPE_FOLLOWED := &"rope_followed"
 ## A lightning fell, as the day's weather had it (card #90). Args: post (where
 ## the player stood, "" walking), stop (the stop its flash lit from the window or
 ## the periscope, or "" when it lit none), visitor (the one at the door it lit
-## through the open gap or from the periscope, or "" when it lit none).
+## through the open gap or from the periscope, or the face at the window it lit
+## for a player there (card #98), or "" when it lit none).
 const LIGHTNING_STRUCK := &"lightning_struck"
 ## The visitor at the door ran out of patience waiting, with no action to blame
 ## (card #91): recorded just before the visitor_left or door_forced it brings,
@@ -100,6 +101,10 @@ const LANTERN_SNUFFED := &"lantern_snuffed"
 ## (ChoiceDef.oil), read when the oil is counted, like a road's length. Args:
 ## visitor, choice.
 const OIL_GIVEN := &"oil_given"
+## A visitor the player ignored looked in at the uncovered window and saw them
+## (card #98): the pretending fell. A face at a covered window sees nobody and
+## records nothing. Args: visitor.
+const VISITOR_AT_WINDOW := &"visitor_at_window"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
@@ -108,6 +113,7 @@ const ALL: Array[StringName] = [
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
+	VISITOR_AT_WINDOW,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -145,6 +151,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	OIL_TAKEN: ["visitor"],
 	LANTERN_SNUFFED: ["visitor"],
 	OIL_GIVEN: ["visitor", "choice"],
+	VISITOR_AT_WINDOW: ["visitor"],
 }
 
 

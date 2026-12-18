@@ -7,7 +7,9 @@
 # from the roads and searches in the fact log. The time of day and the post
 # (#87) are fields: time passes every tenth of a second, too often for a fact.
 # So are the day's weather and when its next lightning falls (#90), which the
-# time is compared with.
+# time is compared with. The window's cloth and what the last visitor ignored
+# at the door means to do (#98) are fields too: a plan the player never learns
+# is no fact of the run, and the cloth goes up and down too freely to log.
 class_name RunState
 extends RefCounted
 
@@ -30,6 +32,20 @@ const WEATHERS: Array[StringName] = [WEATHER_DRY, WEATHER_RAIN, WEATHER_STORM]
 const NO_LIGHTNING := -1
 ## Nobody is on their way to knock.
 const NO_KNOCK := -1
+
+## What a visitor ignored at the door does (card #98; docs/brainstorm.md,
+## "Recusar: Segurar e Ignorar"), drawn by RunRules.ignored_plan_for. Leaving
+## and coming back later happen at once; waiting and the window wait for
+## ignored_due, and the face then stays at the window until it too.
+const IGNORED_LEAVE := &"leave"
+const IGNORED_WAIT := &"wait"
+const IGNORED_WINDOW := &"window"
+const IGNORED_LATER := &"later"
+const IGNORED_AT_WINDOW := &"at_window"
+## The plans a run keeps until they are due.
+const IGNORED_PENDING: Array[StringName] = [IGNORED_WAIT, IGNORED_WINDOW, IGNORED_AT_WINDOW]
+## No plan of an ignored visitor is waiting for its time.
+const NOTHING_DUE := -1
 
 var run_seed: int
 var day: int = 1
@@ -57,6 +73,14 @@ var next_lightning: int = NO_LIGHTNING
 ## The time of day, in PassTime steps, at which someone a road brought knocks,
 ## or NO_KNOCK (card #94). A field and not a fact, like next_lightning.
 var next_knock: int = NO_KNOCK
+## Whether the cloth is down over the right window (card #98).
+var window_covered := false
+## The visitor last ignored at the door whose plan is still to come, or &"";
+## the plan, one of IGNORED_PENDING; and the time of day, in PassTime steps, it
+## comes due, or NOTHING_DUE. One at a time, like the knocks.
+var ignored: StringName = &""
+var ignored_plan: StringName = &""
+var ignored_due: int = NOTHING_DUE
 
 
 func _init(seed_of_run: int) -> void:
@@ -85,6 +109,10 @@ func to_dict() -> Dictionary:
 		"weather": String(weather),
 		"next_lightning": next_lightning,
 		"next_knock": next_knock,
+		"window_covered": window_covered,
+		"ignored": String(ignored),
+		"ignored_plan": String(ignored_plan),
+		"ignored_due": ignored_due,
 	}
 
 
@@ -104,4 +132,8 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.weather = StringName(data["weather"])
 	state.next_lightning = int(data["next_lightning"])
 	state.next_knock = int(data["next_knock"])
+	state.window_covered = bool(data["window_covered"])
+	state.ignored = StringName(data["ignored"])
+	state.ignored_plan = StringName(data["ignored_plan"])
+	state.ignored_due = int(data["ignored_due"])
 	return state

@@ -822,3 +822,75 @@ func test_encounter_marks_outside_the_log_are_rejected() -> void:
 	]
 	for i: int in cases.size():
 		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)
+
+
+# A run saved before the window (card #98): the window was always uncovered,
+# whoever was ignored just left, and the ignored generator starts where a new
+# run with that seed would have it. Written out as version 10 wrote it.
+func test_a_version_10_run_loads_uncovered_with_no_plan() -> void:
+	var visitor := {"visitor_id": "visitor.knocker", "nature": "human", "place": "away", "tells": [], "actions_taken": 0, "patience_spent": 0, "worn_steps": 0, "encounter_from": VisitorInstance.NOT_YET}
+	var v10 := {
+		"save_version": 10,
+		"run": {
+			"run_seed": 6,
+			"day": 2,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5, "weather": 6, "journey": 7},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {"visitor.knocker": visitor},
+			"facts": [],
+			"time_of_day": 80,
+			"post": "door",
+			"weather": "rain",
+			"next_lightning": 300,
+			"next_knock": -1,
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v10))
+	assert_not_null(back)
+	if back == null:
+		return
+	var rngs := back.rngs.to_dict()
+	assert_eq(rngs[String(RunRngs.IGNORED)], RunRngs.fresh_state(6, RunRngs.IGNORED))
+	assert_eq(rngs[String(RunRngs.JOURNEY)], 7)
+	assert_false(back.window_covered)
+	assert_eq(back.ignored, &"")
+	assert_eq(back.ignored_plan, &"")
+	assert_eq(back.ignored_due, RunState.NOTHING_DUE)
+
+
+func test_window_values_outside_their_shape_are_rejected() -> void:
+	var played := _played_run()
+	played.state.ignored = &"visitor.knocker"
+	played.state.ignored_plan = RunState.IGNORED_WAIT
+	played.state.ignored_due = played.state.time_of_day + 40
+	var text := RunSave.to_text(played.state)
+	assert_not_null(RunSave.from_text(text), "the plan itself is accepted")
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run.erase("window_covered"),
+		func(run: Dictionary) -> void: run["window_covered"] = 1,
+		func(run: Dictionary) -> void: run["rngs"].erase(String(RunRngs.IGNORED)),
+		func(run: Dictionary) -> void: run["ignored"] = 3,
+		func(run: Dictionary) -> void: run["ignored"] = "visitor.nobody",
+		func(run: Dictionary) -> void: run["ignored_plan"] = "dance",
+		# Leaving and coming back later are never kept: they happen at once.
+		func(run: Dictionary) -> void: run["ignored_plan"] = String(RunState.IGNORED_LEAVE),
+		func(run: Dictionary) -> void: run["ignored_plan"] = "",
+		func(run: Dictionary) -> void: run["ignored_due"] = "40",
+		# Behind the clock it would come due on the first step.
+		func(run: Dictionary) -> void: run["ignored_due"] = run["time_of_day"],
+		func(run: Dictionary) -> void: run["ignored_due"] = RunState.NOTHING_DUE,
+		# No visitor, but a plan or a due time left over.
+		func(run: Dictionary) -> void:
+			run["ignored"] = ""
+			run["ignored_plan"] = "",
+		func(run: Dictionary) -> void:
+			run["ignored"] = ""
+			run["ignored_due"] = RunState.NOTHING_DUE,
+		func(run: Dictionary) -> void: run["facts"].append({"type": String(FactTypes.VISITOR_AT_WINDOW), "day": 1, "args": {}}),
+	]
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
