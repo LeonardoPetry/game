@@ -76,6 +76,10 @@ msgstr "Back"
 msgid "ui.refuge.return"
 msgstr "Return to the refuge"
 
+#. Caption of the scream of someone who fell from the step on a road (card #96), until there is sound (#38). No name: a scream is heard, not who screamed.
+msgid "ui.journey.scream"
+msgstr "A scream, outside."
+
 #. Test visitor of the foundation thread (card #34); used only by the tests (tests/fixtures/), out of the game since card #82.
 msgid "visitor.test_knocker.name"
 msgstr "Test visitor"

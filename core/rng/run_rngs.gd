@@ -3,7 +3,7 @@
 # results of another, so old runs replay the same in the simulator. The systems
 # the document named at first came together, so a card that began to draw in one
 # did not change the save format; the weather came later (card #90), with save
-# version 6.
+# version 6, and the journey (card #96), with save version 9.
 class_name RunRngs
 extends RefCounted
 
@@ -14,8 +14,11 @@ const DOOR := &"door"
 const HOOK := &"hook"
 ## The day's weather and when each lightning falls (card #90).
 const WEATHER := &"weather"
+## What befalls those who ride with the carriage on a road: who is lost from
+## the step, what an impostor inside does (card #96).
+const JOURNEY := &"journey"
 # Append only: a system's place in this list is part of its seed derivation.
-const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK, WEATHER]
+const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK, WEATHER, JOURNEY]
 
 # splitmix64 constants, written as the signed values of 0x9E3779B97F4A7C15,
 # 0xBF58476D1CE4E5B9 and 0x94D049BB133111EB (GDScript int is signed 64-bit).

@@ -84,6 +84,25 @@ extends Resource
 @export_range(0.0, 600.0) var knock_delay_least: float = 3.0
 @export_range(0.0, 600.0) var knock_delay_most: float = 12.0
 
+@export_group("Journey")
+## The chance that a road loses each one riding the step (card #96): this much,
+## plus per_length for each length of the road and per_strain for each point of
+## the expedition's strain, up to most, and then times dark_factor when the
+## lantern is out. Never past certain. The same for a human and an impostor: only
+## the sound tells them apart (decided by Leonardo on 18/12).
+@export_range(0.0, 1.0) var step_loss_chance: float = 0.04
+@export_range(0.0, 1.0) var step_loss_per_length: float = 0.03
+@export_range(0.0, 1.0) var step_loss_per_strain: float = 0.01
+@export_range(0.0, 1.0) var step_loss_most: float = 0.4
+@export_range(1.0, 5.0) var step_loss_dark_factor: float = 1.5
+## The chance that an impostor riding inside does some small harm on a road,
+## times dark_factor when the lantern is out, never past certain; of those harms,
+## the share that puts the lantern out, and the oil the others take.
+@export_range(0.0, 1.0) var mischief_chance: float = 0.3
+@export_range(1.0, 5.0) var mischief_dark_factor: float = 2.0
+@export_range(0.0, 1.0) var mischief_snuff_share: float = 0.4
+@export_range(1, 100) var mischief_oil: int = 1
+
 @export_group("Hold")
 ## The contest against one who forces the door (card #94): it lasts hold_seconds,
 ## and the player must press this many times a second, from least for the most

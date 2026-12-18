@@ -76,6 +76,10 @@ msgstr "Voltar"
 msgid "ui.refuge.return"
 msgstr "Voltar ao refúgio"
 
+#. Legenda do grito de quem caiu do estribo numa estrada (card #96), até existir som (#38). Sem nome: ouve-se um grito, não quem gritou.
+msgid "ui.journey.scream"
+msgstr "Um grito, lá fora."
+
 #. Visitante de teste do fio condutor (card #34); só os testes o usam (tests/fixtures/), fora do jogo desde o card #82.
 msgid "visitor.test_knocker.name"
 msgstr "Visitante de teste"

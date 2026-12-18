@@ -17,8 +17,9 @@ static func everyone(rules: RunRules) -> RunRules:
 
 
 ## Whoever is not travelling with the carriage starts a new encounter at the
-## door, as the next day brought before #94.
+## door, as the next day brought before #94. Whoever was lost from the step
+## (card #96) is gone for the run.
 static func again(rules: RunRules) -> void:
 	for visitor: VisitorInstance in rules.state.visitors.values():
-		if visitor.place != VisitorInstance.INSIDE and visitor.place != VisitorInstance.ON_STEP:
+		if visitor.place == VisitorInstance.OUTSIDE or visitor.place == VisitorInstance.AWAY:
 			visitor.knock_again()

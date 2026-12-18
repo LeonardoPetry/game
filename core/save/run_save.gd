@@ -17,7 +17,8 @@ extends RefCounted
 ## 6: the weather generator, the day's weather and the next lightning (#90).
 ## 7: the patience the time wore off each visitor (#91).
 ## 8: the next knock a road brought, and visitors on the step (#94).
-const SAVE_VERSION := 8
+## 9: the journey generator, and visitors lost from the step (#96).
+const SAVE_VERSION := 9
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -106,6 +107,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_6_to_7(run)
 	if version < 8:
 		run = _from_7_to_8(run)
+	if version < 9:
+		run = _from_8_to_9(run)
 	return run
 
 
@@ -192,6 +195,15 @@ static func _from_6_to_7(run: Variant) -> Variant:
 static func _from_7_to_8(run: Variant) -> Variant:
 	if run is Dictionary:
 		run["next_knock"] = RunState.NO_KNOCK
+	return run
+
+
+# Version 8 came before the journey (card #96): nothing drew from its generator,
+# which starts where a new run with that seed would have it.
+static func _from_8_to_9(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("rngs") is Dictionary and (run as Dictionary).get("run_seed") is int):
+		return run
+	run["rngs"][String(RunRngs.JOURNEY)] = RunRngs.fresh_state(run["run_seed"], RunRngs.JOURNEY)
 	return run
 
 

@@ -20,9 +20,14 @@ const ON_STEP := &"on_step"
 ## the first starts here. A road's knock brings one back in a later expedition
 ## (card #94).
 const AWAY := &"away"
+## Lost from the step on a road (card #96): a human who fell, an impostor who
+## let go. Gone for the run: they never knock again, and the fogueira (#97)
+## keeps their place empty. Coming back later, hostile, dead or saved by
+## someone, is left for a card of its own.
+const LOST := &"lost"
 
 const NATURES: Array[StringName] = [HUMAN, IMPOSTOR]
-const PLACES: Array[StringName] = [OUTSIDE, INSIDE, ON_STEP, AWAY]
+const PLACES: Array[StringName] = [OUTSIDE, INSIDE, ON_STEP, AWAY, LOST]
 
 var visitor_id: StringName
 var nature: StringName

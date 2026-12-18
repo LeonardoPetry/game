@@ -1,0 +1,95 @@
+# Who holds the step, outside the cabin (card #96): one figure for each one the
+# core says travels on the step, beside the door, where the right window and
+# the periscope see them. Whoever a road loses is gone from it, and a run loaded
+# or started anew is shown as its state says, without a fact to tell it.
+# Driven through the Game autoload; its catalog and run are put back after.
+extends GutTest
+
+const SEED := 20261218
+const A := &"visitor.a"
+const B := &"visitor.b"
+
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+var _riders: StepRiders
+
+
+func before_all() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+
+
+func after_all() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
+
+
+func before_each() -> void:
+	var defs := ContentFixture.region()
+	for id: StringName in [A, B]:
+		var visitor := ContentFixture.visitor(id, 0.0)
+		visitor.portrait = ContentFixture.portrait(StringName("portrait.%s" % id))
+		defs.append_array([visitor, visitor.portrait])
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	_riders = StepRiders.new()
+	add_child_autofree(_riders)
+
+
+func test_nobody_holds_the_step_at_first() -> void:
+	assert_eq(_riders.shown(), [])
+
+
+func test_whoever_climbs_holds_the_step() -> void:
+	assert_true(Game.submit(LetClimb.new(A)))
+	assert_eq(_riders.shown(), [A])
+
+
+func test_whoever_goes_inside_is_not_on_the_step() -> void:
+	assert_true(Game.submit(OpenDoor.new(A)))
+	assert_eq(_riders.shown(), [])
+
+
+func test_whoever_the_road_loses_is_gone_from_the_step() -> void:
+	assert_true(Game.submit(LetClimb.new(A)))
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	Game.content.balance().step_loss_chance = 1.0
+	Game.content.balance().step_loss_most = 1.0
+	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_eq(Game.rules.state.visitors[A].place, VisitorInstance.LOST)
+	assert_eq(_riders.shown(), [])
+
+
+# Back at the refuge, nobody travels until the fogueira (#97) chooses.
+func test_nobody_holds_the_step_at_the_refuge() -> void:
+	assert_true(Game.submit(LetClimb.new(A)))
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(Game.submit(ReturnToRefuge.new()))
+	assert_eq(_riders.shown(), [])
+
+
+# The state changed with no fact for the screen: a run loaded, or a new one.
+func test_a_run_loaded_with_someone_on_the_step_shows_them() -> void:
+	assert_true(Game.submit(LetClimb.new(A)))
+	var loaded := RunSave.from_text(RunSave.to_text(Game.rules.state))
+	Game.start_run(SEED)
+	assert_eq(_riders.shown(), [])
+	Game.rules.state = loaded
+	Game.state_changed.emit()
+	assert_eq(_riders.shown(), [A])
+
+
+func test_two_on_the_step_stand_apart() -> void:
+	assert_true(Game.submit(LetClimb.new(A)))
+	Game.rules.state.visitors[B].knock_again()
+	assert_true(Game.submit(LetClimb.new(B)))
+	assert_eq(_riders.shown(), [A, B])
+	var first := _riders.figure_of(A)
+	var second := _riders.figure_of(B)
+	assert_not_null(first)
+	assert_not_null(second)
+	if first != null and second != null:
+		assert_gt(first.position.distance_to(second.position), 0.2)

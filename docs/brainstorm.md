@@ -474,9 +474,9 @@ REFÚGIO (fogueira) ─► EXPEDIÇÃO ─────────────�
 | Lotação cheia (**Proposta**) | Quem bate com o lugar cheio só pode ser recusado: a placa daquele lugar apaga. O impostor que força a porta entra mesmo sem lugar | Bater só quem cabe: a lotação nunca apertaria |
 | Quem vai em cada saída (**Decidido**) | Na fogueira, antes de cada expedição, o jogador escolhe quem leva e onde cada um viaja, dentro ou fora. Quem vai ajuda com o ofício na viagem e corre o risco. Quem fica oferece o ofício como troca. O impostor só faz as maldades pequenas na viagem se for junto | O recrutado ficar no refúgio depois da primeira volta. Ou viajar sempre junto, no lugar escolhido na porta |
 | O que é "fora" (**Proposta**) | Agarrado no estribo, sem a proteção da carruagem. Bate com a lore: "a carruagem só transporta quem está dentro" | No teto, a pé ao lado |
-| O risco de cair (**Proposta**) | Cresce com o comprimento da estrada, o escuro e a medida da expedição. Quem cai pode reaparecer depois, "hostil, morto ou salvo por outra pessoa", como no esboço | Um risco fixo por estrada |
+| O risco de cair (**Decidido**, Leonardo, 18/12, card #96) | A cada estrada, todo mundo no estribo tem a mesma chance de se perder, que cresce com o comprimento da estrada, a medida da expedição e o escuro. A natureza só decide como: o humano cai e grita, o impostor larga calado. Quem se perde sai da run e nunca mais bate. Reaparecer depois, "hostil, morto ou salvo por outra pessoa", como no esboço, fica para um card próprio | Queda e fuga com chances separadas: o ritmo das perdas também entregaria a natureza. Quem se perde voltar a bater numa expedição seguinte |
 | O ofício e o lugar (**Proposta**) | Alguns ofícios dependem de onde a pessoa está. A mãe só trata a mão ferida dentro; um vigia só enxerga a estrada à frente fora. Assim "fora" não é só castigo | Ofícios que valem em qualquer lugar |
-| O impostor no escuro (**Proposta**) | Age mais no escuro, como "O custo do escuro" já previa | |
+| O impostor no escuro (**Decidido**, card #96) | Age mais no escuro, como "O custo do escuro" já previa. No #96, as maldades são duas: um pouco de óleo some, e a lanterna apaga sozinha até a próxima estrada (Leonardo, 18/12). O achado que some do porão espera o #58, e a porta destrancada, uma definição do que ela causa | Só o óleo: a lanterna apagando esperaria o #92 |
 | Para depois (**Proposta**) | A carruagem com fome devorar quem está dentro: entra junto com alimentá-la, que está fora do protótipo | |
 
 ### O que o jogador fica sabendo
@@ -484,7 +484,7 @@ REFÚGIO (fogueira) ─► EXPEDIÇÃO ─────────────�
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
 | O aviso (**Decidido**) | Misto: o que é violento faz barulho (alguém caiu e gritou). O que é silencioso só se vê olhando: o impostor que sumiu, o clandestino quieto | Só olhando: uma perda sem aviso parece injusta. Sempre com aviso: entrega demais, e a fuga deixa de ser ambígua |
-| O silêncio como pista (**Proposta**) | Um humano que cai grita; um impostor que desiste some sem um som. Notar o silêncio é mais uma pista. Não conta para o N/M da porta, porque acontece depois dela | |
+| O silêncio como pista (**Decidido**, Leonardo, 18/12, card #96) | Um humano que cai grita; um impostor que desiste some sem um som. Notar o silêncio é mais uma pista, e é a única: a chance de se perder é a mesma para os dois. Não conta para o N/M da porta, porque acontece depois dela. Até existir som (#38), o grito é uma legenda na cabine. Quem está no estribo aparece na borda da vista da parada pela janela, meio atrás do batente, e quem sumiu já não está lá. Pelo periscópio, não: a mira dele fica presa à pintura da parada e não desce até o lado da carruagem, e vê-los por ele pede mudar essa mira | Ficarem no meio da janela: tapam a parada que o jogador está ali para examinar |
 
 ### Recusar: Segurar e Ignorar
 

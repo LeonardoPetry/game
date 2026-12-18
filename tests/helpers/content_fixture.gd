@@ -77,6 +77,12 @@ static func balance(impostor_tells: Array[TellDef], min_tells: int = 1, max_fals
 	# drawn on the way would change what the stop and the door tests look at.
 	def.knock_chance = 0.0
 	def.knock_chance_per_strain = 0.0
+	# Nobody is lost from the step and no impostor harms on the road unless the
+	# test asks (card #96), for the same reason.
+	def.step_loss_chance = 0.0
+	def.step_loss_per_length = 0.0
+	def.step_loss_per_strain = 0.0
+	def.mischief_chance = 0.0
 	return def
 
 

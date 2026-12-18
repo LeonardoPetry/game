@@ -693,3 +693,60 @@ func test_a_visitor_on_the_step_comes_back_the_same() -> void:
 	assert_not_null(back)
 	if back != null:
 		assert_eq(back.visitors[&"visitor.knocker"].place, VisitorInstance.ON_STEP)
+
+
+func test_a_visitor_lost_from_the_step_comes_back_the_same() -> void:
+	var played := _played_run()
+	played.state.visitors[&"visitor.knocker"].place = VisitorInstance.LOST
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.visitors[&"visitor.knocker"].place, VisitorInstance.LOST)
+
+
+# A run saved before the journey (card #96) never drew from its generator: it
+# starts where a new run with that seed would have it, and the others stay
+# where they were. Written out as version 8 wrote it.
+func test_a_version_8_run_gets_the_journey_generator_a_new_run_would_have() -> void:
+	var visitor := {"visitor_id": "visitor.knocker", "nature": "human", "place": "on_step", "tells": [], "actions_taken": 0, "patience_spent": 0, "worn_steps": 0}
+	var v8 := {
+		"save_version": 8,
+		"run": {
+			"run_seed": 6,
+			"day": 2,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5, "weather": 6},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {"visitor.knocker": visitor},
+			"facts": [],
+			"time_of_day": 80,
+			"post": "door",
+			"weather": "rain",
+			"next_lightning": 300,
+			"next_knock": -1,
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v8))
+	assert_not_null(back)
+	if back == null:
+		return
+	var rngs := back.rngs.to_dict()
+	assert_eq(rngs[String(RunRngs.JOURNEY)], RunRngs.fresh_state(6, RunRngs.JOURNEY))
+	assert_eq(rngs[String(RunRngs.DOOR)], 4)
+	assert_eq(rngs[String(RunRngs.WEATHER)], 6)
+	assert_eq(back.visitors[&"visitor.knocker"].place, VisitorInstance.ON_STEP)
+
+
+func test_journey_values_outside_their_shape_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["rngs"].erase(String(RunRngs.JOURNEY)),
+		func(run: Dictionary) -> void: run["rngs"][String(RunRngs.JOURNEY)] = "7",
+		func(run: Dictionary) -> void: run["facts"].append({"type": String(FactTypes.OIL_TAKEN), "day": 1, "args": {}}),
+		func(run: Dictionary) -> void: run["facts"].append({"type": String(FactTypes.VISITOR_FELL), "day": 1, "args": {"visitor": 3}}),
+	]
+	var text := RunSave.to_text(_played_run().state)
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)

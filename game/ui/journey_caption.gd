@@ -1,0 +1,52 @@
+# What is heard on the road (card #96; docs/brainstorm.md, "O que o jogador fica
+# sabendo"): a scream when someone falls from the step, as a caption low in the
+# middle of the screen, above every plaque and the map, since the scream reaches
+# the cabin whatever the player looks at. It shows only what the fact says
+# happened (visitor_fell), and not who: the player hears a scream, not a name.
+# Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
+# since noticing the silence is the clue, and the sound itself, which card #38
+# brings; the caption stays for who plays without sound.
+class_name JourneyCaption
+extends Label
+
+const SCREAM_KEY := "ui.journey.scream"
+## Seconds the caption stays whole, then how long it takes to fade.
+const SHOWN_SECONDS := 3.0
+const FADE_SECONDS := 1.0
+
+var _left := 0.0
+
+
+func _init() -> void:
+	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mouse_filter = MOUSE_FILTER_IGNORE
+	visible = false
+
+
+func _ready() -> void:
+	Game.fact_recorded.connect(_on_fact)
+
+
+func _process(delta: float) -> void:
+	wear(delta)
+
+
+## Lets this much time pass for the caption: the test drives it by hand.
+func wear(seconds: float) -> void:
+	if not visible:
+		return
+	_left -= seconds
+	if _left <= 0.0:
+		visible = false
+		return
+	modulate.a = clampf(_left / FADE_SECONDS, 0.0, 1.0)
+
+
+func _on_fact(fact: Fact) -> void:
+	if fact.type != FactTypes.VISITOR_FELL:
+		return
+	text = SCREAM_KEY
+	_left = SHOWN_SECONDS + FADE_SECONDS
+	modulate.a = 1.0
+	visible = true
