@@ -10,7 +10,7 @@ Os quatro seguem a regra da abertura decidida em `docs/brainstorm.md` ("O lado i
 
 No card #79, o simulador mostrou que a paciência proposta não deixava todo impostor mostrar N sinais na porta. O Matheus decidiu baixar a lanterna e o relâmpago para 1 de paciência, como as outras ações, e subir o acendedor de 3 para 4. Descartado: subir a paciência de todos (mãe e acendedor iriam a 7, invertendo o temperamento).
 
-A condição é conferida sobre o encontro atual, a cada ação: se a postura se quebra (a lanterna erguida depois de acolher a mãe), a pergunta destravada sai da lista. Quando o visitante volta a bater, num encontro novo, tudo recomeça.
+A condição é conferida sobre o encontro atual, a cada ação: se a postura se quebra (a lanterna erguida depois de acolher a mãe), a pergunta destravada sai da conversa. Quando o visitante volta a bater, num encontro novo, tudo recomeça.
 
 **Decidido pelo Leonardo no card #94:** segurar a porta arma uma cena que depende da personalidade, igual no humano e no impostor. O acendedor força a porta, e o jogador precisa vencer a disputa apertando rápido; se perder, ele entra. A mãe fica triste e se cala ("shh"), a noiva faz drama e culpa o jogador pelo que nem aconteceu, e o menino chora e corre. A reação é o campo `held_reaction` de cada `.tres`. A fala de cada um, na linha "Segurado" das fichas, é **Proposta** do Claude.
 
@@ -30,7 +30,7 @@ Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam s
 ## Como ler cada ficha
 
 - **Segredo:** a verdade que só os autores sabem. O jogo nunca a explica; ela orienta as falas e as pistas.
-- **Perguntas:** a lista que aparece em "Perguntar", com o tom escondido de cada uma. A pergunta destravada entra na lista quando a condição da abertura é cumprida, sem nenhum indicativo.
+- **Perguntas:** as opções da conversa com o visitante, com o tom escondido de cada uma. A pergunta destravada aparece entre as outras quando a condição da abertura é cumprida, sem nenhum indicativo. Desde 18/12 a conversa é uma árvore de falas e opções (`docs/brainstorm.md`, "O diálogo com os visitantes"); as perguntas abaixo são o primeiro nível dela, e o card #89 escreve o resto, como Proposta.
 - **Impostor:** só distorções que já estão na tabela de sinais. Nenhum sinal novo.
 - **Erro com atraso:** como o impostor que entrou se revela no refúgio. É sugestão para o card #50, que decide como o refúgio mostra isso.
 
