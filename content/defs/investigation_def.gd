@@ -28,3 +28,7 @@ extends Resource
 ## the lantern is out (card #57). At the door it shows as before (decided by
 ## Leonardo on 17/12).
 @export var needs_light: bool = false
+## The post of the cabin it is taken from (card #88): the player walks there, and
+## the visitor waits. Empty: where the encounter is, the door for a visitor and
+## the window for a stop. One of RunState.POSTS otherwise.
+@export var post: StringName
