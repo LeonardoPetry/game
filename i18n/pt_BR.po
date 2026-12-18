@@ -41,6 +41,10 @@ msgstr "Subiu no estribo."
 msgid "ui.door.knocks_stop"
 msgstr "As batidas param."
 
+#. Porta: aviso da disputa, quando quem foi segurado força a porta (card #94).
+msgid "ui.door.push_back"
+msgstr "A porta cede. Aperte sem parar!"
+
 #. Porta: deixar bater sem responder.
 msgid "ui.door.ignore"
 msgstr "Ignorar"

@@ -41,6 +41,10 @@ msgstr "They climbed onto the step."
 msgid "ui.door.knocks_stop"
 msgstr "The knocking stops."
 
+#. Door: the contest's prompt, when whoever was held forces the door (card #94).
+msgid "ui.door.push_back"
+msgstr "The door gives. Keep pressing!"
+
 #. Door: let them knock without answering.
 msgid "ui.door.ignore"
 msgstr "Ignore"

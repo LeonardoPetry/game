@@ -88,6 +88,30 @@ func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 	assert_lantern_at("LanternRest")
 
 
+# Card #94: in the contest the visitor shoves the door the player holds, and
+# the main scene tells the cabin when it begins and ends.
+func test_the_door_rattles_while_the_visitor_pushes() -> void:
+	_carriage.approach_door(true)
+	_carriage.push_against_door(true)
+	var moved := false
+	for i: int in 30:
+		simulate(_carriage, 1, FRAME)
+		moved = moved or absf(_door_angle()) > 0.001
+	assert_true(moved, "the door stood still under the shoves")
+	_carriage.push_against_door(false)
+	simulate(_carriage, SETTLE_FRAMES, FRAME)
+	assert_almost_eq(_door_angle(), 0.0, 0.001)
+
+
+func test_the_main_scene_tells_the_cabin_of_the_contest() -> void:
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	(main.get_node("Posts") as CabinPosts).drives_mouse = false
+	var door := main.get_node("Interface/Door")
+	var carriage := main.find_child("Carriage")
+	assert_true(door.is_connected(&"contest_changed", Callable(carriage, &"push_against_door")))
+
+
 # Card #94: the door swings open for whoever goes in, and shuts after them.
 func test_the_door_swings_open_for_whoever_forces_it() -> void:
 	Game.rules.state.visitors[TEST_VISITOR].nature = VisitorInstance.IMPOSTOR

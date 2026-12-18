@@ -367,6 +367,108 @@ func test_what_comes_of_an_answer_is_translated() -> void:
 			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
 
 
+# The contest of card #94 (decided by Leonardo on 18/12): holding the door
+# against one who forces it, the player presses rapidly for hold_seconds while
+# the visitor pushes and says their line. Space or a left click is a press; the
+# core decides who wins.
+func test_holding_one_who_forces_starts_a_contest() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_HELD), 0, "held before the contest")
+	assert_true(_contest().running())
+	assert_eq(_label("Greeting").text, Game.content.visitor(&"visitor.a").held_line_key)
+	assert_eq(_label("Mood").text, "ui.door.push_back")
+	for button: Button in _door.find_children("*", "Button", true, false):
+		assert_true(button.disabled, "%s answers during the contest" % button.name)
+
+
+func test_pressing_enough_keeps_them_out() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	for i: int in Game.rules.presses_to_hold(&"visitor.a"):
+		_door._input(_press(&"door_hold"))
+	_contest()._process(Game.content.balance().hold_seconds)
+	assert_false(_contest().running())
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": &"visitor.a"}), 1)
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_FORCED), 0)
+
+
+func test_too_few_presses_let_them_in() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	for i: int in Game.rules.presses_to_hold(&"visitor.a") - 1:
+		_door._input(_press(&"door_hold"))
+	_contest()._process(Game.content.balance().hold_seconds)
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": &"visitor.a"}), 1)
+	assert_eq(_label("Greeting").text, "ui.door.went_in")
+
+
+func test_a_left_click_is_a_press_and_a_held_key_is_one() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	_door._input(click)
+	var echo := _press(&"door_hold")
+	_door._input(echo)
+	var held := InputEventKey.new()
+	held.physical_keycode = KEY_SPACE
+	held.pressed = true
+	held.echo = true
+	_door._input(held)
+	assert_eq(_contest().presses, 2)
+	assert_true(_at_door(), "the click got the player up")
+
+
+func test_leaving_the_door_ends_the_contest_with_the_presses_so_far() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	_door._input(_press(&"door_hold"))
+	_door.call(&"leave_door")
+	assert_false(_contest().running())
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": &"visitor.a"}), 1)
+
+
+func test_a_visitor_who_does_not_force_is_held_at_once() -> void:
+	_button("HoldButton").pressed.emit()
+	assert_false(_contest().running())
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": TEST_VISITOR}), 1)
+
+
+func test_the_pause_stops_the_contest_and_the_map_does_not() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	# Read and unpaused before the assert: a paused tree stops GUT itself.
+	var contest := _contest()
+	get_tree().paused = true
+	var ran_in_pause := contest.can_process()
+	get_tree().paused = false
+	assert_false(ran_in_pause, "the contest ran on in the pause")
+	_door.visible = false
+	_door._input(_press(&"door_hold"))
+	assert_eq(_contest().presses, 0, "a press on the map counted")
+	_contest()._process(Game.content.balance().hold_seconds)
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": &"visitor.a"}), 1)
+
+
+# A run replaced during the contest is not answered for the old one's visitor.
+func test_a_replaced_run_takes_no_answer_from_an_old_contest() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
+	_contest()._process(Game.content.balance().hold_seconds)
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_HELD), 0)
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_FORCED), 0)
+
+
+func test_the_contest_prompt_is_translated() -> void:
+	for language: String in ["pt_BR", "en"]:
+		var translation := load("res://i18n/%s.po" % language) as Translation
+		assert_ne(String(translation.get_message("ui.door.push_back")), "", "ui.door.push_back has no %s" % language)
+
+
 func test_ignoring_records_the_fact() -> void:
 	_button("IgnoreButton").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": TEST_VISITOR}), 1)
@@ -871,8 +973,11 @@ func test_a_controller_keeps_a_button_when_the_open_list_changes() -> void:
 func test_a_new_visitor_closes_the_list() -> void:
 	_meet_the_mother(["lamplighter"])
 	_investigation(ASK).pressed.emit()
-	_button("HoldButton").pressed.emit()
+	# Ignored: held, he would force the door (card #94).
+	_button("IgnoreButton").pressed.emit()
 	assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
+	_door._process(Portrait.departure_seconds(Game.rules, &"visitor.lamplighter"))
+	assert_eq(_label("VisitorName").text, "visitor.mother.name")
 	assert_false(_label_or_box("Questions").visible)
 
 
@@ -1005,6 +1110,28 @@ func _all_text(node: Node) -> String:
 
 
 # The door's real actions and questions, after the defs a test brings.
+# A door where visitor.a forces it when held.
+func _forcing_door() -> void:
+	var forcing := ContentFixture.visitor(&"visitor.a")
+	forcing.held_reaction = VisitorDef.HELD_FORCES
+	Game.content = ContentFixture.db([forcing])
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	_door.set_process(false)
+
+
+func _contest() -> Node:
+	return _door.get_node("HoldContest")
+
+
+func _press(action: StringName) -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	return event
+
+
 func _add_door_content(defs: Array[Resource]) -> void:
 	for folder: String in DOOR_CONTENT:
 		for file: String in ResourceLoader.list_directory(folder):

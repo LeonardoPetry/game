@@ -82,6 +82,11 @@ const KNOCK_BY_MOOD: Dictionary[StringName, Vector2] = {
 	RunRules.MOOD_IMPATIENT: Vector2(0.6, 1.7),
 	RunRules.MOOD_AT_LIMIT: Vector2(0.4, 2.2),
 }
+## Seconds between two shoves of a visitor forcing the door, in the contest of
+## card #94: the door rattles as it is pushed and held.
+const PUSH_EVERY := 0.22
+## How hard each shove shakes the door, against a calm knock's.
+const PUSH_STRENGTH := 2.0
 ## The physics layer of what the sight can find.
 const USABLE_LAYER := CabinWalker.USABLE
 
@@ -111,6 +116,8 @@ var _shaking := 0.0
 var _knock_strength := 1.0
 # Where the door swings to, kept apart from the shake laid over it.
 var _door_angle := 0.0
+# A visitor pushes against the door the player holds (card #94).
+var _pushed := false
 
 @onready var _door_hinge: Node3D = %DoorHinge
 @onready var _lantern: Node3D = %Lantern
@@ -162,6 +169,12 @@ func _process(delta: float) -> void:
 ## Raises the hand toward the door, or lowers it.
 func approach_door(at_door: bool) -> void:
 	_at_door = at_door
+
+
+## The contest of holding the door began or ended (game/door/hold_contest.gd).
+func push_against_door(pushed: bool) -> void:
+	_pushed = pushed
+	_next_knock = 0.0
 
 
 ## Where the eyes go at this post of the cabin.
@@ -218,14 +231,15 @@ func _knock_on(delta: float) -> void:
 	if visitor != _knocker:
 		_knocker = visitor
 		_next_knock = 0.0
-	if _knocker == &"" or _at_door:
+	if (_knocker == &"" or _at_door) and not _pushed:
 		return
 	# A knocker who grows impatient knocks sooner than the calm knock planned.
 	var pace: Vector2 = KNOCK_BY_MOOD.get(Game.rules.visitor_mood(_knocker), Vector2.ONE)
-	_next_knock = minf(_next_knock, KNOCK_EVERY * pace.x) - delta
+	var every := PUSH_EVERY if _pushed else KNOCK_EVERY * pace.x
+	_next_knock = minf(_next_knock, every) - delta
 	if _next_knock <= 0.0:
-		_next_knock = KNOCK_EVERY * pace.x
-		_knock_strength = pace.y
+		_next_knock = every
+		_knock_strength = PUSH_STRENGTH if _pushed else pace.y
 		_shaking = KNOCK_SECONDS
 		_dust.restart()
 

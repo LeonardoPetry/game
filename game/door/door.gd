@@ -40,6 +40,10 @@
 # (RunRules.has_room); the core refuses them too. Letting climb has a key (C)
 # but no controller button, all of them taken: a controller reaches it by
 # focus, as it does the investigations.
+# Holding the door against one who forces it starts the contest (card #94,
+# game/door/hold_contest.gd): for hold_seconds the visitor pushes and says
+# their line, every plaque is off, and each press of door_hold or left click
+# counts. Leaving the door ends it with the presses so far; the core decides.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
 # The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
 # in the editor's binary, so an exported build never reveals facts. Shown from
@@ -48,8 +52,11 @@ extends Control
 
 ## The player went to the door, or left it.
 signal approach_changed(at_door: bool)
+## The contest of holding the door began, or ended: the cabin's door rattles.
+signal contest_changed(pushed: bool)
 
 const Portrait := preload("res://game/door/portrait.gd")
+const HoldContest := preload("res://game/door/hold_contest.gd")
 const LANTERN := &"investigation.lantern"
 const WAIT := &"investigation.wait"
 ## How long a wait keeps the player quiet at the door (card #90).
@@ -60,6 +67,7 @@ const SIGH_SECONDS := 3.0
 ## departure waits for (card #86).
 const LETTER_TIME := Portrait.LETTER_TIME
 const NOBODY_KEY := "ui.door.nobody"
+const PUSH_BACK_KEY := "ui.door.push_back"
 const MOOD_KEYS := {
 	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
 	RunRules.MOOD_IMPATIENT: "ui.door.mood.impatient",
@@ -89,6 +97,11 @@ var _asking := false
 var _at_door := false
 var _spoken_text := ""
 var _letters: Tween
+var _contest: HoldContest
+# Who the contest is held against, and in which run: a run replaced during it
+# takes no answer meant for the old one.
+var _contest_visitor := &""
+var _contest_rules: RunRules
 
 ## The player carries the lantern (game/carriage/posts.gd): only then it can be
 ## raised at the visitor.
@@ -118,9 +131,13 @@ var lantern_in_hand := false:
 
 func _ready() -> void:
 	set_process(false)
+	_contest = HoldContest.new()
+	_contest.name = "HoldContest"
+	_contest.finished.connect(_on_contest_finished)
+	add_child(_contest)
 	_open.pressed.connect(_answer.bind(OpenDoor))
 	_climb.pressed.connect(_answer.bind(LetClimb))
-	_hold.pressed.connect(_answer.bind(HoldDoor))
+	_hold.pressed.connect(_hold_door)
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
 	_return.pressed.connect(_return_to_refuge)
 	_back.pressed.connect(_close_questions)
@@ -153,6 +170,8 @@ func leave_door() -> void:
 
 func _set_at_door(at_door: bool) -> void:
 	_at_door = at_door
+	if not at_door:
+		_contest.stop()
 	_asking = false
 	if at_door:
 		# Spelled again at the door: on the bench nobody read it (review of
@@ -169,6 +188,18 @@ func _show_where() -> void:
 	_plaque.visible = _at_door
 	var has_run := Game.rules != null
 	_bench.visible = _at_door and (not has_run or Game.rules.current_stop() == &"")
+
+
+# Before the plaques: in the contest a left click is a press, never a way up
+# from the door. On the map (the door hidden) a press does not count.
+func _input(event: InputEvent) -> void:
+	if not _contest.running() or not is_visible_in_tree():
+		return
+	var click := event as InputEventMouseButton
+	var clicked := click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
+	if clicked or event.is_action_pressed(&"door_hold"):
+		_contest.press()
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -237,6 +268,30 @@ func _make_investigation_buttons() -> void:
 		button.pressed.connect(_investigate.bind(action.id))
 		_investigations.add_child(button)
 		_investigation_buttons.append(button)
+
+
+# One who forces the door is held through the contest; anyone else at once.
+func _hold_door() -> void:
+	if Game.rules == null or _shown_visitor == &"" or _contest.running():
+		return
+	if Game.rules.presses_to_hold(_shown_visitor) <= 0:
+		Game.submit(HoldDoor.new(_shown_visitor))
+		return
+	_contest_visitor = _shown_visitor
+	_contest_rules = Game.rules
+	_contest.start(Game.content.balance().hold_seconds)
+	contest_changed.emit(true)
+	_refresh()
+
+
+func _on_contest_finished(presses: int) -> void:
+	var visitor := _contest_visitor
+	_contest_visitor = &""
+	contest_changed.emit(false)
+	if Game.rules != null and Game.rules == _contest_rules and visitor != &"":
+		Game.submit(HoldDoor.new(visitor, presses))
+	_contest_rules = null
+	_refresh()
 
 
 func _answer(command_type: GDScript) -> void:
@@ -394,7 +449,12 @@ func _refresh() -> void:
 	_show_questions()
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
-	if _silence_left > 0.0:
+	if _contest.running() and def != null:
+		_say(def.held_line_key)
+		_mood.text = PUSH_BACK_KEY
+		_mood.visible = true
+		_sore_point.visible = false
+	if _silence_left > 0.0 or _contest.running():
 		for button: Button in [_open, _climb, _hold, _ignore, _return]:
 			button.disabled = true
 		for button: InvestigationButton in _investigation_buttons:
