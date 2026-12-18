@@ -31,6 +31,10 @@ import syllables
 
 
 def main(argv):
+    # The messages are Portuguese: on Windows the console's code page would turn
+    # "sílabas" into garbage in Git Bash, which reads UTF-8.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="python tools/audio_pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
     cmd = sub.add_parser("loop", help="cut, downsample and crossfade into a loop")

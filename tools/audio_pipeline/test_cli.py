@@ -12,14 +12,9 @@ import loop
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-# The messages are Portuguese, with accents: the child writes UTF-8, as the
-# test reads it, whatever the Windows console's code page.
-CHILD_ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
-
-
 def run(*args):
     return subprocess.run(
-        [sys.executable, HERE, *args], capture_output=True, text=True, encoding="utf-8", env=CHILD_ENV
+        [sys.executable, HERE, *args], capture_output=True, text=True, encoding="utf-8"
     )
 
 
@@ -110,7 +105,7 @@ class SyllablesCliTest(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, HERE, "bank", os.path.join("assets", "voz"), os.path.join("content", "bank.tres"),
              "--id", "syllables.teste"],
-            capture_output=True, text=True, encoding="utf-8", cwd=self.dir.name, env=CHILD_ENV,
+            capture_output=True, text=True, encoding="utf-8", cwd=self.dir.name,
         )
         self.assertEqual(0, result.returncode, result.stderr)
         with open(out, encoding="utf-8") as f:
