@@ -1000,13 +1000,18 @@ func mischief_chance() -> float:
 
 # What a road befalls those who ride with the carriage (card #96), in id order,
 # from the journey generator alone (section 6). Each one draws two rolls whatever
-# their nature and place, so what happens to one never depends on what the
-# others are. Read after the road is recorded: its oil is burned, its length
-# counts for the strain, and a lantern put out at the last stop burns again.
+# their nature and place, and every harm reads the lantern and the oil as the
+# road found them, so what happens to one never depends on what the others are:
+# one impostor putting the lantern out does not darken the next one's chance.
+# Read after the road is recorded: its oil is burned, its length counts for the
+# strain, and a lantern put out at the last stop burns again.
 func _journey(road_id: StringName) -> void:
 	var balance := _content.balance()
 	var rng := state.rngs.get_rng(RunRngs.JOURNEY)
 	var loss := step_loss_chance_on(road_id)
+	var mischief := mischief_chance()
+	var burning := lantern_burns()
+	var had_oil := oil_left() > 0
 	var on_step := travellers(VisitorInstance.ON_STEP)
 	var inside := travellers(VisitorInstance.INSIDE)
 	for def: VisitorDef in _content.visitors():
@@ -1019,16 +1024,17 @@ func _journey(road_id: StringName) -> void:
 			visitor.place = VisitorInstance.LOST
 			var how := FactTypes.VISITOR_FLED if visitor.nature == VisitorInstance.IMPOSTOR else FactTypes.VISITOR_FELL
 			_record(how, {"visitor": def.id})
-		elif inside.has(def.id) and visitor.nature == VisitorInstance.IMPOSTOR and balance != null and chance_holds(roll, mischief_chance()):
-			_harm(def.id, chance_holds(which, balance.mischief_snuff_share))
+		elif inside.has(def.id) and visitor.nature == VisitorInstance.IMPOSTOR and balance != null and chance_holds(roll, mischief):
+			_harm(def.id, chance_holds(which, balance.mischief_snuff_share), burning, had_oil)
 
 
-# Putting out a lantern already out does nothing, so that harm takes oil instead;
-# with no oil left either, there is nothing to harm, and no fact says otherwise.
-func _harm(visitor_id: StringName, snuff: bool) -> void:
-	if snuff and lantern_burns():
+# Putting out a lantern the road found out does nothing, so that harm takes oil
+# instead; with no oil left either, there is nothing to harm, and no fact says
+# otherwise. Oil taken past the last drop is nothing: oil_left() stops at zero.
+func _harm(visitor_id: StringName, snuff: bool, burning: bool, had_oil: bool) -> void:
+	if snuff and burning:
 		_record(FactTypes.LANTERN_SNUFFED, {"visitor": visitor_id})
-	elif oil_left() > 0:
+	elif had_oil:
 		_record(FactTypes.OIL_TAKEN, {"visitor": visitor_id})
 
 
@@ -1227,17 +1233,26 @@ func _hold() -> Fact:
 # its own oil. Without this visit, the searches made since the carriage last
 # arrived are left out, which gives what it arrived with. A road gone from the
 # catalog was still a road, so it burned one length; a search whose action left
-# the catalog burned nothing, as most searches do (only the lantern burns).
+# the catalog burned nothing, as most searches do (only the lantern burns). A
+# lantern an impostor put out burns nothing (card #96): the searches of a visit
+# after its lantern_snuffed are not charged, though it still holds oil.
 func _oil_burned(with_this_visit: bool) -> int:
 	var balance := _content.balance()
 	var burned := 0
+	# The searches of the visit being walked, charged once its start is reached
+	# with no snuffing in between (the walk goes from the newest fact back).
+	var searched := 0
 	var in_this_visit := true
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
 		var fact := entries[i]
 		if fact.type == FactTypes.REFUGE_RETURNED:
 			break
+		if fact.type == FactTypes.LANTERN_SNUFFED:
+			searched = 0
 		if _starts_a_visit(fact.type):
+			burned += searched
+			searched = 0
 			in_this_visit = false
 		if fact.type == FactTypes.ROAD_TRAVELLED:
 			var road := _content.road(StringName(fact.args["road"]))
@@ -1245,8 +1260,8 @@ func _oil_burned(with_this_visit: bool) -> int:
 		elif fact.type == FactTypes.STOP_SEARCHED and (with_this_visit or not in_this_visit):
 			var action := _content.investigation(StringName(fact.args["action"]))
 			if action != null:
-				burned += action.oil_cost
-	return burned
+				searched += action.oil_cost
+	return burned + searched
 
 
 # The oil impostors took since the refuge (card #96). Not part of the strain:

@@ -130,6 +130,61 @@ func test_an_impostor_inside_may_put_the_lantern_out_until_the_next_road() -> vo
 	assert_true(rules.lantern_burns(), "lit again on the next road")
 
 
+# A lantern put out burns nothing: raising it at the stop shows nothing, and
+# must not cost the oil it still holds (review of card #96).
+func test_a_lantern_put_out_burns_no_oil_at_the_stop() -> void:
+	var defs := ContentFixture.region_with_stop()
+	var lantern := ContentFixture.find(defs, ContentFixture.LANTERN) as InvestigationDef
+	lantern.oil_cost = 1
+	lantern.needs_light = true
+	defs.append(ContentFixture.visitor(A, 1.0))
+	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	assert_true(rules.submit(OpenDoor.new(A)))
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	var balance := rules._content.balance()
+	balance.mischief_chance = 1.0
+	balance.mischief_snuff_share = 1.0
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_false(rules.lantern_burns())
+	var oil := rules.oil_left()
+	var strain := rules.expedition_strain()
+	assert_gt(oil, 0)
+	assert_true(rules.submit(SearchStop.new(ContentFixture.LANTERN)))
+	assert_eq(rules.oil_left(), oil)
+	assert_eq(rules.expedition_strain(), strain)
+	balance.mischief_chance = 0.0
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR)))
+	assert_true(rules.lantern_burns())
+	var road := rules._content.road(ContentFixture.NEAR_FAR)
+	assert_eq(rules.oil_left(), oil - road.length * balance.oil_per_length, "the search in the dark is never charged later")
+
+
+# Every harm of one road reads the lantern and the oil as the road found them,
+# so what an impostor does never hangs on what one before it in id order is
+# (docs/arquitetura.md, section 6; review of card #96).
+func test_one_impostor_harming_does_not_change_the_next_ones_harm() -> void:
+	var outcomes: Array = []
+	for first_chance: float in [0.0, 1.0]:
+		var defs := ContentFixture.region()
+		defs.append_array([ContentFixture.visitor(A, first_chance), ContentFixture.visitor(B, 1.0)])
+		defs.append_array(ContentFixture.door())
+		var rules := RunRules.start(ContentFixture.db(defs), SEED)
+		assert_true(rules.submit(OpenDoor.new(A)))
+		rules.state.visitors[B].knock_again()
+		assert_true(rules.submit(OpenDoor.new(B)))
+		assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+		var balance := rules._content.balance()
+		balance.mischief_snuff_share = 1.0
+		balance.mischief_chance = 0.5
+		balance.mischief_dark_factor = 2.0
+		# A's roll acts under a lit lantern, B's only in the dark: B is harmless
+		# unless A's harm is read before B's.
+		rules.state.rngs.get_rng(RunRngs.JOURNEY).state = _journey_state(0.5)
+		assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+		outcomes.append(rules.state.facts.count(FactTypes.OIL_TAKEN, {"visitor": B}) + rules.state.facts.count(FactTypes.LANTERN_SNUFFED, {"visitor": B}))
+	assert_eq(outcomes[0], outcomes[1], "B's harm hung on A's nature")
+
+
 func test_a_lantern_put_out_counts_as_dark_for_the_knocks() -> void:
 	var rules := _riding(VisitorInstance.INSIDE, 1.0)
 	var balance := rules._content.balance()
@@ -221,6 +276,21 @@ func _content(impostor_chance: float) -> ContentDB:
 	defs.append_array([ContentFixture.visitor(A, impostor_chance), ContentFixture.visitor(B, 0.0)])
 	defs.append_array(ContentFixture.door())
 	return ContentFixture.db(defs)
+
+
+# A state of the journey generator whose first roll holds at `chance` and whose
+# third (the second traveller's) does not.
+func _journey_state(chance: float) -> int:
+	var probe := RandomNumberGenerator.new()
+	for candidate: int in range(1, 1000):
+		probe.seed = candidate
+		var start := probe.state
+		var first := probe.randf()
+		probe.randf()
+		if first < chance and probe.randf() >= chance:
+			return start
+	fail_test("no seed under 1000 gives the rolls asked")
+	return 0
 
 
 func _certain_loss(rules: RunRules) -> void:
