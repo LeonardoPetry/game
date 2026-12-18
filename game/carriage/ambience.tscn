@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="AudioStream" uid="uid://belqew8vkmaoc" path="res://assets/audio/ambience/rain.wav" id="1_rain"]
+[ext_resource type="AudioStream" uid="uid://dq4qf1pxqx637" path="res://assets/audio/ambience/creak.wav" id="2_creak"]
+[ext_resource type="AudioStream" uid="uid://bwe5d0667pavy" path="res://assets/audio/ambience/wind.wav" id="3_wind"]
+
+[node name="Ambience" type="Node"]
+
+[node name="Rain" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("1_rain")
+volume_db = -2.5
+autoplay = true
+bus = &"Exterior"
+
+[node name="Creak" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_creak")
+volume_db = -0.7
+autoplay = true
+bus = &"Interior"
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_wind")
+volume_db = -13.0
+autoplay = true
+bus = &"Exterior"

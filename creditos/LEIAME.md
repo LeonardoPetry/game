@@ -1,0 +1,15 @@
+# Créditos
+
+Origem e licença de cada recurso de terceiros, registradas no momento em que ele entra no projeto (`docs/brainstorm.md`, "Ferramentas"). Só entram licenças CC0, CC BY ou OFL: uma licença não comercial (NC) bloquearia vender a versão completa.
+
+- `sons.csv`: os sons de banco (card #38). Cada linha liga o arquivo que o jogo toca (`assets/audio/`) ao original guardado em `som/`, com o autor, o link, a licença e o que foi alterado.
+
+## O que vai na tela de créditos do jogo
+
+Toda linha com `credito_exigido` = `sim` (CC BY) precisa aparecer na tela de créditos, com título, autor, link e licença, e dizendo que o som foi alterado. CC0 não exige crédito, mas a linha fica registrada do mesmo jeito.
+
+Texto pronto, para quando a tela de créditos existir:
+
+- "Rain on Roof", de TheBoatman (freesound.org/s/347703), CC BY 4.0. Cortado em loop.
+- "Wind_blowing_gusting_through_french_castle_tower.wav", de Astounded (freesound.org/s/483479), CC BY 4.0. Convertido e cortado em loop.
+- "Wood Creak", de claretcanelon (freesound.org/s/346140), CC0.
