@@ -12,6 +12,7 @@ const MAIN_SCENE := "res://game/main.tscn"
 const SEED := 20261218
 const FRAME := 1.0 / 30.0
 const KNOCKER := &"visitor.knocker"
+const Portrait := preload("res://game/door/portrait.gd")
 const NEXT := &"visitor.next"
 const PERISCOPE := ContentFixture.PERISCOPE
 
@@ -131,6 +132,8 @@ func test_the_periscope_looks_at_the_visitor_and_pays_once() -> void:
 func test_the_periscope_stands_the_player_up_when_the_visitor_goes() -> void:
 	assert_true(_posts().enter(RunState.POST_PERISCOPE))
 	Game.submit(HoldDoor.new(KNOCKER))
+	# The door holds whoever it answered for a while (card #94).
+	(_main.get_node("Interface/Door") as Control)._process(Portrait.departure_seconds(Game.rules, KNOCKER))
 	for frame: int in 200:
 		_posts()._process(FRAME)
 		if Game.rules.state.post == RunState.WALKING:

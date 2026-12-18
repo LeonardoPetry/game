@@ -14,6 +14,7 @@ const SEED := 20261217
 const FRAME := 1.0 / 30.0
 const Stage := preload("res://game/stage/stage.gd")
 const KNOCKER := &"visitor.knocker"
+const Portrait := preload("res://game/door/portrait.gd")
 const LANTERN := ContentFixture.LANTERN
 const DARK := ContentFixture.FIND_DARK
 const PULL := &"hook_pull"
@@ -352,6 +353,9 @@ func test_a_held_run_swapped_in_on_the_road_takes_the_rope_up_on_arrival() -> vo
 	var state := RunSave.from_text(RunSave.to_text(Game.rules.state))
 	Game.start_run(SEED + 1)
 	Game.submit(HoldDoor.new(KNOCKER))
+	# The door holds whoever it answered for a while (card #94), and _step does
+	# not run it.
+	(_main.get_node("Interface/Door") as Control)._process(Portrait.departure_seconds(Game.rules, KNOCKER))
 	_ride_out()
 	Game.rules.fact_recorded.disconnect(Game.fact_recorded.emit)
 	Game.rules.state_changed.disconnect(Game.state_changed.emit)

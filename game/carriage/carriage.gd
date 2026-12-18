@@ -5,7 +5,8 @@
 # investigated with them in this encounter, and both go back when the visitor
 # leaves the door (decided by Leonardo on 15/12); when an action sent the
 # visitor away, both stay for the departure, and the gap or the lantern that
-# action paid for comes too (cards #74 and #86). Outside stands the
+# action paid for comes too (cards #74 and #86). Since card #94 every answer
+# holds them, and the door swings wide for whoever goes in. Outside stands the
 # stage of the region (#48): the door is at the back of the carriage, which
 # rides away from it, and a window in each side wall shows the layers passing
 # (decided by Leonardo on 16/12). There is no window to the front: the road
@@ -51,6 +52,9 @@ const LANTERN := &"investigation.lantern"
 ## face and no lightning shadow at all; past 40° the door frame cuts the
 ## portrait and nothing is gained.
 const GAP_ANGLE := deg_to_rad(26.0)
+## How far it swings for whoever goes in, let or forcing it (card #94), while
+## they go: wide enough for a person.
+const OPEN_ANGLE := deg_to_rad(80.0)
 ## How quickly the door and the lantern reach where the core put them.
 const SETTLE_RATE := 6.0
 ## How each flame of the core burns in the cabin, against a full lantern: the
@@ -88,6 +92,7 @@ var lantern_in_hand := false:
 		_update_lantern_pick()
 
 var _gap_open := false
+var _door_open := false
 # The visitor the gap and the lantern answer, and the seconds left of their
 # departure when an action sent them away: the portrait still shows them.
 var _shown_visitor := &""
@@ -249,8 +254,11 @@ func _refresh() -> void:
 		var sent := Game.rules.action_that_sent_away(_shown_visitor)
 		_gap_open = _gap_open or sent == DOOR_GAP
 		_lantern_raised = _lantern_raised or sent == LANTERN
+		var end := Game.rules.encounter_end(_shown_visitor)
+		_door_open = end == FactTypes.DOOR_OPENED or end == FactTypes.DOOR_FORCED
 		return
 	_shown_visitor = visitor
+	_door_open = false
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
 	_lantern_at_window = Game.rules != null and Game.rules.lantern_lights_stop()
@@ -261,7 +269,8 @@ func _refresh() -> void:
 # every turn of the head.
 func _settle(weight: float) -> void:
 	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _knock_strength * _shaking / KNOCK_SECONDS
-	_door_angle = lerpf(_door_angle, GAP_ANGLE if _gap_open else 0.0, weight)
+	var swing := OPEN_ANGLE if _door_open else (GAP_ANGLE if _gap_open else 0.0)
+	_door_angle = lerpf(_door_angle, swing, weight)
 	_door_hinge.rotation.y = _door_angle + shake
 	var target := _lantern_rest
 	if _lantern_raised:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://game/door/door.gd" id="1_door"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
@@ -8,6 +8,12 @@ action = &"door_open"
 
 [sub_resource type="Shortcut" id="Shortcut_open"]
 events = [SubResource("InputEventAction_open")]
+
+[sub_resource type="InputEventAction" id="InputEventAction_climb"]
+action = &"door_climb"
+
+[sub_resource type="Shortcut" id="Shortcut_climb"]
+events = [SubResource("InputEventAction_climb")]
 
 [sub_resource type="InputEventAction" id="InputEventAction_hold"]
 action = &"door_hold"
@@ -69,6 +75,13 @@ layout_mode = 2
 shortcut = SubResource("Shortcut_open")
 shortcut_in_tooltip = false
 text = "ui.door.open"
+
+[node name="ClimbButton" type="Button" parent="Plaque/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+shortcut = SubResource("Shortcut_climb")
+shortcut_in_tooltip = false
+text = "ui.door.let_climb"
 
 [node name="HoldButton" type="Button" parent="Plaque/Choices"]
 unique_name_in_owner = true

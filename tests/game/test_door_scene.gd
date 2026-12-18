@@ -76,6 +76,7 @@ func test_the_test_visitor_knocks_in_portuguese() -> void:
 func test_opening_records_the_fact_and_empties_the_door() -> void:
 	_button("OpenButton").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED, {"visitor": TEST_VISITOR}), 1)
+	_door._process(Portrait.departure_seconds(Game.rules, TEST_VISITOR))
 	assert_eq(_label("VisitorName").text, "ui.door.nobody")
 	assert_eq(_label("Greeting").text, "")
 	assert_true(_button("OpenButton").disabled)
@@ -269,7 +270,101 @@ func test_the_reactions_are_translated() -> void:
 func test_holding_records_the_fact_and_sends_the_visitor_away() -> void:
 	_button("HoldButton").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_HELD, {"visitor": TEST_VISITOR}), 1)
+	_door._process(Portrait.departure_seconds(Game.rules, TEST_VISITOR))
 	assert_eq(_label("VisitorName").text, "ui.door.nobody")
+
+
+# Card #94: an answer shows what came of it before the door moves on, with
+# the name still on the plaque and every choice off, as a departure does (#86).
+# It was the bug of 18/12: opening showed nothing, and the next one knocked.
+func test_opening_shows_who_went_in_before_the_door_empties() -> void:
+	_door.set_process(false)
+	_button("OpenButton").pressed.emit()
+	assert_eq(_label("VisitorName").text, Game.content.visitor(TEST_VISITOR).name_key)
+	assert_eq(_label("Greeting").text, "ui.door.went_in")
+	for button: Button in _door.find_children("*", "Button", true, false):
+		assert_true(button.disabled, "%s answers as they go" % button.name)
+	_door._process(Portrait.departure_seconds(Game.rules, TEST_VISITOR))
+	assert_eq(_label("VisitorName").text, "ui.door.nobody")
+
+
+# Asked by Matheus on card #94: whoever the time sends away (card #91) goes
+# with a word too, and no sigh over it.
+func test_whoever_the_time_sends_away_goes_as_the_knocks_stop() -> void:
+	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
+	visitor.patience = 1
+	visitor.seconds_per_patience = 1.0
+	Game.content = ContentFixture.db([visitor])
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	_door.set_process(false)
+	Game.submit(EnterPost.new(RunState.POST_DOOR))
+	Game.submit(PassTime.new(3))
+	assert_true(_label("Sigh").visible, "no sigh before they went")
+	Game.submit(PassTime.new(20))
+	assert_eq(Game.rules.encounter_end(&"visitor.a"), FactTypes.VISITOR_LEFT)
+	assert_eq(_label("VisitorName").text, visitor.name_key)
+	assert_eq(_label("Greeting").text, "ui.door.knocks_stop")
+	assert_false(_label("Sigh").visible)
+
+
+func test_letting_climb_puts_them_on_the_step() -> void:
+	_door.set_process(false)
+	_button("ClimbButton").pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_CLIMBED, {"visitor": TEST_VISITOR}), 1)
+	assert_eq(_label("Greeting").text, "ui.door.climbed")
+
+
+func test_holding_shows_what_the_visitor_says_to_it() -> void:
+	_door.set_process(false)
+	_button("HoldButton").pressed.emit()
+	assert_eq(_label("Greeting").text, Game.content.visitor(TEST_VISITOR).held_line_key)
+
+
+func test_ignoring_shows_the_knocks_stop() -> void:
+	_door.set_process(false)
+	_button("IgnoreButton").pressed.emit()
+	assert_eq(_label("Greeting").text, "ui.door.knocks_stop")
+
+
+# The core refuses a full place (RunRules.has_room), so its plaque is off.
+func test_a_full_place_takes_its_plaque_away() -> void:
+	var visitors: Array[Resource] = [ContentFixture.visitor(&"visitor.a"), ContentFixture.visitor(&"visitor.b"), ContentFixture.visitor(&"visitor.c")]
+	Game.content = ContentFixture.db(visitors)
+	Game.content.balance().inside_room = 1
+	Game.content.balance().step_room = 1
+	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
+	_door.free()
+	_door = _new_door()
+	_door.set_process(false)
+	_button("OpenButton").pressed.emit()
+	_door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
+	assert_eq(_label("VisitorName").text, (visitors[1] as VisitorDef).name_key)
+	assert_true(_button("OpenButton").disabled, "no room inside")
+	assert_false(_button("ClimbButton").disabled)
+	_button("ClimbButton").pressed.emit()
+	_door._process(Portrait.departure_seconds(Game.rules, &"visitor.b"))
+	assert_eq(_label("VisitorName").text, (visitors[2] as VisitorDef).name_key)
+	assert_true(_button("OpenButton").disabled, "no room inside")
+	assert_true(_button("ClimbButton").disabled, "no room on the step")
+	assert_false(_button("HoldButton").disabled)
+	assert_false(_button("IgnoreButton").disabled)
+
+
+func test_the_climb_plaque_answers_its_key() -> void:
+	assert_true(InputMap.has_action(&"door_climb"))
+	var events := _button("ClimbButton").shortcut.events
+	assert_eq(events.size(), 1)
+	assert_eq((events[0] as InputEventAction).action, &"door_climb")
+
+
+func test_what_comes_of_an_answer_is_translated() -> void:
+	for language: String in ["pt_BR", "en"]:
+		var translation := load("res://i18n/%s.po" % language) as Translation
+		for key: String in ["ui.door.let_climb", "ui.door.went_in", "ui.door.climbed", "ui.door.knocks_stop"]:
+			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
 
 
 func test_ignoring_records_the_fact() -> void:
@@ -332,6 +427,7 @@ func test_a_button_has_focus_so_a_controller_reaches_every_choice() -> void:
 	if focused != null:
 		assert_false(focused.disabled, "focus is on a disabled button")
 	_button("OpenButton").pressed.emit()
+	_door._process(Portrait.departure_seconds(Game.rules, TEST_VISITOR))
 	await wait_process_frames(1)
 	assert_false(_at_door())
 	var left := _door.get_viewport().gui_get_focus_owner()
@@ -425,6 +521,7 @@ func test_a_door_left_empty_sends_the_player_back_to_the_bench() -> void:
 	watch_signals(_door)
 	_button("OpenButton").pressed.emit()
 	assert_eq(Game.rules.visitor_at_door(), &"")
+	_door._process(Portrait.departure_seconds(Game.rules, TEST_VISITOR))
 	assert_false(_at_door())
 	assert_signal_emitted_with_parameters(_door, "approach_changed", [false])
 
@@ -947,4 +1044,6 @@ func test_a_new_visitor_ends_the_silence() -> void:
 	assert_true(_button("OpenButton", door).disabled)
 	Game.submit(HoldDoor.new(&"visitor.a"))
 	assert_eq(Game.rules.visitor_at_door(), &"visitor.b")
+	# Shorter than the wait's silence, which the new visitor ends.
+	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
 	assert_false(_button("OpenButton", door).disabled, "the silence outlived its visitor")

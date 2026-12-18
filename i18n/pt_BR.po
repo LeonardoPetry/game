@@ -25,6 +25,22 @@ msgstr "Abrir"
 msgid "ui.door.hold"
 msgstr "Segurar a porta"
 
+#. Porta: aceitar o visitante para viajar fora, no estribo (card #94).
+msgid "ui.door.let_climb"
+msgstr "Deixar subir"
+
+#. Porta: o que se lê quando o visitante entra, aberto ou à força (card #94).
+msgid "ui.door.went_in"
+msgstr "Entrou."
+
+#. Porta: o que se lê quando o visitante sobe no estribo (card #94).
+msgid "ui.door.climbed"
+msgstr "Subiu no estribo."
+
+#. Porta: o que se lê quando quem batia é ignorado ou desiste (card #94).
+msgid "ui.door.knocks_stop"
+msgstr "As batidas param."
+
 #. Porta: deixar bater sem responder.
 msgid "ui.door.ignore"
 msgstr "Ignorar"

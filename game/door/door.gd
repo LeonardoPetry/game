@@ -34,6 +34,12 @@
 # only passes the mouse on, so a right click still reaches leave_post.
 # The visitor's portrait, with the tells seen on it, is drawn in the world by
 # game/door/portrait.tscn (card #44), not here.
+# Since card #94 every answer is a departure: the plaque keeps the visitor with
+# what came of it (Portrait.farewell_key) and offers nothing until they are
+# gone. Opening and letting climb are off while their place is full
+# (RunRules.has_room); the core refuses them too. Letting climb has a key (C)
+# but no controller button, all of them taken: a controller reaches it by
+# focus, as it does the investigations.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
 # The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
 # in the editor's binary, so an exported build never reveals facts. Shown from
@@ -100,6 +106,7 @@ var lantern_in_hand := false:
 @onready var _sore_point: Label = %SorePoint
 @onready var _sigh: Label = %Sigh
 @onready var _open: Button = %OpenButton
+@onready var _climb: Button = %ClimbButton
 @onready var _hold: Button = %HoldButton
 @onready var _ignore: Button = %IgnoreButton
 @onready var _return: Button = %ReturnButton
@@ -112,6 +119,7 @@ var lantern_in_hand := false:
 func _ready() -> void:
 	set_process(false)
 	_open.pressed.connect(_answer.bind(OpenDoor))
+	_climb.pressed.connect(_answer.bind(LetClimb))
 	_hold.pressed.connect(_answer.bind(HoldDoor))
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
 	_return.pressed.connect(_return_to_refuge)
@@ -377,15 +385,17 @@ func _refresh() -> void:
 	_mood.visible = _mood.text != ""
 	_sore_point.visible = def != null and Game.rules.last_action_hit_sore_point(_shown_visitor)
 	_show_sighs(def)
-	for button: Button in [_open, _hold, _ignore]:
+	for button: Button in [_open, _climb, _hold, _ignore]:
 		button.disabled = def == null
+	_open.disabled = _open.disabled or not Game.rules.has_room(VisitorInstance.INSIDE)
+	_climb.disabled = _climb.disabled or not Game.rules.has_room(VisitorInstance.ON_STEP)
 	for button: InvestigationButton in _investigation_buttons:
 		button.disabled = def == null or not _offers(button.action_id)
 	_show_questions()
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
 	if _silence_left > 0.0:
-		for button: Button in [_open, _hold, _ignore, _return]:
+		for button: Button in [_open, _climb, _hold, _ignore, _return]:
 			button.disabled = true
 		for button: InvestigationButton in _investigation_buttons:
 			button.disabled = true
@@ -449,11 +459,16 @@ func _wait_for_the_departure() -> void:
 	var question := Game.content.question(Game.rules.question_that_sent_away(_shown_visitor))
 	if question != null:
 		_say(question.answer_key)
+	elif Game.rules.action_that_sent_away(_shown_visitor) == &"":
+		_say(Portrait.farewell_key(Game.rules, _shown_visitor))
+	_mood.visible = false
+	_sigh_left = 0.0
+	_sigh.visible = false
 	var def := Game.content.visitor(_shown_visitor)
 	_sore_point.visible = def != null and def.sore_point != null and Game.rules.action_that_sent_away(_shown_visitor) == def.sore_point.id
 	_asking = false
 	_show_questions()
-	for button: Button in [_open, _hold, _ignore, _return]:
+	for button: Button in [_open, _climb, _hold, _ignore, _return]:
 		button.disabled = true
 	for button: InvestigationButton in _investigation_buttons:
 		button.disabled = true

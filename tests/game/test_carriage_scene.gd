@@ -72,6 +72,7 @@ func test_the_gap_shuts_when_the_visitor_leaves_the_door() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
 	_settle()
 	Game.submit(HoldDoor.new(TEST_VISITOR))
+	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME), FRAME)
 	_settle()
 	assert_almost_eq(_door_angle(), 0.0, 0.001)
 
@@ -82,8 +83,36 @@ func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 	assert_lantern_at("LanternAtDoor")
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the lantern opened the gap")
 	Game.submit(IgnoreVisitor.new(TEST_VISITOR))
+	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME), FRAME)
 	_settle()
 	assert_lantern_at("LanternRest")
+
+
+# Card #94: the door swings open for whoever goes in, and shuts after them.
+func test_the_door_swings_open_for_whoever_forces_it() -> void:
+	Game.rules.state.visitors[TEST_VISITOR].nature = VisitorInstance.IMPOSTOR
+	for i: int in 10:
+		if Game.rules.visitor_at_door() != &"":
+			Game.submit(Investigate.new(TEST_VISITOR, WAIT))
+	assert_eq(Game.rules.encounter_end(TEST_VISITOR), FactTypes.DOOR_FORCED)
+	simulate(_carriage, floori(Portrait.departure_seconds(Game.rules, TEST_VISITOR) * 0.8 / FRAME), FRAME)
+	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.02)
+
+
+func test_the_door_swings_open_for_whoever_goes_in() -> void:
+	for command: Command in [OpenDoor.new(TEST_VISITOR), HoldDoor.new(TEST_VISITOR)]:
+		Game.start_run(SEED)
+		Game.state_changed.emit()
+		_settle()
+		Game.submit(command)
+		_settle()
+		var name: String = command.get_script().get_global_name()
+		if command is OpenDoor:
+			assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.01, "%s: the door did not open" % name)
+		else:
+			assert_almost_eq(_door_angle(), 0.0, 0.001, "%s: the door opened" % name)
+		simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME) + SETTLE_FRAMES, FRAME)
+		assert_almost_eq(_door_angle(), 0.0, 0.001, "%s: the door stayed open" % name)
 
 
 # REGRESSÃO — card #74: the portrait keeps the visitor an action sent away (the
@@ -91,6 +120,9 @@ func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 # lantern went down at once, so the second strike showed through a gap a third
 # open.
 func test_the_gap_and_lantern_wait_for_a_visitor_the_wait_sent_away() -> void:
+	# A human, who leaves with the gap open: an impostor forcing the door swings
+	# it wide (card #94).
+	Game.rules.state.visitors[TEST_VISITOR].nature = VisitorInstance.HUMAN
 	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
 	Game.submit(Investigate.new(TEST_VISITOR, &"investigation.ask"))
@@ -119,6 +151,9 @@ func test_the_gap_that_sends_the_visitor_away_opens_while_they_go() -> void:
 	Game.start_run(SEED)
 	_carriage.free()
 	_carriage = _new_carriage()
+	# A human, who leaves with the gap open: an impostor forcing the door swings
+	# it wide (card #94).
+	Game.rules.state.visitors[TEST_VISITOR].nature = VisitorInstance.HUMAN
 	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
 	assert_eq(Game.rules.visitor_at_door(), &"", "the gap sent the visitor away")
 	var departure := Portrait.departure_seconds(Game.rules, TEST_VISITOR)

@@ -18,7 +18,12 @@
 # Any action that spends the last patience holds the visitor in view while what
 # it showed is seen (card #86, decided by Matheus on 18/12, the same for a
 # human and an impostor): the tells it revealed, the answer spelled and read.
-# Only then the door moves on. Breathing and the blinking rhythm are decoration
+# Only then the door moves on. Since card #94 every answer at the door holds
+# them too, for ANSWER_SECONDS and what came of it (farewell_key), and they go
+# as the answer says: in toward the door (opened, or forced), up onto the step
+# (let climb), or aside out of the gap (held, ignored, gone). Aside, since the
+# backdrop stands just behind them: there is no depth to walk back into.
+# Breathing and the blinking rhythm are decoration
 # (section 6): their own generator, never a rule.
 #
 # Left out on purpose: the tells the portrait does not carry (rain that does not
@@ -57,6 +62,17 @@ const LETTER_TIME := 0.03
 ## Seconds a departing visitor stays once their last words are spelled, for the
 ## player to read them and see what the last action showed (card #86).
 const READ_SECONDS := 1.5
+## Seconds a visitor the door answered stays in view once what came of it is
+## spelled (card #94): long enough to read it and watch them go.
+const ANSWER_SECONDS := 3.0
+## Where each way of going takes the figure by the end of the departure, in
+## metres. The camera is on +z, through the door.
+const GO_IN := Vector3(0.0, 0.0, 0.4)
+const GO_UP := Vector3(0.0, 0.45, 0.0)
+const GO_ASIDE := Vector3(-0.9, 0.0, 0.0)
+## The share of the departure spent before they start to move: first the line
+## is read.
+const MOVE_FROM := 0.35
 
 var breathing := true
 var blinks_fast := false
@@ -70,6 +86,11 @@ var _visitor := &""
 ## departure_seconds; the door catches up with the core after that (#74, #86).
 var _leaving := false
 var _leaving_left := 0.0
+var _leaving_total := 0.0
+var _going := Vector3.ZERO
+# Where the figure stands at rest, set for each portrait's height.
+var _figure_rest := Vector3.ZERO
+var _shadow_rest := Vector3.ZERO
 var _since_strike := INF
 var _breath_time := 0.0
 var _until_blink := 0.0
@@ -83,8 +104,17 @@ var _rng := RandomNumberGenerator.new()
 @onready var _backdrop_material: ShaderMaterial = ($Backdrop as MeshInstance3D).material_override
 
 
+## How far the visitor going has moved from where they stood (card #94).
+func leave_offset() -> Vector3:
+	if not _leaving or _leaving_total <= 0.0:
+		return Vector3.ZERO
+	return _going * smoothstep(MOVE_FROM, 1.0, 1.0 - _leaving_left / _leaving_total)
+
+
 func _ready() -> void:
 	_rng.randomize()
+	_figure_rest = _figure.position
+	_shadow_rest = _shadow.position
 	Game.state_changed.connect(_refresh)
 	Game.fact_recorded.connect(_on_fact)
 	# Nobody yet: _refresh only shows a portrait when the visitor changes, and
@@ -159,12 +189,32 @@ static func departure_seconds(rules: RunRules, visitor_id: StringName) -> float:
 		return 0.0
 	var action := rules.action_that_sent_away(visitor_id)
 	if action == &"":
-		return 0.0
+		var key := farewell_key(rules, visitor_id)
+		if key == "":
+			return 0.0
+		return ANSWER_SECONDS + LETTER_TIME * TranslationServer.translate(key).length()
 	var seconds := READ_SECONDS
 	var question := Game.content.question(rules.question_that_sent_away(visitor_id))
 	if question != null:
 		seconds += LETTER_TIME * TranslationServer.translate(question.answer_key).length()
 	return seconds
+
+
+## What the door shows of how this visitor's encounter ended (card #94), as a
+## translation key: who went in, who climbed, the line of who was held, the
+## knocks that stop. "" while they knock, or for one the run never saw.
+static func farewell_key(rules: RunRules, visitor_id: StringName) -> String:
+	var end := rules.encounter_end(visitor_id) if rules != null else &""
+	if end == FactTypes.DOOR_OPENED or end == FactTypes.DOOR_FORCED:
+		return "ui.door.went_in"
+	if end == FactTypes.VISITOR_CLIMBED:
+		return "ui.door.climbed"
+	if end == FactTypes.DOOR_HELD:
+		var def := Game.content.visitor(visitor_id)
+		return def.held_line_key if def != null else ""
+	if end == FactTypes.VISITOR_IGNORED or end == FactTypes.VISITOR_LEFT:
+		return "ui.door.knocks_stop"
+	return ""
 
 
 # An action ended the patience: the core recorded what it showed as the visitor
@@ -175,6 +225,14 @@ static func departure_seconds(rules: RunRules, visitor_id: StringName) -> float:
 func _go(rules: RunRules) -> void:
 	_leaving = true
 	_leaving_left = departure_seconds(rules, _visitor)
+	_leaving_total = _leaving_left
+	var end := rules.encounter_end(_visitor)
+	if end == FactTypes.DOOR_OPENED or end == FactTypes.DOOR_FORCED:
+		_going = GO_IN
+	elif end == FactTypes.VISITOR_CLIMBED:
+		_going = GO_UP
+	else:
+		_going = GO_ASIDE
 	var seen := rules.seen_tells(_visitor)
 	breathing = not seen.has(NO_BREATH)
 	_blink_fast(seen.has(BLINK_RHYTHM))
@@ -227,7 +285,8 @@ func _show(portrait: PortraitDef) -> void:
 	var quad_size := Vector2(size.x, size.y + HEADROOM) * PIXEL_SIZE
 	for mesh_instance: MeshInstance3D in [_figure, _shadow]:
 		(mesh_instance.mesh as QuadMesh).size = quad_size
-		mesh_instance.position.y = quad_size.y / 2.0
+	_figure_rest.y = quad_size.y / 2.0
+	_shadow_rest.y = quad_size.y / 2.0
 	# A new visitor starts at their own point of the breath and the blink.
 	_breath_time = _rng.randf() * BREATH_PERIOD
 	_until_blink = _next_blink_gap()
@@ -235,6 +294,9 @@ func _show(portrait: PortraitDef) -> void:
 
 
 func _apply() -> void:
+	var going := leave_offset()
+	_figure.position = _figure_rest + going
+	_shadow.position = _shadow_rest + going
 	var rise := BREATH_RISE * (0.5 - 0.5 * cos(TAU * _breath_time / BREATH_PERIOD)) if breathing else 0.0
 	_figure_material.set_shader_parameter(&"rise", rise)
 	_figure_material.set_shader_parameter(&"eyes_shut", 1.0 if _blink_left > 0.0 else 0.0)

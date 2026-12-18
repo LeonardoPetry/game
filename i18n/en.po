@@ -25,6 +25,22 @@ msgstr "Open"
 msgid "ui.door.hold"
 msgstr "Hold the door"
 
+#. Door: take the visitor to travel outside, on the step (card #94).
+msgid "ui.door.let_climb"
+msgstr "Let them climb"
+
+#. Door: what is read when the visitor goes in, let or forcing it (card #94).
+msgid "ui.door.went_in"
+msgstr "They went in."
+
+#. Door: what is read when the visitor climbs onto the step (card #94).
+msgid "ui.door.climbed"
+msgstr "They climbed onto the step."
+
+#. Door: what is read when whoever knocked is ignored or gives up (card #94).
+msgid "ui.door.knocks_stop"
+msgstr "The knocking stops."
+
 #. Door: let them knock without answering.
 msgid "ui.door.ignore"
 msgstr "Ignore"
