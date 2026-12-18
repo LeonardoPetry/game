@@ -45,6 +45,7 @@ python tools/audio_pipeline syllables <bruto.wav|bruto.m4a> <pasta> [--start S] 
 - Os arquivos saem como `<sílaba>_<n>.wav`, com `n` de `--first-take` (padrão 1) a `--first-take + 2`. Uma segunda tomada da mesma pessoa começa em 4, para não sobrescrever a primeira.
 - `--rate` é a taxa de saída (padrão 24000): a voz passa pelo passa-baixa da porta, e 24 kHz cobre até 12 kHz.
 - Se o trecho não tiver exatamente 90 sílabas, nada é gravado, e o erro diz quantas achou: uma sílaba a mais ou a menos trocaria o nome de todas as seguintes.
+- Se algum arquivo do corte já existir na pasta, nada é gravado: para cortar de novo, apague o corte antigo antes. Assim uma segunda tomada com `--first-take` errado não sobrescreve a primeira, e um corte de sussurros que acha menos não deixa sobra antiga para o banco.
 - Com `--whisper`, o trecho é o dos sussurros: vale qualquer contagem, porque alguns são fracos demais para o volume separar e a voz os sorteia, e os arquivos saem como `whisper_<n>.wav`, de `--first-take` em diante.
 
 Depois, o `bank` escreve o banco que o jogo lê (`SyllableBankDef`), com cada WAV da pasta pelo caminho `res://`, e os `whisper_*` numa lista à parte. Rode da raiz do repo, que é de onde o caminho é contado:

@@ -4,7 +4,8 @@
 # pitch and pace: a pitch above 1 also plays faster, as a tape would.
 # The game is horror: the voices are of people afraid at a stranger's door, so
 # they whisper, tremble and stumble. Below 1 they darken; past about 1.3 the
-# syllables turn comic (Matheus, card #46), which is why the range stops low.
+# syllables turn comic (Matheus, card #46), which is why the visitors' ranges
+# stay low, though the catalog takes up to 3.
 # Saved inside the visitor's .tres, as the questions are: a voice belongs to one
 # visitor, and the bank it draws from is shared.
 class_name VoiceDef

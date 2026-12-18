@@ -55,8 +55,8 @@ func test_each_syllable_plays_on_the_voices_bus_within_the_voices_pitch() -> voi
 	voice.volume_db = -6.0
 	_voice.say("Abra a porta", voice, LETTER_TIME)
 	for step: int in 5:
-		assert_between(_voice.pitch_scale, voice.pitch_low, voice.pitch_high)
-		assert_has(voice.bank.syllables, _voice.stream)
+		assert_between(_voice.last_pitch, voice.pitch_low, voice.pitch_high)
+		assert_has(voice.bank.syllables, _voice.last_syllable)
 		_voice.advance(LETTER_TIME * 3.0)
 	assert_eq(_voice.bus, &"Voices")
 	assert_eq(_voice.volume_db, -6.0)
@@ -67,7 +67,7 @@ func test_a_voice_that_always_whispers_draws_only_whispers() -> void:
 	voice.whisper_chance = 1.0
 	_voice.say("Abra a porta", voice, LETTER_TIME)
 	for step: int in 5:
-		assert_has(voice.bank.whispers, _voice.stream)
+		assert_has(voice.bank.whispers, _voice.last_syllable)
 		_voice.advance(LETTER_TIME * 3.0)
 
 
@@ -75,7 +75,7 @@ func test_a_voice_that_never_whispers_draws_no_whisper() -> void:
 	var voice := ContentFixture.voice()
 	_voice.say("Abra a porta", voice, LETTER_TIME)
 	for step: int in 5:
-		assert_does_not_have(voice.bank.whispers, _voice.stream)
+		assert_does_not_have(voice.bank.whispers, _voice.last_syllable)
 		_voice.advance(LETTER_TIME * 3.0)
 
 
@@ -91,8 +91,8 @@ func test_a_trembling_voice_wavers_inside_the_syllable() -> void:
 	var high := -INF
 	for step: int in 40:
 		_voice.advance(0.01)
-		low = minf(low, _voice.pitch_scale)
-		high = maxf(high, _voice.pitch_scale)
+		low = minf(low, _voice.last_pitch)
+		high = maxf(high, _voice.last_pitch)
 	assert_gt(high - low, 0.05, "the pitch never wavered")
 	assert_gte(low, 0.9 - 0.0001)
 	assert_lte(high, 1.1 + 0.0001)
@@ -105,7 +105,7 @@ func test_a_steady_voice_holds_its_pitch() -> void:
 	_voice.say("Aaaaaaaaaaaaaaaaaaaaa", voice, LETTER_TIME)
 	for step: int in 20:
 		_voice.advance(0.01)
-		assert_eq(_voice.pitch_scale, 1.0)
+		assert_eq(_voice.last_pitch, 1.0)
 
 
 # Nerves move the syllables, never ahead of their letter and never far past it,
@@ -127,10 +127,21 @@ func test_nerves_make_the_pace_unsteady_but_never_early_or_lost() -> void:
 	assert_true(counts.keys().any(func(n: int) -> bool: return n > steady), "no line stuttered")
 
 
-# A syllable rings out under the next one instead of being cut: cut, the voice
-# chattered like a toy.
+# REGRESSÃO — review of #46: a syllable must ring out under the next one, but
+# setting the player's stream stopped the one playing, so every syllable was
+# still cut and the voice chattered like a toy. A second of silence each, so
+# both are still sounding when the second starts.
 func test_a_new_syllable_lets_the_last_one_ring() -> void:
-	assert_gt(_voice.max_polyphony, 1)
+	var voice := ContentFixture.voice()
+	var long := AudioStreamWAV.new()
+	long.mix_rate = 24000
+	long.data = PackedByteArray()
+	long.data.resize(48000)
+	voice.bank.syllables = [long]
+	_voice.say("Abra a porta", voice, LETTER_TIME)
+	_voice.advance(LETTER_TIME * 3.0)
+	assert_eq(_voice.spoken, 2)
+	assert_eq(_voice.ringing(), 2, "the second syllable cut the first")
 
 
 func test_hush_stops_the_line_where_it_is() -> void:

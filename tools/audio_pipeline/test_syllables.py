@@ -41,6 +41,18 @@ class FindSegmentsTest(unittest.TestCase):
             self.assertAlmostEqual(start, 0.5 + i * 1.2, delta=0.015)
             self.assertAlmostEqual(end - start, 0.2, delta=0.025)
 
+    # REGRESSÃO — review of #46: at a rate whose 10 ms is not a whole number
+    # of samples (22050 Hz: 220.5), the windows were counted as 10 ms each and
+    # the cuts drifted off their syllables, 0.45 s by 200 s into a take.
+    def test_the_place_holds_at_a_rate_without_whole_windows(self):
+        rate = 22050
+        t = np.arange(int(rate * 0.2)) / rate
+        tone = 0.3 * np.sin(2 * np.pi * 220 * t)
+        x = np.concatenate([np.zeros(rate * 200), tone, np.zeros(rate)])
+        (start, end), = syllables.find_segments(x, rate)
+        self.assertAlmostEqual(start, 200.0, delta=0.015)
+        self.assertAlmostEqual(end - start, 0.2, delta=0.025)
+
     # A plosive or a breath can dip inside a syllable: a short dip is bridged,
     # or "ta" would come out as two pieces and shift every name after it.
     def test_a_short_dip_inside_a_syllable_does_not_split_it(self):

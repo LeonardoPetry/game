@@ -9,9 +9,10 @@
 # a toy (Matheus, card #46). So the voice is of someone afraid: some syllables
 # come whispered, the pitch wavers inside each one (tremble), and the pace
 # stumbles (nerves): syllables come late, some are swallowed, some stutter.
-# A syllable rings out under the next instead of being cut, and the Voices bus
-# adds a room around it before the door's low-pass (docs/arquitetura.md,
-# section 12).
+# A syllable rings out under the next instead of being cut: each plays as its
+# own voice of an AudioStreamPolyphonic, since setting a player's stream stops
+# what it plays. The Voices bus adds a room around them before the door's
+# low-pass (docs/arquitetura.md, section 12).
 # Which syllable, which pitch and every stumble is decoration (section 6): drawn
 # from a generator of its own, never one of the run's, so the voice touches no
 # rule.
@@ -36,12 +37,17 @@ const STUTTER_GAP := 0.07
 ## never settles into a siren's even beat.
 const SHIVER_HZ := 6.3
 const SWAY_HZ := 1.7
-## Enough to let one syllable ring under the next: more piles them up.
+## Enough to let one syllable ring under the next: more piles them up. The
+## oldest is cut when a new one needs its place.
 const RINGING_SYLLABLES := 2
 
 ## How many syllables of the current line have played. A hushed line keeps its
 ## count; the next line starts it over.
 var spoken := 0
+## The last syllable drawn and the pitch it sounds at now, tremble included.
+## Read by the tests, which cannot hear.
+var last_syllable: AudioStream
+var last_pitch := 1.0
 
 var _voice: VoiceDef
 # When each syllable of the line plays, in seconds from its first letter, in
@@ -49,14 +55,19 @@ var _voice: VoiceDef
 var _times := PackedFloat32Array()
 var _stutters: Array[bool] = []
 var _elapsed := 0.0
-# The pitch the syllable playing was drawn at, before the tremble.
-var _pitch := 1.0
+# The syllables still sounding, oldest first: their id in the polyphonic
+# playback and the pitch each was drawn at, before the tremble.
+var _ringing_ids: Array[int] = []
+var _ringing_pitches: Array[float] = []
+var _playback: AudioStreamPlaybackPolyphonic
 var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	bus = BUS
-	max_polyphony = RINGING_SYLLABLES
+	var voices := AudioStreamPolyphonic.new()
+	voices.polyphony = RINGING_SYLLABLES
+	stream = voices
 	_rng.randomize()
 	set_process(false)
 
@@ -107,9 +118,21 @@ func say(text: String, voice: VoiceDef, letter_time: float) -> void:
 	advance(0.0)
 
 
-## Stops the line where it is: the syllable playing is cut too.
+## How many syllables are sounding now.
+func ringing() -> int:
+	var count := 0
+	for id: int in _ringing_ids:
+		if _playback != null and _playback.is_stream_playing(id):
+			count += 1
+	return count
+
+
+## Stops the line where it is: the syllables sounding are cut too.
 func hush() -> void:
 	stop()
+	_playback = null
+	_ringing_ids = []
+	_ringing_pitches = []
 	set_process(false)
 	_voice = null
 	_times = PackedFloat32Array()
@@ -127,15 +150,34 @@ func advance(seconds: float) -> void:
 	# A hair of slack: the door's tween and this clock add up the same frames,
 	# and a letter due exactly now must not wait a frame for rounding.
 	while spoken < _times.size() and _times[spoken] <= _elapsed + 0.0001:
-		if not _stutters[spoken]:
-			stream = _draw_syllable()
-			_pitch = _rng.randf_range(_voice.pitch_low, _voice.pitch_high)
-		play()
+		if not _stutters[spoken] or last_syllable == null:
+			last_syllable = _draw_syllable()
+			last_pitch = _rng.randf_range(_voice.pitch_low, _voice.pitch_high)
+		_sound(last_syllable, last_pitch)
 		spoken += 1
-	pitch_scale = _pitch * (1.0 + _voice.tremble * _waver(_elapsed))
-	# The last syllable keeps wavering until it ends.
-	if spoken >= _times.size() and not playing:
+	var waver := 1.0 + _voice.tremble * _waver(_elapsed)
+	for i: int in _ringing_ids.size():
+		_playback.set_stream_pitch_scale(_ringing_ids[i], _ringing_pitches[i] * waver)
+	if not _ringing_pitches.is_empty():
+		last_pitch = _ringing_pitches[-1] * waver
+	# The last syllables keep wavering until they end.
+	if spoken >= _times.size() and ringing() == 0:
 		set_process(false)
+
+
+func _sound(syllable: AudioStream, pitch: float) -> void:
+	if _playback == null:
+		play()
+		_playback = get_stream_playback() as AudioStreamPlaybackPolyphonic
+	if _playback == null:
+		return
+	if _ringing_ids.size() >= RINGING_SYLLABLES:
+		_playback.stop_stream(_ringing_ids.pop_front())
+		_ringing_pitches.pop_front()
+	var id := _playback.play_stream(syllable, 0.0, 0.0, pitch)
+	if id != AudioStreamPlaybackPolyphonic.INVALID_ID:
+		_ringing_ids.append(id)
+		_ringing_pitches.append(pitch)
 
 
 # Laid out once a line, so a nervous line keeps its stumbles however the frames

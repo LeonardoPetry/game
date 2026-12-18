@@ -15,7 +15,8 @@
 #       by default: the voice goes through the door's low-pass), named
 #       <sílaba>_<n> from --first-take on. Writes nothing unless the take has
 #       the script's 90 syllables. With --whisper the stretch is the whispered
-#       list: any count, named whisper_<n> from --first-take on.
+#       list: any count, named whisper_<n> from --first-take on. Refuses to
+#       write over a file already in the folder.
 # bank: writes the SyllableBankDef that lists the WAVs of a folder by their
 #       res:// path, which is the folder's path from where it runs (the repo
 #       root); the whisper_* files go in a list of their own.
@@ -93,6 +94,15 @@ def _syllables(args):
             names = syllables.names(len(found), args.first_take)
     except ValueError as err:
         print("erro: %s" % err, file=sys.stderr)
+        return 1
+    # Never on top of a cut already there: a second take with the wrong
+    # --first-take would replace the first one's, and a re-cut that finds fewer
+    # whispers would leave the old tail for the bank to list.
+    there = [name + ".wav" for name in names if os.path.exists(os.path.join(args.pasta, name + ".wav"))]
+    if there:
+        print("erro: %s já tem %s: apague o corte antigo ou mude --first-take"
+              % (args.pasta, ", ".join(there[:3]) + (" e mais %d" % (len(there) - 3) if len(there) > 3 else "")),
+              file=sys.stderr)
         return 1
     os.makedirs(args.pasta, exist_ok=True)
     for name, (start, end) in zip(names, found):

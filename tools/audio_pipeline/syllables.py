@@ -86,8 +86,11 @@ def find_segments(mono, rate):
         end = i
         while end < count and (loud[end] or loud[end : end + bridge].any()):
             end += 1
-        if (end - i) * WINDOW_S >= MIN_SYLLABLE_S:
-            found.append((i * WINDOW_S, end * WINDOW_S))
+        # Seconds from the window's own length in samples: 10 ms is not a whole
+        # number of them at every rate (220.5 at 22050 Hz), and counting each
+        # window as 10 ms drifted the cuts off their syllables.
+        if (end - i) * window / rate >= MIN_SYLLABLE_S:
+            found.append((i * window / rate, end * window / rate))
         i = end
     return found
 

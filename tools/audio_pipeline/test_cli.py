@@ -106,6 +106,20 @@ class SyllablesCliTest(unittest.TestCase):
         self.assertIn("whisper_57.wav", files)
         self.assertIn("27 sussurros", result.stdout)
 
+    # REGRESSÃO — review of #46: a take cut over files already there wrote on
+    # top of them, with no word: a second take with the wrong --first-take
+    # replaced the first one's, and a whisper re-cut that found fewer left the
+    # old tail for the bank to list.
+    def test_a_cut_over_files_already_there_writes_nothing(self):
+        out = os.path.join(self.dir.name, "voz")
+        self.assertEqual(0, run("syllables", self._take(27), out, "--whisper").returncode)
+        before = sorted(os.listdir(out))
+        result = run("syllables", self._take(5), out, "--whisper", "--first-take", "26")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("whisper_26.wav", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(before, sorted(os.listdir(out)))
+
     def test_bank_lists_the_folder_by_its_path_in_the_game(self):
         folder = os.path.join(self.dir.name, "assets", "voz")
         os.makedirs(folder)
