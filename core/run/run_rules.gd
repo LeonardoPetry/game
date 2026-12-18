@@ -1144,23 +1144,25 @@ func _after_a_gap(from: int) -> int:
 # A lightning shows what the player looks at when it falls (card #90): the
 # visitor at the door, through the gap opened in this encounter or from the
 # periscope, or the stop, from the window or the periscope, with nobody at the
-# door. Walking, or at the hatch, the player sees only the flash.
+# door. Walking, or at the hatch, the player sees only the flash. The fact names
+# what it showed, so the screens light nothing the core did not count.
 func _strike() -> void:
 	_struck = true
 	var visitor_id := visitor_at_door()
 	var lit_stop := &""
 	if visitor_id == &"" and can_search_stop() and (state.post == RunState.POST_WINDOW or state.post == RunState.POST_PERISCOPE):
 		lit_stop = current_stop()
-	_record(FactTypes.LIGHTNING_STRUCK, {"post": state.post, "stop": lit_stop})
+	var seen := visitor_id if visitor_id != &"" and _sees_the_visitor(visitor_id) else &""
+	_record(FactTypes.LIGHTNING_STRUCK, {"post": state.post, "stop": lit_stop, "visitor": seen})
 	if lit_stop != &"":
 		for find_id: StringName in finds_shown_by_lightning():
 			if state.facts.count(FactTypes.FIND_SEEN, {"stop": lit_stop, "find": find_id}) == 0:
 				_record(FactTypes.FIND_SEEN, {"stop": lit_stop, "find": find_id})
-	if visitor_id != &"" and _sees_the_visitor(visitor_id):
-		for tell_id: StringName in _tells_of(state.visitors[visitor_id]):
+	if seen != &"":
+		for tell_id: StringName in _tells_of(state.visitors[seen]):
 			var tell := _content.tell(tell_id)
 			if tell != null and tell.shown_by_lightning:
-				_see_tell(visitor_id, tell_id)
+				_see_tell(seen, tell_id)
 
 
 func _sees_the_visitor(visitor_id: StringName) -> bool:

@@ -123,7 +123,7 @@ func test_a_lightning_records_where_the_player_stood() -> void:
 	var rules := RunRules.start(_db(), SEED)
 	rules.submit(EnterPost.new(RunState.POST_HATCH))
 	_strike(rules)
-	assert_eq(_strikes(rules)[0].args, {"post": RunState.POST_HATCH, "stop": &""})
+	assert_eq(_strikes(rules)[0].args, {"post": RunState.POST_HATCH, "stop": &"", "visitor": &""})
 
 
 func test_a_new_day_draws_its_own_weather_from_its_beginning() -> void:
@@ -161,6 +161,22 @@ func test_the_lightning_shows_no_shadow_to_whoever_does_not_see_the_visitor() ->
 			rules.submit(EnterPost.new(post))
 		_strike(rules)
 		assert_does_not_have(rules.seen_tells(KNOCKER), NO_SHADOW, "%s" % post)
+		assert_eq(_strikes(rules)[0].args["visitor"], &"", "the flash showed the visitor at %s" % post)
+
+
+# REGRESSÃO — review of #90: the portrait flashed on every lightning, and drew
+# a shadow behind an impostor the core had not seen in it (walking by the open
+# gap, or as they went). The fact names whom the flash showed, a human too, and
+# the portrait lights only them.
+func test_the_lightning_names_the_visitor_it_showed() -> void:
+	var rules := _impostor_with_the_weather_tells()
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(Investigate.new(KNOCKER, DOOR_GAP))
+	_strike(rules)
+	assert_eq(_strikes(rules)[0].args["visitor"], KNOCKER)
+	rules.submit(LeavePost.new())
+	_strike(rules)
+	assert_eq(_strikes(rules)[1].args["visitor"], &"", "walking by the open gap")
 
 
 # The lightning is the weather, not an action: the visitor pays nothing for it.

@@ -10,7 +10,8 @@
 # and balance (as tests/game/test_carriage_scene.gd), so the visitor is the one
 # at the door. The angle goes straight into the door's hinge and the portrait's
 # shader parameters are set by hand, with the carriage's and the portrait's
-# _process off: every frame is exact, with no breathing or blink at random.
+# _process off, and the game's clock off too, so no lightning falls: every frame
+# is exact, with no breathing, blink or flash at random.
 #
 # Left out on purpose: being part of the game or of the gate. It lives in
 # tools/, which Godot ignores, so it is run by its full path, with a window
@@ -208,6 +209,15 @@ func _open_main() -> bool:
 		_main.queue_free()
 		await process_frame
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	# The clock stays off: since card #90 a lightning falls as time passes, and
+	# its flash would light a shot over the values set by hand.
+	var clock := _main.get_node_or_null("Clock")
+	if clock == null:
+		_main.queue_free()
+		_main = null
+		_fail("a cena principal não tem mais Clock")
+		return false
+	clock.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(_main)
 	await _frames(SETTLE_FRAMES)
 	for path: String in NODES:

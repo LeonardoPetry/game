@@ -17,8 +17,9 @@
 # out as it arrives.
 #
 # The light outside, the flash and the periscope being up are only on the
-# screen; every lightning the core records flashes the stage, wherever the
-# carriage is and whoever is at the door. The search itself is SearchStop,
+# screen; a lightning flashes the stage only when the core says it lit this
+# stop (from the window or the periscope, nobody at the door), so the painting
+# never shows lit without the find the core counted. The search itself is SearchStop,
 # which game/stop/stop.gd hands to the
 # core. The hook (#56) has a view of its own on this painting, hook_view.gd,
 # which asks here where each find hangs.
@@ -206,7 +207,7 @@ func _on_moved() -> void:
 
 
 func _on_fact(fact: Fact) -> void:
-	if fact.type == FactTypes.LIGHTNING_STRUCK:
+	if fact.type == FactTypes.LIGHTNING_STRUCK and _here != null and _here.stop.id == StringName(fact.args["stop"]):
 		_since_strike = 0.0
 	if fact.type == FactTypes.FIND_COLLECTED or fact.type == FactTypes.FIND_LOST:
 		if _here != null and _here.stop.id == StringName(fact.args["stop"]):

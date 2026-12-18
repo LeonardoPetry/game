@@ -100,6 +100,10 @@ func _refresh() -> void:
 	_roads.clear()
 	_points.clear()
 	_carriage = Vector2.INF
+	# A lightning rebuilds the points too (card #90): the focus goes back to the
+	# point it was on, or A would take a road the player did not pick.
+	var focused := get_viewport().gui_get_focus_owner()
+	var kept := focused.name if focused != null and _places.is_ancestor_of(focused) else &""
 	for child: Node in _places.get_children():
 		_places.remove_child(child)
 		child.queue_free()
@@ -112,7 +116,7 @@ func _refresh() -> void:
 	if region != null and region.map != null and rules != null:
 		_show_map(rules, region.map)
 	queue_redraw()
-	_keep_focus.call_deferred()
+	_keep_focus.call_deferred(kept)
 
 
 func _show_map(rules: RunRules, map: MapDef) -> void:
@@ -208,11 +212,15 @@ func _move(command: Command) -> void:
 
 # A controller moves through focus, so an enabled button always holds it while
 # the map is open: the first point a road away, else setting out or going back.
-func _keep_focus() -> void:
+func _keep_focus(kept := &"") -> void:
 	if not visible:
 		return
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled:
+		return
+	var again := _places.get_node_or_null(NodePath(kept)) as Button if kept != &"" else null
+	if again != null and not again.disabled:
+		again.grab_focus()
 		return
 	for child: Node in _places.get_children():
 		if child is Button and not (child as Button).disabled:

@@ -16,6 +16,9 @@ extends RefCounted
 ## 5: the time of day and the post the player stands at (#87).
 ## 6: the weather generator, the day's weather and the next lightning (#90).
 const SAVE_VERSION := 6
+## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
+## of int, so the next lightning drawn from it cannot wrap around.
+const MOST_TIME_OF_DAY := 1 << 40
 const PATH := "user://run.save"
 
 # str_to_var builds objects from text such as Object(Node, ...) and loads files
@@ -216,6 +219,8 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if not (_is_count(data.get("time_of_day")) and data.get("post") is String):
 		return false
+	if data["time_of_day"] > MOST_TIME_OF_DAY:
+		return false
 	if data["post"] != String(RunState.WALKING) and not RunState.POSTS.has(StringName(data["post"])):
 		return false
 	# No weather is a run saved before it, whose weather the rules draw on load.
@@ -223,7 +228,9 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if data["weather"] != "" and not RunState.WEATHERS.has(StringName(data["weather"])):
 		return false
-	if data["next_lightning"] < RunState.NO_LIGHTNING:
+	# A lightning is always ahead of the clock (RunRules draws it so): one behind
+	# would strike once a gap to catch up on the first step.
+	if data["next_lightning"] != RunState.NO_LIGHTNING and data["next_lightning"] <= data["time_of_day"]:
 		return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:

@@ -10,9 +10,11 @@
 #   Matheus on 16/12: "pisca demais", not "never blinks");
 # - tell.eye_shine: the eyes shine while the lantern is raised at them;
 # - tell.no_shadow_in_lightning: the flash shows no shadow behind them.
-# The lightning is the weather (card #90): it flashes whenever the core records
-# one falling, whoever is at the door, and the shadow goes once the core has
-# seen the tell, which it does only for a player who sees the visitor then.
+# The lightning is the weather (card #90): it flashes the visitor the core says
+# it showed (through the open gap or from the periscope), and the shadow goes
+# once the core has seen the tell. A flash the core did not count lights no one:
+# lit, an impostor it did not see would cast a shadow, a false sign of a human
+# (review of #90).
 # Any action that spends the last patience holds the visitor in view while what
 # it showed is seen (card #86, decided by Matheus on 18/12, the same for a
 # human and an impostor): the tells it revealed, the answer spelled and read.
@@ -181,10 +183,10 @@ func _go(rules: RunRules) -> void:
 	_apply()
 
 
-# The flash lights the outside behind the gap whoever is there, and the visitor
-# with it; whether it shows their shadow is the core's (_refresh).
+# Only the visitor shown, not one going: the core saw them by the lightning or
+# not, and whether it shows their shadow is the core's (_refresh).
 func _on_fact(fact: Fact) -> void:
-	if fact.type == FactTypes.LIGHTNING_STRUCK:
+	if fact.type == FactTypes.LIGHTNING_STRUCK and not _leaving and _visitor != &"" and StringName(fact.args["visitor"]) == _visitor:
 		_strike()
 
 

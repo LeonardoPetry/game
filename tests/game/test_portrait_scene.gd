@@ -203,15 +203,15 @@ func test_a_human_keeps_their_shadow_in_the_lightning() -> void:
 	assert_gt(_shadow_param(&"strength"), 0.0, "the shadow is not drawn in the flash")
 
 
-# The lightning falls whoever looks; the missing shadow is a tell, which the
-# core records only for a player who sees the visitor then. Until it does, the
-# impostor casts one like anyone.
-func test_a_lightning_nobody_watched_flashes_with_the_shadow() -> void:
+# REGRESSÃO — review of #90: every lightning flashed the portrait, so walking
+# by the open gap an impostor the core had not seen in it cast a shadow, a false
+# sign of a human. The flash lights only whom the core says it showed.
+func test_a_lightning_the_core_did_not_count_lights_no_one() -> void:
+	Game.submit(Investigate.new(IMPOSTOR, DOOR_GAP))
 	_lightning()
-	assert_gt(_portrait.flash, 0.5, "the weather flashed only for a watcher")
-	assert_true(_portrait.casts_shadow, "the scene gave the tell away")
+	assert_eq(_portrait.flash, 0.0, "lit walking by the gap")
 	_step(0.02)
-	assert_gt(_shadow_param(&"strength"), 0.0)
+	assert_eq(_shadow_param(&"strength"), 0.0, "a shadow behind the impostor")
 
 
 # Waiting is not the lightning: it only lets time run (card #90).
@@ -220,18 +220,19 @@ func test_waiting_strikes_no_lightning() -> void:
 	assert_eq(_portrait.flash, 0.0)
 
 
-# A visitor an action sent away stays in view while they go (#86); the weather
-# goes on meanwhile, and a lightning then flashes on them.
-func test_a_lightning_while_a_visitor_goes_flashes_on_them() -> void:
+# REGRESSÃO — review of #90: a visitor an action sent away stays in view while
+# they go (#86), but the core already looks at whoever comes next, and did not
+# see them in a lightning then: lit, an impostor going cast a shadow.
+func test_a_lightning_while_a_visitor_goes_does_not_light_them() -> void:
 	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
+	Game.submit(EnterPost.new(RunState.POST_DOOR))
 	Game.submit(Investigate.new(IMPOSTOR, DOOR_GAP))
 	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
 	_lightning()
-	assert_gt(_portrait.flash, 0.5, "no flash")
 	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "the impostor's face")
+	assert_eq(_portrait.flash, 0.0, "lit as they went")
 	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) + FRAME)
 	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "the next one never came")
-	assert_eq(_portrait.flash, 0.0, "the flash went on to the next visitor")
 
 
 func test_what_happens_during_a_departure_shows_once_it_ends() -> void:

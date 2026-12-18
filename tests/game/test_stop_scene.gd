@@ -142,17 +142,26 @@ func test_each_find_shows_only_under_its_search() -> void:
 	assert_eq(_visible_finds(), [ContentFixture.FIND_DARK, ContentFixture.FIND_PLAIN, ContentFixture.FIND_TOLD])
 
 
-# The lightning flashes the stage whoever looks; its find shows only to whoever
-# looked from the window or the periscope.
 func test_every_lightning_flashes() -> void:
 	_go_to_stop()
+	_enter(RunState.POST_WINDOW)
 	for time: int in 2:
 		_lightning()
 		_step(FRAME)
-		assert_eq(_visible_finds(), [ContentFixture.FIND_PLAIN], "walking, the flash showed its find")
 		assert_gt(_view.flash, 0.0, "no flash the time %d" % time)
 		_step(1.0)
 		assert_eq(_view.flash, 0.0)
+
+
+# REGRESSÃO — review of #90: every lightning flashed the stage, so walking past
+# the window the player saw the painting lit without the find the core counts
+# only from the window or the periscope.
+func test_walking_a_lightning_does_not_light_the_stop() -> void:
+	_go_to_stop()
+	_lightning()
+	_step(FRAME)
+	assert_eq(_view.flash, 0.0)
+	assert_eq(_visible_finds(), [ContentFixture.FIND_PLAIN])
 
 
 func test_a_find_only_the_periscope_makes_out_shows_only_through_it() -> void:

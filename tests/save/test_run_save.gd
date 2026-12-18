@@ -506,6 +506,16 @@ func test_weather_values_outside_their_shape_are_rejected() -> void:
 		func(run: Dictionary) -> void: run["next_lightning"] = "10",
 		func(run: Dictionary) -> void: run.erase("next_lightning"),
 		func(run: Dictionary) -> void: run["rngs"].erase(String(RunRngs.WEATHER)),
+		# REGRESSÃO — review of #90: a lightning behind the clock struck once a
+		# gap to catch up, millions of facts in one step, and near the top of
+		# int the sum wrapped and the loop never ended.
+		func(run: Dictionary) -> void: run["next_lightning"] = run["time_of_day"],
+		func(run: Dictionary) -> void:
+			run["time_of_day"] = 900000000
+			run["next_lightning"] = 0,
+		func(run: Dictionary) -> void:
+			run["time_of_day"] = 9223372036854775000
+			run["next_lightning"] = 9223372036854775800,
 	]
 	var text := RunSave.to_text(_played_run().state)
 	for i: int in cases.size():

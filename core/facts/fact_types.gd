@@ -63,7 +63,8 @@ const HAND_HURT := &"hand_hurt"
 const ROPE_FOLLOWED := &"rope_followed"
 ## A lightning fell, as the day's weather had it (card #90). Args: post (where
 ## the player stood, "" walking), stop (the stop its flash lit from the window or
-## the periscope, or "" when it lit none).
+## the periscope, or "" when it lit none), visitor (the one at the door it lit
+## through the open gap or from the periscope, or "" when it lit none).
 const LIGHTNING_STRUCK := &"lightning_struck"
 
 const ALL: Array[StringName] = [
@@ -100,7 +101,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	HOOK_LOST: ["stop"],
 	HAND_HURT: ["stop"],
 	ROPE_FOLLOWED: ["stop", "visitor"],
-	LIGHTNING_STRUCK: ["post", "stop"],
+	LIGHTNING_STRUCK: ["post", "stop", "visitor"],
 }
 
 
