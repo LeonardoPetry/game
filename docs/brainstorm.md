@@ -307,7 +307,7 @@ Como a personalidade é fixa, os sobreviventes do refúgio podem contar sobre el
 
 ### Investigar custa caro (decidido)
 
-Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, forçar a porta ou ir embora: perguntar, abrir a fresta, olhar pelo periscópio, erguer a lanterna, esperar um relâmpago. Investigar mais deixa a decisão mais fácil, mas cobra. Todos os custos abaixo entram, equilibrados (o card #85 troca "esperar um relâmpago" por "esperar" calado na porta, que pode trazer um relâmpago, e faz a paciência cair também com o tempo):
+Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, forçar a porta ou ir embora: perguntar, abrir a fresta, olhar pelo periscópio, erguer a lanterna, esperar (um relâmpago, até o card #90). Investigar mais deixa a decisão mais fácil, mas cobra. Todos os custos abaixo entram, equilibrados (o card #85 troca "esperar um relâmpago" por "esperar" calado na porta, que pode trazer um relâmpago, e faz a paciência cair também com o tempo):
 
 | Quem paga | Custo |
 | --- | --- |
@@ -378,6 +378,15 @@ O #83 levou a câmera do banco à porta, com a mão e as placas, e o #88 (18/12)
 | Os sinais do clima e a regra N/M (**Decidido**) | A sombra no relâmpago e a chuva que não molha deixam de contar para N: todo impostor mostra N sinais só com pergunta, fresta, periscópio e lanterna. Os dois sinais do clima viram bônus de sorte | O relâmpago cair antes com um impostor (decidido antes nesta mesma conversa): a pressa ou a demora do relâmpago virariam um sinal da natureza, e ninguém precisaria olhar a sombra |
 | A espera (**Decidido**) | Sorteada do mesmo jeito para humano e impostor, sem relâmpago forçado | — |
 
+Escolhas do Leonardo no #90 (18/12):
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Como se espera (**Decidido**) | Uma placa do posto da porta que custa paciência como as outras investigações e deixa o jogador calado por uns 4 s, com as placas apagadas. O relâmpago que cair nesse tempo aparece. Depois do silêncio, ela é oferecida de novo: cada espera é outra chance | Uma ação instantânea, que só cobra e registra; ou esperar sortear na hora se cai um relâmpago, à parte dos que caem sozinhos |
+| Quem vê a sombra que falta (**Decidido**) | O relâmpago a mostra a quem vê o visitante quando ele cai: no posto da porta com a fresta aberta neste encontro, ou no posto do periscópio. Com a porta fechada não se vê ninguém | Bastar estar no posto da porta; ou só a fresta, sem o periscópio |
+| O dia seco (**Decidido**) | Existe na Feira, com relâmpagos raros. Números provisórios no `BalanceDef`, para o playtest #53: 35% seco, 40% chuva, 25% tempestade; um relâmpago a cada ~2 min no seco, ~40 s na chuva e ~15 s na tempestade, cada intervalo sorteado entre a metade e uma vez e meia | A Feira sem dia seco; ou o dia seco sem relâmpago |
+| A chuva que não molha (**Decidido**) | Só aparece em dia de chuva ou tempestade, pela fresta ou pelo periscópio, como antes | — |
+
 ### A paciência por tempo
 
 | Ponto | Escolha | Alternativa descartada |
@@ -404,7 +413,8 @@ O #83 levou a câmera do banco à porta, com a mão e as placas, e o #88 (18/12)
 - O peso do escuro em cada região.
 - O que acontece com um visitante irritado ou frustrado, além de ir embora.
 - A lanterna vazia na porta: pelo #57, ela ainda revela o brilho no olho, para proteger N. Com a lanterna na mão do jogador, isso deixa de ter sentido físico.
-- A Feira tem dia seco no protótipo? Com os sinais do clima fora de N, nada obriga a tirá-lo.
+===
+
 - Os números do óleo do #57 (lanterna 12, estrada 2, busca 1) quando ele passar a queimar também por tempo.
 - Campo de visão ajustável, para quem enjoa andando a 480×270 ampliado.
 

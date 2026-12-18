@@ -45,7 +45,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - **Habilidade é medida na tela, consequência é decidida no núcleo.** No gancho, a cena mede quão bem o jogador mirou e puxou e manda esse resultado no comando (`PullHook(quality = 0.8)`). O que vem preso no gancho, o núcleo decide com o sorteio.
 - **Estado escondido fica escondido.** Valores que o design quer invisíveis (confiança, consequências acumuladas, óleo exato) só são lidos pelas regras. A tela pergunta ao núcleo **o que o jogador percebe** (o tamanho da chama, se a pessoa na porta respira) e nunca o número. É assim que a fundação protege o princípio "nunca uma barra".
 - Comandos também servem ao simulador e aos testes: os dois alimentam o núcleo com a mesma sequência de comandos que um jogador produziria.
-- **O tempo também é um comando** (decidido no card #85, no código desde o #87). O relógio corre o tempo todo (a paciência cai e a lanterna acesa gasta óleo), mas o núcleo nunca lê o relógio do sistema: a tela soma o tempo de jogo e o entrega como `PassTime(passos)`, em passos inteiros (por exemplo, décimos de segundo), guardando o resto para o próximo; só a pausa não manda tempo. Com passos inteiros, uma pergunta feita no instante de um relâmpago cai do mesmo lado em qualquer FPS, e o simulador e os testes continuam reproduzindo uma run só com comandos. Entrar num posto e sair dele também são comandos (`EnterPost(posto)`, `LeavePost`), porque as regras precisam saber onde o jogador estava quando o relâmpago caiu. Um passo é um décimo de segundo (`PassTime.STEPS_PER_SECOND`), e quem soma os quadros é o `GameClock` (`game/clock.gd`), sob o `Main`, que pausa com a árvore. O `PassTime` não grava fato nem sorteia, e é o único comando que não dispara `state_changed`: ele chega dez vezes por segundo, e toda tela se redesenha nesse sinal. Os cards que tornam o tempo perceptível avisam a tela quando o que o jogador percebe muda.
+- **O tempo também é um comando** (decidido no card #85, no código desde o #87). O relógio corre o tempo todo (a paciência cai e a lanterna acesa gasta óleo), mas o núcleo nunca lê o relógio do sistema: a tela soma o tempo de jogo e o entrega como `PassTime(passos)`, em passos inteiros (por exemplo, décimos de segundo), guardando o resto para o próximo; só a pausa não manda tempo. Com passos inteiros, uma pergunta feita no instante de um relâmpago cai do mesmo lado em qualquer FPS, e o simulador e os testes continuam reproduzindo uma run só com comandos. Entrar num posto e sair dele também são comandos (`EnterPost(posto)`, `LeavePost`), porque as regras precisam saber onde o jogador estava quando o relâmpago caiu. Um passo é um décimo de segundo (`PassTime.STEPS_PER_SECOND`), e quem soma os quadros é o `GameClock` (`game/clock.gd`), sob o `Main`, que pausa com a árvore. O `PassTime` não grava fato nem sorteia por conta própria, e é o único comando que não dispara `state_changed`: ele chega dez vezes por segundo, e toda tela se redesenha nesse sinal. Os cards que tornam o tempo perceptível avisam a tela quando o que o jogador percebe muda. Desde o card #90, o relâmpago que o tempo alcança cai dentro do `PassTime`: grava o seu fato, sorteia a hora do próximo no gerador do clima e dispara `state_changed`. Cada relâmpago cai na sua vez, então um passo longo traz os mesmos relâmpagos, fatos e sorteios que muitos curtos, em qualquer FPS.
 
 ## 3. Estado da run
 
@@ -55,7 +55,8 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - **O estado guarda ids, nunca referências a recursos.** É isso que deixa o save simples e o conteúdo mudar sem corromper runs.
 - **Serializável desde o dia 1:** `to_dict()` e `from_dict()` só com tipos primitivos, mesmo antes de existir a tela de save (ver Save).
 - Desde o card #87, o `RunState` guarda a hora do dia (`time_of_day`, em passos desde o começo do dia, zerada a cada dia novo) e o posto em que o jogador está (`post`; andando, nenhum), no save da versão 5. Para trocar de posto, o jogador se levanta primeiro (`LeavePost`).
-- **Proposta do card #85:** o `RunState` ganha ainda o clima do dia, se a lanterna está acesa e o óleo como campo, porque o gasto por tempo não sai mais só dos fatos de estrada e busca. Cada campo vem com `save_version` aumentado e migração (seção 8). Com isso, a frase acima "o óleo (contado a partir do registro de fatos, card #57)" deixa de valer.
+- Desde o card #90, o `RunState` guarda o clima do dia (`weather`: seco, chuva ou tempestade) e a hora do próximo relâmpago (`next_lightning`, em passos da hora do dia), no save da versão 6. Um save da versão 5 recebe o gerador do clima como uma run nova com a mesma seed o teria, e as regras sorteiam o clima do dia ao carregá-lo.
+- **Proposta do card #85:** o `RunState` ganha ainda se a lanterna está acesa e o óleo como campo, porque o gasto por tempo não sai mais só dos fatos de estrada e busca. Cada campo vem com `save_version` aumentado e migração (seção 8). Com isso, a frase acima "o óleo (contado a partir do registro de fatos, card #57)" deixa de valer.
 
 ## 4. Fatos e regras de consequência
 
@@ -65,6 +66,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Da parada (card #55): `stop_searched(stop, action)` a cada busca, e `find_seen(stop, find)` na primeira vez que uma busca mostra o achado na run.
 - Do gancho (card #56): `hook_thrown(stop, find)` a cada lançamento, `hook_held(stop, find, by)` quando algo segura a corda, `find_collected` ou `find_lost` como desfecho do achado, e os castigos `hook_lost(stop)`, `hand_hurt(stop)` e `rope_followed(stop, visitor)`. O que o gancho tirou da parada, o gancho perdido e a mão ferida saem desses fatos, sem campo no `RunState`.
 - Do óleo (card #57): nenhum tipo novo. O óleo sai dos `road_travelled` e dos `stop_searched` desde o último `refuge_returned`, com os custos nos dados (`RoadDef.length`, `BalanceDef`, `InvestigationDef.oil_cost`), também sem campo no `RunState`. **Proposta do card #85:** o óleo vira campo (seção 3), e o `road_travelled` ganha o argumento `lit` (se a lanterna estava acesa), porque o escuro alimenta consequências que as regras contam.
+- Do clima (card #90): `lightning_struck(post, stop)` a cada relâmpago que cai, com o posto em que o jogador estava e a parada que o clarão mostrou (vazia quando não mostrou nenhuma). O que ele mostra vira `find_seen` e `tell_seen`, como numa busca ou numa investigação.
 - **Vocabulário fechado:** os tipos de fato ficam listados num arquivo só (`core/facts/fact_types.gd`), com uma linha explicando cada um. Tipo novo pode entrar a qualquer momento; renomear um tipo que o conteúdo já usa, não.
 - **Regra de consequência** (`ConsequenceRuleDef`, em dado) tem três partes:
   - **quando** é conferida: um ponto fixo (voltar ao refúgio, entrar na região, começar o dia, chegar a uma parada);
@@ -86,7 +88,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Cada run tem uma **seed** sorteada no início e guardada no estado.
 - **Um gerador por sistema**, derivado da seed da run: mundo (o que há em cada ponto, quais rumores são verdadeiros), visitantes (natureza), sinais, porta (quando bate), gancho. Assim, uma chamada aleatória nova num sistema não muda o resultado dos outros, e o simulador continua reproduzindo runs antigas.
 - **O mundo da região é sorteado inteiro ao entrar nela**, e não ponto a ponto. Assim o conteúdo de um ponto não depende da ordem em que o jogador visitou os outros.
-- **Proposta do card #85:** um gerador novo, o do clima, sorteia o clima de cada dia e quando cai cada relâmpago. É do núcleo, e não da tela, porque o relâmpago revela sinais e achados.
+- Desde o card #90 (decidido no #85), um gerador novo, o do clima (`RunRngs.WEATHER`, o último da lista, para não mudar a semente dos outros), sorteia o clima de cada dia e quando cai cada relâmpago. É do núcleo, e não da tela, porque o relâmpago revela sinais e achados. Ninguém mais sorteia nele: nem a natureza do visitante nem as ações do jogador mudam quando cai um relâmpago.
 - O estado de cada gerador (`RandomNumberGenerator.state`) vai no save.
 - Aleatoriedade só de enfeite (variação de tom de um rangido, gotas de chuva) usa um gerador próprio da tela, que **nunca** afeta regra e não é salvo.
 
@@ -257,6 +259,8 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | viagem (a carruagem andando na tela) | `ride` |
 | parada | `stop` |
 | procurar (na parada) / relâmpago | `search` / `lightning` |
+| clima / seco / chuva / tempestade | `weather` / `dry` / `rain` / `storm` |
+| esperar (na porta) | `wait` |
 | pintura (da parada) / à vista | `painting` / `in_plain_sight` |
 | achado | `find` |
 | suprimento / pista | `supply` / `clue` |
