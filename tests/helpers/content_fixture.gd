@@ -72,6 +72,10 @@ static func balance(impostor_tells: Array[TellDef], min_tells: int = 1, max_fals
 	def.impostor_tells = impostor_tells
 	def.impostor_min_tells = min_tells
 	def.human_max_false_tells = max_false
+	# No road brings a knock unless the test asks for one (card #94): a knock
+	# drawn on the way would change what the stop and the door tests look at.
+	def.knock_chance = 0.0
+	def.knock_chance_per_strain = 0.0
 	return def
 
 

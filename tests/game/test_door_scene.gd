@@ -59,6 +59,7 @@ func before_each() -> void:
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	_door = _new_door()
 
 
@@ -188,6 +189,7 @@ func test_hitting_the_sore_point_shows_a_sharper_reaction() -> void:
 	defs.append_array(door)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	var screen := _new_door()
 	assert_false(_label("SorePoint", screen).visible, "shown before any action")
 	_investigation(ContentFixture.LANTERN, screen).pressed.emit()
@@ -208,6 +210,7 @@ func test_the_sore_point_the_last_action_hit_shows_while_the_visitor_goes() -> v
 	defs.append_array(door)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	var screen := _new_door()
 	_investigation(ContentFixture.LANTERN, screen).pressed.emit()
 	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the lantern sent the visitor away")
@@ -429,6 +432,7 @@ func test_a_door_left_empty_sends_the_player_back_to_the_bench() -> void:
 func test_the_next_visitor_keeps_the_player_at_the_door() -> void:
 	Game.content = ContentFixture.db([ContentFixture.visitor(&"visitor.a"), ContentFixture.visitor(&"visitor.b")])
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	_door.free()
 	_door = _new_door()
 	_button("IgnoreButton").pressed.emit()
@@ -439,6 +443,7 @@ func test_the_next_visitor_keeps_the_player_at_the_door() -> void:
 func test_with_nobody_knocking_there_is_no_door_to_go_to() -> void:
 	Game.content = ContentFixture.db([])
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	_door.free()
 	_door = _new_door()
 	assert_false(_at_door())
@@ -515,6 +520,7 @@ func test_a_choice_goes_to_the_visitor_on_screen() -> void:
 	var second := ContentFixture.visitor(&"visitor.b")
 	Game.content = ContentFixture.db([first, second])
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	assert_eq(_label("VisitorName").text, first.name_key)
 	# The door changed without telling the screen.
 	Game.rules.state.visitors[&"visitor.a"].place = VisitorInstance.AWAY
@@ -534,6 +540,7 @@ func test_the_plaque_waits_for_a_visitor_the_wait_sent_away() -> void:
 	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	var door := _new_door()
 	door.set_process(false)
 	_investigation(WAIT, door).pressed.emit()
@@ -577,6 +584,7 @@ func test_the_plaque_keeps_a_visitor_the_last_question_sent_away_with_their_answ
 	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	var door := _new_door()
 	door.set_process(false)
 	_investigation(ASK, door).pressed.emit()
@@ -600,6 +608,7 @@ func test_leaving_during_a_departure_takes_the_plaques_down() -> void:
 	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	var door := _new_door()
 	door.set_process(false)
 	_investigation(WAIT, door).pressed.emit()
@@ -639,6 +648,7 @@ func test_walking_no_door_button_holds_the_focus() -> void:
 func test_a_replaced_run_no_longer_speaks_through_game() -> void:
 	var old := Game.rules
 	Game.start_run(SEED + 1)
+	Knocks.everyone(Game.rules)
 	watch_signals(Game)
 	old.submit(OpenDoor.new(TEST_VISITOR))
 	assert_signal_not_emitted(Game, "fact_recorded")
@@ -787,6 +797,7 @@ func _meet_the_mother(before: Array[String] = []) -> void:
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	_door.free()
 	_door = _new_door()
 	if before.is_empty():
@@ -929,6 +940,7 @@ func test_a_new_visitor_ends_the_silence() -> void:
 	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	var door := _new_door()
 	door.set_process(false)
 	_investigation(WAIT, door).pressed.emit()

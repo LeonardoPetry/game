@@ -228,6 +228,9 @@ func _content() -> ContentDB:
 # encounter under way and the facts of the investigation.
 func _played_run() -> RunRules:
 	var rules := RunRules.start(_content(), BIG_SEED)
+	# Only the first visitor knocks at the start (#94): the other comes as a road
+	# would bring them.
+	rules.state.visitors[&"visitor.other"].knock_again()
 	rules.submit(Investigate.new(&"visitor.other", ContentFixture.ASK))
 	rules.submit(OpenDoor.new(&"visitor.knocker"))
 	rules.submit(HoldDoor.new(&"visitor.other"))
@@ -620,3 +623,73 @@ func test_worn_values_outside_their_shape_are_rejected() -> void:
 	]
 	for i: int in cases.size():
 		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)
+
+
+func test_a_knock_on_its_way_comes_back_the_same() -> void:
+	var played := _played_run()
+	played.state.next_knock = played.state.time_of_day + 70
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.next_knock, played.state.time_of_day + 70)
+
+
+# A run saved before the knocks came from the roads (#94) has none on its way;
+# whoever knocked then still knocks, in their turn. Written out as version 7
+# wrote it.
+func test_a_version_7_run_loads_with_no_knock_on_its_way() -> void:
+	var visitor := {"visitor_id": "visitor.knocker", "nature": "human", "place": "outside", "tells": [], "actions_taken": 0, "patience_spent": 0, "worn_steps": 0}
+	var other := visitor.duplicate()
+	other["visitor_id"] = "visitor.other"
+	var v7 := {
+		"save_version": 7,
+		"run": {
+			"run_seed": 6,
+			"day": 2,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5, "weather": 6},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {"visitor.knocker": visitor, "visitor.other": other},
+			"facts": [],
+			"time_of_day": 80,
+			"post": "door",
+			"weather": "rain",
+			"next_lightning": 300,
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v7))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.next_knock, RunState.NO_KNOCK)
+	assert_eq(back.rngs.to_dict()[String(RunRngs.DOOR)], 4)
+	var rules := RunRules.new(_content(), back)
+	assert_eq(rules.visitor_at_door(), &"visitor.knocker")
+	rules.submit(OpenDoor.new(&"visitor.knocker"))
+	assert_eq(rules.visitor_at_door(), &"visitor.other")
+
+
+func test_knock_values_outside_their_shape_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["next_knock"] = -2,
+		func(run: Dictionary) -> void: run["next_knock"] = "10",
+		func(run: Dictionary) -> void: run.erase("next_knock"),
+		# Behind the clock it would knock at once, as if no road had been needed.
+		func(run: Dictionary) -> void: run["next_knock"] = run["time_of_day"],
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["place"] = "roof",
+	]
+	var text := RunSave.to_text(_played_run().state)
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+func test_a_visitor_on_the_step_comes_back_the_same() -> void:
+	var played := _played_run()
+	played.state.visitors[&"visitor.knocker"].place = VisitorInstance.ON_STEP
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.visitors[&"visitor.knocker"].place, VisitorInstance.ON_STEP)

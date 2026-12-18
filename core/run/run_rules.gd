@@ -42,6 +42,12 @@ const ENCOUNTER_ENDS: Array[StringName] = [
 	FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.DOOR_FORCED,
 ]
 
+## The facts of a visitor turned away from the door: held, ignored or gone out
+## of patience. They knock again only in a later expedition (card #94).
+const TURNED_AWAY: Array[StringName] = [
+	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT,
+]
+
 ## What an investigation records after its investigated fact, before the
 ## visitor may leave: walking back from the leaving, these are skipped to
 ## reach the action (card #74; the questions of #79 added two).
@@ -68,8 +74,10 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 		_draw_weather()
 
 
-## A new run: every visitor of the catalog waits outside, with the nature drawn
-## from the visitors generator and an impostor's tells from the tells one.
+## A new run: only the first visitor of the catalog knocks, the prologue's knock
+## (docs/prototipo.md); the others are out in the world, until a road brings
+## them (card #94). The nature is drawn from the visitors generator and an
+## impostor's tells from the tells one.
 static func start(content: ContentDB, run_seed: int) -> RunRules:
 	var run_state := RunState.new(run_seed)
 	var rng := run_state.rngs.get_rng(RunRngs.VISITORS)
@@ -78,7 +86,8 @@ static func start(content: ContentDB, run_seed: int) -> RunRules:
 	# found the files in.
 	for def: VisitorDef in content.visitors():
 		var nature := nature_for(rng.randf(), def.impostor_chance)
-		var visitor := VisitorInstance.new(def.id, nature, VisitorInstance.OUTSIDE)
+		var place := VisitorInstance.OUTSIDE if run_state.visitors.is_empty() else VisitorInstance.AWAY
+		var visitor := VisitorInstance.new(def.id, nature, place)
 		# Drawn for humans too and thrown away, so the tells generator moves the
 		# same whatever the natures came out (section 6).
 		var tells := draw_tells(content.balance(), tells_rng)
@@ -180,15 +189,15 @@ func submit(command: Command) -> bool:
 	# state_changed (the door rebuilds its plaques). The cards that make time
 	# perceivable (patience, weather, oil) tell the screens when what the
 	# player perceives changes: a lightning does (card #90), and so does a sigh,
-	# a new mood or a visitor the time sent away (card #91).
+	# a new mood, a visitor the time sent away (card #91) or a knock (card #94).
 	if applied and (_perceived or not command is PassTime):
 		state_changed.emit()
 	return applied
 
 
-## The visitor knocking now, or &"" when nobody is. For now the first one
-## outside in id order; the door system that decides when each one knocks
-## arrives with its card.
+## The visitor knocking now, or &"" when nobody is: the first one outside in id
+## order. Since the knocks come from the roads (card #94) only one knocks at a
+## time; a run saved before them may still have several, who take their turn.
 func visitor_at_door() -> StringName:
 	for def: VisitorDef in _content.visitors():
 		var visitor: VisitorInstance = state.visitors.get(def.id)
@@ -813,6 +822,8 @@ func _return_to_refuge() -> bool:
 	if not can_return_to_refuge():
 		return false
 	_let_go()
+	_leave_behind()
+	state.next_knock = RunState.NO_KNOCK
 	state.region = &""
 	state.map_node = &""
 	_record(FactTypes.REFUGE_RETURNED)
@@ -824,6 +835,7 @@ func _enter_region(region_id: StringName) -> bool:
 	var region := _content.region(region_id)
 	if state.region != &"" or region == null or region.map == null or region.map.entry == null:
 		return false
+	_leave_behind()
 	_draw_world(region_id)
 	state.region = region_id
 	state.map_node = region.map.entry.id
@@ -887,10 +899,84 @@ func _travel(road_id: StringName) -> bool:
 	else:
 		return false
 	_let_go()
+	_leave_behind()
 	state.map_node = to
 	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to})
+	_draw_knock()
 	_check_stop_arrival()
 	return true
+
+
+## The chance that the next road brings someone to knock (card #94): the
+## expedition's strain and the dark make it likelier (docs/brainstorm.md, "O
+## custo do escuro").
+func knock_chance() -> float:
+	var balance := _content.balance()
+	if balance == null:
+		return 0.0
+	var chance := minf(balance.knock_chance + balance.knock_chance_per_strain * expedition_strain(), balance.knock_chance_most)
+	if not lantern_burns():
+		chance *= balance.knock_dark_factor
+	return minf(chance, 1.0)
+
+
+# Driving off from someone knocking is pretending nobody knocked: they are left
+# behind, ignored (card #94). A run saved before the knocks may have several.
+func _leave_behind() -> void:
+	var at_door := visitor_at_door()
+	while at_door != &"":
+		_answer_door(at_door, FactTypes.VISITOR_IGNORED, VisitorInstance.AWAY)
+		at_door = visitor_at_door()
+
+
+# Each road draws whether it brings a knock and, if so, how many seconds later,
+# from the door generator alone (section 6). Both are drawn whatever comes out,
+# so the generator moves the same. A new road takes the place of a knock still on
+# its way: never two knocks without a road between them.
+func _draw_knock() -> void:
+	var balance := _content.balance()
+	var rng := state.rngs.get_rng(RunRngs.DOOR)
+	var roll := rng.randf()
+	var delay := rng.randf()
+	state.next_knock = RunState.NO_KNOCK
+	if balance == null or roll >= knock_chance():
+		return
+	var seconds := lerpf(balance.knock_delay_least, balance.knock_delay_most, delay)
+	state.next_knock = state.time_of_day + maxi(1, roundi(seconds * PassTime.STEPS_PER_SECOND))
+
+
+# Whoever knocks is drawn among those out in the world who were not turned away
+# in this expedition, in id order. Nobody left: the knock falls on no one.
+func _knock() -> void:
+	var can_come: Array[StringName] = []
+	for def: VisitorDef in _content.visitors():
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and visitor.place == VisitorInstance.AWAY and not _turned_away_this_expedition(def.id):
+			can_come.append(def.id)
+	if can_come.is_empty():
+		return
+	var knocker := can_come[state.rngs.get_rng(RunRngs.DOOR).randi_range(0, can_come.size() - 1)]
+	state.visitors[knocker].knock_again()
+	_record(FactTypes.VISITOR_KNOCKED, {"visitor": knocker})
+	_perceived = true
+
+
+func _turned_away_this_expedition(visitor_id: StringName) -> bool:
+	for fact: Fact in _facts_since(FactTypes.REGION_ENTERED):
+		if TURNED_AWAY.has(fact.type) and fact.args.get("visitor") == visitor_id:
+			return true
+	return false
+
+
+# The facts after the last one of this type, newest first.
+func _facts_since(type: StringName) -> Array[Fact]:
+	var since: Array[Fact] = []
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if entries[i].type == type:
+			break
+		since.append(entries[i])
+	return since
 
 
 func _check_stop_arrival() -> void:
@@ -1177,17 +1263,17 @@ func _start_next_day() -> void:
 	# The day begins at the refuge, away from every post (card #88).
 	state.post = RunState.WALKING
 	_draw_weather()
-	for id: StringName in state.visitors:
-		var visitor := state.visitors[id]
-		if visitor.place != VisitorInstance.INSIDE:
-			visitor.knock_again()
+	# The knocks come from the roads (card #94), not from the day: a knock on
+	# its way stays with the day it was drawn for.
+	state.next_knock = RunState.NO_KNOCK
 	_check_rules(Checkpoints.DAY_START)
 
 
 # Records no fact of its own and draws nothing for each step: time passes every
 # tenth of a second, so a fact each would grow the log by ten a second. Only what
-# it reaches records: the lightning that falls (card #90) and the visitor it tires
-# out, who leaves (card #91), each in turn, so a long step brings the same lightning, wear, facts and draws as many
+# it reaches records: the lightning that falls (card #90), the visitor it tires
+# out, who leaves (card #91), and the knock a road brought (card #94), each in
+# turn, so a long step brings the same lightning, wear, facts and draws as many
 # short ones: at any frame rate. When a day ends is still open
 # (docs/brainstorm.md, "Em aberto"), so the time only grows until StartNextDay.
 func _pass_time(steps: int) -> bool:
@@ -1195,19 +1281,37 @@ func _pass_time(steps: int) -> bool:
 		return false
 	var before := _perceived_at_door()
 	var left := steps
-	while left > 0:
+	while true:
+		_fall_due()
+		if left <= 0:
+			break
 		var stretch := left
 		if state.next_lightning != RunState.NO_LIGHTNING:
 			stretch = mini(stretch, state.next_lightning - state.time_of_day)
+		if state.next_knock != RunState.NO_KNOCK:
+			stretch = mini(stretch, state.next_knock - state.time_of_day)
 		var waited := _wear(stretch)
 		state.time_of_day += waited
 		left -= waited
-		while state.next_lightning != RunState.NO_LIGHTNING and state.time_of_day >= state.next_lightning:
-			_strike()
-			state.next_lightning = _after_a_gap(state.next_lightning)
 	if _perceived_at_door() != before:
 		_perceived = true
 	return true
+
+
+# What the time reached falls in the order it falls, so a lightning after a
+# knock lights whoever knocked; the knock wins a tie (card #94).
+func _fall_due() -> void:
+	while true:
+		var lightning_due := state.next_lightning != RunState.NO_LIGHTNING and state.time_of_day >= state.next_lightning
+		var knock_due := state.next_knock != RunState.NO_KNOCK and state.time_of_day >= state.next_knock
+		if knock_due and (not lightning_due or state.next_knock <= state.next_lightning):
+			state.next_knock = RunState.NO_KNOCK
+			_knock()
+		elif lightning_due:
+			_strike()
+			state.next_lightning = _after_a_gap(state.next_lightning)
+		else:
+			return
 
 
 # What the player perceives of the time at the door: who knocks, their mood and
@@ -1237,8 +1341,8 @@ func _wear(steps: int) -> int:
 	if state.post != RunState.POST_DOOR:
 		visitor.worn_steps += clampi(left - _reserve_steps(def, visitor.actions_taken) - 1, 0, steps)
 		return steps
-	# Whoever ran out before comes back the next day to be answered, as before
-	# #91: the time only sends away a visitor it wears out now.
+	# Whoever ran out before comes back in a later expedition to be answered (card
+	# #94): the time only sends away a visitor it wears out now.
 	if left <= 0:
 		return steps
 	var worn := mini(left, steps)

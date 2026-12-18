@@ -16,7 +16,8 @@ extends RefCounted
 ## 5: the time of day and the post the player stands at (#87).
 ## 6: the weather generator, the day's weather and the next lightning (#90).
 ## 7: the patience the time wore off each visitor (#91).
-const SAVE_VERSION := 7
+## 8: the next knock a road brought, and visitors on the step (#94).
+const SAVE_VERSION := 8
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -103,6 +104,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_5_to_6(run)
 	if version < 7:
 		run = _from_6_to_7(run)
+	if version < 8:
+		run = _from_7_to_8(run)
 	return run
 
 
@@ -184,6 +187,14 @@ static func _from_6_to_7(run: Variant) -> Variant:
 	return run
 
 
+# Version 7 came before the knocks came from the roads (card #94): no knock is
+# on its way, and whoever knocked then keeps knocking, in their turn.
+static func _from_7_to_8(run: Variant) -> Variant:
+	if run is Dictionary:
+		run["next_knock"] = RunState.NO_KNOCK
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -256,6 +267,12 @@ static func _is_run(run: Variant) -> bool:
 	# A lightning is always ahead of the clock (RunRules draws it so): one behind
 	# would strike once a gap to catch up on the first step.
 	if data["next_lightning"] != RunState.NO_LIGHTNING and data["next_lightning"] <= data["time_of_day"]:
+		return false
+	# A knock on its way is ahead of the clock too: one behind would knock on the
+	# first step, with no road to bring it.
+	if not data.get("next_knock") is int:
+		return false
+	if data["next_knock"] != RunState.NO_KNOCK and data["next_knock"] <= data["time_of_day"]:
 		return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:

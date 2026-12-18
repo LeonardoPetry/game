@@ -14,6 +14,9 @@ const VISITOR_IGNORED := &"visitor_ignored"
 ## The player let a visitor climb onto the step, to travel outside (card #94).
 ## Args: visitor.
 const VISITOR_CLIMBED := &"visitor_climbed"
+## A visitor a road brought knocked at the door (card #94). The prologue's knock,
+## there from the start, records none. Args: visitor.
+const VISITOR_KNOCKED := &"visitor_knocked"
 ## The carriage came back to the refuge. No args.
 const REFUGE_RETURNED := &"refuge_returned"
 ## A consequence rule's condition held at its checkpoint. Args: rule.
@@ -81,6 +84,7 @@ const ALL: Array[StringName] = [
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
+	VISITOR_KNOCKED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -112,6 +116,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	LIGHTNING_STRUCK: ["post", "stop", "visitor"],
 	WAITED_OUT: ["visitor"],
 	VISITOR_CLIMBED: ["visitor"],
+	VISITOR_KNOCKED: ["visitor"],
 }
 
 

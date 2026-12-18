@@ -54,6 +54,7 @@ func before_each() -> void:
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(1)
+	Knocks.everyone(Game.rules)
 	# Those of the weather too, which the draw leaves to luck.
 	var every: Array[StringName] = []
 	for tell: TellDef in tells:
@@ -170,7 +171,8 @@ func test_the_shine_waits_for_the_lantern_when_the_visitor_comes_back() -> void:
 	Game.submit(Investigate.new(IMPOSTOR, LANTERN))
 	Game.submit(HoldDoor.new(IMPOSTOR))
 	Game.submit(HoldDoor.new(HUMAN))
-	Game.submit(StartNextDay.new())
+	Knocks.again(Game.rules)
+	Game.state_changed.emit()
 	assert_eq(Game.rules.visitor_at_door(), IMPOSTOR, "the impostor is back")
 	assert_false(_portrait.eyes_shine)
 

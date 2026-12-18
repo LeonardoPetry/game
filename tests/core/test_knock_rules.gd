@@ -1,0 +1,194 @@
+# When someone knocks (card #94; docs/brainstorm.md, "O lugar da porta no
+# jogo"): the knocks come from the world, never one after the other. Only the
+# first visitor knocks at the start, the prologue's knock; after that each road
+# may bring one, a few seconds later, drawn from the door generator, likelier
+# the further and the darker the expedition. Leaving someone knocking ignores
+# them, and whoever was turned away does not knock again in that expedition.
+extends GutTest
+
+const SEED := 20261218
+const A := &"visitor.a"
+const B := &"visitor.b"
+const C := &"visitor.c"
+
+
+func test_only_the_first_visitor_knocks_at_the_start() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_eq(rules.visitor_at_door(), A)
+	assert_eq(rules.state.visitors[B].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.visitors[C].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+
+
+func test_a_road_may_bring_a_knock_after_a_delay() -> void:
+	var rules := _out_on_the_map(1.0)
+	var balance := rules._content.balance()
+	assert_eq(rules.visitor_at_door(), &"", "the knock comes later, not on arrival")
+	var due := rules.state.next_knock
+	var now := rules.state.time_of_day
+	assert_between(due - now, roundi(balance.knock_delay_least * PassTime.STEPS_PER_SECOND), roundi(balance.knock_delay_most * PassTime.STEPS_PER_SECOND))
+	rules.submit(PassTime.new(due - now - 1))
+	assert_eq(rules.visitor_at_door(), &"")
+	rules.submit(PassTime.new(1))
+	var knocker := rules.visitor_at_door()
+	assert_has([B, C], knocker)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED, {"visitor": knocker}), 1)
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+
+
+func test_no_road_no_knock() -> void:
+	var rules := _out_on_the_map(0.0)
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"")
+
+
+func test_no_two_knocks_without_a_road() -> void:
+	var rules := _out_on_the_map(1.0)
+	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+	rules.submit(OpenDoor.new(rules.visitor_at_door()))
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"")
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), 1)
+
+
+func test_travelling_cancels_a_pending_knock() -> void:
+	var rules := _out_on_the_map(1.0)
+	rules._content.balance().knock_chance = 0.0
+	rules._content.balance().knock_chance_per_strain = 0.0
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"")
+
+
+func test_returning_cancels_a_pending_knock() -> void:
+	var rules := _out_on_the_map(1.0)
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
+	assert_true(rules.submit(ReturnToRefuge.new()))
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"")
+
+
+# Driving off is pretending nobody knocked: the visitor is left behind.
+func test_leaving_someone_knocking_ignores_them() -> void:
+	var rules := RunRules.start(_content(0.0), SEED)
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_eq(rules.state.visitors[A].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": A}), 1)
+	rules.state.visitors[B].knock_again()
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_eq(rules.state.visitors[B].place, VisitorInstance.AWAY)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": B}), 1)
+	rules.state.visitors[C].knock_again()
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(rules.submit(ReturnToRefuge.new()))
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": C}), 1)
+
+
+# Turned away (held, ignored or gone out of patience) in this expedition, a
+# visitor knocks again only in a later one.
+func test_who_was_refused_does_not_knock_again_this_expedition() -> void:
+	var rules := RunRules.start(_two_visitors(), SEED)
+	rules.submit(OpenDoor.new(A))
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+	assert_eq(rules.visitor_at_door(), B)
+	rules.submit(IgnoreVisitor.new(B))
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"", "B was turned away in this expedition")
+	assert_true(rules.submit(ReturnToRefuge.new()))
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+	assert_eq(rules.visitor_at_door(), B, "a later expedition brings them back")
+
+
+# With nobody left to knock, a due knock falls on no one.
+func test_a_knock_with_nobody_to_come_brings_no_one() -> void:
+	var rules := RunRules.start(_two_visitors(), SEED)
+	rules.submit(OpenDoor.new(A))
+	rules.state.visitors[B].place = VisitorInstance.INSIDE
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"")
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), 0)
+
+
+func test_strain_and_dark_raise_the_chance() -> void:
+	var content := _content(0.2)
+	var balance := content.balance()
+	balance.knock_chance_per_strain = 0.1
+	balance.knock_chance_most = 0.9
+	balance.knock_dark_factor = 1.5
+	var rules := RunRules.start(content, SEED)
+	assert_almost_eq(rules.knock_chance(), 0.2, 0.0001)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	# One road of length 1 burns oil_per_length (2), the strain it adds.
+	assert_almost_eq(rules.knock_chance(), 0.4, 0.0001)
+	balance.lantern_oil = 2
+	assert_false(rules.lantern_burns())
+	assert_almost_eq(rules.knock_chance(), 0.6, 0.0001)
+	balance.knock_chance = 0.85
+	assert_almost_eq(rules.knock_chance(), 1.0, 0.0001, "capped at most, then the dark, never past certain")
+
+
+func test_the_next_day_brings_no_knock() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(HoldDoor.new(A))
+	rules.submit(StartNextDay.new())
+	assert_eq(rules.visitor_at_door(), &"")
+	assert_eq(rules.state.visitors[A].place, VisitorInstance.AWAY)
+
+
+func test_the_same_seed_knocks_the_same() -> void:
+	var first := _out_on_the_map(0.5)
+	var second := _out_on_the_map(0.5)
+	assert_eq(first.state.next_knock, second.state.next_knock)
+	assert_eq(first.state.rngs.to_dict(), second.state.rngs.to_dict())
+
+
+# One generator per system (docs/arquitetura.md, section 6): when someone knocks
+# moves only the door's.
+func test_the_knock_draws_only_from_the_door_generator() -> void:
+	var drawn: Array[Dictionary] = []
+	for chance: float in [0.0, 1.0]:
+		var rules := _out_on_the_map(chance)
+		var rngs := rules.state.rngs.to_dict()
+		rngs.erase(String(RunRngs.DOOR))
+		drawn.append(rngs)
+	assert_eq(drawn[0], drawn[1])
+
+
+# Out on the map after one road, with the prologue's visitor let in.
+func _out_on_the_map(chance: float) -> RunRules:
+	var rules := RunRules.start(_content(chance), SEED)
+	rules.submit(OpenDoor.new(A))
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	return rules
+
+
+func _content(chance: float = 0.4) -> ContentDB:
+	var defs := ContentFixture.region()
+	defs.append_array([ContentFixture.visitor(A, 0.0), ContentFixture.visitor(B, 0.0), ContentFixture.visitor(C, 0.0)])
+	defs.append_array(ContentFixture.door())
+	var content := ContentFixture.db(defs)
+	content.balance().knock_chance = chance
+	content.balance().knock_chance_per_strain = 0.0 if chance in [0.0, 1.0] else content.balance().knock_chance_per_strain
+	return content
+
+
+func _two_visitors() -> ContentDB:
+	var defs := ContentFixture.region()
+	defs.append_array([ContentFixture.visitor(A, 0.0), ContentFixture.visitor(B, 0.0)])
+	defs.append_array(ContentFixture.door())
+	var content := ContentFixture.db(defs)
+	content.balance().knock_chance = 1.0
+	return content

@@ -527,6 +527,7 @@ func _start(defs: Array[Resource]) -> void:
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
+	Knocks.everyone(Game.rules)
 	Game.submit(HoldDoor.new(KNOCKER))
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	# A window of its own: GUT's panel covers the real one and takes the clicks.

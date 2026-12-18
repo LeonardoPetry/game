@@ -119,7 +119,7 @@ func test_a_new_encounter_offers_the_script_again() -> void:
 	var rules := _rules()
 	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, IS_OK)))
 	rules.submit(HoldDoor.new(HUMAN))
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	assert_eq(rules.questions_offered(HUMAN), _ids(HUMAN, [WHO, IS_OK, ALONE]))
 
 
@@ -139,7 +139,7 @@ func test_the_last_question_of_the_encounter_is_what_the_visitor_answers() -> vo
 	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, ALONE)))
 	assert_eq(rules.last_question(HUMAN), _id(HUMAN, ALONE))
 	rules.submit(HoldDoor.new(HUMAN))
-	rules.submit(StartNextDay.new())
+	Knocks.again(rules)
 	assert_eq(rules.last_question(HUMAN), &"", "a new encounter")
 
 
@@ -149,7 +149,7 @@ func test_the_last_question_of_the_encounter_is_what_the_visitor_answers() -> vo
 func test_a_question_that_spends_the_last_patience_is_what_sent_the_visitor_away() -> void:
 	var content := _content()
 	content.visitor(HUMAN).patience = 2
-	var rules := RunRules.start(content, SEED)
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
 	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, IS_OK)))
 	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, NAME)))
 	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE, "the opening costs nothing here")
@@ -164,7 +164,7 @@ func test_a_question_that_spends_the_last_patience_is_what_sent_the_visitor_away
 func test_the_question_that_sent_the_visitor_away_is_the_one_they_answered_as_they_went() -> void:
 	var content := _content()
 	content.visitor(HUMAN).patience = 2
-	var rules := RunRules.start(content, SEED)
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
 	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, IS_OK)))
 	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, NAME)))
 	assert_eq(rules.question_that_sent_away(HUMAN), &"", "still knocking")
@@ -177,7 +177,7 @@ func test_the_question_that_sent_the_visitor_away_is_the_one_they_answered_as_th
 func test_an_action_that_asks_nothing_sends_the_visitor_away_with_no_answer() -> void:
 	var content := _content()
 	content.visitor(HUMAN).patience = 2
-	var rules := RunRules.start(content, SEED)
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
 	rules.submit(Investigate.new(HUMAN, ASK, _id(HUMAN, WHO)))
 	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.OUTSIDE)
 	rules.submit(Investigate.new(HUMAN, LANTERN))
@@ -193,7 +193,7 @@ func test_the_catalog_finds_a_question_by_id() -> void:
 
 
 func _rules(discount: int = 1) -> RunRules:
-	return RunRules.start(_content(discount), SEED)
+	return Knocks.everyone(RunRules.start(_content(discount), SEED))
 
 
 func _content(discount: int = 1) -> ContentDB:

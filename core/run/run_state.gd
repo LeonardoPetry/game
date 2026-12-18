@@ -28,6 +28,8 @@ const WEATHER_STORM := &"storm"
 const WEATHERS: Array[StringName] = [WEATHER_DRY, WEATHER_RAIN, WEATHER_STORM]
 ## No lightning will fall today.
 const NO_LIGHTNING := -1
+## Nobody is on their way to knock.
+const NO_KNOCK := -1
 
 var run_seed: int
 var day: int = 1
@@ -52,6 +54,9 @@ var weather: StringName = &""
 ## The time of day, in PassTime steps, at which the next lightning falls, or
 ## NO_LIGHTNING. A field and not a fact, like the time it is compared with.
 var next_lightning: int = NO_LIGHTNING
+## The time of day, in PassTime steps, at which someone a road brought knocks,
+## or NO_KNOCK (card #94). A field and not a fact, like next_lightning.
+var next_knock: int = NO_KNOCK
 
 
 func _init(seed_of_run: int) -> void:
@@ -79,6 +84,7 @@ func to_dict() -> Dictionary:
 		"post": String(post),
 		"weather": String(weather),
 		"next_lightning": next_lightning,
+		"next_knock": next_knock,
 	}
 
 
@@ -97,4 +103,5 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.post = StringName(data["post"])
 	state.weather = StringName(data["weather"])
 	state.next_lightning = int(data["next_lightning"])
+	state.next_knock = int(data["next_knock"])
 	return state

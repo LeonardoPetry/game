@@ -17,8 +17,9 @@
 # The time wears the patience (card #91), so each impostor is played in the
 # worst case the rules allow: the player away from the door until the time
 # reaches the floor, then at the door's post, waiting the balance's
-# door_seconds_per_action before each action and once more to answer. Visitors
-# knock one at a time, so whoever is at the door before an impostor is ignored,
+# door_seconds_per_action before each action and once more to answer. Only the
+# first visitor knocks at the start (card #94), so each impostor is called to
+# the door as a road would bring them; whoever knocks there is ignored first,
 # and the impostor too once measured. Leaving the door after some actions is
 # left to the core tests: the floor then prices the rest of N after them.
 # Asking a visitor with a script (card #79) asks the first question offered:
@@ -119,9 +120,9 @@ static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dic
 	var door_steps := roundi(content.balance().door_seconds_per_action * PassTime.STEPS_PER_SECOND)
 	for mask: int in range(1 << actions.size()):
 		var rules := RunRules.start(content, run_seed)
-		var id := rules.visitor_at_door()
-		while id != &"":
+		for id: StringName in shown:
 			if shown[id][0] == VisitorInstance.IMPOSTOR:
+				_call_to_the_door(rules, id)
 				_wait_down_to_the_floor(rules, content.visitor(id))
 				rules.submit(EnterPost.new(RunState.POST_DOOR))
 				for i: int in actions.size():
@@ -136,9 +137,18 @@ static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dic
 					var sought := rules.seen_tells(id).filter(func(tell_id: StringName) -> bool: return not _by_weather(content, tell_id))
 					shown[id][1] = maxi(shown[id][1], sought.size())
 				rules.submit(LeavePost.new())
-			if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
-				rules.submit(IgnoreVisitor.new(id))
-			id = rules.visitor_at_door()
+				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
+					rules.submit(IgnoreVisitor.new(id))
+
+
+# Brings this visitor to the door as a road would (card #94: only the first one
+# knocks at the start), ignoring whoever knocks there first.
+static func _call_to_the_door(rules: RunRules, visitor_id: StringName) -> void:
+	var knocking := rules.visitor_at_door()
+	if knocking != &"" and knocking != visitor_id:
+		rules.submit(IgnoreVisitor.new(knocking))
+	if rules.state.visitors[visitor_id].place != VisitorInstance.OUTSIDE:
+		rules.state.visitors[visitor_id].knock_again()
 
 
 # Away from the door, for as long as the whole patience would take to wear: the
@@ -149,17 +159,18 @@ static func _wait_down_to_the_floor(rules: RunRules, def: VisitorDef) -> void:
 		rules.submit(PassTime.new(steps))
 
 
-# Whoever is left out knocks again the next day, a human who ran out of
+# Whoever is left out knocks again in a later expedition, a human who ran out of
 # patience too, and the action that sends it away still shows what it reveals.
-# So over the run every action reaches a human: each one once, a new day
-# whenever the human is away.
+# So over the run every action reaches a human: each one once, brought back to
+# the door as a road would bring them whenever the human is not there (card
+# #94: the knocks come from the roads, not from the day).
 static func _humans_over_the_run(rules: RunRules, content: ContentDB, shown: Dictionary[StringName, Array]) -> void:
 	for id: StringName in shown:
 		if shown[id][0] != VisitorInstance.HUMAN:
 			continue
 		for action: InvestigationDef in content.investigations():
 			if rules.state.visitors[id].place != VisitorInstance.OUTSIDE:
-				rules.submit(StartNextDay.new())
+				rules.state.visitors[id].knock_again()
 			rules.submit(_investigation(rules, id, action.id))
 		shown[id][1] = rules.seen_tells(id).size()
 

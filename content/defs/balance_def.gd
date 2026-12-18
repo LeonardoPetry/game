@@ -72,6 +72,18 @@ extends Resource
 @export_range(0.0, 1.0) var flame_low_from: float = 0.5
 @export_range(0.0, 1.0) var flame_dying_from: float = 0.8
 
+@export_group("Knocks")
+## The chance that a road brings someone to knock (card #94): this much, plus
+## per_strain for each point of the expedition's strain, up to most, and then
+## times dark_factor when the lantern is out. Never past certain.
+@export_range(0.0, 1.0) var knock_chance: float = 0.4
+@export_range(0.0, 1.0) var knock_chance_per_strain: float = 0.05
+@export_range(0.0, 1.0) var knock_chance_most: float = 0.9
+@export_range(1.0, 5.0) var knock_dark_factor: float = 1.5
+## Seconds after the road until they knock, drawn between these two.
+@export_range(0.0, 600.0) var knock_delay_least: float = 3.0
+@export_range(0.0, 600.0) var knock_delay_most: float = 12.0
+
 @export_group("Weather")
 ## Chance of a dry day and of a day of rain; the rest are storms (card #90,
 ## numbers chosen by Leonardo on 18/12 for the playtest #53).

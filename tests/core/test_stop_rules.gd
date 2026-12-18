@@ -32,7 +32,7 @@ func test_arriving_at_a_stop_checks_its_rules_and_the_gate_does_not() -> void:
 	var defs := ContentFixture.region_with_stop()
 	var always := ContentFixture.fact_count(FactTypes.REGION_ENTERED)
 	defs.append(ContentFixture.rule(&"rule.arrived", Checkpoints.STOP_ARRIVE, always))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := Knocks.everyone(RunRules.start(ContentFixture.db(defs), SEED))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	assert_eq(rules.state.facts.count(FactTypes.RULE_FIRED), 0, "the gate is no stop")
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
@@ -98,8 +98,10 @@ func test_the_lightning_shows_nothing_to_whoever_looks_elsewhere() -> void:
 func test_the_lightning_shows_nothing_of_the_stop_while_someone_knocks() -> void:
 	var defs := ContentFixture.region_with_stop()
 	defs.append(ContentFixture.visitor(KNOCKER))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := Knocks.everyone(RunRules.start(ContentFixture.db(defs), SEED))
 	_go_to_stop(rules)
+	# Someone knocks at the stop: the road left the prologue's knock behind (#94).
+	Knocks.again(rules)
 	_flash(rules, RunState.POST_PERISCOPE)
 	assert_false(rules.lightning_lit_this_visit())
 	assert_eq(_seen(rules), _ids([]))
@@ -151,8 +153,10 @@ func test_only_the_actions_that_search_a_stop_do() -> void:
 func test_a_knock_interrupts_the_search() -> void:
 	var defs := ContentFixture.region_with_stop()
 	defs.append(ContentFixture.visitor(KNOCKER))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := Knocks.everyone(RunRules.start(ContentFixture.db(defs), SEED))
 	_go_to_stop(rules)
+	# Someone knocks at the stop: the road left the prologue's knock behind (#94).
+	Knocks.again(rules)
 	assert_false(rules.can_search_stop())
 	assert_false(rules.submit(SearchStop.new(LANTERN)), "the search went on over the knocking")
 	rules.submit(HoldDoor.new(KNOCKER))
@@ -194,7 +198,7 @@ func test_the_same_seed_draws_the_same_finds_and_seeds_differ() -> void:
 # and the ones already drawn stay (as the rumors do since #54).
 func test_a_find_added_later_is_drawn_and_the_others_stay() -> void:
 	var db := ContentFixture.db(ContentFixture.region_with_stop())
-	var rules := RunRules.start(db, SEED)
+	var rules := Knocks.everyone(RunRules.start(db, SEED))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	var finds: Dictionary = rules.state.regions[ContentFixture.REGION].finds[STOP]
 	finds.erase(DARK)
@@ -209,7 +213,7 @@ func test_a_find_added_later_is_drawn_and_the_others_stay() -> void:
 # run had already drawn took a truth of its own, so a true rumor led to nothing.
 func test_a_rumor_added_later_tells_what_was_already_drawn() -> void:
 	var db := ContentFixture.db(ContentFixture.region_with_stop())
-	var rules := RunRules.start(db, SEED)
+	var rules := Knocks.everyone(RunRules.start(db, SEED))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	var world := rules.state.regions[ContentFixture.REGION]
 	world.rumor_truths.erase(ContentFixture.RUMOR_NEAR)
@@ -234,7 +238,7 @@ func test_a_stop_gone_from_the_catalog_is_no_stop() -> void:
 func _start() -> RunRules:
 	var db := ContentFixture.db(ContentFixture.region_with_stop())
 	assert_eq(db.errors, PackedStringArray())
-	return RunRules.start(db, SEED)
+	return Knocks.everyone(RunRules.start(db, SEED))
 
 
 func _at_stop() -> RunRules:
@@ -258,7 +262,7 @@ func _flash(rules: RunRules, post: StringName = RunState.POST_WINDOW) -> void:
 
 
 func _drawn(db: ContentDB, run_seed: int) -> Dictionary:
-	var rules := RunRules.start(db, run_seed)
+	var rules := Knocks.everyone(RunRules.start(db, run_seed))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	return rules.state.regions[ContentFixture.REGION].finds
 
