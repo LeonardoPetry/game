@@ -8,7 +8,7 @@
 # cameras, on the roof, with limits and a speed of their own; only the one the
 # player looks through turns.
 # At the door (card #83) the cabin takes the camera to the door and holds it
-# there, so it stops turning until the player goes back to the bench.
+# there, still, until the player goes back to the bench.
 # Left out on purpose: the carriage's sway on the road.
 class_name SeatedCamera
 extends Camera3D
@@ -38,12 +38,10 @@ var edge_band := EDGE_BAND
 var actions := LOOK_ACTIONS
 ## Added to the angles and never kept in them (pitch on x, yaw on y).
 var sway := Vector2.ZERO
-# At the door (card #83) the cabin takes the camera to the door and holds it
-# there, so it stops turning until the player goes back to the bench.
 
 
 func _process(delta: float) -> void:
-	if not current or not turning:
+	if not current:
 		return
 	var push := Input.get_vector(actions[0], actions[1], actions[2], actions[3]) + _cursor_push()
 	if not still:

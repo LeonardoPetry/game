@@ -221,7 +221,12 @@ func test_whoever_follows_the_rope_takes_the_screen_to_the_door() -> void:
 	assert_true(_seat().current)
 	_step(FRAME)
 	assert_false(_plaque().visible)
-	assert_true((_main.get_node("Interface/Door/Plaque") as Control).visible)
+	# Since card #83 it knocks like anyone else: the door is ready for the
+	# player, and its plaques come up once they go there.
+	var door := _main.get_node("Interface/Door")
+	assert_true(door.call(&"shows_visitor"))
+	door.call(&"go_to_door")
+	assert_true((door.get_node("Plaque") as Control).visible)
 
 
 func test_the_map_pauses_the_rope_and_gives_it_back() -> void:

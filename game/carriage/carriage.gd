@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 ## Takes the camera to the door and raises the hand, or back to the bench.
 func approach_door(at_door: bool) -> void:
 	_at_door = at_door
-	_camera.turning = not at_door
+	_camera.still = at_door
 	if at_door:
 		_on_door_hovered(false)
 
@@ -163,7 +163,6 @@ func _settle(weight: float) -> void:
 	if _at_door:
 		var facing := Vector2(_door_spot.rotation.x, _door_spot.rotation.y)
 		_camera.angles = _camera.angles.lerp(facing, weight)
-		_camera.rotation = Vector3(_camera.angles.x, _camera.angles.y, 0.0)
 	var bottom := _hand.get_viewport_rect().size.y
 	var hand_top := bottom - _hand.size.y + HAND_OVERHANG if _at_door else bottom
 	_hand.position.y = lerpf(_hand.position.y, hand_top, weight)

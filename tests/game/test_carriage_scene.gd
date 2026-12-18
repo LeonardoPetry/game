@@ -177,11 +177,11 @@ func test_at_the_door_the_camera_stands_at_the_door_and_holds_still() -> void:
 	_carriage.call(&"approach_door", true)
 	_settle()
 	assert_almost_eq(camera.position, (_carriage.find_child("DoorSpot") as Node3D).position, Vector3.ONE * 0.01)
-	assert_false(camera.turning, "the cursor still turns the view at the door")
+	assert_true(camera.still, "the cursor still turns the view at the door")
 	_carriage.call(&"approach_door", false)
 	_settle()
 	assert_almost_eq(camera.position, seat, Vector3.ONE * 0.01)
-	assert_true(camera.turning)
+	assert_false(camera.still)
 
 
 func test_the_hand_rises_from_below_the_screen_at_the_door() -> void:
@@ -234,9 +234,9 @@ func test_the_main_scene_ties_the_door_screen_to_the_cabin() -> void:
 	assert_true(world.physics_object_picking, "the world does not pick the door under the cursor")
 	carriage.emit_signal(&"door_pressed")
 	assert_true(plaque.visible, "the click on the door did not reach the door's screen")
-	assert_false(camera.turning, "the door's screen did not take the cabin to the door")
+	assert_true(camera.still, "the door's screen did not take the cabin to the door")
 	door.call(&"leave_door")
-	assert_true(camera.turning)
+	assert_false(camera.still)
 
 
 func assert_lantern_at(marker: String) -> void:
