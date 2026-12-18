@@ -130,9 +130,19 @@ func submit(command: Command) -> bool:
 		applied = _insist_hook((command as InsistHook).quality)
 	elif command is ReleaseHook:
 		applied = _let_go()
+	elif command is PassTime:
+		applied = _pass_time((command as PassTime).steps)
+	elif command is EnterPost:
+		applied = _enter_post((command as EnterPost).post)
+	elif command is LeavePost:
+		applied = _leave_post()
 	else:
 		push_error("RunRules has no rule for command %s" % command)
-	if applied:
+	# Time passes ten times a second, and every screen repaints on
+	# state_changed (the door rebuilds its plaques). The cards that make time
+	# perceivable (patience, weather, oil) tell the screens when what the
+	# player perceives changes.
+	if applied and not command is PassTime:
 		state_changed.emit()
 	return applied
 
@@ -1008,11 +1018,38 @@ static func _sorted(ids: Array) -> Array[StringName]:
 func _start_next_day() -> void:
 	_let_go()
 	state.day += 1
+	state.time_of_day = 0
 	for id: StringName in state.visitors:
 		var visitor := state.visitors[id]
 		if visitor.place != VisitorInstance.INSIDE:
 			visitor.knock_again()
 	_check_rules(Checkpoints.DAY_START)
+
+
+# Records no fact and draws nothing: time passes every tenth of a second, so a
+# fact each would grow the log by ten a second, and a draw would tie every other
+# system's result to the frame rate. When a day ends is still open
+# (docs/brainstorm.md, "Em aberto"), so the time only grows until StartNextDay.
+func _pass_time(steps: int) -> bool:
+	if steps <= 0:
+		return false
+	state.time_of_day += steps
+	return true
+
+
+# From walking only: the player gets up from one post and walks to the next.
+func _enter_post(post: StringName) -> bool:
+	if state.post != RunState.WALKING or not RunState.POSTS.has(post):
+		return false
+	state.post = post
+	return true
+
+
+func _leave_post() -> bool:
+	if state.post == RunState.WALKING:
+		return false
+	state.post = RunState.WALKING
+	return true
 
 
 # A run saved before the door rules (save_version 1) has impostors with no
