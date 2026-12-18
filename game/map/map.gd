@@ -43,6 +43,9 @@ func _ready() -> void:
 	hide()
 	_set_out.pressed.connect(_on_set_out)
 	_return.pressed.connect(_on_return)
+	# The planks (set out, return) show the focus by the woodcut pointer, as
+	# at the door; the place names by their own frame (card #83).
+	add_child(PlaquePointer.new())
 	Game.state_changed.connect(_queue_refresh)
 	visibility_changed.connect(_queue_refresh)
 
@@ -131,11 +134,14 @@ func _show_map(rules: RunRules, map: MapDef) -> void:
 # The point's name under its dot, as a button: a point a road away is the only
 # kind that can be picked, so a controller moves the focus between the next
 # stretches only. Measured once in the tree, where it has the theme's font.
+# Not a plank (card #83): a name written on the parchment, in light ink, with a
+# frame around the focused one, so the controller sees where it will go.
 func _add_place_button(rules: RunRules, node: MapNodeDef) -> void:
 	var button := Button.new()
 	button.name = String(node.id).replace(".", "_")
 	button.text = node.name_key
 	button.flat = true
+	button.theme_type_variation = &"MapPlace"
 	var road_id := rules.road_to(node.id)
 	button.disabled = road_id == &""
 	# A disabled button still takes the focus by arrows or d-pad (review of #54).

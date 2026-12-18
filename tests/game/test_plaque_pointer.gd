@@ -64,6 +64,15 @@ func test_it_ignores_the_buttons_of_other_screens() -> void:
 	assert_false(_pointer.visible)
 
 
+# The map's place names are flat buttons on the parchment, with a frame of
+# their own when focused (review of #83): a flat button is no plaque.
+func test_it_leaves_a_flat_button_to_its_own_frame() -> void:
+	_right.flat = true
+	_right.grab_focus()
+	await wait_process_frames(2)
+	assert_false(_pointer.visible)
+
+
 func test_it_is_darkened_to_the_palette_and_lets_the_mouse_through() -> void:
 	assert_eq(_pointer.modulate, PlaquePointer.DIM)
 	assert_eq(_pointer.mouse_filter, Control.MOUSE_FILTER_IGNORE)

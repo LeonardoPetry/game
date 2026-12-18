@@ -110,8 +110,21 @@ func leave_door() -> void:
 func _set_at_door(at_door: bool) -> void:
 	_at_door = at_door
 	_asking = false
+	if at_door:
+		# Spelled again at the door: on the bench nobody read it (review of
+		# #83, finding 3).
+		_spoken_text = ""
 	approach_changed.emit(at_door)
 	_refresh()
+	# Outside _refresh, which waits while the lightning takes a visitor: the
+	# plaques must leave with the player even then (review of #83, finding 5).
+	_show_where()
+
+
+func _show_where() -> void:
+	_plaque.visible = _at_door
+	var has_run := Game.rules != null
+	_bench.visible = not has_run or Game.rules.current_stop() == &""
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -287,8 +300,7 @@ func _refresh() -> void:
 	_show_questions()
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
-	_plaque.visible = _at_door
-	_bench.visible = not _at_door and (not has_run or Game.rules.current_stop() == &"")
+	_show_where()
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
 
@@ -341,6 +353,12 @@ func _keep_focus() -> void:
 	if not is_visible_in_tree():
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
+	# On the bench a knock sends A to the door, so the way home must not hold
+	# the focus, nor the pointer beside it; it is reached at the door.
+	if not _at_door and _shown_visitor != &"":
+		if focused == _return:
+			_return.release_focus()
+		return
 	# A question button made stale by a new offer is freed at the end of the
 	# frame, taking the focus with it (review of #79).
 	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled and not focused.is_queued_for_deletion():

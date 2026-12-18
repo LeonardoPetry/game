@@ -285,7 +285,7 @@ func test_a_knock_shows_no_plaque_until_the_player_goes_to_the_door() -> void:
 	assert_true(_label_or_box("Bench").visible)
 	_door.call(&"go_to_door")
 	assert_true(_label_or_box("Plaque").visible)
-	assert_false(_label_or_box("Bench").visible, "the way home shows at the door")
+	assert_true(_label_or_box("Bench").visible, "the way home left with the player")
 	assert_signal_emitted_with_parameters(_door, "approach_changed", [true])
 
 
@@ -365,6 +365,17 @@ func test_the_line_is_spelled_out_letter_by_letter() -> void:
 	assert_eq(greeting.visible_ratio, 1.0, "the line was never whole")
 	Game.state_changed.emit()
 	assert_eq(greeting.visible_ratio, 1.0, "the same line was spelled again")
+
+
+# REGRESSÃO — review of #83, finding 3: the line was spelled while the player
+# was still on the bench, so it came whole once they reached the door.
+func test_the_line_is_spelled_when_the_player_reaches_the_door() -> void:
+	_door.free()
+	_door = _new_door(false)
+	var greeting := _label("Greeting")
+	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
+	_door.call(&"go_to_door")
+	assert_lt(greeting.visible_ratio, 1.0, "the line came whole at the door")
 
 
 func test_the_controller_takes_the_focused_question() -> void:
@@ -449,6 +460,47 @@ func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() 
 	door._process(Portrait.FLASH_STEPS[-1].x)
 	assert_eq(_label("VisitorName", door).text, second.name_key, "the next one never came")
 	assert_false(_button("OpenButton", door).disabled, "the door stayed shut to the next one")
+
+
+# REGRESSÃO — review of #83, finding 5: the plaques stayed over the view of a
+# player who left the door while the lightning took its visitor.
+func test_leaving_during_the_flash_takes_the_plaques_down() -> void:
+	var first := ContentFixture.visitor(&"visitor.a")
+	first.patience = 1
+	var defs: Array[Resource] = [first, ContentFixture.visitor(&"visitor.b")]
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var door := _new_door()
+	door.set_process(false)
+	_investigation(LIGHTNING, door).pressed.emit()
+	door.call(&"leave_door")
+	assert_false(door.find_child("Plaque", true, false).visible, "the plaques stayed up on the bench")
+
+
+# REGRESSÃO — review of #83, finding 2: on the bench interact goes to the door,
+# and at the door the way home was hidden, so a controller could not go home
+# while someone knocked.
+func test_the_controller_reaches_the_way_home_while_someone_knocks() -> void:
+	await wait_process_frames(1)
+	_button("ReturnButton").grab_focus()
+	_press_a()
+	assert_eq(Game.rules.state.facts.count(FactTypes.REFUGE_RETURNED), 1)
+
+
+# On the bench a knock leaves the focus off the way home: A goes to the door,
+# and the pointer must not stand by a plaque A does not press.
+func test_on_the_bench_a_knock_leaves_the_way_home_unfocused() -> void:
+	_door.free()
+	_door = _new_door(false)
+	_button("ReturnButton").grab_focus()
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	assert_ne(get_viewport().gui_get_focus_owner(), _button("ReturnButton"))
+	_press_a()
+	assert_true(_at_door(), "A on the bench did not go to the door")
 
 
 # REGRESSÃO — review of #34, block 2, finding 9: a replaced run kept speaking
