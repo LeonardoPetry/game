@@ -9,9 +9,9 @@
 #
 # Left out on purpose: the woodcut art of card #59, not approved yet, so the
 # map is drawn here in plain shapes on the same 480×270 grid as its points; the
-# oil each road costs (#57); and a choice among regions, since the
-# prototype has one (docs/prototipo.md): at the refuge the map shows the first
-# region in id order.
+# oil each road burns, which only the cabin's flame shows (#57); and a choice
+# among regions, since the prototype has one (docs/prototipo.md): at the refuge
+# the map shows the first region in id order.
 extends Control
 
 # Opaque: the door's plaque under the map would read through it.

@@ -14,8 +14,10 @@
 # searches rest, and that button puts it away or lets go of what holds the rope;
 # the throw and the pull are hook_pull, anywhere on the view. A note says what
 # the player feels: the hurt hand, the hook that is gone.
-# Left out on purpose: the price of each search (the oil, #57); the woodcut
-# finish of the plaques (#83).
+# The periscope sees by the lantern's light (card #57): once the lantern is out
+# the eyepiece shows nothing, but for the lightning's flash. What a search
+# burns shows only on the cabin's flame, never on the plaque.
+# Left out on purpose: the woodcut finish of the plaques (#83).
 extends Control
 
 const DoorScreen := preload("res://game/door/door.gd")
@@ -34,6 +36,8 @@ const EYEPIECE := Color(0.02, 0.018, 0.016)
 var _buttons: Array[InvestigationButton] = []
 var _can_search := false
 var _can_throw := false
+var _periscope_sees := true
+var _blind := false
 
 @onready var _plaque: Control = %Plaque
 @onready var _place: Label = %Place
@@ -85,6 +89,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Whether the eyepiece shows nothing: the periscope is up with the lantern out
+## and no flash lighting the stop.
+func periscope_blind() -> bool:
+	return _blind
+
+
 func _search(action_id: StringName) -> void:
 	if not _plaque.visible or _hook.is_out():
 		return
@@ -111,6 +121,7 @@ func _refresh() -> void:
 	var rules := Game.rules
 	_can_search = rules != null and rules.can_search_stop()
 	_can_throw = rules != null and rules.can_throw_hook()
+	_periscope_sees = rules == null or rules.search_sees(StopView.PERISCOPE)
 	if _can_search:
 		_note.text = HOOK_LOST_KEY if not rules.has_hook() else HURT_KEY
 		_note.visible = not rules.has_hook() or rules.hand_is_hurt()
@@ -140,6 +151,10 @@ func _update() -> void:
 			_hook_button.text = PUT_AWAY_KEY
 	_hook_button.disabled = not _hook.can_stop() if _hook.is_out() else not _can_throw
 	_eyepiece.visible = view.periscope_up
+	var blind := view.periscope_up and view.flash <= 0.0 and not _periscope_sees
+	if blind != _blind:
+		_blind = blind
+		_eyepiece.queue_redraw()
 	if _plaque.visible != shown:
 		_plaque.visible = shown
 	if shown:
@@ -180,3 +195,5 @@ func _draw_eyepiece() -> void:
 	var radius := _eyepiece.size.y * StopView.EYEPIECE_RADIUS
 	var width := middle.length() - radius + 2.0
 	_eyepiece.draw_arc(middle, radius + width * 0.5, 0.0, TAU, 64, EYEPIECE, width)
+	if _blind:
+		_eyepiece.draw_circle(middle, radius + 1.0, EYEPIECE)

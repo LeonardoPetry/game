@@ -26,6 +26,13 @@ const LANTERN := &"investigation.lantern"
 const SNAG := &"snag"
 const ALIVE := &"alive"
 
+## How the lantern's flame burns (card #57): what the screen asks instead of
+## the oil (docs/arquitetura.md, section 2).
+const FLAME_FULL := &"full"
+const FLAME_LOW := &"low"
+const FLAME_DYING := &"dying"
+const FLAME_OUT := &"out"
+
 ## What an investigation records after its investigated fact, before the
 ## visitor may leave: walking back from the leaving, these are skipped to
 ## reach the action (card #74; the questions of #79 added two).
@@ -413,7 +420,7 @@ func searched_this_visit(action_id: StringName) -> bool:
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
 		var fact := entries[i]
-		if fact.type == FactTypes.ROAD_TRAVELLED or fact.type == FactTypes.REGION_ENTERED:
+		if _starts_a_visit(fact.type):
 			return false
 		if fact.type == FactTypes.STOP_SEARCHED and fact.args.get("action") == action_id:
 			return true
@@ -421,9 +428,10 @@ func searched_this_visit(action_id: StringName) -> bool:
 
 
 ## Whether the lantern hangs at the window, lighting the stop: from its search
-## until the carriage leaves, except while it is raised at a visitor.
+## until the carriage leaves, except while it is raised at a visitor. A lantern
+## that is out lights nothing (card #57).
 func lantern_lights_stop() -> bool:
-	if not searched_this_visit(LANTERN):
+	if not searched_this_visit(LANTERN) or not lantern_burns():
 		return false
 	var visitor := visitor_at_door()
 	return visitor == &"" or not investigated_this_encounter(visitor, LANTERN)
@@ -437,9 +445,10 @@ func finds_in_plain_sight() -> Array[StringName]:
 
 ## The finds this action shows at this stop, in id order, once it has searched
 ## it in this visit; before that, none, so the screen never learns of a find the
-## player has not looked for.
+## player has not looked for. None either from a search that sees by the
+## lantern's light once the lantern is out (card #57).
 func finds_shown_by(action_id: StringName) -> Array[StringName]:
-	if not searched_this_visit(action_id):
+	if not searched_this_visit(action_id) or not search_sees(action_id):
 		return []
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return _shown_by(entry, action_id)))
 
@@ -448,11 +457,12 @@ func finds_shown_by(action_id: StringName) -> Array[StringName]:
 ## searched the stop in this visit: what those searches showed and what lies in
 ## plain sight, whichever search it was, since the player sees it under the hook.
 ## One of the lightning is among them after the flash, so it is hooked in the
-## dark, from memory.
+## dark, from memory. A blind search (search_sees) shows nothing in plain sight
+## either.
 func finds_to_hook() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for action: InvestigationDef in _content.investigations():
-		if action.searches_stop and searched_this_visit(action.id):
+		if action.searches_stop and searched_this_visit(action.id) and search_sees(action.id):
 			for id: StringName in finds_shown_by(action.id) + finds_in_plain_sight():
 				if not ids.has(id):
 					ids.append(id)
@@ -493,6 +503,42 @@ func has_hook() -> bool:
 ## Whether the rope hurt the player's hand since the refuge, where it heals.
 func hand_is_hurt() -> bool:
 	return _since_refuge(FactTypes.HAND_HURT)
+
+
+## The oil left in the lantern, which leaves the refuge full: each road burns its
+## length both ways, and each search of a stop its own oil (card #57). The
+## screen asks flame() instead.
+func oil_left() -> int:
+	return maxi(0, _content.balance().lantern_oil - expedition_strain())
+
+
+## How far and how long the carriage has been out since the refuge, in the oil
+## its roads and searches burn, counted on past an empty lantern: going on in the
+## dark is going further still. What the knocks of the Feira (#49) will read,
+## not the screen.
+func expedition_strain() -> int:
+	return _oil_burned(true)
+
+
+## Whether the lantern burns: while it has oil, and at a stop until the carriage
+## leaves when a search there burned the last drop. Since it burns the whole
+## visit once it came lit, this is whether the carriage arrived with oil left.
+func lantern_burns() -> bool:
+	return _content.balance().lantern_oil - _oil_burned(false) > 0
+
+
+## How the flame burns now, from the share of the lantern burned (BalanceDef
+## thresholds). The last drop burning at a stop is a dying flame, not one out.
+func flame() -> StringName:
+	if not lantern_burns():
+		return FLAME_OUT
+	var balance := _content.balance()
+	var burned := float(balance.lantern_oil - oil_left()) / balance.lantern_oil
+	if burned >= balance.flame_dying_from:
+		return FLAME_DYING
+	if burned >= balance.flame_low_from:
+		return FLAME_LOW
+	return FLAME_FULL
 
 
 func _last_action_this_encounter(visitor_id: StringName) -> StringName:
@@ -773,6 +819,46 @@ func _hold() -> Fact:
 			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST:
 				return null
 	return null
+
+
+# The oil burned since the refuge: each road its length, each search of a stop
+# its own oil. Without this visit, the searches made since the carriage last
+# arrived are left out, which gives what it arrived with. A road gone from the
+# catalog was still a road, so it burned one length; a search whose action left
+# the catalog burned nothing, as most searches do (only the lantern burns).
+func _oil_burned(with_this_visit: bool) -> int:
+	var balance := _content.balance()
+	var burned := 0
+	var in_this_visit := true
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		var fact := entries[i]
+		if fact.type == FactTypes.REFUGE_RETURNED:
+			break
+		if _starts_a_visit(fact.type):
+			in_this_visit = false
+		if fact.type == FactTypes.ROAD_TRAVELLED:
+			var road := _content.road(StringName(fact.args["road"]))
+			burned += (road.length if road != null else 1) * balance.oil_per_length
+		elif fact.type == FactTypes.STOP_SEARCHED and (with_this_visit or not in_this_visit):
+			var action := _content.investigation(StringName(fact.args["action"]))
+			if action != null:
+				burned += action.oil_cost
+	return burned
+
+
+## Whether this search of a stop sees now: one by the lantern's light sees
+## nothing once the lantern is out (card #57). What the screen asks to blind the
+## periscope, so the eyepiece and the finds it offers never disagree.
+func search_sees(action_id: StringName) -> bool:
+	var action := _content.investigation(action_id)
+	return action == null or not action.needs_light or lantern_burns()
+
+
+# The facts after which the carriage stands somewhere new: what a visit of a stop
+# counts from, for the searches and for the oil it arrived with.
+static func _starts_a_visit(type: StringName) -> bool:
+	return type == FactTypes.ROAD_TRAVELLED or type == FactTypes.REGION_ENTERED
 
 
 func _since_refuge(type: StringName) -> bool:

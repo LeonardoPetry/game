@@ -48,7 +48,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 
 ## 3. Estado da run
 
-- **Um objeto só**, `RunState`, guarda tudo o que a run sabe: a seed e os geradores, o dia, onde a carruagem está (refúgio, mapa, estrada, parada), o que o mapa já revelou e as anotações de rumor, o óleo, o conteúdo do porão, os visitantes da run (com a natureza e os sinais sorteados), os moradores do refúgio e o registro de fatos.
+- **Um objeto só**, `RunState`, guarda tudo o que a run sabe: a seed e os geradores, o dia, onde a carruagem está (refúgio, mapa, estrada, parada), o que o mapa já revelou e as anotações de rumor, o óleo (contado a partir do registro de fatos, card #57), o conteúdo do porão, os visitantes da run (com a natureza e os sinais sorteados), os moradores do refúgio e o registro de fatos.
 - **Definição × instância.** A definição vem de `content/` e nunca muda durante o jogo (`VisitorDef`: retrato, personalidade, falas). A instância vive no `RunState` e guarda o que esta run sorteou e viveu (`VisitorInstance`: natureza, sinais sorteados, onde está, quanta paciência já gastou). O mesmo vale para mapa, parada e achado.
 - **O que já aconteceu fica só no registro de fatos.** Os sinais que o jogador já viu são fatos (`tell_seen`), e a instância não guarda uma cópia: as regras de consequência contam fatos, e dois registros do mesmo dado acabam divergindo.
 - **O estado guarda ids, nunca referências a recursos.** É isso que deixa o save simples e o conteúdo mudar sem corromper runs.
@@ -61,6 +61,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - **Fato:** o registro imutável de algo que aconteceu. Ex.: `door_opened(visitor: hat_man, day: 2)`, `find_collected(find: lamp_oil, stop: mill)`, `hook_lost`, `road_travelled`. O registro só cresce; nada apaga um fato.
 - Da parada (card #55): `stop_searched(stop, action)` a cada busca, e `find_seen(stop, find)` na primeira vez que uma busca mostra o achado na run.
 - Do gancho (card #56): `hook_thrown(stop, find)` a cada lançamento, `hook_held(stop, find, by)` quando algo segura a corda, `find_collected` ou `find_lost` como desfecho do achado, e os castigos `hook_lost(stop)`, `hand_hurt(stop)` e `rope_followed(stop, visitor)`. O que o gancho tirou da parada, o gancho perdido e a mão ferida saem desses fatos, sem campo no `RunState`.
+- Do óleo (card #57): nenhum tipo novo. O óleo sai dos `road_travelled` e dos `stop_searched` desde o último `refuge_returned`, com os custos nos dados (`RoadDef.length`, `BalanceDef`, `InvestigationDef.oil_cost`), também sem campo no `RunState`.
 - **Vocabulário fechado:** os tipos de fato ficam listados num arquivo só (`core/facts/fact_types.gd`), com uma linha explicando cada um. Tipo novo pode entrar a qualquer momento; renomear um tipo que o conteúdo já usa, não.
 - **Regra de consequência** (`ConsequenceRuleDef`, em dado) tem três partes:
   - **quando** é conferida: um ponto fixo (voltar ao refúgio, entrar na região, começar o dia, chegar a uma parada);

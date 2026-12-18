@@ -8,3 +8,5 @@ id = &"investigation.lantern"
 name_key = "investigation.lantern.name"
 input_action = &"lantern"
 searches_stop = true
+oil_cost = 1
+needs_light = true

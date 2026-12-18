@@ -12,16 +12,18 @@
 # The boxes wear the cabin's art (card #76): tiled textures projected in world
 # space, so a box can change size without stretching its planks, and the door
 # leaf in its own space, so the door's art swings with it. The lantern is a
-# sprite drawn unlit, with a small flame just in front of it: the flame is what
-# the oil will shrink (#57). At a stop (card #55) the lantern goes to the right
-# window, where the view stands, and stays there until the carriage leaves or it is
-# raised at a visitor. Raised, it hangs left of the gap's line of sight
-# (card #76): the sprite is wider than the old cylinder and hid the visitor. The roots on the left wall are a Proposal that waits
-# for card #17 (what the living carriage is); deleting the Roots node removes
-# them.
-# Left out on purpose: real 3D models (the cabin keeps its boxes), the flame
-# that shows the oil, the red accent mark on the flame (the shader card, #40),
-# and the door's sound, which come with their cards.
+# sprite drawn unlit, with a small flame just in front of it: the flame is the
+# only place the player reads the oil (card #57), shrinking and dimming the
+# cabin as it burns, and gone when the lantern is out. At a stop (card #55) the
+# lantern goes to the right window, where the view stands, and stays there
+# until the carriage leaves or it is raised at a visitor. Raised, it hangs left
+# of the gap's line of sight (card #76): the sprite is wider than the old
+# cylinder and hid the visitor. The roots on the left wall are a Proposal that
+# waits for card #17 (what the living carriage is); deleting the Roots node
+# removes them.
+# Left out on purpose: real 3D models (the cabin keeps its boxes), the red
+# accent mark on the flame (the shader card, #40), and the door's and the
+# flame's sound, which come with their cards.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
@@ -34,6 +36,14 @@ const LANTERN := &"investigation.lantern"
 const GAP_ANGLE := deg_to_rad(26.0)
 ## How quickly the door and the lantern reach where the core put them.
 const SETTLE_RATE := 6.0
+## How each flame of the core burns in the cabin, against a full lantern: the
+## size of the flame, the strength of its light, and how much it wavers.
+const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
+	RunRules.FLAME_FULL: Vector3(1.0, 1.0, 1.0),
+	RunRules.FLAME_LOW: Vector3(0.7, 0.6, 1.5),
+	RunRules.FLAME_DYING: Vector3(0.45, 0.3, 3.0),
+	RunRules.FLAME_OUT: Vector3.ZERO,
+}
 
 var _gap_open := false
 # The visitor the gap and the lantern answer, and the seconds left of their
@@ -42,11 +52,13 @@ var _shown_visitor := &""
 var _flash_left := 0.0
 var _lantern_raised := false
 var _lantern_at_window := false
+var _flame := RunRules.FLAME_FULL
 var _flicker_time := 0.0
 
 @onready var _door_hinge: Node3D = %DoorHinge
 @onready var _lantern: Node3D = %Lantern
 @onready var _lantern_light: OmniLight3D = %LanternLight
+@onready var _lantern_flame: MeshInstance3D = %LanternFlame
 @onready var _lantern_rest: Marker3D = %LanternRest
 @onready var _lantern_raised_at: Marker3D = %LanternRaised
 @onready var _lantern_window: Marker3D = %LanternWindow
@@ -69,11 +81,16 @@ func _process(delta: float) -> void:
 	# Decoration only (section 6): a steady wobble, no generator, so it never
 	# touches a rule.
 	_flicker_time += delta
-	var flicker := 0.06 * sin(_flicker_time * 11.0) + 0.04 * sin(_flicker_time * 6.3)
-	_lantern_light.light_energy = _light_energy * (1.0 + flicker)
+	var look := FLAME_LOOKS[_flame]
+	var flicker := (0.06 * sin(_flicker_time * 11.0) + 0.04 * sin(_flicker_time * 6.3)) * look.z
+	_lantern_light.light_energy = _light_energy * look.y * (1.0 + flicker)
+	_lantern_flame.visible = look.x > 0.0
+	_lantern_flame.scale = Vector3.ONE * maxf(look.x * (1.0 + flicker), 0.01)
 
 
+# The flame follows the core even while a visitor's flash holds the door.
 func _refresh() -> void:
+	_flame = Game.rules.flame() if Game.rules != null else RunRules.FLAME_FULL
 	if _flash_left > 0.0:
 		return
 	var visitor := Game.rules.visitor_at_door() if Game.rules != null else &""

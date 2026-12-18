@@ -3,7 +3,7 @@
 # seen, rumors as notes, and the world drawn once per run when the carriage
 # first enters.
 # What each point holds is tested in test_stop_rules.gd.
-# Left out on purpose: the oil of each road (#57), which its card tests; the map
+# Left out on purpose: the oil of each road (#57), tested in test_oil_rules.gd; the map
 # screen (tests/game/test_map_scene.gd).
 extends GutTest
 

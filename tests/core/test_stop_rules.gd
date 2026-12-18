@@ -3,7 +3,8 @@
 # it speaks of, and searching with the periscope, the lantern or the lightning
 # records what the player saw.
 # Left out on purpose: taking a find (#56) and the oil a search costs (#57),
-# which their cards test; how a stop looks (tests/game/test_stop_scene.gd).
+# tested in test_hook_rules.gd and test_oil_rules.gd; how a stop looks
+# (tests/game/test_stop_scene.gd).
 extends GutTest
 
 const SEED := 20261217
