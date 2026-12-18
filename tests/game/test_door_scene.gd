@@ -588,8 +588,52 @@ func test_asking_a_visitor_with_a_script_opens_their_questions() -> void:
 	assert_eq(_question_texts(), ["question.mother.who.text", "question.mother.is_he_ok.text", "question.mother.why_alone.text"])
 	await wait_frames(1)
 	assert_eq(get_viewport().gui_get_focus_owner(), _question_button("question.mother.who.text"), "a controller reaches the list")
+	assert_false(_investigation(ASK).is_visible_in_tree(), "the ask plaque still stands beside its questions")
+
+
+# Card #93 (asked by Matheus on 18/12): the questions opened under the
+# investigations, a column so long it crowded the visitor's lines. Asking now
+# swaps the investigations for the questions and a way back.
+func test_asking_swaps_the_investigations_for_the_questions_and_a_way_back() -> void:
+	_meet_the_mother()
+	assert_true(_label_or_box("Investigations").visible)
+	assert_false(_button("BackButton").visible, "a way back with nothing open")
 	_investigation(ASK).pressed.emit()
-	assert_false(_label_or_box("Questions").visible, "a second press closes the list")
+	assert_false(_label_or_box("Investigations").visible, "the investigations still crowd the questions")
+	assert_true(_label_or_box("Questions").visible)
+	assert_true(_button("BackButton").is_visible_in_tree(), "no way back from the questions")
+	_button("BackButton").pressed.emit()
+	assert_true(_label_or_box("Investigations").visible, "back did not bring the investigations")
+	assert_false(_label_or_box("Questions").visible)
+	assert_false(_button("BackButton").visible)
+	assert_eq(Game.rules.state.facts.size(), 0, "going back paid patience")
+	await wait_frames(1)
+	assert_eq(get_viewport().gui_get_focus_owner(), _investigation(ASK), "a controller lost its place")
+
+
+# Review of #93, finding 1: a hidden button takes no shortcut, so with the
+# questions open the lantern's key did nothing, the dead command of #86 again.
+func test_an_investigation_key_still_acts_with_the_questions_open() -> void:
+	_meet_the_mother()
+	_investigation(ASK).pressed.emit()
+	_push_action(&"lantern")
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": LANTERN}), 1, "the lantern's key did nothing")
+	assert_true(_label_or_box("Investigations").visible, "the questions stayed over the lantern")
+	assert_false(_label_or_box("Questions").visible)
+
+
+func test_a_question_asked_brings_the_investigations_back() -> void:
+	_meet_the_mother()
+	_investigation(ASK).pressed.emit()
+	_question_button("question.mother.who.text").pressed.emit()
+	assert_true(_label_or_box("Investigations").visible)
+	assert_false(_button("BackButton").visible)
+
+
+func test_the_way_back_is_translated() -> void:
+	for language: String in ["pt_BR", "en"]:
+		var translation := load("res://i18n/%s.po" % language) as Translation
+		assert_ne(String(translation.get_message("ui.door.back")), "", "ui.door.back has no %s" % language)
 
 
 func test_a_question_chosen_is_asked_and_answered_in_place_of_the_greeting() -> void:

@@ -104,6 +104,12 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 3
 
+[node name="BackButton" type="Button" parent="Plaque/Inquiry"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "ui.door.back"
+
 [node name="Subtitle" type="VBoxContainer" parent="Plaque"]
 layout_mode = 1
 anchors_preset = 2

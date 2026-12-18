@@ -44,6 +44,9 @@ msgstr "Murros na porta. Do lado de fora, ninguém vai esperar muito mais."
 msgid "ui.door.sore_point"
 msgstr "Um recuo brusco lá fora. Isso incomodou mais que o resto."
 
+msgid "ui.door.back"
+msgstr "Voltar"
+
 #. Levar a carruagem de volta ao refúgio.
 msgid "ui.refuge.return"
 msgstr "Voltar ao refúgio"

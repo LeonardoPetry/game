@@ -60,8 +60,9 @@ var _investigation_buttons: Array[InvestigationButton] = []
 # comes next before the player saw them.
 var _departure_left := 0.0
 # The question list is open: the player pressed an action that asks, on a
-# visitor with a script. It closes on a question, a second press or a new
-# visitor.
+# visitor with a script. It takes the investigations' place, so the column
+# never grows over the visitor's lines (card #93). It closes on a question,
+# Back (or cancel) or a new visitor.
 var _asking := false
 var _at_door := false
 var _spoken_text := ""
@@ -79,6 +80,7 @@ var _letters: Tween
 @onready var _return: Button = %ReturnButton
 @onready var _investigations: Container = %Investigations
 @onready var _questions: Container = %Questions
+@onready var _back: Button = %BackButton
 @onready var _facts: Label = %Facts
 
 
@@ -88,6 +90,7 @@ func _ready() -> void:
 	_hold.pressed.connect(_answer.bind(HoldDoor))
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
 	_return.pressed.connect(_return_to_refuge)
+	_back.pressed.connect(_close_questions)
 	_make_investigation_buttons()
 	Game.state_changed.connect(_refresh)
 	# Shown again when the map (#54) closes: the focus left with the map.
@@ -140,6 +143,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		go_to_door()
 	elif _at_door and event.is_action_pressed(&"ui_cancel"):
 		_cancel()
+	elif _at_door and _asking and _press_hidden_investigation(event):
+		pass
 	elif OS.has_feature("editor") and event.is_action_pressed(&"debug_facts"):
 		_facts.visible = not _facts.visible
 		_facts.text = _fact_lines() if _facts.visible and Game.rules != null else ""
@@ -151,10 +156,32 @@ func _unhandled_input(event: InputEvent) -> void:
 # Cancel closes the open question list first, and only then leaves the door.
 func _cancel() -> void:
 	if _asking:
-		_asking = false
-		_refresh()
+		_close_questions()
 	else:
 		leave_door()
+
+
+# The questions hide the investigations, and a hidden button takes no shortcut:
+# an investigation's key still acts, closing the list first (review of #93,
+# finding 1).
+func _press_hidden_investigation(event: InputEvent) -> bool:
+	for button: InvestigationButton in _investigation_buttons:
+		var action := Game.content.investigation(button.action_id)
+		if not button.disabled and action.input_action != &"" and event.is_action_pressed(action.input_action):
+			_close_questions()
+			_investigate(button.action_id)
+			return true
+	return false
+
+
+# Back to the investigations, paying nothing; the focus returns to the action
+# that opened the list, so a controller keeps its place.
+func _close_questions() -> void:
+	_asking = false
+	_refresh()
+	for button: InvestigationButton in _investigation_buttons:
+		if button.action_id == _asking_action():
+			_focus_choice.call_deferred(button)
 
 
 # Between the plaques the backdrop takes the click: back to the bench.
@@ -186,11 +213,11 @@ func _answer(command_type: GDScript) -> void:
 func _investigate(action_id: StringName) -> void:
 	if Game.rules == null or _shown_visitor == &"":
 		return
+	# The list hides this action's plaque, so it only opens: Back closes it (#93).
 	if _takes_question(action_id):
-		_asking = not _asking
+		_asking = true
 		_refresh()
-		if _asking:
-			_focus_first_question.call_deferred()
+		_focus_first_question.call_deferred()
 	elif not _showing(action_id):
 		Game.submit(Investigate.new(_shown_visitor, action_id))
 
@@ -225,6 +252,9 @@ func _show_questions() -> void:
 	var offered := Game.rules.questions_offered(_shown_visitor) if _asking else ([] as Array[StringName])
 	_asking = not offered.is_empty()
 	_questions.visible = _asking
+	_investigations.visible = not _asking
+	_back.visible = _asking
+	_back.disabled = not _asking
 	var shown: Array[StringName] = []
 	for button: Button in _live_questions():
 		shown.append(button.get_meta(&"question"))
