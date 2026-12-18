@@ -497,6 +497,47 @@ func test_a_version_5_run_is_brought_up_to_date() -> void:
 	assert_gt(rules.state.next_lightning, 80)
 
 
+# The edges of what test_weather_values_outside_their_shape_are_rejected refuses.
+func test_a_lightning_just_ahead_at_the_latest_time_is_taken() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["run"]["time_of_day"] = RunSave.MOST_TIME_OF_DAY
+	data["run"]["next_lightning"] = RunSave.MOST_TIME_OF_DAY + 1
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.next_lightning, RunSave.MOST_TIME_OF_DAY + 1)
+
+
+# REGRESSÃO — checklist of #90: waiting for the lightning was a door action
+# with its own id; the bride's opening now asks for the wait, so a run saved in
+# the middle of her encounter keeps the wait it had.
+func test_a_version_5_wait_for_the_lightning_becomes_the_wait() -> void:
+	var fact := {"type": "investigated", "day": 1, "args": {"visitor": "visitor.bride", "action": "investigation.lightning"}}
+	var other := {"type": "investigated", "day": 1, "args": {"visitor": "visitor.bride", "action": "investigation.ask"}}
+	var v5 := {
+		"save_version": 5,
+		"run": {
+			"run_seed": 5,
+			"day": 1,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {},
+			"facts": [fact, other],
+			"time_of_day": 80,
+			"post": "door",
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v5))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.facts.count(FactTypes.INVESTIGATED, {"action": &"investigation.wait"}), 1)
+	assert_eq(back.facts.count(FactTypes.INVESTIGATED, {"action": &"investigation.lightning"}), 0)
+	assert_eq(back.facts.count(FactTypes.INVESTIGATED, {"action": &"investigation.ask"}), 1)
+
+
 func test_weather_values_outside_their_shape_are_rejected() -> void:
 	var cases: Array[Callable] = [
 		func(run: Dictionary) -> void: run["weather"] = "hail",
@@ -514,8 +555,8 @@ func test_weather_values_outside_their_shape_are_rejected() -> void:
 			run["time_of_day"] = 900000000
 			run["next_lightning"] = 0,
 		func(run: Dictionary) -> void:
-			run["time_of_day"] = 9223372036854775000
-			run["next_lightning"] = 9223372036854775800,
+			run["time_of_day"] = RunSave.MOST_TIME_OF_DAY + 1
+			run["next_lightning"] = RunSave.MOST_TIME_OF_DAY + 2,
 	]
 	var text := RunSave.to_text(_played_run().state)
 	for i: int in cases.size():

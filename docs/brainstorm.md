@@ -413,8 +413,6 @@ Escolhas do Leonardo no #90 (18/12):
 - O peso do escuro em cada região.
 - O que acontece com um visitante irritado ou frustrado, além de ir embora.
 - A lanterna vazia na porta: pelo #57, ela ainda revela o brilho no olho, para proteger N. Com a lanterna na mão do jogador, isso deixa de ter sentido físico.
-===
-
 - Os números do óleo do #57 (lanterna 12, estrada 2, busca 1) quando ele passar a queimar também por tempo.
 - Campo de visão ajustável, para quem enjoa andando a 480×270 ampliado.
 

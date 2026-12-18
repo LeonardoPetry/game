@@ -153,13 +153,21 @@ static func _from_4_to_5(run: Variant) -> Variant:
 # Version 5 came before the weather: its generator starts where a new run with
 # that seed would have it, since nothing drew from it yet, and the day's weather
 # and its first lightning are drawn when RunRules takes the run, which has the
-# balance this file does not.
+# balance this file does not. Waiting for the lightning at the door is the wait
+# since then, which the bride's opening asks for; the search by it is gone, and
+# cost no oil, so its facts stay as they were.
 static func _from_5_to_6(run: Variant) -> Variant:
 	if not (run is Dictionary and (run as Dictionary).get("rngs") is Dictionary and (run as Dictionary).get("run_seed") is int):
 		return run
 	run["rngs"][String(RunRngs.WEATHER)] = RunRngs.fresh_state(run["run_seed"], RunRngs.WEATHER)
 	run["weather"] = ""
 	run["next_lightning"] = RunState.NO_LIGHTNING
+	var facts: Variant = run.get("facts")
+	if facts is Array:
+		for fact: Variant in facts:
+			if fact is Dictionary and fact.get("type") == String(FactTypes.INVESTIGATED) and fact.get("args") is Dictionary:
+				if fact["args"].get("action") == "investigation.lightning":
+					fact["args"]["action"] = "investigation.wait"
 	return run
 
 
