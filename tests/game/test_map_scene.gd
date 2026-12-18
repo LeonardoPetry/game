@@ -192,23 +192,28 @@ func test_only_what_can_be_picked_takes_the_focus() -> void:
 # shortcuts (Space held the door, F opened it unseen), the look keys turned the
 # view, and closing the map left no button with the focus.
 func test_the_open_map_puts_the_door_and_the_view_to_rest_until_it_closes() -> void:
+	# Someone knocks, so the player has a door to stand at (card #88): walking,
+	# no door button holds the focus at all.
+	var defs := ContentFixture.region()
+	defs.append(ContentFixture.visitor(&"visitor.knocker"))
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(main)
 	var map: Control = main.get_node("Interface/Map")
 	var door: Control = main.get_node("Interface/Door")
-	var camera: Node = main.get_node("WorldView/World/Carriage/SeatedCamera")
-	# The plaques come up at the door (card #83); on the bench the controller
-	# reaches the door through the interact key, with no button to focus.
-	door.call(&"go_to_door")
+	var walker := main.get_node("WorldView/World/Carriage/Walker") as CabinWalker
+	(main.get_node("Posts") as CabinPosts).drives_mouse = false
+	assert_true((main.get_node("Posts") as CabinPosts).enter(RunState.POST_DOOR), "the player could not go to the door")
 	map.show()
 	await get_tree().process_frame
 	assert_false(door.visible, "the door's shortcuts act under the map")
-	assert_eq(camera.process_mode, Node.PROCESS_MODE_DISABLED)
+	assert_true(walker.covered, "the player walks and looks under the map")
 	map.hide()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(door.visible)
-	assert_eq(camera.process_mode, Node.PROCESS_MODE_INHERIT)
+	assert_false(walker.covered)
 	var focused := get_viewport().gui_get_focus_owner()
 	assert_true(focused != null and door.is_ancestor_of(focused), "no door button took the focus back")
 

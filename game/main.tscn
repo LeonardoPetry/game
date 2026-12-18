@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://game/door/door.tscn" id="2_door"]
@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://game/map/map.tscn" id="5_map"]
 [ext_resource type="PackedScene" path="res://game/stop/stop.tscn" id="6_stop"]
 [ext_resource type="Script" path="res://game/clock.gd" id="7_clock"]
+[ext_resource type="Script" path="res://game/carriage/posts.gd" id="8_posts"]
+[ext_resource type="Script" path="res://game/ui/crosshair.gd" id="9_crosshair"]
+[ext_resource type="Script" path="res://game/ui/eyepiece.gd" id="10_eyepiece"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -20,6 +23,24 @@ script = ExtResource("7_clock")
 
 [node name="Interface" type="CanvasLayer" parent="."]
 
+[node name="VisitorEyepiece" type="Control" parent="Interface"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_eyepiece")
+
+[node name="Crosshair" type="Control" parent="Interface"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9_crosshair")
+
 [node name="Door" parent="Interface" instance=ExtResource("2_door")]
 
 [node name="Stop" parent="Interface" node_paths=PackedStringArray("view", "door") instance=ExtResource("6_stop")]
@@ -27,3 +48,13 @@ view = NodePath("../../WorldView/World/Carriage/StopView")
 door = NodePath("../Door")
 
 [node name="Map" parent="Interface" instance=ExtResource("5_map")]
+
+[node name="Posts" type="Node" parent="." node_paths=PackedStringArray("carriage", "walker", "door", "stop", "view", "crosshair", "eyepiece")]
+script = ExtResource("8_posts")
+carriage = NodePath("../WorldView/World/Carriage")
+walker = NodePath("../WorldView/World/Carriage/Walker")
+door = NodePath("../Interface/Door")
+stop = NodePath("../Interface/Stop")
+view = NodePath("../WorldView/World/Carriage/StopView")
+crosshair = NodePath("../Interface/Crosshair")
+eyepiece = NodePath("../Interface/VisitorEyepiece")

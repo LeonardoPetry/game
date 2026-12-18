@@ -167,6 +167,7 @@ locale/fallback="pt_BR"
 [layer_names]
 
 2d_render/layer_20="accent"
+3d_render/layer_5="visitor"
 3d_render/layer_20="accent"
 
 [rendering]

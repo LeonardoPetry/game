@@ -1,7 +1,7 @@
-# The seated camera of the carriage interior (card #42): the look actions and
-# the mouse near the window's edges turn it, the middle of the window leaves
-# it still so the cursor can click the door, and it never turns past the
-# limits of someone sitting on the bench.
+# The camera that turns in place (card #42), now the periscopes' and the hook's
+# lens (card #88): the look actions and the mouse near the window's edges turn
+# it, the middle of the window leaves it still, and it never turns past its
+# limits (by default, those of the old bench).
 extends GutTest
 
 const CAMERA_SCRIPT := preload("res://game/carriage/seated_camera.gd")

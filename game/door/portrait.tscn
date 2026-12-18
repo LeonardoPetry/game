@@ -33,18 +33,21 @@ size = Vector2(2.6, 2.4)
 script = ExtResource("1_portrait")
 
 [node name="Backdrop" type="MeshInstance3D" parent="."]
+layers = 17
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.35)
 cast_shadow = 0
 mesh = SubResource("QuadMesh_backdrop")
 material_override = SubResource("ShaderMaterial_backdrop")
 
 [node name="Shadow" type="MeshInstance3D" parent="."]
+layers = 17
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0, -0.33)
 cast_shadow = 0
 mesh = SubResource("QuadMesh_shadow")
 material_override = SubResource("ShaderMaterial_shadow")
 
 [node name="Figure" type="MeshInstance3D" parent="."]
+layers = 17
 cast_shadow = 0
 mesh = SubResource("QuadMesh_figure")
 material_override = SubResource("ShaderMaterial_figure")

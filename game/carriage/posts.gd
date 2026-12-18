@@ -1,0 +1,261 @@
+# The posts of the cabin (card #88; docs/brainstorm.md, "Andar pela cabine e os
+# postos"; docs/arquitetura.md, section 7): the player walks, aims the sight at
+# the door, the right window, the periscope or the hatch and presses interact,
+# and the camera locks there with the cursor free; leave_post gets them up
+# again. Entering and leaving are EnterPost and LeavePost for the core, which
+# keeps the post (section 2); the walking, the eyes and the cursor are this
+# screen's.
+#
+# A post takes the player only while it has a use: the door while someone is
+# there; the window while the carriage stands at a stop nobody interrupts; the
+# periscope then, or while someone knocks, to look at them from the roof; the
+# hatch while the hook can be thrown or is out. When that use ends (a knock
+# interrupts the stop, the carriage rides on, the visitor goes), the player is
+# stood up. At the hatch, leave_post waits while the hook flies or something
+# holds the rope: only the plaque's button lets go of it (game/stop/stop.gd). A
+# run loaded with something on the rope opens on the hook (game/stop/
+# hook_view.gd), and the player is at the hatch again.
+#
+# The lantern is picked up from where it hangs and carried (decided by Leonardo
+# on 18/12): in hand is only the screen's, since no rule reads it, and the door
+# and the window offer to raise it only to a player who carries it. Hung at the
+# window by its search, it leaves the hand.
+#
+# Under the map (#54) nothing here answers and the cursor is the map's; the map
+# is a key, not a post, so the post is kept (docs/brainstorm.md).
+# Left out on purpose: a pause screen (the pause card frees the cursor too), and
+# what the sight names; it only opens wider on something usable.
+class_name CabinPosts
+extends Node
+
+const PERISCOPE := &"investigation.periscope"
+## The uses of the cabin's things that are not posts (the "use" meta of their
+## Area3D).
+const TAKE_LANTERN := &"lantern"
+const HANG_LANTERN := &"lantern_hook"
+
+@export var carriage: Node3D
+@export var walker: CabinWalker
+@export var door: Control
+@export var stop: Control
+@export var view: StopView
+@export var crosshair: Crosshair
+@export var eyepiece: Eyepiece
+## Off in the tests run in a window, which would lose the mouse to the game.
+@export var drives_mouse := true
+
+## Under an overlay that keeps the mouse (the map).
+var covered := false:
+	set(value):
+		covered = value
+		walker.covered = value
+
+# The post this screen locked the player at: the core may stand them up on its
+# own (a new day, a new run), and the screen follows.
+var _at := RunState.WALKING
+var _looking_at_visitor := false
+var _lantern_lit_stop := false
+
+
+func _ready() -> void:
+	door.approach_changed.connect(_on_door_approach)
+	Game.state_changed.connect(_on_state_changed)
+	eyepiece.hide()
+	_on_state_changed()
+
+
+func _process(_delta: float) -> void:
+	_keep_posts_in_step()
+	crosshair.visible = post() == RunState.WALKING and not covered
+	crosshair.lit = crosshair.visible and can_use(walker.aimed())
+	if drives_mouse and Input.mouse_mode != mouse_mode_wanted():
+		Input.mouse_mode = mouse_mode_wanted()
+
+
+## The cursor is captured while the player walks, for the mouse to look, and
+## free at a post and under the map.
+func mouse_mode_wanted() -> Input.MouseMode:
+	return Input.MOUSE_MODE_CAPTURED if post() == RunState.WALKING and not covered else Input.MOUSE_MODE_VISIBLE
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if covered or Game.rules == null:
+		return
+	if post() == RunState.WALKING and event.is_action_pressed(&"interact"):
+		if not use(walker.aimed()):
+			return
+	elif post() != RunState.WALKING and event.is_action_pressed(&"leave_post"):
+		leave()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+## The post the player stands at, as the core keeps it.
+func post() -> StringName:
+	return Game.rules.state.post if Game.rules != null else RunState.WALKING
+
+
+func lantern_in_hand() -> bool:
+	return carriage.get(&"lantern_in_hand")
+
+
+## Uses what the sight found: takes or hangs the lantern, or goes to a post.
+## Answers whether anything happened.
+func use(pick: Area3D) -> bool:
+	if not can_use(pick):
+		return false
+	match _use_of(pick):
+		TAKE_LANTERN:
+			_set_lantern_in_hand(true)
+			return true
+		HANG_LANTERN:
+			_set_lantern_in_hand(false)
+			return true
+	return enter(_use_of(pick))
+
+
+## Whether using what the sight found would do anything now.
+func can_use(pick: Area3D) -> bool:
+	match _use_of(pick):
+		&"":
+			return false
+		TAKE_LANTERN:
+			return carriage.call(&"lantern_can_be_taken")
+		HANG_LANTERN:
+			return lantern_in_hand()
+	return usable(_use_of(pick))
+
+
+## Whether this post has a use now, for a player walking to it.
+func usable(at: StringName) -> bool:
+	if Game.rules == null:
+		return false
+	match at:
+		RunState.POST_DOOR:
+			return door.call(&"can_go_to_door")
+		RunState.POST_WINDOW:
+			return _at_stop()
+		RunState.POST_PERISCOPE:
+			return door.call(&"can_go_to_door") or _at_stop()
+		RunState.POST_HATCH:
+			return view.hook().is_out() or (_at_stop() and Game.rules.can_throw_hook())
+	return false
+
+
+## Stops at this post, if it has a use and the player is walking.
+func enter(at: StringName) -> bool:
+	if post() != RunState.WALKING or not usable(at) or not Game.submit(EnterPost.new(at)):
+		return false
+	_at = at
+	walker.lock_to(carriage.call(&"post_spot", at) as Node3D)
+	match at:
+		RunState.POST_DOOR:
+			door.call(&"go_to_door")
+		RunState.POST_PERISCOPE:
+			_look_through_periscope()
+		RunState.POST_HATCH:
+			if not view.hook().is_out():
+				view.hook().take_out()
+	return true
+
+
+## Gets up from the post. Unless forced, not while the hook flies or something
+## holds the rope.
+func leave(forced := false) -> bool:
+	var at := post()
+	if at == RunState.WALKING:
+		return false
+	var hook := view.hook()
+	if not forced and at == RunState.POST_HATCH and hook.is_out() and hook.phase != HookView.Phase.AIM:
+		return false
+	# The core first: the door's screen answers leave_door with approach_changed,
+	# which must find the player already walking.
+	Game.submit(LeavePost.new())
+	_stood_up(at)
+	return true
+
+
+func _stood_up(at: StringName) -> void:
+	_at = RunState.WALKING
+	walker.unlock()
+	var hook := view.hook()
+	match at:
+		RunState.POST_DOOR:
+			door.call(&"leave_door")
+		RunState.POST_PERISCOPE:
+			_stop_looking_through_periscope()
+		RunState.POST_HATCH:
+			if hook.phase == HookView.Phase.AIM:
+				hook.stop()
+
+
+func _use_of(pick: Area3D) -> StringName:
+	return pick.get_meta(&"use", &"") if pick != null else &""
+
+
+func _at_stop() -> bool:
+	return Game.rules.can_search_stop() and view.halted()
+
+
+# The door's screen ends the door's post on its own: a click between the
+# plaques, cancel, a door left with nobody at it.
+func _on_door_approach(at_door: bool) -> void:
+	if not at_door and post() == RunState.POST_DOOR:
+		leave(true)
+
+
+func _keep_posts_in_step() -> void:
+	var at := post()
+	if _at != RunState.WALKING and at != _at:
+		_stood_up(_at)
+	if at == RunState.WALKING and view.hook().is_out() and not covered:
+		enter(RunState.POST_HATCH)
+		return
+	var kept := true
+	match at:
+		RunState.POST_WINDOW:
+			kept = _at_stop()
+		RunState.POST_PERISCOPE:
+			kept = door.call(&"shows_visitor") if _looking_at_visitor else view.periscope_up and _at_stop()
+		RunState.POST_HATCH:
+			kept = usable(RunState.POST_HATCH)
+	if not kept:
+		leave(true)
+
+
+# Looking at a visitor is the periscope's investigation, paid once per
+# encounter; looking again shows them for nothing.
+func _look_through_periscope() -> void:
+	if door.call(&"can_go_to_door"):
+		var visitor := Game.rules.visitor_at_door()
+		if not Game.rules.investigated_this_encounter(visitor, PERISCOPE):
+			Game.submit(Investigate.new(visitor, PERISCOPE))
+		_looking_at_visitor = true
+		(carriage.call(&"visitor_periscope") as Camera3D).make_current()
+		eyepiece.show()
+	else:
+		stop.call(&"look_through_periscope")
+
+
+func _stop_looking_through_periscope() -> void:
+	if _looking_at_visitor:
+		_looking_at_visitor = false
+		walker.eyes.make_current()
+		eyepiece.hide()
+	view.lower_periscope()
+
+
+func _set_lantern_in_hand(in_hand: bool) -> void:
+	carriage.set(&"lantern_in_hand", in_hand)
+	door.set(&"lantern_in_hand", in_hand)
+	stop.set(&"lantern_in_hand", in_hand)
+
+
+# The lantern's search hangs it at the window: it leaves the hand then, and
+# again each time the core hangs it back there after a visitor it was raised at.
+func _on_state_changed() -> void:
+	var lit := Game.rules != null and Game.rules.lantern_lights_stop()
+	if lit and not _lantern_lit_stop and lantern_in_hand():
+		_set_lantern_in_hand(false)
+	_lantern_lit_stop = lit

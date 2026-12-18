@@ -283,10 +283,6 @@ msgstr "Até quando você usa a máscara?"
 msgid "question.masked_boy.until_when.answer"
 msgstr "Até o pano descer. O pano nunca desce."
 
-#. Parada: o botão do periscópio enquanto ele está erguido.
-msgid "ui.stop.lower_periscope"
-msgstr "Baixar o periscópio"
-
 #. Parada: pegar o gancho para lançar pela escotilha.
 msgid "ui.stop.hook"
 msgstr "Lançar o gancho"

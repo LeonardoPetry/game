@@ -18,24 +18,30 @@
 # cabin as it burns, and gone when the lantern is out. At a stop (card #55) the
 # lantern goes to the right window, where the view stands, and stays there
 # until the carriage leaves or it is raised at a visitor. Raised, it hangs left
-# of the gap's line of sight (card #76): the sprite is wider than the old
-# cylinder and hid the visitor. The roots on the left wall are a Proposal that
-# waits for card #17 (what the living carriage is); deleting the Roots node
-# removes them.
-# The player goes to the door (card #83): a click on the door, or the door's
-# screen on the interact key, brings the camera from the bench to DoorSpot and
-# holds it there, and the player's hand rises from the bottom of the screen
+# of the gap's line of sight, beside the door (cards #76 and #88): the sprite
+# is wider than the old cylinder and hid the visitor. The roots on the left wall
+# are a Proposal that waits for card #17 (what the living carriage is);
+# deleting the Roots node removes them.
+# The player walks the cabin (card #88, game/carriage/cabin_walker.gd) and stops
+# at its posts: the door, the right window, the periscope hanging from the roof
+# and the hatch in the roof. Each has a spot for the eyes and something the
+# sight finds (an Area3D on the usable layer, its use in the "use" meta);
+# game/carriage/posts.gd decides when they can be used. The lantern is picked
+# up from its hook and carried in the hand; the hand and where the lantern is
+# carried are only the screen's (the core never reads them).
+# At the door (card #83) the player's hand rises from the bottom of the screen
 # toward the door, until the door's screen sends them back. The hand is drawn in
 # the world, under the final shader, so it gets the palette and the dithering
 # like the rest of the cabin; the plaques are the interface's.
+# A knock shakes the door and shakes dust from its top, again every few seconds
+# while nobody is at the door, for the player at the back of the cabin or
+# playing without sound (docs/brainstorm.md, "Andar pela cabine e os postos").
+# Decoration (section 6): it touches no rule and draws from no generator.
 # Left out on purpose: real 3D models (the cabin keeps its boxes), the red
-# accent mark on the flame (the shader card, #40), and the door's and the
-# flame's sound, which come with their cards.
+# accent mark on the flame (the shader card, #40), the door's and the flame's
+# sound, which come with their cards, and the order and pace of the knocks
+# (#49).
 extends Node3D
-
-## The player clicked the door. The door's screen decides whether there is
-## anyone there to go to.
-signal door_pressed
 
 const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_GAP := &"investigation.door_gap"
@@ -58,6 +64,19 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 ## How far the arm still goes past the bottom of the screen, raised: the sleeve
 ## is cut by the image, not by the hand's end.
 const HAND_OVERHANG := 30.0
+## Seconds between knocks while a visitor waits with nobody at the door, how
+## long a knock shakes the door, and how far, in radians.
+const KNOCK_EVERY := 6.0
+const KNOCK_SECONDS := 0.45
+const KNOCK_SHAKE := 0.012
+## The physics layer of what the sight can find (CabinWalker.USABLE).
+const USABLE_LAYER := 2
+
+## The lantern is in the player's hand: picked up from where it hung.
+var lantern_in_hand := false:
+	set(value):
+		lantern_in_hand = value
+		_update_lantern_pick()
 
 var _gap_open := false
 # The visitor the gap and the lantern answer, and the seconds left of their
@@ -69,28 +88,37 @@ var _lantern_at_window := false
 var _flame := RunRules.FLAME_FULL
 var _flicker_time := 0.0
 var _at_door := false
-var _seat_position: Vector3
+# The visitor whose knocks the door shows, and the seconds to their next knock
+# and left of the current shake.
+var _knocker := &""
+var _next_knock := 0.0
+var _shaking := 0.0
+# Where the door swings to, kept apart from the shake laid over it.
+var _door_angle := 0.0
 
 @onready var _door_hinge: Node3D = %DoorHinge
 @onready var _lantern: Node3D = %Lantern
 @onready var _lantern_light: OmniLight3D = %LanternLight
 @onready var _lantern_flame: MeshInstance3D = %LanternFlame
 @onready var _lantern_rest: Marker3D = %LanternRest
-@onready var _lantern_raised_at: Marker3D = %LanternRaised
 @onready var _lantern_window: Marker3D = %LanternWindow
 @onready var _lantern_at_door: Marker3D = %LanternAtDoor
 @onready var _light_energy: float = _lantern_light.light_energy
-@onready var _camera: SeatedCamera = $SeatedCamera
-@onready var _door_spot: Marker3D = %DoorSpot
+@onready var _lantern_in_hand: Marker3D = %LanternInHand
+@onready var _lantern_pick: Area3D = %LanternPick
 @onready var _hand: Control = %Hand
+@onready var _dust: CPUParticles3D = %KnockDust
+@onready var _visitor_periscope: SeatedCamera = %VisitorPeriscope
+@onready var _spots: Dictionary[StringName, Node3D] = {
+	RunState.POST_DOOR: %DoorSpot,
+	RunState.POST_WINDOW: %WindowSpot,
+	RunState.POST_PERISCOPE: %PeriscopeSpot,
+	RunState.POST_HATCH: %HatchSpot,
+}
 
 
 func _ready() -> void:
-	_seat_position = _camera.position
-	var pick := %DoorPick as Area3D
-	pick.input_event.connect(_on_door_input)
-	pick.mouse_entered.connect(_on_door_hovered.bind(true))
-	pick.mouse_exited.connect(_on_door_hovered.bind(false))
+	_aim_visitor_periscope()
 	Game.state_changed.connect(_refresh)
 	_refresh()
 	_settle(1.0)
@@ -111,28 +139,75 @@ func _process(delta: float) -> void:
 	_lantern_light.light_energy = _light_energy * look.y * (1.0 + flicker)
 	_lantern_flame.visible = look.x > 0.0
 	_lantern_flame.scale = Vector3.ONE * maxf(look.x * (1.0 + flicker), 0.01)
+	_knock_on(delta)
 
 
-## Takes the camera to the door and raises the hand, or back to the bench.
+## Raises the hand toward the door, or lowers it.
 func approach_door(at_door: bool) -> void:
 	_at_door = at_door
-	_camera.still = at_door
-	if at_door:
-		_on_door_hovered(false)
 
 
-func _on_door_input(_camera_seen: Node, event: InputEvent, _at: Vector3, _normal: Vector3, _shape: int) -> void:
-	var click := event as InputEventMouseButton
-	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and not _at_door:
-		door_pressed.emit()
+## Where the eyes go at this post of the cabin.
+func post_spot(post: StringName) -> Node3D:
+	return _spots.get(post)
 
 
-# The pointing cursor over the door says it can be clicked, only while someone
-# knocks: there is nothing to go to otherwise.
-func _on_door_hovered(hovered: bool) -> void:
-	var knocking := Game.rules != null and Game.rules.visitor_at_door() != &""
-	var shape := Input.CURSOR_POINTING_HAND if hovered and knocking and not _at_door else Input.CURSOR_ARROW
-	Input.set_default_cursor_shape(shape)
+## The periscope's view of whoever stands at the door, from the roof, aimed at
+## the visitor there now: each portrait has a size of its own.
+func visitor_periscope() -> SeatedCamera:
+	_aim_visitor_periscope()
+	return _visitor_periscope
+
+
+## Whether the lantern hangs where the player can take it: not while it is raised
+## at a visitor, nor already in hand.
+func lantern_can_be_taken() -> bool:
+	return not lantern_in_hand and not _lantern_raised
+
+
+## Whether a knock is shaking the door now.
+func knock_shaking() -> bool:
+	return _shaking > 0.0
+
+
+# The portrait is flat: seen straight down from the roof it would be edge on, and
+# the first lens, just past the door, showed only the air above the head. So the
+# lens stands back on the roof and looks at the upper half of the figure at
+# about 55° down. The door's wall stands in that line: the lens sees only the
+# render layer of the visitor (5, "visitor", on the portrait's meshes), since a
+# near plane past the wall cut it into planks and a black band.
+func _aim_visitor_periscope() -> void:
+	var figure := get_node_or_null(^"Portrait/Figure") as MeshInstance3D
+	if figure == null:
+		return
+	var box := figure.global_transform * figure.get_aabb()
+	var at := box.get_center() + Vector3(0.0, box.size.y * 0.25, 0.0) - _visitor_periscope.global_position
+	var center := Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	_visitor_periscope.angles = center
+	_visitor_periscope.limits = Rect2(center - Vector2(0.12, 0.2), Vector2(0.24, 0.4))
+	_visitor_periscope.turn_speed = StopView.PERISCOPE_TURN_SPEED
+
+
+func _knock_on(delta: float) -> void:
+	_shaking = maxf(_shaking - delta, 0.0)
+	var visitor := Game.rules.visitor_at_door() if Game.rules != null else &""
+	if visitor != _knocker:
+		_knocker = visitor
+		_next_knock = 0.0
+	if _knocker == &"" or _at_door:
+		return
+	_next_knock -= delta
+	if _next_knock <= 0.0:
+		_next_knock = KNOCK_EVERY
+		_shaking = KNOCK_SECONDS
+		_dust.restart()
+
+
+# A lantern raised or in hand is not there to be found by the sight, which would
+# find the one in hand before anything it points at.
+func _update_lantern_pick() -> void:
+	if _lantern_pick != null:
+		_lantern_pick.collision_layer = USABLE_LAYER if lantern_can_be_taken() else 0
 
 
 # The flame follows the core even while a visitor's departure holds the door.
@@ -154,22 +229,24 @@ func _refresh() -> void:
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
 	_lantern_at_window = Game.rules != null and Game.rules.lantern_lights_stop()
+	_update_lantern_pick()
 
 
+# In hand the lantern follows the eyes at once: settling, it would trail behind
+# every turn of the head.
 func _settle(weight: float) -> void:
-	_door_hinge.rotation.y = lerpf(_door_hinge.rotation.y, GAP_ANGLE if _gap_open else 0.0, weight)
+	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _shaking / KNOCK_SECONDS
+	_door_angle = lerpf(_door_angle, GAP_ANGLE if _gap_open else 0.0, weight)
+	_door_hinge.rotation.y = _door_angle + shake
 	var target := _lantern_rest
 	if _lantern_raised:
-		# Raised where it hangs from the bench, it would fill the view of the
-		# player standing at the door.
-		target = _lantern_at_door if _at_door else _lantern_raised_at
+		target = _lantern_at_door
 	elif _lantern_at_window:
 		target = _lantern_window
-	_lantern.transform = _lantern.transform.interpolate_with(target.transform, weight)
-	_camera.position = _camera.position.lerp(_door_spot.position if _at_door else _seat_position, weight)
-	if _at_door:
-		var facing := Vector2(_door_spot.rotation.x, _door_spot.rotation.y)
-		_camera.angles = _camera.angles.lerp(facing, weight)
+	elif lantern_in_hand:
+		target = _lantern_in_hand
+	var hand_weight := 1.0 if target == _lantern_in_hand else weight
+	_lantern.global_transform = _lantern.global_transform.interpolate_with(target.global_transform, hand_weight)
 	var bottom := _hand.get_viewport_rect().size.y
 	var hand_top := bottom - _hand.size.y + HAND_OVERHANG if _at_door else bottom
 	_hand.position.y = lerpf(_hand.position.y, hand_top, weight)

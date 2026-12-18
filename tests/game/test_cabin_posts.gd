@@ -1,0 +1,156 @@
+# The posts of the cabin (card #88, game/carriage/posts.gd): which post the
+# sight may take the player to, what the screen does when the core stands the
+# player up on its own, the periscope that looks at the visitor from the roof,
+# and the lantern carried in the hand.
+# The stop's posts are in test_stop_scene.gd and the hatch's in
+# test_hook_scene.gd; the walking and the eyes in test_cabin_walker.gd. The Game
+# autoload is shared by every test file, so its catalog and run are put back.
+# Left out on purpose: how the posts look, checked by eye in captures.
+extends GutTest
+
+const MAIN_SCENE := "res://game/main.tscn"
+const SEED := 20261218
+const FRAME := 1.0 / 30.0
+const KNOCKER := &"visitor.knocker"
+const PERISCOPE := ContentFixture.PERISCOPE
+
+var _main: Node
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+
+
+func before_all() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+
+
+# Put back connected, as in test_map_scene.gd.
+func after_all() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
+
+
+func before_each() -> void:
+	var defs := ContentFixture.region_with_stop()
+	defs.append(ContentFixture.visitor(KNOCKER))
+	Game.content = ContentFixture.db(defs)
+	assert_eq(Game.content.errors, PackedStringArray())
+	Game.start_run(SEED)
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(_main)
+	_posts().drives_mouse = false
+
+
+func test_the_door_takes_the_player_only_while_someone_knocks() -> void:
+	assert_eq(Game.rules.visitor_at_door(), KNOCKER)
+	assert_true(_posts().usable(RunState.POST_DOOR))
+	assert_false(_posts().usable(RunState.POST_WINDOW), "a window with no stop behind it")
+	assert_false(_posts().usable(RunState.POST_HATCH), "a hook to throw with no stop")
+	Game.submit(HoldDoor.new(KNOCKER))
+	assert_false(_posts().usable(RunState.POST_DOOR), "a door with nobody at it")
+	assert_false(_posts().enter(RunState.POST_DOOR))
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+
+
+func test_a_post_locks_the_eyes_and_leave_post_frees_them() -> void:
+	assert_true(_posts().enter(RunState.POST_DOOR))
+	assert_eq(Game.rules.state.post, RunState.POST_DOOR)
+	assert_false(_walker().walking)
+	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_VISIBLE, "the cursor is caught at a post")
+	assert_false(_posts().enter(RunState.POST_PERISCOPE), "two posts at once")
+	assert_true(_posts().leave())
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+	assert_true(_walker().walking)
+	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_CAPTURED)
+	assert_false(_door_plaque().visible, "the door's plaques stayed up behind a player walking")
+
+
+# A new run (and a new day, tests/core/test_time_rules.gd) begins with the player
+# walking: the screen stands up too, or the eyes stay locked at a door the core
+# no longer has them at.
+func test_when_the_core_stands_the_player_up_the_screen_follows() -> void:
+	assert_true(_posts().enter(RunState.POST_DOOR))
+	Game.start_run(SEED + 1)
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+	_posts()._process(FRAME)
+	assert_true(_walker().walking, "the eyes stayed at the door")
+	assert_false(_door_plaque().visible)
+	assert_true(_posts().enter(RunState.POST_DOOR), "the old post kept the player from the new door")
+
+
+# Card #88 (decided by Leonardo on 18/12): through the periscope during a knock
+# the player looks down at the visitor from the roof. It is the periscope's
+# investigation, paid once per encounter.
+func test_the_periscope_looks_at_the_visitor_and_pays_once() -> void:
+	assert_true(_posts().usable(RunState.POST_PERISCOPE))
+	assert_true(_posts().enter(RunState.POST_PERISCOPE))
+	var roof := _carriage().call(&"visitor_periscope") as Camera3D
+	assert_true(roof.current)
+	assert_true((_main.get_node("Interface/VisitorEyepiece") as Control).visible)
+	assert_eq(_investigated(), 1)
+	assert_true(_posts().leave())
+	assert_true(_walker().eyes.current)
+	assert_false((_main.get_node("Interface/VisitorEyepiece") as Control).visible)
+	assert_true(_posts().enter(RunState.POST_PERISCOPE))
+	assert_eq(_investigated(), 1, "looking again paid again")
+
+
+func test_the_periscope_stands_the_player_up_when_the_visitor_goes() -> void:
+	assert_true(_posts().enter(RunState.POST_PERISCOPE))
+	Game.submit(HoldDoor.new(KNOCKER))
+	for frame: int in 200:
+		_posts()._process(FRAME)
+		if Game.rules.state.post == RunState.WALKING:
+			break
+	assert_eq(Game.rules.state.post, RunState.WALKING, "the roof kept looking at nobody")
+	assert_true(_walker().eyes.current)
+
+
+func test_the_lantern_is_taken_from_its_hook_and_hung_back() -> void:
+	var lantern := _carriage().get_node("%LanternPick") as Area3D
+	var hook := _carriage().get_node("%LanternHook") as Area3D
+	assert_true(_posts().can_use(lantern))
+	assert_false(_posts().can_use(hook), "hung on a hook with nothing in hand")
+	assert_true(_posts().use(lantern))
+	assert_true(_posts().lantern_in_hand())
+	assert_true(_main.get_node("Interface/Door").get(&"lantern_in_hand"), "the door does not know it is in hand")
+	assert_false(_posts().can_use(lantern))
+	assert_true(_posts().use(hook))
+	assert_false(_posts().lantern_in_hand())
+	assert_false(_main.get_node("Interface/Door").get(&"lantern_in_hand"))
+
+
+func test_under_the_map_the_sight_uses_nothing() -> void:
+	_posts().covered = true
+	assert_true(_walker().covered)
+	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_VISIBLE)
+	var interact := InputEventAction.new()
+	interact.action = &"interact"
+	interact.pressed = true
+	_posts()._unhandled_input(interact)
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+	_posts().covered = false
+	assert_false(_walker().covered)
+
+
+func _investigated() -> int:
+	return Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"visitor": KNOCKER, "action": PERISCOPE})
+
+
+func _posts() -> CabinPosts:
+	return _main.get_node("Posts") as CabinPosts
+
+
+func _walker() -> CabinWalker:
+	return _carriage().get_node("Walker") as CabinWalker
+
+
+func _carriage() -> Node3D:
+	return _main.get_node("WorldView/World/Carriage") as Node3D
+
+
+func _door_plaque() -> Control:
+	return _main.get_node("Interface/Door/Plaque") as Control

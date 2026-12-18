@@ -72,7 +72,7 @@ func test_opening_records_the_fact_and_empties_the_door() -> void:
 	assert_eq(_label("VisitorName").text, "ui.door.nobody")
 	assert_eq(_label("Greeting").text, "")
 	assert_true(_button("OpenButton").disabled)
-	for action: InvestigationDef in Game.content.investigations():
+	for action: InvestigationDef in _door_actions():
 		assert_true(_investigation(action.id).disabled, "%s is enabled with nobody at the door" % action.id)
 	assert_eq(_label("Mood").text, "", "a reaction with nobody at the door")
 
@@ -105,21 +105,32 @@ func test_the_lantern_button_answers_the_lantern_action() -> void:
 
 
 # Card #45: every investigation the content defines is offered, so a new one
-# needs no change to the screen.
-func test_every_investigation_of_the_content_has_a_button() -> void:
-	var actions := Game.content.investigations()
+# needs no change to the screen. Since card #88 one with a post of its own (the
+# periscope) is taken there, and the door has no button for it.
+func test_every_investigation_taken_from_the_door_has_a_button() -> void:
+	var actions := _door_actions()
 	assert_gt(actions.size(), 2, "the door content lost its investigations")
 	for action: InvestigationDef in actions:
 		var button := _investigation(action.id)
 		assert_not_null(button, "no button for %s" % action.id)
 		if button != null:
 			assert_false(button.disabled, "%s is disabled with a visitor at the door" % action.id)
+	assert_null(_investigation(&"investigation.periscope"), "the periscope is offered at the door")
+
+
+# Card #88 (decided by Leonardo on 18/12): the lantern is carried, and raised at
+# the visitor only by a player who brought it to the door.
+func test_the_lantern_is_raised_only_from_the_hand() -> void:
+	_door.set(&"lantern_in_hand", false)
+	assert_true(_investigation(LANTERN).disabled, "raised from its hook across the cabin")
+	_door.set(&"lantern_in_hand", true)
+	assert_false(_investigation(LANTERN).disabled)
 
 
 # Card #45 (decided by Matheus on 15/12): the price is never shown; the player
 # deduces it from how the visitor reacts.
 func test_an_investigation_shows_its_name_and_no_price() -> void:
-	for action: InvestigationDef in Game.content.investigations():
+	for action: InvestigationDef in _door_actions():
 		var button := _investigation(action.id)
 		assert_eq(button.text, action.name_key, "%s shows more than its name" % action.id)
 		assert_eq(button.tooltip_text, "", "%s has a tooltip" % action.id)
@@ -254,7 +265,7 @@ func test_without_a_run_the_door_offers_nothing() -> void:
 	var buttons: Array[Button] = []
 	for button: String in ["OpenButton", "HoldButton", "IgnoreButton", "ReturnButton"]:
 		buttons.append(_button(button, door))
-	for action: InvestigationDef in Game.content.investigations():
+	for action: InvestigationDef in _door_actions():
 		buttons.append(_investigation(action.id, door))
 	for button: Button in buttons:
 		assert_true(button.disabled, "%s is enabled with no run" % button.name)
@@ -263,16 +274,20 @@ func test_without_a_run_the_door_offers_nothing() -> void:
 
 
 # REGRESSÃO — review of #34, block 2, finding 2: nothing took focus, so a
-# controller could not reach Ignore or Return (section 11).
+# controller could not reach Ignore or Return (section 11). Since card #88 the
+# door that empties gets the player up, and walking nothing of the door holds
+# the focus: interact goes to what the sight points at.
 func test_a_button_has_focus_so_a_controller_reaches_every_choice() -> void:
 	await wait_process_frames(1)
-	assert_true(_door.get_viewport().gui_get_focus_owner() is Button, "no button has focus")
-	_button("OpenButton").pressed.emit()
-	await wait_process_frames(1)
 	var focused := _door.get_viewport().gui_get_focus_owner() as Button
-	assert_not_null(focused, "focus was lost when the door emptied")
+	assert_not_null(focused, "no button has focus")
 	if focused != null:
 		assert_false(focused.disabled, "focus is on a disabled button")
+	_button("OpenButton").pressed.emit()
+	await wait_process_frames(1)
+	assert_false(_at_door())
+	var left := _door.get_viewport().gui_get_focus_owner()
+	assert_false(left != null and _door.is_ancestor_of(left), "a door button kept the focus with the player up")
 
 
 # REGRESSÃO — review of #34, block 2, finding 3: the full-screen root stopped
@@ -285,40 +300,47 @@ func test_the_controller_takes_the_focused_button() -> void:
 	_investigation(LIGHTNING).grab_focus()
 	_press_a()
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": LIGHTNING}), 1)
-	_button("IgnoreButton").grab_focus()
-	_press_a()
-	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": TEST_VISITOR}), 1)
+	# The way home is at the door, so before Ignore sends the visitor away.
 	_button("ReturnButton").grab_focus()
 	_press_a()
 	assert_eq(Game.rules.state.facts.count(FactTypes.REFUGE_RETURNED), 1)
+	_button("IgnoreButton").grab_focus()
+	_press_a()
+	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": TEST_VISITOR}), 1)
 
 
-# Card #83: a knock shows no plaque; the player goes to the door first, and the
-# way home stays on the bench.
+# Card #83: a knock shows no plaque; the player goes to the door first. Since
+# card #88 the way home is the door's (and the map's): walking, the screen shows
+# nothing.
 func test_a_knock_shows_no_plaque_until_the_player_goes_to_the_door() -> void:
 	_door.free()
 	_door = _new_door(false)
 	watch_signals(_door)
 	assert_false(_label_or_box("Plaque").visible, "the plaques came up on the bench")
-	assert_true(_label_or_box("Bench").visible)
+	assert_false(_label_or_box("Bench").visible, "the way home shows to a player walking")
+	assert_true(_door.call(&"can_go_to_door"))
 	_door.call(&"go_to_door")
 	assert_true(_label_or_box("Plaque").visible)
-	assert_true(_label_or_box("Bench").visible, "the way home left with the player")
+	assert_true(_label_or_box("Bench").visible, "the way home is not at the door")
 	assert_signal_emitted_with_parameters(_door, "approach_changed", [true])
+	assert_false(_door.call(&"can_go_to_door"), "the player is already there")
 
 
-func test_the_interact_key_goes_to_the_door_and_cancel_comes_back() -> void:
+# Was: the interact key went to the door. Since card #88 walking to the door and
+# aiming at it is the way (game/carriage/posts.gd), and cancel gets up again.
+func test_the_interact_key_is_the_sight_s_and_cancel_gets_up() -> void:
 	_door.free()
 	_door = _new_door(false)
 	await wait_process_frames(1)
 	_push_action(&"interact")
-	assert_true(_at_door(), "the interact key left the player on the bench")
+	assert_false(_at_door(), "the interact key took the player to the door from anywhere")
+	_door.call(&"go_to_door")
 	_push_action(&"ui_cancel")
 	assert_false(_at_door())
 
 
 # The left click is also interact: anywhere on the screen it must not take the
-# player to the door, only on the door itself (the cabin's DoorPick).
+# player to the door, only through the door's post.
 func test_a_click_anywhere_does_not_go_to_the_door() -> void:
 	_door.free()
 	_door = _new_door(false)
@@ -548,15 +570,19 @@ func test_the_controller_reaches_the_way_home_while_someone_knocks() -> void:
 
 # On the bench a knock leaves the focus off the way home: A goes to the door,
 # and the pointer must not stand by a plaque A does not press.
-func test_on_the_bench_a_knock_leaves_the_way_home_unfocused() -> void:
+# Was: on the bench a knock left the way home unfocused, since A went to the
+# door. Since card #88, walking, nothing of the door holds the focus at all.
+func test_walking_no_door_button_holds_the_focus() -> void:
 	_door.free()
 	_door = _new_door(false)
-	_button("ReturnButton").grab_focus()
+	_button("OpenButton").grab_focus()
 	Game.state_changed.emit()
 	await wait_process_frames(2)
-	assert_ne(get_viewport().gui_get_focus_owner(), _button("ReturnButton"))
+	var focused := get_viewport().gui_get_focus_owner()
+	assert_false(focused != null and _door.is_ancestor_of(focused), "%s holds the focus" % focused)
 	_press_a()
-	assert_true(_at_door(), "A on the bench did not go to the door")
+	assert_false(_at_door(), "A went to the door from anywhere")
+	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED), 0)
 
 
 # REGRESSÃO — review of #34, block 2, finding 9: a replaced run kept speaking
@@ -754,12 +780,24 @@ func _question_button(text: String) -> Button:
 	return null
 
 
+# The player usually brings the lantern: without it the door does not offer to
+# raise it (card #88).
 func _new_door(at_door := true) -> Control:
 	var door: Control = (load(DOOR_SCENE) as PackedScene).instantiate()
 	add_child_autofree(door)
+	door.set(&"lantern_in_hand", true)
 	if at_door:
 		door.call(&"go_to_door")
 	return door
+
+
+# The actions taken from the door: one with a post of its own is taken there.
+func _door_actions() -> Array[InvestigationDef]:
+	var actions: Array[InvestigationDef] = []
+	for action: InvestigationDef in Game.content.investigations():
+		if action.post == &"":
+			actions.append(action)
+	return actions
 
 
 # Whether the player stands at the door, as the screen shows it: the plaques up.
