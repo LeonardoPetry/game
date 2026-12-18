@@ -17,9 +17,10 @@
 # The time wears the patience (card #91), so each impostor is played in the
 # worst case the rules allow: the player away from the door until the time
 # reaches the floor, then at the door's post, waiting the balance's
-# door_seconds_per_action before each action. Visitors knock one at a time, so
-# whoever is at the door before an impostor is ignored, and the impostor too
-# once measured.
+# door_seconds_per_action before each action and once more to answer. Visitors
+# knock one at a time, so whoever is at the door before an impostor is ignored,
+# and the impostor too once measured. Leaving the door after some actions is
+# left to the core tests: the floor then prices the rest of N after them.
 # Asking a visitor with a script (card #79) asks the first question offered:
 # every question reveals what asking reveals, so which one never changes the
 # tells, and the cheaper opening is left out, which can only show fewer.
@@ -127,6 +128,10 @@ static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dic
 					if mask & (1 << i) and rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
 						rules.submit(PassTime.new(door_steps))
 						rules.submit(_investigation(rules, id, actions[i].id))
+				# The player still has to answer: the impostor must be at the door
+				# after the seconds that takes.
+				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
+					rules.submit(PassTime.new(door_steps))
 				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
 					var sought := rules.seen_tells(id).filter(func(tell_id: StringName) -> bool: return not _by_weather(content, tell_id))
 					shown[id][1] = maxi(shown[id][1], sought.size())

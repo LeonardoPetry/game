@@ -30,10 +30,10 @@ extends Resource
 ## visitor at the door (card #91): what the screen shows of the time, much less
 ## than an action and never a recoil.
 @export_range(0.0, 1.0) var sigh_every: float = 0.25
-## Seconds the player takes at the door's post before each action. Away from
-## the door, the time leaves the patience the actions of N need plus the wear of
-## these seconds for each of them, and the simulator waits them before each
-## action (card #91).
+## Seconds the player takes at the door's post before each action, and to
+## answer after the last. Away from the door, the time leaves the patience the
+## actions of N need plus the wear of these seconds for each of them and for the
+## answer, and the simulator waits them the same way (card #91).
 @export_range(0.0, 60.0) var door_seconds_per_action: float = 6.0
 
 @export_group("Hook")

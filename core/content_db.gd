@@ -61,8 +61,9 @@ var _rumors_by_stop: Dictionary[StringName, Dictionary] = {}
 # change of the run.
 var _rumors_by_region: Dictionary[StringName, Array] = {}
 # Filled by RunRules on the first ask, since it comes from the catalog alone:
-# the patience the time leaves each visitor away from the door (card #91),
-# asked ten times a second, and in every replay of the simulator.
+# the patience the time leaves each visitor away from the door (card #91), by
+# visitor and actions taken in the encounter ("<id>@<n>"), asked ten times a
+# second, and in every replay of the simulator.
 var patience_reserves: Dictionary[StringName, int] = {}
 
 

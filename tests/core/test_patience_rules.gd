@@ -8,8 +8,8 @@
 # ContentFixture.door() asks for 1 and raises the lantern for 2; N is 1, and the
 # balance keeps its defaults: 6 s of door a action (60 steps) and a sigh every
 # quarter point (25 steps). The worst tell to show alone is the eyes, by the
-# lantern: 2 points and 60 steps of door, so away from the door the time wears
-# at most 500 - 260 - 1 = 239 steps.
+# lantern: 2 points, 60 steps of door before it and 60 more to answer, so away
+# from the door the time wears at most 500 - 320 - 1 = 179 steps.
 extends GutTest
 
 const SEED := 20261218
@@ -18,7 +18,7 @@ const SECOND := &"visitor.second"
 const ASK := ContentFixture.ASK
 const LANTERN := ContentFixture.LANTERN
 const EYE_SHINE := ContentFixture.EYE_SHINE
-const MOST_AWAY := 239
+const MOST_AWAY := 179
 
 
 func test_time_at_the_door_wears_the_visitor_at_its_pace() -> void:
@@ -84,6 +84,60 @@ func test_away_from_the_door_the_time_leaves_what_the_actions_of_n_need() -> voi
 	rules.submit(Investigate.new(KNOCKER, LANTERN))
 	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.OUTSIDE, "the reserve ran short")
 	assert_has(rules.seen_tells(KNOCKER), EYE_SHINE)
+	# REGRESSÃO — achado 2 da revisão do #91: o piso deixava 0,1 s depois do
+	# último sinal, e o visitante saía antes de o jogador responder.
+	rules.submit(PassTime.new(60))
+	assert_true(rules.submit(HoldDoor.new(KNOCKER)), "no time was left to answer")
+
+
+# REGRESSÃO — achado 1 da revisão do #91: a reserva cobrava as ações de N como
+# as primeiras do encontro. Depois de uma pergunta, a insistência de cada ação
+# (free_actions 0 aqui) passava do que o piso guardou, e o impostor forçava a
+# porta ao mostrar o sinal. The lantern after a question costs 2 + 2 points.
+func test_the_floor_prices_the_rest_of_n_after_the_actions_taken() -> void:
+	var visitor := _visitor(KNOCKER, 1.0)
+	visitor.patience = 10
+	var content := ContentFixture.db([visitor])
+	content.balance().free_actions = 0
+	var rules := RunRules.start(content, SEED)
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(Investigate.new(KNOCKER, ASK))
+	rules.submit(LeavePost.new())
+	rules.submit(PassTime.new(100000))
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(PassTime.new(60))
+	rules.submit(Investigate.new(KNOCKER, LANTERN))
+	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.OUTSIDE, "the lantern came as the door was forced")
+	rules.submit(PassTime.new(60))
+	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.OUTSIDE, "no time was left to answer")
+
+
+# REGRESSÃO — achado 3 da revisão do #91: quem esgotou a paciência volta no dia
+# seguinte e espera uma resposta, como antes do #91; o tempo o mandava embora
+# no primeiro passo na porta, sem ter gasto nada.
+func test_a_human_who_ran_out_comes_back_and_waits_for_an_answer() -> void:
+	var rules := _rules(0.0)
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(PassTime.new(500))
+	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.AWAY)
+	rules.submit(StartNextDay.new())
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(PassTime.new(100))
+	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.OUTSIDE)
+	assert_eq(rules.state.facts.count(FactTypes.WAITED_OUT, {"visitor": KNOCKER}), 1)
+	assert_true(rules.submit(OpenDoor.new(KNOCKER)))
+
+
+# REGRESSÃO — achado 4 da revisão do #91: um passo de espera já deixava o
+# visitante inquieto, e o tempo pesava no humor como uma ação. Calm lasts until
+# the first sigh.
+func test_a_visitor_stays_calm_until_the_first_sigh() -> void:
+	var rules := _rules(0.0)
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(PassTime.new(24))
+	assert_eq(rules.visitor_mood(KNOCKER), RunRules.MOOD_CALM)
+	rules.submit(PassTime.new(1))
+	assert_eq(rules.visitor_mood(KNOCKER), RunRules.MOOD_UNEASY)
 
 
 # The periscope and the lantern are fetched away from the door (#88): leaving
@@ -110,26 +164,28 @@ func test_the_floor_never_gives_patience_back() -> void:
 
 
 # The sore point doubles the lantern, so the reserve of the worst tell is 4
-# points: away from the door, this visitor bears less than half a point.
+# points and 120 steps of door: of 6 points, away from the door this visitor
+# bears less than one.
 func test_the_floor_reserves_the_sore_point_at_its_price() -> void:
 	var visitor := _visitor(KNOCKER, 0.0)
+	visitor.patience = 6
 	var content := ContentFixture.db([visitor])
 	visitor.sore_point = content.investigation(LANTERN)
 	var rules := RunRules.start(content, SEED)
 	rules.submit(PassTime.new(100000))
-	assert_eq(_worn(rules), 500 - 460 - 1)
+	assert_eq(_worn(rules), 600 - 520 - 1)
 
 
 # The balance's numbers, not constants: a sigh every half point, and 3 s of door
-# a action, so the floor is 500 - (200 + 30) - 1 steps.
+# before the action and to answer, so the floor is 500 - (200 + 30 + 30) - 1.
 func test_the_sighs_and_the_floor_follow_the_balance() -> void:
 	var content := ContentFixture.db([_visitor(KNOCKER, 0.0)])
 	content.balance().sigh_every = 0.5
 	content.balance().door_seconds_per_action = 3.0
 	var rules := RunRules.start(content, SEED)
 	rules.submit(PassTime.new(100000))
-	assert_eq(_worn(rules), 269)
-	assert_eq(rules.visitor_sighs(KNOCKER), 5)
+	assert_eq(_worn(rules), 239)
+	assert_eq(rules.visitor_sighs(KNOCKER), 4)
 
 
 # A catalog without a balance has no door rules (visitor_mood): the time wears
@@ -171,11 +227,7 @@ func test_the_screens_repaint_on_a_sigh_and_not_on_every_step() -> void:
 	var rules := _rules(0.0)
 	rules.submit(EnterPost.new(RunState.POST_DOOR))
 	watch_signals(rules)
-	rules.submit(PassTime.new(1))
-	assert_signal_emitted(rules, "state_changed", "calm turned uneasy")
-	clear_signal_watcher()
-	watch_signals(rules)
-	rules.submit(PassTime.new(23))
+	rules.submit(PassTime.new(24))
 	assert_signal_not_emitted(rules, "state_changed")
 	rules.submit(PassTime.new(1))
 	assert_signal_emitted(rules, "state_changed")

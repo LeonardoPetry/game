@@ -233,6 +233,10 @@ static func _is_run(run: Variant) -> bool:
 			return false
 		if not (_is_count(visitor.get("actions_taken")) and _is_count(visitor.get("patience_spent")) and _is_count(visitor.get("worn_steps"))):
 			return false
+		# The rules multiply both by the steps of a point (card #91): far past
+		# any run, and far below a product that wraps around.
+		if visitor["patience_spent"] > MOST_TIME_OF_DAY or visitor["worn_steps"] > MOST_TIME_OF_DAY:
+			return false
 		var tells: Variant = visitor.get("tells")
 		if not tells is Array or (tells as Array).any(func(tell: Variant) -> bool: return not tell is String):
 			return false

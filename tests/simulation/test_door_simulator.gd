@@ -68,8 +68,8 @@ func test_door_time_that_takes_what_n_needs_is_reported() -> void:
 
 
 # The worst case of #91: the player away from the door until the floor (1 step
-# short of the reserve), then the 6 s before each action. At a point a minute,
-# the two actions and their 12 s leave exactly that step: still at the door.
+# short of the reserve), then the 6 s before each action and 6 s to answer. At a
+# point a minute, the two actions and their 18 s leave exactly that step.
 func test_an_impostor_waited_down_to_the_floor_still_shows_n() -> void:
 	var content := _door(1.0, 4)
 	content.visitor(VISITOR).seconds_per_patience = 60.0

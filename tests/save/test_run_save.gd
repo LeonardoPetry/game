@@ -613,6 +613,10 @@ func test_worn_values_outside_their_shape_are_rejected() -> void:
 		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["worn_steps"] = -1,
 		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["worn_steps"] = "3",
 		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"].erase("worn_steps"),
+		# REGRESSÃO — achado 5 da revisão do #91: números enormes estouravam a
+		# conta da paciência, e o laço do tempo não andava mais na porta.
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["worn_steps"] = RunSave.MOST_TIME_OF_DAY + 1,
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["patience_spent"] = RunSave.MOST_TIME_OF_DAY + 1,
 	]
 	for i: int in cases.size():
 		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)

@@ -337,7 +337,9 @@ func visitor_mood(visitor_id: StringName) -> StringName:
 	var balance := _content.balance()
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or def == null or balance == null:
 		return &""
-	if visitor.patience_spent <= 0 and visitor.worn_steps <= 0:
+	# The time alone weighs much less than an action (docs/brainstorm.md, "A
+	# paciência por tempo"): calm lasts until its first sigh.
+	if visitor.patience_spent <= 0 and visitor_sighs(visitor_id) <= 0:
 		return MOOD_CALM
 	var per_point := _steps_per_point(def)
 	var spent := float(visitor.patience_spent) / def.patience
@@ -1193,9 +1195,13 @@ func _wear(steps: int) -> int:
 	var visitor := state.visitors[visitor_id]
 	var left := def.patience * per_point - visitor.patience_spent * per_point - visitor.worn_steps
 	if state.post != RunState.POST_DOOR:
-		visitor.worn_steps += clampi(left - _reserve_steps(def) - 1, 0, steps)
+		visitor.worn_steps += clampi(left - _reserve_steps(def, visitor.actions_taken) - 1, 0, steps)
 		return steps
-	var worn := clampi(left, 0, steps)
+	# Whoever ran out before comes back the next day to be answered, as before
+	# #91: the time only sends away a visitor it wears out now.
+	if left <= 0:
+		return steps
+	var worn := mini(left, steps)
 	visitor.worn_steps += worn
 	if _out_of_patience(visitor, def):
 		_record(FactTypes.WAITED_OUT, {"visitor": visitor_id})
@@ -1204,15 +1210,18 @@ func _wear(steps: int) -> int:
 
 
 # The patience, in steps, the time leaves this visitor away from the door: what
-# the dearest way to show N tells costs, played from the start of an encounter
-# with the door's seconds before each action (BalanceDef.door_seconds_per_action).
+# the dearest way to show N tells costs, played after the actions already taken
+# in the encounter (their insistence counts), with the door's seconds before
+# each action and once more to answer (BalanceDef.door_seconds_per_action).
 # Dearest over every set of N tells a creature may draw, cheapest over the sets
 # of actions that show them: the floor cannot hang on the drawn tells, or
-# waiting would tell an impostor from a human. The opening's discount is left
-# out: it only makes the actions cheaper. Asked only with a balance (_wear).
-func _reserve_steps(def: VisitorDef) -> int:
-	if _content.patience_reserves.has(def.id):
-		return _content.patience_reserves[def.id]
+# waiting would tell an impostor from a human; the actions taken are the
+# player's, the same for both. The opening's discount is left out: it only
+# makes the actions cheaper. Asked only with a balance (_wear).
+func _reserve_steps(def: VisitorDef, actions_taken: int) -> int:
+	var key := StringName("%s@%d" % [def.id, actions_taken])
+	if _content.patience_reserves.has(key):
+		return _content.patience_reserves[key]
 	var balance := _content.balance()
 	var actions := _content.investigations()
 	var per_point := _steps_per_point(def)
@@ -1221,7 +1230,7 @@ func _reserve_steps(def: VisitorDef) -> int:
 	for tell: TellDef in balance.impostor_tells:
 		if tell != null and not tell.by_weather() and not sought.has(tell):
 			sought.append(tell)
-	var reserve := 0
+	var reserve := door_steps
 	var size := mini(balance.impostor_min_tells, sought.size())
 	for tells: Array[TellDef] in _subsets_of_size(sought, size):
 		var cheapest := -1
@@ -1229,15 +1238,15 @@ func _reserve_steps(def: VisitorDef) -> int:
 			var shown := tells.all(func(tell: TellDef) -> bool: return _shown_by_mask(tell, actions, mask))
 			if not shown:
 				continue
-			var steps := 0
-			var nth := 0
+			var steps := door_steps
+			var nth := actions_taken
 			for i: int in actions.size():
 				if mask & (1 << i):
 					nth += 1
 					steps += _price(def, actions[i], nth, balance) * per_point + door_steps
 			cheapest = steps if cheapest < 0 else mini(cheapest, steps)
 		reserve = maxi(reserve, cheapest)
-	_content.patience_reserves[def.id] = reserve
+	_content.patience_reserves[key] = reserve
 	return reserve
 
 
