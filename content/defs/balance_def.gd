@@ -35,6 +35,11 @@ extends Resource
 ## actions of N need plus the wear of these seconds for each of them and for the
 ## answer, and the simulator waits them the same way (card #91).
 @export_range(0.0, 60.0) var door_seconds_per_action: float = 6.0
+## How many travel inside the carriage, and how many on the step (card #94):
+## the room is what makes letting someone in a choice, most of all in the
+## Feira's siege. Forcing the door asks no room.
+@export_range(0, 10) var inside_room: int = 2
+@export_range(0, 10) var step_room: int = 2
 
 @export_group("Hook")
 ## How good the aim must be for the hook to catch, and how well the player must

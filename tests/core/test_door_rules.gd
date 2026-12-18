@@ -467,3 +467,96 @@ func test_a_new_encounter_starts_without_the_sore_point_showing() -> void:
 	rules.submit(HoldDoor.new(HUMAN))
 	rules.submit(StartNextDay.new())
 	assert_false(rules.last_action_hit_sore_point(HUMAN))
+
+
+# Abrir and Deixar subir (card #94; docs/brainstorm.md, "A jornada da porta, dos
+# visitantes e do refúgio"): the visitor travels inside or on the step, and 2
+# fit in each.
+func test_letting_climb_puts_the_visitor_on_the_step() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	assert_true(rules.submit(LetClimb.new(HUMAN)))
+	assert_eq(rules.state.visitors[HUMAN].place, VisitorInstance.ON_STEP)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_CLIMBED, {"visitor": HUMAN}), 1)
+	assert_false(rules.submit(LetClimb.new(HUMAN)), "only someone knocking climbs")
+
+
+func test_the_door_refuses_a_third_inside() -> void:
+	var rules := RunRules.start(_three_visitors(), SEED)
+	assert_true(rules.submit(OpenDoor.new(&"visitor.a")))
+	assert_true(rules.submit(OpenDoor.new(&"visitor.b")))
+	assert_false(rules.has_room(VisitorInstance.INSIDE))
+	assert_false(rules.submit(OpenDoor.new(&"visitor.c")))
+	assert_eq(rules.state.visitors[&"visitor.c"].place, VisitorInstance.OUTSIDE)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_OPENED, {"visitor": &"visitor.c"}), 0)
+	assert_true(rules.has_room(VisitorInstance.ON_STEP), "the step is apart from the inside")
+
+
+func test_the_step_refuses_a_third() -> void:
+	var rules := RunRules.start(_three_visitors(), SEED)
+	assert_true(rules.submit(LetClimb.new(&"visitor.a")))
+	assert_true(rules.submit(LetClimb.new(&"visitor.b")))
+	assert_false(rules.has_room(VisitorInstance.ON_STEP))
+	assert_false(rules.submit(LetClimb.new(&"visitor.c")))
+	assert_eq(rules.state.visitors[&"visitor.c"].place, VisitorInstance.OUTSIDE)
+	assert_true(rules.has_room(VisitorInstance.INSIDE))
+
+
+func test_the_room_comes_from_the_balance() -> void:
+	var content := _three_visitors()
+	content.balance().inside_room = 1
+	var rules := RunRules.start(content, SEED)
+	assert_true(rules.submit(OpenDoor.new(&"visitor.a")))
+	assert_false(rules.submit(OpenDoor.new(&"visitor.b")))
+
+
+# Forcing the door asks no room: whoever forces it is in.
+func test_an_impostor_forces_in_with_no_room() -> void:
+	var content := _three_visitors()
+	content.balance().inside_room = 0
+	var rules := RunRules.start(content, SEED)
+	var impostor := &"visitor.c"
+	rules.state.visitors[impostor].nature = VisitorInstance.IMPOSTOR
+	while rules.state.visitors[impostor].place == VisitorInstance.OUTSIDE:
+		assert_true(rules.submit(Investigate.new(impostor, ASK)))
+	assert_eq(rules.state.visitors[impostor].place, VisitorInstance.INSIDE)
+	assert_eq(rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": impostor}), 1)
+
+
+func test_encounter_end_names_how_it_ended() -> void:
+	var ends := {
+		OpenDoor: FactTypes.DOOR_OPENED,
+		LetClimb: FactTypes.VISITOR_CLIMBED,
+		HoldDoor: FactTypes.DOOR_HELD,
+		IgnoreVisitor: FactTypes.VISITOR_IGNORED,
+	}
+	for command: GDScript in ends:
+		var rules := RunRules.start(_content(), SEED)
+		assert_eq(rules.encounter_end(HUMAN), &"", "knocking, nothing ended")
+		rules.submit(command.new(HUMAN) as Command)
+		assert_eq(rules.encounter_end(HUMAN), ends[command])
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(Investigate.new(HUMAN, LANTERN))
+	rules.submit(Investigate.new(HUMAN, ASK))
+	assert_eq(rules.encounter_end(HUMAN), FactTypes.VISITOR_LEFT)
+	for i: int in 3:
+		rules.submit(Investigate.new(IMPOSTOR, LANTERN))
+	assert_eq(rules.encounter_end(IMPOSTOR), FactTypes.DOOR_FORCED)
+	assert_eq(rules.encounter_end(&"visitor.nobody"), &"")
+
+
+# A new encounter is not ended by how the last one ended.
+func test_a_new_encounter_has_not_ended() -> void:
+	var rules := RunRules.start(_content(), SEED)
+	rules.submit(HoldDoor.new(HUMAN))
+	rules.state.visitors[HUMAN].knock_again()
+	assert_eq(rules.encounter_end(HUMAN), &"")
+
+
+func _three_visitors() -> ContentDB:
+	var defs: Array[Resource] = [
+		ContentFixture.visitor(&"visitor.a", 0.0),
+		ContentFixture.visitor(&"visitor.b", 0.0),
+		ContentFixture.visitor(&"visitor.c", 0.0),
+	]
+	defs.append_array(ContentFixture.door())
+	return ContentFixture.db(defs)

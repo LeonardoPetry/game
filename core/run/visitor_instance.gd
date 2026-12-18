@@ -11,13 +11,17 @@ const IMPOSTOR := &"impostor"
 
 ## Knocking at the door: the only place where the visitor can be answered.
 const OUTSIDE := &"outside"
+## Let in through the door: travels inside the carriage (card #94).
 const INSIDE := &"inside"
+## Let climb onto the step: travels outside the carriage, holding on, where
+## the carriage does not keep them safe (card #94).
+const ON_STEP := &"on_step"
 ## Held off, ignored or gone out of patience. Whoever was left out comes back
 ## (docs/esboco.md) at the start of the next day.
 const AWAY := &"away"
 
 const NATURES: Array[StringName] = [HUMAN, IMPOSTOR]
-const PLACES: Array[StringName] = [OUTSIDE, INSIDE, AWAY]
+const PLACES: Array[StringName] = [OUTSIDE, INSIDE, ON_STEP, AWAY]
 
 var visitor_id: StringName
 var nature: StringName

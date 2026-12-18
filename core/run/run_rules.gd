@@ -36,6 +36,12 @@ const FLAME_LOW := &"low"
 const FLAME_DYING := &"dying"
 const FLAME_OUT := &"out"
 
+## The facts that end an encounter at the door (encounter_end).
+const ENCOUNTER_ENDS: Array[StringName] = [
+	FactTypes.DOOR_OPENED, FactTypes.VISITOR_CLIMBED, FactTypes.DOOR_HELD,
+	FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.DOOR_FORCED,
+]
+
 ## What an investigation records after its investigated fact, before the
 ## visitor may leave: walking back from the leaving, these are skipped to
 ## reach the action (card #74; the questions of #79 added two).
@@ -134,6 +140,8 @@ func submit(command: Command) -> bool:
 	_perceived = false
 	if command is OpenDoor:
 		applied = _answer_door((command as OpenDoor).visitor_id, FactTypes.DOOR_OPENED, VisitorInstance.INSIDE)
+	elif command is LetClimb:
+		applied = _answer_door((command as LetClimb).visitor_id, FactTypes.VISITOR_CLIMBED, VisitorInstance.ON_STEP)
 	elif command is HoldDoor:
 		applied = _answer_door((command as HoldDoor).visitor_id, FactTypes.DOOR_HELD, VisitorInstance.AWAY)
 	elif command is IgnoreVisitor:
@@ -186,6 +194,36 @@ func visitor_at_door() -> StringName:
 		var visitor: VisitorInstance = state.visitors.get(def.id)
 		if visitor != null and visitor.place == VisitorInstance.OUTSIDE:
 			return def.id
+	return &""
+
+
+## Whether one more fits inside the carriage or on its step (card #94). Only
+## the player's answer asks it: whoever forces the door is in all the same.
+func has_room(place: StringName) -> bool:
+	var balance := _content.balance()
+	var room := 0
+	if balance != null:
+		room = balance.inside_room if place == VisitorInstance.INSIDE else balance.step_room if place == VisitorInstance.ON_STEP else 0
+	var taken := 0
+	for visitor: VisitorInstance in state.visitors.values():
+		if visitor.place == place:
+			taken += 1
+	return taken < room
+
+
+## How the visitor's last encounter at the door ended, as the type of the fact
+## that ended it: opened, climbed, held, ignored, left or forced. &"" while
+## they knock, and for one the run does not have. What the door and the
+## portrait show before anyone else knocks (card #94).
+func encounter_end(visitor_id: StringName) -> StringName:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	if visitor == null or visitor.place == VisitorInstance.OUTSIDE:
+		return &""
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		var fact: Fact = entries[i]
+		if ENCOUNTER_ENDS.has(fact.type) and fact.args.get("visitor") == visitor_id:
+			return fact.type
 	return &""
 
 
@@ -672,6 +710,8 @@ func _last_action_this_encounter(visitor_id: StringName) -> StringName:
 func _answer_door(visitor_id: StringName, fact_type: StringName, new_place: StringName) -> bool:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE:
+		return false
+	if new_place != VisitorInstance.AWAY and not has_room(new_place):
 		return false
 	visitor.place = new_place
 	_record(fact_type, {"visitor": visitor_id})
