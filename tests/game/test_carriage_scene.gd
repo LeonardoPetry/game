@@ -77,6 +77,41 @@ func test_the_gap_shuts_when_the_visitor_leaves_the_door() -> void:
 	assert_almost_eq(_door_angle(), 0.0, 0.001)
 
 
+# The closed door muffles whoever speaks beyond it, and the gap lets the voice
+# through (card #46): the Door bus's low-pass opens with the swing. Measured in
+# octaves, as the ear hears it, so a few degrees open a lot.
+func test_the_muffle_opens_with_the_door() -> void:
+	assert_almost_eq(Carriage.muffle_cutoff(0.0), Carriage.MUFFLE_SHUT_HZ, 0.01)
+	assert_almost_eq(Carriage.muffle_cutoff(Carriage.GAP_ANGLE), Carriage.MUFFLE_GAP_HZ, 0.01)
+	assert_almost_eq(Carriage.muffle_cutoff(Carriage.OPEN_ANGLE), Carriage.MUFFLE_OPEN_HZ, 0.01)
+	var halfway := Carriage.muffle_cutoff(Carriage.GAP_ANGLE * 0.5)
+	assert_almost_eq(halfway, sqrt(Carriage.MUFFLE_SHUT_HZ * Carriage.MUFFLE_GAP_HZ), 0.01, "halfway in degrees is halfway in octaves")
+	assert_almost_eq(Carriage.muffle_cutoff(-0.2), Carriage.MUFFLE_SHUT_HZ, 0.01, "a knock's shake past shut")
+	assert_almost_eq(Carriage.muffle_cutoff(2.0), Carriage.MUFFLE_OPEN_HZ, 0.01)
+
+
+func test_the_gap_lets_the_voice_through_and_shut_muffles_it_again() -> void:
+	_settle()
+	assert_almost_eq(_door_cutoff(), Carriage.MUFFLE_SHUT_HZ, 1.0)
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	assert_almost_eq(_door_cutoff(), Carriage.muffle_cutoff(_door_angle()), 1.0)
+	assert_gt(_door_cutoff(), Carriage.MUFFLE_GAP_HZ * 0.9, "the gap did not open the voice")
+	Game.submit(HoldDoor.new(TEST_VISITOR))
+	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME), FRAME)
+	_settle()
+	assert_almost_eq(_door_cutoff(), Carriage.MUFFLE_SHUT_HZ, 1.0)
+
+
+# The bus outlives the cabin: a carriage freed with the gap open must not leave
+# the next voices heard as if through it.
+func test_a_carriage_that_leaves_muffles_the_door_again() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	_carriage.free()
+	assert_almost_eq(_door_cutoff(), Carriage.MUFFLE_SHUT_HZ, 1.0)
+
+
 func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
 	_settle()
@@ -467,6 +502,11 @@ func _burn_roads(count: int) -> void:
 		Game.rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": &"", "to": &""})
 	Game.state_changed.emit()
 	_settle()
+
+
+func _door_cutoff() -> float:
+	var bus := AudioServer.get_bus_index(&"Door")
+	return (AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter).cutoff_hz
 
 
 func _door_angle() -> float:
