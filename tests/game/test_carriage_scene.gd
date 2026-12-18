@@ -168,6 +168,77 @@ func test_the_main_scene_shows_the_cabin_through_the_seated_camera() -> void:
 	assert_true(world.get_camera_3d() is SeatedCamera, "the world is not seen through the seated camera")
 
 
+# Card #83: the player goes to the door. The camera leaves the bench for the
+# door's spot and holds still there, and the hand rises from below the screen,
+# its sleeve still cut by the bottom edge; back on the bench, all of it returns.
+func test_at_the_door_the_camera_stands_at_the_door_and_holds_still() -> void:
+	var camera := _carriage.find_child("SeatedCamera") as SeatedCamera
+	var seat := camera.position
+	_carriage.call(&"approach_door", true)
+	_settle()
+	assert_almost_eq(camera.position, (_carriage.find_child("DoorSpot") as Node3D).position, Vector3.ONE * 0.01)
+	assert_true(camera.still, "the cursor still turns the view at the door")
+	_carriage.call(&"approach_door", false)
+	_settle()
+	assert_almost_eq(camera.position, seat, Vector3.ONE * 0.01)
+	assert_false(camera.still)
+
+
+func test_the_hand_rises_from_below_the_screen_at_the_door() -> void:
+	var hand := _carriage.find_child("Hand") as Control
+	var bottom := hand.get_viewport_rect().size.y
+	_settle()
+	assert_gte(hand.position.y, bottom - 0.5, "the hand shows on the bench")
+	_carriage.call(&"approach_door", true)
+	_settle()
+	assert_lt(hand.position.y, bottom - hand.size.y * 0.5, "the hand did not rise")
+	assert_gt(hand.position.y + hand.size.y, bottom, "the sleeve ends above the bottom edge")
+	_carriage.call(&"approach_door", false)
+	_settle()
+	assert_gte(hand.position.y, bottom - 0.5)
+
+
+# Raised where it hangs from the bench, the lantern would fill the view at the
+# door (seen in the captures of #83).
+func test_the_lantern_raised_at_the_door_hangs_beside_it() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_carriage.call(&"approach_door", true)
+	_settle()
+	assert_lantern_at("LanternAtDoor")
+	_carriage.call(&"approach_door", false)
+	_settle()
+	assert_lantern_at("LanternRaised")
+
+
+func test_a_click_on_the_door_asks_to_go_there_once() -> void:
+	watch_signals(_carriage)
+	var pick := _carriage.find_child("DoorPick") as Area3D
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	pick.input_event.emit(null, click, Vector3.ZERO, Vector3.ZERO, 0)
+	assert_signal_emit_count(_carriage, "door_pressed", 1)
+	_carriage.call(&"approach_door", true)
+	pick.input_event.emit(null, click, Vector3.ZERO, Vector3.ZERO, 0)
+	assert_signal_emit_count(_carriage, "door_pressed", 1, "a click at the door went to the door again")
+
+
+func test_the_main_scene_ties_the_door_screen_to_the_cabin() -> void:
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var world := main.find_child("World") as SubViewport
+	var carriage := main.find_child("Carriage")
+	var door := main.get_node("Interface/Door")
+	var plaque := door.get_node("Plaque") as Control
+	var camera := carriage.find_child("SeatedCamera") as SeatedCamera
+	assert_true(world.physics_object_picking, "the world does not pick the door under the cursor")
+	carriage.emit_signal(&"door_pressed")
+	assert_true(plaque.visible, "the click on the door did not reach the door's screen")
+	assert_true(camera.still, "the door's screen did not take the cabin to the door")
+	door.call(&"leave_door")
+	assert_false(camera.still)
+
+
 func assert_lantern_at(marker: String) -> void:
 	var lantern := _carriage.find_child("Lantern") as Node3D
 	var at := _carriage.find_child(marker) as Node3D

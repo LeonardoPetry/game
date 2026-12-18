@@ -51,6 +51,9 @@ class Molds:
             top, bottom, left, right = frame or self.frame(kind, rgba, stem)
             img = img[top:bottom, left:right]
         if mold["fit"] == "height":
+            # Off unless asked: the scenery keeps the sky above its roofs.
+            if mold.get("trim", False):
+                img = _trim(img)
             h = mold["height"]
             w = max(1, round(img.shape[1] * h / img.shape[0]))
             return _resize(img, w, h)

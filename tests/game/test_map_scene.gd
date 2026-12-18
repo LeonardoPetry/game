@@ -11,6 +11,7 @@ const MAP_SCENE := "res://game/map/map.tscn"
 const MAIN_SCENE := "res://game/main.tscn"
 const SEED := 20261216
 const DOOR_SCENE := "res://game/door/door.tscn"
+const Map := preload("res://game/map/map.gd")
 
 var _map: Control
 var _saved_content: ContentDB
@@ -138,6 +139,22 @@ func test_the_open_map_gives_the_focus_to_the_next_stretch() -> void:
 	assert_eq(get_viewport().gui_get_focus_owner(), _place(ContentFixture.NEAR))
 
 
+# REGRESSÃO — review of #83, findings 1 and 4: the plank theme gave every
+# button dark ink and no focus frame, so the map's names, flat on the dark
+# parchment, could not be read, and a controller saw no sign of the point it
+# was about to travel to.
+func test_a_place_name_reads_on_the_parchment_and_shows_the_focus() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	await _open()
+	for place: Button in [_place(ContentFixture.NEAR), _place(ContentFixture.GATE)]:
+		var ink := place.get_theme_color(&"font_disabled_color" if place.disabled else &"font_color")
+		assert_gt(ink.get_luminance() - Map.PARCHMENT.get_luminance(), 0.08, "%s fades into the parchment" % place.name)
+	var focus := _place(ContentFixture.NEAR).get_theme_stylebox(&"focus")
+	assert_false(focus is StyleBoxEmpty, "the focused point shows nothing")
+	var pointers := _map.get_children().filter(func(child: Node) -> bool: return child is PlaquePointer)
+	assert_eq(pointers.size(), 1, "the map's plank shows no focus")
+
+
 # REGRESSÃO — checklist of #54, section 8: two presses of a point in one frame,
 # before the map rebuilt, sent the carriage there and straight back.
 func test_a_point_pressed_twice_before_the_map_rebuilds_is_taken_once() -> void:
@@ -180,6 +197,9 @@ func test_the_open_map_puts_the_door_and_the_view_to_rest_until_it_closes() -> v
 	var map: Control = main.get_node("Interface/Map")
 	var door: Control = main.get_node("Interface/Door")
 	var camera: Node = main.get_node("WorldView/World/Carriage/SeatedCamera")
+	# The plaques come up at the door (card #83); on the bench the controller
+	# reaches the door through the interact key, with no button to focus.
+	door.call(&"go_to_door")
 	map.show()
 	await get_tree().process_frame
 	assert_false(door.visible, "the door's shortcuts act under the map")

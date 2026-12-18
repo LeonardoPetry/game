@@ -7,6 +7,8 @@
 # The periscope (card #55) and the hook's lens (card #56) are others of these
 # cameras, on the roof, with limits and a speed of their own; only the one the
 # player looks through turns.
+# At the door (card #83) the cabin takes the camera to the door and holds it
+# there, still, until the player goes back to the bench.
 # Left out on purpose: the carriage's sway on the road.
 class_name SeatedCamera
 extends Camera3D

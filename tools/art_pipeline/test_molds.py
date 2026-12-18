@@ -51,11 +51,11 @@ def load(text=CONFIG):
 
 class LoadMoldsTest(unittest.TestCase):
     def test_repo_molds_have_the_kinds_of_the_prototype(self):
-        # Creature, player's hand and graft card are left out on purpose
+        # Creature and graft card are left out on purpose
         # (tools/art_pipeline/LEIAME.md, "Tipos e moldes"); the cabin's kinds
-        # came with card #76.
+        # came with card #76, the door's hand and plaques with card #83.
         config = molds.load_molds(os.path.join(HERE, "moldes.toml"))
-        for kind in ("scenery", "sky", "portrait", "item", "icon", "map", "texture", "door", "decal"):
+        for kind in ("scenery", "sky", "portrait", "item", "icon", "map", "texture", "door", "decal", "hand", "plaque", "pointer"):
             self.assertIn(kind, config.kinds)
 
     def test_unknown_kind_is_an_error(self):
@@ -149,6 +149,48 @@ class CabinMoldsTest(unittest.TestCase):
         self.assertEqual((128, 128), out.shape[:2])
         self.assertTrue((out[:, :, 3] == 255).all())
 
+
+
+class InterfaceMoldsTest(unittest.TestCase):
+    # The door's hand and plaques (card #83), as moldes.toml has them.
+    def setUp(self):
+        self.config = molds.load_molds(os.path.join(HERE, "moldes.toml"))
+
+    def test_plaque_drops_the_green_border_so_its_edges_reach_the_image_edges(self):
+        # The game stretches the plank by its edges (9-slice): an empty column
+        # left of it would stretch as a gap down the whole plaque.
+        src = np.zeros((756, 1344, 4), dtype=np.uint8)
+        src[180:570, 110:1240] = opaque(1130, 390)
+        out = self.config.apply("plaque", src, "placa_tabua")
+        self.assertEqual(24, out.shape[0])
+        self.assertEqual(70, out.shape[1])
+        self.assertTrue((out[:, :, 3] == 255).all())
+
+    def test_hand_keeps_the_arm_on_the_bottom_edge(self):
+        # The arm comes in from below the screen: trimmed and scaled by its
+        # height, it still touches the bottom edge, never floats above it.
+        src = np.zeros((1152, 864, 4), dtype=np.uint8)
+        src[130:1152, 120:864] = opaque(744, 1022)
+        out = self.config.apply("hand", src, "mao_porta")
+        self.assertEqual(120, out.shape[0])
+        self.assertTrue((out[-1, :, 3] == 255).all())
+        self.assertTrue((out[0, :, 3] == 255).all())
+
+    def test_pointer_fits_beside_a_line_of_text(self):
+        src = np.zeros((1024, 1024, 4), dtype=np.uint8)
+        src[300:720, 50:980] = opaque(930, 420)
+        out = self.config.apply("pointer", src, "mao_indicadora")
+        self.assertEqual((12, 20), out.shape[:2])
+
+    def test_height_mold_keeps_its_empty_border_unless_it_asks_to_trim(self):
+        # The scenery keeps the sky above the roofs: trimming it would move the
+        # horizon. Only the molds that ask for it lose the border.
+        config = load(CONFIG + '\n[kinds.cut]\nkey = true\nfit = "height"\nheight = 10\ntrim = true\n')
+        src = np.zeros((40, 40, 4), dtype=np.uint8)
+        src[20:40, 0:20] = opaque(20, 20)
+        self.assertEqual((270, 270), config.apply("scenery", src, "x").shape[:2])
+        self.assertEqual((10, 10), config.apply("cut", src, "x").shape[:2])
+        self.assertTrue((config.apply("cut", src, "x")[:, :, 3] == 255).all())
 
 if __name__ == "__main__":
     unittest.main()

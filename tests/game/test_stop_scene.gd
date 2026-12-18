@@ -289,19 +289,24 @@ func test_riding_from_a_stop_to_another_lowers_the_periscope() -> void:
 	assert_eq(_paintings().size(), 1)
 
 
-# One of the two plaques at a time.
+# One of the two plaques at a time. Since card #83 the door's plaques come up
+# only once the player goes to the door, and the bench keeps the way home.
 func test_a_knock_gives_the_screen_back_to_the_door() -> void:
-	var door_plaque := _main.get_node("Interface/Door/Plaque") as Control
-	assert_true(door_plaque.visible)
+	var door := _main.get_node("Interface/Door") as Control
+	var bench := door.get_node("Bench") as Control
+	var door_plaque := door.get_node("Plaque") as Control
+	assert_true(bench.visible)
 	_go_to_stop()
-	assert_false(door_plaque.visible, "the door's plaque covers the stop")
+	assert_false(bench.visible, "the way home covers the stop")
 	_knock()
 	_step(FRAME)
-	assert_true(door_plaque.visible)
 	assert_false(_plaque().visible)
+	door.call(&"go_to_door")
+	assert_true(door_plaque.visible)
 	Game.submit(HoldDoor.new(KNOCKER))
 	_step(FRAME)
 	assert_false(door_plaque.visible)
+	assert_false(bench.visible)
 	assert_true(_plaque().visible)
 
 
@@ -385,6 +390,7 @@ func test_a_right_click_on_the_world_raises_the_periscope() -> void:
 
 func test_a_right_click_at_the_door_looks_at_the_visitor() -> void:
 	_knock()
+	_main.get_node("Interface/Door").call(&"go_to_door")
 	await _right_click()
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED), 1)
 	await _right_click()
