@@ -14,12 +14,13 @@
 # and approach_changed takes the camera there and raises the hand
 # (game/carriage/carriage.gd). Only then the plaques come up: the choices on
 # the right, the investigations and the questions on the left, and what the
-# visitor says as a subtitle below the gap, letter by letter. Cancel, or a
+# visitor says as a subtitle in the lower left, letter by letter. Cancel, or a
 # click outside the plaques, goes back to the bench, and so does a door left
-# with nobody at it. On the bench only the way back to the refuge stays, in the
-# corner.
-# At a stop (card #55) with nobody at the door the bench's plaque leaves the
-# screen to the searches of the stop (game/stop/stop.gd).
+# with nobody at it. The way back to the refuge stays in the lower right, on
+# the bench and at the door, so a controller reaches it while someone knocks;
+# on the bench a knock leaves it unfocused, since A goes to the door there.
+# At a stop (card #55) the way home leaves the screen to the searches of the
+# stop (game/stop/stop.gd).
 # Text is set as translation keys, which the controls translate on their own
 # and again when the language changes.
 # The full-screen root lets the mouse through to the world, but at the door the
