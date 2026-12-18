@@ -68,6 +68,7 @@ func test_the_player_stands_at_each_post_and_walks_again() -> void:
 		assert_eq(rules.state.post, post)
 		assert_true(rules.submit(LeavePost.new()), "%s" % post)
 		assert_eq(rules.state.post, RunState.WALKING)
+		assert_true(rules.submit(EnterPost.new(post)), "%s, back again" % post)
 
 
 func test_a_post_that_is_not_in_the_cabin_is_refused() -> void:
