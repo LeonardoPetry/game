@@ -69,8 +69,8 @@ const HAND_OVERHANG := 30.0
 const KNOCK_EVERY := 6.0
 const KNOCK_SECONDS := 0.45
 const KNOCK_SHAKE := 0.012
-## The physics layer of what the sight can find (CabinWalker.USABLE).
-const USABLE_LAYER := 2
+## The physics layer of what the sight can find.
+const USABLE_LAYER := CabinWalker.USABLE
 
 ## The lantern is in the player's hand: picked up from where it hung.
 var lantern_in_hand := false:

@@ -24,7 +24,10 @@
 # window by its search, it leaves the hand.
 #
 # Under the map (#54) nothing here answers and the cursor is the map's; the map
-# is a key, not a post, so the post is kept (docs/brainstorm.md).
+# is a key, not a post, so the post is kept (docs/arquitetura.md, section 7):
+# the periscope, lowered under it, comes up again when it closes, if the stop
+# is still there. Whether a post still has a use is this screen's to judge:
+# the core only keeps where the player is (the simulator does not walk).
 # Left out on purpose: a pause screen (the pause card frees the cursor too), and
 # what the sight names; it only opens wider on something usable.
 class_name CabinPosts
@@ -49,8 +52,11 @@ const HANG_LANTERN := &"lantern_hook"
 ## Under an overlay that keeps the mouse (the map).
 var covered := false:
 	set(value):
+		var uncovered := covered and not value
 		covered = value
 		walker.covered = value
+		if uncovered and _at == RunState.POST_PERISCOPE and not _looking_at_visitor and _at_stop():
+			stop.call(&"look_through_periscope")
 
 # The post this screen locked the player at: the core may stand them up on its
 # own (a new day, a new run), and the screen follows.
@@ -66,6 +72,13 @@ func _ready() -> void:
 	Game.state_changed.connect(_on_state_changed)
 	eyepiece.hide()
 	_on_state_changed()
+
+
+# The cursor caught for walking goes back with the screen (the tests, later the
+# flow controller): left caught, the next screen would have no cursor.
+func _exit_tree() -> void:
+	if drives_mouse:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _process(_delta: float) -> void:
@@ -225,7 +238,9 @@ func _keep_posts_in_step() -> void:
 		else:
 			Game.submit(LeavePost.new())
 		return
-	if at == RunState.WALKING and view.hook().is_out() and not covered:
+	if covered:
+		return
+	if at == RunState.WALKING and view.hook().is_out():
 		enter(RunState.POST_HATCH)
 		return
 	var kept := true

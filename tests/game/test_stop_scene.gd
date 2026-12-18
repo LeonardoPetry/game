@@ -263,17 +263,22 @@ func test_a_right_click_gets_up_from_the_periscope() -> void:
 	assert_eq(Game.rules.state.post, RunState.WALKING)
 
 
+# The map lowers the periscope, so nothing turns under it (#54), but it is a key
+# and not a post (docs/arquitetura.md, section 7): closing it finds the player
+# at the periscope again, raised. REGRESSÃO — checklist of #88: the map stood
+# the player up from it, against the comment and the document.
 func test_leaving_a_knock_and_the_map_each_lower_the_periscope() -> void:
 	_go_to_stop()
 	_enter(RunState.POST_PERISCOPE)
 	(_main.get_node("Interface/Map") as Control).show()
 	assert_false(_view.periscope_up, "it stayed up under the map")
 	assert_false(_plaque().is_visible_in_tree())
+	_step(FRAME)
+	assert_eq(Game.rules.state.post, RunState.POST_PERISCOPE, "the map stood the player up")
 	(_main.get_node("Interface/Map") as Control).hide()
 	_step(FRAME)
-	assert_eq(Game.rules.state.post, RunState.WALKING, "the periscope came down and the player stayed at it")
-	_enter(RunState.POST_PERISCOPE)
-	assert_true(_view.periscope_up)
+	assert_eq(Game.rules.state.post, RunState.POST_PERISCOPE, "the map stood the player up")
+	assert_true(_view.periscope_up, "the periscope stayed down after the map")
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	assert_false(_view.periscope_up, "it rode away up")
 	_step(FRAME)

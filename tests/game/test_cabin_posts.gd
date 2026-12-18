@@ -217,6 +217,23 @@ func _interact() -> InputEventAction:
 	return event
 
 
+# REGRESSÃO — checklist of #88: the posts caught the mouse every frame and left
+# it caught when the scene went away (the tests, later the flow controller).
+func test_the_posts_give_the_mouse_back_when_they_leave() -> void:
+	var before := Input.mouse_mode
+	var posts := _posts()
+	posts.drives_mouse = true
+	posts._process(FRAME)
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = before
+		pending("this display server does not catch the mouse")
+		return
+	_main.remove_child(posts)
+	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE, "the mouse stayed caught")
+	posts.free()
+	Input.mouse_mode = before
+
+
 func _investigated() -> int:
 	return Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"visitor": KNOCKER, "action": PERISCOPE})
 
