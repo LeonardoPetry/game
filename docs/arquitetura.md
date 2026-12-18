@@ -45,7 +45,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - **Habilidade é medida na tela, consequência é decidida no núcleo.** No gancho, a cena mede quão bem o jogador mirou e puxou e manda esse resultado no comando (`PullHook(quality = 0.8)`). O que vem preso no gancho, o núcleo decide com o sorteio.
 - **Estado escondido fica escondido.** Valores que o design quer invisíveis (confiança, consequências acumuladas, óleo exato) só são lidos pelas regras. A tela pergunta ao núcleo **o que o jogador percebe** (o tamanho da chama, se a pessoa na porta respira) e nunca o número. É assim que a fundação protege o princípio "nunca uma barra".
 - Comandos também servem ao simulador e aos testes: os dois alimentam o núcleo com a mesma sequência de comandos que um jogador produziria.
-- **Proposta do card #85: o tempo também é um comando.** O relógio corre o tempo todo (a paciência cai e a lanterna acesa gasta óleo), mas o núcleo nunca lê o relógio do sistema: a tela soma o tempo de jogo e o entrega como `PassTime(segundos)`, e menus e pausa não mandam tempo. Assim o simulador e os testes continuam reproduzindo uma run só com comandos.
+- **Proposta do card #85: o tempo também é um comando.** O relógio corre o tempo todo (a paciência cai e a lanterna acesa gasta óleo), mas o núcleo nunca lê o relógio do sistema: a tela soma o tempo de jogo e o entrega como `PassTime(passos)`, em passos inteiros (por exemplo, décimos de segundo), guardando o resto para o próximo; só a pausa não manda tempo. Com passos inteiros, uma pergunta feita no instante de um relâmpago cai do mesmo lado em qualquer FPS, e o simulador e os testes continuam reproduzindo uma run só com comandos. Entrar num posto e sair dele também são comandos (`EnterPost(posto)`, `LeavePost`), porque as regras precisam saber onde o jogador estava quando o relâmpago caiu.
 
 ## 3. Estado da run
 
@@ -54,7 +54,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - **O que já aconteceu fica só no registro de fatos.** Os sinais que o jogador já viu são fatos (`tell_seen`), e a instância não guarda uma cópia: as regras de consequência contam fatos, e dois registros do mesmo dado acabam divergindo.
 - **O estado guarda ids, nunca referências a recursos.** É isso que deixa o save simples e o conteúdo mudar sem corromper runs.
 - **Serializável desde o dia 1:** `to_dict()` e `from_dict()` só com tipos primitivos, mesmo antes de existir a tela de save (ver Save).
-- **Proposta do card #85:** o `RunState` ganha a hora do dia, o clima do dia, se a lanterna está acesa e o óleo como campo, porque o gasto por tempo não sai mais só dos fatos de estrada e busca. Cada campo vem com `save_version` aumentado e migração (seção 8).
+- **Proposta do card #85:** o `RunState` ganha o clima do dia, o posto em que o jogador está, a hora do dia, se a lanterna está acesa e o óleo como campo, porque o gasto por tempo não sai mais só dos fatos de estrada e busca. Cada campo vem com `save_version` aumentado e migração (seção 8). Com isso, a frase acima "o óleo (contado a partir do registro de fatos, card #57)" deixa de valer.
 
 ## 4. Fatos e regras de consequência
 
@@ -63,7 +63,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - **Fato:** o registro imutável de algo que aconteceu. Ex.: `door_opened(visitor: hat_man, day: 2)`, `find_collected(find: lamp_oil, stop: mill)`, `hook_lost`, `road_travelled`. O registro só cresce; nada apaga um fato.
 - Da parada (card #55): `stop_searched(stop, action)` a cada busca, e `find_seen(stop, find)` na primeira vez que uma busca mostra o achado na run.
 - Do gancho (card #56): `hook_thrown(stop, find)` a cada lançamento, `hook_held(stop, find, by)` quando algo segura a corda, `find_collected` ou `find_lost` como desfecho do achado, e os castigos `hook_lost(stop)`, `hand_hurt(stop)` e `rope_followed(stop, visitor)`. O que o gancho tirou da parada, o gancho perdido e a mão ferida saem desses fatos, sem campo no `RunState`.
-- Do óleo (card #57): nenhum tipo novo. O óleo sai dos `road_travelled` e dos `stop_searched` desde o último `refuge_returned`, com os custos nos dados (`RoadDef.length`, `BalanceDef`, `InvestigationDef.oil_cost`), também sem campo no `RunState`.
+- Do óleo (card #57): nenhum tipo novo. O óleo sai dos `road_travelled` e dos `stop_searched` desde o último `refuge_returned`, com os custos nos dados (`RoadDef.length`, `BalanceDef`, `InvestigationDef.oil_cost`), também sem campo no `RunState`. **Proposta do card #85:** o óleo vira campo (seção 3), e o `road_travelled` ganha o argumento `lit` (se a lanterna estava acesa), porque o escuro alimenta consequências que as regras contam.
 - **Vocabulário fechado:** os tipos de fato ficam listados num arquivo só (`core/facts/fact_types.gd`), com uma linha explicando cada um. Tipo novo pode entrar a qualquer momento; renomear um tipo que o conteúdo já usa, não.
 - **Regra de consequência** (`ConsequenceRuleDef`, em dado) tem três partes:
   - **quando** é conferida: um ponto fixo (voltar ao refúgio, entrar na região, começar o dia, chegar a uma parada);
@@ -94,7 +94,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - **A carruagem é o palco fixo.** O jogador nunca sai dela, então a cena do **interior 3D fica carregada o tempo todo**. O que troca é o lado de fora (o "palco" da estrada, a vista da parada, o refúgio) e as sobreposições de interface (mapa, porão, diário).
 - **Um controlador de fluxo** (`game/flow/`) é o único que troca de etapa: prólogo → refúgio → mapa → estrada → parada → volta → refúgio → final. Nenhuma cena troca de etapa por conta própria.
 - **A porta é um encontro que interrompe** qualquer etapa da expedição (estrada ou parada) e devolve o jogador ao ponto onde estava.
-- **Proposta do card #85:** dentro da cabine o jogador anda e olha livremente. Cada lugar que se usa parado (porta, janela, periscópio, escotilha, mapa) é um **posto**: mirar e clicar trava a câmera nele e solta o cursor, e uma tecla volta a andar. A batida não teleporta o jogador para a porta: ele precisa ir até ela, e o relógio corre enquanto isso.
+- **Proposta do card #85:** dentro da cabine o jogador anda e olha livremente. Cada lugar que se usa parado (porta, janela, periscópio, escotilha) é um **posto**: mirar e clicar trava a câmera nele e solta o cursor, e uma tecla volta a andar. O posto atual é estado do núcleo (`EnterPost`, `LeavePost`, seção 2), e não da câmera. O mapa continua uma sobreposição aberta pela tecla, de qualquer lugar. A batida não teleporta o jogador para a porta: ele precisa ir até ela, e enquanto isso o tempo só mexe no humor do visitante, sem levar a paciência abaixo do que N precisa.
 - **Autoloads no mínimo:** um `Game` (estado da run, catálogo e entrada dos comandos) e o controlador de fluxo. Autoload novo só com mudança neste documento.
 
 ## 8. Save
