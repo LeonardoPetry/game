@@ -30,9 +30,9 @@ def main(argv):
     cmd.add_argument("--rate", type=int, default=48000)
     args = parser.parse_args(argv)
 
-    samples, rate = loop.read_wav(args.original)
-    samples = loop.trim(samples, rate, args.start, args.end)
     try:
+        samples, rate = loop.read_wav(args.original)
+        samples = loop.trim(samples, rate, args.start, args.end)
         samples, rate = loop.decimate(samples, rate, args.rate)
         samples = loop.make_loop(samples, rate, args.crossfade)
     except ValueError as err:

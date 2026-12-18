@@ -71,6 +71,14 @@ class DecimateTest(unittest.TestCase):
         y, _ = loop.decimate(x, 96000, 48000)
         self.assertLess(rms(y[1000:-1000]), rms(x) * 0.001)  # under -60 dB
 
+    def test_a_factor_other_than_two_moves_the_cutoff_with_it(self):
+        # 144 kHz to 48 kHz: 30 kHz would fold back, 10 kHz must stay.
+        y, rate = loop.decimate(tone(30000, 144000, 1.0), 144000, 48000)
+        self.assertEqual((48000, 48000), (rate, len(y)))
+        self.assertLess(rms(y[1000:-1000]), 0.5 / np.sqrt(2) * 0.001)
+        kept, _ = loop.decimate(tone(10000, 144000, 1.0), 144000, 48000)
+        self.assertAlmostEqual(0.5 / np.sqrt(2), rms(kept[1000:-1000]), delta=0.005)
+
     def test_leaves_a_file_already_at_or_under_the_rate_alone(self):
         x = tone(1000, 44100, 0.1)
         y, rate = loop.decimate(x, 44100, 48000)

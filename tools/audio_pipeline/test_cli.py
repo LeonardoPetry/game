@@ -41,6 +41,20 @@ class CliTest(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertFalse(os.path.exists(out))
 
+    def test_an_unsupported_wav_exits_with_a_message_not_a_traceback(self):
+        import wave
+
+        src = os.path.join(self.dir.name, "oito_bits.wav")
+        with wave.open(src, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(1)
+            w.setframerate(48000)
+            w.writeframes(bytes(480))
+        result = run("loop", src, os.path.join(self.dir.name, "out.wav"))
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("erro:", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

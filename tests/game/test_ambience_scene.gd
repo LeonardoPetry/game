@@ -26,8 +26,7 @@ func before_each() -> void:
 
 func test_each_sound_plays_on_its_bus() -> void:
 	for sound: StringName in BUS_BY_SOUND:
-		var player := _ambience.get_node_or_null(NodePath(sound)) as AudioStreamPlayer
-		assert_not_null(player, "no %s player" % sound)
+		var player := _player(sound)
 		if player == null:
 			continue
 		assert_eq(player.bus, BUS_BY_SOUND[sound], "%s on the wrong bus" % sound)
@@ -38,9 +37,8 @@ func test_every_sound_loops_without_a_script() -> void:
 	# The loop comes from the import of the WAV (loop_mode in its .import):
 	# a reimport with the default settings would play each sound once and stop.
 	for sound: StringName in BUS_BY_SOUND:
-		var player := _ambience.get_node_or_null(NodePath(sound)) as AudioStreamPlayer
+		var player := _player(sound)
 		if player == null:
-			fail_test("no %s player" % sound)
 			continue
 		var stream := player.stream as AudioStreamWAV
 		assert_not_null(stream, "%s has no WAV stream" % sound)
@@ -50,11 +48,17 @@ func test_every_sound_loops_without_a_script() -> void:
 
 func test_the_sounds_start_by_themselves() -> void:
 	for sound: StringName in BUS_BY_SOUND:
-		var player := _ambience.get_node_or_null(NodePath(sound)) as AudioStreamPlayer
+		var player := _player(sound)
 		if player == null:
-			fail_test("no %s player" % sound)
 			continue
 		assert_true(player.autoplay, "%s does not autoplay" % sound)
+
+
+func _player(sound: StringName) -> AudioStreamPlayer:
+	var player := _ambience.get_node_or_null(NodePath(sound)) as AudioStreamPlayer
+	if player == null:
+		fail_test("no %s player" % sound)
+	return player
 
 
 func test_the_carriage_carries_the_ambience() -> void:
