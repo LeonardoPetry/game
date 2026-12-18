@@ -19,7 +19,10 @@
 # The usual way is `python tools/art_pipeline prancha`.
 extends SceneTree
 
-const Carriage := preload("res://game/carriage/carriage.gd")
+# The cabin's script by path, loaded at run time: a preload compiled it with
+# this script, before the Game autoload exists, and every capture opened on
+# "Identifier not found: Game".
+const CARRIAGE_SCRIPT := "res://game/carriage/carriage.gd"
 const MAIN_SCENE := "res://game/main.tscn"
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TRANSLATION := "res://i18n/pt_BR.po"
@@ -131,7 +134,7 @@ func _angles(text: String) -> Array[int]:
 
 
 func _current_angle() -> int:
-	return roundi(rad_to_deg(Carriage.GAP_ANGLE))
+	return roundi(rad_to_deg(load(CARRIAGE_SCRIPT).get(&"GAP_ANGLE")))
 
 
 func _visitors(catalog: ContentDB, ids: String) -> Array[VisitorDef]:
