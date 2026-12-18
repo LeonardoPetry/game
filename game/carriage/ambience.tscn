@@ -8,18 +8,18 @@
 
 [node name="Rain" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("1_rain")
-volume_db = -2.5
+volume_db = -0.2
 autoplay = true
 bus = &"Exterior"
 
 [node name="Creak" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("2_creak")
-volume_db = -0.7
+volume_db = 1.6
 autoplay = true
 bus = &"Interior"
 
 [node name="Wind" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("3_wind")
-volume_db = -13.0
+volume_db = -10.7
 autoplay = true
 bus = &"Exterior"
