@@ -6,6 +6,8 @@
 # each with a save_version bump (RunSave). The oil (#57) needs none: it comes
 # from the roads and searches in the fact log. The time of day and the post
 # (#87) are fields: time passes every tenth of a second, too often for a fact.
+# So are the day's weather and when its next lightning falls (#90), which the
+# time is compared with.
 class_name RunState
 extends RefCounted
 
@@ -17,6 +19,15 @@ const POST_WINDOW := &"window"
 const POST_PERISCOPE := &"periscope"
 const POST_HATCH := &"hatch"
 const POSTS: Array[StringName] = [POST_DOOR, POST_WINDOW, POST_PERISCOPE, POST_HATCH]
+
+## The weather of a day (card #90): lightning falls in all three, more often in
+## rain and most in a storm.
+const WEATHER_DRY := &"dry"
+const WEATHER_RAIN := &"rain"
+const WEATHER_STORM := &"storm"
+const WEATHERS: Array[StringName] = [WEATHER_DRY, WEATHER_RAIN, WEATHER_STORM]
+## No lightning will fall today.
+const NO_LIGHTNING := -1
 
 var run_seed: int
 var day: int = 1
@@ -35,6 +46,12 @@ var facts := FactLog.new()
 var time_of_day: int = 0
 ## The post the player stands at, or WALKING.
 var post: StringName = WALKING
+## Today's weather, one of WEATHERS; &"" until RunRules draws it, which it does
+## as it takes a new run or one saved before the weather (card #90).
+var weather: StringName = &""
+## The time of day, in PassTime steps, at which the next lightning falls, or
+## NO_LIGHTNING. A field and not a fact, like the time it is compared with.
+var next_lightning: int = NO_LIGHTNING
 
 
 func _init(seed_of_run: int) -> void:
@@ -60,6 +77,8 @@ func to_dict() -> Dictionary:
 		"facts": facts.to_array(),
 		"time_of_day": time_of_day,
 		"post": String(post),
+		"weather": String(weather),
+		"next_lightning": next_lightning,
 	}
 
 
@@ -76,4 +95,6 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.facts = FactLog.from_array(data["facts"])
 	state.time_of_day = int(data["time_of_day"])
 	state.post = StringName(data["post"])
+	state.weather = StringName(data["weather"])
+	state.next_lightning = int(data["next_lightning"])
 	return state

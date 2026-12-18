@@ -7,9 +7,9 @@
 # It only shows what the core decided: the stop of the point the carriage is at,
 # and the finds the core hands over, those in plain sight from the arrival and
 # the others once their search has been made. A find of the lantern shows while
-# the lantern is raised at the window, one of the lightning only in the flash,
-# one of the periscope only through it. A find is a small thing painted into
-# the view, with no glow and no mark.
+# the lantern is raised at the window, one of the periscope only through it, one
+# of the lightning only in the flash of a lightning that lit the stop (card #90).
+# A find is a small thing painted into the view, with no glow and no mark.
 #
 # The painting rides in with the stage (stage.gd) and, when the carriage leaves,
 # away behind it. It would cross the cabin and the layers beside the road on the
@@ -17,7 +17,10 @@
 # out as it arrives.
 #
 # The light outside, the flash and the periscope being up are only on the
-# screen. The search itself is SearchStop, which game/stop/stop.gd hands to the
+# screen; a lightning flashes the stage only when the core says it lit this
+# stop (from the window or the periscope, nobody at the door), so the painting
+# never shows lit without the find the core counted. The search itself is SearchStop,
+# which game/stop/stop.gd hands to the
 # core. The hook (#56) has a view of its own on this painting, hook_view.gd,
 # which asks here where each find hangs.
 # Left out on purpose: the red accent of the painting's lanterns
@@ -32,7 +35,9 @@ const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 const PERISCOPE := &"investigation.periscope"
 const LANTERN := &"investigation.lantern"
-const LIGHTNING := &"investigation.lightning"
+## What the finds of the lightning's flash are shown under: not a search since
+## card #90, so no action id.
+const LIGHTNING := &"lightning"
 ## Which way the painting stands from the seat: halfway between the door and the
 ## right window.
 const BEARING := -PI * 0.25
@@ -202,7 +207,7 @@ func _on_moved() -> void:
 
 
 func _on_fact(fact: Fact) -> void:
-	if fact.type == FactTypes.STOP_SEARCHED and fact.args.get("action") == LIGHTNING:
+	if fact.type == FactTypes.LIGHTNING_STRUCK and _here != null and _here.stop.id == StringName(fact.args["stop"]):
 		_since_strike = 0.0
 	if fact.type == FactTypes.FIND_COLLECTED or fact.type == FactTypes.FIND_LOST:
 		if _here != null and _here.stop.id == StringName(fact.args["stop"]):
@@ -214,8 +219,9 @@ func _refresh() -> void:
 		lower_periscope()
 	if _here == null or Game.rules == null or Game.rules.current_stop() != _here.stop.id:
 		return
-	for action: StringName in [PERISCOPE, LANTERN, LIGHTNING]:
+	for action: StringName in [PERISCOPE, LANTERN]:
 		_here.add_finds(Game.rules.finds_shown_by(action), action)
+	_here.add_finds(Game.rules.finds_shown_by_lightning(), LIGHTNING)
 
 
 # The painting of the point the carriage is at now comes in; the one that was

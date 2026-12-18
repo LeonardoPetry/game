@@ -9,3 +9,4 @@
 script = ExtResource("1_tell")
 id = &"tell.rain_does_not_wet"
 revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_door_gap"), ExtResource("4_periscope")])
+needs_rain = true

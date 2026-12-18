@@ -42,7 +42,7 @@ tone = "neutral"
 script = ExtResource("3_fact_count")
 fact_type = &"investigated"
 filter = {
-"action": &"investigation.lightning"
+"action": &"investigation.wait"
 }
 comparison = 0
 count = 1

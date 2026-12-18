@@ -19,7 +19,7 @@ Cada visitante funciona como humano e como impostor, porque a natureza é sortea
 | Visitante | Paciência | Ponto sensível | Abertura | Mania (sinal falso) |
 | --- | --- | --- | --- | --- |
 | A mãe | 4 | Erguer a lanterna | Acolher, sem lanterna | Prende a respiração (`tell.no_breath`) |
-| O acendedor | 4 | Esperar o relâmpago | Confrontar e encarar pela fresta | Pisca demais (`tell.blink_rhythm`) |
+| O acendedor | 4 | Esperar | Confrontar e encarar pela fresta | Pisca demais (`tell.blink_rhythm`) |
 | A noiva | 5 | Abrir a fresta | Esperar calado, sem fresta | Repete frases (`tell.distorted_speech`) |
 | O menino da máscara | 3 | Olhar pelo periscópio | Acolher, sem examinar | A voz falha (`tell.pitch_slips`) |
 
@@ -104,7 +104,7 @@ A boneca e o "meu filho" não são sinal de nada. Quem recusa a mãe por ela ser
 
 De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta imitaria o sinal "batida errada" e seria um segundo sinal falso.
 
-**Ponto sensível:** esperar o relâmpago. Ficar parado no escuro é o que ele não suporta. "Não me deixa no escuro esperando."
+**Ponto sensível:** esperar (era esperar o relâmpago, até o relâmpago virar clima no card #90). Ficar parado no escuro é o que ele não suporta. "Não me deixa no escuro esperando."
 
 **Mania:** pisca demais. São anos olhando para a chama. Imita o sinal "pisca demais".
 
@@ -114,7 +114,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | --- | --- |
 | Abertura | "Óleo. Só preciso de óleo." / "A estrada escurece sem mim." |
 | Impaciência | "Está escurecendo." |
-| Relâmpago (ponto sensível) | "Não me deixa no escuro esperando." |
+| Esperar (ponto sensível) | "Não me deixa no escuro esperando." |
 | Desistência (humano) | "Eu acho óleo em outro lugar." |
 
 **Perguntas:**
@@ -182,7 +182,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | "Ele não vem, não é?" | confrontar | "Ele já vem." (recuo forte) |
 | *Destravada:* "Quem você está esperando?" | — | "Ele disse que vinha antes de escurecer. Já escureceu tantas vezes." |
 
-**Condição da abertura:** esperar o relâmpago antes de qualquer pergunta e não abrir a fresta. É o silêncio do brainstorm: quem espera com ela, sem olhar.
+**Condição da abertura:** esperar calado antes de qualquer pergunta e não abrir a fresta (era esperar o relâmpago, até o card #90). É o silêncio do brainstorm: quem espera com ela, sem olhar.
 
 **Impostor:**
 - não repete "Ele já vem." (não copia a mania);

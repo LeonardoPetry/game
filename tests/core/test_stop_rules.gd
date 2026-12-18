@@ -1,7 +1,8 @@
 # The stops in the core (card #55; docs/brainstorm.md, "Paradas"): what lies at
 # each stop is drawn with the region's world, a rumor about it decides the find
-# it speaks of, and searching with the periscope, the lantern or the lightning
-# records what the player saw.
+# it speaks of, and searching with the periscope or the lantern records what the
+# player saw, and so does a lightning that falls while the player looks (card
+# #90).
 # Left out on purpose: taking a find (#56) and the oil a search costs (#57),
 # tested in test_hook_rules.gd and test_oil_rules.gd; how a stop looks
 # (tests/game/test_stop_scene.gd).
@@ -11,7 +12,6 @@ const SEED := 20261217
 const STOP := ContentFixture.STOP
 const LANTERN := ContentFixture.LANTERN
 const PERISCOPE := ContentFixture.PERISCOPE
-const LIGHTNING := ContentFixture.LIGHTNING
 const PLAIN := ContentFixture.FIND_PLAIN
 const DARK := ContentFixture.FIND_DARK
 const FLASH := ContentFixture.FIND_FLASH
@@ -44,8 +44,9 @@ func test_arriving_at_a_stop_checks_its_rules_and_the_gate_does_not() -> void:
 func test_only_what_lies_in_plain_sight_shows_before_searching() -> void:
 	var rules := _at_stop()
 	assert_eq(rules.finds_in_plain_sight(), _ids([PLAIN]))
-	for action: StringName in [LANTERN, LIGHTNING, PERISCOPE]:
+	for action: StringName in [LANTERN, PERISCOPE]:
 		assert_eq(rules.finds_shown_by(action), _ids([]), "%s shows before it is used" % action)
+	assert_eq(rules.finds_shown_by_lightning(), _ids([]), "the flash shows before it falls")
 
 
 # The absent find and the one of the false rumor are never handed to the screen.
@@ -53,20 +54,68 @@ func test_each_search_shows_and_records_only_what_it_reveals() -> void:
 	var rules := _at_stop()
 	assert_true(rules.submit(SearchStop.new(LANTERN)))
 	assert_eq(rules.finds_shown_by(LANTERN), _ids([DARK, TOLD]))
-	assert_eq(rules.finds_shown_by(LIGHTNING), _ids([]))
+	assert_eq(rules.finds_shown_by_lightning(), _ids([]))
 	assert_eq(rules.state.facts.count(FactTypes.STOP_SEARCHED, {"stop": STOP, "action": LANTERN}), 1)
 	assert_eq(_seen(rules), _ids([DARK, TOLD]))
-	rules.submit(SearchStop.new(LIGHTNING))
+	_flash(rules)
+	rules.submit(LeavePost.new())
 	rules.submit(SearchStop.new(PERISCOPE))
 	assert_eq(_seen(rules), _ids([DARK, TOLD, FLASH, PLAIN]))
 
 
 func test_a_find_is_recorded_as_seen_once_in_the_run() -> void:
 	var rules := _at_stop()
-	rules.submit(SearchStop.new(LIGHTNING))
-	rules.submit(SearchStop.new(LIGHTNING))
-	assert_eq(rules.state.facts.count(FactTypes.STOP_SEARCHED), 2, "waiting for another flash is another search")
+	_flash(rules)
+	_flash(rules)
+	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK, {"stop": STOP}), 2)
 	assert_eq(rules.state.facts.count(FactTypes.FIND_SEEN), 1)
+
+
+# Card #90: the lightning is the weather, never a search. Its flash shows the
+# stop to whoever looks at it, from the window or through the periscope.
+func test_the_lightning_shows_the_stop_from_the_window_and_the_periscope() -> void:
+	for post: StringName in [RunState.POST_WINDOW, RunState.POST_PERISCOPE]:
+		var rules := _at_stop()
+		_flash(rules, post)
+		assert_true(rules.lightning_lit_this_visit(), "%s" % post)
+		assert_eq(rules.finds_shown_by_lightning(), _ids([FLASH]), "%s" % post)
+		assert_eq(_seen(rules), _ids([FLASH]), "%s" % post)
+		assert_eq(rules.state.facts.count(FactTypes.STOP_SEARCHED), 0, "the lightning searched the stop")
+
+
+func test_the_lightning_shows_nothing_to_whoever_looks_elsewhere() -> void:
+	for post: StringName in [RunState.WALKING, RunState.POST_HATCH, RunState.POST_DOOR]:
+		var rules := _at_stop()
+		_flash(rules, post)
+		assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK, {"stop": &""}), 1, "%s" % post)
+		assert_false(rules.lightning_lit_this_visit(), "%s" % post)
+		assert_eq(rules.finds_shown_by_lightning(), _ids([]), "%s" % post)
+		assert_eq(_seen(rules), _ids([]), "%s" % post)
+
+
+# A knock interrupts the stop (docs/arquitetura.md, 7): the periscope looks at
+# the visitor then.
+func test_the_lightning_shows_nothing_of_the_stop_while_someone_knocks() -> void:
+	var defs := ContentFixture.region_with_stop()
+	defs.append(ContentFixture.visitor(KNOCKER))
+	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	_go_to_stop(rules)
+	_flash(rules, RunState.POST_PERISCOPE)
+	assert_false(rules.lightning_lit_this_visit())
+	assert_eq(_seen(rules), _ids([]))
+
+
+# The flash goes, but what it showed stays shown for the visit, so the hook
+# can be thrown at it in the dark, from memory.
+func test_what_the_lightning_showed_lasts_until_the_carriage_leaves() -> void:
+	var rules := _at_stop()
+	_flash(rules)
+	rules.submit(PassTime.new(1))
+	assert_eq(rules.finds_shown_by_lightning(), _ids([FLASH]))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	assert_false(rules.lightning_lit_this_visit(), "the last visit's flash still showed")
+	assert_eq(rules.finds_shown_by_lightning(), _ids([]))
 
 
 # The lantern goes back down when the carriage leaves: the next visit starts in
@@ -197,6 +246,15 @@ func _at_stop() -> RunRules:
 func _go_to_stop(rules: RunRules) -> void:
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+
+
+# A lightning falls while the player stands at this post.
+func _flash(rules: RunRules, post: StringName = RunState.POST_WINDOW) -> void:
+	if rules.state.post != post:
+		rules.submit(LeavePost.new())
+		if post != RunState.WALKING:
+			rules.submit(EnterPost.new(post))
+	rules.submit(PassTime.new(rules.state.next_lightning - rules.state.time_of_day))
 
 
 func _drawn(db: ContentDB, run_seed: int) -> Dictionary:

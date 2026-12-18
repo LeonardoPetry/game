@@ -2,22 +2,20 @@
 # a road of no length, a lantern that holds nothing or a door action that burns
 # oil fails here, in the gate, instead of in a run. And the real catalog keeps
 # what Leonardo decided on 17/12: the lantern search burns, the periscope and
-# the lantern need the light, the lightning needs none.
+# the lantern need the light. The lightning, no longer a search (card #90),
+# needs none (tests/core/test_oil_rules.gd).
 extends GutTest
 
 const LANTERN := ContentFixture.LANTERN
 const PERISCOPE := ContentFixture.PERISCOPE
-const LIGHTNING := &"investigation.lightning"
 
 
 func test_the_real_searches_burn_and_need_the_light_as_decided() -> void:
 	var db := ContentDB.load_dir()
 	assert_gt(db.investigation(LANTERN).oil_cost, 0, "the lantern search burns nothing")
 	assert_eq(db.investigation(PERISCOPE).oil_cost, 0)
-	assert_eq(db.investigation(LIGHTNING).oil_cost, 0)
 	assert_true(db.investigation(LANTERN).needs_light)
 	assert_true(db.investigation(PERISCOPE).needs_light)
-	assert_false(db.investigation(LIGHTNING).needs_light, "the lightning needs the lantern")
 
 
 func test_a_road_of_no_length_is_an_error() -> void:

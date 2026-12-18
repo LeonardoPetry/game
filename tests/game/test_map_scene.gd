@@ -155,6 +155,25 @@ func test_a_place_name_reads_on_the_parchment_and_shows_the_focus() -> void:
 	assert_eq(pointers.size(), 1, "the map's plank shows no focus")
 
 
+# REGRESSÃO — review of #90: since a lightning tells the screens, the open map
+# rebuilt its points on each one, and the focus went back to the first: a
+# controller's A then sent the carriage down a road the player had not picked.
+func test_a_rebuild_keeps_the_focus_on_the_same_point() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	await _open()
+	var open := _map.find_child("Places", true, false).get_children().filter(
+		func(child: Node) -> bool: return child is Button and not (child as Button).disabled)
+	assert_gt(open.size(), 1, "the test needs two points to pick")
+	var picked := String((open[-1] as Button).name)
+	(open[-1] as Button).grab_focus()
+	Game.state_changed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var focused := get_viewport().gui_get_focus_owner()
+	assert_eq(String(focused.name) if focused != null else "", picked)
+
+
 # REGRESSÃO — checklist of #54, section 8: two presses of a point in one frame,
 # before the map rebuilt, sent the carriage there and straight back.
 func test_a_point_pressed_twice_before_the_map_rebuilds_is_taken_once() -> void:

@@ -65,8 +65,8 @@ func test_bits_above_32_of_the_run_seed_still_count() -> void:
 
 
 func test_an_unknown_system_has_no_generator() -> void:
-	assert_null(RunRngs.from_seed(SEED).get_rng(&"weather"))
-	assert_push_error("weather")
+	assert_null(RunRngs.from_seed(SEED).get_rng(&"tides"))
+	assert_push_error("tides")
 
 
 func _draw(rngs: RunRngs, system: StringName) -> Array[int]:

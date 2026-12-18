@@ -307,15 +307,16 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: unknown post '%s'" % [action.id, action.post])
 	elif def is TellDef:
 		var tell := def as TellDef
-		if tell.revealed_by.is_empty():
+		if tell.revealed_by.is_empty() and not tell.shown_by_lightning:
 			problems.append("%s: no action reveals it" % tell.id)
 		problems.append_array(_check_refs(tell.id, tell.revealed_by))
 	elif def is BalanceDef:
 		var numbers := def as BalanceDef
 		problems.append_array(_check_refs(numbers.id, numbers.impostor_tells))
-		var available := _distinct_ids(numbers.impostor_tells)
+		# The tells of the weather never count for N (card #90).
+		var available := _distinct_ids(numbers.impostor_tells.filter(func(tell: TellDef) -> bool: return tell != null and not tell.by_weather()))
 		if numbers.impostor_min_tells < 1 or numbers.impostor_min_tells > available:
-			problems.append("%s: impostors must show %d tells, the creature has %d" % [numbers.id, numbers.impostor_min_tells, available])
+			problems.append("%s: impostors must show %d tells, the creature has %d outside the weather" % [numbers.id, numbers.impostor_min_tells, available])
 		if numbers.human_max_false_tells < 0 or numbers.free_actions < 0 or numbers.insistence_step < 0:
 			problems.append("%s: a number below zero" % numbers.id)
 		if numbers.hook_follow_share + numbers.hook_lost_share > 1.0:
@@ -324,6 +325,10 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: the lantern holds no oil or a road gives it back" % numbers.id)
 		if numbers.flame_low_from <= 0.0 or numbers.flame_low_from >= numbers.flame_dying_from:
 			problems.append("%s: the flame must start full, then burn low, then die" % numbers.id)
+		if numbers.dry_chance + numbers.rain_chance > 1.0:
+			problems.append("%s: the dry and rain chances pass one together" % numbers.id)
+		if minf(numbers.lightning_every_dry, minf(numbers.lightning_every_rain, numbers.lightning_every_storm)) < 0.0:
+			problems.append("%s: a lightning gap below zero" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is RegionDef:
@@ -495,7 +500,7 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 		found.append(entry.find)
 		if painting != null and not Rect2i(Vector2i.ZERO, Vector2i(painting.get_size())).has_point(entry.at):
 			problems.append("%s: %s lies outside the painting" % [stop_def.id, entry.find.id])
-		if entry.revealed_by.is_empty():
+		if entry.revealed_by.is_empty() and not entry.shown_by_lightning:
 			problems.append("%s: no search reveals %s" % [stop_def.id, entry.find.id])
 		problems.append_array(_check_refs(stop_def.id, entry.revealed_by))
 		for action: InvestigationDef in entry.revealed_by:

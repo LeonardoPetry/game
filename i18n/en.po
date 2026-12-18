@@ -83,9 +83,9 @@ msgstr "Look through the periscope"
 msgid "investigation.lantern.name"
 msgstr "Raise the lantern"
 
-#. Door: wait for lightning to light up the visitor.
-msgid "investigation.lightning.name"
-msgstr "Wait for lightning"
+#. Door: keep quiet while time goes by, which may bring a lightning.
+msgid "investigation.wait.name"
+msgstr "Wait"
 
 #. Map: set out from the refuge to the region the map shows.
 msgid "ui.map.set_out"

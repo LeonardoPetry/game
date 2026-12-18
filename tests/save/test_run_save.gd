@@ -450,3 +450,116 @@ func test_time_and_post_values_outside_their_shape_are_rejected() -> void:
 		var data: Dictionary = str_to_var(text)
 		cases[i].call(data["run"])
 		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+func test_the_weather_and_the_next_lightning_come_back_the_same() -> void:
+	var played := _played_run()
+	played.state.weather = RunState.WEATHER_STORM
+	played.state.next_lightning = 456
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.weather, RunState.WEATHER_STORM)
+	assert_eq(back.next_lightning, 456)
+	assert_eq(back.rngs.to_dict(), played.state.rngs.to_dict())
+
+
+# A run saved before the weather (#90) has no weather generator: it starts where
+# a new run with that seed would, the other generators keep their place, and the
+# rules draw the day's weather as they take the run. Written out as version 5
+# wrote it.
+func test_a_version_5_run_is_brought_up_to_date() -> void:
+	var v5 := {
+		"save_version": 5,
+		"run": {
+			"run_seed": 5,
+			"day": 3,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {},
+			"facts": [],
+			"time_of_day": 80,
+			"post": "door",
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v5))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.rngs.to_dict()[String(RunRngs.HOOK)], 5)
+	assert_eq(back.rngs.to_dict()[String(RunRngs.WEATHER)], RunRngs.from_seed(5).to_dict()[String(RunRngs.WEATHER)])
+	assert_eq(back.weather, &"")
+	var rules := RunRules.new(ContentFixture.db([]), back)
+	assert_has(RunState.WEATHERS, rules.state.weather)
+	assert_gt(rules.state.next_lightning, 80)
+
+
+# The edges of what test_weather_values_outside_their_shape_are_rejected refuses.
+func test_a_lightning_just_ahead_at_the_latest_time_is_taken() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["run"]["time_of_day"] = RunSave.MOST_TIME_OF_DAY
+	data["run"]["next_lightning"] = RunSave.MOST_TIME_OF_DAY + 1
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.next_lightning, RunSave.MOST_TIME_OF_DAY + 1)
+
+
+# REGRESSÃO — checklist of #90: waiting for the lightning was a door action
+# with its own id; the bride's opening now asks for the wait, so a run saved in
+# the middle of her encounter keeps the wait it had.
+func test_a_version_5_wait_for_the_lightning_becomes_the_wait() -> void:
+	var fact := {"type": "investigated", "day": 1, "args": {"visitor": "visitor.bride", "action": "investigation.lightning"}}
+	var other := {"type": "investigated", "day": 1, "args": {"visitor": "visitor.bride", "action": "investigation.ask"}}
+	var v5 := {
+		"save_version": 5,
+		"run": {
+			"run_seed": 5,
+			"day": 1,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {},
+			"facts": [fact, other],
+			"time_of_day": 80,
+			"post": "door",
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v5))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.facts.count(FactTypes.INVESTIGATED, {"action": &"investigation.wait"}), 1)
+	assert_eq(back.facts.count(FactTypes.INVESTIGATED, {"action": &"investigation.lightning"}), 0)
+	assert_eq(back.facts.count(FactTypes.INVESTIGATED, {"action": &"investigation.ask"}), 1)
+
+
+func test_weather_values_outside_their_shape_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["weather"] = "hail",
+		func(run: Dictionary) -> void: run["weather"] = 1,
+		func(run: Dictionary) -> void: run.erase("weather"),
+		func(run: Dictionary) -> void: run["next_lightning"] = -2,
+		func(run: Dictionary) -> void: run["next_lightning"] = "10",
+		func(run: Dictionary) -> void: run.erase("next_lightning"),
+		func(run: Dictionary) -> void: run["rngs"].erase(String(RunRngs.WEATHER)),
+		# REGRESSÃO — review of #90: a lightning behind the clock struck once a
+		# gap to catch up, millions of facts in one step, and near the top of
+		# int the sum wrapped and the loop never ended.
+		func(run: Dictionary) -> void: run["next_lightning"] = run["time_of_day"],
+		func(run: Dictionary) -> void:
+			run["time_of_day"] = 900000000
+			run["next_lightning"] = 0,
+		func(run: Dictionary) -> void:
+			run["time_of_day"] = RunSave.MOST_TIME_OF_DAY + 1
+			run["next_lightning"] = RunSave.MOST_TIME_OF_DAY + 2,
+	]
+	var text := RunSave.to_text(_played_run().state)
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)

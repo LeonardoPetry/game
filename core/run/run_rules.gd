@@ -20,6 +20,9 @@ const MOOD_IMPATIENT := &"impatient"
 const MOOD_AT_LIMIT := &"at_limit"
 
 const LANTERN := &"investigation.lantern"
+## The visitor at the door is in view from the door's post once the gap is open
+## (card #44): what the lightning needs to show their shadow (card #90).
+const DOOR_GAP := &"investigation.door_gap"
 
 ## What holds the hook's rope (card #56), which the player reads on the rope:
 ## debris keeps it still, something alive pulls.
@@ -42,6 +45,9 @@ const RECORDED_AFTER_INVESTIGATED: Array[StringName] = [
 
 var state: RunState
 var _content: ContentDB
+# A lightning fell during the command being applied: time changed what the
+# player perceives, so the screens repaint (submit).
+var _struck := false
 
 
 func _init(content: ContentDB, run_state: RunState) -> void:
@@ -50,6 +56,9 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 	_draw_tells_saved_before_them()
 	for region_id: StringName in state.regions:
 		_draw_world(region_id)
+	# A new run, and one saved before the weather (save version 5), have none yet.
+	if state.weather == &"":
+		_draw_weather()
 
 
 ## A new run: every visitor of the catalog waits outside, with the nature drawn
@@ -72,22 +81,41 @@ static func start(content: ContentDB, run_seed: int) -> RunRules:
 	return RunRules.new(content, run_state)
 
 
-## From N to all of the creature's tells, each at most once, in the order drawn.
-## A partial Fisher-Yates with the run's generator: Array.shuffle would use the
-## global one, which no save or simulator can replay.
+## From N to all of the creature's tells the player can bring about, then any of
+## those of the weather (TellDef.by_weather), which never count for N (card
+## #90), each at most once, in the order drawn.
 static func draw_tells(balance: BalanceDef, rng: RandomNumberGenerator) -> Array[StringName]:
 	if balance == null:
 		return []
-	# Sorted, so the draw does not depend on the order in the .tres.
-	var pool := ids_of(balance.impostor_tells)
-	var least := mini(balance.impostor_min_tells, pool.size())
-	var size := rng.randi_range(least, pool.size())
+	var sought := balance.impostor_tells.filter(func(tell: TellDef) -> bool: return tell != null and not tell.by_weather())
+	var lucky := balance.impostor_tells.filter(func(tell: TellDef) -> bool: return tell != null and tell.by_weather())
+	var drawn := _draw_some(ids_of(sought), balance.impostor_min_tells, rng)
+	drawn.append_array(_draw_some(ids_of(lucky), 0, rng))
+	return drawn
+
+
+# From `least` to all of the pool, each at most once, in the order drawn. A
+# partial Fisher-Yates with the run's generator: Array.shuffle would use the
+# global one, which no save or simulator can replay. The pool comes sorted, so
+# the draw does not depend on the order in the .tres.
+static func _draw_some(pool: Array[StringName], least: int, rng: RandomNumberGenerator) -> Array[StringName]:
+	var size := rng.randi_range(mini(least, pool.size()), pool.size())
 	for i: int in size:
 		var j := rng.randi_range(i, pool.size() - 1)
 		var picked := pool[j]
 		pool[j] = pool[i]
 		pool[i] = picked
 	return pool.slice(0, size)
+
+
+## The weather for a roll in [0, 1], by the chances of the balance: dry, then
+## rain, and a storm for the rest. Dry with no balance.
+static func weather_for(roll: float, balance: BalanceDef) -> StringName:
+	if balance == null or chance_holds(roll, balance.dry_chance):
+		return RunState.WEATHER_DRY
+	if chance_holds(roll, balance.dry_chance + balance.rain_chance):
+		return RunState.WEATHER_RAIN
+	return RunState.WEATHER_STORM
 
 
 ## The nature for a roll in [0, 1]. randf() can return 1.0, so the top of the
@@ -102,6 +130,7 @@ static func nature_for(roll: float, impostor_chance: float) -> StringName:
 ## when the command does not fit the state (a visitor who is not at the door).
 func submit(command: Command) -> bool:
 	var applied := false
+	_struck = false
 	if command is OpenDoor:
 		applied = _answer_door((command as OpenDoor).visitor_id, FactTypes.DOOR_OPENED, VisitorInstance.INSIDE)
 	elif command is HoldDoor:
@@ -141,8 +170,8 @@ func submit(command: Command) -> bool:
 	# Time passes ten times a second, and every screen repaints on
 	# state_changed (the door rebuilds its plaques). The cards that make time
 	# perceivable (patience, weather, oil) tell the screens when what the
-	# player perceives changes.
-	if applied and not command is PassTime:
+	# player perceives changes: a lightning does (card #90).
+	if applied and (_struck or not command is PassTime):
 		state_changed.emit()
 	return applied
 
@@ -485,19 +514,46 @@ func finds_shown_by(action_id: StringName) -> Array[StringName]:
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return _shown_by(entry, action_id)))
 
 
+## Whether a lightning lit this stop since the carriage arrived (card #90), from
+## the window or the periscope: what it showed stays shown until it leaves.
+func lightning_lit_this_visit() -> bool:
+	var stop := current_stop()
+	if stop == &"":
+		return false
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		var fact := entries[i]
+		if _starts_a_visit(fact.type):
+			return false
+		if fact.type == FactTypes.LIGHTNING_STRUCK and fact.args.get("stop") == stop:
+			return true
+	return false
+
+
+## The finds of this stop a lightning's flash shows, in id order, once one lit it
+## in this visit; before that, none. It needs no oil: the flash is its own light.
+func finds_shown_by_lightning() -> Array[StringName]:
+	if not lightning_lit_this_visit():
+		return []
+	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return entry.shown_by_lightning))
+
+
 ## The finds the player can throw the hook at now, in id order, once they have
-## searched the stop in this visit: what those searches showed and what lies in
-## plain sight, whichever search it was, since the player sees it under the hook.
-## One of the lightning is among them after the flash, so it is hooked in the
-## dark, from memory. A blind search (search_sees) shows nothing in plain sight
-## either.
+## searched the stop in this visit or a lightning lit it: what those showed and
+## what lies in plain sight, since the player sees it under the hook. One of the
+## lightning is among them after the flash, so it is hooked in the dark, from
+## memory. A blind search (search_sees) shows nothing in plain sight either.
 func finds_to_hook() -> Array[StringName]:
 	var ids: Array[StringName] = []
+	var shown: Array[StringName] = []
 	for action: InvestigationDef in _content.investigations():
 		if action.searches_stop and searched_this_visit(action.id) and search_sees(action.id):
-			for id: StringName in finds_shown_by(action.id) + finds_in_plain_sight():
-				if not ids.has(id):
-					ids.append(id)
+			shown.append_array(finds_shown_by(action.id) + finds_in_plain_sight())
+	if lightning_lit_this_visit():
+		shown.append_array(finds_shown_by_lightning() + finds_in_plain_sight())
+	for id: StringName in shown:
+		if not ids.has(id):
+			ids.append(id)
 	return _sorted(ids)
 
 
@@ -611,9 +667,8 @@ func _investigate(visitor_id: StringName, action_id: StringName, question_id: St
 		if _is_opening(def, question_id):
 			_record(FactTypes.OPENED_UP, {"visitor": visitor_id})
 	for tell_id: StringName in _tells_of(visitor):
-		var seen := state.facts.count(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id}) > 0
-		if not seen and _reveals(tell_id, action_id):
-			_record(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id})
+		if _reveals(tell_id, action_id) and _weather_shows(tell_id):
+			_see_tell(visitor_id, tell_id)
 	if visitor.patience_spent >= def.patience:
 		if visitor.nature == VisitorInstance.IMPOSTOR:
 			visitor.place = VisitorInstance.INSIDE
@@ -640,6 +695,18 @@ static func ids_of(defs: Array) -> Array[StringName]:
 		if def != null and not ids.has(def.get(&"id")):
 			ids.append(def.get(&"id"))
 	return _sorted(ids)
+
+
+# A tell is seen for the first time only once in the run.
+func _see_tell(visitor_id: StringName, tell_id: StringName) -> void:
+	if state.facts.count(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id}) == 0:
+		_record(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id})
+
+
+# Rain that does not wet needs rain to fall (card #90).
+func _weather_shows(tell_id: StringName) -> bool:
+	var tell := _content.tell(tell_id)
+	return tell == null or not tell.needs_rain or state.weather != RunState.WEATHER_DRY
 
 
 func _reveals(tell_id: StringName, action_id: StringName) -> bool:
@@ -1021,6 +1088,7 @@ func _start_next_day() -> void:
 	state.time_of_day = 0
 	# The day begins at the refuge, away from every post (card #88).
 	state.post = RunState.WALKING
+	_draw_weather()
 	for id: StringName in state.visitors:
 		var visitor := state.visitors[id]
 		if visitor.place != VisitorInstance.INSIDE:
@@ -1028,15 +1096,79 @@ func _start_next_day() -> void:
 	_check_rules(Checkpoints.DAY_START)
 
 
-# Records no fact and draws nothing: time passes every tenth of a second, so a
-# fact each would grow the log by ten a second, and a draw would tie every other
-# system's result to the frame rate. When a day ends is still open
-# (docs/brainstorm.md, "Em aberto"), so the time only grows until StartNextDay.
+# Records no fact and draws nothing of its own: time passes every tenth of a
+# second, so a fact each would grow the log by ten a second. Only the lightning it
+# reaches falls (card #90), each one in turn, so a long step brings the same
+# lightning, facts and draws as many short ones: at any frame rate. When a day
+# ends is still open (docs/brainstorm.md, "Em aberto"), so the time only grows
+# until StartNextDay.
 func _pass_time(steps: int) -> bool:
 	if steps <= 0:
 		return false
 	state.time_of_day += steps
+	while state.next_lightning != RunState.NO_LIGHTNING and state.time_of_day >= state.next_lightning:
+		_strike()
+		state.next_lightning = _after_a_gap(state.next_lightning)
 	return true
+
+
+# The day's weather and its first lightning, from the weather generator (section
+# 6), which nothing else draws from: neither the visitors nor the player's
+# actions move when a lightning falls, so it comes the same for a human and an
+# impostor (docs/brainstorm.md, "A espera").
+func _draw_weather() -> void:
+	state.weather = weather_for(state.rngs.get_rng(RunRngs.WEATHER).randf(), _content.balance())
+	state.next_lightning = _after_a_gap(state.time_of_day)
+
+
+# When the lightning after this time of day falls: half the weather's average
+# gap to half again, never in the same step. The roll is drawn even for a weather
+# with no lightning, so the generator moves the same whatever the balance says.
+func _after_a_gap(from: int) -> int:
+	var balance := _content.balance()
+	var roll := state.rngs.get_rng(RunRngs.WEATHER).randf_range(0.5, 1.5)
+	var every := 0.0
+	if balance != null:
+		match state.weather:
+			RunState.WEATHER_DRY:
+				every = balance.lightning_every_dry
+			RunState.WEATHER_RAIN:
+				every = balance.lightning_every_rain
+			RunState.WEATHER_STORM:
+				every = balance.lightning_every_storm
+	if every <= 0.0:
+		return RunState.NO_LIGHTNING
+	return from + maxi(1, roundi(every * roll * PassTime.STEPS_PER_SECOND))
+
+
+# A lightning shows what the player looks at when it falls (card #90): the
+# visitor at the door, through the gap opened in this encounter or from the
+# periscope, or the stop, from the window or the periscope, with nobody at the
+# door. Walking, or at the hatch, the player sees only the flash. The fact names
+# what it showed, so the screens light nothing the core did not count.
+func _strike() -> void:
+	_struck = true
+	var visitor_id := visitor_at_door()
+	var lit_stop := &""
+	if visitor_id == &"" and can_search_stop() and (state.post == RunState.POST_WINDOW or state.post == RunState.POST_PERISCOPE):
+		lit_stop = current_stop()
+	var seen := visitor_id if visitor_id != &"" and _sees_the_visitor(visitor_id) else &""
+	_record(FactTypes.LIGHTNING_STRUCK, {"post": state.post, "stop": lit_stop, "visitor": seen})
+	if lit_stop != &"":
+		for find_id: StringName in finds_shown_by_lightning():
+			if state.facts.count(FactTypes.FIND_SEEN, {"stop": lit_stop, "find": find_id}) == 0:
+				_record(FactTypes.FIND_SEEN, {"stop": lit_stop, "find": find_id})
+	if seen != &"":
+		for tell_id: StringName in _tells_of(state.visitors[seen]):
+			var tell := _content.tell(tell_id)
+			if tell != null and tell.shown_by_lightning:
+				_see_tell(seen, tell_id)
+
+
+func _sees_the_visitor(visitor_id: StringName) -> bool:
+	if state.post == RunState.POST_PERISCOPE:
+		return true
+	return state.post == RunState.POST_DOOR and investigated_this_encounter(visitor_id, DOOR_GAP)
 
 
 # From walking only: the player gets up from one post and walks to the next.

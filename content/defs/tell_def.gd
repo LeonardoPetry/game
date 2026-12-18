@@ -10,5 +10,18 @@ extends Resource
 
 ## Stable id, "tell." prefix.
 @export var id: StringName
-## The investigation actions that can bring this tell to light; at least one.
+## The investigation actions that can bring this tell to light; at least one,
+## unless the lightning shows it.
 @export var revealed_by: Array[InvestigationDef] = []
+## Shows only on a day of rain or storm (card #90).
+@export var needs_rain := false
+## Shows when a lightning falls while the player sees the visitor: from the door
+## with the gap open, or from the periscope (card #90). No action calls it.
+@export var shown_by_lightning := false
+
+
+## Whether the weather decides if this tell can show: luck, which the player
+## cannot bring about, so it never counts for N (docs/brainstorm.md, "Os sinais
+## do clima e a regra N/M"). An impostor shows N tells without it.
+func by_weather() -> bool:
+	return needs_rain or shown_by_lightning
