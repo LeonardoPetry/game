@@ -61,6 +61,17 @@ func test_a_new_day_starts_at_its_beginning() -> void:
 	assert_eq(rules.state.time_of_day, 0)
 
 
+# A new day begins at the refuge, away from every post of the cabin (card #88):
+# a window or a hatch kept from the day before would point at a stop that is
+# no longer there.
+func test_a_new_day_finds_the_player_walking() -> void:
+	var rules := _rules()
+	rules.submit(EnterPost.new(RunState.POST_HATCH))
+	rules.submit(StartNextDay.new())
+	assert_eq(rules.state.post, RunState.WALKING)
+	assert_true(rules.submit(EnterPost.new(RunState.POST_DOOR)), "the first post of the day is free")
+
+
 func test_the_player_stands_at_each_post_and_walks_again() -> void:
 	for post: StringName in RunState.POSTS:
 		var rules := _rules()

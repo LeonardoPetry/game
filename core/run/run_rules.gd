@@ -1019,6 +1019,8 @@ func _start_next_day() -> void:
 	_let_go()
 	state.day += 1
 	state.time_of_day = 0
+	# The day begins at the refuge, away from every post (card #88).
+	state.post = RunState.WALKING
 	for id: StringName in state.visitors:
 		var visitor := state.visitors[id]
 		if visitor.place != VisitorInstance.INSIDE:
