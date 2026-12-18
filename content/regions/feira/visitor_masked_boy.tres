@@ -9,6 +9,8 @@
 [ext_resource type="Resource" path="res://content/door/investigation_periscope.tres" id="7_sore_point"]
 [ext_resource type="Resource" path="res://content/door/tell_pitch_slips.tres" id="8_quirk"]
 [ext_resource type="Resource" path="res://content/regions/feira/portrait_masked_boy.tres" id="9_portrait"]
+[ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
+[ext_resource type="Resource" path="res://content/voices/syllables_matheus.tres" id="21_syllables"]
 
 [sub_resource type="Resource" id="Resource_who"]
 script = ExtResource("2_question")
@@ -69,6 +71,14 @@ count = 0
 script = ExtResource("4_all_of")
 conditions = Array[ExtResource("5_condition")]([SubResource("Resource_c0"), SubResource("Resource_c1"), SubResource("Resource_c2")])
 
+[sub_resource type="Resource" id="Resource_voice"]
+script = ExtResource("20_voice")
+bank = ExtResource("21_syllables")
+pitch_low = 1.5
+pitch_high = 1.9
+letters_per_syllable = 2
+volume_db = 0.0
+
 [resource]
 script = ExtResource("1_visitor")
 id = &"visitor.masked_boy"
@@ -82,6 +92,7 @@ seconds_per_patience = 30.0
 sore_point = ExtResource("7_sore_point")
 quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
+voice = SubResource("Resource_voice")
 questions = Array[ExtResource("2_question")]([SubResource("Resource_who"), SubResource("Resource_where_father"), SubResource("Resource_take_off_mask")])
 opening_question = SubResource("Resource_until_when")
 opening_condition = SubResource("Resource_opening")

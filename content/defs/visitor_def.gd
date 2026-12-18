@@ -4,7 +4,8 @@
 # personality is fixed (docs/brainstorm.md, "O lado individual de cada
 # visitante"): patience, a sore point and quirks, and the portrait seen through
 # the gap (card #44), and the questions of their script with the opening the
-# player's posture unlocks (card #79). The voice arrives with its card.
+# player's posture unlocks (card #79), and the voice heard through the door
+# (card #46).
 class_name VisitorDef
 extends Resource
 
@@ -49,6 +50,9 @@ const MOST_PATIENCE := 20
 ## Who is seen through the gap. Optional for the catalog, so the core tests need
 ## no images; every visitor of the game has one (tests/content/test_catalog.gd).
 @export var portrait: PortraitDef
+## How they sound through the door (card #46). Optional for the catalog, as the
+## portrait is; every visitor of the game has one (tests/content/test_catalog.gd).
+@export var voice: VoiceDef
 ## The script offered when the player asks, in this order. Empty: asking takes
 ## no question, as before card #79.
 @export var questions: Array[QuestionDef] = []

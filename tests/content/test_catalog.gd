@@ -281,6 +281,62 @@ func test_the_real_catalog_gives_every_visitor_a_portrait() -> void:
 		assert_not_null(visitor.portrait, "%s has no portrait" % visitor.id)
 
 
+# The catalog lets a visitor go without a voice, so the core tests need no
+# sound; the game's own visitors always speak (card #46).
+func test_the_real_catalog_gives_every_visitor_a_voice() -> void:
+	var db := ContentDB.load_dir()
+	assert_gt(db.visitors().size(), 1, "the visitors of the Feira (card #79)")
+	for visitor: VisitorDef in db.visitors():
+		assert_not_null(visitor.voice, "%s has no voice" % visitor.id)
+
+
+func test_a_valid_voice_has_no_errors() -> void:
+	var visitor := _visitor()
+	visitor.voice = ContentFixture.voice()
+	assert_eq(ContentFixture.db([visitor, visitor.voice.bank]).errors, PackedStringArray())
+
+
+func test_a_voice_without_a_bank_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.voice = ContentFixture.voice()
+	visitor.voice.bank = null
+	_assert_error([visitor], "visitor.a: the voice has no bank of syllables")
+
+
+func test_a_voice_whose_bank_is_not_in_the_catalog_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.voice = ContentFixture.voice()
+	_assert_error([visitor], "visitor.a: 'syllables.a' is not in the catalog")
+
+
+# Low above high would draw from an empty range; a pitch of zero or below stops
+# the player, and past 3 a syllable is a click.
+func test_a_pitch_range_upside_down_or_out_of_bounds_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.voice = ContentFixture.voice()
+	visitor.voice.pitch_low = 1.4
+	visitor.voice.pitch_high = 1.2
+	_assert_error([visitor, visitor.voice.bank], "visitor.a: the voice's pitch goes from 1.4 down to 1.2")
+	visitor.voice.pitch_low = 0.0
+	visitor.voice.pitch_high = 1.0
+	_assert_error([visitor, visitor.voice.bank], "visitor.a: the voice's pitch must stay between 0.5 and 3")
+
+
+func test_fewer_than_one_letter_per_syllable_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.voice = ContentFixture.voice()
+	visitor.voice.letters_per_syllable = 0
+	_assert_error([visitor, visitor.voice.bank], "visitor.a: the voice needs at least one letter per syllable")
+
+
+func test_a_bank_without_syllables_or_with_an_empty_slot_is_an_error() -> void:
+	var bank := ContentFixture.voice().bank
+	bank.syllables = []
+	_assert_error([bank], "syllables.a: no syllables")
+	bank.syllables = [AudioStreamWAV.new(), null]
+	_assert_error([bank], "syllables.a: syllable 1 is empty")
+
+
 func test_a_valid_portrait_has_no_errors() -> void:
 	var visitor := _visitor()
 	visitor.portrait = ContentFixture.portrait()

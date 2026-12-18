@@ -111,6 +111,20 @@ static func portrait(id: StringName = &"portrait.a") -> PortraitDef:
 	return def
 
 
+# A voice over a bank of two silent syllables (card #46): enough for the catalog
+# and for the door's rhythm, which never needs to hear them.
+static func voice(bank_id: StringName = &"syllables.a") -> VoiceDef:
+	var bank := SyllableBankDef.new()
+	bank.id = bank_id
+	bank.syllables = [AudioStreamWAV.new(), AudioStreamWAV.new()]
+	var def := VoiceDef.new()
+	def.bank = bank
+	def.pitch_low = 0.9
+	def.pitch_high = 1.1
+	def.letters_per_syllable = 3
+	return def
+
+
 static func image_texture(width: int, height: int) -> ImageTexture:
 	return ImageTexture.create_from_image(Image.create_empty(width, height, false, Image.FORMAT_RGBA8))
 
