@@ -247,6 +247,28 @@ func test_a_lightning_on_the_next_visitor_during_the_last_flash_still_flashes() 
 # other action that spent the last patience swapped the portrait at once and
 # what it showed was never seen. Matheus decided on 18/12 that every such
 # departure holds, the same for a human and an impostor.
+# REGRESSÃO — card #86, review finding 1: the gap that spent the last patience
+# showed the fast blinking, but the blink waited out the slow rhythm's gap, longer
+# than the departure, so the visitor went without blinking once.
+func test_the_fast_blinking_the_last_gap_showed_blinks_while_the_visitor_goes() -> void:
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
+	Game.submit(Investigate.new(IMPOSTOR, DOOR_GAP))
+	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
+	assert_true(_portrait.blinks_fast)
+	var blinks := _blinks_over(Portrait.departure_seconds(Game.rules, IMPOSTOR) - FRAME)
+	assert_gt(blinks, 1, "blinks while going")
+
+
+# Card #86: the encounter's queries stop at the door, so the shine comes with the
+# lantern that sent the visitor away.
+func test_the_lantern_that_sent_the_impostor_away_shows_their_eyes_shine() -> void:
+	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
+	Game.submit(Investigate.new(IMPOSTOR, LANTERN))
+	assert_eq(Game.rules.visitor_at_door(), HUMAN, "the impostor forced the door")
+	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture, "the impostor's face")
+	assert_true(_portrait.eyes_shine, "the eyes went dark as they went")
+
+
 func test_a_visitor_another_action_sent_away_stays_in_view_as_they_go() -> void:
 	(Game.content.visitor(IMPOSTOR) as VisitorDef).patience = 1
 	Game.submit(Investigate.new(IMPOSTOR, &"investigation.ask"))

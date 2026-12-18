@@ -159,6 +159,7 @@ Pedida desde o início, porque é o refactor mais espalhado que existe: texto fi
 - **Proposta do card #85:** entram `move` (andar, quatro ações `move_*`, no W A S D e no analógico esquerdo) e `leave_post` (sair do posto). `look` sai do W A S D e fica no mouse e no analógico direito. `interact` passa a usar o que está na mira, ou o que está sob o cursor dentro de um posto. `lantern` acende e apaga a lanterna na mão. `periscope` sai, porque o periscópio vira um posto.
 - No Godot, uma intenção de dois eixos (`look`, `hook_aim`) vira quatro ações (`look_left`, `look_right`, `look_up`, `look_down`), lidas juntas com `Input.get_vector`. O movimento do mouse na câmera é a única leitura direta de dispositivo.
 - Os eventos de controle valem para qualquer controle (`device = -1`), nunca só para o primeiro conectado.
+- Ações de depuração ficam fora da lista das intenções e só funcionam no executável do editor, então ficam só no teclado: `debug_facts` (F3) mostra ou esconde a lista de fatos da porta (card #86).
 - **Nenhum código checa tecla ou botão**, só ações.
 - Teclado e mouse **e controle** mapeados desde o começo. Custa pouco agora e evita reescrever cada cena depois. Remapear nas opções vira só ler e gravar o InputMap.
 

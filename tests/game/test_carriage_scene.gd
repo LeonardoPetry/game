@@ -44,9 +44,7 @@ func before_each() -> void:
 		load("res://tests/fixtures/visitor_test_knocker.tres"),
 		load("res://tests/fixtures/portrait_hat_man.tres"),
 	]
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
@@ -111,9 +109,7 @@ func test_the_gap_that_sends_the_visitor_away_opens_while_they_go() -> void:
 	var visitor := (load("res://tests/fixtures/visitor_test_knocker.tres") as VisitorDef).duplicate() as VisitorDef
 	visitor.patience = 1
 	var defs: Array[Resource] = [visitor, load("res://tests/fixtures/portrait_hat_man.tres")]
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	Game.start_run(SEED)
 	_carriage.free()
@@ -328,3 +324,10 @@ func _burn_roads(count: int) -> void:
 
 func _door_angle() -> float:
 	return (_carriage.find_child("DoorHinge") as Node3D).rotation.y
+
+
+# The door's real actions and questions, after the defs a test brings.
+func _add_door_content(defs: Array[Resource]) -> void:
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))

@@ -49,9 +49,7 @@ func before_each() -> void:
 	var defs: Array[Resource] = []
 	for path: String in TEST_FILES:
 		defs.append(load(path))
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
@@ -180,6 +178,26 @@ func test_hitting_the_sore_point_shows_a_sharper_reaction() -> void:
 	assert_eq(_label("SorePoint", screen).text, "ui.door.sore_point")
 	_investigation(ContentFixture.ASK, screen).pressed.emit()
 	assert_false(_label("SorePoint", screen).visible, "still shown after a plain question")
+
+
+# Card #86: the encounter's queries stop at the door, so the sore point the
+# last action hit comes from the action that sent the visitor away.
+func test_the_sore_point_the_last_action_hit_shows_while_the_visitor_goes() -> void:
+	var door := ContentFixture.door()
+	var first := ContentFixture.visitor(&"visitor.a", 0.0)
+	first.patience = 1
+	first.sore_point = door[1]
+	var defs: Array[Resource] = [first, ContentFixture.visitor(&"visitor.b", 1.0)]
+	defs.append_array(door)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var screen := _new_door()
+	_investigation(ContentFixture.LANTERN, screen).pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the lantern sent the visitor away")
+	assert_eq(_label("VisitorName", screen).text, first.name_key, "the plaque moved on at once")
+	assert_true(_label("SorePoint", screen).visible, "the lantern in their face went unnoticed as they went")
+	screen._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
+	assert_false(_label("SorePoint", screen).visible, "still shown for the next one")
 
 
 func test_the_reactions_are_translated() -> void:
@@ -443,9 +461,7 @@ func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() 
 	first.patience = 1
 	var second := ContentFixture.visitor(&"visitor.b")
 	var defs: Array[Resource] = [first, second]
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
 	var door := _new_door()
@@ -488,9 +504,7 @@ func test_the_plaque_keeps_a_visitor_the_last_question_sent_away_with_their_answ
 	first.questions.append(question)
 	var second := ContentFixture.visitor(&"visitor.b")
 	var defs: Array[Resource] = [first, second]
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
 	var door := _new_door()
@@ -512,9 +526,7 @@ func test_leaving_during_the_flash_takes_the_plaques_down() -> void:
 	var first := ContentFixture.visitor(&"visitor.a")
 	first.patience = 1
 	var defs: Array[Resource] = [first, ContentFixture.visitor(&"visitor.b")]
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentFixture.db(defs)
 	Game.start_run(SEED)
 	var door := _new_door()
@@ -652,9 +664,7 @@ func _meet_the_mother(before: Array[String] = []) -> void:
 	for key: String in before + ["mother"] as Array[String]:
 		defs.append(load("res://content/regions/feira/visitor_%s.tres" % key))
 		defs.append(load("res://content/regions/feira/portrait_%s.tres" % key))
-	for folder: String in DOOR_CONTENT:
-		for file: String in ResourceLoader.list_directory(folder):
-			defs.append(load(folder.path_join(file)))
+	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
@@ -753,3 +763,10 @@ func _all_text(node: Node) -> String:
 	for child: Node in node.get_children():
 		text += _all_text(child)
 	return text
+
+
+# The door's real actions and questions, after the defs a test brings.
+func _add_door_content(defs: Array[Resource]) -> void:
+	for folder: String in DOOR_CONTENT:
+		for file: String in ResourceLoader.list_directory(folder):
+			defs.append(load(folder.path_join(file)))

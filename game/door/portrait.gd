@@ -150,10 +150,7 @@ func _refresh(gone := false) -> void:
 	if def != null:
 		seen = rules.seen_tells(visitor)
 	breathing = not seen.has(NO_BREATH)
-	var was_fast := blinks_fast
-	blinks_fast = seen.has(BLINK_RHYTHM)
-	if blinks_fast and not was_fast:
-		_until_blink = minf(_until_blink, _next_blink_gap())
+	_blink_fast(seen.has(BLINK_RHYTHM))
 	eyes_shine = seen.has(EYE_SHINE) and rules.investigated_this_encounter(visitor, LANTERN)
 	casts_shadow = not seen.has(NO_SHADOW)
 	_apply()
@@ -195,7 +192,7 @@ func _go(rules: RunRules) -> void:
 	_leaving_left = departure_seconds(rules, _visitor)
 	var seen := rules.seen_tells(_visitor)
 	breathing = not seen.has(NO_BREATH)
-	blinks_fast = seen.has(BLINK_RHYTHM)
+	_blink_fast(seen.has(BLINK_RHYTHM))
 	eyes_shine = seen.has(EYE_SHINE) and (eyes_shine or rules.action_that_sent_away(_visitor) == LANTERN)
 	casts_shadow = not seen.has(NO_SHADOW)
 	if goes_in_a_flash(rules, _visitor):
@@ -255,6 +252,15 @@ func _apply() -> void:
 	_figure_material.set_shader_parameter(&"flash", flash)
 	_shadow_material.set_shader_parameter(&"strength", flash if casts_shadow else 0.0)
 	_backdrop_material.set_shader_parameter(&"flash", flash)
+
+
+# The fast rhythm shows at once: the slow gap left would outlast a departure
+# (review of #86, finding 1).
+func _blink_fast(fast: bool) -> void:
+	var was_fast := blinks_fast
+	blinks_fast = fast
+	if blinks_fast and not was_fast:
+		_until_blink = minf(_until_blink, _next_blink_gap())
 
 
 func _next_blink_gap() -> float:
