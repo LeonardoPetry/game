@@ -462,6 +462,22 @@ func test_the_plaque_waits_for_the_flash_of_a_visitor_the_lightning_sent_away() 
 	assert_false(_button("OpenButton", door).disabled, "the door stayed shut to the next one")
 
 
+# REGRESSÃO — card #86: the fact list showed whenever the game ran from the
+# editor's binary, which is how both of us playtest, and lay under the left
+# plaques, cutting their text. It starts hidden, and F3 (debug_facts) shows it
+# only in the editor's binary (decided by Matheus on 18/12).
+func test_the_fact_list_starts_hidden_and_the_debug_key_shows_it() -> void:
+	var facts := _label("Facts")
+	assert_false(facts.visible, "the fact list covers the plaques from the start")
+	_investigation(DOOR_GAP).pressed.emit()
+	_press_f3()
+	assert_eq(facts.visible, OS.has_feature("editor"), "F3 did not show it in the editor")
+	if facts.visible:
+		assert_string_contains(facts.text, "visitor", "shown empty")
+	_press_f3()
+	assert_false(facts.visible, "F3 did not hide it again")
+
+
 # REGRESSÃO — card #86: the question that spent the last patience was answered
 # as the visitor went, but the plaque moved on to the next one at once, so the
 # click on the question seemed to do nothing and the visitor just vanished.
@@ -646,6 +662,14 @@ func _meet_the_mother(before: Array[String] = []) -> void:
 	_door = _new_door()
 	if before.is_empty():
 		assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
+
+
+func _press_f3() -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_F3
+		event.pressed = pressed
+		get_viewport().push_input(event)
 
 
 func _press_a() -> void:

@@ -31,8 +31,9 @@
 # The visitor's portrait, with the tells seen on it, is drawn in the world by
 # game/door/portrait.tscn (card #44), not here.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
-# The fact list is a debug aid, shown only when running from the editor so a
-# playtest build never reveals facts.
+# The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
+# in the editor's binary, so an exported build never reveals facts. Shown from
+# the start it lay under the left plaques and cut their text (card #86).
 extends Control
 
 ## The player went to the door, or back to the bench.
@@ -91,7 +92,7 @@ func _ready() -> void:
 	Game.state_changed.connect(_refresh)
 	# Shown again when the map (#54) closes: the focus left with the map.
 	visibility_changed.connect(_keep_focus)
-	_facts.visible = OS.has_feature("editor")
+	_facts.visible = false
 	_plaque.gui_input.connect(_on_backdrop_input)
 	add_child(PlaquePointer.new())
 	_refresh()
@@ -139,6 +140,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		go_to_door()
 	elif _at_door and event.is_action_pressed(&"ui_cancel"):
 		_cancel()
+	elif OS.has_feature("editor") and event.is_action_pressed(&"debug_facts"):
+		_facts.visible = not _facts.visible
+		_facts.text = _fact_lines() if _facts.visible and Game.rules != null else ""
 	elif not PlaqueInput.press_focused(self, event):
 		return
 	get_viewport().set_input_as_handled()
