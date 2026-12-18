@@ -69,6 +69,15 @@ const HAND_OVERHANG := 30.0
 const KNOCK_EVERY := 6.0
 const KNOCK_SECONDS := 0.45
 const KNOCK_SHAKE := 0.012
+## How the knocks grow with the knocker's mood (card #91): away from the door
+## the time only moves the mood, and the player hears it in knocks that come
+## sooner and shake harder. Share of KNOCK_EVERY, and of KNOCK_SHAKE.
+const KNOCK_BY_MOOD: Dictionary[StringName, Vector2] = {
+	RunRules.MOOD_CALM: Vector2(1.0, 1.0),
+	RunRules.MOOD_UNEASY: Vector2(0.8, 1.3),
+	RunRules.MOOD_IMPATIENT: Vector2(0.6, 1.7),
+	RunRules.MOOD_AT_LIMIT: Vector2(0.4, 2.2),
+}
 ## The physics layer of what the sight can find.
 const USABLE_LAYER := CabinWalker.USABLE
 
@@ -93,6 +102,8 @@ var _at_door := false
 var _knocker := &""
 var _next_knock := 0.0
 var _shaking := 0.0
+# How hard the last knock shook, against a calm visitor's (KNOCK_BY_MOOD).
+var _knock_strength := 1.0
 # Where the door swings to, kept apart from the shake laid over it.
 var _door_angle := 0.0
 
@@ -173,6 +184,11 @@ func knock_shaking() -> bool:
 	return _shaking > 0.0
 
 
+## How hard the last knock shook the door, 1 for a calm visitor's.
+func knock_strength() -> float:
+	return _knock_strength
+
+
 # The portrait is flat: seen straight down from the roof it would be edge on, and
 # the first lens, just past the door, showed only the air above the head. So the
 # lens stands back on the roof and looks at the upper half of the figure at
@@ -199,9 +215,12 @@ func _knock_on(delta: float) -> void:
 		_next_knock = 0.0
 	if _knocker == &"" or _at_door:
 		return
-	_next_knock -= delta
+	# A knocker who grows impatient knocks sooner than the calm knock planned.
+	var pace: Vector2 = KNOCK_BY_MOOD.get(Game.rules.visitor_mood(_knocker), Vector2.ONE)
+	_next_knock = minf(_next_knock, KNOCK_EVERY * pace.x) - delta
 	if _next_knock <= 0.0:
-		_next_knock = KNOCK_EVERY
+		_next_knock = KNOCK_EVERY * pace.x
+		_knock_strength = pace.y
 		_shaking = KNOCK_SECONDS
 		_dust.restart()
 
@@ -241,7 +260,7 @@ func _refresh() -> void:
 # In hand the lantern follows the eyes at once: settling, it would trail behind
 # every turn of the head.
 func _settle(weight: float) -> void:
-	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _shaking / KNOCK_SECONDS
+	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _knock_strength * _shaking / KNOCK_SECONDS
 	_door_angle = lerpf(_door_angle, GAP_ANGLE if _gap_open else 0.0, weight)
 	_door_hinge.rotation.y = _door_angle + shake
 	var target := _lantern_rest

@@ -48,6 +48,8 @@ const LANTERN := &"investigation.lantern"
 const WAIT := &"investigation.wait"
 ## How long a wait keeps the player quiet at the door (card #90).
 const WAIT_SECONDS := 4.0
+## How long the plaque shows a sigh the time brought (card #91).
+const SIGH_SECONDS := 3.0
 ## Seconds per letter of what the visitor says: the portrait's pace, which a
 ## departure waits for (card #86).
 const LETTER_TIME := Portrait.LETTER_TIME
@@ -69,6 +71,10 @@ var _investigation_buttons: Array[InvestigationButton] = []
 var _departure_left := 0.0
 # Seconds left of the player's silence after waiting: the plaques stay off.
 var _silence_left := 0.0
+# The sighs of the visitor on screen already shown, and the seconds left of the
+# last one (card #91): the core counts them, the screen shows each new one.
+var _sighs_heard := 0
+var _sigh_left := 0.0
 # The question list is open: the player pressed an action that asks, on a
 # visitor with a script. It takes the investigations' place, so the column
 # never grows over the visitor's lines (card #93). It closes on a question,
@@ -92,6 +98,7 @@ var lantern_in_hand := false:
 @onready var _greeting: Label = %Greeting
 @onready var _mood: Label = %Mood
 @onready var _sore_point: Label = %SorePoint
+@onready var _sigh: Label = %Sigh
 @onready var _open: Button = %OpenButton
 @onready var _hold: Button = %HoldButton
 @onready var _ignore: Button = %IgnoreButton
@@ -337,7 +344,10 @@ func _process(delta: float) -> void:
 		if _departure_left <= 0.0:
 			_shown_visitor = &""
 			_refresh()
-	if _silence_left <= 0.0 and _departure_left <= 0.0:
+	if _sigh_left > 0.0:
+		_sigh_left -= delta
+		_sigh.visible = _sigh_left > 0.0
+	if _silence_left <= 0.0 and _departure_left <= 0.0 and _sigh_left <= 0.0:
 		set_process(false)
 
 
@@ -352,6 +362,9 @@ func _refresh() -> void:
 	if at_door != _shown_visitor:
 		_asking = false
 		_silence_left = 0.0
+		# Sighs from another day or before the player came are not news.
+		_sighs_heard = Game.rules.visitor_sighs(at_door) if has_run else 0
+		_sigh_left = 0.0
 	_shown_visitor = at_door
 	var def: VisitorDef = Game.content.visitor(_shown_visitor) if _shown_visitor != &"" else null
 	if def == null and _at_door:
@@ -363,6 +376,7 @@ func _refresh() -> void:
 	_mood.text = MOOD_KEYS.get(mood, "")
 	_mood.visible = _mood.text != ""
 	_sore_point.visible = def != null and Game.rules.last_action_hit_sore_point(_shown_visitor)
+	_show_sighs(def)
 	for button: Button in [_open, _hold, _ignore]:
 		button.disabled = def == null
 	for button: InvestigationButton in _investigation_buttons:
@@ -378,6 +392,16 @@ func _refresh() -> void:
 	_show_where()
 	_keep_focus()
 	_facts.text = _fact_lines() if has_run and _facts.visible else ""
+
+
+# A sigh shows each time the core counts a new one, never a number.
+func _show_sighs(def: VisitorDef) -> void:
+	var sighs := Game.rules.visitor_sighs(_shown_visitor) if def != null else 0
+	if sighs > _sighs_heard:
+		_sigh_left = SIGH_SECONDS
+		set_process(true)
+	_sighs_heard = sighs
+	_sigh.visible = def != null and _sigh_left > 0.0
 
 
 # A new line is spelled out letter by letter, as it is heard through the door;

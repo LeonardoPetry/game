@@ -40,6 +40,11 @@ msgstr "As batidas apressam, e a voz lá fora sobe."
 msgid "ui.door.mood.at_limit"
 msgstr "Murros na porta. Do lado de fora, ninguém vai esperar muito mais."
 
+#. Porta: o tempo de espera gastou um pouco da paciência de quem bate (card
+#. #91). Bem mais leve que as reações às ações, e nunca um recuo. Sem gênero.
+msgid "ui.door.sigh"
+msgstr "Lá fora, alguém bufa baixinho e muda o peso de um pé para o outro."
+
 #. Porta: a última ação acertou o ponto sensível de quem bate (custa o dobro).
 msgid "ui.door.sore_point"
 msgstr "Um recuo brusco lá fora. Isso incomodou mais que o resto."

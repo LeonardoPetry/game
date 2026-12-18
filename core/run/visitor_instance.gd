@@ -31,6 +31,10 @@ var actions_taken: int = 0
 ## come back with a new encounter, or holding the door and waiting a day would
 ## buy endless cheap actions (decided on 14/12, review of #43).
 var patience_spent: int = 0
+## PassTime steps of waiting worn off the patience in the whole run (card #91),
+## against VisitorDef.seconds_per_patience: whole steps, so the same wait wears
+## the same at any frame rate. It stays worn, like patience_spent.
+var worn_steps: int = 0
 
 
 func _init(id: StringName, drawn_nature: StringName, current_place: StringName) -> void:
@@ -57,6 +61,7 @@ func to_dict() -> Dictionary:
 		"tells": tell_ids,
 		"actions_taken": actions_taken,
 		"patience_spent": patience_spent,
+		"worn_steps": worn_steps,
 	}
 
 
@@ -68,4 +73,5 @@ static func from_dict(data: Dictionary) -> VisitorInstance:
 		visitor.tells.append(StringName(tell))
 	visitor.actions_taken = data["actions_taken"]
 	visitor.patience_spent = data["patience_spent"]
+	visitor.worn_steps = data["worn_steps"]
 	return visitor

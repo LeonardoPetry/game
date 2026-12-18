@@ -45,9 +45,10 @@ const RECORDED_AFTER_INVESTIGATED: Array[StringName] = [
 
 var state: RunState
 var _content: ContentDB
-# A lightning fell during the command being applied: time changed what the
-# player perceives, so the screens repaint (submit).
-var _struck := false
+# Time changed what the player perceives during the command being applied (a
+# lightning fell, the visitor at the door sighed, turned another mood or left),
+# so the screens repaint (submit).
+var _perceived := false
 
 
 func _init(content: ContentDB, run_state: RunState) -> void:
@@ -130,7 +131,7 @@ static func nature_for(roll: float, impostor_chance: float) -> StringName:
 ## when the command does not fit the state (a visitor who is not at the door).
 func submit(command: Command) -> bool:
 	var applied := false
-	_struck = false
+	_perceived = false
 	if command is OpenDoor:
 		applied = _answer_door((command as OpenDoor).visitor_id, FactTypes.DOOR_OPENED, VisitorInstance.INSIDE)
 	elif command is HoldDoor:
@@ -170,8 +171,9 @@ func submit(command: Command) -> bool:
 	# Time passes ten times a second, and every screen repaints on
 	# state_changed (the door rebuilds its plaques). The cards that make time
 	# perceivable (patience, weather, oil) tell the screens when what the
-	# player perceives changes: a lightning does (card #90).
-	if applied and (_struck or not command is PassTime):
+	# player perceives changes: a lightning does (card #90), and so does a sigh,
+	# a new mood or a visitor the time sent away (card #91).
+	if applied and (_perceived or not command is PassTime):
 		state_changed.emit()
 	return applied
 
@@ -274,12 +276,20 @@ func action_cost(visitor_id: StringName, action_id: StringName, question_id: Str
 		return -1
 	if takes_question and not questions_offered(visitor_id).has(question_id):
 		return -1
-	var insistence := maxi(0, visitor.actions_taken + 1 - balance.free_actions) * balance.insistence_step
-	var price := action.patience_cost
-	if def.sore_point != null and def.sore_point.id == action_id:
-		price *= 2
+	var price := _price(def, action, visitor.actions_taken + 1, balance)
 	if _is_opening(def, question_id):
-		return maxi(0, price + insistence - balance.opening_discount)
+		return maxi(0, price - balance.opening_discount)
+	return price
+
+
+# What an action costs as the nth of an encounter, before the opening's
+# discount: its own price, doubled on the sore point, and the insistence. One
+# place for action_cost and the reserve the time leaves (card #91).
+static func _price(def: VisitorDef, action: InvestigationDef, nth: int, balance: BalanceDef) -> int:
+	var insistence := maxi(0, nth - balance.free_actions) * balance.insistence_step
+	var price := action.patience_cost
+	if def.sore_point != null and def.sore_point.id == action.id:
+		price *= 2
 	return price + insistence
 
 
@@ -319,22 +329,40 @@ func last_question(visitor_id: StringName) -> StringName:
 
 
 ## The mood of a visitor outside, or &"" for one away from the door. It counts
-## the patience spent in the whole run, so whoever was left knocking comes back
-## as impatient as they left.
+## the patience spent in the whole run, by actions and by the time (card #91),
+## so whoever was left knocking comes back as impatient as they left.
 func visitor_mood(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	var def := _content.visitor(visitor_id)
 	var balance := _content.balance()
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or def == null or balance == null:
 		return &""
-	if visitor.patience_spent <= 0:
+	# The time alone weighs much less than an action (docs/brainstorm.md, "A
+	# paciência por tempo"): calm lasts until its first sigh.
+	if visitor.patience_spent <= 0 and visitor_sighs(visitor_id) <= 0:
 		return MOOD_CALM
+	var per_point := _steps_per_point(def)
 	var spent := float(visitor.patience_spent) / def.patience
+	if per_point > 0:
+		spent = float(visitor.patience_spent * per_point + visitor.worn_steps) / (def.patience * per_point)
 	if spent >= balance.at_limit_from:
 		return MOOD_AT_LIMIT
 	if spent >= balance.impatient_from:
 		return MOOD_IMPATIENT
 	return MOOD_UNEASY
+
+
+## How many times the time made this visitor sigh in the run (card #91): one
+## sigh each BalanceDef.sigh_every of a point worn. The screen shows a sigh when
+## it grows, never the patience; 0 for a visitor the time does not wear.
+func visitor_sighs(visitor_id: StringName) -> int:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	var def := _content.visitor(visitor_id)
+	var balance := _content.balance()
+	if visitor == null or def == null or balance == null:
+		return 0
+	var per_sigh := roundi(balance.sigh_every * _steps_per_point(def))
+	return visitor.worn_steps / per_sigh if per_sigh > 0 else 0
 
 
 ## Whether the last action of this encounter hit the visitor's sore point:
@@ -669,14 +697,34 @@ func _investigate(visitor_id: StringName, action_id: StringName, question_id: St
 	for tell_id: StringName in _tells_of(visitor):
 		if _reveals(tell_id, action_id) and _weather_shows(tell_id):
 			_see_tell(visitor_id, tell_id)
-	if visitor.patience_spent >= def.patience:
-		if visitor.nature == VisitorInstance.IMPOSTOR:
-			visitor.place = VisitorInstance.INSIDE
-			_record(FactTypes.DOOR_FORCED, {"visitor": visitor_id})
-		else:
-			visitor.place = VisitorInstance.AWAY
-			_record(FactTypes.VISITOR_LEFT, {"visitor": visitor_id})
+	if _out_of_patience(visitor, def):
+		_send_away(visitor)
 	return true
+
+
+# Actions and time draw on the same patience (card #91): in steps of the
+# visitor's pace when the time wears them, in points when it does not.
+func _out_of_patience(visitor: VisitorInstance, def: VisitorDef) -> bool:
+	var per_point := _steps_per_point(def)
+	if per_point <= 0:
+		return visitor.patience_spent >= def.patience
+	return visitor.patience_spent * per_point + visitor.worn_steps >= def.patience * per_point
+
+
+# A human leaves and an impostor forces the door, by an action or by the time.
+func _send_away(visitor: VisitorInstance) -> void:
+	if visitor.nature == VisitorInstance.IMPOSTOR:
+		visitor.place = VisitorInstance.INSIDE
+		_record(FactTypes.DOOR_FORCED, {"visitor": visitor.visitor_id})
+	else:
+		visitor.place = VisitorInstance.AWAY
+		_record(FactTypes.VISITOR_LEFT, {"visitor": visitor.visitor_id})
+
+
+# The PassTime steps that wear one point of this visitor's patience, or 0 when
+# the time does not wear them.
+static func _steps_per_point(def: VisitorDef) -> int:
+	return maxi(0, roundi(def.seconds_per_patience * PassTime.STEPS_PER_SECOND))
 
 
 # An impostor shows the creature tells drawn for it and does not copy the
@@ -1096,20 +1144,129 @@ func _start_next_day() -> void:
 	_check_rules(Checkpoints.DAY_START)
 
 
-# Records no fact and draws nothing of its own: time passes every tenth of a
-# second, so a fact each would grow the log by ten a second. Only the lightning it
-# reaches falls (card #90), each one in turn, so a long step brings the same
-# lightning, facts and draws as many short ones: at any frame rate. When a day
-# ends is still open (docs/brainstorm.md, "Em aberto"), so the time only grows
-# until StartNextDay.
+# Records no fact of its own and draws nothing for each step: time passes every
+# tenth of a second, so a fact each would grow the log by ten a second. Only what
+# it reaches records: the lightning that falls (card #90) and the visitor it tires
+# out, who leaves (card #91), each in turn, so a long step brings the same lightning, wear, facts and draws as many
+# short ones: at any frame rate. When a day ends is still open
+# (docs/brainstorm.md, "Em aberto"), so the time only grows until StartNextDay.
 func _pass_time(steps: int) -> bool:
 	if steps <= 0:
 		return false
-	state.time_of_day += steps
-	while state.next_lightning != RunState.NO_LIGHTNING and state.time_of_day >= state.next_lightning:
-		_strike()
-		state.next_lightning = _after_a_gap(state.next_lightning)
+	var before := _perceived_at_door()
+	var left := steps
+	while left > 0:
+		var stretch := left
+		if state.next_lightning != RunState.NO_LIGHTNING:
+			stretch = mini(stretch, state.next_lightning - state.time_of_day)
+		var waited := _wear(stretch)
+		state.time_of_day += waited
+		left -= waited
+		while state.next_lightning != RunState.NO_LIGHTNING and state.time_of_day >= state.next_lightning:
+			_strike()
+			state.next_lightning = _after_a_gap(state.next_lightning)
+	if _perceived_at_door() != before:
+		_perceived = true
 	return true
+
+
+# What the player perceives of the time at the door: who knocks, their mood and
+# their sighs.
+func _perceived_at_door() -> Array:
+	var visitor_id := visitor_at_door()
+	return [visitor_id, visitor_mood(visitor_id), visitor_sighs(visitor_id)]
+
+
+# Wears these steps off the visitor at the door (docs/brainstorm.md, "A paciência
+# por tempo") and returns how many passed with them: all, unless the time sent
+# the visitor away first, and the rest falls on whoever knocks next. Away from
+# the door's post, the time stops where the actions of N still fit
+# (_reserve_steps), so N holds from anywhere in the cabin; it never gives back
+# what the door already wore. The floor and the wear read only the catalog and
+# the actions, never the nature, so a human and an impostor wait alike.
+func _wear(steps: int) -> int:
+	var visitor_id := visitor_at_door()
+	var def := _content.visitor(visitor_id) if visitor_id != &"" else null
+	var per_point := _steps_per_point(def) if def != null else 0
+	# Without a balance the door has no rules at all (visitor_mood): no floor to
+	# keep, so the time wears nobody.
+	if per_point <= 0 or _content.balance() == null:
+		return steps
+	var visitor := state.visitors[visitor_id]
+	var left := def.patience * per_point - visitor.patience_spent * per_point - visitor.worn_steps
+	if state.post != RunState.POST_DOOR:
+		visitor.worn_steps += clampi(left - _reserve_steps(def, visitor.actions_taken) - 1, 0, steps)
+		return steps
+	# Whoever ran out before comes back the next day to be answered, as before
+	# #91: the time only sends away a visitor it wears out now.
+	if left <= 0:
+		return steps
+	var worn := mini(left, steps)
+	visitor.worn_steps += worn
+	if _out_of_patience(visitor, def):
+		_record(FactTypes.WAITED_OUT, {"visitor": visitor_id})
+		_send_away(visitor)
+	return worn
+
+
+# The patience, in steps, the time leaves this visitor away from the door: what
+# the dearest way to show N tells costs, played after the actions already taken
+# in the encounter (their insistence counts), with the door's seconds before
+# each action and once more to answer (BalanceDef.door_seconds_per_action).
+# Dearest over every set of N tells a creature may draw, cheapest over the sets
+# of actions that show them: the floor cannot hang on the drawn tells, or
+# waiting would tell an impostor from a human; the actions taken are the
+# player's, the same for both. The opening's discount is left out: it only
+# makes the actions cheaper. Asked only with a balance (_wear).
+func _reserve_steps(def: VisitorDef, actions_taken: int) -> int:
+	var key := StringName("%s@%d" % [def.id, actions_taken])
+	if _content.patience_reserves.has(key):
+		return _content.patience_reserves[key]
+	var balance := _content.balance()
+	var actions := _content.investigations()
+	var per_point := _steps_per_point(def)
+	var door_steps := roundi(balance.door_seconds_per_action * PassTime.STEPS_PER_SECOND)
+	var sought: Array[TellDef] = []
+	for tell: TellDef in balance.impostor_tells:
+		if tell != null and not tell.by_weather() and not sought.has(tell):
+			sought.append(tell)
+	var reserve := door_steps
+	var size := mini(balance.impostor_min_tells, sought.size())
+	for tells: Array[TellDef] in _subsets_of_size(sought, size):
+		var cheapest := -1
+		for mask: int in range(1 << actions.size()):
+			var shown := tells.all(func(tell: TellDef) -> bool: return _shown_by_mask(tell, actions, mask))
+			if not shown:
+				continue
+			var steps := door_steps
+			var nth := actions_taken
+			for i: int in actions.size():
+				if mask & (1 << i):
+					nth += 1
+					steps += _price(def, actions[i], nth, balance) * per_point + door_steps
+			cheapest = steps if cheapest < 0 else mini(cheapest, steps)
+		reserve = maxi(reserve, cheapest)
+	_content.patience_reserves[key] = reserve
+	return reserve
+
+
+static func _shown_by_mask(tell: TellDef, actions: Array[InvestigationDef], mask: int) -> bool:
+	for i: int in actions.size():
+		if mask & (1 << i) and tell.revealed_by.any(func(action: InvestigationDef) -> bool: return action != null and action.id == actions[i].id):
+			return true
+	return false
+
+
+static func _subsets_of_size(pool: Array[TellDef], size: int) -> Array[Array]:
+	var found: Array[Array] = []
+	for mask: int in range(1 << pool.size()):
+		var subset: Array[TellDef] = []
+		for i: int in pool.size():
+			if mask & (1 << i):
+				subset.append(pool[i])
+		if subset.size() == size:
+			found.append(subset)
+	return found
 
 
 # The day's weather and its first lightning, from the weather generator (section
@@ -1147,7 +1304,7 @@ func _after_a_gap(from: int) -> int:
 # door. Walking, or at the hatch, the player sees only the flash. The fact names
 # what it showed, so the screens light nothing the core did not count.
 func _strike() -> void:
-	_struck = true
+	_perceived = true
 	var visitor_id := visitor_at_door()
 	var lit_stop := &""
 	if visitor_id == &"" and can_search_stop() and (state.post == RunState.POST_WINDOW or state.post == RunState.POST_PERISCOPE):

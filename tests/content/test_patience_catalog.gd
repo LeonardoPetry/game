@@ -1,0 +1,53 @@
+# The catalog after the patience that falls with time (card #91): each visitor
+# of the game has the pace of their temperament, and the balance has the sighs
+# and the seconds of door the floor reserves for each action. The checks keep
+# numbers the rules cannot use from reaching a run.
+extends GutTest
+
+const KNOCKER := &"visitor.knocker"
+
+
+func test_the_real_catalog_gives_every_visitor_a_pace() -> void:
+	# The catalog lets a visitor go without one, so the core tests need not
+	# think of the time; the game's own visitors always have it, or walking to
+	# the periscope would be free again (docs/brainstorm.md, "A paciência por
+	# tempo").
+	var db := ContentDB.load_dir()
+	assert_eq(db.errors, PackedStringArray())
+	assert_gt(db.visitors().size(), 1)
+	for visitor: VisitorDef in db.visitors():
+		assert_gt(visitor.seconds_per_patience, 0.0, "%s has no pace" % visitor.id)
+
+
+func test_a_visitor_with_a_pace_is_valid() -> void:
+	var visitor := ContentFixture.visitor(KNOCKER)
+	visitor.seconds_per_patience = 30.0
+	assert_eq(ContentFixture.db([visitor]).errors, PackedStringArray())
+
+
+func test_a_pace_below_zero_is_an_error() -> void:
+	var visitor := ContentFixture.visitor(KNOCKER)
+	visitor.seconds_per_patience = -1.0
+	_assert_error([visitor], "visitor.knocker: a pace of patience below zero")
+
+
+func test_a_sigh_of_nothing_or_of_more_than_a_point_is_an_error() -> void:
+	for every: float in [0.0, 1.5]:
+		var defs := ContentFixture.door()
+		(ContentFixture.find(defs, &"balance.door") as BalanceDef).sigh_every = every
+		_assert_error(defs, "balance.door: a sigh must come between none and one point of patience")
+
+
+func test_door_seconds_below_zero_are_an_error() -> void:
+	var defs := ContentFixture.door()
+	(ContentFixture.find(defs, &"balance.door") as BalanceDef).door_seconds_per_action = -1.0
+	_assert_error(defs, "balance.door: the seconds of door for each action are below zero")
+
+
+func _assert_error(defs: Array[Resource], expected: String) -> void:
+	var db := ContentFixture.db(defs)
+	for error: String in db.errors:
+		if error.contains(expected):
+			pass_test(error)
+			return
+	fail_test("no error mentions %s; errors: %s" % [expected, db.errors])

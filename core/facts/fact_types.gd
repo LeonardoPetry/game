@@ -66,13 +66,18 @@ const ROPE_FOLLOWED := &"rope_followed"
 ## the periscope, or "" when it lit none), visitor (the one at the door it lit
 ## through the open gap or from the periscope, or "" when it lit none).
 const LIGHTNING_STRUCK := &"lightning_struck"
+## The visitor at the door ran out of patience waiting, with no action to blame
+## (card #91): recorded just before the visitor_left or door_forced it brings,
+## so whoever walks back from the leaving finds no investigation behind it.
+## Args: visitor.
+const WAITED_OUT := &"waited_out"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
 	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
-	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK,
+	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -102,6 +107,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	HAND_HURT: ["stop"],
 	ROPE_FOLLOWED: ["stop", "visitor"],
 	LIGHTNING_STRUCK: ["post", "stop", "visitor"],
+	WAITED_OUT: ["visitor"],
 }
 
 

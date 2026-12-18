@@ -395,6 +395,19 @@ Escolhas do Leonardo no #90 (18/12):
 | Quanto o tempo pesa (**Decidido**) | Bem menos que uma ação: um suspiro de tempos em tempos, nunca um recuo. Assim o jogador ainda liga o recuo forte ao ponto sensível | O tempo pesar como uma ação: o recuo do ponto sensível se misturaria à impaciência |
 | Antes de o jogador chegar à porta (**Decidido**) | O tempo só mexe no humor (a batida mais forte, a voz subindo) e nunca leva a paciência abaixo do que ainda deixa as ações de N. Assim N vale de qualquer ponto da cabine, e o simulador não precisa modelar a caminhada | A caminhada gastar paciência sem piso: um impostor poderia mostrar menos de N sinais porque o jogador estava na escotilha |
 
+Escolhas do Matheus no #91 (18/12), provisórias até o playtest #53:
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Quanto se gasta (**Proposta**) | O tempo gasta frações de ponto, contadas em passos de 0,1 s. Cada visitante tem os segundos que levam para gastar 1 ponto, e um suspiro aparece a cada quarto de ponto | Um ponto inteiro por suspiro: toda ação custa 1, e o menino (paciência 3) iria embora com um só suspiro na porta, antes do segundo sinal |
+| Onde vale o piso (**Proposta**) | Sempre fora do posto da porta, também quando o jogador sai no meio do encontro para o periscópio ou para pegar a lanterna | Só até a primeira chegada à porta: andar até o periscópio gastaria sem piso, e o simulador teria de modelar a caminhada |
+| Quanto o piso guarda (**Proposta**) | O preço do jeito mais caro de mostrar N sinais (entre todos os N sinais que um impostor pode sortear, o conjunto de ações mais barato que os mostra), com o ponto sensível em dobro e a insistência das ações já feitas no encontro, mais 6 s de porta por ação e 6 s para responder. Sai do catálogo e das ações do jogador, igual para humano e impostor | Guardar pelos sinais sorteados: a espera mudaria com a natureza e denunciaria o impostor. Cobrar as ações de N como as primeiras do encontro: quem pergunta, sai e volta paga insistência que o piso não guardou (achado da revisão do #91) |
+| Quem já esgotou (**Proposta**) | Quem saiu sem paciência volta no dia seguinte e espera a resposta: o tempo só manda embora quem ele mesmo cansa | O tempo mandar embora no primeiro passo: o jogador nunca mais responderia a quem voltou |
+| O humor pelo tempo (**Proposta**) | O visitante continua calmo até o primeiro suspiro | Inquieto no primeiro décimo de segundo: o tempo pesaria no humor como uma ação |
+| O ritmo de cada um (**Proposta**) | Segundos para gastar 1 ponto: noiva 60, mãe 45, acendedor 45, menino 30 | — |
+| O que o simulador confere (**Proposta**) | O pior caso: o jogador longe da porta até o piso, depois 6 s na porta antes de cada ação e 6 s para responder, com o impostor ainda na porta | Não passar tempo: a regra nova ficaria sem conferência |
+| Como a tela mostra (**Proposta**) | Na porta, uma linha curta de suspiro por uns 3 s, mais leve que qualquer reação a uma ação. Longe dela, as batidas vêm mais cedo e tremem mais a porta conforme o humor | Mostrar só a troca de humor: o jogador não perceberia o tempo entre dois humores |
+
 ### O relógio, a lanterna e a luz
 
 | Ponto | Escolha | Alternativa descartada |

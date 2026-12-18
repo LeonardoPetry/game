@@ -17,6 +17,11 @@ extends Resource
 ## Temperament: the patience spent on investigation before the visitor gives
 ## up (a human leaves, an impostor forces the door).
 @export_range(1, 20) var patience: int = 5
+## Temperament too (card #91): seconds of waiting at the door that wear one
+## point of patience, a fraction a step at a time. 0: the time never wears this
+## visitor, as before #91; every visitor of the game has a pace
+## (tests/content/test_patience_catalog.gd).
+@export_range(0.0, 600.0) var seconds_per_patience: float = 0.0
 ## The action that costs double with this visitor, like the lantern in the face
 ## of the wounded. Optional.
 @export var sore_point: InvestigationDef

@@ -296,6 +296,26 @@ func test_a_knock_shakes_the_door_until_someone_comes() -> void:
 	assert_false(_carriage.call(&"knock_shaking"), "the door knocked with nobody there")
 
 
+# Card #91 (docs/brainstorm.md, "A paciência por tempo"): away from the door the
+# time only moves the mood, and the player hears it in the knocks, which come
+# sooner and shake harder the closer the visitor is to the limit.
+func test_an_impatient_visitor_knocks_sooner_and_harder() -> void:
+	_carriage.call(&"_process", FRAME)
+	var calm_strength: float = _carriage.call(&"knock_strength")
+	for i: int in 3:
+		Game.submit(Investigate.new(TEST_VISITOR, &"investigation.ask"))
+	assert_eq(Game.rules.visitor_mood(TEST_VISITOR), RunRules.MOOD_AT_LIMIT)
+	simulate(_carriage, ceili(Carriage.KNOCK_SECONDS / FRAME) + 1, FRAME)
+	var frames_to_knock := 0
+	for frame: int in ceili(Carriage.KNOCK_EVERY / FRAME):
+		_carriage.call(&"_process", FRAME)
+		frames_to_knock += 1
+		if _carriage.call(&"knock_shaking"):
+			break
+	assert_lt(frames_to_knock * FRAME, Carriage.KNOCK_EVERY * 0.75, "the visitor at the limit knocked as slowly as a calm one")
+	assert_gt(_carriage.call(&"knock_strength"), calm_strength, "the knock at the limit shook no harder")
+
+
 func test_each_post_has_a_spot_and_something_the_sight_finds() -> void:
 	for post: StringName in RunState.POSTS:
 		assert_not_null(_carriage.call(&"post_spot", post), "no spot for the %s" % post)

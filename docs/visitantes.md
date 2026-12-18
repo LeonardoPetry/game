@@ -40,7 +40,7 @@ Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam s
 
 **Segredo:** o filho morreu depois do pulso. Como o mundo não deixa as coisas terminarem, o que sobrou dele ficou na boneca, que era dele (objetos pessoais carregam vestígios, `docs/lore.md`). O vestígio da mãe é proteger a cria, e ele continua cumprindo essa função, agora sobre a boneca. É também o vínculo que a mantém sendo alguém: sem a boneca, ela começa a se apagar. A boneca não se mexe nem faz nada sozinha. O horror é o jeito como a mãe a trata.
 
-**Temperamento:** paciência 4. Quando acaba, as batidas apressam e a voz sobe, mas ela logo se cala ("shh") para não acordar o filho. A humana vai embora procurar outra porta; a impostora força a porta.
+**Temperamento:** paciência 4; a espera gasta um ponto a cada 45 s (**Proposta**, card #91). Quando acaba, as batidas apressam e a voz sobe, mas ela logo se cala ("shh") para não acordar o filho. A humana vai embora procurar outra porta; a impostora força a porta.
 
 **Ponto sensível:** erguer a lanterna. A luz cai no rosto do filho. "Apaga isso. Vai acordar ele."
 
@@ -100,7 +100,7 @@ A boneca e o "meu filho" não são sinal de nada. Quem recusa a mãe por ela ser
 
 **Segredo:** antes do pulso, ele acendia os lampiões de uma estrada. Hoje os lampiões dessa estrada nunca apagam e nunca gastam óleo, como as chamas que não consomem o combustível (`docs/lore.md`, "O mundo depois da transformação"). Ele os acende assim mesmo, toda noite, e pede óleo porque acha que precisa. É o vestígio de uma função, e é dos que mais resistem, porque ele nunca deixou de cumpri-la. A pista aponta para um fato que a lore já decidiu; não abre mistério novo.
 
-**Temperamento:** paciência 4, apressado (era 3: o simulador mostrou que, com o relâmpago dobrado, o impostor forçava a porta antes de mostrar N sinais; decidido pelo Matheus no card #79). A estrada escurece sem ele. Quando acaba, as batidas ficam duras e secas. O humano vai embora atrás de óleo em outro lugar; o impostor força a porta.
+**Temperamento:** paciência 4, apressado; a espera gasta um ponto a cada 45 s (**Proposta**, card #91; a paciência era 3: o simulador mostrou que, com o relâmpago dobrado, o impostor forçava a porta antes de mostrar N sinais; decidido pelo Matheus no card #79). A estrada escurece sem ele. Quando acaba, as batidas ficam duras e secas. O humano vai embora atrás de óleo em outro lugar; o impostor força a porta.
 
 De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta imitaria o sinal "batida errada" e seria um segundo sinal falso.
 
@@ -158,7 +158,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 
 **Segredo:** o noivo saiu pela estrada antes da cerimônia e morreu nela. A cerimônia nunca terminou, e o mundo a reteve, como fez com as cerimônias que as comunidades mantinham funcionando (`docs/lore.md`). Ela espera um homem que nunca vai chegar e já não lembra o rosto dele. O noivo não é nenhum outro personagem; o fio fica livre para os autores.
 
-**Temperamento:** paciência 5, a mais paciente. Esperar é o que ela faz. Quando acaba, a humana para de bater e vai esperar na estrada; a impostora força a porta.
+**Temperamento:** paciência 5, a mais paciente; a espera gasta um ponto a cada 60 s, o ritmo mais lento (**Proposta**, card #91). Esperar é o que ela faz. Quando acaba, a humana para de bater e vai esperar na estrada; a impostora força a porta.
 
 **Ponto sensível:** abrir a fresta. "Não olha. Dá azar ver a noiva antes." A superstição existe nas duas línguas, então traduz.
 
@@ -214,7 +214,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 
 **Segredo:** o pai era ator no teatro de máscaras da Feira (a parada do teatro já tem arte em `arte/cenarios/feira/`). Antes de cada espetáculo, o pai dizia: "Não tira a máscara até o pano descer." O pai morreu, e o espetáculo nunca terminou. O menino continua no papel, cumprindo a última instrução. Isso não afirma nada sobre a Feira além de que ela teve um teatro com atores, o que a arte já mostra.
 
-**Temperamento:** paciência 3. Criança não espera. Quando acaba, as batidas ficam rápidas e a voz falha mais. O humano corre de volta para a Feira; o impostor força a porta.
+**Temperamento:** paciência 3; a espera gasta um ponto a cada 30 s, o ritmo mais rápido (**Proposta**, card #91). Criança não espera. Quando acaba, as batidas ficam rápidas e a voz falha mais. O humano corre de volta para a Feira; o impostor força a porta.
 
 **Ponto sensível:** olhar pelo periscópio. "Para de me olhar de cima."
 

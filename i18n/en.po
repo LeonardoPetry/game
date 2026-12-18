@@ -40,6 +40,11 @@ msgstr "The knocking quickens, and the voice outside rises."
 msgid "ui.door.mood.at_limit"
 msgstr "Fists on the door. Whoever is outside will not wait much longer."
 
+#. Door: the time spent waiting wore a little of the knocker's patience (card
+#. #91). Much lighter than the reactions to actions, never a flinch.
+msgid "ui.door.sigh"
+msgstr "Outside, someone huffs quietly and shifts from one foot to the other."
+
 #. Door: the last action hit the sore point of whoever knocks (it costs double).
 msgid "ui.door.sore_point"
 msgstr "A sharp flinch outside. That bothered them more than the rest."

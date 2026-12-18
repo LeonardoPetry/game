@@ -67,6 +67,7 @@ name_key = "visitor.lamplighter.name"
 greeting_key = "visitor.lamplighter.greeting"
 impostor_chance = 0.5
 patience = 4
+seconds_per_patience = 45.0
 sore_point = ExtResource("7_sore_point")
 quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")

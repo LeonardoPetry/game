@@ -11,9 +11,16 @@
 # which set that is; how a player who guesses fares is for the playtest and #64.
 # The sets double with each action of content/door (5 today, 32 replays a run).
 # The tells of the weather (TellDef.by_weather) never count for N (card #90):
-# rain and lightning are luck, which no set of actions brings about. The
-# simulator passes no time, so no lightning falls in it anyway; a human's quirks
-# all count for M, weather or not.
+# rain and lightning are luck, which no set of actions brings about, even when a
+# lightning falls in the time the simulator passes; a human's quirks all count
+# for M, weather or not.
+# The time wears the patience (card #91), so each impostor is played in the
+# worst case the rules allow: the player away from the door until the time
+# reaches the floor, then at the door's post, waiting the balance's
+# door_seconds_per_action before each action and once more to answer. Visitors
+# knock one at a time, so whoever is at the door before an impostor is ignored,
+# and the impostor too once measured. Leaving the door after some actions is
+# left to the core tests: the floor then prices the rest of N after them.
 # Asking a visitor with a script (card #79) asks the first question offered:
 # every question reveals what asking reveals, so which one never changes the
 # tells, and the cheaper opening is left out, which can only show fewer.
@@ -102,25 +109,44 @@ static func _shown(content: ContentDB, run_seed: int) -> Dictionary[StringName, 
 
 # Every set of actions, in id order. A set that leaves the impostor at the door
 # costs the same in any order, since insistence grows with the number of
-# actions and not with which, so no order shows more. Visitors do not affect
-# each other at the door, so one replay per set plays all the impostors.
+# actions and not with which, and every action waits the same seconds before
+# it, so no order shows more. Visitors do not affect each other at the door, so
+# one replay per set plays all the impostors, each in turn.
 static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dictionary[StringName, Array]) -> void:
-	var impostors: Array[StringName] = []
-	for id: StringName in shown:
-		if shown[id][0] == VisitorInstance.IMPOSTOR:
-			impostors.append(id)
-	if impostors.is_empty():
+	if not shown.values().any(func(entry: Array) -> bool: return entry[0] == VisitorInstance.IMPOSTOR):
 		return
 	var actions := content.investigations()
+	var door_steps := roundi(content.balance().door_seconds_per_action * PassTime.STEPS_PER_SECOND)
 	for mask: int in range(1 << actions.size()):
 		var rules := RunRules.start(content, run_seed)
-		for id: StringName in impostors:
-			for i: int in actions.size():
-				if mask & (1 << i):
-					rules.submit(_investigation(rules, id, actions[i].id))
+		var id := rules.visitor_at_door()
+		while id != &"":
+			if shown[id][0] == VisitorInstance.IMPOSTOR:
+				_wait_down_to_the_floor(rules, content.visitor(id))
+				rules.submit(EnterPost.new(RunState.POST_DOOR))
+				for i: int in actions.size():
+					if mask & (1 << i) and rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
+						rules.submit(PassTime.new(door_steps))
+						rules.submit(_investigation(rules, id, actions[i].id))
+				# The player still has to answer: the impostor must be at the door
+				# after the seconds that takes.
+				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
+					rules.submit(PassTime.new(door_steps))
+				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
+					var sought := rules.seen_tells(id).filter(func(tell_id: StringName) -> bool: return not _by_weather(content, tell_id))
+					shown[id][1] = maxi(shown[id][1], sought.size())
+				rules.submit(LeavePost.new())
 			if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
-				var sought := rules.seen_tells(id).filter(func(tell_id: StringName) -> bool: return not _by_weather(content, tell_id))
-				shown[id][1] = maxi(shown[id][1], sought.size())
+				rules.submit(IgnoreVisitor.new(id))
+			id = rules.visitor_at_door()
+
+
+# Away from the door, for as long as the whole patience would take to wear: the
+# time stops at the floor, wherever that is.
+static func _wait_down_to_the_floor(rules: RunRules, def: VisitorDef) -> void:
+	var steps := ceili(def.patience * def.seconds_per_patience * PassTime.STEPS_PER_SECOND)
+	if steps > 0:
+		rules.submit(PassTime.new(steps))
 
 
 # Whoever is left out knocks again the next day, a human who ran out of

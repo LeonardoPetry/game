@@ -217,10 +217,49 @@ func test_the_sore_point_the_last_action_hit_shows_while_the_visitor_goes() -> v
 	assert_false(_label("SorePoint", screen).visible, "still shown for the next one")
 
 
+# Card #91: the time wears the visitor a little at a time, and the plaque shows
+# each sigh for a while, softer than any reaction to an action.
+func test_a_sigh_shows_for_a_while_as_the_time_wears_the_visitor() -> void:
+	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
+	visitor.patience = 20
+	visitor.seconds_per_patience = 10.0
+	var defs: Array[Resource] = [visitor]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var screen := _new_door()
+	screen.set_process(false)
+	Game.submit(EnterPost.new(RunState.POST_DOOR))
+	Game.submit(PassTime.new(24))
+	assert_false(_label("Sigh", screen).visible, "a sigh before a quarter of a point")
+	Game.submit(PassTime.new(1))
+	assert_true(_label("Sigh", screen).visible, "the time wore the visitor without a sigh")
+	assert_eq(_label("Sigh", screen).text, "ui.door.sigh")
+	screen.call(&"_process", DoorScreen.SIGH_SECONDS + 0.1)
+	assert_false(_label("Sigh", screen).visible, "the sigh never faded")
+
+
+# Sighs counted before the door was shown (the player walking, another day) are
+# not news: the plaque shows only those that come while it is up.
+func test_the_door_shown_after_the_sighs_does_not_show_them() -> void:
+	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
+	visitor.patience = 20
+	visitor.seconds_per_patience = 10.0
+	var defs: Array[Resource] = [visitor]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	Game.submit(PassTime.new(300))
+	assert_gt(Game.rules.visitor_sighs(&"visitor.a"), 0)
+	var screen := _new_door()
+	screen.set_process(false)
+	assert_false(_label("Sigh", screen).visible, "old sighs shown as new")
+
+
 func test_the_reactions_are_translated() -> void:
 	for language: String in ["pt_BR", "en"]:
 		var translation := load("res://i18n/%s.po" % language) as Translation
-		for key: String in ["ui.door.mood.uneasy", "ui.door.mood.impatient", "ui.door.mood.at_limit", "ui.door.sore_point"]:
+		for key: String in ["ui.door.mood.uneasy", "ui.door.mood.impatient", "ui.door.mood.at_limit", "ui.door.sore_point", "ui.door.sigh"]:
 			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
 
 
