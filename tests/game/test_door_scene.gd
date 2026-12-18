@@ -40,9 +40,15 @@ func before_all() -> void:
 	_saved_rules = Game.rules
 
 
+# Put back connected, as in test_map_scene.gd: Game.start_run disconnects the
+# run it replaces, and a run put back deaf no longer reached the screens of the
+# test files after this one.
 func after_all() -> void:
 	Game.content = _saved_content
 	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
 
 
 func before_each() -> void:
