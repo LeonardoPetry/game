@@ -2,7 +2,8 @@
 # the door. The gap opens and the lantern is raised toward the door while the
 # visitor there has been investigated with them in this encounter, and both go
 # back when the visitor leaves the door. The cabin lives in the world's
-# SubViewport of the main scene, seen through the seated camera.
+# SubViewport of the main scene, seen through the eyes of the player on foot
+# (card #88).
 #
 # The catalog is the test visitor plus the door's actions and the balance, as
 # in test_door_scene.gd, so new visitors in content/ do not move these tests.
@@ -23,6 +24,9 @@ const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balanc
 # Long enough for the door and the lantern to settle where the core put them.
 const SETTLE_FRAMES := 60
 const FRAME := 1.0 / 30.0
+# Where the eyes were on the bench before card #88: the side windows were laid
+# out for that look.
+const BENCH_EYE := Vector3(0.0, 1.1, 0.7)
 
 var _carriage: Node3D
 var _saved_content: ContentDB
@@ -75,7 +79,7 @@ func test_the_gap_shuts_when_the_visitor_leaves_the_door() -> void:
 func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
 	_settle()
-	assert_lantern_at("LanternRaised")
+	assert_lantern_at("LanternAtDoor")
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the lantern opened the gap")
 	Game.submit(IgnoreVisitor.new(TEST_VISITOR))
 	_settle()
@@ -96,7 +100,7 @@ func test_the_gap_and_lantern_wait_for_the_flash_of_a_visitor_the_lightning_sent
 	assert_eq(Game.rules.visitor_at_door(), &"", "the lightning sent the visitor away")
 	simulate(_carriage, 9, FRAME)
 	assert_almost_eq(_door_angle(), Carriage.GAP_ANGLE, 0.01, "the gap shut during the flash")
-	assert_lantern_at("LanternRaised")
+	assert_lantern_at("LanternAtDoor")
 	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME) + SETTLE_FRAMES, FRAME)
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the gap stayed open")
 	assert_lantern_at("LanternRest")
@@ -177,38 +181,25 @@ func test_without_a_run_the_cabin_shows_nothing_open() -> void:
 	assert_almost_eq((carriage.find_child("DoorHinge") as Node3D).rotation.y, 0.0, 0.001)
 
 
-func test_the_main_scene_shows_the_cabin_through_the_seated_camera() -> void:
+func test_the_main_scene_shows_the_cabin_through_the_player_s_eyes() -> void:
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(main)
+	(main.get_node("Posts") as CabinPosts).drives_mouse = false
 	var world := main.find_child("World") as SubViewport
 	var carriage := main.find_child("Carriage")
 	assert_not_null(carriage, "the main scene has no cabin")
 	if carriage != null:
 		assert_true(world.is_ancestor_of(carriage), "the cabin is outside the world's SubViewport")
-	assert_true(world.get_camera_3d() is SeatedCamera, "the world is not seen through the seated camera")
+	assert_eq(world.get_camera_3d(), (carriage.find_child("Walker") as CabinWalker).eyes, "the world is not seen through the player's eyes")
 
 
-# Card #83: the player goes to the door. The camera leaves the bench for the
-# door's spot and holds still there, and the hand rises from below the screen,
-# its sleeve still cut by the bottom edge; back on the bench, all of it returns.
-func test_at_the_door_the_camera_stands_at_the_door_and_holds_still() -> void:
-	var camera := _carriage.find_child("SeatedCamera") as SeatedCamera
-	var seat := camera.position
-	_carriage.call(&"approach_door", true)
-	_settle()
-	assert_almost_eq(camera.position, (_carriage.find_child("DoorSpot") as Node3D).position, Vector3.ONE * 0.01)
-	assert_true(camera.still, "the cursor still turns the view at the door")
-	_carriage.call(&"approach_door", false)
-	_settle()
-	assert_almost_eq(camera.position, seat, Vector3.ONE * 0.01)
-	assert_false(camera.still)
-
-
+# Card #83: at the door the hand rises from below the screen, its sleeve still
+# cut by the bottom edge; away from the door it goes down again.
 func test_the_hand_rises_from_below_the_screen_at_the_door() -> void:
 	var hand := _carriage.find_child("Hand") as Control
 	var bottom := hand.get_viewport_rect().size.y
 	_settle()
-	assert_gte(hand.position.y, bottom - 0.5, "the hand shows on the bench")
+	assert_gte(hand.position.y, bottom - 0.5, "the hand shows away from the door")
 	_carriage.call(&"approach_door", true)
 	_settle()
 	assert_lt(hand.position.y, bottom - hand.size.y * 0.5, "the hand did not rise")
@@ -218,8 +209,9 @@ func test_the_hand_rises_from_below_the_screen_at_the_door() -> void:
 	assert_gte(hand.position.y, bottom - 0.5)
 
 
-# Raised where it hangs from the bench, the lantern would fill the view at the
-# door (seen in the captures of #83).
+# Raised from the bench, the lantern filled the view at the door (seen in the
+# captures of #83). Since card #88 it is raised only at the door, and hangs
+# beside it whether or not the player stays there.
 func test_the_lantern_raised_at_the_door_hangs_beside_it() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
 	_carriage.call(&"approach_door", true)
@@ -227,42 +219,111 @@ func test_the_lantern_raised_at_the_door_hangs_beside_it() -> void:
 	assert_lantern_at("LanternAtDoor")
 	_carriage.call(&"approach_door", false)
 	_settle()
-	assert_lantern_at("LanternRaised")
+	assert_lantern_at("LanternAtDoor")
 
 
-func test_a_click_on_the_door_asks_to_go_there_once() -> void:
-	watch_signals(_carriage)
-	var pick := _carriage.find_child("DoorPick") as Area3D
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	pick.input_event.emit(null, click, Vector3.ZERO, Vector3.ZERO, 0)
-	assert_signal_emit_count(_carriage, "door_pressed", 1)
+# Card #88: the lantern is carried in the hand, and the sight cannot find it
+# there, nor raised at a visitor; back on its hook it can be taken again.
+func test_the_lantern_in_hand_follows_the_eyes_and_leaves_the_sight() -> void:
+	var pick := _carriage.get_node("%LanternPick") as Area3D
+	assert_ne(pick.collision_layer, 0, "the lantern on its hook cannot be found")
+	_carriage.set(&"lantern_in_hand", true)
+	_settle()
+	assert_lantern_at("LanternInHand")
+	assert_eq(pick.collision_layer, 0, "the sight finds the lantern in hand before what it points at")
+	var walker := _carriage.get_node("Walker") as CabinWalker
+	walker.angles = Vector2(0.0, PI * 0.5)
+	walker.place_eyes(1.0)
+	_carriage.call(&"_process", 0.0)
+	assert_lantern_at("LanternInHand")
+	_carriage.set(&"lantern_in_hand", false)
+	_settle()
+	assert_lantern_at("LanternRest")
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_settle()
+	assert_false(_carriage.call(&"lantern_can_be_taken"), "a raised lantern can be taken")
+	assert_eq(pick.collision_layer, 0)
+
+
+# REGRESSÃO — review of #88: the empty hook sat on the usable layer in the same
+# place and shape as the lantern hanging on it, and the sight's ray found either
+# one, so aiming at the lantern could do nothing. Through the sight, as played.
+func test_the_sight_finds_the_hanging_lantern_and_then_its_empty_hook() -> void:
+	var walker := _carriage.get_node("Walker") as CabinWalker
+	var rest := (_carriage.get_node("%LanternRest") as Node3D).global_position
+	# Clear of the bench, which would push the body out of it.
+	walker.global_position = Vector3(rest.x - 0.5, 0.0, rest.z - 0.2)
+	var at := rest - (walker.global_position + Vector3(0.0, CabinWalker.EYE_HEIGHT, 0.0))
+	walker.angles = Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	walker.place_eyes(1.0)
+	for frame: int in 3:
+		await wait_physics_frames(1)
+		assert_eq(walker.aimed(), _carriage.get_node("%LanternPick"), "the sight missed the lantern on its hook")
+	_carriage.set(&"lantern_in_hand", true)
+	await wait_physics_frames(2)
+	assert_eq(walker.aimed(), _carriage.get_node("%LanternHook"), "the sight missed the empty hook")
+
+
+# REGRESSÃO — review of #88: the cabin, parent of the walker, placed the lantern
+# in hand before the walker placed the eyes, so it trailed the head a frame.
+func test_the_eyes_move_before_the_lantern_in_hand_follows_them() -> void:
+	var walker := _carriage.get_node("Walker") as CabinWalker
+	assert_lt(walker.process_priority, _carriage.process_priority, "the lantern in hand is placed before the eyes")
+
+
+# Card #88 (docs/brainstorm.md, "A batida longe da porta"): the knock shakes the
+# door and shakes dust down, again while nobody comes, and stops for a player at
+# the door or a door left alone.
+func test_a_knock_shakes_the_door_until_someone_comes() -> void:
+	var dust := _carriage.get_node("%KnockDust") as CPUParticles3D
+	_carriage.call(&"_process", FRAME)
+	assert_true(_carriage.call(&"knock_shaking"), "the knock did not shake the door")
+	assert_true(dust.emitting, "the knock shook no dust down")
+	simulate(_carriage, ceili(Carriage.KNOCK_SECONDS / FRAME) + 1, FRAME)
+	assert_false(_carriage.call(&"knock_shaking"))
+	var knocked := false
+	for frame: int in ceili(Carriage.KNOCK_EVERY / FRAME):
+		_carriage.call(&"_process", FRAME)
+		knocked = knocked or _carriage.call(&"knock_shaking")
+	assert_true(knocked, "nobody came and the door knocked no more")
 	_carriage.call(&"approach_door", true)
-	pick.input_event.emit(null, click, Vector3.ZERO, Vector3.ZERO, 0)
-	assert_signal_emit_count(_carriage, "door_pressed", 1, "a click at the door went to the door again")
+	simulate(_carriage, ceili((Carriage.KNOCK_EVERY + Carriage.KNOCK_SECONDS) / FRAME) + 1, FRAME)
+	assert_false(_carriage.call(&"knock_shaking"), "the door knocked at the player standing there")
+	_carriage.call(&"approach_door", false)
+	Game.submit(HoldDoor.new(TEST_VISITOR))
+	simulate(_carriage, ceili((Carriage.KNOCK_EVERY + Carriage.KNOCK_SECONDS) / FRAME) + 1, FRAME)
+	assert_false(_carriage.call(&"knock_shaking"), "the door knocked with nobody there")
 
 
-func test_the_main_scene_ties_the_door_screen_to_the_cabin() -> void:
-	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
-	add_child_autofree(main)
-	var world := main.find_child("World") as SubViewport
-	var carriage := main.find_child("Carriage")
-	var door := main.get_node("Interface/Door")
-	var plaque := door.get_node("Plaque") as Control
-	var camera := carriage.find_child("SeatedCamera") as SeatedCamera
-	assert_true(world.physics_object_picking, "the world does not pick the door under the cursor")
-	carriage.emit_signal(&"door_pressed")
-	assert_true(plaque.visible, "the click on the door did not reach the door's screen")
-	assert_true(camera.still, "the door's screen did not take the cabin to the door")
-	door.call(&"leave_door")
-	assert_false(camera.still)
+func test_each_post_has_a_spot_and_something_the_sight_finds() -> void:
+	for post: StringName in RunState.POSTS:
+		assert_not_null(_carriage.call(&"post_spot", post), "no spot for the %s" % post)
+	var uses: Array[StringName] = []
+	for area: Node in _carriage.find_children("*", "Area3D", true, false):
+		if area.has_meta(&"use"):
+			uses.append(area.get_meta(&"use"))
+	for post: StringName in RunState.POSTS:
+		assert_has(uses, post, "the sight finds no %s" % post)
 
 
-func assert_lantern_at(marker: String) -> void:
-	var lantern := _carriage.find_child("Lantern") as Node3D
-	var at := _carriage.find_child(marker) as Node3D
-	assert_almost_eq(lantern.global_position, at.global_position, Vector3.ONE * 0.01, "lantern not at %s" % marker)
+# Card #88: the roof's lens looks down at the visitor past the door's wall. The
+# first one, clipped by its near plane, showed the wall's planks over the
+# visitor's chest and a black band where the cut fell; it sees the visitor and
+# the night behind them only, and has the face in the picture.
+func test_the_roof_periscope_sees_the_visitor_and_nothing_of_the_cabin() -> void:
+	var roof := _carriage.call(&"visitor_periscope") as SeatedCamera
+	roof.follows_cursor = false
+	roof.make_current()
+	roof._process(0.0)
+	var portrait := _carriage.get_node("Portrait") as Node3D
+	for node: Node in _carriage.find_children("*", "VisualInstance3D", true, false):
+		var seen := ((node as VisualInstance3D).layers & roof.cull_mask) != 0
+		assert_eq(seen, portrait.is_ancestor_of(node), "%s seen from the roof: %s" % [node.name, seen])
+	var figure := portrait.get_node("Figure") as MeshInstance3D
+	var box := figure.global_transform * figure.get_aabb()
+	var face := box.get_center() + Vector3(0.0, box.size.y * 0.3, 0.0)
+	assert_true(roof.is_position_in_frustum(face), "the face is out of the picture")
+	assert_gt(roof.global_position.y, box.end.y, "the lens is not above the visitor")
 
 
 func test_the_visitor_stands_outside_the_door() -> void:
@@ -282,7 +343,7 @@ func test_the_visitor_stands_outside_the_door() -> void:
 # bench, a look out to each side, a little toward the door, crosses no part of
 # the cabin, and the stage stands outside.
 func test_each_side_wall_has_a_window_onto_the_stage() -> void:
-	var eye := (_carriage.get_node("SeatedCamera") as Node3D).global_position
+	var eye := BENCH_EYE
 	for side: float in [-1.0, 1.0]:
 		var outside := Vector3(side * 3.0, eye.y, eye.z - 1.3)
 		for part: Node in _carriage.get_node("Cabin").find_children("*", "MeshInstance3D", true, false):
@@ -295,8 +356,14 @@ func test_each_side_wall_has_a_window_onto_the_stage() -> void:
 func test_the_lightning_shadow_falls_where_the_gap_shows_it() -> void:
 	# Card #77: the shadow sat to the visitor's right, behind the door's edge,
 	# and at 26° the hooded woman showed 0 px of it: a human looked like a
-	# creature. The gap shows the visitor's left side from the seat.
-	var camera := _carriage.get_node("SeatedCamera") as Camera3D
+	# creature. Since card #88 the measure is from the door's post, where the
+	# player stands to look. It checks only that the shadow's middle stands
+	# clear of the figure's: whether the door's edge hides it there is the gap
+	# board's count (tools/art_pipeline/prancha_fresta.gd).
+	var walker := _carriage.get_node("Walker") as CabinWalker
+	walker.lock_to(_carriage.get_node("%DoorSpot") as Node3D)
+	walker.place_eyes(1.0)
+	var camera := walker.eyes
 	var portrait := _carriage.get_node("Portrait") as Node3D
 	var figure := camera.unproject_position((portrait.get_node("Figure") as Node3D).global_position)
 	var shadow := camera.unproject_position((portrait.get_node("Shadow") as Node3D).global_position)
@@ -331,3 +398,9 @@ func _add_door_content(defs: Array[Resource]) -> void:
 	for folder: String in DOOR_CONTENT:
 		for file: String in ResourceLoader.list_directory(folder):
 			defs.append(load(folder.path_join(file)))
+
+
+func assert_lantern_at(marker: String) -> void:
+	var lantern := _carriage.find_child("Lantern") as Node3D
+	var at := _carriage.find_child(marker) as Node3D
+	assert_almost_eq(lantern.global_position, at.global_position, Vector3.ONE * 0.01, "lantern not at %s" % marker)

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/stop/stop.gd" id="1_stop"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://game/ui/eyepiece.gd" id="eyepiece"]
 
 [node name="Stop" type="Control"]
 layout_mode = 3
@@ -15,6 +16,7 @@ theme = ExtResource("2_theme")
 script = ExtResource("1_stop")
 
 [node name="Eyepiece" type="Control" parent="."]
+script = ExtResource("eyepiece")
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

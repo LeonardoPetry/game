@@ -1,7 +1,8 @@
 # A stop on the screen (card #55): the painting rides in and stands behind the
 # carriage, each find shows only under the search that reveals it, the periscope
-# is a second camera the player raises and lowers, and the plaque offers the
-# searches while the carriage stands there with nobody at the door.
+# is a second camera the player raises by stopping at its post, and the window's
+# plaque offers the searches while the carriage stands there with nobody at the
+# door (card #88).
 # The catalog is the small region of ContentFixture with its stop. The Game
 # autoload is shared by every test file, so its catalog and run are put back.
 # Left out on purpose: how a stop looks (the light, the sizes), checked by eye
@@ -156,10 +157,10 @@ func test_a_find_only_the_periscope_makes_out_shows_only_through_it() -> void:
 	_start(defs)
 	_go_to_stop()
 	assert_eq(_visible_finds(), [])
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	_step(FRAME)
 	assert_eq(_visible_finds(), [ContentFixture.FIND_PLAIN])
-	_button(PERISCOPE).pressed.emit()
+	_posts().leave()
 	_step(FRAME)
 	assert_eq(_visible_finds(), [])
 
@@ -173,7 +174,7 @@ func test_without_oil_the_periscope_is_blind_but_for_the_flash() -> void:
 	balance.lantern_oil = balance.oil_per_length
 	_start(defs)
 	_go_to_stop()
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	_step(FRAME)
 	assert_true((_stop as StopScreen).periscope_blind())
 	Game.submit(SearchStop.new(LIGHTNING))
@@ -192,81 +193,119 @@ func test_a_periscope_that_needs_no_light_sees_with_the_lantern_out() -> void:
 	_start(defs)
 	_go_to_stop()
 	assert_false(Game.rules.lantern_burns())
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	_step(FRAME)
 	assert_false((_stop as StopScreen).periscope_blind())
 
 
 func test_with_oil_the_periscope_sees() -> void:
 	_go_to_stop()
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	_step(FRAME)
 	assert_false((_stop as StopScreen).periscope_blind())
 
 
-func test_the_periscope_button_raises_and_lowers_it() -> void:
+# Card #88: the periscope is a post. Stopping there searches and raises it,
+# getting up lowers it, and looking again is the same search.
+func test_the_periscope_post_raises_and_lowers_it() -> void:
 	_go_to_stop()
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	assert_true(_periscope().current)
 	assert_true((_stop.get_node("%Eyepiece") as Control).visible)
-	assert_eq(_button(PERISCOPE).text, "ui.stop.lower_periscope")
-	_button(PERISCOPE).pressed.emit()
+	_posts().leave()
 	assert_true(_seat().current)
 	assert_false((_stop.get_node("%Eyepiece") as Control).visible)
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 1, "looking again is the same search")
+
+
+# Was: the periscope button lowered it again; the periscope has no button since
+# card #88, and a walk to its post is the only way up.
+func test_the_periscope_has_no_button_at_the_window() -> void:
+	_go_to_stop()
+	_enter(RunState.POST_WINDOW)
+	assert_null(_button(PERISCOPE))
+	assert_not_null(_button(LIGHTNING))
 
 
 func test_only_the_camera_in_use_turns() -> void:
 	_go_to_stop()
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
+	var walker := _walker()
+	var facing := walker.angles
 	Input.action_press(&"look_left")
-	_seat()._process(0.5)
+	walker._process(0.5)
 	_periscope()._process(0.5)
 	Input.action_release(&"look_left")
-	assert_eq(_seat().angles, Vector2.ZERO)
+	assert_eq(walker.angles, facing, "the player turned at the periscope")
 	assert_gt(_periscope().angles.y, 0.0)
 
 
-func test_escape_lowers_the_periscope() -> void:
+# Was: Esc lowered the periscope. Since card #88 leave_post gets the player up
+# from any post, and Esc stays the pause's.
+func test_leave_post_lowers_the_periscope() -> void:
 	_go_to_stop()
-	_button(PERISCOPE).pressed.emit()
-	var escape := InputEventAction.new()
-	escape.action = &"ui_cancel"
-	escape.pressed = true
-	_stop._unhandled_input(escape)
+	_enter(RunState.POST_PERISCOPE)
+	var leave := InputEventAction.new()
+	leave.action = &"leave_post"
+	leave.pressed = true
+	_posts()._unhandled_input(leave)
 	assert_false(_view.periscope_up)
+	assert_eq(Game.rules.state.post, RunState.WALKING)
 
 
+# Sent as a real click on the middle of the window: the right click is leave_post.
+func test_a_right_click_gets_up_from_the_periscope() -> void:
+	_go_to_stop()
+	_enter(RunState.POST_PERISCOPE)
+	await _right_click()
+	assert_false(_view.periscope_up)
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+
+
+# The map lowers the periscope, so nothing turns under it (#54), but it is a key
+# and not a post (docs/arquitetura.md, section 7): closing it finds the player
+# at the periscope again, raised. REGRESSÃO — checklist of #88: the map stood
+# the player up from it, against the comment and the document.
 func test_leaving_a_knock_and_the_map_each_lower_the_periscope() -> void:
 	_go_to_stop()
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	(_main.get_node("Interface/Map") as Control).show()
 	assert_false(_view.periscope_up, "it stayed up under the map")
 	assert_false(_plaque().is_visible_in_tree())
+	_step(FRAME)
+	assert_eq(Game.rules.state.post, RunState.POST_PERISCOPE, "the map stood the player up")
 	(_main.get_node("Interface/Map") as Control).hide()
-	_button(PERISCOPE).pressed.emit()
-	assert_true(_view.periscope_up)
+	_step(FRAME)
+	assert_eq(Game.rules.state.post, RunState.POST_PERISCOPE, "the map stood the player up")
+	assert_true(_view.periscope_up, "the periscope stayed down after the map")
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	assert_false(_view.periscope_up, "it rode away up")
+	_step(FRAME)
+	assert_eq(Game.rules.state.post, RunState.WALKING, "the player stayed at a periscope with nothing to see")
 	_ride_out()
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	_ride_out()
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	_knock()
 	assert_false(_view.periscope_up, "it stayed up over the knocking")
 
 
-func test_the_plaque_shows_while_the_carriage_stands_at_a_stop() -> void:
+# Card #88: the searches show at the window, and walking nothing shows.
+func test_the_plaque_shows_at_the_window_while_the_carriage_stands_at_a_stop() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	assert_false(_plaque().visible, "searches at the gate")
+	assert_false(_posts().usable(RunState.POST_WINDOW), "searches at the gate")
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	_step(FRAME)
-	assert_false(_plaque().visible, "searches on the road")
+	assert_false(_posts().usable(RunState.POST_WINDOW), "searches on the road")
 	_ride_out()
+	assert_false(_plaque().visible, "the plaque shows to a player walking")
+	_enter(RunState.POST_WINDOW)
+	_step(FRAME)
 	assert_true(_plaque().visible)
 	assert_eq((_stop.get_node("%Place") as Label).text, Game.content.map_node(ContentFixture.NEAR).name_key)
+	assert_false((_stop.get_node("%Hook") as Control).visible, "the hook is the hatch's")
 
 
 # From a stop straight to another, where the search is open again at once.
@@ -279,7 +318,7 @@ func test_riding_from_a_stop_to_another_lowers_the_periscope() -> void:
 	defs.append(other)
 	_start(defs)
 	_go_to_stop()
-	_button(PERISCOPE).pressed.emit()
+	_enter(RunState.POST_PERISCOPE)
 	Game.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
 	assert_eq(Game.rules.current_stop(), other.id)
 	assert_false(_view.periscope_up)
@@ -289,29 +328,31 @@ func test_riding_from_a_stop_to_another_lowers_the_periscope() -> void:
 	assert_eq(_paintings().size(), 1)
 
 
-# One of the two plaques at a time. Since card #83 the door's plaques come up
-# only once the player goes to the door, and the bench keeps the way home.
-func test_a_knock_gives_the_screen_back_to_the_door() -> void:
+# A knock interrupts the stop (section 7): the player is stood up from the
+# window and walks to the door; the window is there again once it is answered.
+func test_a_knock_gets_the_player_up_from_the_window() -> void:
 	var door := _main.get_node("Interface/Door") as Control
-	var bench := door.get_node("Bench") as Control
 	var door_plaque := door.get_node("Plaque") as Control
-	assert_true(bench.visible)
 	_go_to_stop()
-	assert_false(bench.visible, "the way home covers the stop")
+	_enter(RunState.POST_WINDOW)
+	_step(FRAME)
+	assert_true(_plaque().visible)
 	_knock()
 	_step(FRAME)
 	assert_false(_plaque().visible)
-	door.call(&"go_to_door")
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+	_enter(RunState.POST_DOOR)
 	assert_true(door_plaque.visible)
 	Game.submit(HoldDoor.new(KNOCKER))
 	_step(FRAME)
 	assert_false(door_plaque.visible)
-	assert_false(bench.visible)
-	assert_true(_plaque().visible)
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+	assert_true(_posts().usable(RunState.POST_WINDOW))
 
 
 func test_the_controller_takes_the_focused_search() -> void:
 	_go_to_stop()
+	_enter(RunState.POST_WINDOW)
 	await wait_process_frames(2)
 	_button(LIGHTNING).grab_focus()
 	var press := InputEventJoypadButton.new()
@@ -323,6 +364,8 @@ func test_the_controller_takes_the_focused_search() -> void:
 
 func test_the_lantern_is_offered_once_and_the_lightning_again_after_its_flash() -> void:
 	_go_to_stop()
+	_take_lantern()
+	_enter(RunState.POST_WINDOW)
 	_button(LANTERN).pressed.emit()
 	_button(LIGHTNING).pressed.emit()
 	_step(FRAME)
@@ -333,10 +376,28 @@ func test_the_lantern_is_offered_once_and_the_lightning_again_after_its_flash() 
 	assert_false(_button(LIGHTNING).disabled)
 
 
+# Card #88: the lantern is raised at the window only from the hand, and its
+# search hangs it there.
+func test_the_lantern_is_raised_at_the_window_only_from_the_hand() -> void:
+	_go_to_stop()
+	_enter(RunState.POST_WINDOW)
+	_step(FRAME)
+	assert_true(_button(LANTERN).disabled, "raised from its hook across the cabin")
+	_posts().leave()
+	_take_lantern()
+	_enter(RunState.POST_WINDOW)
+	_step(FRAME)
+	assert_false(_button(LANTERN).disabled)
+	_button(LANTERN).pressed.emit()
+	assert_false(_posts().lantern_in_hand(), "the lantern hangs at the window and is in hand too")
+
+
 # REGRESSÃO — review of #55, block 2: the flash turned the lightning button off
 # and the focus jumped to the lantern, which the next press then raised.
 func test_the_focus_stays_on_the_lightning_through_its_flash() -> void:
 	_go_to_stop()
+	_take_lantern()
+	_enter(RunState.POST_WINDOW)
 	_button(LIGHTNING).grab_focus()
 	_button(LIGHTNING).pressed.emit()
 	_step(FRAME)
@@ -352,54 +413,44 @@ func test_a_knock_leaves_the_lantern_at_the_window_until_it_is_raised_at_the_doo
 	_go_to_stop()
 	var carriage := _main.get_node("WorldView/World/Carriage")
 	var lantern := carriage.get_node("%Lantern") as Node3D
-	_button(LANTERN).pressed.emit()
+	Game.submit(SearchStop.new(LANTERN))
 	_knock()
 	carriage._process(5.0)
 	_step(FRAME)
-	assert_almost_eq(lantern.position, (carriage.get_node("%LanternWindow") as Node3D).position, Vector3.ONE * 0.01)
+	assert_almost_eq(lantern.global_position, (carriage.get_node("%LanternWindow") as Node3D).global_position, Vector3.ONE * 0.01)
 	assert_has(_visible_finds(), ContentFixture.FIND_DARK)
 	Game.submit(Investigate.new(KNOCKER, LANTERN))
 	carriage._process(5.0)
 	_step(FRAME)
-	assert_almost_eq(lantern.position, (carriage.get_node("%LanternRaised") as Node3D).position, Vector3.ONE * 0.01)
+	assert_almost_eq(lantern.global_position, (carriage.get_node("%LanternAtDoor") as Node3D).global_position, Vector3.ONE * 0.01)
 	assert_does_not_have(_visible_finds(), ContentFixture.FIND_DARK, "the lantern lights two places")
 
 
-func test_the_lantern_goes_to_the_window_and_back() -> void:
+func test_the_lantern_goes_to_the_window_and_back_to_its_hook() -> void:
 	_go_to_stop()
 	var carriage := _main.get_node("WorldView/World/Carriage")
 	var lantern := carriage.get_node("%Lantern") as Node3D
-	_button(LANTERN).pressed.emit()
+	Game.submit(SearchStop.new(LANTERN))
 	carriage._process(5.0)
-	assert_almost_eq(lantern.position, (carriage.get_node("%LanternWindow") as Node3D).position, Vector3.ONE * 0.01)
+	assert_almost_eq(lantern.global_position, (carriage.get_node("%LanternWindow") as Node3D).global_position, Vector3.ONE * 0.01)
+	# REGRESSÃO — review of #88: it could be "taken" from the window and stayed
+	# drawn there, in a hand the door then let raise it. It hangs there while the
+	# core counts the stop lit, until the carriage rides on.
+	var pick := carriage.get_node("%LanternPick") as Area3D
+	assert_false(_posts().can_use(pick), "the lantern lighting the stop can be taken")
+	assert_eq(pick.collision_layer, 0)
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	carriage._process(5.0)
-	assert_almost_eq(lantern.position, (carriage.get_node("%LanternRest") as Node3D).position, Vector3.ONE * 0.01)
+	assert_almost_eq(lantern.global_position, (carriage.get_node("%LanternRest") as Node3D).global_position, Vector3.ONE * 0.01)
 
 
-# REGRESSÃO — review of #45: the right click is the periscope's first entry, and
-# a button shortcut never takes a mouse button. Sent as a real click on the
-# middle of the window, which the world covers.
-func test_a_right_click_on_the_world_raises_the_periscope() -> void:
-	_go_to_stop()
-	await _right_click()
-	assert_true(_view.periscope_up)
-	await _right_click()
-	assert_false(_view.periscope_up)
-
-
-func test_a_right_click_at_the_door_looks_at_the_visitor() -> void:
-	_knock()
-	_main.get_node("Interface/Door").call(&"go_to_door")
-	await _right_click()
-	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED), 1)
-	await _right_click()
-	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED), 1, "a disabled button took the click")
-
-
-# While the lightning takes a visitor the door's buttons are off and still shown.
+# A button shortcut never takes a mouse button, so the button listens for those
+# itself (review of #45). No action of the catalog has one since card #88, but
+# content may bind one, so the button keeps it: checked with leave_post's click.
 func test_a_click_on_a_button_that_is_off_is_left_alone() -> void:
-	var button := InvestigationButton.make(Game.content.investigation(PERISCOPE))
+	var action := ContentFixture.investigation(&"investigation.clicked")
+	action.input_action = &"leave_post"
+	var button := InvestigationButton.make(action)
 	add_child_autofree(button)
 	watch_signals(button)
 	var click := InputEventMouseButton.new()
@@ -413,21 +464,24 @@ func test_a_click_on_a_button_that_is_off_is_left_alone() -> void:
 	assert_signal_emitted(button, "pressed")
 
 
-# The searches' keys and the right click rest under the map with the plaque.
+# The searches' keys and leave_post rest under the map with the plaque.
 func test_under_the_map_no_search_answers() -> void:
+	var defs := ContentFixture.region_with_stop()
+	(ContentFixture.find(defs, LANTERN) as InvestigationDef).input_action = &"lantern"
+	_start(defs)
 	_go_to_stop()
+	_take_lantern()
+	_enter(RunState.POST_WINDOW)
+	await wait_process_frames(2)
 	(_main.get_node("Interface/Map") as Control).show()
 	await _right_click()
-	for pressed: bool in [true, false]:
-		var key := InputEventKey.new()
-		key.physical_keycode = KEY_Q
-		key.pressed = pressed
-		_window.push_input(key, true)
+	_press_key(KEY_Q)
 	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 0)
-	assert_false(_view.periscope_up)
+	assert_eq(Game.rules.state.post, RunState.POST_WINDOW, "the right click got up under the map")
 	(_main.get_node("Interface/Map") as Control).hide()
-	await _right_click()
-	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 1, "the click never reached the stop")
+	await wait_process_frames(2)
+	_press_key(KEY_Q)
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 1, "the key never reached the window")
 
 
 func test_the_periscope_turns_within_its_painting_and_slowly() -> void:
@@ -486,8 +540,8 @@ func _start(defs: Array[Resource]) -> void:
 	_stage = _main.get_node("WorldView/World/Carriage/Stage")
 	_view = _main.get_node("WorldView/World/Carriage/StopView")
 	_stop = _main.get_node("Interface/Stop")
-	_seat().follows_cursor = false
 	_periscope().follows_cursor = false
+	_posts().drives_mouse = false
 
 
 func _go_to_stop() -> void:
@@ -514,6 +568,25 @@ func _step(delta: float) -> void:
 	_stage._process(delta)
 	_view._process(delta)
 	_stop._process(delta)
+	_posts()._process(delta)
+
+
+func _enter(post: StringName) -> void:
+	assert_true(_posts().enter(post), "could not stop at the %s" % post)
+
+
+func _take_lantern() -> void:
+	assert_true(_posts().use(_main.get_node("WorldView/World/Carriage").get_node("%LanternPick") as Area3D), "the lantern was not taken")
+
+
+# A key, not an InputEventAction: pushed into a SubViewport, an action event
+# never reaches a button's shortcut.
+func _press_key(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.pressed = pressed
+		_window.push_input(event, true)
 
 
 # The plaques take their place on the next frame; before it they cover the middle.
@@ -571,14 +644,24 @@ func _plaque() -> Control:
 
 func _button(action_id: StringName) -> Button:
 	for button: Node in _stop.find_children("*", "Button", true, false):
-		if (button as InvestigationButton).action_id == action_id:
+		if button is InvestigationButton and (button as InvestigationButton).action_id == action_id:
 			return button as Button
 	return null
 
 
-func _seat() -> SeatedCamera:
-	return _main.get_node("WorldView/World/Carriage/SeatedCamera") as SeatedCamera
+func _seat() -> Camera3D:
+	return _walker().eyes
+
+
+func _walker() -> CabinWalker:
+	return _main.get_node("WorldView/World/Carriage/Walker") as CabinWalker
+
+
+func _posts() -> CabinPosts:
+	return _main.get_node("Posts") as CabinPosts
 
 
 func _periscope() -> SeatedCamera:
 	return _view.get_node("Mount/Periscope") as SeatedCamera
+
+

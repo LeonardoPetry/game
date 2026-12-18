@@ -10,24 +10,25 @@
 # other, with nothing to tell it apart, and the visitor's answer takes the
 # place of the greeting. A visitor with no script is asked as before.
 # A knock shows no plaque (card #83, Matheus's design of 17/12): the player
-# goes to the door first, with a click on the cabin's door or the interact key,
-# and approach_changed takes the camera there and raises the hand
-# (game/carriage/carriage.gd). Only then the plaques come up: the choices on
-# the right, the investigations and the questions on the left, and what the
-# visitor says as a subtitle in the lower left, letter by letter. Cancel, or a
-# click outside the plaques, goes back to the bench, and so does a door left
-# with nobody at it. The way back to the refuge stays in the lower right, on
-# the bench and at the door, so a controller reaches it while someone knocks;
-# on the bench a knock leaves it unfocused, since A goes to the door there.
-# At a stop (card #55) the way home leaves the screen to the searches of the
-# stop (game/stop/stop.gd).
+# walks to the door and takes its post (card #88, game/carriage/posts.gd), and
+# approach_changed raises the hand (game/carriage/carriage.gd). Only then the
+# plaques come up: the choices on the right, the investigations and the
+# questions on the left, and what the visitor says as a subtitle in the lower
+# left, letter by letter. Cancel, or a click outside the plaques, gets the
+# player up from the door, and so does a door left with nobody at it. The
+# plaques offer only the actions taken from the door: one with a post of its own
+# (the periscope, InvestigationDef.post) is taken there, and raising the lantern
+# is offered only to a player who carries it (decided by Leonardo on 18/12).
+# The way back to the refuge stays in the lower right at the door, so a
+# controller reaches it while someone knocks; walking, it is on the map (#54),
+# and nothing of this screen holds the focus, or interact would press it
+# instead of what the sight points at. At a stop (card #55) the way home leaves
+# the screen to the searches of the stop (game/stop/stop.gd).
 # Text is set as translation keys, which the controls translate on their own
 # and again when the language changes.
 # The full-screen root lets the mouse through to the world, but at the door the
-# plaques' backdrop takes the cursor: resting on it must not turn the view
-# (SeatedCamera.cursor_turns), and its left click is the way back to the bench.
-# It only passes the mouse on, so the right click still reaches the hovered
-# investigation (game/ui/investigation_button.gd).
+# plaques' backdrop takes the cursor, and its left click gets the player up. It
+# only passes the mouse on, so a right click still reaches leave_post.
 # The visitor's portrait, with the tells seen on it, is drawn in the world by
 # game/door/portrait.tscn (card #44), not here.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
@@ -36,10 +37,11 @@
 # the start it lay under the left plaques and cut their text (card #86).
 extends Control
 
-## The player went to the door, or back to the bench.
+## The player went to the door, or left it.
 signal approach_changed(at_door: bool)
 
 const Portrait := preload("res://game/door/portrait.gd")
+const LANTERN := &"investigation.lantern"
 ## Seconds per letter of what the visitor says: the portrait's pace, which a
 ## departure waits for (card #86).
 const LETTER_TIME := Portrait.LETTER_TIME
@@ -67,6 +69,14 @@ var _asking := false
 var _at_door := false
 var _spoken_text := ""
 var _letters: Tween
+
+## The player carries the lantern (game/carriage/posts.gd): only then it can be
+## raised at the visitor.
+var lantern_in_hand := false:
+	set(value):
+		lantern_in_hand = value
+		if is_node_ready():
+			_refresh()
 
 @onready var _plaque: Control = %Plaque
 @onready var _bench: Control = %Bench
@@ -101,14 +111,18 @@ func _ready() -> void:
 	_refresh()
 
 
+## Whether someone is at the door to go to: a visitor going away is not.
+func can_go_to_door() -> bool:
+	return not _at_door and _shown_visitor != &"" and _departure_left <= 0.0
+
+
 ## Takes the player to the door, when someone is there to go to.
 func go_to_door() -> void:
-	if _at_door or _shown_visitor == &"" or _departure_left > 0.0:
-		return
-	_set_at_door(true)
+	if can_go_to_door():
+		_set_at_door(true)
 
 
-## Takes the player back to the bench.
+## Gets the player up from the door.
 func leave_door() -> void:
 	if _at_door:
 		_set_at_door(false)
@@ -131,17 +145,13 @@ func _set_at_door(at_door: bool) -> void:
 func _show_where() -> void:
 	_plaque.visible = _at_door
 	var has_run := Game.rules != null
-	_bench.visible = not has_run or Game.rules.current_stop() == &""
+	_bench.visible = _at_door and (not has_run or Game.rules.current_stop() == &"")
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	# The mouse goes to the door by clicking it in the cabin; its left click is
-	# also interact, which would go anywhere on the screen.
-	if not _at_door and _shown_visitor != &"" and not event is InputEventMouseButton and event.is_action_pressed(&"interact"):
-		go_to_door()
-	elif _at_door and event.is_action_pressed(&"ui_cancel"):
+	if _at_door and event.is_action_pressed(&"ui_cancel"):
 		_cancel()
 	elif _at_door and _asking and _press_hidden_investigation(event):
 		pass
@@ -184,7 +194,7 @@ func _close_questions() -> void:
 			_focus_choice.call_deferred(button)
 
 
-# Between the plaques the backdrop takes the click: back to the bench.
+# Between the plaques the backdrop takes the click: up from the door.
 func _on_backdrop_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
@@ -192,11 +202,14 @@ func _on_backdrop_input(event: InputEvent) -> void:
 		accept_event()
 
 
-# Made once, from the catalog the game started with.
+# Made once, from the catalog the game started with: the actions taken from the
+# door, where the encounter is.
 func _make_investigation_buttons() -> void:
 	if Game.content == null:
 		return
 	for action: InvestigationDef in Game.content.investigations():
+		if action.post != &"":
+			continue
 		var button := InvestigationButton.make(action)
 		button.pressed.connect(_investigate.bind(action.id))
 		_investigations.add_child(button)
@@ -365,9 +378,12 @@ func _spoken(def: VisitorDef) -> String:
 	return question.answer_key if question != null else def.greeting_key
 
 
-# An action that asks a visitor with a script is offered while a question is
+# The lantern is offered only to a player who carries it (card #88). An action
+# that asks a visitor with a script is offered while a question is
 # left; any other, while it is not already showing this encounter.
 func _offers(action_id: StringName) -> bool:
+	if action_id == LANTERN and not lantern_in_hand:
+		return false
 	if _takes_question(action_id):
 		return not Game.rules.questions_offered(_shown_visitor).is_empty()
 	return not _showing(action_id)
@@ -397,11 +413,10 @@ func _keep_focus() -> void:
 	if not is_visible_in_tree():
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	# On the bench a knock sends A to the door, so the way home must not hold
-	# the focus, nor the pointer beside it; it is reached at the door.
-	if not _at_door and _shown_visitor != &"":
-		if focused == _return:
-			_return.release_focus()
+	# Walking, interact goes to what the sight points at (card #88).
+	if not _at_door:
+		if focused != null and is_ancestor_of(focused):
+			focused.release_focus()
 		return
 	# A question button made stale by a new offer is freed at the end of the
 	# frame, taking the focus with it (review of #79).
@@ -410,7 +425,7 @@ func _keep_focus() -> void:
 	if _asking:
 		_focus_first_question.call_deferred()
 		return
-	_focus_choice.call_deferred(_open if _at_door else _return)
+	_focus_choice.call_deferred(_open)
 
 
 # Deferred, and only then checked: the door's own visibility_changed comes

@@ -10,12 +10,19 @@ const MAIN_SCENE := "res://game/main.tscn"
 
 # Section 11: actions are named by intent. Each one needs a keyboard or mouse
 # binding and a controller binding, so no scene ever checks a key directly. The
-# two-axis intents (look, hook_aim) are four actions each, read as a vector.
+# two-axis intents (move, look, hook_aim) are four actions each, read as a
+# vector.
 const INTENT_ACTIONS: Array[StringName] = [
+	&"move_left", &"move_right", &"move_forward", &"move_back",
+	&"interact", &"leave_post", &"door_open", &"door_hold", &"lantern",
+	&"hook_pull", &"map_toggle", &"hold_toggle", &"pause",
+]
+# Looking and the hook's aim are the mouse's on the desktop, read straight from
+# its motion and its cursor (section 11, card #88), so in the InputMap they hold
+# only the right stick. A key there would turn the view while W A S D walk.
+const MOUSE_AXIS_ACTIONS: Array[StringName] = [
 	&"look_left", &"look_right", &"look_up", &"look_down",
 	&"hook_aim_left", &"hook_aim_right", &"hook_aim_up", &"hook_aim_down",
-	&"interact", &"door_open", &"door_hold", &"periscope", &"lantern",
-	&"hook_pull", &"map_toggle", &"hold_toggle", &"pause",
 ]
 
 # Section 12: fixed buses; Voices must pass through Door so the closed door
@@ -83,19 +90,38 @@ func test_every_intent_action_has_keyboard_and_controller() -> void:
 		assert_true(has_controller, "%s has no controller binding" % action)
 
 
+func test_looking_and_aiming_take_the_mouse_and_the_right_stick_only() -> void:
+	for action: StringName in MOUSE_AXIS_ACTIONS:
+		assert_true(InputMap.has_action(action), "missing action %s" % action)
+		if not InputMap.has_action(action):
+			continue
+		var events := InputMap.action_get_events(action)
+		assert_false(events.is_empty(), "%s has no binding" % action)
+		for event: InputEvent in events:
+			assert_true(event is InputEventJoypadMotion, "%s holds %s" % [action, event.as_text()])
+			if event is InputEventJoypadMotion:
+				var axis := (event as InputEventJoypadMotion).axis
+				assert_true(axis == JOY_AXIS_RIGHT_X or axis == JOY_AXIS_RIGHT_Y, "%s is off the right stick" % action)
+				assert_eq(event.device, -1, "%s controller binding is tied to one device" % action)
+
+
+# The periscope is a post of the cabin since card #88: the player walks to it,
+# and no key looks through it from anywhere.
+func test_the_periscope_has_no_action_of_its_own() -> void:
+	assert_false(InputMap.has_action(&"periscope"))
+
+
 # REGRESSÃO — review of #42, finding 2: the arrows turned the camera and also
 # moved the focus between the door's buttons, so a later Enter answered the
-# door with a choice the player never aimed at.
-func test_looking_around_never_moves_the_focus() -> void:
+# door with a choice the player never aimed at. Since card #88 the keys walk
+# and the mouse looks, and walking keys must not move the focus either.
+func test_walking_never_moves_the_focus() -> void:
 	var focus_keys := {}
 	for action: StringName in [&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_focus_next", &"ui_focus_prev"]:
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey:
 				focus_keys[_key_of(event as InputEventKey)] = action
-	for action: StringName in [
-		&"look_left", &"look_right", &"look_up", &"look_down",
-		&"hook_aim_left", &"hook_aim_right", &"hook_aim_up", &"hook_aim_down",
-	]:
+	for action: StringName in [&"move_left", &"move_right", &"move_forward", &"move_back"]:
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey:
 				var key := _key_of(event as InputEventKey)

@@ -167,7 +167,7 @@ static func region_with_stop() -> Array[Resource]:
 	defs.append_array(door())
 	var lantern := find(defs, LANTERN) as InvestigationDef
 	var periscope := investigation(PERISCOPE)
-	periscope.input_action = &"periscope"
+	periscope.post = RunState.POST_PERISCOPE
 	var lightning := investigation(LIGHTNING)
 	for action: InvestigationDef in [lantern, periscope, lightning]:
 		action.searches_stop = true

@@ -303,6 +303,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: oil cost below zero" % action.id)
 		if (action.oil_cost > 0 or action.needs_light) and not action.searches_stop:
 			problems.append("%s: only a search of a stop burns or needs oil" % action.id)
+		if action.post != &"" and not RunState.POSTS.has(action.post):
+			problems.append("%s: unknown post '%s'" % [action.id, action.post])
 	elif def is TellDef:
 		var tell := def as TellDef
 		if tell.revealed_by.is_empty():

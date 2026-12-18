@@ -157,6 +157,22 @@ func test_the_investigations_come_in_id_order() -> void:
 	assert_eq(ids, expected)
 
 
+# Card #88: an action is taken from a post of the cabin, the one where the
+# encounter is (the door, the window) unless it names its own.
+func test_an_investigation_from_a_post_outside_the_cabin_is_an_error() -> void:
+	var stray := ContentFixture.investigation(&"investigation.stray")
+	stray.post = &"roof"
+	_assert_error([_visitor(), stray], "investigation.stray: unknown post 'roof'")
+
+
+func test_the_real_periscope_is_used_from_its_post() -> void:
+	var db := ContentDB.load_dir()
+	assert_eq(db.investigation(&"investigation.periscope").post, RunState.POST_PERISCOPE)
+	for action: InvestigationDef in db.investigations():
+		if action.id != &"investigation.periscope":
+			assert_eq(action.post, &"", "%s is taken where the encounter is" % action.id)
+
+
 func test_a_catalog_without_a_balance_is_an_error() -> void:
 	var defs: Array[Resource] = [_visitor()]
 	_assert_has_error(ContentDB.from_defs(defs, _translation_for(_visitor())), "exactly one balance")

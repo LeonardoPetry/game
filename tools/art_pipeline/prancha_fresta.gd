@@ -19,7 +19,10 @@
 # The usual way is `python tools/art_pipeline prancha`.
 extends SceneTree
 
-const Carriage := preload("res://game/carriage/carriage.gd")
+# The cabin's script by path, loaded at run time: a preload compiled it with
+# this script, before the Game autoload exists, and every capture opened on
+# "Identifier not found: Game".
+const CARRIAGE_SCRIPT := "res://game/carriage/carriage.gd"
 const MAIN_SCENE := "res://game/main.tscn"
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const TRANSLATION := "res://i18n/pt_BR.po"
@@ -41,9 +44,9 @@ const WATCHDOG_S := 240.0
 ## The nodes of the main scene the capture moves, by path from it.
 const CARRIAGE := "WorldView/World/Carriage"
 const NODES: Array[String] = [
-	"WorldView", CARRIAGE + "/SeatedCamera", CARRIAGE + "/Cabin/DoorHinge", CARRIAGE + "/Cabin/Lantern",
-	CARRIAGE + "/Cabin/LanternRest", CARRIAGE + "/Cabin/LanternRaised", CARRIAGE + "/Portrait/Figure",
-	CARRIAGE + "/Portrait/Shadow", CARRIAGE + "/Portrait/Backdrop",
+	"WorldView", "Posts", CARRIAGE + "/Walker", CARRIAGE + "/Cabin/DoorSpot", CARRIAGE + "/Cabin/DoorHinge",
+	CARRIAGE + "/Cabin/Lantern", CARRIAGE + "/Cabin/LanternRest", CARRIAGE + "/Cabin/LanternAtDoor",
+	CARRIAGE + "/Portrait/Figure", CARRIAGE + "/Portrait/Shadow", CARRIAGE + "/Portrait/Backdrop",
 ]
 
 var _out := ""
@@ -131,7 +134,7 @@ func _angles(text: String) -> Array[int]:
 
 
 func _current_angle() -> int:
-	return roundi(rad_to_deg(Carriage.GAP_ANGLE))
+	return roundi(rad_to_deg(load(CARRIAGE_SCRIPT).get(&"GAP_ANGLE")))
 
 
 func _visitors(catalog: ContentDB, ids: String) -> Array[VisitorDef]:
@@ -214,9 +217,18 @@ func _open_main() -> bool:
 	# Still grain: two frames that differ only in a tell differ only there.
 	_main.get_node("WorldView").set(&"grain_interval", 0.0)
 	_carriage = _main.get_node("WorldView/World/Carriage")
-	var camera := _carriage.get_node("SeatedCamera") as Camera3D
-	camera.process_mode = Node.PROCESS_MODE_DISABLED
-	camera.rotation = Vector3.ZERO
+	# Since card #88 the gap is seen from the door's post, where the player
+	# stands to look; the posts stay off, or they would catch the mouse and
+	# stand the player up from a door the capture opens by hand.
+	var posts := _main.get_node("Posts")
+	posts.set(&"drives_mouse", false)
+	posts.process_mode = Node.PROCESS_MODE_DISABLED
+	# By call, not typed: this script compiles before the Game autoload exists,
+	# and the walker's class would pull in scripts that name it.
+	var walker := _carriage.get_node("Walker")
+	walker.process_mode = Node.PROCESS_MODE_DISABLED
+	walker.call(&"lock_to", _carriage.get_node("%DoorSpot"))
+	walker.call(&"place_eyes", 1.0)
 	_hinge = _carriage.get_node("%DoorHinge")
 	_lantern = _carriage.get_node("%Lantern")
 	_portrait = _carriage.get_node("Portrait")
@@ -233,7 +245,7 @@ func _open_main() -> bool:
 ## flash.
 func _shot(angle: int, lantern_raised: bool, params: Dictionary, figure := true, shadow := 0.0) -> Image:
 	_hinge.rotation.y = deg_to_rad(angle)
-	_lantern.transform = (_carriage.get_node("%LanternRaised" if lantern_raised else "%LanternRest") as Node3D).transform
+	_lantern.global_transform = (_carriage.get_node("%LanternAtDoor" if lantern_raised else "%LanternRest") as Node3D).global_transform
 	var values := {&"rise": BREATH_RISE / 2.0, &"eyes_shut": 0.0, &"shine": 0.0, &"flash": 0.0}
 	values.merge(params, true)
 	for name: StringName in values:

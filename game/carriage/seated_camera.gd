@@ -1,19 +1,17 @@
-# The seated first-person camera of the carriage interior (card #42): the
-# player never stands up, only looks around from the bench. The look actions
-# turn it at a steady speed (keyboard and controller, docs/arquitetura.md,
-# section 11), and so does the mouse near the window's edges, so the cursor
-# stays free in the middle to click the door (decided by Leonardo on 15/12; a
-# captured mouse would hide the cursor the door's signs need).
-# The periscope (card #55) and the hook's lens (card #56) are others of these
-# cameras, on the roof, with limits and a speed of their own; only the one the
-# player looks through turns.
-# At the door (card #83) the cabin takes the camera to the door and holds it
-# there, still, until the player goes back to the bench.
+# A camera that turns in place, within limits of its own (card #42): the look
+# actions turn it at a steady speed (the right stick, docs/arquitetura.md,
+# section 11), and so does the cursor near the window's edges, where the cursor
+# is free. It was the seated camera of the cabin; since card #88 the player
+# walks (game/carriage/cabin_walker.gd), and these are the cameras the player
+# looks through standing at a post with the cursor free: the stop's periscope
+# (card #55), the hook's lens (card #56) and the periscope that looks down at
+# the visitor from the roof. Only the one the player looks through turns.
+# The name stays from #42: the scenes and the tests know it by it.
 # Left out on purpose: the carriage's sway on the road.
 class_name SeatedCamera
 extends Camera3D
 
-## How far the player turns either way from facing the door.
+## How far it turns either way from facing the door, by default.
 const YAW_LIMIT := deg_to_rad(110.0)
 const PITCH_UP := deg_to_rad(50.0)
 const PITCH_DOWN := deg_to_rad(55.0)

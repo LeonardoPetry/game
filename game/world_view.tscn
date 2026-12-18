@@ -28,7 +28,6 @@ grain_interval = 0.083333
 
 [node name="World" type="SubViewport" parent="."]
 handle_input_locally = false
-physics_object_picking = true
 audio_listener_enable_3d = true
 size = Vector2i(480, 270)
 render_target_update_mode = 4

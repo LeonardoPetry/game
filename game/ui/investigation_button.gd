@@ -1,8 +1,9 @@
 # The button of one investigation, made from its InvestigationDef, on the plaque
 # of the door (#45) and on the one of a stop (#55). Its shortcut is the action's
 # input_action. A button shortcut never takes a mouse button, so the button
-# listens for those itself: the right click is the periscope's first entry in
-# the input map (review of #45).
+# listens for those itself (review of #45, when the right click raised the
+# periscope; since card #88 the periscope is a post, and no investigation has a
+# mouse button, but an action given one would still answer it).
 # Left out on purpose: when the action is offered, which each plaque decides.
 class_name InvestigationButton
 extends Button

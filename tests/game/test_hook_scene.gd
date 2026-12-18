@@ -1,7 +1,7 @@
-# The hook on the screen (card #56): the plaque takes it out, the lens aims, the
-# throw goes to the core with how well it was aimed, and something on the rope
-# leaves only insisting and letting go, until the door, the road or the map take
-# the player away.
+# The hook on the screen (card #56): stopping at the hatch takes it out (card
+# #88), the lens aims, the throw goes to the core with how well it was aimed,
+# and something on the rope leaves only insisting and letting go, until the
+# door, the road or the map take the player away.
 # The catalog is the small region of ContentFixture with its stop; the chances
 # are 0 or 1, so no seed decides what a test checks. The Game autoload is shared
 # by every test file, so its catalog and run are put back.
@@ -49,18 +49,34 @@ func after_each() -> void:
 
 func test_the_hook_is_offered_once_a_search_showed_something() -> void:
 	_at_stop({}, false)
-	assert_true(_button().disabled)
+	assert_false(_posts().usable(RunState.POST_HATCH))
 	Game.submit(SearchStop.new(LANTERN))
 	_step(FRAME)
-	assert_false(_button().disabled)
-	_button().pressed.emit()
+	assert_true(_posts().usable(RunState.POST_HATCH))
+	_enter_hatch()
 	_step(FRAME)
 	assert_true(_lens().current)
+	assert_true(_plaque().visible)
 	assert_eq(_button().text, "ui.stop.put_hook_away")
 	assert_false((_stop.get_node("%Searches") as Control).visible, "searches while the hook is out")
 	_button().pressed.emit()
 	assert_true(_seat().current)
 	assert_eq(_count(FactTypes.HOOK_THROWN), 0, "putting it away threw it")
+
+
+# Card #88: getting up from the hatch puts the hook away, but not while it flies
+# or something holds the rope, which only the plaque's button lets go.
+func test_leaving_the_hatch_puts_the_hook_away_only_while_aiming() -> void:
+	_held({})
+	assert_false(_posts().leave(), "got up holding the rope")
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
+	_button().pressed.emit()
+	_step_for(HookView.BACK_SECONDS)
+	assert_eq(_hook.phase, HookView.Phase.AIM)
+	assert_true(_posts().leave())
+	assert_false(_hook.is_out())
+	assert_true(_seat().current)
 
 
 func test_aiming_at_a_find_brings_it_in() -> void:
@@ -201,16 +217,22 @@ func test_playing_the_rope_brings_the_find_in() -> void:
 	assert_eq(_count(FactTypes.FIND_COLLECTED), 1)
 
 
+# A lost hook leaves the hatch with no use, so the player is stood up and reads
+# it at the window (card #88).
 func test_the_lost_hook_and_the_hurt_hand_are_told_on_the_plaque() -> void:
 	for lost: bool in [true, false]:
 		_held({"hook_alive_chance": 1.0, "hook_follow_share": 0.0, "hook_lost_share": 1.0 if lost else 0.0})
 		assert_false(_note().visible)
 		_insist_badly()
 		_step_for(HookView.BACK_SECONDS)
-		assert_true(_note().visible)
-		assert_eq(_note().text, "ui.stop.hook_lost" if lost else "ui.stop.hand_hurt")
 		assert_eq(_hook.is_out(), not lost)
-		assert_eq(_button().disabled, lost)
+		assert_eq(Game.rules.state.post, RunState.POST_HATCH if not lost else RunState.WALKING)
+		if lost:
+			assert_false(_posts().usable(RunState.POST_HATCH))
+			assert_true(_posts().enter(RunState.POST_WINDOW))
+			_step(FRAME)
+		assert_true(_note().is_visible_in_tree())
+		assert_eq(_note().text, "ui.stop.hook_lost" if lost else "ui.stop.hand_hurt")
 
 
 func test_whoever_follows_the_rope_takes_the_screen_to_the_door() -> void:
@@ -251,7 +273,7 @@ func test_the_road_puts_the_hook_away() -> void:
 			_held({})
 		else:
 			_at_stop({})
-			_button().pressed.emit()
+			_enter_hatch()
 		Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 		assert_false(_hook.is_out(), "held: %s" % held)
 		assert_true(_seat().current)
@@ -266,7 +288,7 @@ func test_a_new_run_puts_the_hook_away() -> void:
 			_held({})
 		else:
 			_at_stop({})
-			_button().pressed.emit()
+			_enter_hatch()
 		var defs := ContentFixture.region_with_stop()
 		Game.content = ContentFixture.db(defs)
 		Game.start_run(SEED + 1)
@@ -295,7 +317,7 @@ func test_cancel_puts_the_hook_away_but_never_lets_the_rope_go() -> void:
 	assert_eq(_hook.phase, HookView.Phase.HELD)
 	assert_eq(_count(FactTypes.FIND_LOST), 0)
 	_at_stop({})
-	_button().pressed.emit()
+	_enter_hatch()
 	_stop._unhandled_input(_cancel())
 	assert_false(_hook.is_out())
 
@@ -401,8 +423,8 @@ func _open() -> void:
 	_view = _main.get_node("WorldView/World/Carriage/StopView")
 	_hook = _view.hook()
 	_stop = _main.get_node("Interface/Stop")
-	_seat().follows_cursor = false
 	_lens().follows_cursor = false
+	_posts().drives_mouse = false
 
 
 func _held(numbers: Dictionary, answer: Command = null) -> void:
@@ -415,7 +437,7 @@ func _held(numbers: Dictionary, answer: Command = null) -> void:
 # Points the lens at the middle of a find, with the sway taken out.
 func _aim_at(id: StringName, off: Vector2 = Vector2.ZERO) -> void:
 	if not _hook.is_out():
-		_button().pressed.emit()
+		_enter_hatch()
 	_lens().sway = Vector2.ZERO
 	_lens().angles = _view.angles_to(_view.find_spot(id)) + off
 	_lens()._process(0.0)
@@ -451,6 +473,7 @@ func _step(delta: float) -> void:
 	_view._process(delta)
 	_hook._process(delta)
 	_stop._process(delta)
+	_posts()._process(delta)
 
 
 func _count(type: StringName) -> int:
@@ -489,8 +512,16 @@ func _note() -> Label:
 	return _stop.get_node("%Note") as Label
 
 
-func _seat() -> SeatedCamera:
-	return _main.get_node("WorldView/World/Carriage/SeatedCamera") as SeatedCamera
+func _seat() -> Camera3D:
+	return (_main.get_node("WorldView/World/Carriage/Walker") as CabinWalker).eyes
+
+
+func _posts() -> CabinPosts:
+	return _main.get_node("Posts") as CabinPosts
+
+
+func _enter_hatch() -> void:
+	assert_true(_posts().enter(RunState.POST_HATCH), "could not stop at the hatch")
 
 
 func _lens() -> SeatedCamera:
