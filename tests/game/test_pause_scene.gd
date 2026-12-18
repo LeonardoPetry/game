@@ -78,6 +78,33 @@ func test_the_resume_plaque_gives_the_game_back() -> void:
 	assert_false(get_tree().paused)
 
 
+# The pause takes the focus for its slider, and the hidden slider drops it on
+# the way out. The door and the map only find a focus again when their state
+# changes, so on a controller the door stood dead after a pause, with A and the
+# d-pad on nothing (review of card #38).
+func test_closing_gives_the_focus_back_to_what_had_it() -> void:
+	var plaque := Button.new()
+	add_child_autofree(plaque)
+	plaque.grab_focus()
+	_pause._unhandled_input(_action(&"pause"))
+	var taken := get_viewport().gui_get_focus_owner() != plaque
+	_pause._unhandled_input(_action(&"pause"))
+	assert_true(taken, "the slider did not take the focus")
+	assert_eq(get_viewport().gui_get_focus_owner(), plaque, "the focus was not given back")
+
+
+# What had the focus may be gone by the time the pause closes: nothing to give
+# back then, and no error.
+func test_closing_after_the_focused_plaque_is_gone_leaves_no_focus() -> void:
+	var plaque := Button.new()
+	add_child(plaque)
+	plaque.grab_focus()
+	_pause._unhandled_input(_action(&"pause"))
+	plaque.free()
+	_pause._unhandled_input(_action(&"pause"))
+	assert_null(get_viewport().gui_get_focus_owner())
+
+
 func test_the_slider_sets_the_volume_of_the_whole_mix() -> void:
 	_slider().value = 0.5
 	assert_almost_eq(AudioServer.get_bus_volume_linear(0), 0.5, 0.001)

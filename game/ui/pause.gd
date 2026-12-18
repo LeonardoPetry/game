@@ -12,7 +12,10 @@
 # twice the mix: Matheus wanted to turn it up as well as down. The ambience goes
 # on under the pause (its process_mode), so the slider is heard while it moves.
 # The cursor needs nothing on the way back: the cabin's posts catch it again on
-# their next frame if the player walks.
+# their next frame if the player walks. The focus does: the slider takes it, and
+# the door and the map only look for one when their state changes, so the pause
+# hands it back to what had it, or a controller would be left on nothing
+# (review of card #38).
 #
 # Left out on purpose: keeping the volume between sessions (section 8 has the
 # run save and the profile, no settings file yet), a slider per bus, the other
@@ -25,6 +28,9 @@ const MASTER := &"Master"
 @onready var _slider: HSlider = %VolumeSlider
 @onready var _value: Label = %VolumeValue
 @onready var _resume: Button = %ResumeButton
+
+# What had the focus when the pause opened; null if nothing did.
+var _focus_before: Control
 
 
 func _ready() -> void:
@@ -54,6 +60,7 @@ func _notification(what: int) -> void:
 
 
 func open() -> void:
+	_focus_before = get_viewport().gui_get_focus_owner()
 	show()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -63,6 +70,10 @@ func open() -> void:
 func close() -> void:
 	hide()
 	get_tree().paused = false
+	var back := _focus_before
+	_focus_before = null
+	if is_instance_valid(back) and back.is_visible_in_tree():
+		back.grab_focus()
 
 
 func _on_volume_changed(value: float) -> void:
