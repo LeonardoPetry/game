@@ -37,11 +37,15 @@
 # A knock shakes the door and shakes dust from its top, again every few seconds
 # while nobody is at the door, for the player at the back of the cabin or
 # playing without sound (docs/brainstorm.md, "Andar pela cabine e os postos").
+# The door also muffles the voice of whoever is beyond it (card #46): the Door
+# bus's low-pass, which the Voices bus goes through (docs/arquitetura.md,
+# section 12), opens as the door swings, so the gap lets the voice in.
 # Decoration (section 6): it touches no rule and draws from no generator.
 # Left out on purpose: real 3D models (the cabin keeps its boxes), the red
 # accent mark on the flame (the shader card, #40), the door's and the flame's
-# sound, which come with their cards, and the order and pace of the knocks
-# (#49).
+# sound, which come with their cards, the order and pace of the knocks (#49),
+# and muffling the rain and the wind with the door: the Exterior bus has no
+# filter yet.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
@@ -55,6 +59,12 @@ const GAP_ANGLE := deg_to_rad(26.0)
 ## How far it swings for whoever goes in, let or forcing it (card #94), while
 ## they go: wide enough for a person.
 const OPEN_ANGLE := deg_to_rad(80.0)
+## How far the Door bus lets the voice through (card #46, Proposta, tuned by
+## ear): shut, only the murmur's low half, as the bus was laid out; at the gap,
+## the voice whole but dull; open, nothing in the way.
+const MUFFLE_SHUT_HZ := 800.0
+const MUFFLE_GAP_HZ := 6000.0
+const MUFFLE_OPEN_HZ := 20500.0
 ## How quickly the door and the lantern reach where the core put them.
 const SETTLE_RATE := 6.0
 ## How each flame of the core burns in the cabin, against a full lantern: the
@@ -279,6 +289,32 @@ func _refresh() -> void:
 	_update_lantern_pick()
 
 
+## The Door bus's cutoff for a door swung to angle: from shut to the gap, then
+## from the gap to open, each stretch even in octaves, as the ear hears pitch.
+static func muffle_cutoff(angle: float) -> float:
+	if angle <= GAP_ANGLE:
+		return MUFFLE_SHUT_HZ * pow(MUFFLE_GAP_HZ / MUFFLE_SHUT_HZ, clampf(angle / GAP_ANGLE, 0.0, 1.0))
+	var past_gap := clampf((angle - GAP_ANGLE) / (OPEN_ANGLE - GAP_ANGLE), 0.0, 1.0)
+	return MUFFLE_GAP_HZ * pow(MUFFLE_OPEN_HZ / MUFFLE_GAP_HZ, past_gap)
+
+
+# The bus outlives the cabin: leaving it, the door is shut again for the ear,
+# or the next voices would be heard as through an open gap.
+func _exit_tree() -> void:
+	_set_muffle(MUFFLE_SHUT_HZ)
+
+
+# The filter is the bus layout's own resource, read by the mixer as it plays,
+# so changing it changes what is heard at once.
+static func _set_muffle(cutoff_hz: float) -> void:
+	var bus := AudioServer.get_bus_index(&"Door")
+	if bus < 0:
+		return
+	var filter := AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter
+	if filter != null:
+		filter.cutoff_hz = cutoff_hz
+
+
 # In hand the lantern follows the eyes at once: settling, it would trail behind
 # every turn of the head.
 func _settle(weight: float) -> void:
@@ -286,6 +322,7 @@ func _settle(weight: float) -> void:
 	var swing := OPEN_ANGLE if _door_open else (GAP_ANGLE if _gap_open else 0.0)
 	_door_angle = lerpf(_door_angle, swing, weight)
 	_door_hinge.rotation.y = _door_angle + shake
+	_set_muffle(muffle_cutoff(_door_angle))
 	var target := _lantern_rest
 	if _lantern_raised:
 		target = _lantern_at_door

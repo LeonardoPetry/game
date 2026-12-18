@@ -83,11 +83,11 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 ## 5. Dados de conteúdo
 
 - Cada tipo de conteúdo é uma classe `Resource` tipada (`class_name ...Def`) em `content/defs/`, com campos `@export`. Os arquivos `.tres` de cada região ficam em `content/regions/<região>/`; os sinais e as ações de investigação da porta, que valem em todas as regiões (as regras das criaturas são fixas), ficam em `content/door/`.
-- **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10). Exceção: o que só existe dentro do arquivo de outro (`StageLayerDef`, as condições de uma regra, `StopFindDef`) não tem id próprio.
+- **Todo `Def` tem um `id` estável** (`StringName`, minúsculo, com prefixo do tipo: `visitor.hat_man`, `find.lamp_oil`, `stop.feira.well`). O id é o que fatos e saves guardam: **depois que um id é usado, ele nunca é renomeado**. O texto que o jogador vê pode mudar à vontade, porque é chave de tradução (ver seção 10). Exceção: o que só existe dentro do arquivo de outro (`StageLayerDef`, as condições de uma regra, `StopFindDef`, o `VoiceDef` de um visitante) não tem id próprio.
 - **Entre definições**, a referência é direta ao recurso (o Godot rastreia pelo `uid://`, então mover arquivo não quebra). **No estado da run**, só ids.
 - **Catálogo:** ao iniciar, um `ContentDB` carrega todas as definições, indexa por id e **valida**: id repetido, referência quebrada, chave de tradução ausente, achado sem formato para o porão. A mesma validação roda no gate (`tools/test.sh`).
 - **Mecânica de região por composição.** `RegionDef` aponta para uma `RoadMechanicDef` (`CrowdKnocks` na Feira, que vira o cerco numa parada pelo card #95, `SoundNavigation` no Vale Mudo, `GroundReading` no Charco). Mecânica nova = subclasse nova + a cena dela, sem `if região == ...` espalhado pelo núcleo.
-- Tipos previstos para o protótipo: `RegionDef`, `StageDef` (céu, camadas e névoa das estradas da região, card #48), `MapDef` (pontos e estradas), `MapNodeDef`, `RoadDef`, `StopDef` (camadas da vista e o que pode ser achado, card #55; cada achado da parada é um `StopFindDef`, com o lugar na pintura, a chance e as buscas que o mostram), `FindDef` (a imagem; depois, o formato no porão e o que vira no refúgio), `VisitorDef`, `TellDef` (sinal), `InvestigationDef` (ação de investigação e custo), `QuestionDef` (pergunta do roteiro de um visitante, guardada dentro do `.tres` dele, card #79), `RumorDef`, `ConsequenceRuleDef`, `BalanceDef` (N e M dos sinais, números do gancho, custos de óleo, teto de castigo).
+- Tipos previstos para o protótipo: `RegionDef`, `StageDef` (céu, camadas e névoa das estradas da região, card #48), `MapDef` (pontos e estradas), `MapNodeDef`, `RoadDef`, `StopDef` (camadas da vista e o que pode ser achado, card #55; cada achado da parada é um `StopFindDef`, com o lugar na pintura, a chance e as buscas que o mostram), `FindDef` (a imagem; depois, o formato no porão e o que vira no refúgio), `VisitorDef`, `TellDef` (sinal), `InvestigationDef` (ação de investigação e custo), `QuestionDef` (pergunta do roteiro de um visitante, guardada dentro do `.tres` dele, card #79), `SyllableBankDef` (as sílabas que uma pessoa gravou, gerado pela ferramenta de som, card #46), `VoiceDef` (o timbre de um visitante: banco, faixa de tom, letras por sílaba, sussurro, tremor e nervosismo, guardado dentro do `.tres` dele, card #46), `RumorDef`, `ConsequenceRuleDef`, `BalanceDef` (N e M dos sinais, números do gancho, custos de óleo, teto de castigo).
 
 ## 6. Sorteio
 
@@ -190,6 +190,7 @@ Master
 ```
 
 - Todo som toca num desses barramentos, pelo nome definido num arquivo só. Volume por categoria nas opções vira ajustar barramentos.
+- O corte do passa-baixa do `Door` segue o giro da porta (card #46): fechada abafa, a fresta deixa a voz passar, aberta não filtra. Quem gira a porta é a carruagem, que devolve o corte de porta fechada quando sai da árvore.
 - A navegação pelo som (Vale Mudo) e o som 3D entram depois. A estrutura não muda: só os sons de dentro de cada barramento.
 
 ## 13. Pastas e nomes

@@ -56,5 +56,90 @@ class CliTest(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
 
 
+class SyllablesCliTest(unittest.TestCase):
+    """The voices' cut (card #46): a take with the script's 90 syllables, as
+    tone bursts between digital silences."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def _take(self, count):
+        rate = 48000
+        t = np.arange(int(rate * 0.2)) / rate
+        tone = 0.3 * np.sin(2 * np.pi * 220 * t)
+        parts = [np.zeros(rate)]
+        for _ in range(count):
+            parts += [tone, np.zeros(rate)]
+        path = os.path.join(self.dir.name, "bruto.wav")
+        loop.write_wav(path, np.concatenate(parts)[:, None], rate)
+        return path
+
+    def test_syllables_writes_one_file_per_syllable_at_the_voice_rate(self):
+        out = os.path.join(self.dir.name, "voz")
+        result = run("syllables", self._take(90), out, "--first-take", "4")
+        self.assertEqual(0, result.returncode, result.stderr)
+        files = sorted(os.listdir(out))
+        self.assertEqual(90, len(files))
+        self.assertIn("ma_4.wav", files)
+        self.assertIn("fu_6.wav", files)
+        y, rate = loop.read_wav(os.path.join(out, "ma_4.wav"))
+        self.assertEqual(24000, rate)
+        self.assertEqual(1, y.shape[1])
+        self.assertIn("90 sílabas", result.stdout)
+
+    def test_a_take_off_the_script_writes_nothing(self):
+        out = os.path.join(self.dir.name, "voz")
+        result = run("syllables", self._take(89), out)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("89", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertFalse(os.path.exists(out))
+
+    def test_whispers_are_cut_whatever_their_count(self):
+        out = os.path.join(self.dir.name, "voz")
+        result = run("syllables", self._take(27), out, "--whisper", "--first-take", "31")
+        self.assertEqual(0, result.returncode, result.stderr)
+        files = sorted(os.listdir(out))
+        self.assertEqual(27, len(files))
+        self.assertIn("whisper_31.wav", files)
+        self.assertIn("whisper_57.wav", files)
+        self.assertIn("27 sussurros", result.stdout)
+
+    # REGRESSÃO — review of #46: a take cut over files already there wrote on
+    # top of them, with no word: a second take with the wrong --first-take
+    # replaced the first one's, and a whisper re-cut that found fewer left the
+    # old tail for the bank to list.
+    def test_a_cut_over_files_already_there_writes_nothing(self):
+        out = os.path.join(self.dir.name, "voz")
+        self.assertEqual(0, run("syllables", self._take(27), out, "--whisper").returncode)
+        before = sorted(os.listdir(out))
+        result = run("syllables", self._take(5), out, "--whisper", "--first-take", "26")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("whisper_26.wav", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(before, sorted(os.listdir(out)))
+
+    def test_bank_lists_the_folder_by_its_path_in_the_game(self):
+        folder = os.path.join(self.dir.name, "assets", "voz")
+        os.makedirs(folder)
+        for name in ("mo_1.wav", "ma_1.wav", "whisper_1.wav", "notas.txt"):
+            open(os.path.join(folder, name), "wb").close()
+        out = os.path.join(self.dir.name, "content", "bank.tres")
+        result = subprocess.run(
+            [sys.executable, HERE, "bank", os.path.join("assets", "voz"), os.path.join("content", "bank.tres"),
+             "--id", "syllables.teste"],
+            capture_output=True, text=True, encoding="utf-8", cwd=self.dir.name,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        with open(out, encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn('path="res://assets/voz/ma_1.wav" id="2"', text)
+        self.assertIn('path="res://assets/voz/mo_1.wav" id="3"', text)
+        self.assertNotIn("notas", text)
+        self.assertIn('whispers = Array[AudioStream]([ExtResource("4")])', text)
+        self.assertIn("2 sílabas e 1 sussurros", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

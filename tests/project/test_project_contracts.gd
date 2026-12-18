@@ -142,6 +142,15 @@ func test_voices_pass_through_the_door() -> void:
 	assert_eq(AudioServer.get_bus_send(voices), &"Door")
 
 
+# The voices sound in a room before the door muffles them (card #46): dry, the
+# syllables sounded like a toy.
+func test_voices_have_a_room_around_them() -> void:
+	var voices := AudioServer.get_bus_index(&"Voices")
+	assert_eq(AudioServer.get_bus_effect_count(voices), 1, "Voices bus must have one effect")
+	if AudioServer.get_bus_effect_count(voices) > 0:
+		assert_is(AudioServer.get_bus_effect(voices, 0), AudioEffectReverb)
+
+
 # REGRESSÃO — review of #33, finding 2: running the setup twice stacked a second
 # low-pass on the Door bus.
 func test_door_bus_has_exactly_one_low_pass() -> void:
