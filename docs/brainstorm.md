@@ -34,7 +34,7 @@ O jeito mais fácil de opinar é comentar no PR, direto na linha do trecho.
 3. **Retratos 2D na porta,** com animação leve (ver a próxima seção).
 4. **Um shader por cima de tudo**, que costura o 3D e o 2D: render em baixa resolução (por volta de 480×270), paleta sépia e preto de cerca de 12 tons com dithering, um canal reservado para o vermelho de destaque (lanterna, janelas, lua), grão de papel e vinheta.
 5. **A paleta é extraída das próprias pranchas** por script, para não ser escolhida no olho.
-6. **Interface 2D pura,** no estilo xilogravura das pranchas: diário, mapa, placas Abrir / Segurar / Ignorar, grade de equipamento, grade do porão, cartas de enxerto. É a parte mais fácil de deixar idêntica à referência.
+6. **Interface 2D pura,** no estilo xilogravura das pranchas: diário, mapa, placas Abrir / Deixar subir / Segurar / Ignorar, grade de equipamento, grade do porão, cartas de enxerto. É a parte mais fácil de deixar idêntica à referência.
 
 Fica para depois: criaturas animadas fora da carruagem. No começo, bastam silhuetas 2D atravessando a névoa.
 
@@ -342,7 +342,7 @@ Tudo entra antes do playtest #53, numa ordem que segue as dependências:
 3. **A cabine:** andar, a mira, os postos e o diálogo na porta, junto com o #83.
 4. **O clima:** o relâmpago caindo sozinho e o "esperar" na porta.
 5. **A paciência por tempo**, com o simulador conferindo a regra N/M.
-6. **A lanterna por tempo e o custo do escuro**, que pede a porta que bate mais conforme a medida da expedição (o #49).
+6. **A lanterna por tempo e o custo do escuro**, que pede a porta que bate mais conforme a medida da expedição (o ritmo das batidas, em "A jornada da porta, dos visitantes e do refúgio").
 
 Descartado: construir em duas etapas, com o relógio, a lanterna por tempo e a luz depois do #53. O núcleo seria refeito duas vezes (a paciência por tempo já precisa do relógio), e o playtest gastaria os 10 a 12 amigos, que só descobrem os sinais uma vez, numa versão que já se sabe que vai mudar.
 
@@ -352,12 +352,12 @@ Descartado: construir em duas etapas, com o relógio, a lanterna por tempo e a l
 | --- | --- | --- |
 | Onde se anda (**Decidido**) | Só dentro da cabine, com colisão. Ela pode crescer numa versão futura | Descer da carruagem nas paradas: contraria "o jogador nunca sai dela" e pede outro jogo de arte |
 | Como se anda (**Decidido**) | W A S D andam, o mouse olha, e uma mira no centro da tela aponta o que dá para usar | A câmera sentada que gira pela borda (#42), que não funcionou no teste |
-| A porta (**Decidido**) | Mirar na porta e clicar leva a câmera a um ângulo fixo, escolhido para ficar bonito, e solta o cursor, como em No, I'm Not a Human. Dali se responde, pergunta, espera, ergue a lanterna, segura e abre. Uma tecla volta a andar | Mirar em cada placa com a mira: lento para uma conversa |
+| A porta (**Decidido**) | Mirar na porta e clicar leva a câmera a um ângulo fixo, escolhido para ficar bonito, e solta o cursor, como em No, I'm Not a Human. Dali se responde, pergunta, espera, ergue a lanterna, segura, abre e deixa subir. Uma tecla volta a andar | Mirar em cada placa com a mira: lento para uma conversa |
 | Os outros postos (**Decidido**) | O mesmo padrão vale para tudo que se usa parado: a janela da parada, o periscópio e a escotilha do gancho. O posto em que o jogador está é estado do núcleo, porque as regras precisam saber se ele estava olhando quando o relâmpago caiu | Uma placa 2D por posto, como a da parada hoje |
 | O mapa (**Decidido**) | Uma tecla (**M**), de qualquer lugar, e não um posto. Ele não para o relógio: só a pausa para | Mapa como posto e como tecla ao mesmo tempo: ninguém iria ao posto, e o M pararia a porta para o jogador pensar |
 | Investigar exige ir até o objeto (**Decidido**) | A lanterna se pega e se carrega; o periscópio fica no lugar dele. Enquanto o jogador vai, o visitante espera e se irrita | Escolher tudo no posto da porta: andar não teria sentido |
 | A lanterna na porta (**Decidido**) | Erguê-la para o visitante continua sendo uma ação do posto da porta. Chegar com ela acesa na mão ilumina a cabine, mas não conta como erguê-la | Contar a luz da mão como erguer: a mãe se ofenderia e o olho brilharia sem o jogador escolher nada |
-| O diálogo na porta (**Decidido**) | À la No, I'm Not a Human: as perguntas como falas escritas e a resposta em legenda perto da fresta. As placas Abrir / Segurar / Ignorar podem usar a arte de madeira do #83 | A placa única de hoje |
+| O diálogo na porta (**Decidido**) | À la No, I'm Not a Human: as perguntas como falas escritas e a resposta em legenda perto da fresta. As placas Abrir / Deixar subir / Segurar / Ignorar podem usar a arte de madeira do #83 | A placa única de hoje |
 | A batida longe da porta (**Decidido**) | Além do som, a porta treme e solta poeira, para quem está no fundo da cabine ou joga sem som | Só o som: exclui quem não ouve |
 
 O #83 levou a câmera do banco à porta, com a mão e as placas, e o #88 (18/12) trocou o banco pelo andar livre: a porta virou o posto da porta, a placa 2D da parada saiu, e as buscas ficaram nos postos da janela e do periscópio. Escolhas do Leonardo no #88:
@@ -402,7 +402,7 @@ Escolhas do Leonardo no #90 (18/12):
 | Quando o relógio corre (**Decidido**) | O tempo todo, também andando pela cabine sem ninguém na porta. Só a pausa para o relógio | Só nos encontros e nas paradas |
 | A estrada (**Decidido**) | Continua gastando óleo sempre, como no #57. "Volto ou arrisco mais um ponto?" não pode depender de o jogador lembrar de apagar a lanterna | A estrada só gastar com a lanterna acesa: apagar viraria a estratégia dominante, e o óleo pararia de acabar |
 | A lanterna (**Decidido**) | Acesa, gasta óleo por tempo, além da estrada. O jogador acende e apaga quando quiser | Gastar só ao usar: deixá-la acesa não custaria nada |
-| O custo do escuro (**Decidido**) | Viajar ou ficar parado no escuro faz a porta bater mais cedo, na mesma expedição: a medida da expedição (`expedition_strain`) cresce mais rápido no escuro. Cada região pode pesar isso diferente (em umas o escuro é mais seguro, em outras a luz). Um recrutado que seja impostor também age mais no escuro (com o refúgio, #50) | Deixar o custo do escuro para depois: sem ele, a lanterna por tempo é a "barra de combustível" que o esboço proíbe |
+| O custo do escuro (**Decidido**) | Viajar ou ficar parado no escuro faz a porta bater mais cedo, na mesma expedição: a medida da expedição (`expedition_strain`) cresce mais rápido no escuro. Cada região pode pesar isso diferente (em umas o escuro é mais seguro, em outras a luz). Um recrutado que seja impostor também age mais no escuro (as maldades pequenas da expedição, em "A jornada da porta, dos visitantes e do refúgio"; o mal grande fica para o refúgio, #50) | Deixar o custo do escuro para depois: sem ele, a lanterna por tempo é a "barra de combustível" que o esboço proíbe |
 | A medida da expedição (**Decidido**) | Deixa de ser o óleo queimado e vira uma medida própria: as estradas, o tempo fora e o escuro | Seguir sendo o óleo: viajar no escuro baixaria a medida que faz a porta bater mais |
 | O óleo (**Decidido**) | Vira um campo do estado da run, porque não sai mais só das estradas e buscas registradas. A chama da cabine segue sendo o único lugar onde ele aparece | Um fato com hora para cada acender e apagar |
 
@@ -446,7 +446,7 @@ REFÚGIO (fogueira) ─► EXPEDIÇÃO ─────────────�
 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
-| Duas placas de aceitar (**Decidido**) | **Abrir:** a pessoa viaja dentro. **Deixar subir:** ela viaja fora. Uma decisão, um gesto | Dois passos, "Abrir" e depois "dentro ou fora?": um clique a mais na hora mais apertada, que é o cerco. Ou mudar a pessoa de lugar depois, na cabine: pede uma interação nova, e um impostor mandado para fora pode se recusar |
+| Duas placas de aceitar (**Decidido**) | **Abrir:** a pessoa viaja dentro. **Deixar subir:** ela viaja fora. Uma decisão, um gesto. A placa decide a viagem até a volta; nas saídas seguintes, quem vai e onde se escolhe na fogueira | Dois passos, "Abrir" e depois "dentro ou fora?": um clique a mais na hora mais apertada, que é o cerco. Ou mudar a pessoa de lugar no meio da viagem, na cabine: pede uma interação nova, e um impostor mandado para fora pode se recusar |
 | O retorno (**Decidido**, no card #94) | Abrir: a porta gira até abrir, o retrato some para dentro, e a placa diz "<nome> entrou". Segurar e Ignorar também ganham retorno | Só um aviso, sem a porta se mexer |
 | O retorno de Deixar subir (**Proposta**) | A pessoa some da fresta, e se ouvem os passos dela no estribo | |
 
@@ -458,12 +458,13 @@ REFÚGIO (fogueira) ─► EXPEDIÇÃO ─────────────�
 | O impostor dentro (**Decidido**) | Faz maldades pequenas e disfarçadas: um pouco de óleo some, um achado desaparece do porão, a lanterna apaga sozinha, a porta aparece destrancada. Nada o denuncia com certeza, mas o jogador pode notar e cruzar. O mal grande continua sendo a absorção, mais tarde, como diz `docs/lore.md` | Um ataque direto: entrega quem ele é e mata a dedução no refúgio. Nada durante a expedição: dentro e fora perderiam o peso |
 | O impostor fora (**Decidido**) | Pode desistir de viajar junto e simplesmente fugir | |
 | A lotação (**Decidido**) | Cabem 2 dentro e 2 fora. A vaga obriga a escolher, e no cerco não dá para levar todos | Sem limite: aceitar só pesaria pelo risco e pelo ofício. 1 dentro e 1 fora: quase todo visitante viraria uma recusa |
+| Lotação cheia (**Proposta**) | Quem bate com o lugar cheio só pode ser recusado: a placa daquele lugar apaga. O impostor que força a porta entra mesmo sem lugar | Bater só quem cabe: a lotação nunca apertaria |
 | Quem vai em cada saída (**Decidido**) | Na fogueira, antes de cada expedição, o jogador escolhe quem leva e onde cada um viaja, dentro ou fora. Quem vai ajuda com o ofício na viagem e corre o risco. Quem fica oferece o ofício como troca. O impostor só faz as maldades pequenas na viagem se for junto | O recrutado ficar no refúgio depois da primeira volta. Ou viajar sempre junto, no lugar escolhido na porta |
 | O que é "fora" (**Proposta**) | Agarrado no estribo, sem a proteção da carruagem. Bate com a lore: "a carruagem só transporta quem está dentro" | No teto, a pé ao lado |
 | O risco de cair (**Proposta**) | Cresce com o comprimento da estrada, o escuro e a medida da expedição. Quem cai pode reaparecer depois, "hostil, morto ou salvo por outra pessoa", como no esboço | Um risco fixo por estrada |
 | O ofício e o lugar (**Proposta**) | Alguns ofícios dependem de onde a pessoa está. A mãe só trata a mão ferida dentro; um vigia só enxerga a estrada à frente fora. Assim "fora" não é só castigo | Ofícios que valem em qualquer lugar |
 | O impostor no escuro (**Proposta**) | Age mais no escuro, como "O custo do escuro" já previa | |
-| Para depois | A carruagem com fome devorar quem está dentro: entra junto com alimentá-la, que está fora do protótipo | |
+| Para depois (**Proposta**) | A carruagem com fome devorar quem está dentro: entra junto com alimentá-la, que está fora do protótipo | |
 
 ### O que o jogador fica sabendo
 
@@ -548,7 +549,7 @@ Nos documentos, "run" é o jogo inteiro, até um final. O refúgio fica entre as
 5. **O clandestino.**
 6. **O cerco da Feira.**
 
-**Proposta:** quando uma fatia mudar um contrato de `docs/arquitetura.md`, a mudança vai antes numa PR de documento, como pede o `CLAUDE.md`. Exemplos: onde o visitante viaja e o lugar vazio no estado da run, fatos novos (caiu, fugiu, subiu escondido) e geradores novos (a queda, a fuga, o barulho).
+**Proposta:** o que uma fatia só acrescenta ao vocabulário de `docs/arquitetura.md` vai na PR da própria fatia, junto com o código, como no #90. Exemplos: um lugar novo do visitante no estado da run, fatos novos (caiu, fugiu, subiu escondido), geradores novos (a queda, a fuga, o barulho) e comandos novos (Deixar subir). Só uma mudança de regra de um contrato vai antes, numa PR de documento, como pede o `CLAUDE.md`.
 
 ### Em aberto
 
