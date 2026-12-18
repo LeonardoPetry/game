@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://game/stop/stop_view.tscn" id="12_stop_view"]
 [ext_resource type="Texture2D" path="res://assets/graphics/player/hand_reach.png" id="13_hand"]
 [ext_resource type="Script" path="res://game/carriage/cabin_walker.gd" id="14_walker"]
+[ext_resource type="Script" path="res://game/carriage/step_riders.gd" id="15_step_riders"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -464,6 +465,9 @@ seat = NodePath("../Walker/Eyes")
 
 [node name="Portrait" parent="." instance=ExtResource("3_portrait")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)
+
+[node name="StepRiders" type="Node3D" parent="."]
+script = ExtResource("15_step_riders")
 
 [node name="Walker" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.25)

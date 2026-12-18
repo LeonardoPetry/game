@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://game/door/door.tscn" id="2_door"]
@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://game/carriage/posts.gd" id="8_posts"]
 [ext_resource type="Script" path="res://game/ui/crosshair.gd" id="9_crosshair"]
 [ext_resource type="Script" path="res://game/ui/eyepiece.gd" id="10_eyepiece"]
+[ext_resource type="Script" path="res://game/ui/journey_caption.gd" id="11_caption"]
+[ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="12_theme"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -48,6 +50,25 @@ view = NodePath("../../WorldView/World/Carriage/StopView")
 door = NodePath("../Door")
 
 [node name="Map" parent="Interface" instance=ExtResource("5_map")]
+
+[node name="JourneyCaption" type="Label" parent="Interface"]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -120.0
+offset_top = -44.0
+offset_right = 120.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("12_theme")
+horizontal_alignment = 1
+autowrap_mode = 3
+script = ExtResource("11_caption")
 
 [node name="Posts" type="Node" parent="." node_paths=PackedStringArray("carriage", "walker", "door", "stop", "view", "crosshair", "eyepiece")]
 script = ExtResource("8_posts")

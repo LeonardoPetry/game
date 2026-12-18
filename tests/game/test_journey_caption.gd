@@ -1,0 +1,70 @@
+# The caption of what is heard on the road (card #96): a scream when someone
+# falls from the step, until the sound of card #38 carries it. An impostor who
+# lets go makes no sound, so nothing shows: noticing the silence is the clue.
+# Driven through the Game autoload, as the core tells every screen; its catalog
+# and run are put back after this file.
+extends GutTest
+
+const SEED := 20261218
+const A := &"visitor.a"
+
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+var _caption: JourneyCaption
+
+
+func before_all() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+
+
+func after_all() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
+
+
+func before_each() -> void:
+	_caption = JourneyCaption.new()
+	# Driven by hand: the frames of the test runner would wear it on their own.
+	_caption.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child_autofree(_caption)
+
+
+func test_nothing_is_heard_at_first() -> void:
+	assert_false(_caption.visible)
+
+
+func test_a_fall_from_the_step_is_heard() -> void:
+	_lose_from_the_step(0.0)
+	assert_true(_caption.visible)
+	assert_eq(_caption.text, JourneyCaption.SCREAM_KEY)
+
+
+func test_an_impostor_letting_go_is_not_heard() -> void:
+	_lose_from_the_step(1.0)
+	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_FLED), 1)
+	assert_false(_caption.visible)
+
+
+func test_the_caption_fades_after_its_time() -> void:
+	_lose_from_the_step(0.0)
+	_caption.wear(JourneyCaption.SHOWN_SECONDS - 0.1)
+	assert_true(_caption.visible)
+	_caption.wear(JourneyCaption.FADE_SECONDS + 0.2)
+	assert_false(_caption.visible)
+
+
+func _lose_from_the_step(impostor_chance: float) -> void:
+	var defs := ContentFixture.region()
+	defs.append(ContentFixture.visitor(A, impostor_chance))
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	var balance := Game.content.balance()
+	balance.step_loss_chance = 1.0
+	balance.step_loss_most = 1.0
+	assert_true(Game.submit(LetClimb.new(A)))
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
