@@ -3,7 +3,8 @@
 # project without a window, runs every GUT test (the short batch of the door
 # simulator among them, tests/simulation/, card #52), then the render tests of
 # the final shader in a window (card #40), then the Python tests of the art
-# pipeline (tools/art_pipeline, card #41).
+# pipeline (tools/art_pipeline, card #41) and of the audio pipeline
+# (tools/audio_pipeline, card #38).
 #
 # Why not just call GUT: when a test script fails to parse (an untyped `var` is
 # an error in this project), GUT skips that script and every script after it,
@@ -74,3 +75,5 @@ fi
 # cannot pass silently.
 echo "---- Pipeline de arte (Python) ----"
 "$PYTHON" -m unittest discover -s tools/art_pipeline -p "test_*.py"
+echo "---- Pipeline de som (Python) ----"
+"$PYTHON" -m unittest discover -s tools/audio_pipeline -p "test_*.py"

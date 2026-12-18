@@ -229,7 +229,7 @@ docs/                 design e planejamento                                     
   - `tests/content/`: o catálogo inteiro carrega e valida (ids, referências, chaves de tradução, formatos);
   - `tests/save/`: ida e volta do estado e migrações.
 - **Simulador** rodando um lote curto de runs a cada PR, e o lote grande sob demanda.
-- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo, o lote curto do simulador, os testes de render do shader final numa janela (`tests/render/`, card #40: sem janela o Godot não renderiza) e os testes Python do pipeline de arte (`tools/art_pipeline`, card #41). Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), usa o mesmo patch do Godot que os dois PCs e pula os testes de render (`RENDER_TESTS=0`), porque o runner não tem tela.
+- **Gate local desde o esqueleto:** o `tools/test.sh` importa o projeto sem janela, roda o GUT, a validação do catálogo, o lote curto do simulador, os testes de render do shader final numa janela (`tests/render/`, card #40: sem janela o Godot não renderiza) e os testes Python dos pipelines de arte (`tools/art_pipeline`, card #41) e de som (`tools/audio_pipeline`, card #38). Quem abre a PR roda o gate e cola o resultado na descrição. A CI do GitHub roda o mesmo script, mas só disparada à mão (card #63, minutos do Actions), usa o mesmo patch do Godot que os dois PCs e pula os testes de render (`RENDER_TESTS=0`), porque o runner não tem tela.
 
 ## 15. Como um card novo encaixa
 
