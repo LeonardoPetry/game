@@ -1,0 +1,239 @@
+# The buttons as the player presses them (card #102): the main scene in a
+# window, and every press a real event pushed into it, so the GUI decides who
+# takes it as it does in play. The other scene tests call the handlers
+# directly, which skips that choice; these found what it got wrong: a press
+# meant to talk answered the door, the controller's B held it, a click on the
+# visitor's line got the player up, a scene playing out looked frozen, and once
+# the door was empty nothing in the cabin said how to go on.
+# The catalog is the test region with a stop and one knocker, as in
+# test_cabin_posts.gd, plus waiting, which the real door always offers; the
+# Game autoload is shared, so its catalog and run are put back.
+# Left out on purpose: the look of the plaques (the HUD card, #103).
+extends GutTest
+
+const MAIN_SCENE := "res://game/main.tscn"
+const SEED := 20261218
+const KNOCKER := &"visitor.knocker"
+const Portrait := preload("res://game/door/portrait.gd")
+const DoorScreen := preload("res://game/door/door.gd")
+const ANSWERS: Array[StringName] = [
+	FactTypes.DOOR_OPENED, FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_CLIMBED,
+]
+
+var _main: Node
+var _window: SubViewport
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+
+
+func before_all() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+
+
+func after_all() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
+
+
+func before_each() -> void:
+	await _open([])
+
+
+func after_each() -> void:
+	get_tree().paused = false
+
+
+# A player who reached the door with interact presses it again to talk: the
+# focus sat on Open, and interact (E, the controller's A) or Enter pressed it.
+func test_pressing_on_after_arriving_never_answers_the_door() -> void:
+	for press: Callable in [_key.bind(KEY_E), _key.bind(KEY_ENTER), _pad.bind(JOY_BUTTON_A)]:
+		await _arrive_with_interact()
+		await press.call()
+		assert_eq(_answers(), 0, "%s answered the door" % press)
+		assert_eq(Game.rules.state.post, RunState.POST_DOOR)
+		var focused := _window.gui_get_focus_owner()
+		assert_false(focused != null and focused.name in ["OpenButton", "ClimbButton", "HoldButton", "IgnoreButton"], "the focus is on a choice: %s" % focused)
+		await _key(KEY_R)
+
+
+# B is back on every controller: it held the door, and did not close the map
+# nor the pause.
+func test_the_controller_s_b_steps_back_and_never_holds() -> void:
+	await _arrive_with_interact()
+	await _pad(JOY_BUTTON_B)
+	assert_eq(_answers(), 0, "B answered the door")
+	assert_eq(Game.rules.state.post, RunState.WALKING, "B did not get up from the door")
+	await _pad(JOY_BUTTON_BACK)
+	assert_true(_map().visible)
+	await _pad(JOY_BUTTON_B)
+	assert_false(_map().visible, "B did not close the map")
+	await _pad(JOY_BUTTON_START)
+	assert_true(get_tree().paused)
+	await _pad(JOY_BUTTON_B)
+	assert_false(get_tree().paused, "B did not close the pause")
+
+
+# Reading the visitor's line, or missing a plaque, is no way out: the click fell
+# on the plaques' backdrop, which got the player up.
+func test_a_click_off_the_buttons_keeps_the_player_at_the_door() -> void:
+	await _arrive_with_interact()
+	for name: String in ["Greeting", "VisitorName"]:
+		await _click(_door_node(name).get_global_rect().get_center())
+		assert_eq(Game.rules.state.post, RunState.POST_DOOR, "a click on %s got the player up" % name)
+	await _click(Vector2(240, 30))
+	assert_eq(Game.rules.state.post, RunState.POST_DOOR, "a click on the empty view got the player up")
+	assert_true(_door_node("Plaque").visible)
+	assert_eq(_answers(), 0)
+
+
+# While the visitor goes, or the player keeps quiet, every plaque was off and
+# still shown, which read as a frozen game: only the line stays.
+func test_the_plaques_leave_while_the_visitor_goes() -> void:
+	await _arrive_with_interact()
+	assert_true(_door_node("Choices").is_visible_in_tree())
+	await _click(_door_button(&"IgnoreButton").get_global_rect().get_center())
+	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_IGNORED), 1)
+	assert_false(_door_node("Choices").is_visible_in_tree(), "the choices stay up while the visitor goes")
+	assert_false(_door_node("Inquiry").is_visible_in_tree(), "the investigations stay up while the visitor goes")
+	assert_true(_door_node("Subtitle").is_visible_in_tree(), "the visitor's last line went with the plaques")
+
+
+func test_the_plaques_leave_while_the_player_waits() -> void:
+	await _arrive_with_interact()
+	await _click(_door_button(&"investigation_wait").get_global_rect().get_center())
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": DoorScreen.WAIT}), 1)
+	assert_false(_door_node("Choices").is_visible_in_tree(), "the choices stay up in the silence")
+	_main.get_node("Interface/Door").call(&"_process", DoorScreen.WAIT_SECONDS)
+	await wait_process_frames(2)
+	assert_true(_door_node("Choices").is_visible_in_tree(), "the choices did not come back after the silence")
+	var focused := _window.gui_get_focus_owner()
+	assert_true(focused is Button and _main.get_node("Interface/Door").is_ancestor_of(focused), "no door button took the focus back")
+
+
+# Once the door was empty nothing in the cabin had a use, and nothing said the
+# map (a key, not a post) is the way on: only walking was left.
+func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
+	var hint := _main.get_node_or_null("Interface/MapHint") as Label
+	assert_not_null(hint, "nothing in the interface tells the map's key")
+	if hint == null:
+		return
+	await wait_process_frames(2)
+	assert_false(hint.visible, "the hint shows while someone knocks")
+	Game.submit(IgnoreVisitor.new(KNOCKER))
+	await wait_seconds(Portrait.departure_seconds(Game.rules, KNOCKER) + 0.2)
+	assert_true(hint.visible, "nothing says how to go on")
+	assert_string_contains(tr(hint.text), "M")
+	await _key(KEY_M)
+	assert_false(hint.is_visible_in_tree(), "the hint shows over the map")
+	await _key(KEY_M)
+	assert_true(hint.is_visible_in_tree())
+
+
+# Raising the lantern without it in hand was offered off, with nothing saying
+# why (Leonardo, 18/12: the option is not needed then).
+func test_raising_the_lantern_shows_only_with_it_in_hand() -> void:
+	await _arrive_with_interact()
+	assert_false(_door_button(&"investigation_lantern").visible, "raising a lantern the player does not carry")
+	_posts().call(&"_set_lantern_in_hand", true)
+	assert_true(_door_button(&"investigation_lantern").visible)
+	assert_false(_door_button(&"investigation_lantern").disabled)
+	var stop_lantern := _main.get_node("Interface/Stop").find_child("investigation_lantern", true, false) as Button
+	assert_true(stop_lantern.visible)
+	_posts().call(&"_set_lantern_in_hand", false)
+	assert_false(stop_lantern.visible, "the window offers a lantern the player does not carry")
+
+
+# The main scene on the test catalog, plus these definitions, in a window of the
+# world's size.
+func _open(extra: Array[Resource]) -> void:
+	if is_instance_valid(_window):
+		_window.free()
+	var defs := ContentFixture.region_with_stop()
+	defs.append(ContentFixture.visitor(KNOCKER))
+	defs.append(ContentFixture.investigation(DoorScreen.WAIT))
+	defs.append_array(extra)
+	Game.content = ContentFixture.db(defs)
+	assert_eq(Game.content.errors, PackedStringArray())
+	Game.start_run(SEED)
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_window = SubViewport.new()
+	_window.size = WorldView.WORLD_SIZE
+	_window.add_child(_main)
+	add_child_autofree(_window)
+	_posts().drives_mouse = false
+	await wait_process_frames(2)
+
+
+func _arrive_with_interact() -> void:
+	if Game.rules.visitor_at_door() == &"":
+		Knocks.everyone(Game.rules)
+		Game.state_changed.emit()
+		await wait_seconds(0.1)
+	var walker := _walker()
+	walker.global_position = Vector3(0.0, 0.0, -0.3)
+	walker.angles = Vector2.ZERO
+	walker.place_eyes(1.0)
+	await wait_physics_frames(2)
+	await _key(KEY_E)
+	assert_eq(Game.rules.state.post, RunState.POST_DOOR, "interact with the sight on the door did not take the post")
+
+
+func _answers() -> int:
+	var count := 0
+	for type: StringName in ANSWERS:
+		count += Game.rules.state.facts.count(type)
+	return count
+
+
+func _click(at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		_window.push_input(click, true)
+	await wait_process_frames(2)
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.keycode = code
+		key.pressed = pressed
+		_window.push_input(key, true)
+	await wait_process_frames(2)
+
+
+func _pad(index: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var button := InputEventJoypadButton.new()
+		button.button_index = index
+		button.pressed = pressed
+		_window.push_input(button, true)
+	await wait_process_frames(2)
+
+
+func _door_node(name: String) -> Control:
+	return _main.get_node("Interface/Door").find_child(name, true, false) as Control
+
+
+func _door_button(name: StringName) -> Button:
+	return _door_node(name) as Button
+
+
+func _map() -> Control:
+	return _main.get_node("Interface/Map") as Control
+
+
+func _posts() -> CabinPosts:
+	return _main.get_node("Posts") as CabinPosts
+
+
+func _walker() -> CabinWalker:
+	return _main.get_node("WorldView/World/Carriage/Walker") as CabinWalker

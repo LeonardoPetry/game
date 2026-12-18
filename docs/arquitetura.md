@@ -168,9 +168,11 @@ Pedida desde o início, porque é o refactor mais espalhado que existe: texto fi
 ## 11. Entrada
 
 - Ações nomeadas pela **intenção** no InputMap: `move`, `look`, `interact`, `leave_post`, `door_open`, `door_hold`, `lantern`, `hook_aim`, `hook_pull`, `map_toggle`, `hold_toggle`, `pause`.
-- **Andar e os postos** (decidido no card #85, no código desde o #88): `move` (andar) fica no W A S D e no analógico esquerdo; `look` e `hook_aim` saem do W A S D e ficam no mouse e no analógico direito. `leave_post` (sair do posto) fica no clique direito, no R e no LB. `interact` usa o que está na mira enquanto o jogador anda, ou o que está sob o cursor dentro de um posto. O periscópio não tem ação própria: é um posto.
+- **Andar e os postos** (decidido no card #85, no código desde o #88): `move` (andar) fica no W A S D e no analógico esquerdo; `look` e `hook_aim` saem do W A S D e ficam no mouse e no analógico direito. `leave_post` (sair do posto) fica no clique direito, no R, no LB e no B. `interact` usa o que está na mira enquanto o jogador anda, ou o que está sob o cursor dentro de um posto. O periscópio não tem ação própria: é um posto.
 - **Proposta do card #85:** `lantern` acende e apaga a lanterna na mão. Hoje (card #88) a lanterna é carregada na mão e erguida pela ação dela só na porta, ou pendurada na janela pela busca.
 - No Godot, uma intenção de dois eixos (`move`, `look`, `hook_aim`) vira quatro ações (`look_left`, `look_right`, `look_up`, `look_down`), lidas juntas com `Input.get_vector`. O movimento do mouse na câmera é a única leitura direta de dispositivo.
+- **O B do controle é "voltar"** (card #102): está no `leave_post` e no `ui_cancel` (com o Esc), então sai do posto e fecha o mapa e a pausa. Antes ele segurava a porta, que no controle passou para o RB (`door_hold`: Espaço e RB). O porão (`hold_toggle`, que ainda não existe) saiu do RB para o clique do analógico direito, até o card do porão escolher o botão dele.
+- **Na porta, o foco começa numa investigação, nunca numa decisão** (card #102): `interact`, o Enter e o A apertam o botão em foco, e quem chega à porta com `interact` aperta de novo para falar.
 - Os eventos de controle valem para qualquer controle (`device = -1`), nunca só para o primeiro conectado.
 - Ações de depuração ficam fora da lista das intenções e só funcionam no executável do editor, então ficam só no teclado: `debug_facts` (F3) mostra ou esconde a lista de fatos da porta (card #86).
 - **Nenhum código checa tecla ou botão**, só ações.

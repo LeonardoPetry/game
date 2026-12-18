@@ -162,6 +162,15 @@ func usable(at: StringName) -> bool:
 	return false
 
 
+## Whether any post of the cabin has a use now: when none does, the map is the
+## only way on (game/ui/map_hint.gd).
+func any_post_usable() -> bool:
+	for at: StringName in RunState.POSTS:
+		if usable(at):
+			return true
+	return false
+
+
 ## Stops at this post, if it has a use and the player is walking.
 func enter(at: StringName) -> bool:
 	if post() != RunState.WALKING or not usable(at) or not Game.submit(EnterPost.new(at)):

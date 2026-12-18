@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://game/door/door.tscn" id="2_door"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://game/ui/crosshair.gd" id="9_crosshair"]
 [ext_resource type="Script" path="res://game/ui/eyepiece.gd" id="10_eyepiece"]
 [ext_resource type="Script" path="res://game/ui/journey_caption.gd" id="11_caption"]
+[ext_resource type="Script" path="res://game/ui/map_hint.gd" id="14_map_hint"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="12_theme"]
 [ext_resource type="PackedScene" path="res://game/ui/pause.tscn" id="13_pause"]
 
@@ -72,6 +73,18 @@ theme = ExtResource("12_theme")
 horizontal_alignment = 1
 autowrap_mode = 3
 script = ExtResource("11_caption")
+
+[node name="MapHint" type="Label" parent="Interface" node_paths=PackedStringArray("posts", "map")]
+visible = false
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 160.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme = ExtResource("12_theme")
+script = ExtResource("14_map_hint")
+posts = NodePath("../../Posts")
+map = NodePath("../Map")
 
 [node name="Posts" type="Node" parent="." node_paths=PackedStringArray("carriage", "walker", "door", "stop", "view", "crosshair", "eyepiece")]
 script = ExtResource("8_posts")

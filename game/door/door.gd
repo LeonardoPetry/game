@@ -14,8 +14,9 @@
 # approach_changed raises the hand (game/carriage/carriage.gd). Only then the
 # plaques come up: the choices on the right, the investigations and the
 # questions on the left, and what the visitor says as a subtitle in the lower
-# left, letter by letter. Cancel, or a click outside the plaques, gets the
-# player up from the door, and so does a door left with nobody at it. The
+# left, letter by letter. Cancel or leave_post gets the player up from the door,
+# and so does a door left with nobody at it; a click outside the plaques does
+# not, since a player reading the line clicks on it (card #102). The
 # plaques offer only the actions taken from the door: one with a post of its own
 # (the periscope, InvestigationDef.post) is taken there, and raising the lantern
 # is offered only to a player who carries it (decided by Leonardo on 18/12).
@@ -30,8 +31,15 @@
 # Text is set as translation keys, which the controls translate on their own
 # and again when the language changes.
 # The full-screen root lets the mouse through to the world, but at the door the
-# plaques' backdrop takes the cursor, and its left click gets the player up. It
-# only passes the mouse on, so a right click still reaches leave_post.
+# plaques' backdrop takes the cursor and swallows its left click, which is
+# interact too and would reach the world. It only passes the mouse on, so a
+# right click still reaches leave_post.
+# The focus comes to an investigation, never to a choice: interact, Enter and the
+# controller's A press the focused button, and the player who came to the door
+# with interact presses it again to talk (card #102), which answered the door.
+# While a scene plays out (the visitor going, the player's silence, the contest)
+# the choices and the investigations leave the screen and only the visitor's
+# line stays: shown off, they read as a frozen game (card #102).
 # The visitor's portrait, with the tells seen on it, is drawn in the world by
 # game/door/portrait.tscn (card #44), not here.
 # Since card #94 every answer is a departure: the plaque keeps the visitor with
@@ -70,8 +78,7 @@ const NOBODY_KEY := "ui.door.nobody"
 const PUSH_BACK_KEY := "ui.door.push_back"
 ## Seconds after the contest in which a press still counts for nothing, rather
 ## than reaching the plaques: whoever presses fast passes its end unaware, with
-## no meter, and a click on the backdrop would get them up before they saw how
-## it ended.
+## no meter, and the plaques coming back would take the press as a choice.
 const AFTER_CONTEST_SECONDS := 0.6
 const MOOD_KEYS := {
 	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
@@ -118,6 +125,8 @@ var lantern_in_hand := false:
 			_refresh()
 
 @onready var _plaque: Control = %Plaque
+@onready var _choices: Control = $Plaque/Choices
+@onready var _inquiry: Control = $Plaque/Inquiry
 @onready var _bench: Control = %Bench
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
@@ -193,8 +202,16 @@ func _set_at_door(at_door: bool) -> void:
 
 func _show_where() -> void:
 	_plaque.visible = _at_door
+	var playing := _scene_playing()
+	_choices.visible = not playing
+	_inquiry.visible = not playing
 	var has_run := Game.rules != null
-	_bench.visible = _at_door and (not has_run or Game.rules.current_stop() == &"")
+	_bench.visible = _at_door and not playing and (not has_run or Game.rules.current_stop() == &"")
+
+
+# The visitor going, the player's silence or the contest: nothing to choose.
+func _scene_playing() -> bool:
+	return _departure_left > 0.0 or _silence_left > 0.0 or _contest.running()
 
 
 # Before the plaques: in the contest a left click is a press, never a way up
@@ -258,14 +275,11 @@ func _close_questions() -> void:
 			_focus_choice.call_deferred(button)
 
 
-# Between the plaques the backdrop takes the click: up from the door.
+# Between the plaques the backdrop takes the left click and does nothing with it
+# (card #102): it got the player up, and a player reading the line clicks there.
 func _on_backdrop_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
-	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		if _contest.running() or _after_contest_left > 0.0:
-			accept_event()
-			return
-		leave_door()
+	if click != null and click.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 
 
@@ -472,6 +486,8 @@ func _refresh() -> void:
 	_open.disabled = _open.disabled or not Game.rules.has_room(VisitorInstance.INSIDE)
 	_climb.disabled = _climb.disabled or not Game.rules.has_room(VisitorInstance.ON_STEP)
 	for button: InvestigationButton in _investigation_buttons:
+		# Not offered off: a lantern the player does not carry is no choice at all.
+		button.visible = button.action_id != LANTERN or lantern_in_hand
 		button.disabled = def == null or not _offers(button.action_id)
 	_show_questions()
 	# Away from the map's entry the way back is road by road, on the map (#54).
@@ -562,6 +578,7 @@ func _wait_for_the_departure() -> void:
 		button.disabled = true
 	for button: InvestigationButton in _investigation_buttons:
 		button.disabled = true
+	_show_where()
 
 
 # A controller moves between buttons through focus, so one enabled button
@@ -582,12 +599,17 @@ func _keep_focus() -> void:
 	if _asking:
 		_focus_first_question.call_deferred()
 		return
-	_focus_choice.call_deferred(_first_choice())
+	_focus_choice.call_deferred(_first_offer())
 
 
-# The first choice the player can take: Open is off while the carriage is full
-# (card #94), and a disabled button would leave a controller with none.
-func _first_choice() -> Button:
+# The first investigation the player can take, and a choice only when none is:
+# the focused button is what interact presses (card #102). Open is off while the
+# carriage is full (card #94), and a disabled button would leave a controller
+# with none.
+func _first_offer() -> Button:
+	for button: InvestigationButton in _investigation_buttons:
+		if button.visible and not button.disabled:
+			return button
 	for choice: Button in [_open, _climb, _hold, _ignore]:
 		if not choice.disabled:
 			return choice

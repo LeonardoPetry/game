@@ -526,6 +526,7 @@ func test_holding_closes_the_question_list() -> void:
 
 # REGRESSÃO — achado 4: sem medidor, quem aperta rápido passa do fim da disputa,
 # e o próximo clique no fundo tirava o jogador da porta antes de ver o resultado.
+# Desde o card #102 nenhum clique no fundo tira o jogador da porta.
 func test_a_click_just_after_the_contest_keeps_the_player_at_the_door() -> void:
 	_forcing_door()
 	_button("HoldButton").pressed.emit()
@@ -537,7 +538,7 @@ func test_a_click_just_after_the_contest_keeps_the_player_at_the_door() -> void:
 	assert_true(_at_door(), "the click right after the contest got the player up")
 	_door._process(DoorScreen.AFTER_CONTEST_SECONDS)
 	_label_or_box("Plaque").gui_input.emit(click)
-	assert_false(_at_door())
+	assert_true(_at_door(), "a later click on the backdrop got the player up")
 
 
 # REGRESSÃO — achado 5: o interact e o confirmar, que começam a disputa pelo
@@ -698,12 +699,15 @@ func test_cancel_closes_the_questions_before_leaving_the_door() -> void:
 	assert_false(_at_door())
 
 
-func test_a_click_beside_the_plaques_goes_back_to_the_bench() -> void:
+# Was: a click beside the plaques got the player up (card #83). A player reading
+# the visitor's line clicks there, which closed the conversation out of nowhere
+# (card #102): leaving is cancel and leave_post now.
+func test_a_click_beside_the_plaques_keeps_the_player_at_the_door() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	_label_or_box("Plaque").gui_input.emit(click)
-	assert_false(_at_door())
+	assert_true(_at_door())
 
 
 func test_a_door_left_empty_sends_the_player_back_to_the_bench() -> void:

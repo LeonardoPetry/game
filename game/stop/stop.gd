@@ -155,6 +155,9 @@ func _update() -> void:
 	for button: InvestigationButton in _buttons:
 		match button.action_id:
 			StopView.LANTERN:
+				# Not offered off: a lantern the player does not carry is no choice
+				# at all (card #102).
+				button.visible = lantern_in_hand
 				button.disabled = not lantern_in_hand or (shown and Game.rules.searched_this_visit(button.action_id))
 			_:
 				button.disabled = shown and Game.rules.searched_this_visit(button.action_id)
@@ -188,7 +191,7 @@ func _keep_focus() -> void:
 		_hook_button.grab_focus()
 		return
 	for button: InvestigationButton in _buttons:
-		if not button.disabled:
+		if button.is_visible_in_tree() and not button.disabled:
 			button.grab_focus()
 			return
 

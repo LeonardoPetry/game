@@ -25,6 +25,10 @@ msgstr "Volume"
 msgid "ui.pause.volume_value"
 msgstr "{percent}%"
 
+#. Hint in the corner when nothing in the cabin has a use: the key that opens the map ({key} is the key name).
+msgid "ui.hint.map"
+msgstr "{key}: open the map"
+
 #. Pause: the plaque that closes the pause and gives the game back.
 msgid "ui.pause.resume"
 msgstr "Resume"
