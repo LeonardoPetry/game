@@ -183,7 +183,7 @@ func test_without_oil_the_periscope_is_blind_but_for_the_flash() -> void:
 	assert_true((_stop as StopScreen).periscope_blind())
 
 
-# Review of #57: the eyepiece asks the core whether the periscope sees, so a
+# REGRESSÃO — review of #57: the eyepiece asks the core whether the periscope sees, so a
 # periscope the content lets see in the dark shows what the hook is offered.
 func test_a_periscope_that_needs_no_light_sees_with_the_lantern_out() -> void:
 	var defs := ContentFixture.region_with_stop()

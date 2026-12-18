@@ -92,6 +92,13 @@ func test_a_road_gone_from_the_catalog_still_burned_one_length() -> void:
 	assert_eq(rules.oil_left(), 8)
 
 
+func test_a_search_gone_from_the_catalog_burned_nothing() -> void:
+	var rules := _at_stop(_defs(10, 2))
+	rules.state.facts.record(FactTypes.STOP_SEARCHED, 1, {"stop": STOP, "action": &"investigation.gone"})
+	assert_eq(rules.oil_left(), 8)
+	assert_true(rules.search_sees(&"investigation.gone"))
+
+
 func test_the_flame_shrinks_as_the_oil_burns() -> void:
 	var rules := _start(_defs(10, 1))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))

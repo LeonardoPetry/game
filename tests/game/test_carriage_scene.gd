@@ -133,7 +133,7 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	assert_eq(light.light_energy, 0.0)
 
 
-# Review of #57: the flash of a visitor the lightning sent away holds the door
+# REGRESSÃO — review of #57: the flash of a visitor the lightning sent away holds the door
 # and the lantern, but not the flame.
 func test_the_flame_follows_the_oil_during_a_visitor_s_flash() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))

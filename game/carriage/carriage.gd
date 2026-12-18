@@ -16,10 +16,11 @@
 # only place the player reads the oil (card #57), shrinking and dimming the
 # cabin as it burns, and gone when the lantern is out. At a stop (card #55) the
 # lantern goes to the right window, where the view stands, and stays there
-# until the carriage leaves or it is raised at a visitor. Raised, it hangs left of the gap's line of sight
-# (card #76): the sprite is wider than the old cylinder and hid the visitor. The roots on the left wall are a Proposal that waits
-# for card #17 (what the living carriage is); deleting the Roots node removes
-# them.
+# until the carriage leaves or it is raised at a visitor. Raised, it hangs left
+# of the gap's line of sight (card #76): the sprite is wider than the old
+# cylinder and hid the visitor. The roots on the left wall are a Proposal that
+# waits for card #17 (what the living carriage is); deleting the Roots node
+# removes them.
 # Left out on purpose: real 3D models (the cabin keeps its boxes), the red
 # accent mark on the flame (the shader card, #40), and the door's and the
 # flame's sound, which come with their cards.

@@ -48,8 +48,8 @@ extends Resource
 @export_range(0.0, 1.0) var hook_lost_share: float = 0.35
 
 @export_group("Oil")
-## What a full lantern holds: it leaves the refuge full (card #57). The oil is
-## never shown; the player reads it from the flame.
+## What a full lantern holds: it leaves the refuge full (card #57). The screen
+## shows the flame (RunRules.flame), not this number.
 @export_range(1, 100) var lantern_oil: int = 12
 ## Oil burned by each length of road (RoadDef.length), both ways.
 @export_range(0, 100) var oil_per_length: int = 2

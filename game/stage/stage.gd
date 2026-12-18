@@ -25,8 +25,8 @@
 # Left out on purpose: the state of being on a road (the door knocking on a
 # road will need it in the core; the oil, #57, burns as the road is taken), the
 # carriage's sway on the road, the door's lightning lighting the stage, and the
-# red accent of the
-# layers' lanterns and moon (the marking needs a mask per layer, section 9).
+# red accent of the layers' lanterns and moon (the marking needs a mask per
+# layer, section 9).
 extends Node3D
 
 ## The carriage moved to another place, and the ride to it, if any, has started.

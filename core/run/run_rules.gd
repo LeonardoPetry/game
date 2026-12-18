@@ -26,8 +26,8 @@ const LANTERN := &"investigation.lantern"
 const SNAG := &"snag"
 const ALIVE := &"alive"
 
-## How the lantern's flame burns (card #57): the only way the player reads the
-## oil, which is never shown (docs/arquitetura.md, section 2).
+## How the lantern's flame burns (card #57): what the screen asks instead of
+## the oil (docs/arquitetura.md, section 2).
 const FLAME_FULL := &"full"
 const FLAME_LOW := &"low"
 const FLAME_DYING := &"dying"
@@ -506,16 +506,16 @@ func hand_is_hurt() -> bool:
 
 
 ## The oil left in the lantern, which leaves the refuge full: each road burns its
-## length both ways, and each search of a stop its own oil (card #57). Never for
-## the screen, which shows the flame instead.
+## length both ways, and each search of a stop its own oil (card #57). The
+## screen asks flame() instead.
 func oil_left() -> int:
 	return maxi(0, _content.balance().lantern_oil - expedition_strain())
 
 
 ## How far and how long the carriage has been out since the refuge, in the oil
 ## its roads and searches burn, counted on past an empty lantern: going on in the
-## dark is going further still. What the knocks of the Feira (#49) will read;
-## never for the screen.
+## dark is going further still. What the knocks of the Feira (#49) will read,
+## not the screen.
 func expedition_strain() -> int:
 	return _oil_burned(true)
 
@@ -824,7 +824,8 @@ func _hold() -> Fact:
 # The oil burned since the refuge: each road its length, each search of a stop
 # its own oil. Without this visit, the searches made since the carriage last
 # arrived are left out, which gives what it arrived with. A road gone from the
-# catalog was still a road, so it burned one length.
+# catalog was still a road, so it burned one length; a search whose action left
+# the catalog burned nothing, as most searches do (only the lantern burns).
 func _oil_burned(with_this_visit: bool) -> int:
 	var balance := _content.balance()
 	var burned := 0
