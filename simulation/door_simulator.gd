@@ -22,9 +22,11 @@
 # the door as a road would bring them; whoever knocks there is ignored first,
 # and the impostor too once measured. Leaving the door after some actions is
 # left to the core tests: the floor then prices the rest of N after them.
-# Asking a visitor with a script (card #79) asks the first question offered:
-# every question reveals what asking reveals, so which one never changes the
-# tells, and the cheaper opening is left out, which can only show fewer.
+# With a visitor who talks (card #89), asking and waiting are the options of the
+# talk that cost patience: the first one offered of that action, walking the
+# free talk forward when the line offers none. Every such option reveals what
+# its action reveals, so which one never changes the tells, and the cheaper
+# opening is left out, which can only show fewer.
 # Left out on purpose: an impostor's N spread over several encounters (holding
 # the door and coming back is stricter to leave out: a catalog that fails here
 # may still be fair, never the reverse), finals being reachable and runs never
@@ -128,7 +130,7 @@ static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dic
 				for i: int in actions.size():
 					if mask & (1 << i) and rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
 						rules.submit(PassTime.new(door_steps))
-						rules.submit(_investigation(rules, id, actions[i].id))
+						rules.submit(_investigation(rules, content, id, actions[i].id))
 				# The player still has to answer: the impostor must be at the door
 				# after the seconds that takes.
 				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
@@ -171,7 +173,7 @@ static func _humans_over_the_run(rules: RunRules, content: ContentDB, shown: Dic
 		for action: InvestigationDef in content.investigations():
 			if rules.state.visitors[id].place != VisitorInstance.OUTSIDE:
 				rules.state.visitors[id].knock_again()
-			rules.submit(_investigation(rules, id, action.id))
+			rules.submit(_investigation(rules, content, id, action.id))
 		shown[id][1] = rules.seen_tells(id).size()
 
 
@@ -180,9 +182,24 @@ static func _by_weather(content: ContentDB, tell_id: StringName) -> bool:
 	return tell != null and tell.by_weather()
 
 
-# The command a player gives for this action now: asking a visitor with a
-# script names a question, or the core refuses it and nothing is seen.
-static func _investigation(rules: RunRules, visitor_id: StringName, action_id: StringName) -> Investigate:
-	var offered := rules.questions_offered(visitor_id)
-	var asks := rules.action_cost(visitor_id, action_id) < 0 and not offered.is_empty()
-	return Investigate.new(visitor_id, action_id, offered[0] if asks else &"")
+# The command a player gives for this action now: with a visitor who talks, an
+# option of the talk that is this action, or the core refuses it and nothing is
+# seen. Free talk costs nothing and shows nothing, so walking it to reach such
+# an option changes no count; the line's order picks the way.
+static func _investigation(rules: RunRules, content: ContentDB, visitor_id: StringName, action_id: StringName) -> VisitorCommand:
+	var effect := content.investigation(action_id).choice_effect
+	var def := content.visitor(visitor_id)
+	if effect == &"" or def == null or def.greeting == null:
+		return Investigate.new(visitor_id, action_id)
+	for step: int in ContentDB.lines_of(def).size():
+		var free_talk := &""
+		for choice_id: StringName in rules.choices_offered(visitor_id):
+			var option := content.choice(choice_id)
+			if StringName(option.effect) == effect and option.patience_cost > 0 and not option.opening:
+				return Choose.new(visitor_id, choice_id)
+			if free_talk == &"" and StringName(option.effect) == ChoiceDef.SAY and option.patience_cost == 0:
+				free_talk = choice_id
+		if free_talk == &"":
+			break
+		rules.submit(Choose.new(visitor_id, free_talk))
+	return Investigate.new(visitor_id, action_id)

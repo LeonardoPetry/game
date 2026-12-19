@@ -7,7 +7,6 @@
 script = ExtResource("1_visitor")
 id = &"visitor.test_knocker"
 name_key = "visitor.test_knocker.name"
-greeting_key = "visitor.test_knocker.greeting"
 held_reaction = &"sad"
 held_line_key = "visitor.test_knocker.held"
 impostor_chance = 0.5

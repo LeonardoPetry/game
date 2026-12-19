@@ -194,10 +194,21 @@ static func departure_seconds(rules: RunRules, visitor_id: StringName) -> float:
 			return 0.0
 		return ANSWER_SECONDS + LETTER_TIME * TranslationServer.translate(key).length()
 	var seconds := READ_SECONDS
-	var question := Game.content.question(rules.question_that_sent_away(visitor_id))
-	if question != null:
-		seconds += LETTER_TIME * TranslationServer.translate(question.answer_key).length()
+	var said := parting_line_key(rules, visitor_id)
+	if said != "":
+		seconds += LETTER_TIME * TranslationServer.translate(said).length()
 	return seconds
+
+
+## What this visitor said as they went, when an option of the talk sent them
+## (card #89): the first page of its next line, as a translation key; "" when
+## none did, or the option has no line. The door spells it, and the departure
+## waits for it to be read.
+static func parting_line_key(rules: RunRules, visitor_id: StringName) -> String:
+	var option := Game.content.choice(rules.choice_that_sent_away(visitor_id)) if rules != null else null
+	if option == null or option.next == null or option.next.page_keys.is_empty():
+		return ""
+	return option.next.page_keys[0]
 
 
 ## What the door shows of how this visitor's encounter ended (card #94), as a
@@ -214,6 +225,9 @@ static func farewell_key(rules: RunRules, visitor_id: StringName) -> String:
 		return def.held_line_key if def != null else ""
 	if end == FactTypes.VISITOR_IGNORED or end == FactTypes.VISITOR_LEFT:
 		return "ui.door.knocks_stop"
+	if end == FactTypes.OIL_GIVEN:
+		var said := parting_line_key(rules, visitor_id)
+		return said if said != "" else "ui.door.knocks_stop"
 	return ""
 
 

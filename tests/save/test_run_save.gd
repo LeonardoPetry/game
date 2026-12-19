@@ -750,3 +750,75 @@ func test_journey_values_outside_their_shape_are_rejected() -> void:
 		var data: Dictionary = str_to_var(text)
 		cases[i].call(data["run"])
 		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+# Card #89: where each visitor's encounter begins in the log comes back, so the
+# talk stands where it stood and the opening counts the same facts.
+func test_where_the_encounter_begins_comes_back_the_same() -> void:
+	var played := _played_run()
+	played.state.visitors[&"visitor.knocker"].knock_again()
+	played.submit(Investigate.new(&"visitor.knocker", ContentFixture.LANTERN))
+	var from := played.state.visitors[&"visitor.knocker"].encounter_from
+	assert_eq(from, played.state.facts.size() - 1, "the lantern did not open the encounter")
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.visitors[&"visitor.knocker"].encounter_from, from)
+	assert_eq(back.visitors[&"visitor.other"].encounter_from, played.state.visitors[&"visitor.other"].encounter_from)
+
+
+# A run saved before the talk (card #89) counted an encounter back by its
+# investigations: the mark goes on the first of them, so the run reads the same
+# encounter. Nobody investigated, or away from the door: no fact of the
+# encounter yet. Written out as version 9 wrote it.
+func test_a_version_9_run_marks_where_each_encounter_began() -> void:
+	var knocker := {"visitor_id": "visitor.knocker", "nature": "human", "place": "outside", "tells": [], "actions_taken": 2, "patience_spent": 2, "worn_steps": 0}
+	var other := {"visitor_id": "visitor.other", "nature": "impostor", "place": "outside", "tells": [], "actions_taken": 0, "patience_spent": 1, "worn_steps": 0}
+	var away := {"visitor_id": "visitor.away", "nature": "human", "place": "away", "tells": [], "actions_taken": 1, "patience_spent": 1, "worn_steps": 0}
+	var investigated := func(visitor: String) -> Dictionary:
+		return {"type": "investigated", "day": 1, "args": {"visitor": visitor, "action": "investigation.lantern"}}
+	var v9 := {
+		"save_version": 9,
+		"run": {
+			"run_seed": 6,
+			"day": 1,
+			"rngs": {"world": 1, "visitors": 2, "tells": 3, "door": 4, "hook": 5, "weather": 6, "journey": 7},
+			"region": "",
+			"map_node": "",
+			"regions": {},
+			"visitors": {"visitor.knocker": knocker, "visitor.other": other, "visitor.away": away},
+			"facts": [
+				investigated.call("visitor.knocker"),
+				{"type": "door_held", "day": 1, "args": {"visitor": "visitor.knocker"}},
+				investigated.call("visitor.knocker"),
+				investigated.call("visitor.away"),
+				investigated.call("visitor.knocker"),
+				{"type": "question_asked", "day": 1, "args": {"visitor": "visitor.knocker", "question": "question.knocker.who", "tone": "welcome"}},
+			],
+			"time_of_day": 80,
+			"post": "door",
+			"weather": "rain",
+			"next_lightning": 300,
+			"next_knock": -1,
+		},
+	}
+	var back := RunSave.from_text(var_to_str(v9))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.visitors[&"visitor.knocker"].encounter_from, 2, "not the first of the last two investigations")
+	assert_eq(back.visitors[&"visitor.other"].encounter_from, VisitorInstance.NOT_YET)
+	assert_eq(back.visitors[&"visitor.away"].encounter_from, VisitorInstance.NOT_YET)
+
+
+func test_encounter_marks_outside_the_log_are_rejected() -> void:
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["encounter_from"] = -2,
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["encounter_from"] = "1",
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"].erase("encounter_from"),
+		func(run: Dictionary) -> void: run["visitors"]["visitor.knocker"]["encounter_from"] = (run["facts"] as Array).size(),
+		func(run: Dictionary) -> void: run["facts"].append({"type": String(FactTypes.OIL_GIVEN), "day": 1, "args": {"visitor": "visitor.knocker"}}),
+	]
+	for i: int in cases.size():
+		assert_null(RunSave.from_text(_with_run(cases[i])), "case %d was accepted" % i)

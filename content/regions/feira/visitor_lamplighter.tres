@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="VisitorDef" format=3]
 
 [ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
-[ext_resource type="Script" path="res://content/defs/question_def.gd" id="2_question"]
+[ext_resource type="Script" path="res://content/defs/choice_def.gd" id="2_choice"]
 [ext_resource type="Script" path="res://content/defs/fact_count_def.gd" id="3_fact_count"]
 [ext_resource type="Script" path="res://content/defs/all_of_def.gd" id="4_all_of"]
 [ext_resource type="Script" path="res://content/defs/condition_def.gd" id="5_condition"]
@@ -9,36 +9,9 @@
 [ext_resource type="Resource" path="res://content/door/investigation_wait.tres" id="7_sore_point"]
 [ext_resource type="Resource" path="res://content/door/tell_blink_rhythm.tres" id="8_quirk"]
 [ext_resource type="Resource" path="res://content/regions/feira/portrait_lamplighter.tres" id="9_portrait"]
+[ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
 [ext_resource type="Resource" path="res://content/voices/syllables_leonardo.tres" id="21_syllables"]
-
-[sub_resource type="Resource" id="Resource_who"]
-script = ExtResource("2_question")
-id = &"question.lamplighter.who"
-text_key = "question.lamplighter.who.text"
-answer_key = "question.lamplighter.who.answer"
-tone = "neutral"
-
-[sub_resource type="Resource" id="Resource_are_you_hurt"]
-script = ExtResource("2_question")
-id = &"question.lamplighter.are_you_hurt"
-text_key = "question.lamplighter.are_you_hurt.text"
-answer_key = "question.lamplighter.are_you_hurt.answer"
-tone = "welcome"
-
-[sub_resource type="Resource" id="Resource_what_you_want"]
-script = ExtResource("2_question")
-id = &"question.lamplighter.what_you_want"
-text_key = "question.lamplighter.what_you_want.text"
-answer_key = "question.lamplighter.what_you_want.answer"
-tone = "confront"
-
-[sub_resource type="Resource" id="Resource_how_many_lamps"]
-script = ExtResource("2_question")
-id = &"question.lamplighter.how_many_lamps"
-text_key = "question.lamplighter.how_many_lamps.text"
-answer_key = "question.lamplighter.how_many_lamps.answer"
-tone = "neutral"
 
 [sub_resource type="Resource" id="Resource_c0"]
 script = ExtResource("3_fact_count")
@@ -62,6 +35,109 @@ count = 1
 script = ExtResource("4_all_of")
 conditions = Array[ExtResource("5_condition")]([SubResource("Resource_c0"), SubResource("Resource_c1")])
 
+[sub_resource type="Resource" id="Choice_silence"]
+script = ExtResource("2_choice")
+id = &"choice.lamplighter.silence"
+text_key = "ui.door.say_nothing"
+effect = "wait"
+
+[sub_resource type="Resource" id="Choice_end"]
+script = ExtResource("2_choice")
+id = &"choice.lamplighter.end"
+text_key = "ui.door.end_talk"
+effect = "end"
+patience_cost = 0
+
+[sub_resource type="Resource" id="Line_thanks"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.lamplighter.thanks"])
+
+[sub_resource type="Resource" id="Choice_give_oil"]
+script = ExtResource("2_choice")
+id = &"choice.lamplighter.give_oil"
+text_key = "choice.lamplighter.give_oil.text"
+effect = "give_oil"
+patience_cost = 0
+next = SubResource("Line_thanks")
+oil = 3
+
+[sub_resource type="Resource" id="Line_no_oil"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.lamplighter.no_oil"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_no_oil"]
+script = ExtResource("2_choice")
+id = &"choice.lamplighter.no_oil"
+text_key = "choice.lamplighter.no_oil.text"
+tone = "confront"
+next = SubResource("Line_no_oil")
+
+[sub_resource type="Resource" id="Line_lamps"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.lamplighter.how_many_lamps.answer", "line.lamplighter.lamps.2"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_give_oil"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_how_many_lamps"]
+script = ExtResource("2_choice")
+id = &"question.lamplighter.how_many_lamps"
+text_key = "question.lamplighter.how_many_lamps.text"
+next = SubResource("Line_lamps")
+condition = SubResource("Resource_opening")
+opening = true
+
+[sub_resource type="Resource" id="Line_want"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.lamplighter.what_you_want.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_how_many_lamps"), SubResource("Choice_give_oil"), SubResource("Choice_no_oil"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_what_you_want"]
+script = ExtResource("2_choice")
+id = &"question.lamplighter.what_you_want"
+text_key = "question.lamplighter.what_you_want.text"
+tone = "confront"
+next = SubResource("Line_want")
+
+[sub_resource type="Resource" id="Line_hurt"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.lamplighter.are_you_hurt.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_what_you_want"), SubResource("Choice_give_oil"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_are_you_hurt"]
+script = ExtResource("2_choice")
+id = &"question.lamplighter.are_you_hurt"
+text_key = "question.lamplighter.are_you_hurt.text"
+tone = "welcome"
+next = SubResource("Line_hurt")
+
+[sub_resource type="Resource" id="Line_road"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.lamplighter.road"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_what_you_want"), SubResource("Choice_give_oil"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_which_road"]
+script = ExtResource("2_choice")
+id = &"choice.lamplighter.which_road"
+text_key = "choice.lamplighter.which_road.text"
+patience_cost = 0
+next = SubResource("Line_road")
+
+[sub_resource type="Resource" id="Line_who"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.lamplighter.who.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_which_road"), SubResource("Choice_what_you_want"), SubResource("Choice_are_you_hurt"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_who"]
+script = ExtResource("2_choice")
+id = &"question.lamplighter.who"
+text_key = "question.lamplighter.who.text"
+next = SubResource("Line_who")
+
+[sub_resource type="Resource" id="Line_greeting"]
+script = ExtResource("10_line")
+page_keys = Array[String](["visitor.lamplighter.greeting"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_who"), SubResource("Choice_are_you_hurt"), SubResource("Choice_what_you_want"), SubResource("Choice_give_oil"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
 [sub_resource type="Resource" id="Resource_voice"]
 script = ExtResource("20_voice")
 bank = ExtResource("21_syllables")
@@ -77,7 +153,6 @@ nerves = 0.5
 script = ExtResource("1_visitor")
 id = &"visitor.lamplighter"
 name_key = "visitor.lamplighter.name"
-greeting_key = "visitor.lamplighter.greeting"
 held_reaction = &"forces"
 held_line_key = "visitor.lamplighter.held"
 impostor_chance = 0.5
@@ -87,6 +162,4 @@ sore_point = ExtResource("7_sore_point")
 quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
-questions = Array[ExtResource("2_question")]([SubResource("Resource_who"), SubResource("Resource_are_you_hurt"), SubResource("Resource_what_you_want")])
-opening_question = SubResource("Resource_how_many_lamps")
-opening_condition = SubResource("Resource_opening")
+greeting = SubResource("Line_greeting")

@@ -18,7 +18,8 @@ extends RefCounted
 ## 7: the patience the time wore off each visitor (#91).
 ## 8: the next knock a road brought, and visitors on the step (#94).
 ## 9: the journey generator, and visitors lost from the step (#96).
-const SAVE_VERSION := 9
+## 10: where each visitor's encounter begins in the fact log (#89).
+const SAVE_VERSION := 10
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -109,6 +110,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_7_to_8(run)
 	if version < 9:
 		run = _from_8_to_9(run)
+	if version < 10:
+		run = _from_9_to_10(run)
 	return run
 
 
@@ -207,6 +210,32 @@ static func _from_8_to_9(run: Variant) -> Variant:
 	return run
 
 
+# Version 9 counted a visitor's encounter back from the end of the log by their
+# investigations (actions_taken), so it began at the first of them: the mark
+# goes there, and the run reads the same encounter as before. No investigation
+# yet, or away from the door: no fact of the encounter yet either.
+static func _from_9_to_10(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("visitors") is Dictionary and (run as Dictionary).get("facts") is Array):
+		return run
+	var facts: Array = run["facts"]
+	for id: Variant in run["visitors"]:
+		var visitor: Variant = run["visitors"][id]
+		if not visitor is Dictionary:
+			continue
+		visitor["encounter_from"] = VisitorInstance.NOT_YET
+		var left: Variant = visitor.get("actions_taken")
+		if visitor.get("place") != String(VisitorInstance.OUTSIDE) or not left is int:
+			continue
+		for i: int in range(facts.size() - 1, -1, -1):
+			if left <= 0:
+				break
+			var fact: Variant = facts[i]
+			if fact is Dictionary and fact.get("type") == String(FactTypes.INVESTIGATED) and fact.get("args") is Dictionary and fact["args"].get("visitor") == id:
+				left -= 1
+				visitor["encounter_from"] = i
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -263,6 +292,9 @@ static func _is_run(run: Variant) -> bool:
 		var tells: Variant = visitor.get("tells")
 		if not tells is Array or (tells as Array).any(func(tell: Variant) -> bool: return not tell is String):
 			return false
+		# A mark in the log (card #89), checked against its size below.
+		if not visitor.get("encounter_from") is int or visitor["encounter_from"] < VisitorInstance.NOT_YET:
+			return false
 	if not _is_place_on_map(data):
 		return false
 	if not (_is_count(data.get("time_of_day")) and data.get("post") is String):
@@ -289,6 +321,11 @@ static func _is_run(run: Variant) -> bool:
 	var facts: Variant = data.get("facts")
 	if not facts is Array:
 		return false
+	# The rules read the log from the mark on: one past its end would read
+	# nothing until some fact far ahead.
+	for id: Variant in visitors:
+		if visitors[id]["encounter_from"] >= (facts as Array).size():
+			return false
 	for fact: Variant in facts:
 		if not (fact is Dictionary and _has_strings(fact, ["type"])):
 			return false

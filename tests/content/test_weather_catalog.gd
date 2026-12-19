@@ -11,6 +11,8 @@ const NO_SHADOW := &"tell.no_shadow_in_lightning"
 const RAIN_DOES_NOT_WET := &"tell.rain_does_not_wet"
 const LAMPLIGHTER := &"visitor.lamplighter"
 const BRIDE := &"visitor.bride"
+const BRIDE_SILENCE := &"choice.bride.silence"
+const BRIDE_OPENING := &"question.bride.waiting_for"
 
 
 func test_the_real_catalog_has_no_lightning_action_and_waits_at_the_door() -> void:
@@ -40,19 +42,20 @@ func test_the_real_lamplighter_is_sore_about_waiting() -> void:
 	assert_eq(ContentDB.load_dir().visitor(LAMPLIGHTER).sore_point.id, WAIT)
 
 
-# "Esperar calado antes de qualquer pergunta" (docs/visitantes.md).
+# "Esperar calado antes de qualquer pergunta" (docs/visitantes.md): the "…" of
+# the talk is the wait (card #89), and the gap breaks the posture.
 func test_the_real_bride_opens_up_to_whoever_waits_before_asking() -> void:
 	var db := ContentDB.load_dir()
-	var bride := db.visitor(BRIDE)
 	var waited := RunRules.start(db, 1)
 	_knocking_alone(waited, BRIDE)
-	waited.submit(Investigate.new(BRIDE, WAIT))
-	assert_has(waited.questions_offered(BRIDE), bride.opening_question.id)
-	var asked := RunRules.start(db, 1)
-	_knocking_alone(asked, BRIDE)
-	asked.submit(Investigate.new(BRIDE, &"investigation.ask", bride.questions[0].id))
-	asked.submit(Investigate.new(BRIDE, WAIT))
-	assert_does_not_have(asked.questions_offered(BRIDE), bride.opening_question.id)
+	assert_does_not_have(waited.choices_offered(BRIDE), BRIDE_OPENING)
+	assert_true(waited.submit(Choose.new(BRIDE, BRIDE_SILENCE)))
+	assert_has(waited.choices_offered(BRIDE), BRIDE_OPENING)
+	var looked := RunRules.start(db, 1)
+	_knocking_alone(looked, BRIDE)
+	looked.submit(Investigate.new(BRIDE, &"investigation.door_gap"))
+	looked.submit(Choose.new(BRIDE, BRIDE_SILENCE))
+	assert_does_not_have(looked.choices_offered(BRIDE), BRIDE_OPENING)
 
 
 func test_every_real_find_of_the_lightning_comes_with_its_flash() -> void:

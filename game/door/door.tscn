@@ -111,26 +111,13 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="Questions" type="VBoxContainer" parent="Plaque/Inquiry"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-
-[node name="BackButton" type="Button" parent="Plaque/Inquiry"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-text = "ui.door.back"
-
 [node name="Subtitle" type="VBoxContainer" parent="Plaque"]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = -80.0
+offset_top = -150.0
 offset_right = 196.0
 offset_bottom = -6.0
 grow_vertical = 0
@@ -169,6 +156,20 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
 text = "ui.door.sigh"
 autowrap_mode = 3
+
+[node name="Replies" type="VBoxContainer" parent="Plaque/Subtitle"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="TalkButton" type="Button" parent="Plaque/Subtitle"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+text = "ui.door.talk"
 
 [node name="Bench" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

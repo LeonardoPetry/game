@@ -108,6 +108,30 @@ func test_who_was_refused_does_not_knock_again_this_expedition() -> void:
 	assert_eq(rules.visitor_at_door(), B, "a later expedition brings them back")
 
 
+# Sent off with oil at the door (card #89), a visitor is turned away like one
+# refused: they knock again only in a later expedition.
+func test_who_took_the_oil_does_not_knock_again_this_expedition() -> void:
+	var gift := ContentFixture.choice(&"choice.b.oil", null, ChoiceDef.NEUTRAL, ChoiceDef.GIVE_OIL, 0)
+	gift.oil = 1
+	var b := ContentFixture.visitor(B, 0.0)
+	b.greeting = ContentFixture.line(["line.b.greeting"], [gift])
+	var defs := ContentFixture.region()
+	defs.append_array([ContentFixture.visitor(A, 0.0), b])
+	defs.append_array(ContentFixture.door())
+	var content := ContentFixture.db(defs)
+	content.balance().knock_chance = 1.0
+	var rules := RunRules.start(content, SEED)
+	rules.submit(OpenDoor.new(A))
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+	assert_eq(rules.visitor_at_door(), B)
+	assert_true(rules.submit(Choose.new(B, &"choice.b.oil")))
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"", "B came back for more oil in this expedition")
+
+
 # With nobody left to knock, a due knock falls on no one.
 func test_a_knock_with_nobody_to_come_brings_no_one() -> void:
 	var rules := RunRules.start(_two_visitors(), SEED)

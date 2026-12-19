@@ -70,7 +70,7 @@ func test_time_sending_a_visitor_away_is_not_blamed_on_the_last_action() -> void
 	assert_eq(rules.state.visitors[KNOCKER].place, VisitorInstance.AWAY)
 	assert_eq(rules.state.facts.count(FactTypes.WAITED_OUT, {"visitor": KNOCKER}), 1)
 	assert_eq(rules.action_that_sent_away(KNOCKER), &"")
-	assert_eq(rules.question_that_sent_away(KNOCKER), &"")
+	assert_eq(rules.choice_that_sent_away(KNOCKER), &"")
 
 
 func test_away_from_the_door_the_time_leaves_what_the_actions_of_n_need() -> void:

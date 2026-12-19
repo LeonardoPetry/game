@@ -24,11 +24,14 @@ const ID_PREFIXES := {
 	&"RoadDef": "road.",
 	&"RumorDef": "rumor.",
 	&"StageDef": "stage.",
-	&"QuestionDef": "question.",
+	&"ChoiceDef": "choice.",
 	&"StopDef": "stop.",
 	&"FindDef": "find.",
 	&"SyllableBankDef": "syllables.",
 }
+
+## The prefix of the options that were questions of a script before card #89.
+const LEGACY_CHOICE_PREFIX := "question."
 
 ## Lowercase words joined by dots, at least two: visitor.hat_man, stop.feira.well.
 const ID_PATTERN := "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
@@ -113,7 +116,7 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 			db.errors.append("%s: id is used twice" % id)
 			continue
 		db._by_id[id] = def
-	db._index_questions(regex)
+	db._index_choices(regex)
 	db._ids_in_order.assign(db._by_id.keys())
 	db._ids_in_order.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	# Found before the checks, which compare each visitor's quirks with it.
@@ -159,8 +162,9 @@ func visitors() -> Array[VisitorDef]:
 	return found
 
 
-func question(id: StringName) -> QuestionDef:
-	return _by_id.get(id) as QuestionDef
+## An option of a visitor's talk at the door (card #89).
+func choice(id: StringName) -> ChoiceDef:
+	return _by_id.get(id) as ChoiceDef
 
 
 func investigation(id: StringName) -> InvestigationDef:
@@ -237,25 +241,48 @@ func rumors_of(region_id: StringName) -> Array[RumorDef]:
 	return found
 
 
-# A question lives inside its visitor's .tres (QuestionDef), so it reaches the
-# catalog through the visitor; indexed like a file of its own, it gets the same
-# id checks and can be named by facts and condition filters. The same resource
-# met twice is one question; another with its id is a repeated id.
-func _index_questions(regex: RegEx) -> void:
+# An option lives inside its visitor's .tres (ChoiceDef, card #89), so it reaches
+# the catalog through the visitor's talk; indexed like a file of its own, it gets
+# the same id checks and can be named by facts and condition filters. The same
+# resource met twice (one option offered on several lines) is one option;
+# another with its id is a repeated id. The questions of the script before #89
+# became options and keep their "question." ids, which saved facts name.
+func _index_choices(regex: RegEx) -> void:
 	var visitors: Array[VisitorDef] = []
 	for def: Resource in _by_id.values():
 		if def is VisitorDef:
 			visitors.append(def)
 	for visitor: VisitorDef in visitors:
-		for question: QuestionDef in visitor.questions + [visitor.opening_question]:
-			if question == null or _by_id.get(question.id) == question:
-				continue
-			if regex.search(String(question.id)) == null or not String(question.id).begins_with(ID_PREFIXES[&"QuestionDef"]):
-				errors.append("%s: id must be lowercase and start with question." % question.id)
-			if _by_id.has(question.id):
-				errors.append("%s: id is used twice" % question.id)
-				continue
-			_by_id[question.id] = question
+		for said: LineDef in lines_of(visitor):
+			for option: ChoiceDef in said.choices:
+				if option == null or _by_id.get(option.id) == option:
+					continue
+				var id := String(option.id)
+				if regex.search(id) == null or not (id.begins_with(ID_PREFIXES[&"ChoiceDef"]) or id.begins_with(LEGACY_CHOICE_PREFIX)):
+					errors.append("%s: id must be lowercase and start with choice." % option.id)
+				if _by_id.has(option.id):
+					errors.append("%s: id is used twice" % option.id)
+					continue
+				_by_id[option.id] = option
+
+
+## Every line of this visitor's talk, each once, from the greeting on through
+## the options' next lines. A loop of lines cannot come from a .tres, which holds
+## no loop of resources, but one built in code is walked once all the same.
+static func lines_of(visitor: VisitorDef) -> Array[LineDef]:
+	var found: Array[LineDef] = []
+	var waiting: Array[LineDef] = []
+	if visitor.greeting != null:
+		waiting.append(visitor.greeting)
+	while not waiting.is_empty():
+		var said: LineDef = waiting.pop_front()
+		if found.has(said):
+			continue
+		found.append(said)
+		for option: ChoiceDef in said.choices:
+			if option != null and option.next != null:
+				waiting.append(option.next)
+	return found
 
 
 ## The rumor that speaks of this find at this stop, or null when none does.
@@ -289,7 +316,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if def is VisitorDef:
 		var visitor_def := def as VisitorDef
-		for key: String in [visitor_def.name_key, visitor_def.greeting_key, visitor_def.held_line_key]:
+		for key: String in [visitor_def.name_key, visitor_def.held_line_key]:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
 		if not VisitorDef.HELD_REACTIONS.has(visitor_def.held_reaction):
 			problems.append("%s: held reaction '%s' is none of %s" % [visitor_def.id, visitor_def.held_reaction, VisitorDef.HELD_REACTIONS])
@@ -308,16 +335,16 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 				problems.append_array(_check_refs(visitor_def.id, [visitor_def.voice.bank]))
 		if _balance != null and visitor_def.quirks.size() > _balance.human_max_false_tells:
 			problems.append("%s: %d quirks, a human shows at most %d" % [visitor_def.id, visitor_def.quirks.size(), _balance.human_max_false_tells])
-		problems.append_array(_check_script(visitor_def))
-	elif def is QuestionDef:
-		var question := def as QuestionDef
-		problems.append_array(_check_key(question.id, question.text_key, translation))
-		problems.append_array(_check_key(question.id, question.answer_key, translation))
-		if not QuestionDef.TONES.has(StringName(question.tone)):
-			problems.append("%s: unknown tone '%s'" % [question.id, question.tone])
+		problems.append_array(_check_talk(visitor_def, translation))
+	elif def is ChoiceDef:
+		problems.append_array(_check_choice(def as ChoiceDef, translation))
 	elif def is InvestigationDef:
 		var action := def as InvestigationDef
 		problems.append_array(_check_key(action.id, action.name_key, translation))
+		if action.choice_effect != &"" and action.choice_effect != ChoiceDef.SAY and action.choice_effect != ChoiceDef.WAIT:
+			problems.append("%s: no option of the talk is '%s'" % [action.id, action.choice_effect])
+		elif action.choice_effect != &"" and _actions_of_effect(action.choice_effect) > 1:
+			problems.append("%s: another investigation is '%s' too" % [action.id, action.choice_effect])
 		if action.patience_cost < 0:
 			problems.append("%s: patience cost below zero" % action.id)
 		if action.oil_cost < 0:
@@ -652,30 +679,59 @@ static func _distinct(refs: Array) -> Array:
 	return found
 
 
-# The script of card #79: the opening comes with its condition and stands apart
-# from the questions it joins, and the condition counts only what an encounter
-# records, or it would never hold (or always, with EXACTLY 0).
-func _check_script(visitor: VisitorDef) -> PackedStringArray:
-	var problems := _check_refs(visitor.id, visitor.questions)
-	if not visitor.questions.is_empty() and not investigations().any(
-		func(action: InvestigationDef) -> bool: return action.asks_question
-	):
-		problems.append("%s: has questions, and no investigation asks them" % visitor.id)
-	if (visitor.opening_question == null) != (visitor.opening_condition == null):
-		problems.append("%s: the opening question and its condition come together" % visitor.id)
-	if visitor.opening_question == null:
-		return problems
-	problems.append_array(_check_refs(visitor.id, [visitor.opening_question]))
-	if visitor.questions.is_empty():
-		problems.append("%s: an opening question with no questions to join" % visitor.id)
-	if visitor.questions.has(visitor.opening_question):
-		problems.append("%s: the opening question is also in the questions" % visitor.id)
-	if visitor.opening_condition != null:
-		problems.append_array(_check_condition(visitor.id, visitor.opening_condition))
-		for type: StringName in _fact_types_in(visitor.opening_condition):
-			if not ENCOUNTER_FACTS.has(type):
-				problems.append("%s: the opening condition counts %s facts, which an encounter never records" % [visitor.id, type])
+# The talk of card #89, line by line: each says something, translated, and an
+# option that costs patience needs the investigation it is. The options are
+# checked on their own, as catalog entries (_check_choice).
+func _check_talk(visitor: VisitorDef, translation: Translation) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for said: LineDef in lines_of(visitor):
+		if said.page_keys.is_empty():
+			problems.append("%s: a line of the talk says nothing" % visitor.id)
+		for key: String in said.page_keys:
+			problems.append_array(_check_key(visitor.id, key, translation))
+		for option: ChoiceDef in said.choices:
+			if option == null:
+				problems.append("%s: a line of the talk has an empty option" % visitor.id)
+				continue
+			var effect := StringName(option.effect)
+			if option.patience_cost > 0 and (effect == ChoiceDef.SAY or effect == ChoiceDef.WAIT) and _actions_of_effect(effect) == 0:
+				problems.append("%s: costs patience, and no investigation is '%s'" % [option.id, effect])
 	return problems
+
+
+# What an option says and does: a line needs an answer, ending needs none, the
+# oil given is some oil with at most a farewell, and the opening comes with its
+# condition. A condition counts only what an encounter records, or it would
+# never hold (or always, with EXACTLY 0).
+func _check_choice(option: ChoiceDef, translation: Translation) -> PackedStringArray:
+	var problems := _check_key(option.id, option.text_key, translation)
+	var effect := StringName(option.effect)
+	if not ChoiceDef.TONES.has(StringName(option.tone)):
+		problems.append("%s: unknown tone '%s'" % [option.id, option.tone])
+	if not ChoiceDef.EFFECTS.has(effect):
+		problems.append("%s: unknown effect '%s'" % [option.id, option.effect])
+	if effect == ChoiceDef.SAY and option.next == null:
+		problems.append("%s: a line with no answer" % option.id)
+	if effect == ChoiceDef.END and option.next != null:
+		problems.append("%s: the talk ends, and a line comes after it" % option.id)
+	if effect == ChoiceDef.GIVE_OIL and option.oil < 1:
+		problems.append("%s: gives no oil" % option.id)
+	if effect == ChoiceDef.GIVE_OIL and option.next != null and not option.next.choices.is_empty():
+		problems.append("%s: the visitor goes with the oil, and their line offers options" % option.id)
+	if effect != ChoiceDef.GIVE_OIL and option.oil != 0:
+		problems.append("%s: oil on an option that gives none" % option.id)
+	if option.opening and option.condition == null:
+		problems.append("%s: an opening with no condition" % option.id)
+	if option.condition != null:
+		problems.append_array(_check_condition(option.id, option.condition))
+		for type: StringName in _fact_types_in(option.condition):
+			if not ENCOUNTER_FACTS.has(type):
+				problems.append("%s: the condition counts %s facts, which an encounter never records" % [option.id, type])
+	return problems
+
+
+func _actions_of_effect(effect: StringName) -> int:
+	return investigations().filter(func(action: InvestigationDef) -> bool: return action.choice_effect == effect).size()
 
 
 static func _fact_types_in(condition: ConditionDef) -> Array[StringName]:

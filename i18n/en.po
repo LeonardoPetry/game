@@ -89,9 +89,6 @@ msgstr "Outside, someone huffs quietly and shifts from one foot to the other."
 msgid "ui.door.sore_point"
 msgstr "A sharp flinch outside. That bothered them more than the rest."
 
-msgid "ui.door.back"
-msgstr "Back"
-
 #. Take the carriage back to the refuge.
 msgid "ui.refuge.return"
 msgstr "Return to the refuge"
@@ -104,10 +101,6 @@ msgstr "A scream, outside."
 msgid "visitor.test_knocker.name"
 msgstr "Test visitor"
 
-#. The test visitor's line, heard through the door.
-msgid "visitor.test_knocker.greeting"
-msgstr "Please, open up. It is cold out here."
-
 #. What the test visitor says when the player holds the door against them (card #94).
 msgid "visitor.test_knocker.held"
 msgstr "Then I'll find other shelter."
@@ -115,10 +108,6 @@ msgstr "Then I'll find other shelter."
 #. Second test visitor (card #44), who blinks a lot; used only by the tests (tests/fixtures/), out of the game since card #82.
 msgid "visitor.test_hooded.name"
 msgstr "Hooded woman (test)"
-
-#. The second test visitor's line, heard through the door.
-msgid "visitor.test_hooded.greeting"
-msgstr "Let me in before they come back."
 
 #. What the hooded woman (test) says when the player holds the door against them (card #94).
 msgid "visitor.test_hooded.held"
@@ -185,7 +174,7 @@ msgstr "An oil seller's wagon stopped at the foot of the Ferris wheel."
 msgid "visitor.mother.name"
 msgstr "The mother"
 
-#. What the mother says when knocking, heard through the door.
+#. What the mother says first, when the player turns to talk (card #89).
 msgid "visitor.mother.greeting"
 msgstr "Please. He's cold. Just until the rain stops."
 
@@ -229,7 +218,7 @@ msgstr "Sometimes I forget his name. He doesn't mind."
 msgid "visitor.lamplighter.name"
 msgstr "The lamplighter"
 
-#. What the lamplighter says when knocking, heard through the door.
+#. What the lamplighter says first, when the player turns to talk (card #89).
 msgid "visitor.lamplighter.greeting"
 msgstr "Oil. I only need oil. The road goes dark without me."
 
@@ -273,7 +262,7 @@ msgstr "Every one on the road. They never go out. I light them anyway."
 msgid "visitor.bride.name"
 msgstr "The bride"
 
-#. What the bride says when knocking, heard through the door.
+#. What the bride says first, when the player turns to talk (card #89).
 msgid "visitor.bride.greeting"
 msgstr "Is it you? No. Not yet."
 
@@ -317,7 +306,7 @@ msgstr "He said he'd come before dark. It has been dark so many times."
 msgid "visitor.masked_boy.name"
 msgstr "The masked boy"
 
-#. What the masked boy says when knocking, heard through the door.
+#. What the masked boy says first, when the player turns to talk (card #89).
 msgid "visitor.masked_boy.greeting"
 msgstr "Hey. Is there room in there? I'm small. I don't take up any space."
 
@@ -376,3 +365,115 @@ msgstr "Your hand bleeds and will not stop shaking."
 #. Stop: something took the hook; there is no other until the refuge.
 msgid "ui.stop.hook_lost"
 msgstr "Only a length of rope is left."
+
+#. Door, talk (card #89): the button that starts talking with who knocks.
+msgid "ui.door.talk"
+msgstr "Talk"
+
+#. Door, talk: moves on to the next part of the visitor's line.
+msgid "ui.door.go_on"
+msgstr "Go on"
+
+#. Door, talk: the option of saying nothing, which waits in silence.
+msgid "ui.door.say_nothing"
+msgstr "…"
+
+#. Door, talk: the option that ends the talk; the visitor stays at the door.
+msgid "ui.door.end_talk"
+msgstr "That's enough talk."
+
+#. The mother, talk (Proposal of card #89): welcoming option, free.
+msgid "choice.mother.calm.text"
+msgstr "Easy. I'm listening."
+
+#. The mother, talk: answer.
+msgid "line.mother.calm"
+msgstr "Keep your voice down. He's sleeping."
+
+#. The mother, talk: neutral option, free.
+msgid "choice.mother.whose.text"
+msgstr "Whose mother?"
+
+#. The mother, talk: answer.
+msgid "line.mother.whose"
+msgstr "His. He's right here, in my arms."
+
+#. The mother, talk: neutral option.
+msgid "choice.mother.see_him.text"
+msgstr "Can I see him?"
+
+#. The mother, talk: answer.
+msgid "line.mother.see_him"
+msgstr "No. The light bothers him."
+
+#. The mother, talk: second part of the opening's answer.
+msgid "line.mother.name.2"
+msgstr "He doesn't cry anymore. I keep listening, to know if he's breathing."
+
+#. The lamplighter, talk (Proposal of card #89): neutral option, free.
+msgid "choice.lamplighter.which_road.text"
+msgstr "What road?"
+
+#. The lamplighter, talk: answer.
+msgid "line.lamplighter.road"
+msgstr "The one that goes dark if I stop."
+
+#. The lamplighter, talk: giving oil from the lantern; he leaves satisfied.
+msgid "choice.lamplighter.give_oil.text"
+msgstr "Here. Take some of our oil."
+
+#. The lamplighter, talk: what he says as he goes with the oil.
+msgid "line.lamplighter.thanks"
+msgstr "The road thanks you."
+
+#. The lamplighter, talk: confronting option.
+msgid "choice.lamplighter.no_oil.text"
+msgstr "We have no oil to spare."
+
+#. The lamplighter, talk: answer.
+msgid "line.lamplighter.no_oil"
+msgstr "Then just the roof. Until it's light."
+
+#. The lamplighter, talk: second part of the opening's answer.
+msgid "line.lamplighter.lamps.2"
+msgstr "Someone has to light them."
+
+#. The bride, talk (Proposal of card #89): neutral option, free.
+msgid "choice.bride.whose_wedding.text"
+msgstr "Marrying whom?"
+
+#. The bride, talk: answer.
+msgid "line.bride.groom"
+msgstr "Him. He went down the road to fetch something."
+
+#. The bride, talk: welcoming option, free.
+msgid "choice.bride.wait_there.text"
+msgstr "You can wait there. I'm listening."
+
+#. The bride, talk: answer.
+msgid "line.bride.wait_there"
+msgstr "He'll like you."
+
+#. The bride, talk: second part of the opening's answer.
+msgid "line.bride.waiting.2"
+msgstr "I don't remember his face anymore. I will when he gets here."
+
+#. The masked boy, talk (Proposal of card #89): neutral option, free.
+msgid "choice.masked_boy.how_old.text"
+msgstr "How old are you?"
+
+#. The masked boy, talk: answer.
+msgid "line.masked_boy.age"
+msgstr "Thirteen. On stage, I'm the age of the part."
+
+#. The masked boy, talk: neutral option, free.
+msgid "choice.masked_boy.what_role.text"
+msgstr "What part?"
+
+#. The masked boy, talk: answer.
+msgid "line.masked_boy.role"
+msgstr "The boy who waits. It's the only one I know."
+
+#. The masked boy, talk: second part of the opening's answer.
+msgid "line.masked_boy.until.2"
+msgstr "If I take it off before, I ruin the show."

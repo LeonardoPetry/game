@@ -89,9 +89,6 @@ msgstr "Lá fora, alguém bufa baixinho e muda o peso de um pé para o outro."
 msgid "ui.door.sore_point"
 msgstr "Um recuo brusco lá fora. Isso incomodou mais que o resto."
 
-msgid "ui.door.back"
-msgstr "Voltar"
-
 #. Levar a carruagem de volta ao refúgio.
 msgid "ui.refuge.return"
 msgstr "Voltar ao refúgio"
@@ -104,10 +101,6 @@ msgstr "Um grito, lá fora."
 msgid "visitor.test_knocker.name"
 msgstr "Visitante de teste"
 
-#. Fala do visitante de teste, ouvida pela porta.
-msgid "visitor.test_knocker.greeting"
-msgstr "Abra, por favor. Está frio aqui fora."
-
 #. O que o visitante de teste diz quando o jogador segura a porta contra ele (card #94).
 msgid "visitor.test_knocker.held"
 msgstr "Então eu procuro outro abrigo."
@@ -115,10 +108,6 @@ msgstr "Então eu procuro outro abrigo."
 #. Segunda visitante de teste (card #44), com a mania de piscar muito; só os testes a usam (tests/fixtures/), fora do jogo desde o card #82.
 msgid "visitor.test_hooded.name"
 msgstr "Moça de capuz (teste)"
-
-#. Fala da segunda visitante de teste, ouvida pela porta.
-msgid "visitor.test_hooded.greeting"
-msgstr "Me deixe entrar antes que eles voltem."
 
 #. O que a moça de capuz (teste) diz quando o jogador segura a porta contra ele (card #94).
 msgid "visitor.test_hooded.held"
@@ -184,7 +173,7 @@ msgstr "O carroção de um vendedor de óleo parou ao pé da roda-gigante."
 msgid "visitor.mother.name"
 msgstr "A mãe"
 
-#. O que a mãe diz ao bater, ouvido pela porta.
+#. O que a mãe diz primeiro, quando o jogador puxa conversa (card #89).
 msgid "visitor.mother.greeting"
 msgstr "Por favor. Ele está com frio. Só até a chuva passar."
 
@@ -228,7 +217,7 @@ msgstr "Às vezes esqueço o nome dele. Ele não se importa."
 msgid "visitor.lamplighter.name"
 msgstr "O acendedor"
 
-#. O que o acendedor diz ao bater, ouvido pela porta.
+#. O que o acendedor diz primeiro, quando o jogador puxa conversa (card #89).
 msgid "visitor.lamplighter.greeting"
 msgstr "Óleo. Só preciso de óleo. A estrada escurece sem mim."
 
@@ -272,7 +261,7 @@ msgstr "Todos da estrada. Eles nunca apagam. Eu acendo assim mesmo."
 msgid "visitor.bride.name"
 msgstr "A noiva"
 
-#. O que a noiva diz ao bater, ouvido pela porta.
+#. O que a noiva diz primeiro, quando o jogador puxa conversa (card #89).
 msgid "visitor.bride.greeting"
 msgstr "É você? Não. Ainda não."
 
@@ -316,7 +305,7 @@ msgstr "Ele disse que vinha antes de escurecer. Já escureceu tantas vezes."
 msgid "visitor.masked_boy.name"
 msgstr "O menino da máscara"
 
-#. O que o menino da máscara diz ao bater, ouvido pela porta.
+#. O que o menino da máscara diz primeiro, quando o jogador puxa conversa (card #89).
 msgid "visitor.masked_boy.greeting"
 msgstr "Ei. Tem lugar aí dentro? Sou pequeno. Não ocupo nada."
 
@@ -375,3 +364,115 @@ msgstr "Sua mão sangra e não para de tremer."
 #. Parada: algo levou o gancho; não há outro até o refúgio.
 msgid "ui.stop.hook_lost"
 msgstr "Só sobrou um pedaço de corda."
+
+#. Porta, conversa (card #89): o botão que começa a conversa com quem bate.
+msgid "ui.door.talk"
+msgstr "Falar"
+
+#. Porta, conversa: passa para a próxima parte da fala do visitante.
+msgid "ui.door.go_on"
+msgstr "Continuar"
+
+#. Porta, conversa: a opção de não dizer nada, que espera calado.
+msgid "ui.door.say_nothing"
+msgstr "…"
+
+#. Porta, conversa: a opção que encerra a conversa; o visitante segue à porta.
+msgid "ui.door.end_talk"
+msgstr "Chega de conversa."
+
+#. A mãe, conversa (Proposta do card #89): opção de tom acolher, sem custo.
+msgid "choice.mother.calm.text"
+msgstr "Calma. Estou ouvindo."
+
+#. A mãe, conversa: resposta.
+msgid "line.mother.calm"
+msgstr "Fala baixo. Ele está dormindo."
+
+#. A mãe, conversa: opção neutra, sem custo.
+msgid "choice.mother.whose.text"
+msgstr "Mãe de quem?"
+
+#. A mãe, conversa: resposta.
+msgid "line.mother.whose"
+msgstr "Dele. Está aqui comigo, no colo."
+
+#. A mãe, conversa: opção neutra.
+msgid "choice.mother.see_him.text"
+msgstr "Posso ver ele?"
+
+#. A mãe, conversa: resposta.
+msgid "line.mother.see_him"
+msgstr "Não. A luz incomoda ele."
+
+#. A mãe, conversa: segunda parte da resposta da abertura.
+msgid "line.mother.name.2"
+msgstr "Ele não chora mais. Eu fico ouvindo, pra saber se ele respira."
+
+#. O acendedor, conversa (Proposta do card #89): opção neutra, sem custo.
+msgid "choice.lamplighter.which_road.text"
+msgstr "Que estrada?"
+
+#. O acendedor, conversa: resposta.
+msgid "line.lamplighter.road"
+msgstr "A que escurece se eu parar."
+
+#. O acendedor, conversa: dar óleo da lanterna; ele vai embora satisfeito.
+msgid "choice.lamplighter.give_oil.text"
+msgstr "Toma. Leva um pouco do nosso óleo."
+
+#. O acendedor, conversa: o que diz ao ir embora com o óleo.
+msgid "line.lamplighter.thanks"
+msgstr "A estrada agradece."
+
+#. O acendedor, conversa: opção de tom confrontar.
+msgid "choice.lamplighter.no_oil.text"
+msgstr "Não temos óleo pra dar."
+
+#. O acendedor, conversa: resposta.
+msgid "line.lamplighter.no_oil"
+msgstr "Então só o teto. Até clarear."
+
+#. O acendedor, conversa: segunda parte da resposta da abertura.
+msgid "line.lamplighter.lamps.2"
+msgstr "Alguém tem que acender."
+
+#. A noiva, conversa (Proposta do card #89): opção neutra, sem custo.
+msgid "choice.bride.whose_wedding.text"
+msgstr "Casamento com quem?"
+
+#. A noiva, conversa: resposta.
+msgid "line.bride.groom"
+msgstr "Com ele. Ele foi buscar uma coisa na estrada."
+
+#. A noiva, conversa: opção de tom acolher, sem custo.
+msgid "choice.bride.wait_there.text"
+msgstr "Pode esperar aí. Eu escuto."
+
+#. A noiva, conversa: resposta.
+msgid "line.bride.wait_there"
+msgstr "Ele vai gostar de você."
+
+#. A noiva, conversa: segunda parte da resposta da abertura.
+msgid "line.bride.waiting.2"
+msgstr "Não lembro mais o rosto dele. Vou lembrar quando ele chegar."
+
+#. O menino da máscara, conversa (Proposta do card #89): opção neutra, sem custo.
+msgid "choice.masked_boy.how_old.text"
+msgstr "Quantos anos você tem?"
+
+#. O menino da máscara, conversa: resposta.
+msgid "line.masked_boy.age"
+msgstr "Treze. No palco, eu tenho a idade do papel."
+
+#. O menino da máscara, conversa: opção neutra, sem custo.
+msgid "choice.masked_boy.what_role.text"
+msgstr "Que papel?"
+
+#. O menino da máscara, conversa: resposta.
+msgid "line.masked_boy.role"
+msgstr "O do menino que espera. É o único que eu sei."
+
+#. O menino da máscara, conversa: segunda parte da resposta da abertura.
+msgid "line.masked_boy.until.2"
+msgstr "Se eu tirar antes, estrago o espetáculo."

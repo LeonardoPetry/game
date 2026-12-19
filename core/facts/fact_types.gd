@@ -40,11 +40,14 @@ const REGION_ENTERED := &"region_entered"
 const ROAD_TRAVELLED := &"road_travelled"
 ## Someone told the player a rumor, now a note on the map. Args: rumor.
 const RUMOR_HEARD := &"rumor_heard"
-## The player asked a visitor at the door one question of their script (card
-## #79). Args: visitor, question, tone (QuestionDef.TONES).
+## The player chose one option of the conversation with a visitor at the door
+## (card #89; one question of their script since card #79, whence the name and
+## the arg, kept because content counts them). Recorded after the investigated
+## fact of a choice that costs patience, alone for one that does not. Args:
+## visitor, question (the ChoiceDef id), tone (ChoiceDef.TONES).
 const QUESTION_ASKED := &"question_asked"
-## The player asked the opening question the encounter unlocked: the visitor
-## opened up. Args: visitor.
+## The player chose the opening the encounter unlocked: the visitor opened up.
+## Args: visitor.
 const OPENED_UP := &"opened_up"
 ## The player searched the stop the carriage is at. Args: stop, action.
 const STOP_SEARCHED := &"stop_searched"
@@ -92,6 +95,11 @@ const OIL_TAKEN := &"oil_taken"
 ## An impostor riding inside put the lantern out on a road (card #96): it stays
 ## out until the next road. Args: visitor.
 const LANTERN_SNUFFED := &"lantern_snuffed"
+## The player gave the visitor at the door oil from the lantern, through the
+## conversation (card #89): they went away satisfied. The oil is the choice's
+## (ChoiceDef.oil), read when the oil is counted, like a road's length. Args:
+## visitor, choice.
+const OIL_GIVEN := &"oil_given"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
@@ -99,7 +107,7 @@ const ALL: Array[StringName] = [
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
-	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED,
+	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -136,6 +144,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	VISITOR_FLED: ["visitor"],
 	OIL_TAKEN: ["visitor"],
 	LANTERN_SNUFFED: ["visitor"],
+	OIL_GIVEN: ["visitor", "choice"],
 }
 
 

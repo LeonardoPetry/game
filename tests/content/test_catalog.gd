@@ -61,7 +61,7 @@ func test_an_id_that_is_not_lowercase_is_an_error() -> void:
 func test_a_missing_translation_key_is_an_error() -> void:
 	var visitor := _visitor()
 	var translation := _translation_for(visitor)
-	visitor.greeting_key = "visitor.a.not_translated"
+	visitor.name_key = "visitor.a.not_translated"
 	_assert_has_error(ContentDB.from_defs([visitor], translation), "visitor.a.not_translated")
 
 
@@ -410,109 +410,190 @@ func test_a_visitor_whose_portrait_is_outside_the_catalog_is_an_error() -> void:
 	_assert_error([visitor], "visitor.a: 'portrait.a' is not in the catalog")
 
 
-func test_a_visitor_with_a_valid_script_has_no_errors() -> void:
-	var db := ContentFixture.db([_scripted()])
+func test_a_visitor_with_a_valid_talk_has_no_errors() -> void:
+	var db := ContentFixture.db([_talker()])
 	assert_eq(db.errors, PackedStringArray())
-	assert_not_null(db.question(&"question.a.welcome"), "the opening question is indexed too")
+	assert_not_null(db.choice(&"choice.a.name"), "an option deeper in the talk is indexed too")
+	assert_not_null(db.choice(&"question.a.who"), "a question of the script before #89 keeps its id")
 
 
-func test_a_question_without_its_translation_is_an_error() -> void:
-	var visitor := _scripted()
+func test_a_page_without_its_translation_is_an_error() -> void:
+	var visitor := _talker()
 	var defs: Array[Resource] = [visitor]
 	defs.append_array(ContentFixture.door())
 	var translation := _translation_for(visitor)
-	translation.add_message("question.a.who.text", "pergunta")
-	var db := ContentDB.from_defs(defs, translation)
-	_assert_has_error(db, "question.a.who: translation key 'question.a.who.answer' is missing")
+	ContentFixture.add_talk_keys(visitor, translation)
+	visitor.greeting.page_keys.append("line.a.not_translated")
+	_assert_has_error(ContentDB.from_defs(defs, translation), "visitor.a: translation key 'line.a.not_translated' is missing")
 
 
-func test_an_unknown_tone_is_an_error() -> void:
-	var visitor := _scripted()
-	visitor.questions[0].tone = "pity"
+func test_an_option_without_its_translation_is_an_error() -> void:
+	var visitor := _talker()
+	var defs: Array[Resource] = [visitor]
+	defs.append_array(ContentFixture.door())
+	var translation := _translation_for(visitor)
+	ContentFixture.add_talk_keys(visitor, translation)
+	visitor.greeting.choices[0].text_key = "question.a.who.not_translated"
+	_assert_has_error(ContentDB.from_defs(defs, translation), "question.a.who: translation key 'question.a.who.not_translated' is missing")
+
+
+func test_a_line_that_says_nothing_is_an_error() -> void:
+	var visitor := _talker()
+	visitor.greeting.page_keys = []
+	_assert_error([visitor], "visitor.a: a line of the talk says nothing")
+
+
+func test_an_unknown_tone_or_effect_is_an_error() -> void:
+	var visitor := _talker()
+	visitor.greeting.choices[0].tone = "pity"
 	_assert_error([visitor], "question.a.who: unknown tone 'pity'")
+	visitor = _talker()
+	visitor.greeting.choices[0].effect = "shrug"
+	_assert_error([visitor], "question.a.who: unknown effect 'shrug'")
 
 
-func test_a_question_id_without_its_prefix_is_an_error() -> void:
-	var visitor := _scripted()
-	visitor.questions[0].id = &"visitor.a.who"
-	_assert_error([visitor], "visitor.a.who: id must be lowercase and start with question.")
+func test_an_option_id_without_its_prefix_is_an_error() -> void:
+	var visitor := _talker()
+	visitor.greeting.choices[0].id = &"visitor.a.who"
+	_assert_error([visitor], "visitor.a.who: id must be lowercase and start with choice.")
 
 
-func test_one_question_id_in_two_visitors_is_an_error() -> void:
-	var other := _scripted(&"visitor.b")
-	other.questions[0].id = &"question.a.who"
-	_assert_error([_scripted(), other], "question.a.who: id is used twice")
+func test_one_option_id_in_two_visitors_is_an_error() -> void:
+	var other := _talker(&"visitor.b")
+	other.greeting.choices[0].id = &"question.a.who"
+	_assert_error([_talker(), other], "question.a.who: id is used twice")
 
 
-func test_an_opening_question_without_its_condition_is_an_error() -> void:
-	var visitor := _scripted()
-	visitor.opening_condition = null
-	_assert_error([visitor], "visitor.a: the opening question and its condition come together")
+func test_a_line_with_no_answer_is_an_error() -> void:
+	var visitor := _talker()
+	visitor.greeting.choices[0].next = null
+	_assert_error([visitor], "question.a.who: a line with no answer")
 
 
-func test_an_opening_with_no_questions_to_join_is_an_error() -> void:
-	var visitor := _scripted()
-	visitor.questions = []
-	_assert_error([visitor], "visitor.a: an opening question with no questions to join")
+func test_an_end_with_a_line_after_it_is_an_error() -> void:
+	var visitor := _talker()
+	_option(visitor, &"choice.a.end").next = ContentFixture.line(["line.a.after"])
+	_assert_error([visitor], "choice.a.end: the talk ends, and a line comes after it")
 
 
-func test_an_opening_question_also_in_the_questions_is_an_error() -> void:
-	var visitor := _scripted()
-	visitor.questions.append(visitor.opening_question)
-	_assert_error([visitor], "visitor.a: the opening question is also in the questions")
+func test_oil_given_wrong_is_an_error() -> void:
+	var visitor := _talker()
+	_option(visitor, &"choice.a.oil").oil = 0
+	_assert_error([visitor], "choice.a.oil: gives no oil")
+	visitor = _talker()
+	_option(visitor, &"choice.a.oil").next.choices = [_option(visitor, &"choice.a.end")]
+	_assert_error([visitor], "choice.a.oil: the visitor goes with the oil, and their line offers options")
+	visitor = _talker()
+	visitor.greeting.choices[0].oil = 2
+	_assert_error([visitor], "question.a.who: oil on an option that gives none")
 
 
-func test_an_opening_condition_on_facts_an_encounter_never_records_is_an_error() -> void:
-	var visitor := _scripted()
-	visitor.opening_condition = ContentFixture.fact_count(FactTypes.DOOR_OPENED)
-	_assert_error([visitor], "visitor.a: the opening condition counts door_opened facts")
+func test_an_opening_without_its_condition_is_an_error() -> void:
+	var visitor := _talker()
+	_option(visitor, &"choice.a.name").condition = null
+	_assert_error([visitor], "choice.a.name: an opening with no condition")
 
 
-func test_a_broken_opening_condition_is_an_error() -> void:
-	var visitor := _scripted()
-	visitor.opening_condition = ContentFixture.fact_count(
+func test_a_condition_on_facts_an_encounter_never_records_is_an_error() -> void:
+	var visitor := _talker()
+	_option(visitor, &"choice.a.name").condition = ContentFixture.fact_count(FactTypes.DOOR_OPENED)
+	_assert_error([visitor], "choice.a.name: the condition counts door_opened facts")
+
+
+func test_a_broken_condition_is_an_error() -> void:
+	var visitor := _talker()
+	_option(visitor, &"choice.a.name").condition = ContentFixture.fact_count(
 		FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 1, {"mood": "calm"}
 	)
-	_assert_error([visitor], "visitor.a: question_asked facts carry no arg 'mood'")
+	_assert_error([visitor], "choice.a.name: question_asked facts carry no arg 'mood'")
 
 
-func test_questions_no_investigation_asks_are_an_error() -> void:
+func test_an_option_that_costs_patience_with_no_investigation_to_be_is_an_error() -> void:
 	var door := ContentFixture.door()
-	(door[0] as InvestigationDef).asks_question = false
-	var defs: Array[Resource] = [_scripted()]
+	(door[0] as InvestigationDef).choice_effect = &""
+	var defs: Array[Resource] = [_talker()]
 	defs.append_array(door)
-	_assert_error(defs, "visitor.a: has questions, and no investigation asks them")
+	_assert_error(defs, "question.a.who: costs patience, and no investigation is 'say'")
 
 
-func test_the_real_catalog_gives_every_scripted_visitor_an_opening() -> void:
+func test_an_investigation_of_an_unknown_effect_or_of_a_taken_one_is_an_error() -> void:
+	var door := ContentFixture.door()
+	(door[1] as InvestigationDef).choice_effect = &"sing"
+	_assert_error(door, "investigation.lantern: no option of the talk is 'sing'")
+	door = ContentFixture.door()
+	(door[1] as InvestigationDef).choice_effect = ChoiceDef.SAY
+	_assert_error(door, "investigation.lantern: another investigation is 'say' too")
+
+
+func test_the_real_catalog_gives_every_visitor_a_talk_with_an_opening_and_a_silence() -> void:
 	var db := ContentDB.load_dir()
-	var scripted := 0
 	for visitor: VisitorDef in db.visitors():
-		if visitor.questions.is_empty():
+		assert_not_null(visitor.greeting, "%s does not talk" % visitor.id)
+		if visitor.greeting == null:
 			continue
-		scripted += 1
-		assert_between(visitor.questions.size(), 2, 3, "%s: the list is short" % visitor.id)
-		assert_not_null(visitor.opening_question, "%s has no opening" % visitor.id)
-	assert_eq(scripted, 4, "the four visitors of docs/visitantes.md")
+		var openings := 0
+		for said: LineDef in ContentDB.lines_of(visitor):
+			for option: ChoiceDef in said.choices:
+				openings += 1 if option.opening else 0
+		assert_gt(openings, 0, "%s has no opening" % visitor.id)
+		var silence := StringName("choice.%s.silence" % String(visitor.id).trim_prefix("visitor."))
+		assert_has(_ids_of(visitor.greeting.choices), silence, "%s: the greeting offers no silence" % visitor.id)
+	assert_eq(db.visitors().size(), 4, "the four visitors of docs/visitantes.md")
+
+
+# The questions of the script before #89 are options now, with their ids,
+# which saved facts name (docs/arquitetura.md, section 5).
+func test_the_real_questions_kept_their_ids() -> void:
+	var db := ContentDB.load_dir()
+	for id: StringName in [
+		&"question.mother.who", &"question.mother.is_he_ok", &"question.mother.why_alone", &"question.mother.his_name",
+		&"question.lamplighter.who", &"question.lamplighter.are_you_hurt", &"question.lamplighter.what_you_want",
+		&"question.lamplighter.how_many_lamps", &"question.bride.who", &"question.bride.need_help",
+		&"question.bride.not_coming", &"question.bride.waiting_for", &"question.masked_boy.who",
+		&"question.masked_boy.where_father", &"question.masked_boy.take_off_mask", &"question.masked_boy.until_when",
+	]:
+		assert_not_null(db.choice(id), "%s is gone" % id)
 
 
 func _visitor() -> VisitorDef:
 	return ContentFixture.visitor(&"visitor.a")
 
 
-# A visitor with a script of two questions and an opening for whoever welcomes.
-func _scripted(id: StringName = &"visitor.a") -> VisitorDef:
+# A visitor who talks: a question of the old script, free talk with the
+# opening for whoever welcomes, the end and a gift of oil.
+func _talker(id: StringName = &"visitor.a") -> VisitorDef:
 	var visitor := ContentFixture.visitor(id)
 	var short := String(id).trim_prefix("visitor.")
-	visitor.questions = [
-		ContentFixture.question(StringName("question.%s.who" % short)),
-		ContentFixture.question(StringName("question.%s.welcome" % short), QuestionDef.WELCOME),
-	]
-	visitor.opening_question = ContentFixture.question(StringName("question.%s.name" % short))
-	visitor.opening_condition = ContentFixture.fact_count(
-		FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 1, {"tone": "welcome"}
+	var end := ContentFixture.choice(StringName("choice.%s.end" % short), null, ChoiceDef.NEUTRAL, ChoiceDef.END, 0)
+	var name := ContentFixture.choice(StringName("choice.%s.name" % short), ContentFixture.line(["line.%s.name" % short], [end]))
+	name.opening = true
+	name.condition = ContentFixture.fact_count(FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 1, {"tone": "welcome"})
+	var welcome := ContentFixture.choice(
+		StringName("choice.%s.welcome" % short), ContentFixture.line(["line.%s.welcome" % short], [name, end]),
+		ChoiceDef.WELCOME, ChoiceDef.SAY, 0
 	)
+	var who := ContentFixture.choice(StringName("question.%s.who" % short), ContentFixture.line(["line.%s.who" % short], [welcome, end]))
+	var oil := ContentFixture.choice(
+		StringName("choice.%s.oil" % short), ContentFixture.line(["line.%s.thanks" % short]), ChoiceDef.NEUTRAL, ChoiceDef.GIVE_OIL, 0
+	)
+	oil.oil = 2
+	visitor.greeting = ContentFixture.line(["line.%s.greeting" % short], [who, welcome, oil, end])
 	return visitor
+
+
+func _option(visitor: VisitorDef, id: StringName) -> ChoiceDef:
+	for said: LineDef in ContentDB.lines_of(visitor):
+		for option: ChoiceDef in said.choices:
+			if option.id == id:
+				return option
+	return null
+
+
+static func _ids_of(options: Array[ChoiceDef]) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for option: ChoiceDef in options:
+		ids.append(option.id)
+	return ids
 
 
 func _rule() -> ConsequenceRuleDef:
@@ -524,7 +605,6 @@ func _rule() -> ConsequenceRuleDef:
 func _translation_for(visitor: VisitorDef) -> Translation:
 	var translation := Translation.new()
 	translation.add_message(visitor.name_key, "nome")
-	translation.add_message(visitor.greeting_key, "fala")
 	translation.add_message(visitor.held_line_key, "fala")
 	return translation
 

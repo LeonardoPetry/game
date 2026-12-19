@@ -67,7 +67,6 @@ func test_the_test_visitor_knocks_in_portuguese() -> void:
 	var previous := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt_BR")
 	assert_eq(_shown("VisitorName"), "Visitante de teste")
-	assert_eq(_shown("Greeting"), "Abra, por favor. Está frio aqui fora.")
 	TranslationServer.set_locale(previous)
 	for button: String in ["OpenButton", "HoldButton", "IgnoreButton", "ReturnButton"]:
 		assert_false(_button(button).disabled, "%s is disabled" % button)
@@ -513,15 +512,16 @@ func test_a_refresh_in_the_contest_does_not_spell_the_line_again() -> void:
 
 
 # REGRESSÃO — achado 3: a lista de perguntas aberta seguia ligada na disputa, e
-# perguntar no meio dela gastava paciência.
-func test_holding_closes_the_question_list() -> void:
+# perguntar no meio dela gastava paciência. Desde o card #89, as opções da
+# conversa saem da tela na disputa, como saíam as perguntas.
+func test_holding_takes_the_talk_away() -> void:
 	_meet_the_mother(["lamplighter"])
-	_investigation(ASK).pressed.emit()
-	assert_true(_label_or_box("Questions").visible)
+	_read_the_line()
+	assert_true(_label_or_box("Replies").visible)
 	_button("HoldButton").pressed.emit()
 	assert_true(_contest().running())
-	assert_false(_label_or_box("Questions").visible)
-	assert_true(_button("BackButton").disabled)
+	assert_false(_label_or_box("Replies").visible)
+	assert_false(_button("TalkButton").visible)
 
 
 # REGRESSÃO — achado 4: sem medidor, quem aperta rápido passa do fim da disputa,
@@ -688,15 +688,15 @@ func test_a_click_anywhere_does_not_go_to_the_door() -> void:
 	assert_false(_at_door())
 
 
-func test_cancel_closes_the_questions_before_leaving_the_door() -> void:
+# The talk opens no list to close first (card #89): cancel leaves the door, and
+# the talk is there when the player comes back.
+func test_cancel_leaves_the_door_in_the_middle_of_the_talk() -> void:
 	_meet_the_mother()
-	_investigation(ASK).pressed.emit()
-	assert_true(_label_or_box("Questions").visible)
-	_push_action(&"ui_cancel")
-	assert_false(_label_or_box("Questions").visible)
-	assert_true(_at_door(), "cancel left the door with the list open")
+	_read_the_line()
 	_push_action(&"ui_cancel")
 	assert_false(_at_door())
+	_door.call(&"go_to_door")
+	assert_eq(_label("Greeting").text, "visitor.mother.greeting", "the talk was lost on the way")
 
 
 # Was: a click beside the plaques got the player up (card #83). A player reading
@@ -741,6 +741,8 @@ func test_with_nobody_knocking_there_is_no_door_to_go_to() -> void:
 
 
 func test_the_line_is_spelled_out_letter_by_letter() -> void:
+	_meet_the_mother()
+	_button("TalkButton").pressed.emit()
 	var greeting := _label("Greeting")
 	assert_lt(greeting.visible_ratio, 1.0, "the whole line came at once")
 	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
@@ -752,45 +754,79 @@ func test_the_line_is_spelled_out_letter_by_letter() -> void:
 # The visitor speaks each line in their voice as it is spelled (card #46): one
 # syllable per word start and each few letters, all of them by the time the
 # line is whole. The fixture's syllables are silent.
+# The mother's own voice is put back: the .tres is cached and shared by every
+# test that loads it.
 func test_the_visitor_speaks_the_line_in_their_voice() -> void:
-	var def := Game.content.visitor(Game.rules.visitor_at_door())
+	_meet_the_mother()
+	var def := Game.content.visitor(&"visitor.mother")
+	var own := def.voice
 	def.voice = ContentFixture.voice()
-	_door.free()
-	_door = _new_door()
+	_button("TalkButton").pressed.emit()
 	var greeting := _label("Greeting")
 	var voice := _door.find_child("Voice", true, false) as VisitorVoice
 	var expected := VisitorVoice.syllable_letters(tr(greeting.text), def.voice.letters_per_syllable).size()
 	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
 	await wait_physics_frames(2)
-	def.voice = null
+	def.voice = own
 	assert_not_null(voice, "the door has no voice")
 	if voice != null:
 		assert_eq(voice.spoken, expected, "the voice and the letters went apart")
 
 
+# Card #89: completing the line cuts its voice too, so voice and text never part
+# (card #46): no syllable of the rest is heard after the click.
+func test_completing_the_line_cuts_the_voice() -> void:
+	_meet_the_mother()
+	var def := Game.content.visitor(&"visitor.mother")
+	var own := def.voice
+	def.voice = ContentFixture.voice()
+	_button("TalkButton").pressed.emit()
+	var voice := _door.find_child("Voice", true, false) as VisitorVoice
+	var whole := VisitorVoice.syllable_letters(tr(_label("Greeting").text), def.voice.letters_per_syllable).size()
+	_button("TalkButton").pressed.emit()
+	var at_click := voice.spoken
+	voice.advance(60.0)
+	def.voice = own
+	assert_eq(_label("Greeting").visible_ratio, 1.0)
+	assert_eq(voice.spoken, at_click, "the voice went on past the click")
+	assert_lt(voice.spoken, whole, "the whole line was heard before the click")
+
+
 func test_a_visitor_without_a_voice_says_the_line_in_silence() -> void:
+	_meet_the_mother()
+	var def := Game.content.visitor(&"visitor.mother")
+	var own := def.voice
+	def.voice = null
+	_button("TalkButton").pressed.emit()
 	var greeting := _label("Greeting")
 	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
+	def.voice = own
 	assert_eq((_door.find_child("Voice", true, false) as VisitorVoice).spoken, 0)
 
 
 # REGRESSÃO — review of #83, finding 3: the line was spelled while the player
 # was still on the bench, so it came whole once they reached the door.
 func test_the_line_is_spelled_when_the_player_reaches_the_door() -> void:
-	_door.free()
-	_door = _new_door(false)
-	var greeting := _label("Greeting")
-	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
-	_door.call(&"go_to_door")
-	assert_lt(greeting.visible_ratio, 1.0, "the line came whole at the door")
-
-
-func test_the_controller_takes_the_focused_question() -> void:
 	_meet_the_mother()
-	_investigation(ASK).grab_focus()
+	_read_the_line()
+	_door.call(&"leave_door")
+	_door.call(&"go_to_door")
+	assert_lt(_label("Greeting").visible_ratio, 1.0, "the line came whole at the door")
+
+
+# Card #89: a controller talks with A on the focused button: Talk, then Go on to
+# complete the line, then the first option.
+func test_the_controller_talks_and_takes_the_focused_option() -> void:
+	_meet_the_mother()
+	await wait_frames(1)
+	assert_eq(get_viewport().gui_get_focus_owner(), _button("TalkButton"))
 	_press_a()
-	await wait_process_frames(1)
-	assert_true(_label_or_box("Questions").visible)
+	assert_eq(_label("Greeting").text, "visitor.mother.greeting")
+	await wait_frames(1)
+	_press_a()
+	assert_eq(_label("Greeting").visible_ratio, 1.0, "A did not complete the line")
+	await wait_frames(2)
+	assert_eq(get_viewport().gui_get_focus_owner(), _reply_button("question.mother.who.text"), "a controller does not reach the options")
 	_press_a()
 	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED), 1)
 
@@ -889,11 +925,12 @@ func test_the_fact_list_starts_hidden_and_the_debug_key_shows_it() -> void:
 # REGRESSÃO — card #86: the question that spent the last patience was answered
 # as the visitor went, but the plaque moved on to the next one at once, so the
 # click on the question seemed to do nothing and the visitor just vanished.
-func test_the_plaque_keeps_a_visitor_the_last_question_sent_away_with_their_answer() -> void:
+# Since card #89 the question is an option of the talk.
+func test_the_plaque_keeps_a_visitor_the_last_option_sent_away_with_their_answer() -> void:
 	var first := ContentFixture.visitor(&"visitor.a")
 	first.patience = 1
-	var question := ContentFixture.question(&"question.a.who")
-	first.questions.append(question)
+	var who := ContentFixture.choice(&"question.a.who", ContentFixture.line(["line.a.who"]))
+	first.greeting = ContentFixture.line(["line.a.greeting"], [who])
 	var second := ContentFixture.visitor(&"visitor.b")
 	var defs: Array[Resource] = [first, second]
 	_add_door_content(defs)
@@ -902,11 +939,12 @@ func test_the_plaque_keeps_a_visitor_the_last_question_sent_away_with_their_answ
 	Knocks.everyone(Game.rules)
 	var door := _new_door()
 	door.set_process(false)
-	_investigation(ASK, door).pressed.emit()
-	(door.find_child("Questions", true, false).get_child(0) as Button).pressed.emit()
-	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the question sent the first away")
+	_button("TalkButton", door).pressed.emit()
+	_button("TalkButton", door).pressed.emit()
+	(door.find_child("Replies", true, false).get_child(0) as Button).pressed.emit()
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the option sent the first away")
 	assert_eq(_label("VisitorName", door).text, first.name_key, "the plaque moved on as they answered")
-	assert_eq(_label("Greeting", door).text, question.answer_key, "the answer never showed")
+	assert_eq(_label("Greeting", door).text, "line.a.who", "the answer never showed")
 	for button: Button in door.find_children("*", "Button", true, false):
 		assert_true(button.disabled or button.is_queued_for_deletion(), "%s answers as they go" % button.name)
 	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
@@ -978,105 +1016,144 @@ func test_the_main_scene_starts_a_run_when_there_is_none() -> void:
 	assert_not_null(Game.rules)
 
 
-# Card #79: asking a visitor with a script opens the list of their questions
-# instead of asking at once.
-func test_asking_a_visitor_with_a_script_opens_their_questions() -> void:
+# Card #89: the talk starts on Talk (or a click on the visitor), which the focus
+# comes to; until then the visitor says nothing, and asking and waiting are no
+# plaques of their own with a visitor who talks.
+func test_talk_starts_the_conversation_with_the_greeting() -> void:
 	_meet_the_mother()
-	_investigation(ASK).pressed.emit()
-	assert_eq(Game.rules.state.facts.size(), 0, "pressing ask chose no question")
-	assert_true(_label_or_box("Questions").visible)
-	assert_eq(_question_texts(), ["question.mother.who.text", "question.mother.is_he_ok.text", "question.mother.why_alone.text"])
-	await wait_frames(1)
-	assert_eq(get_viewport().gui_get_focus_owner(), _question_button("question.mother.who.text"), "a controller reaches the list")
-	assert_false(_investigation(ASK).is_visible_in_tree(), "the ask plaque still stands beside its questions")
+	assert_eq(_label("Greeting").text, "", "the visitor spoke before the player turned to talk")
+	assert_true(_button("TalkButton").is_visible_in_tree())
+	assert_eq(_button("TalkButton").text, "ui.door.talk")
+	assert_false(_investigation(ASK).is_visible_in_tree(), "asking is a plaque beside the talk")
+	assert_false(_investigation(WAIT).is_visible_in_tree(), "waiting is a plaque beside the talk")
+	assert_true(_investigation(DOOR_GAP).is_visible_in_tree(), "the gap left with asking")
+	_button("TalkButton").pressed.emit()
+	assert_eq(_label("Greeting").text, "visitor.mother.greeting")
+	assert_eq(Game.rules.state.facts.size(), 0, "talking chose something")
 
 
-# Card #93 (asked by Matheus on 18/12): the questions opened under the
-# investigations, a column so long it crowded the visitor's lines. Asking now
-# swaps the investigations for the questions and a way back.
-func test_asking_swaps_the_investigations_for_the_questions_and_a_way_back() -> void:
+# The options come only once the line is read: a click (Go on) completes it.
+func test_the_options_come_once_the_line_is_read() -> void:
 	_meet_the_mother()
-	assert_true(_label_or_box("Investigations").visible)
-	assert_false(_button("BackButton").visible, "a way back with nothing open")
-	_investigation(ASK).pressed.emit()
-	assert_false(_label_or_box("Investigations").visible, "the investigations still crowd the questions")
-	assert_true(_label_or_box("Questions").visible)
-	assert_true(_button("BackButton").is_visible_in_tree(), "no way back from the questions")
-	_button("BackButton").pressed.emit()
-	assert_true(_label_or_box("Investigations").visible, "back did not bring the investigations")
-	assert_false(_label_or_box("Questions").visible)
-	assert_false(_button("BackButton").visible)
-	assert_eq(Game.rules.state.facts.size(), 0, "going back paid patience")
-	await wait_frames(1)
-	assert_eq(get_viewport().gui_get_focus_owner(), _investigation(ASK), "a controller lost its place")
+	_button("TalkButton").pressed.emit()
+	assert_false(_label_or_box("Replies").visible, "the options came over the line being spelled")
+	assert_eq(_button("TalkButton").text, "ui.door.go_on")
+	_button("TalkButton").pressed.emit()
+	assert_eq(_label("Greeting").visible_ratio, 1.0)
+	assert_true(_label_or_box("Replies").visible)
+	assert_false(_button("TalkButton").visible, "Go on with nothing more to read")
+	assert_eq(_reply_texts(), [
+		"question.mother.who.text", "question.mother.is_he_ok.text", "question.mother.why_alone.text",
+		"choice.mother.calm.text", "ui.door.say_nothing", "ui.door.end_talk",
+	])
+	await wait_frames(2)
+	assert_eq(get_viewport().gui_get_focus_owner(), _reply_button("question.mother.who.text"), "a controller does not reach the options")
 
 
-# Review of #93, finding 1: a hidden button takes no shortcut, so with the
-# questions open the lantern's key did nothing, the dead command of #86 again.
-func test_an_investigation_key_still_acts_with_the_questions_open() -> void:
+func test_an_option_chosen_is_answered_with_the_next_line() -> void:
 	_meet_the_mother()
-	_investigation(ASK).pressed.emit()
-	_push_action(&"lantern")
-	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": LANTERN}), 1, "the lantern's key did nothing")
-	assert_true(_label_or_box("Investigations").visible, "the questions stayed over the lantern")
-	assert_false(_label_or_box("Questions").visible)
-
-
-func test_a_question_asked_brings_the_investigations_back() -> void:
-	_meet_the_mother()
-	_investigation(ASK).pressed.emit()
-	_question_button("question.mother.who.text").pressed.emit()
-	assert_true(_label_or_box("Investigations").visible)
-	assert_false(_button("BackButton").visible)
-
-
-func test_the_way_back_is_translated() -> void:
-	for language: String in ["pt_BR", "en"]:
-		var translation := load("res://i18n/%s.po" % language) as Translation
-		assert_ne(String(translation.get_message("ui.door.back")), "", "ui.door.back has no %s" % language)
-
-
-func test_a_question_chosen_is_asked_and_answered_in_place_of_the_greeting() -> void:
-	_meet_the_mother()
-	_investigation(ASK).pressed.emit()
-	_question_button("question.mother.who.text").pressed.emit()
+	_read_the_line()
+	_reply_button("question.mother.who.text").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED, {"question": &"question.mother.who"}), 1)
-	assert_false(_label_or_box("Questions").visible, "the list closes on a question")
 	assert_eq(_label("Greeting").text, "question.mother.who.answer")
+	assert_false(_label_or_box("Replies").visible, "the old options stayed over the new line")
 	var previous := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt_BR")
 	assert_eq(_shown("Greeting"), "Só a mãe dele.")
 	TranslationServer.set_locale(previous)
 
 
-# The opening joins the list like any other question, with no sign.
-func test_the_posture_adds_the_opening_to_the_list_unmarked() -> void:
+# A line in pages goes on page by page, and the options wait for the last one.
+func test_a_line_in_pages_goes_on_by_the_click() -> void:
 	_meet_the_mother()
-	_investigation(ASK).pressed.emit()
-	_question_button("question.mother.is_he_ok.text").pressed.emit()
-	_investigation(ASK).pressed.emit()
-	assert_eq(_question_texts(), ["question.mother.who.text", "question.mother.why_alone.text", "question.mother.his_name.text"])
-	var buttons := _label_or_box("Questions").get_children()
+	_read_the_line()
+	_reply_button("choice.mother.calm.text").pressed.emit()
+	_read_the_line()
+	_reply_button("question.mother.his_name.text").pressed.emit()
+	assert_eq(_label("Greeting").text, "question.mother.his_name.answer")
+	_read_the_line()
+	assert_false(_label_or_box("Replies").visible, "the options came before the last page")
+	assert_true(_button("TalkButton").visible, "no way on to the next page")
+	_button("TalkButton").pressed.emit()
+	assert_eq(_label("Greeting").text, "line.mother.name.2")
+	_read_the_line()
+	assert_true(_label_or_box("Replies").visible)
+
+
+# The opening joins the options like any other, with no sign (card #79).
+func test_the_posture_adds_the_opening_to_the_options_unmarked() -> void:
+	_meet_the_mother()
+	_read_the_line()
+	_reply_button("choice.mother.calm.text").pressed.emit()
+	_read_the_line()
+	assert_eq(_reply_texts(), [
+		"question.mother.is_he_ok.text", "question.mother.his_name.text", "ui.door.say_nothing", "ui.door.end_talk",
+	])
+	var buttons := _label_or_box("Replies").get_children()
 	for button: Button in buttons:
 		assert_eq(button.theme_type_variation, buttons[0].theme_type_variation, "%s looks different" % button.name)
 		assert_eq(button.modulate, buttons[0].modulate, "%s looks different" % button.name)
-	_question_button("question.mother.his_name.text").pressed.emit()
+	_reply_button("question.mother.his_name.text").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.OPENED_UP, {"visitor": &"visitor.mother"}), 1)
 
 
-# REGRESSÃO — review of #79: when the open list was made again (the lantern
-# raised by its shortcut takes the opening away), the focus stayed on a
-# question button freed at the end of the frame, and a controller lost the
-# plaque.
-func test_a_controller_keeps_a_button_when_the_open_list_changes() -> void:
+# The "…" is the silence of waiting (card #90): every plaque off for a while,
+# the line kept, and the options back after it.
+func test_saying_nothing_keeps_the_player_quiet_and_the_line() -> void:
 	_meet_the_mother()
-	_investigation(ASK).pressed.emit()
-	_question_button("question.mother.is_he_ok.text").pressed.emit()
-	_investigation(ASK).pressed.emit()
-	await wait_frames(1)
-	assert_eq(get_viewport().gui_get_focus_owner(), _question_button("question.mother.who.text"))
+	_door.set_process(false)
+	_read_the_line()
+	_reply_button("ui.door.say_nothing").pressed.emit()
+	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": WAIT}), 1)
+	assert_false(_label_or_box("Replies").visible, "the options stay up in the silence")
+	assert_true(_button("OpenButton").disabled, "a choice answers in the silence")
+	assert_eq(_label("Greeting").text, "visitor.mother.greeting")
+	_door.call(&"_process", DoorScreen.WAIT_SECONDS * 1.1)
+	assert_true(_label_or_box("Replies").visible, "the options never came back")
+	assert_eq(_label("Greeting").visible_ratio, 1.0, "the same line was spelled again")
+
+
+# A silence keeps the line, so its last page stays read: the player is not sent
+# back to its first page.
+func test_saying_nothing_keeps_the_page_of_a_line_in_pages() -> void:
+	_meet_the_mother()
+	_door.set_process(false)
+	_read_the_line()
+	_reply_button("choice.mother.calm.text").pressed.emit()
+	_read_the_line()
+	_reply_button("question.mother.his_name.text").pressed.emit()
+	_read_the_line()
+	_button("TalkButton").pressed.emit()
+	_read_the_line()
+	_reply_button("ui.door.say_nothing").pressed.emit()
+	_door.call(&"_process", DoorScreen.WAIT_SECONDS * 1.1)
+	assert_eq(_label("Greeting").text, "line.mother.name.2", "the silence sent the line back to its first page")
+	assert_true(_label_or_box("Replies").visible)
+
+
+func test_ending_the_talk_leaves_the_investigations_and_the_choices() -> void:
+	_meet_the_mother()
+	_read_the_line()
+	_reply_button("ui.door.end_talk").pressed.emit()
+	assert_false(_label_or_box("Replies").visible)
+	assert_false(_button("TalkButton").visible, "the talk starts again")
+	assert_eq(_label("Greeting").text, "")
+	assert_false(_investigation(DOOR_GAP).disabled)
+	assert_false(_button("OpenButton").disabled)
+
+
+# REGRESSÃO — review of #79: when the offer changed (the lantern takes the
+# opening away), the focus stayed on a button freed at the end of the frame,
+# and a controller lost the plaque. Since card #89 the offer is the talk's.
+func test_a_controller_keeps_a_button_when_the_options_change() -> void:
+	_meet_the_mother()
+	_read_the_line()
+	_reply_button("choice.mother.calm.text").pressed.emit()
+	_read_the_line()
+	await wait_frames(2)
+	assert_eq(get_viewport().gui_get_focus_owner(), _reply_button("question.mother.is_he_ok.text"))
 	_investigation(LANTERN).pressed.emit()
-	assert_true(_label_or_box("Questions").visible, "the list stays open")
+	assert_eq(_reply_texts(), ["question.mother.is_he_ok.text", "ui.door.say_nothing", "ui.door.end_talk"])
 	await wait_frames(2)
 	var focused := get_viewport().gui_get_focus_owner()
 	assert_not_null(focused, "nothing holds the focus")
@@ -1084,23 +1161,47 @@ func test_a_controller_keeps_a_button_when_the_open_list_changes() -> void:
 		assert_true(_door.is_ancestor_of(focused) and not (focused as Button).disabled)
 
 
-# The lamplighter knocks before the mother (id order); her questions must not
-# open on their own when she takes his place.
-func test_a_new_visitor_closes_the_list() -> void:
+# The lamplighter knocks before the mother (id order): the talk with him is not
+# the talk with her, who starts unspoken.
+func test_a_new_visitor_starts_without_talk() -> void:
 	_meet_the_mother(["lamplighter"])
-	_investigation(ASK).pressed.emit()
+	_read_the_line()
 	# Ignored: held, he would force the door (card #94).
 	_button("IgnoreButton").pressed.emit()
 	assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
 	_door._process(Portrait.departure_seconds(Game.rules, &"visitor.lamplighter"))
 	assert_eq(_label("VisitorName").text, "visitor.mother.name")
-	assert_false(_label_or_box("Questions").visible)
+	assert_false(_label_or_box("Replies").visible)
+	assert_eq(_label("Greeting").text, "")
+	assert_eq(_button("TalkButton").text, "ui.door.talk")
 
 
-func test_a_visitor_without_a_script_is_asked_at_once() -> void:
+# Giving the lamplighter oil (card #89) sends him away satisfied: the plaque keeps
+# him while he says his thanks.
+func test_the_oil_given_is_thanked_as_the_visitor_goes() -> void:
+	_meet_the_mother(["lamplighter"])
+	_door.set_process(false)
+	var oil := Game.rules.oil_left()
+	_read_the_line()
+	_reply_button("choice.lamplighter.give_oil.text").pressed.emit()
+	assert_eq(Game.rules.oil_left(), oil - 3)
+	assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
+	assert_eq(_label("VisitorName").text, "visitor.lamplighter.name", "the plaque moved on as he thanked")
+	assert_eq(_label("Greeting").text, "line.lamplighter.thanks")
+
+
+func test_the_talk_is_translated() -> void:
+	for language: String in ["pt_BR", "en"]:
+		var translation := load("res://i18n/%s.po" % language) as Translation
+		for key: String in ["ui.door.talk", "ui.door.go_on", "ui.door.say_nothing", "ui.door.end_talk"]:
+			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
+
+
+func test_a_visitor_without_a_talk_is_asked_at_once() -> void:
 	_investigation(ASK).pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"visitor": TEST_VISITOR, "action": ASK}), 1)
-	assert_false(_label_or_box("Questions").visible)
+	assert_false(_label_or_box("Replies").visible)
+	assert_false(_button("TalkButton").visible, "Talk with one who does not talk")
 	assert_true(_investigation(ASK).disabled, "asked already this encounter")
 
 
@@ -1146,19 +1247,28 @@ func _label_or_box(node_name: String) -> Control:
 	return _door.find_child(node_name, true, false) as Control
 
 
-func _question_texts() -> Array[String]:
+# Starts the talk if it has not, and completes the page being spelled: the
+# player's clicks on the visitor.
+func _read_the_line() -> void:
+	if _button("TalkButton").visible and _button("TalkButton").text == "ui.door.talk":
+		_button("TalkButton").pressed.emit()
+	if _button("TalkButton").visible:
+		_button("TalkButton").pressed.emit()
+
+
+func _reply_texts() -> Array[String]:
 	var texts: Array[String] = []
-	for button: Button in _label_or_box("Questions").get_children():
+	for button: Button in _label_or_box("Replies").get_children():
 		if not button.is_queued_for_deletion():
 			texts.append(button.text)
 	return texts
 
 
-func _question_button(text: String) -> Button:
-	for button: Button in _label_or_box("Questions").get_children():
+func _reply_button(text: String) -> Button:
+	for button: Button in _label_or_box("Replies").get_children():
 		if button.text == text and not button.is_queued_for_deletion():
 			return button
-	fail_test("no question %s in %s" % [text, _question_texts()])
+	fail_test("no option %s in %s" % [text, _reply_texts()])
 	return null
 
 
