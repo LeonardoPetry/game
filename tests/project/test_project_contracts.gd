@@ -14,7 +14,7 @@ const MAIN_SCENE := "res://game/main.tscn"
 # vector.
 const INTENT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_forward", &"move_back",
-	&"interact", &"leave_post", &"door_open", &"door_hold", &"lantern",
+	&"interact", &"leave_post", &"door_open", &"door_climb", &"door_hold", &"door_ignore", &"lantern",
 	&"hook_pull", &"map_toggle", &"hold_toggle", &"pause",
 ]
 # Looking and the hook's aim are the mouse's on the desktop, read straight from

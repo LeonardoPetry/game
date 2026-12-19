@@ -32,11 +32,19 @@
 # Waiting (card #90, decided by Leonardo on 18/12) keeps the player quiet for
 # WAIT_SECONDS with every plaque off, while the time runs and may bring a
 # lightning; it is offered again after that, since each wait is another chance.
-# The way back to the refuge stays in the lower right at the door, so a
-# controller reaches it while someone knocks; walking, it is on the map (#54),
-# and nothing of this screen holds the focus, or interact would press it
-# instead of what the sight points at. At a stop (card #55) the way home leaves
-# the screen to the searches of the stop (game/stop/stop.gd).
+# The way back to the refuge is only on the map (decided by Leonardo on 19/12,
+# card #103, docs/hud.md, section 3): at the door the moment is the visitor's.
+# Walking, nothing of this screen holds the focus, or interact would press it
+# instead of what the sight points at.
+# The HUD of card #103 (docs/hud.md): the choices on the right, each with its
+# key beside it (game/ui/key_cap.gd), the investigations in the upper left with
+# theirs, the visitor's line and the talk's options as a list in a dark box in
+# the lower left, the reaction at the top, and "[R] Levantar" in the lower
+# right corner. A choice out of room says why under it ("A cabine está cheia (2
+# de 2)"), never a price. Every choice has its own action, so a controller
+# reaches it with no focus (door_climb on RT, door_ignore on LT): the choices
+# answer in _shortcut_input (an axis never reaches it: the triggers come to
+# _unhandled_input), and a trigger is one press however far it goes.
 # Text is set as translation keys, which the controls translate on their own
 # and again when the language changes.
 # The full-screen root lets the mouse through to the world, but at the door the
@@ -57,14 +65,13 @@
 # Since card #94 every answer is a departure: the plaque keeps the visitor with
 # what came of it (Portrait.farewell_key) and offers nothing until they are
 # gone. Opening and letting climb are off while their place is full
-# (RunRules.has_room); the core refuses them too. Letting climb has a key (C)
-# but no controller button, all of them taken: a controller reaches it by
-# focus, as it does the investigations.
+# (RunRules.has_room); the core refuses them too.
 # Holding the door against one who forces it starts the contest (card #94,
 # game/door/hold_contest.gd): for hold_seconds the visitor pushes and says
 # their line, the plaques leave the screen, and each press of door_hold,
 # interact (the left click among them) or ui_accept counts. Leaving the door
-# ends it with the presses so far; the core decides.
+# ends it with the presses so far; the core decides. Only the visitor's line
+# stays, and the key of door_hold, big and beating, in the middle.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
 # The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
 # in the editor's binary, so an exported build never reveals facts. Shown from
@@ -90,6 +97,10 @@ const SIGH_SECONDS := 3.0
 ## departure waits for (card #86).
 const LETTER_TIME := Portrait.LETTER_TIME
 const NOBODY_KEY := "ui.door.nobody"
+const CABIN_FULL_KEY := "ui.door.cabin_full"
+const STEP_FULL_KEY := "ui.door.step_full"
+## The choices' own actions, each answering its button (_shortcut_input).
+const CHOICE_ACTIONS: Array[StringName] = [&"door_open", &"door_climb", &"door_hold", &"door_ignore"]
 const PUSH_BACK_KEY := "ui.door.push_back"
 const MOOD_KEYS := {
 	RunRules.MOOD_UNEASY: "ui.door.mood.uneasy",
@@ -138,6 +149,10 @@ var _contest: HoldContest
 # takes no answer meant for the old one.
 var _contest_visitor := &""
 var _contest_rules: RunRules
+# The choices' actions on a controller's trigger held past its dead zone: the
+# trigger sends an event for each step of its travel, and only the first one is
+# a press.
+var _triggers_down := {}
 
 ## The player carries the lantern (game/carriage/posts.gd): only then it can be
 ## raised at the visitor.
@@ -150,7 +165,6 @@ var lantern_in_hand := false:
 @onready var _plaque: Control = %Plaque
 @onready var _choices: Control = $Plaque/Choices
 @onready var _inquiry: Control = $Plaque/Inquiry
-@onready var _bench: Control = %Bench
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
 @onready var _voice: VisitorVoice = $Voice
@@ -161,15 +175,26 @@ var lantern_in_hand := false:
 @onready var _climb: Button = %ClimbButton
 @onready var _hold: Button = %HoldButton
 @onready var _ignore: Button = %IgnoreButton
-@onready var _return: Button = %ReturnButton
+@onready var _open_full: Label = %OpenFull
+@onready var _climb_full: Label = %ClimbFull
 @onready var _investigations: Container = %Investigations
+@onready var _rule: Control = %Rule
 @onready var _replies: Container = %Replies
+@onready var _talk_row: Control = %TalkRow
 @onready var _talk: Button = %TalkButton
+@onready var _talk_key: KeyCap = %TalkRow.get_node("Key")
+@onready var _contest_box: Control = %Contest
+@onready var _contest_key: KeyCap = %ContestKey
+@onready var _leave: Control = %Leave
 @onready var _facts: Label = %Facts
 
 
 func _ready() -> void:
 	set_process(false)
+	# The key of interact stands by Talk only while Talk has the focus: interact
+	# presses the focused button, which may be an investigation (review of #103).
+	_talk.focus_entered.connect(_on_focus_changed)
+	_talk.focus_exited.connect(_on_focus_changed)
 	_contest = HoldContest.new()
 	_contest.name = "HoldContest"
 	_contest.finished.connect(_on_contest_finished)
@@ -178,9 +203,9 @@ func _ready() -> void:
 	_climb.pressed.connect(_answer.bind(LetClimb))
 	_hold.pressed.connect(_hold_door)
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
-	_return.pressed.connect(_return_to_refuge)
 	_talk.pressed.connect(_advance)
 	_make_investigation_buttons()
+	_on_focus_changed()
 	Game.state_changed.connect(_refresh)
 	# Shown again when the map (#54) closes: the focus left with the map.
 	visibility_changed.connect(_keep_focus)
@@ -227,8 +252,10 @@ func _show_where() -> void:
 	var playing := _scene_playing()
 	_choices.visible = not playing
 	_inquiry.visible = not playing
-	var has_run := Game.rules != null
-	_bench.visible = _at_door and not playing and (not has_run or Game.rules.current_stop() == &"")
+	var contest := _contest.running()
+	_contest_box.visible = contest
+	_contest_key.beating = contest
+	_leave.visible = not contest
 
 
 # The visitor going, the player's silence or the contest: nothing to choose.
@@ -251,7 +278,61 @@ func _input(event: InputEvent) -> void:
 			return
 
 
+# Each choice has its own action, as a button's shortcut would. Keys and
+# buttons come here, in the shortcuts' turn; Godot sends no axis to
+# _shortcut_input, so the triggers come through _unhandled_input.
+func _shortcut_input(event: InputEvent) -> void:
+	if _answers_choice_key(event):
+		get_viewport().set_input_as_handled()
+
+
+# The choice this event presses, if any; a trigger counts once from its dead
+# zone until it lets go (_trigger_pressed). Off with the plaques: at the hatch
+# RT pulls the hook, and must never let anyone climb.
+func _answers_choice_key(event: InputEvent) -> bool:
+	if not _plaque.is_visible_in_tree():
+		_triggers_down.clear()
+		return false
+	var buttons: Array[Button] = [_open, _climb, _hold, _ignore]
+	for index: int in CHOICE_ACTIONS.size():
+		var action := CHOICE_ACTIONS[index]
+		if not event.is_action(action) or not _trigger_pressed(event, action):
+			continue
+		var button := buttons[index]
+		if not button.disabled and button.is_visible_in_tree():
+			button.pressed.emit()
+		return true
+	return false
+
+
+# The reason a choice is out of room is put together here, so it is made again
+# in the new language (docs/arquitetura.md, section 10).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh()
+
+
+func _on_focus_changed() -> void:
+	_talk_key.wanted = _talk.has_focus()
+
+
+# Whether this event presses the action: a key or a button when it goes down;
+# an axis once as it passes the dead zone, again only after it came back.
+func _trigger_pressed(event: InputEvent, action: StringName) -> bool:
+	if not event is InputEventJoypadMotion:
+		return event.is_action_pressed(action)
+	var down := event.is_action_pressed(action)
+	var was_down: bool = _triggers_down.get(action, false)
+	_triggers_down[action] = down
+	return down and not was_down
+
+
+# A trigger is followed also under the map, which hides the door: one let go
+# there must not be taken as still held after it (review of #103).
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion and _answers_choice_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not is_visible_in_tree():
 		return
 	if _at_door and event.is_action_pressed(&"ui_cancel"):
@@ -311,7 +392,7 @@ func _make_investigation_buttons() -> void:
 			continue
 		var button := InvestigationButton.make(action)
 		button.pressed.connect(_investigate.bind(action.id))
-		_investigations.add_child(button)
+		_investigations.add_child(InvestigationButton.row(button))
 		_investigation_buttons.append(button)
 
 
@@ -396,7 +477,9 @@ func _show_dialogue() -> void:
 	_talk.visible = talks and (not _talking or (not _said_pages.is_empty() and not read))
 	_talk.disabled = not _talk.visible
 	_talk.text = "ui.door.go_on" if _talking else "ui.door.talk"
+	_talk_row.visible = _talk.visible
 	_replies.visible = not offered.is_empty()
+	_rule.visible = _talk.visible or _replies.visible
 	var shown: Array[StringName] = []
 	for button: Button in _live_replies():
 		shown.append(button.get_meta(&"choice"))
@@ -412,6 +495,8 @@ func _show_dialogue() -> void:
 		button.name = String(choice_id).replace(".", "_")
 		button.text = Game.content.choice(choice_id).text_key
 		button.set_meta(&"choice", choice_id)
+		button.theme_type_variation = &"TalkOption"
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.pressed.connect(_choose.bind(choice_id))
 		_replies.add_child(button)
@@ -438,11 +523,6 @@ func _showing(action_id: StringName) -> bool:
 ## Whether a visitor is on the screen, also while they go.
 func shows_visitor() -> bool:
 	return _shown_visitor != &""
-
-
-func _return_to_refuge() -> void:
-	if Game.rules != null:
-		Game.submit(ReturnToRefuge.new())
 
 
 func _process(delta: float) -> void:
@@ -503,21 +583,20 @@ func _refresh() -> void:
 	_show_sighs(def)
 	for button: Button in [_open, _climb, _hold, _ignore]:
 		button.disabled = def == null
-	_open.disabled = _open.disabled or not Game.rules.has_room(VisitorInstance.INSIDE)
-	_climb.disabled = _climb.disabled or not Game.rules.has_room(VisitorInstance.ON_STEP)
+	_show_room(_open, _open_full, VisitorInstance.INSIDE, CABIN_FULL_KEY, def != null)
+	_show_room(_climb, _climb_full, VisitorInstance.ON_STEP, STEP_FULL_KEY, def != null)
 	for button: InvestigationButton in _investigation_buttons:
 		# Not offered off: a lantern the player does not carry is no choice at all.
 		button.visible = (button.action_id != LANTERN or lantern_in_hand) and not _by_choice(button.action_id)
+		button.get_parent().visible = button.visible
 		button.disabled = def == null or not _offers(button.action_id)
 	_show_dialogue()
-	# Away from the map's entry the way back is road by road, on the map (#54).
-	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
 	if _contest.running() and def != null:
 		_mood.text = PUSH_BACK_KEY
 		_mood.visible = true
 		_sore_point.visible = false
 	if _silence_left > 0.0 or _contest.running():
-		for button: Button in [_open, _climb, _hold, _ignore, _return]:
+		for button: Button in [_open, _climb, _hold, _ignore]:
 			button.disabled = true
 		for button: InvestigationButton in _investigation_buttons:
 			button.disabled = true
@@ -621,11 +700,21 @@ func _wait_for_the_departure() -> void:
 	var def := Game.content.visitor(_shown_visitor)
 	_sore_point.visible = def != null and def.sore_point != null and Game.rules.action_that_sent_away(_shown_visitor) == def.sore_point.id
 	_show_dialogue()
-	for button: Button in [_open, _climb, _hold, _ignore, _return]:
+	for button: Button in [_open, _climb, _hold, _ignore]:
 		button.disabled = true
 	for button: InvestigationButton in _investigation_buttons:
 		button.disabled = true
 	_show_where()
+
+
+# A choice with no room left is off and says why, under it: how many travel
+# there and how many fit (rule 2 of docs/hud.md). The core refuses it too.
+func _show_room(button: Button, why: Label, place: StringName, key: String, someone: bool) -> void:
+	var full := someone and not Game.rules.has_room(place)
+	button.disabled = button.disabled or full
+	why.visible = full
+	if full:
+		why.text = tr(key).format({"taken": Game.rules.travellers(place).size(), "room": Game.rules.room(place)})
 
 
 # A controller moves between buttons through focus, so one enabled button
@@ -680,8 +769,8 @@ func _first_reply(replies: Array[Button]) -> Button:
 
 
 # Deferred, and only then checked: the door's own visibility_changed comes
-# before its children learn they are shown again, so the bench's button still
-# reads as hidden when the map closes. Passed by id: an option button chosen for
+# before its children learn they are shown again, so a button still reads as
+# hidden when the map closes. Passed by id: an option button chosen for
 # the focus may be freed before the call comes, when the dialogue's offer
 # changes again in the same frame (review of #89).
 func _focus_choice(choice_id: int) -> void:

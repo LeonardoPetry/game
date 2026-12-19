@@ -13,8 +13,10 @@
 # periscope then, or while someone knocks, to look at them from the roof; the
 # hatch while the hook can be thrown or is out. When that use ends (a knock
 # interrupts the stop, the carriage rides on, the visitor goes), the player is
-# stood up. At the hatch, leave_post waits while the hook flies or something
-# holds the rope: only the plaque's button lets go of it (game/stop/stop.gd).
+# stood up. At the hatch, leave_post waits while the hook flies or comes back,
+# and lets go of the rope while something holds it (decided by Leonardo on
+# 19/12, card #103, docs/hud.md, section 5): getting out of what the player is
+# doing is the same key at every post. The player stays at the hatch then.
 # The core keeps the post in the save: a run loaded at a post opens there, if
 # the post still has a use, and walking otherwise (review of #88). A run loaded
 # with something on the rope opens on the hook (game/stop/hook_view.gd), and so
@@ -37,8 +39,9 @@
 # the core only keeps where the player is (the simulator does not walk).
 # The pause (game/ui/pause.gd) frees the cursor itself and stops this node with
 # the tree; the next frame after it catches the cursor again if the player walks.
-# Left out on purpose: what the sight names; it only opens wider on something
-# usable.
+# The sight opens wider on something usable and says what using it does
+# (card #103, game/ui/crosshair.gd): the verb comes from here, which knows what
+# each thing is for.
 class_name CabinPosts
 extends Node
 
@@ -48,6 +51,17 @@ const PERISCOPE := &"investigation.periscope"
 const TAKE_LANTERN := &"lantern"
 const HANG_LANTERN := &"lantern_hook"
 const WINDOW_CLOTH := &"window_cloth"
+## What the sight says using each thing does (card #103).
+const USE_VERBS := {
+	RunState.POST_DOOR: "ui.use.door",
+	RunState.POST_WINDOW: "ui.use.window",
+	RunState.POST_PERISCOPE: "ui.use.periscope",
+	RunState.POST_HATCH: "ui.use.hatch",
+	TAKE_LANTERN: "ui.use.take_lantern",
+	HANG_LANTERN: "ui.use.hang_lantern",
+}
+const COVER_WINDOW_KEY := "ui.use.cover_window"
+const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
 
 @export var carriage: Node3D
 @export var walker: CabinWalker
@@ -94,7 +108,9 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	_keep_posts_in_step()
 	crosshair.visible = post() == RunState.WALKING and not covered
-	crosshair.lit = crosshair.visible and can_use(walker.aimed())
+	var aimed := walker.aimed()
+	crosshair.lit = crosshair.visible and can_use(aimed)
+	crosshair.verb_key = verb_of(aimed) if crosshair.lit else ""
 	if drives_mouse and Input.mouse_mode != mouse_mode_wanted():
 		Input.mouse_mode = mouse_mode_wanted()
 
@@ -142,6 +158,14 @@ func use(pick: Area3D) -> bool:
 		WINDOW_CLOTH:
 			return Game.submit(UncoverWindow.new() if Game.rules.window_covered() else CoverWindow.new())
 	return enter(_use_of(pick))
+
+
+## The translation key of what using this thing does; "" for nothing.
+func verb_of(pick: Area3D) -> String:
+	var use_of := _use_of(pick)
+	if use_of == WINDOW_CLOTH:
+		return UNCOVER_WINDOW_KEY if Game.rules != null and Game.rules.window_covered() else COVER_WINDOW_KEY
+	return USE_VERBS.get(use_of, "")
 
 
 ## Whether using what the sight found would do anything now.
@@ -205,15 +229,19 @@ func _show_post(at: StringName) -> void:
 				view.hook().take_out()
 
 
-## Gets up from the post. Unless forced, not while the hook flies or something
-## holds the rope.
+## Gets up from the post. Unless forced, not while the hook flies or comes
+## back; while something holds the rope it lets go instead, and the player stays
+## at the hatch (card #103).
 func leave(forced := false) -> bool:
 	var at := post()
 	if at == RunState.WALKING:
 		return false
 	var hook := view.hook()
 	if not forced and at == RunState.POST_HATCH and hook.is_out() and hook.phase != HookView.Phase.AIM:
-		return false
+		if hook.phase != HookView.Phase.HELD:
+			return false
+		hook.stop()
+		return true
 	# The core first: the door's screen answers leave_door with approach_changed,
 	# which must find the player already walking.
 	Game.submit(LeavePost.new())

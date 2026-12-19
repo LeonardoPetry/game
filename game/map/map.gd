@@ -7,6 +7,9 @@
 # it shows (card #48).
 # Whether a rumor is true is never asked: the note reads the same either way.
 #
+# Since card #103 (docs/hud.md, section 3) the lower right corner says the keys:
+# "[M] Fechar", and the key of interact beside the planks while one of them has
+# the focus: interact presses the focused button, which may be a road's point.
 # Left out on purpose: the woodcut art of card #59, not approved yet, so the
 # map is drawn here in plain shapes on the same 480×270 grid as its points; the
 # oil each road burns, which only the cabin's flame shows (#57); and a choice
@@ -37,6 +40,7 @@ var _carriage := Vector2.INF
 @onready var _places: Control = %Places
 @onready var _set_out: Button = %SetOutButton
 @onready var _return: Button = %ReturnButton
+@onready var _plank_key: KeyCap = $Actions/Planks/Key
 
 
 func _ready() -> void:
@@ -46,6 +50,10 @@ func _ready() -> void:
 	# The planks (set out, return) show the focus by the woodcut pointer, as
 	# at the door; the place names by their own frame (card #83).
 	add_child(PlaquePointer.new())
+	for plank: Button in [_set_out, _return]:
+		plank.focus_entered.connect(_on_focus_changed)
+		plank.focus_exited.connect(_on_focus_changed)
+	_on_focus_changed()
 	Game.state_changed.connect(_queue_refresh)
 	visibility_changed.connect(_queue_refresh)
 
@@ -193,6 +201,10 @@ func _on_travel(node_id: StringName) -> void:
 	var road_id := Game.rules.road_to(node_id) if Game.rules != null else &""
 	if road_id != &"":
 		_move(TravelRoad.new(road_id))
+
+
+func _on_focus_changed() -> void:
+	_plank_key.wanted = _set_out.has_focus() or _return.has_focus()
 
 
 func _on_set_out() -> void:

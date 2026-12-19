@@ -43,6 +43,7 @@ func after_all() -> void:
 
 
 func after_each() -> void:
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
 	Input.action_release(PULL)
 	for action: StringName in HookView.AIM_ACTIONS:
 		Input.action_release(action)
@@ -58,23 +59,35 @@ func test_the_hook_is_offered_once_a_search_showed_something() -> void:
 	_step(FRAME)
 	assert_true(_lens().current)
 	assert_true(_plaque().visible)
-	assert_eq(_button().text, "ui.stop.put_hook_away")
+	# Card #103: the hatch says how to aim, throw and get up, which puts it away.
+	assert_true(_prompt("Aim").visible, "nothing says how to aim")
+	assert_eq(_prompt("Pull").verb_key, "ui.stop.hook")
+	assert_eq(_prompt("Leave").verb_key, "ui.prompt.stand_up")
 	assert_false((_stop.get_node("%Searches") as Control).visible, "searches while the hook is out")
-	_button().pressed.emit()
+	assert_true(_posts().leave())
 	assert_true(_seat().current)
 	assert_eq(_count(FactTypes.HOOK_THROWN), 0, "putting it away threw it")
 
 
 # Card #88: getting up from the hatch puts the hook away, but not while it flies
-# or something holds the rope, which only the plaque's button lets go.
-func test_leaving_the_hatch_puts_the_hook_away_only_while_aiming() -> void:
+# or comes back. Since card #103 (decided by Leonardo on 19/12) leave_post lets
+# go of a rope something holds, and the player stays at the hatch: getting out
+# of what the player does is the same key at every post, and the corner says it.
+func test_leave_post_lets_go_of_the_rope_and_gets_up_only_while_aiming() -> void:
 	_held({})
-	assert_false(_posts().leave(), "got up holding the rope")
-	assert_eq(_hook.phase, HookView.Phase.HELD)
-	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
-	_button().pressed.emit()
+	assert_eq(_prompt("Leave").verb_key, "ui.stop.let_go", "the corner does not say leave_post lets go")
+	assert_eq(_prompt("Pull").verb_key, "ui.prompt.pull")
+	assert_false(_prompt("Aim").visible, "aiming with something on the rope")
+	assert_true(_posts().leave(), "leave_post did not let go of the rope")
+	assert_eq(_count(FactTypes.FIND_LOST), 1)
+	assert_eq(_hook.phase, HookView.Phase.BACK)
+	assert_eq(Game.rules.state.post, RunState.POST_HATCH, "letting go got the player up")
+	assert_false(_posts().leave(), "got up while the hook comes back")
+	_step(FRAME)
+	assert_false(_prompt("Leave").visible, "the corner offers to get up while the hook comes back")
 	_step_for(HookView.BACK_SECONDS)
 	assert_eq(_hook.phase, HookView.Phase.AIM)
+	assert_eq(_prompt("Leave").verb_key, "ui.prompt.stand_up")
 	assert_true(_posts().leave())
 	assert_false(_hook.is_out())
 	assert_true(_seat().current)
@@ -159,8 +172,8 @@ func test_something_on_the_rope_waits_for_the_player() -> void:
 	_held({})
 	_step_for(20.0)
 	assert_eq(_hook.phase, HookView.Phase.HELD)
-	assert_eq(_button().text, "ui.stop.let_go")
-	_button().pressed.emit()
+	assert_eq(_prompt("Leave").verb_key, "ui.stop.let_go")
+	assert_true(_posts().leave())
 	assert_eq(_count(FactTypes.FIND_LOST), 1)
 	_step_for(HookView.BACK_SECONDS)
 	assert_eq(_hook.phase, HookView.Phase.AIM)
@@ -172,7 +185,7 @@ func test_a_find_on_the_hook_is_not_also_in_the_painting() -> void:
 	_step(FRAME)
 	assert_false((_panel() as Node3D).visible)
 	assert_eq(_shown_copies(), 1)
-	_button().pressed.emit()
+	assert_true(_posts().leave())
 	assert_eq(_shown_copies(), 0)
 
 
@@ -308,10 +321,14 @@ func test_a_run_with_something_on_the_rope_opens_on_it() -> void:
 	assert_eq(_hook.phase, HookView.Phase.HELD)
 	assert_true(_lens().current)
 	assert_almost_eq(_view.aimed_at(_lens()), _view.find_spot(DARK), Vector3.ONE * 0.01)
+	# Card #103: the corner of a loaded run says how to let go, as in play.
+	assert_eq(_prompt("Leave").verb_key, "ui.stop.let_go")
+	assert_eq(_prompt("Pull").verb_key, "ui.prompt.pull")
 
 
 # REGRESSÃO — review of #56: Esc and B, reached for by reflex, let the rope go and
-# lost the find for the run. Only the plaque's button lets go.
+# lost the find for the run. Esc never lets go; since card #103 leave_post does
+# (B among its keys, decided by Leonardo on 19/12), and the corner says so.
 func test_cancel_puts_the_hook_away_but_never_lets_the_rope_go() -> void:
 	_held({})
 	_stop._unhandled_input(_cancel())
@@ -344,6 +361,9 @@ func test_a_rope_the_core_let_go_is_put_away() -> void:
 	assert_eq(Game.rules.visitor_at_door(), &"")
 	assert_false(_hook.is_out())
 	assert_eq(_count(FactTypes.FIND_LOST), 1)
+	# Card #103: nothing on the rope, nothing to let go of.
+	_step(FRAME)
+	assert_ne(_prompt("Leave").verb_key, "ui.stop.let_go", "the corner offers to let go of a rope the core let go")
 
 
 # REGRESSÃO — review of #56: a run with something on the rope that came in while
@@ -376,9 +396,79 @@ func test_the_copies_on_the_hook_leave_no_material_behind() -> void:
 	_held({})
 	var painting: Object = _view.get(&"_here")
 	var materials: int = painting.get(&"_materials").size()
-	_button().pressed.emit()
+	assert_true(_posts().leave())
 	_step_for(HookView.BACK_SECONDS)
 	assert_eq(painting.get(&"_materials").size(), materials - 2, "the copy and the find let go")
+
+
+# Card #103: R (leave_post) lets go of the rope, as the corner says, pushed
+# through the window as a player presses it: the posts hear it before the stop.
+func test_r_lets_go_of_the_rope_and_keeps_the_player_at_the_hatch() -> void:
+	_held({})
+	_push_key(KEY_R)
+	assert_eq(_count(FactTypes.FIND_LOST), 1, "R did not let go of the rope")
+	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
+
+
+# Card #103 (docs/hud.md, section 5): RT lets someone climb at the door and pulls
+# the hook at the hatch. A knock puts the hook away and stands the player up
+# (HookView._refresh), and RT then, walking, must answer nothing; RT at the
+# hatch only throws.
+func test_rt_at_the_hatch_never_lets_anyone_climb() -> void:
+	_at_stop({}, true, IgnoreVisitor.new(KNOCKER))
+	_aim_at(DARK)
+	_push_trigger()
+	assert_eq(_hook.phase, HookView.Phase.FLY, "RT at the hatch did not throw")
+	_step_for(HookView.FLY_SECONDS + HookView.BACK_SECONDS)
+	Knocks.everyone(Game.rules)
+	Game.state_changed.emit()
+	_step(FRAME)
+	assert_ne(Game.rules.visitor_at_door(), &"", "nobody knocks")
+	assert_eq(Game.rules.state.post, RunState.WALKING, "the knock left the player at the hatch")
+	_push_trigger()
+	assert_eq(_count(FactTypes.VISITOR_CLIMBED), 0, "RT away from the door let the visitor climb")
+
+
+func _push_trigger() -> void:
+	for value: float in [0.6, 1.0, 0.0]:
+		var trigger := InputEventJoypadMotion.new()
+		trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+		trigger.axis_value = value
+		_window.push_input(trigger, true)
+
+
+# REGRESSÃO — review of #103: with the plaque's button gone, Esc put the aim
+# away and left the player at the hatch with nothing to take the hook out
+# again. hook_pull takes it out, and the hatch says so.
+func test_after_putting_the_aim_away_a_click_takes_the_hook_out_again() -> void:
+	_at_stop({})
+	_enter_hatch()
+	_push_key(KEY_ESCAPE)
+	assert_false(_hook.is_out())
+	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
+	assert_false(get_tree().paused, "Esc paused instead of putting the aim away")
+	_step(FRAME)
+	assert_true(_prompt("Pull").visible, "nothing says how to take the hook out")
+	assert_eq(_prompt("Pull").verb_key, "ui.prompt.take_hook")
+	var facts := Game.rules.state.facts.size()
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = Vector2(_window.size) * 0.5
+		click.global_position = click.position
+		_window.push_input(click, true)
+	assert_eq(_hook.phase, HookView.Phase.AIM, "the click did not take the hook out")
+	assert_eq(Game.rules.state.facts.size(), facts, "taking it out threw it")
+
+
+func _push_key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.keycode = code
+		key.pressed = pressed
+		_window.push_input(key, true)
 
 
 func _cancel() -> InputEventAction:
@@ -508,8 +598,8 @@ func _plaque() -> Control:
 	return _stop.get_node("%Plaque") as Control
 
 
-func _button() -> Button:
-	return _stop.get_node("%Hook") as Button
+func _prompt(name: String) -> KeyPrompt:
+	return _stop.get_node("%" + name) as KeyPrompt
 
 
 func _note() -> Label:

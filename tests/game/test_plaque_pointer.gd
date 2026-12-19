@@ -34,6 +34,38 @@ func test_beside_a_plaque_on_the_left_it_stands_right_and_points_left() -> void:
 	assert_true(PlaquePointer.points_left(rect, SCREEN))
 
 
+# Card #103: the talk's options are a list in the lower left, indented for the
+# hand, which points at them from their left as in the sketch of docs/hud.md.
+func test_beside_a_talk_option_it_stands_left_and_points_right() -> void:
+	var rect := Rect2(40, 200, 120, 12)
+	assert_eq(PlaquePointer.placed_at(rect, SCREEN, POINTER, true), Vector2(40 - PlaquePointer.GAP - 20, 200))
+	var option := _plaque(rect)
+	option.theme_type_variation = &"TalkOption"
+	option.grab_focus()
+	await wait_process_frames(2)
+	assert_eq(_pointer.global_position, Vector2(40 - PlaquePointer.GAP - 20, 200))
+	assert_false(_pointer.flip_h, "the hand points away from the option")
+
+
+# Card #103: a plaque with its key beside it stands in a row; the hand points at
+# the row, beyond the key, never over it.
+func test_beside_a_plaque_with_its_key_it_points_at_the_row() -> void:
+	var row := HBoxContainer.new()
+	row.set_meta(&"plaque_row", true)
+	row.position = Vector2(330, 60)
+	row.size = Vector2(120, 20)
+	_root.add_child(row)
+	var key := Control.new()
+	key.custom_minimum_size = Vector2(16, 12)
+	row.add_child(key)
+	var plank := Button.new()
+	row.add_child(plank)
+	plank.grab_focus()
+	await wait_process_frames(2)
+	assert_gt(plank.get_global_rect().position.x, 340.0, "the key does not stand before the plank")
+	assert_eq(_pointer.global_position.x, 330 - PlaquePointer.GAP - 20, "the hand stands over the key")
+
+
 func test_it_follows_the_focus() -> void:
 	_right.grab_focus()
 	await wait_process_frames(2)

@@ -25,9 +25,6 @@ msgstr "Volume"
 msgid "ui.pause.volume_value"
 msgstr "{percent}%"
 
-#. Hint in the corner when nothing in the cabin has a use: the key that opens the map ({key} is the key name).
-msgid "ui.hint.map"
-msgstr "{key}: open the map"
 
 #. Pause: the plaque that closes the pause and gives the game back.
 msgid "ui.pause.resume"
@@ -350,9 +347,6 @@ msgstr "Until the curtain falls. The curtain never falls."
 msgid "ui.stop.hook"
 msgstr "Throw the hook"
 
-#. Stop: put the hook away without throwing it.
-msgid "ui.stop.put_hook_away"
-msgstr "Put the hook away"
 
 #. Stop: something holds the rope; letting go loses the find.
 msgid "ui.stop.let_go"
@@ -477,3 +471,211 @@ msgstr "The boy who waits. It's the only one I know."
 #. The masked boy, talk: second part of the opening's answer.
 msgid "line.masked_boy.until.2"
 msgstr "If I take it off before, I ruin the show."
+
+#. Name of the space bar, in the HUD's key box.
+msgid "ui.key.space"
+msgstr "Space"
+
+#. Name of the Escape key, in the HUD's key box and the list of controls.
+msgid "ui.key.escape"
+msgstr "Esc"
+
+#. The mouse, when the action is moving it (looking, aiming the hook).
+msgid "ui.key.mouse"
+msgstr "Mouse"
+
+#. The left mouse button, in the key box.
+msgid "ui.key.click"
+msgstr "Click"
+
+#. The right mouse button, in the key box.
+msgid "ui.key.right_click"
+msgstr "Right click"
+
+#. The controller's left stick, in the key box.
+msgid "ui.key.left_stick"
+msgstr "Left stick"
+
+#. The controller's right stick, in the key box.
+msgid "ui.key.right_stick"
+msgstr "Right stick"
+
+#. Under the sight, walking: go to the door where someone knocks.
+msgid "ui.use.door"
+msgstr "Answer the door"
+
+#. Under the sight, walking: go to the window.
+msgid "ui.use.window"
+msgstr "Look out the window"
+
+#. Under the sight, walking: go to the periscope.
+msgid "ui.use.periscope"
+msgstr "Look through the periscope"
+
+#. Under the sight, walking: go to the hook's hatch.
+msgid "ui.use.hatch"
+msgstr "Open the hatch"
+
+#. Under the sight, walking: take the lantern off its hook and carry it.
+msgid "ui.use.take_lantern"
+msgstr "Take the lantern"
+
+#. Under the sight, walking: hang the lantern the player carries.
+msgid "ui.use.hang_lantern"
+msgstr "Hang the lantern"
+
+#. Under the sight, walking: let the patched cloth down over the window.
+msgid "ui.use.cover_window"
+msgstr "Let the cloth down"
+
+#. Under the sight, walking: roll the window's cloth back up.
+msgid "ui.use.uncover_window"
+msgstr "Roll the cloth up"
+
+#. In the sight's place, when nothing in the cabin has a use: the key that opens the map.
+msgid "ui.use.open_map"
+msgstr "Open the map"
+
+#. In the lower right corner, at a post: get up from it.
+msgid "ui.prompt.stand_up"
+msgstr "Stand up"
+
+#. Hatch: the mouse or the stick aims the hook.
+msgid "ui.prompt.aim"
+msgstr "Aim"
+
+#. Hatch: something holds the rope; pulling is insisting.
+msgid "ui.prompt.pull"
+msgstr "Pull"
+
+#. Map: close the map and go back.
+msgid "ui.prompt.close"
+msgstr "Close"
+
+#. Door: why Open is off. {taken} is how many travel inside, {room} how many fit.
+msgid "ui.door.cabin_full"
+msgstr "The cabin is full ({taken} of {room})."
+
+#. Door: why Let them climb is off. {taken} is how many ride the step, {room} how many fit.
+msgid "ui.door.step_full"
+msgstr "The step is full ({taken} of {room})."
+
+#. Door, in the contest: under the big key to hold.
+msgid "ui.door.hold_short"
+msgstr "Hold"
+
+#. Pause: the title of the list of controls of the device in use.
+msgid "ui.pause.controls"
+msgstr "Controls"
+
+#. Pause, list of controls: walk the cabin.
+msgid "ui.control.move"
+msgstr "Walk"
+
+#. Pause, list of controls: look around.
+msgid "ui.control.look"
+msgstr "Look"
+
+#. Pause, list of controls: use what is in the sight or in focus.
+msgid "ui.control.interact"
+msgstr "Use"
+
+#. Pause, list of controls: get up from a post.
+msgid "ui.control.leave_post"
+msgstr "Stand up"
+
+#. Pause, list of controls: open the door to whoever knocks.
+msgid "ui.control.door_open"
+msgstr "Open the door"
+
+#. Pause, list of controls: let whoever knocks climb the step.
+msgid "ui.control.door_climb"
+msgstr "Let them climb"
+
+#. Pause, list of controls: hold the door.
+msgid "ui.control.door_hold"
+msgstr "Hold the door"
+
+#. Pause, list of controls: ignore whoever knocks.
+msgid "ui.control.door_ignore"
+msgstr "Ignore"
+
+#. Pause, list of controls: raise the lantern in hand.
+msgid "ui.control.lantern"
+msgstr "Raise the lantern"
+
+#. Pause, list of controls: aim the hook at the hatch.
+msgid "ui.control.hook_aim"
+msgstr "Aim the hook"
+
+#. Pause, list of controls: throw and pull the hook.
+msgid "ui.control.hook_pull"
+msgstr "Throw and pull"
+
+#. Pause, list of controls: open and close the map.
+msgid "ui.control.map_toggle"
+msgstr "Map"
+
+#. Pause, list of controls: this pause.
+msgid "ui.control.pause"
+msgstr "Pause"
+
+#. Name of the Enter key, in the key box.
+msgid "ui.key.enter"
+msgstr "Enter"
+
+#. Name of the Tab key, in the key box.
+msgid "ui.key.tab"
+msgstr "Tab"
+
+#. Name of the Shift key, in the key box.
+msgid "ui.key.shift"
+msgstr "Shift"
+
+#. Name of the Ctrl key, in the key box.
+msgid "ui.key.ctrl"
+msgstr "Ctrl"
+
+#. Name of the Alt key, in the key box.
+msgid "ui.key.alt"
+msgstr "Alt"
+
+#. Name of the Backspace key, in the key box.
+msgid "ui.key.backspace"
+msgstr "Backspace"
+
+#. Name of the keyboard's up arrow, in the key box.
+msgid "ui.key.up"
+msgstr "Up"
+
+#. Name of the keyboard's down arrow, in the key box.
+msgid "ui.key.down"
+msgstr "Down"
+
+#. Name of the keyboard's left arrow, in the key box.
+msgid "ui.key.left"
+msgstr "Left"
+
+#. Name of the keyboard's right arrow, in the key box.
+msgid "ui.key.right"
+msgstr "Right"
+
+#. The controller's d-pad up, in the key box.
+msgid "ui.key.dpad_up"
+msgstr "D-pad up"
+
+#. The controller's d-pad down, in the key box.
+msgid "ui.key.dpad_down"
+msgstr "D-pad down"
+
+#. The controller's d-pad left, in the key box.
+msgid "ui.key.dpad_left"
+msgstr "D-pad left"
+
+#. The controller's d-pad right, in the key box.
+msgid "ui.key.dpad_right"
+msgstr "D-pad right"
+
+#. Hatch: with the hook put away, the click (or RT) takes it out again, aiming.
+msgid "ui.prompt.take_hook"
+msgstr "Take the hook"
