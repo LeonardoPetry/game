@@ -3,6 +3,7 @@
 A mão do jogador e as placas que substituem a barra marrom da porta e da parada. O Matheus gerou as três imagens em 17/12/2026 no Gemini, com as pranchas 1 e 2 anexadas e os prompts montados pelo Claude a partir do guia. O prompt completo de cada uma está em `arte/registro.csv`.
 
 - `originais/`: como o Gemini entregou, com o fundo verde.
+- `referencia/esboco_hud_103.html`: o esboço da HUD nova (card #103, `docs/hud.md`), 10 pranchas sobre quadros reais do jogo, desenhadas pelo Claude num canvas em 19/12 e exportadas num HTML só, com os quadros e a fonte Pixelify Sans (OFL) dentro dele. Abre no navegador sem internet. É referência de layout, não arte do jogo.
 - No jogo, pelos tipos `hand`, `plaque` e `pointer` do pipeline (`tools/art_pipeline/moldes.toml`).
 
 | Peça | Original | Arquivo no jogo | Onde aparece |
