@@ -411,7 +411,7 @@ func test_a_visitor_whose_portrait_is_outside_the_catalog_is_an_error() -> void:
 
 
 func test_a_visitor_with_a_valid_talk_has_no_errors() -> void:
-	var db := ContentFixture.db([_talker()])
+	var db := ContentFixture.db([_talker(), _waiting()])
 	assert_eq(db.errors, PackedStringArray())
 	assert_not_null(db.choice(&"choice.a.name"), "an option deeper in the talk is indexed too")
 	assert_not_null(db.choice(&"question.a.who"), "a question of the script before #89 keeps its id")
@@ -422,7 +422,7 @@ func test_a_page_without_its_translation_is_an_error() -> void:
 	var defs: Array[Resource] = [visitor]
 	defs.append_array(ContentFixture.door())
 	var translation := _translation_for(visitor)
-	ContentFixture.add_talk_keys(visitor, translation)
+	ContentFixture.add_dialogue_keys(visitor, translation)
 	visitor.greeting.page_keys.append("line.a.not_translated")
 	_assert_has_error(ContentDB.from_defs(defs, translation), "visitor.a: translation key 'line.a.not_translated' is missing")
 
@@ -432,7 +432,7 @@ func test_an_option_without_its_translation_is_an_error() -> void:
 	var defs: Array[Resource] = [visitor]
 	defs.append_array(ContentFixture.door())
 	var translation := _translation_for(visitor)
-	ContentFixture.add_talk_keys(visitor, translation)
+	ContentFixture.add_dialogue_keys(visitor, translation)
 	visitor.greeting.choices[0].text_key = "question.a.who.not_translated"
 	_assert_has_error(ContentDB.from_defs(defs, translation), "question.a.who: translation key 'question.a.who.not_translated' is missing")
 
@@ -516,6 +516,29 @@ func test_an_option_that_costs_patience_with_no_investigation_to_be_is_an_error(
 	_assert_error(defs, "question.a.who: costs patience, and no investigation is 'say'")
 
 
+# REGRESSÃO — revisão do #89: com quem conversa, perguntar e esperar são só
+# opções; uma conversa que nunca pergunta, ou uma fala sem o "…", deixava os
+# sinais dessas ações fora do alcance, e só o simulador, por sorte, pegaria.
+func test_a_talk_that_never_asks_or_a_line_without_the_silence_is_an_error() -> void:
+	var visitor := _talker()
+	visitor.greeting.choices[0].patience_cost = 0
+	_assert_error([visitor], "visitor.a: the talk never asks: no line costs patience to say")
+	visitor = _talker()
+	visitor.greeting.choices.remove_at(3)
+	_assert_error([visitor], "visitor.a: a line offers options and no '…' that waits")
+
+
+# REGRESSÃO — revisão do #89: as opções que eram perguntas guardam o prefixo
+# question., que a checagem dos filtros deixou de reconhecer, e um id com erro de
+# digitação numa condição passava calado.
+func test_a_filter_naming_a_question_outside_the_catalog_is_an_error() -> void:
+	var rule := ContentFixture.rule(
+		&"rule.a", Checkpoints.REFUGE_RETURN,
+		ContentFixture.fact_count(FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 1, {"question": "question.a.whoo"})
+	)
+	_assert_error([_talker(), rule], "rule.a: filter names 'question.a.whoo', which is not in the catalog")
+
+
 func test_an_investigation_of_an_unknown_effect_or_of_a_taken_one_is_an_error() -> void:
 	var door := ContentFixture.door()
 	(door[1] as InvestigationDef).choice_effect = &"sing"
@@ -565,20 +588,31 @@ func _talker(id: StringName = &"visitor.a") -> VisitorDef:
 	var visitor := ContentFixture.visitor(id)
 	var short := String(id).trim_prefix("visitor.")
 	var end := ContentFixture.choice(StringName("choice.%s.end" % short), null, ChoiceDef.NEUTRAL, ChoiceDef.END, 0)
-	var name := ContentFixture.choice(StringName("choice.%s.name" % short), ContentFixture.line(["line.%s.name" % short], [end]))
+	var silence := ContentFixture.choice(StringName("choice.%s.silence" % short), null, ChoiceDef.NEUTRAL, ChoiceDef.WAIT)
+	var name := ContentFixture.choice(StringName("choice.%s.name" % short), ContentFixture.line(["line.%s.name" % short], [silence, end]))
 	name.opening = true
 	name.condition = ContentFixture.fact_count(FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 1, {"tone": "welcome"})
 	var welcome := ContentFixture.choice(
-		StringName("choice.%s.welcome" % short), ContentFixture.line(["line.%s.welcome" % short], [name, end]),
+		StringName("choice.%s.welcome" % short), ContentFixture.line(["line.%s.welcome" % short], [name, silence, end]),
 		ChoiceDef.WELCOME, ChoiceDef.SAY, 0
 	)
-	var who := ContentFixture.choice(StringName("question.%s.who" % short), ContentFixture.line(["line.%s.who" % short], [welcome, end]))
+	var who := ContentFixture.choice(
+		StringName("question.%s.who" % short), ContentFixture.line(["line.%s.who" % short], [welcome, silence, end])
+	)
 	var oil := ContentFixture.choice(
 		StringName("choice.%s.oil" % short), ContentFixture.line(["line.%s.thanks" % short]), ChoiceDef.NEUTRAL, ChoiceDef.GIVE_OIL, 0
 	)
 	oil.oil = 2
-	visitor.greeting = ContentFixture.line(["line.%s.greeting" % short], [who, welcome, oil, end])
+	visitor.greeting = ContentFixture.line(["line.%s.greeting" % short], [who, welcome, oil, silence, end])
 	return visitor
+
+
+# The investigation the "…" is: ContentFixture.door() has only asking and the
+# lantern.
+func _waiting() -> InvestigationDef:
+	var wait := ContentFixture.investigation(&"investigation.wait")
+	wait.choice_effect = ChoiceDef.WAIT
+	return wait
 
 
 func _option(visitor: VisitorDef, id: StringName) -> ChoiceDef:

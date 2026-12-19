@@ -43,17 +43,20 @@ const ENCOUNTER_ENDS: Array[StringName] = [
 	FactTypes.OIL_GIVEN,
 ]
 
-## The facts of a visitor turned away from the door: held, ignored, gone out
-## of patience, or sent off with oil (card #89). They knock again only in a
-## later expedition (card #94).
 ## The ends of an encounter that put the visitor inside the carriage: the
 ## door, the portrait and the cabin all show them going in (card #94).
 const WENT_IN: Array[StringName] = [FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED]
 
+## The facts of a visitor turned away from the door: held, ignored or gone out
+## of patience. They knock again only in a later expedition (card #94), and
+## only they may follow the hook's rope.
 const TURNED_AWAY: Array[StringName] = [
 	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT,
-	FactTypes.OIL_GIVEN,
 ]
+
+## Who went off with oil (card #89) was not refused, so no rope brings them,
+## but they too knock again only in a later expedition.
+const SENT_OFF: Array[StringName] = [FactTypes.OIL_GIVEN]
 
 ## What an investigation records after its investigated fact, before the
 ## visitor may leave: walking back from the leaving, these are skipped to
@@ -346,8 +349,8 @@ func _investigation_that_sent_away(visitor_id: StringName) -> int:
 ## visitor's mood instead (visitor_mood). The first
 ## free_actions of an encounter cost their own price; each one after costs
 ## insistence_step more than the last; the visitor's sore point doubles the
-## price, not the insistence. With a visitor who talks, asking and waiting are
-## options of the talk (choice_cost, card #89), so they cost -1 here.
+## price, not the insistence. An action taken in the dialogue
+## (taken_in_dialogue) costs -1 here: its options cost (choice_cost).
 func action_cost(visitor_id: StringName, action_id: StringName) -> int:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	var action := _content.investigation(action_id)
@@ -355,9 +358,23 @@ func action_cost(visitor_id: StringName, action_id: StringName) -> int:
 	var balance := _content.balance()
 	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or action == null or def == null or balance == null:
 		return -1
-	if def.greeting != null and action.choice_effect != &"":
+	if taken_in_dialogue(visitor_id, action_id):
 		return -1
 	return _price(def, action, action.patience_cost, visitor.actions_taken + 1, balance)
+
+
+## Whether this action is taken through the options of the dialogue with this
+## visitor (card #89), so the door offers no plaque of its own for it: asking,
+## with a visitor who talks; waiting, while the dialogue still offers options,
+## since its "…" is the wait. Once nothing is left to choose, waiting is a
+## plaque again: each wait is another chance (card #90), and ending the
+## dialogue does not take it away. Asking ends with the dialogue.
+func taken_in_dialogue(visitor_id: StringName, action_id: StringName) -> bool:
+	var def := _content.visitor(visitor_id)
+	var action := _content.investigation(action_id)
+	if def == null or def.greeting == null or action == null or action.choice_effect == &"":
+		return false
+	return action.choice_effect != ChoiceDef.WAIT or not choices_offered(visitor_id).is_empty()
 
 
 # What an action costs as the nth of an encounter, before the opening's
@@ -384,23 +401,28 @@ func line_pages(visitor_id: StringName) -> Array[String]:
 	return pages
 
 
-## The options of the talk the player can choose now, in the line's order:
+## The options of the dialogue the player can choose now, in the line's order:
 ## those whose condition holds over the encounter (the opening comes and goes
-## with no sign, card #79), and the oil only while the lantern has it. The
-## options of a line always lead forward, so one already chosen never comes
-## back, but the silence that keeps the line.
+## with no sign, card #79), and the oil only while the lantern has it. One
+## already chosen in the encounter is not offered again, but the silence (the
+## wait of card #90, another chance each time); the opening never twice.
 func choices_offered(visitor_id: StringName) -> Array[StringName]:
 	var offered: Array[StringName] = []
-	var said := _line_now(visitor_id)
+	var encounter := _encounter_facts(visitor_id)
+	var said := _line_now(visitor_id, encounter)
 	if said == null:
 		return offered
-	var encounter := _encounter_facts(visitor_id)
+	var balance := _content.balance()
 	for option: ChoiceDef in said.choices:
 		if option == null or offered.has(option.id):
 			continue
+		var effect := StringName(option.effect)
+		var again := effect == ChoiceDef.WAIT and not option.opening
+		if not again and encounter.count(FactTypes.QUESTION_ASKED, {"question": option.id}) > 0:
+			continue
 		if option.condition != null and not Conditions.holds(option.condition, encounter):
 			continue
-		if StringName(option.effect) == ChoiceDef.GIVE_OIL and oil_left() < option.oil:
+		if effect == ChoiceDef.GIVE_OIL and (balance == null or oil_left() < option.oil):
 			continue
 		offered.append(option.id)
 	return offered
@@ -427,10 +449,19 @@ func choice_cost(visitor_id: StringName, choice_id: StringName) -> int:
 	return price
 
 
-## How many options the player chose in this encounter's talk: a new line to
-## spell when it grows, even when the silence brought back the same one.
-func talk_turn(visitor_id: StringName) -> int:
+## How many options the player chose in this encounter's dialogue: what the
+## visitor said moves on when it grows (last_choice says whether the line did).
+func dialogue_turn(visitor_id: StringName) -> int:
 	return _encounter_facts(visitor_id).count(FactTypes.QUESTION_ASKED)
+
+
+## The last option chosen in this encounter's dialogue, or &"" before any.
+func last_choice(visitor_id: StringName) -> StringName:
+	var entries := _encounter_facts(visitor_id).entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if entries[i].type == FactTypes.QUESTION_ASKED:
+			return StringName(entries[i].args["question"])
+	return &""
 
 
 ## The mood of a visitor outside, or &"" for one away from the door. It counts
@@ -581,16 +612,17 @@ func _encounter_facts(visitor_id: StringName) -> FactLog:
 
 
 # The line the visitor said last in this encounter, walked from the greeting
-# through the options chosen; null once the talk ended, or with no talk.
+# through the options chosen; null once the dialogue ended, or with none.
 # Read from the facts, the one record of what was chosen: the state keeps no
-# second copy of where the talk stands.
-func _line_now(visitor_id: StringName) -> LineDef:
+# second copy of where the dialogue stands. The caller that has the encounter's
+# facts already passes them, so the log is copied once.
+func _line_now(visitor_id: StringName, encounter: FactLog = null) -> LineDef:
 	var def := _content.visitor(visitor_id)
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	if def == null or def.greeting == null or visitor == null or visitor.place != VisitorInstance.OUTSIDE:
 		return null
 	var said := def.greeting
-	for fact: Fact in _encounter_facts(visitor_id).entries():
+	for fact: Fact in (encounter if encounter != null else _encounter_facts(visitor_id)).entries():
 		if fact.type != FactTypes.QUESTION_ASKED:
 			continue
 		var option := _content.choice(StringName(fact.args["question"]))
@@ -603,16 +635,13 @@ func _line_now(visitor_id: StringName) -> LineDef:
 	return said
 
 
-# The investigation an option of the talk is, or null for one that is no action:
-# free talk, ending and giving.
+# The investigation an option of the dialogue is, or null for one that is no
+# action: free talk, ending and giving.
 func _action_of(option: ChoiceDef) -> InvestigationDef:
 	var effect := StringName(option.effect)
 	if option.patience_cost <= 0 or (effect != ChoiceDef.SAY and effect != ChoiceDef.WAIT):
 		return null
-	for action: InvestigationDef in _content.investigations():
-		if action.choice_effect == effect:
-			return action
-	return null
+	return _content.action_of_effect(effect)
 
 
 ## The stop the carriage is at, or &"" at the refuge and at a point without one.
@@ -770,7 +799,7 @@ func expedition_strain() -> int:
 ## An impostor inside may put it out on the road: it stays out until the next
 ## one (card #96).
 func lantern_burns() -> bool:
-	return _content.balance().lantern_oil - _oil_burned(false) - _oil_taken() > 0 and not _snuffed_this_visit()
+	return _content.balance().lantern_oil - _oil_burned(false) - _oil_taken(false) > 0 and not _snuffed_this_visit()
 
 
 ## How the flame burns now, from the share of the lantern burned (BalanceDef
@@ -1168,7 +1197,7 @@ func _was_turned_away(visitor_id: StringName) -> bool:
 
 func _turned_away_this_expedition(visitor_id: StringName) -> bool:
 	for fact: Fact in _facts_since(FactTypes.REGION_ENTERED):
-		if TURNED_AWAY.has(fact.type) and fact.args.get("visitor") == visitor_id:
+		if (TURNED_AWAY.has(fact.type) or SENT_OFF.has(fact.type)) and fact.args.get("visitor") == visitor_id:
 			return true
 	return false
 
@@ -1344,15 +1373,22 @@ func _oil_burned(with_this_visit: bool) -> int:
 # The oil impostors took (card #96) and the player gave at the door (card #89)
 # since the refuge. Not part of the strain: handing oil over is no distance, so
 # the knocks do not count it.
-func _oil_taken() -> int:
+# Without this visit, the oil given in it is left out, as a search's is: the
+# lantern that came lit burns the whole visit (lantern_burns), whatever the
+# door hands over meanwhile.
+func _oil_taken(with_this_visit := true) -> int:
 	var balance := _content.balance()
 	var taken := 0
+	var in_this_visit := true
+	# Newest first: the facts before the visit's start belong to earlier visits.
 	for fact: Fact in _facts_since(FactTypes.REFUGE_RETURNED):
 		if fact.type == FactTypes.OIL_TAKEN:
 			taken += balance.mischief_oil
-		elif fact.type == FactTypes.OIL_GIVEN:
+		elif fact.type == FactTypes.OIL_GIVEN and (with_this_visit or not in_this_visit):
 			var gift := _content.choice(StringName(fact.args["choice"]))
 			taken += gift.oil if gift != null else 0
+		if _starts_a_visit(fact.type):
+			in_this_visit = false
 	return taken
 
 
@@ -1639,11 +1675,26 @@ func _reserve_steps(def: VisitorDef, actions_taken: int) -> int:
 			for i: int in actions.size():
 				if mask & (1 << i):
 					nth += 1
-					steps += _price(def, actions[i], actions[i].patience_cost, nth, balance) * per_point + door_steps
+					steps += _price(def, actions[i], _reserve_cost(def, actions[i]), nth, balance) * per_point + door_steps
 			cheapest = steps if cheapest < 0 else mini(cheapest, steps)
 		reserve = maxi(reserve, cheapest)
 	_content.patience_reserves[key] = reserve
 	return reserve
+
+
+# What an action costs before the insistence, for the reserve: its own price,
+# or with a visitor who talks, the dearest option of the dialogue that is that
+# action (card #89), whichever the line offers; the opening is left out, its
+# discount only makes it cheaper.
+static func _reserve_cost(def: VisitorDef, action: InvestigationDef) -> int:
+	if def.greeting == null or action.choice_effect == &"":
+		return action.patience_cost
+	var dearest := 0
+	for said: LineDef in ContentDB.lines_of(def):
+		for option: ChoiceDef in said.choices:
+			if option != null and StringName(option.effect) == action.choice_effect and not option.opening:
+				dearest = maxi(dearest, option.patience_cost)
+	return dearest
 
 
 static func _shown_by_mask(tell: TellDef, actions: Array[InvestigationDef], mask: int) -> bool:

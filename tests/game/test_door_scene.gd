@@ -827,6 +827,11 @@ func test_the_controller_talks_and_takes_the_focused_option() -> void:
 	assert_eq(_label("Greeting").visible_ratio, 1.0, "A did not complete the line")
 	await wait_frames(2)
 	assert_eq(get_viewport().gui_get_focus_owner(), _reply_button("question.mother.who.text"), "a controller does not reach the options")
+	# REGRESSÃO — revisão do #89: quem apertava A para pular a fala escolhia, no
+	# aperto seguinte, a opção que recebeu o foco, e pagava paciência por ela.
+	_press_a()
+	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED), 0, "a press on as the options came chose one")
+	_door.call(&"_process", DoorScreen.REPLY_GUARD_SECONDS)
 	_press_a()
 	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED), 1)
 
@@ -929,7 +934,7 @@ func test_the_fact_list_starts_hidden_and_the_debug_key_shows_it() -> void:
 func test_the_plaque_keeps_a_visitor_the_last_option_sent_away_with_their_answer() -> void:
 	var first := ContentFixture.visitor(&"visitor.a")
 	first.patience = 1
-	var who := ContentFixture.choice(&"question.a.who", ContentFixture.line(["line.a.who"]))
+	var who := ContentFixture.choice(&"question.a.who", ContentFixture.line(["line.a.who", "line.a.who.2"]))
 	first.greeting = ContentFixture.line(["line.a.greeting"], [who])
 	var second := ContentFixture.visitor(&"visitor.b")
 	var defs: Array[Resource] = [first, second]
@@ -941,10 +946,13 @@ func test_the_plaque_keeps_a_visitor_the_last_option_sent_away_with_their_answer
 	door.set_process(false)
 	_button("TalkButton", door).pressed.emit()
 	_button("TalkButton", door).pressed.emit()
+	door.call(&"_process", DoorScreen.REPLY_GUARD_SECONDS)
 	(door.find_child("Replies", true, false).get_child(0) as Button).pressed.emit()
 	assert_eq(Game.rules.visitor_at_door(), &"visitor.b", "the option sent the first away")
 	assert_eq(_label("VisitorName", door).text, first.name_key, "the plaque moved on as they answered")
-	assert_eq(_label("Greeting", door).text, "line.a.who", "the answer never showed")
+	# REGRESSÃO — revisão do #89: de uma resposta em partes, só a primeira
+	# aparecia na partida.
+	assert_eq(_label("Greeting", door).text, "%s %s" % [tr("line.a.who"), tr("line.a.who.2")], "the answer never showed whole")
 	for button: Button in door.find_children("*", "Button", true, false):
 		assert_true(button.disabled or button.is_queued_for_deletion(), "%s answers as they go" % button.name)
 	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
@@ -1140,6 +1148,45 @@ func test_ending_the_talk_leaves_the_investigations_and_the_choices() -> void:
 	assert_eq(_label("Greeting").text, "")
 	assert_false(_investigation(DOOR_GAP).disabled)
 	assert_false(_button("OpenButton").disabled)
+	# REGRESSÃO — revisão do #89: o "…" saía com a conversa, e esperar sumia.
+	assert_true(_investigation(WAIT).is_visible_in_tree(), "waiting went with the talk")
+	assert_false(_investigation(WAIT).disabled)
+	assert_false(_investigation(ASK).is_visible_in_tree(), "asking with the talk over")
+
+
+# REGRESSÃO — revisão do #89: a tela só recomeçava a conversa quando outro
+# visitante batia, e quem seguia batendo no dia seguinte (um encontro novo,
+# card #94) falava sozinho, sem o jogador pedir.
+func test_a_new_day_starts_the_screen_s_talk_over() -> void:
+	for chosen: bool in [false, true]:
+		_meet_the_mother()
+		_read_the_line()
+		# With nothing chosen the turn count stays at 0 across the night: only the
+		# day tells the encounters apart.
+		if chosen:
+			_reply_button("question.mother.who.text").pressed.emit()
+		assert_true(Game.submit(StartNextDay.new()))
+		assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
+		assert_eq(_label("Greeting").text, "", "the visitor spoke before the player turned to talk (chosen: %s)" % chosen)
+		assert_eq(_button("TalkButton").text, "ui.door.talk")
+
+
+# REGRESSÃO — revisão do #89: uma fala nova com o mesmo texto da anterior não
+# era soletrada de novo: vinha inteira e sem voz.
+func test_a_new_line_with_the_same_text_is_spelled_again() -> void:
+	var visitor := ContentFixture.visitor(&"visitor.a")
+	var again := ContentFixture.choice(&"choice.a.again", ContentFixture.line(["line.a.same"]))
+	visitor.greeting = ContentFixture.line(["line.a.same"], [again])
+	var defs: Array[Resource] = [visitor]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	_read_the_line()
+	assert_eq(_label("Greeting").visible_ratio, 1.0)
+	_reply_button("choice.a.again.text").pressed.emit()
+	assert_lt(_label("Greeting").visible_ratio, 1.0, "the new line came whole")
 
 
 # REGRESSÃO — review of #79: when the offer changed (the lantern takes the
@@ -1178,6 +1225,23 @@ func test_a_new_visitor_starts_without_talk() -> void:
 
 # Giving the lamplighter oil (card #89) sends him away satisfied: the plaque keeps
 # him while he says his thanks.
+# REGRESSÃO — revisão do #89: o foco caía na primeira opção, e na fala da
+# abertura do acendedor ela é dar o óleo, que manda o visitante embora.
+func test_the_focus_never_comes_to_an_option_that_decides() -> void:
+	_meet_the_mother(["lamplighter"])
+	_read_the_line()
+	_reply_button("question.lamplighter.what_you_want.text").pressed.emit()
+	_investigation(DOOR_GAP).pressed.emit()
+	_read_the_line()
+	_reply_button("question.lamplighter.how_many_lamps.text").pressed.emit()
+	_read_the_line()
+	_button("TalkButton").pressed.emit()
+	_read_the_line()
+	assert_eq(_reply_texts()[0], "choice.lamplighter.give_oil.text", "the first option is no longer the gift")
+	await wait_frames(2)
+	assert_eq(get_viewport().gui_get_focus_owner(), _reply_button("ui.door.say_nothing"), "the focus came to the gift")
+
+
 func test_the_oil_given_is_thanked_as_the_visitor_goes() -> void:
 	_meet_the_mother(["lamplighter"])
 	_door.set_process(false)
@@ -1187,7 +1251,7 @@ func test_the_oil_given_is_thanked_as_the_visitor_goes() -> void:
 	assert_eq(Game.rules.oil_left(), oil - 3)
 	assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
 	assert_eq(_label("VisitorName").text, "visitor.lamplighter.name", "the plaque moved on as he thanked")
-	assert_eq(_label("Greeting").text, "line.lamplighter.thanks")
+	assert_eq(_label("Greeting").text, tr("line.lamplighter.thanks"))
 
 
 func test_the_talk_is_translated() -> void:
@@ -1247,13 +1311,14 @@ func _label_or_box(node_name: String) -> Control:
 	return _door.find_child(node_name, true, false) as Control
 
 
-# Starts the talk if it has not, and completes the page being spelled: the
-# player's clicks on the visitor.
+# Starts the talk if it has not, and completes the page being spelled, then lets
+# the guard on the options pass: the player's clicks on the visitor, and a pause.
 func _read_the_line() -> void:
 	if _button("TalkButton").visible and _button("TalkButton").text == "ui.door.talk":
 		_button("TalkButton").pressed.emit()
 	if _button("TalkButton").visible:
 		_button("TalkButton").pressed.emit()
+	_door.call(&"_process", DoorScreen.REPLY_GUARD_SECONDS)
 
 
 func _reply_texts() -> Array[String]:

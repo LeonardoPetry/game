@@ -178,7 +178,7 @@ func test_saying_nothing_is_waiting_and_keeps_the_line() -> void:
 	assert_eq(rules.line_pages(HUMAN), ["human.greeting"] as Array[String])
 	assert_has(rules.choices_offered(HUMAN), _id(HUMAN, SILENCE))
 	assert_true(rules.submit(Choose.new(HUMAN, _id(HUMAN, SILENCE))))
-	assert_eq(rules.talk_turn(HUMAN), 2)
+	assert_eq(rules.dialogue_turn(HUMAN), 2)
 
 
 func test_the_sore_point_doubles_the_option_that_is_its_action() -> void:
@@ -245,7 +245,7 @@ func test_a_new_encounter_starts_the_talk_over() -> void:
 	rules.submit(HoldDoor.new(HUMAN))
 	Knocks.again(rules)
 	assert_eq(rules.line_pages(HUMAN), ["human.greeting"] as Array[String])
-	assert_eq(rules.talk_turn(HUMAN), 0)
+	assert_eq(rules.dialogue_turn(HUMAN), 0)
 	assert_does_not_have(rules.choices_offered(HUMAN), _id(HUMAN, NAME))
 
 
@@ -292,12 +292,90 @@ func test_an_action_outside_the_talk_sends_the_visitor_away_with_no_option() -> 
 
 func test_the_turn_counts_the_options_of_the_encounter() -> void:
 	var rules := _rules()
-	assert_eq(rules.talk_turn(HUMAN), 0)
+	assert_eq(rules.dialogue_turn(HUMAN), 0)
 	rules.submit(Choose.new(HUMAN, _id(HUMAN, HELLO)))
 	rules.submit(Investigate.new(HUMAN, LANTERN))
-	assert_eq(rules.talk_turn(HUMAN), 1, "an investigation is no turn of the talk")
+	assert_eq(rules.dialogue_turn(HUMAN), 1, "an investigation is no turn of the talk")
 	rules.submit(Choose.new(HUMAN, _id(HUMAN, WHO)))
-	assert_eq(rules.talk_turn(HUMAN), 2)
+	assert_eq(rules.dialogue_turn(HUMAN), 2)
+
+
+# REGRESSÃO — revisão do #89: encerrada a conversa, esperar sumia junto com o
+# "…", e cada espera é outra chance (card #90). Perguntar acaba com a conversa.
+func test_once_the_talk_is_over_waiting_is_a_plaque_again() -> void:
+	var rules := _rules()
+	assert_true(rules.taken_in_dialogue(HUMAN, WAIT))
+	rules.submit(Choose.new(HUMAN, _id(HUMAN, BYE)))
+	assert_false(rules.taken_in_dialogue(HUMAN, WAIT))
+	assert_true(rules.taken_in_dialogue(HUMAN, ASK))
+	assert_true(rules.submit(Investigate.new(HUMAN, WAIT)), "waiting went with the talk")
+	assert_false(rules.submit(Investigate.new(HUMAN, ASK)))
+	assert_false(rules.taken_in_dialogue(PLAIN, WAIT), "one who does not talk")
+
+
+# REGRESSÃO — revisão do #89: a opção escolhida voltava a ser oferecida quando
+# a fala ficava (um "…" que é a abertura, ou um save antigo com as perguntas
+# fora da ordem da árvore), e a abertura se repetia com desconto.
+func test_an_option_chosen_is_not_offered_again_but_the_silence() -> void:
+	var content := _content()
+	var opening_silence := ContentFixture.choice(&"choice.human.opening_silence", null, ChoiceDef.NEUTRAL, ChoiceDef.WAIT)
+	opening_silence.opening = true
+	opening_silence.condition = ContentFixture.fact_count(FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 0)
+	content.visitor(HUMAN).greeting.choices.append(opening_silence)
+	content = ContentFixture.db([content.visitor(HUMAN), content.investigation(WAIT)] as Array[Resource])
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	assert_true(rules.submit(Choose.new(HUMAN, &"choice.human.opening_silence")))
+	assert_does_not_have(rules.choices_offered(HUMAN), &"choice.human.opening_silence", "the opening twice")
+	assert_has(rules.choices_offered(HUMAN), _id(HUMAN, SILENCE), "the silence is another chance")
+	assert_eq(rules.state.facts.count(FactTypes.OPENED_UP), 1)
+
+
+# REGRESSÃO — revisão do #89: o piso que o tempo deixa longe da porta (card
+# #91) contava perguntar pelo custo da investigação, mais barato que a opção
+# que a fala oferece, e o impostor forçava a porta antes de mostrar N sinais.
+func test_the_floor_prices_asking_by_the_dialogue_s_dearest_option() -> void:
+	var ask := ContentFixture.investigation(ASK)
+	ask.choice_effect = ChoiceDef.SAY
+	var wait := ContentFixture.investigation(WAIT)
+	wait.choice_effect = ChoiceDef.WAIT
+	var talk_tell := ContentFixture.tell(NO_BREATH, [ask])
+	var balance := ContentFixture.balance([talk_tell], 1)
+	balance.door_seconds_per_action = 6.0
+	var impostor := ContentFixture.visitor(IMPOSTOR, 1.0)
+	impostor.patience = 4
+	impostor.seconds_per_patience = 10.0
+	var dear := ContentFixture.choice(_id(IMPOSTOR, WHO), ContentFixture.line(["impostor.who.answer"]), ChoiceDef.NEUTRAL, ChoiceDef.SAY, 2)
+	var silence := ContentFixture.choice(_id(IMPOSTOR, SILENCE), null, ChoiceDef.NEUTRAL, ChoiceDef.WAIT)
+	impostor.greeting = ContentFixture.line(["impostor.greeting"], [dear, silence])
+	var rules := Knocks.everyone(RunRules.start(ContentFixture.db([impostor, ask, wait, talk_tell, balance] as Array[Resource]), SEED))
+	var door_steps := roundi(balance.door_seconds_per_action * PassTime.STEPS_PER_SECOND)
+	rules.submit(PassTime.new(100000))
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(PassTime.new(door_steps))
+	assert_true(rules.submit(Choose.new(IMPOSTOR, _id(IMPOSTOR, WHO))))
+	assert_has(rules.seen_tells(IMPOSTOR), NO_BREATH)
+	rules.submit(PassTime.new(door_steps))
+	assert_eq(rules.state.visitors[IMPOSTOR].place, VisitorInstance.OUTSIDE, "the time left too little for the dear option and the answer")
+
+
+# REGRESSÃO — revisão do #89: dar o último óleo apagava a lanterna no meio da
+# visita, ou não, conforme a parada já tivesse sido revistada. A lanterna que
+# chegou acesa queima a visita toda; o óleo dado conta a partir da próxima.
+func test_the_last_oil_given_leaves_the_lantern_burning_this_visit() -> void:
+	var defs := ContentFixture.region()
+	defs.append(_talker(HUMAN, 0.0))
+	var wait := ContentFixture.investigation(WAIT)
+	wait.choice_effect = ChoiceDef.WAIT
+	defs.append(wait)
+	var content := ContentFixture.db(defs)
+	content.balance().lantern_oil = GIVEN
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	assert_true(rules.submit(Choose.new(HUMAN, _id(HUMAN, OIL))))
+	assert_eq(rules.oil_left(), 0)
+	assert_true(rules.lantern_burns(), "the gift put the lantern out mid-visit")
+	assert_eq(rules.flame(), RunRules.FLAME_DYING)
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_false(rules.lantern_burns(), "the next visit came with no oil and a flame")
 
 
 func test_the_catalog_finds_an_option_by_id() -> void:

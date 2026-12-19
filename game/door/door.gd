@@ -17,9 +17,10 @@
 # A knock shows no plaque (card #83, Matheus's design of 17/12): the player
 # walks to the door and takes its post (card #88, game/carriage/posts.gd), and
 # approach_changed raises the hand (game/carriage/carriage.gd). Only then the
-# plaques come up: the choices on the right, the investigations and the
-# questions on the left, and what the visitor says as a subtitle in the lower
-# left, letter by letter. Cancel or leave_post gets the player up from the door,
+# plaques come up: the choices on the right, the investigations on the left,
+# and what the visitor says as a subtitle in the lower left, letter by letter,
+# with the dialogue's options under it. Cancel or leave_post gets the player up
+# from the door,
 # and so does a door left with nobody at it; a click outside the plaques does
 # not, since a player reading the line clicks on it (card #102). The
 # plaques offer only the actions taken from the door: one with a post of its own
@@ -78,6 +79,8 @@ const LANTERN := &"investigation.lantern"
 const WAIT := &"investigation.wait"
 ## How long a wait keeps the player quiet at the door (card #90).
 const WAIT_SECONDS := 4.0
+## How long, once the options come, a press takes none (_reply_guard_left).
+const REPLY_GUARD_SECONDS := 0.4
 ## How long the plaque shows a sigh the time brought (card #91).
 const SIGH_SECONDS := 3.0
 ## Seconds per letter of what the visitor says: the portrait's pace, which a
@@ -116,6 +119,14 @@ var _talking := false
 var _page := 0
 var _said_pages: Array[String] = []
 var _turn := -1
+# The day the screen followed the dialogue on: a visitor still knocking on the
+# next day is in a new encounter (card #94), whose dialogue starts over.
+var _dialogue_day := -1
+# Seconds left in which a press takes no option, just after they come: the
+# press that completed the line (or skipped its spelling) must not choose the
+# option the focus moves to, which may cost patience (review of #89, the trap
+# of card #102 again).
+var _reply_guard_left := 0.0
 var _at_door := false
 var _spoken_text := ""
 var _letters: Tween
@@ -264,7 +275,7 @@ func _on_backdrop_input(event: InputEvent) -> void:
 # page being spelled (its voice cut with it), or moves to the next page. After
 # the last page it does nothing: the options answer.
 func _advance() -> void:
-	if not _talks() or _scene_playing():
+	if not _has_dialogue() or _scene_playing():
 		return
 	if not _talking:
 		_talking = true
@@ -273,7 +284,7 @@ func _advance() -> void:
 		_letters.kill()
 		_greeting.visible_ratio = 1.0
 		_voice.hush()
-		_show_talk()
+		_show_dialogue()
 		_keep_focus()
 	elif _page < _said_pages.size() - 1:
 		_page += 1
@@ -282,7 +293,7 @@ func _advance() -> void:
 
 # Whether the visitor on screen talks (card #89): with no talk they are asked
 # with the plaques, as before.
-func _talks() -> bool:
+func _has_dialogue() -> bool:
 	var def := Game.content.visitor(_shown_visitor) if Game.rules != null and _shown_visitor != &"" else null
 	return def != null and def.greeting != null
 
@@ -339,24 +350,32 @@ func _investigate(action_id: StringName) -> void:
 	if Game.rules == null or _shown_visitor == &"":
 		return
 	if action_id == WAIT:
-		if Game.submit(Investigate.new(_shown_visitor, action_id)):
-			_keep_quiet()
+		_submit_quietly(Investigate.new(_shown_visitor, action_id))
 	elif not _showing(action_id):
 		Game.submit(Investigate.new(_shown_visitor, action_id))
 
 
-# An option of the talk: the "…" is the silence of waiting, as its plaque was.
+# An option of the dialogue: the "…" is the silence of waiting, as its plaque
+# was. A press while the options have just come takes none (_reply_guard_left).
 func _choose(choice_id: StringName) -> void:
-	if Game.rules == null or _shown_visitor == &"":
+	var option := Game.content.choice(choice_id) if Game.rules != null else null
+	if option == null or _shown_visitor == &"" or _reply_guard_left > 0.0:
 		return
-	if Game.submit(Choose.new(_shown_visitor, choice_id)) and StringName(Game.content.choice(choice_id).effect) == ChoiceDef.WAIT:
-		_keep_quiet()
+	if StringName(option.effect) == ChoiceDef.WAIT:
+		_submit_quietly(Choose.new(_shown_visitor, choice_id))
+	else:
+		Game.submit(Choose.new(_shown_visitor, choice_id))
 
 
-func _keep_quiet() -> void:
+# The silence starts before the command, so the one repaint the core's answer
+# brings shows it, instead of the plaques and options of the new turn being made
+# and taken away in the same frame (review of #89).
+func _submit_quietly(command: Command) -> void:
 	_silence_left = WAIT_SECONDS
-	set_process(true)
-	_refresh()
+	if Game.submit(command):
+		set_process(true)
+	else:
+		_silence_left = 0.0
 
 
 # What the talk shows under the visitor's line: Talk before it starts, Go on
@@ -366,8 +385,8 @@ func _keep_quiet() -> void:
 # of #94). The option buttons are made again when the offer changes; the old
 # ones stay children until they are freed at the end of the frame, since the
 # one pressed is still sending its signal, and _live_replies skips them.
-func _show_talk() -> void:
-	var talks := _talks() and not _scene_playing()
+func _show_dialogue() -> void:
+	var talks := _has_dialogue() and not _scene_playing()
 	var spelling := _letters != null and _letters.is_running()
 	var read := talks and _talking and not _said_pages.is_empty() and _page >= _said_pages.size() - 1 and not spelling
 	var offered := Game.rules.choices_offered(_shown_visitor) if read else ([] as Array[StringName])
@@ -382,6 +401,9 @@ func _show_talk() -> void:
 		return
 	for button: Button in _live_replies():
 		button.queue_free()
+	if not offered.is_empty():
+		_reply_guard_left = REPLY_GUARD_SECONDS
+		set_process(true)
 	for choice_id: StringName in offered:
 		var button := Button.new()
 		button.name = String(choice_id).replace(".", "_")
@@ -402,7 +424,7 @@ func _live_replies() -> Array[Button]:
 
 # The page spelled to its end: the options come.
 func _on_spelled() -> void:
-	_show_talk()
+	_show_dialogue()
 	_keep_focus()
 
 
@@ -433,7 +455,8 @@ func _process(delta: float) -> void:
 	if _sigh_left > 0.0:
 		_sigh_left -= delta
 		_sigh.visible = _sigh_left > 0.0
-	if _silence_left <= 0.0 and _departure_left <= 0.0 and _sigh_left <= 0.0:
+	_reply_guard_left = maxf(0.0, _reply_guard_left - delta)
+	if _silence_left <= 0.0 and _departure_left <= 0.0 and _sigh_left <= 0.0 and _reply_guard_left <= 0.0:
 		set_process(false)
 
 
@@ -468,6 +491,7 @@ func _refresh() -> void:
 		_set_at_door(false)
 		return
 	_visitor_name.text = def.name_key if def != null else NOBODY_KEY
+	_follow_dialogue(def)
 	_say(def.held_line_key if _contest.running() and def != null else _spoken(def))
 	var mood := Game.rules.visitor_mood(_shown_visitor) if def != null else &""
 	_mood.text = MOOD_KEYS.get(mood, "")
@@ -482,7 +506,7 @@ func _refresh() -> void:
 		# Not offered off: a lantern the player does not carry is no choice at all.
 		button.visible = (button.action_id != LANTERN or lantern_in_hand) and not _by_choice(button.action_id)
 		button.disabled = def == null or not _offers(button.action_id)
-	_show_talk()
+	_show_dialogue()
 	# Away from the map's entry the way back is road by road, on the map (#54).
 	_return.disabled = not has_run or not Game.rules.can_return_to_refuge()
 	if _contest.running() and def != null:
@@ -528,25 +552,42 @@ func _say(text: String) -> void:
 	_voice.say(tr(text), def.voice if def != null else null, LETTER_TIME)
 
 
-# The page of the visitor's line on screen, once the player turned to talk: the
-# core's line for this turn of the talk. Nothing before the talk, once it ended,
-# and from a visitor with no talk.
-func _spoken(def: VisitorDef) -> String:
-	if def == null or def.greeting == null or not _talking:
-		return ""
-	var pages := Game.rules.line_pages(_shown_visitor)
-	var turn := Game.rules.talk_turn(_shown_visitor)
+# Follows the core's dialogue (the lesson of #88: the screen reconciles with the
+# state, not with the presses it saw). A new encounter of the same visitor (the
+# next day, card #94, or a turn count that went back) starts the screen's talk
+# over, unspoken. A new turn brings a new line from its first page, spelled even
+# if its text is the one on screen; a silence with no line of its own keeps the
+# line and its page (ChoiceDef.WAIT).
+func _follow_dialogue(def: VisitorDef) -> void:
+	if def == null or def.greeting == null:
+		return
+	var turn := Game.rules.dialogue_turn(_shown_visitor)
+	if Game.rules.state.day != _dialogue_day or turn < _turn:
+		_dialogue_day = Game.rules.state.day
+		_talking = false
+		_page = 0
+		_turn = -1
 	if turn != _turn:
-		_turn = turn
-		if pages != _said_pages:
+		var option := Game.content.choice(Game.rules.last_choice(_shown_visitor))
+		var kept := _turn >= 0 and turn == _turn + 1 and option != null and StringName(option.effect) == ChoiceDef.WAIT and option.next == null
+		if not kept:
 			_page = 0
-	_said_pages = pages
-	return pages[mini(_page, pages.size() - 1)] if not pages.is_empty() else ""
+			_spoken_text = ""
+		_turn = turn
+	_said_pages = Game.rules.line_pages(_shown_visitor)
+
+
+# The page of the visitor's line on screen, once the player turned to talk.
+# Nothing before the talk, once it ended, and from a visitor with no dialogue.
+func _spoken(def: VisitorDef) -> String:
+	if def == null or def.greeting == null or not _talking or _said_pages.is_empty():
+		return ""
+	return _said_pages[mini(_page, _said_pages.size() - 1)]
 
 
 # The lantern is offered only to a player who carries it (card #88), and waiting
 # always (card #90); any other action while it is not already showing this
-# encounter. Asking and waiting are the talk's options with a visitor who talks.
+# encounter. What the dialogue takes is its options, never a plaque.
 func _offers(action_id: StringName) -> bool:
 	if (action_id == LANTERN and not lantern_in_hand) or _by_choice(action_id):
 		return false
@@ -555,9 +596,11 @@ func _offers(action_id: StringName) -> bool:
 	return not _showing(action_id)
 
 
-# Whether this action is taken through the talk with the visitor on screen.
+# Whether this action is taken through the dialogue with the visitor on screen,
+# as the core says it (RunRules.taken_in_dialogue): waiting comes back as a
+# plaque once the dialogue has nothing left to offer.
 func _by_choice(action_id: StringName) -> bool:
-	return _talks() and Game.content.investigation(action_id).choice_effect != &""
+	return Game.rules != null and _shown_visitor != &"" and Game.rules.taken_in_dialogue(_shown_visitor, action_id)
 
 
 # The encounter's queries stop at the door, so what the visitor said as they
@@ -565,17 +608,17 @@ func _by_choice(action_id: StringName) -> bool:
 func _wait_for_the_departure() -> void:
 	_departure_left = Portrait.departure_seconds(Game.rules, _shown_visitor)
 	set_process(true)
-	var parting := Portrait.parting_line_key(Game.rules, _shown_visitor)
-	if Game.rules.action_that_sent_away(_shown_visitor) == &"":
-		_say(Portrait.farewell_key(Game.rules, _shown_visitor))
-	elif parting != "":
+	var parting := Portrait.parting_text(Game.rules, _shown_visitor)
+	if parting != "":
 		_say(parting)
+	elif Game.rules.action_that_sent_away(_shown_visitor) == &"":
+		_say(Portrait.farewell_key(Game.rules, _shown_visitor))
 	_mood.visible = false
 	_sigh_left = 0.0
 	_sigh.visible = false
 	var def := Game.content.visitor(_shown_visitor)
 	_sore_point.visible = def != null and def.sore_point != null and Game.rules.action_that_sent_away(_shown_visitor) == def.sore_point.id
-	_show_talk()
+	_show_dialogue()
 	for button: Button in [_open, _climb, _hold, _ignore, _return]:
 		button.disabled = true
 	for button: InvestigationButton in _investigation_buttons:
@@ -599,7 +642,7 @@ func _keep_focus() -> void:
 	# starts.
 	if focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled and focused.is_visible_in_tree() and not focused.is_queued_for_deletion():
 		return
-	_focus_choice.call_deferred(_first_offer())
+	_focus_choice.call_deferred(_first_offer().get_instance_id())
 
 
 # The talk first (Talk, Go on, then its first option), then any investigation
@@ -612,7 +655,7 @@ func _first_offer() -> Button:
 		return _talk
 	var replies := _live_replies()
 	if _replies.visible and not replies.is_empty():
-		return replies[0]
+		return _first_reply(replies)
 	for button: InvestigationButton in _investigation_buttons:
 		if button.visible and not button.disabled:
 			return button
@@ -622,11 +665,26 @@ func _first_offer() -> Button:
 	return _open
 
 
+# The option the focus comes to: the first line to say, else the "…", never one
+# that decides (giving oil sends the visitor away, ending closes the dialogue),
+# as the focus never comes to a decision (card #102; review of #89).
+func _first_reply(replies: Array[Button]) -> Button:
+	for effect: StringName in [ChoiceDef.SAY, ChoiceDef.WAIT]:
+		for button: Button in replies:
+			var option := Game.content.choice(button.get_meta(&"choice"))
+			if option != null and StringName(option.effect) == effect:
+				return button
+	return replies[0]
+
+
 # Deferred, and only then checked: the door's own visibility_changed comes
 # before its children learn they are shown again, so the bench's button still
-# reads as hidden when the map closes.
-func _focus_choice(choice: Button) -> void:
-	if not choice.disabled and choice.is_visible_in_tree():
+# reads as hidden when the map closes. Passed by id: an option button chosen for
+# the focus may be freed before the call comes, when the dialogue's offer
+# changes again in the same frame (review of #89).
+func _focus_choice(choice_id: int) -> void:
+	var choice := instance_from_id(choice_id) as Button
+	if choice != null and not choice.is_queued_for_deletion() and not choice.disabled and choice.is_visible_in_tree():
 		choice.grab_focus()
 
 

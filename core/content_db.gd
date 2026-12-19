@@ -335,7 +335,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 				problems.append_array(_check_refs(visitor_def.id, [visitor_def.voice.bank]))
 		if _balance != null and visitor_def.quirks.size() > _balance.human_max_false_tells:
 			problems.append("%s: %d quirks, a human shows at most %d" % [visitor_def.id, visitor_def.quirks.size(), _balance.human_max_false_tells])
-		problems.append_array(_check_talk(visitor_def, translation))
+		problems.append_array(_check_dialogue(visitor_def, translation))
 	elif def is ChoiceDef:
 		problems.append_array(_check_choice(def as ChoiceDef, translation))
 	elif def is InvestigationDef:
@@ -679,23 +679,37 @@ static func _distinct(refs: Array) -> Array:
 	return found
 
 
-# The talk of card #89, line by line: each says something, translated, and an
-# option that costs patience needs the investigation it is. The options are
-# checked on their own, as catalog entries (_check_choice).
-func _check_talk(visitor: VisitorDef, translation: Translation) -> PackedStringArray:
+# The dialogue of card #89, line by line: each says something, translated, and
+# an option that costs patience needs the investigation it is. With a visitor
+# who talks, asking and waiting are taken only through the options
+# (RunRules.taken_in_dialogue), so the dialogue must ask somewhere and offer
+# the "…" on every line with options: an impostor whose tells only asking or
+# waiting shows would otherwise never show them (the N of the door). The
+# options are checked on their own, as catalog entries (_check_choice).
+func _check_dialogue(visitor: VisitorDef, translation: Translation) -> PackedStringArray:
 	var problems := PackedStringArray()
+	if visitor.greeting == null:
+		return problems
+	var asks := false
 	for said: LineDef in lines_of(visitor):
 		if said.page_keys.is_empty():
 			problems.append("%s: a line of the talk says nothing" % visitor.id)
 		for key: String in said.page_keys:
 			problems.append_array(_check_key(visitor.id, key, translation))
+		var waits := false
 		for option: ChoiceDef in said.choices:
 			if option == null:
 				problems.append("%s: a line of the talk has an empty option" % visitor.id)
 				continue
 			var effect := StringName(option.effect)
-			if option.patience_cost > 0 and (effect == ChoiceDef.SAY or effect == ChoiceDef.WAIT) and _actions_of_effect(effect) == 0:
+			if option.patience_cost > 0 and (effect == ChoiceDef.SAY or effect == ChoiceDef.WAIT) and action_of_effect(effect) == null:
 				problems.append("%s: costs patience, and no investigation is '%s'" % [option.id, effect])
+			asks = asks or (effect == ChoiceDef.SAY and option.patience_cost > 0 and not option.opening)
+			waits = waits or (effect == ChoiceDef.WAIT and option.patience_cost > 0 and not option.opening)
+		if not said.choices.is_empty() and not waits:
+			problems.append("%s: a line offers options and no '…' that waits" % visitor.id)
+	if not asks:
+		problems.append("%s: the talk never asks: no line costs patience to say" % visitor.id)
 	return problems
 
 
@@ -728,6 +742,16 @@ func _check_choice(option: ChoiceDef, translation: Translation) -> PackedStringA
 			if not ENCOUNTER_FACTS.has(type):
 				problems.append("%s: the condition counts %s facts, which an encounter never records" % [option.id, type])
 	return problems
+
+
+## The investigation the options of the dialogue with this effect are
+## (InvestigationDef.choice_effect), or null when none is. The catalog allows
+## one per effect.
+func action_of_effect(effect: StringName) -> InvestigationDef:
+	for action: InvestigationDef in investigations():
+		if action.choice_effect == effect:
+			return action
+	return null
 
 
 func _actions_of_effect(effect: StringName) -> int:
@@ -814,7 +838,7 @@ func _check_filter(rule_id: StringName, count: FactCountDef) -> PackedStringArra
 		if not carried.has(str(key)):
 			problems.append("%s: %s facts carry no arg '%s'" % [rule_id, count.fact_type, key])
 		var value := str(count.filter[key])
-		for prefix: String in ID_PREFIXES.values():
+		for prefix: String in ID_PREFIXES.values() + [LEGACY_CHOICE_PREFIX]:
 			if value.begins_with(prefix) and not _by_id.has(StringName(value)):
 				problems.append("%s: filter names '%s', which is not in the catalog" % [rule_id, value])
 	return problems

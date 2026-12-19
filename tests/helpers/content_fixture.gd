@@ -305,7 +305,7 @@ static func fact_count(
 
 
 # Every page and option of the visitor's conversation, translated.
-static func add_talk_keys(visitor: VisitorDef, translation: Translation) -> void:
+static func add_dialogue_keys(visitor: VisitorDef, translation: Translation) -> void:
 	for said: LineDef in ContentDB.lines_of(visitor):
 		for key: String in said.page_keys:
 			translation.add_message(key, "fala")
@@ -327,7 +327,7 @@ static func db(defs: Array[Resource]) -> ContentDB:
 		if def is VisitorDef:
 			translation.add_message((def as VisitorDef).name_key, "nome")
 			translation.add_message((def as VisitorDef).held_line_key, "fala")
-			add_talk_keys(def as VisitorDef, translation)
+			add_dialogue_keys(def as VisitorDef, translation)
 		elif def is InvestigationDef:
 			translation.add_message((def as InvestigationDef).name_key, "ação")
 		elif def is RegionDef:
