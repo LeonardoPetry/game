@@ -17,6 +17,10 @@
 # hands it back to what had it, or a controller would be left on nothing
 # (review of card #38).
 #
+# Since card #103 (docs/hud.md, sections 3 and 5) the slider wears the theme of
+# the plaques, and under it is the list of every control, with the keys of the
+# device in use (game/ui/key_cap.gd): the HUD shows only what serves now, so
+# this is where a player looks the rest up.
 # Left out on purpose: keeping the volume between sessions (section 8 has the
 # run save and the profile, no settings file yet), a slider per bus, the other
 # options and leaving the game.
@@ -24,10 +28,17 @@ class_name PauseScreen
 extends CanvasLayer
 
 const MASTER := &"Master"
+## The controls listed, in the order of docs/hud.md, section 5: each intention
+## and the translation key of its name.
+const CONTROLS: Array[StringName] = [
+	&"move", &"look", &"interact", &"leave_post", &"door_open", &"door_climb", &"door_hold",
+	&"door_ignore", &"lantern", &"hook_aim", &"hook_pull", &"map_toggle", &"pause",
+]
 
 @onready var _slider: HSlider = %VolumeSlider
 @onready var _value: Label = %VolumeValue
 @onready var _resume: Button = %ResumeButton
+@onready var _controls: GridContainer = %Controls
 
 # What had the focus when the pause opened; null if nothing did.
 var _focus_before: Control
@@ -39,6 +50,7 @@ func _ready() -> void:
 	_slider.value_changed.connect(_on_volume_changed)
 	_resume.pressed.connect(close)
 	_show_value()
+	_list_controls()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,6 +95,22 @@ func _on_volume_changed(value: float) -> void:
 
 func _show_value() -> void:
 	_value.text = tr("ui.pause.volume_value").format({"percent": roundi(_slider.value * 100.0)})
+
+
+# A name and its key per control; the key redraws itself when the device or the
+# language changes.
+func _list_controls() -> void:
+	for action: StringName in CONTROLS:
+		var label := Label.new()
+		label.name = "%sName" % action
+		label.text = "ui.control.%s" % action
+		_controls.add_child(label)
+		var key := KeyCap.new()
+		key.name = "%sKey" % action
+		key.action = action
+		key.hides_when_unbound = false
+		key.size_flags_horizontal = Control.SIZE_SHRINK_END
+		_controls.add_child(key)
 
 
 func _master() -> int:

@@ -7,6 +7,9 @@
 # it shows (card #48).
 # Whether a rumor is true is never asked: the note reads the same either way.
 #
+# Since card #103 (docs/hud.md, section 3) the lower right corner says the keys:
+# "[M] Fechar", and the key of interact beside the planks, which presses the
+# one in focus.
 # Left out on purpose: the woodcut art of card #59, not approved yet, so the
 # map is drawn here in plain shapes on the same 480×270 grid as its points; the
 # oil each road burns, which only the cabin's flame shows (#57); and a choice

@@ -1,26 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://game/door/door.gd" id="1_door"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
 [ext_resource type="Script" path="res://game/door/visitor_voice.gd" id="20_voice"]
-
-[sub_resource type="InputEventAction" id="InputEventAction_open"]
-action = &"door_open"
-
-[sub_resource type="Shortcut" id="Shortcut_open"]
-events = [SubResource("InputEventAction_open")]
-
-[sub_resource type="InputEventAction" id="InputEventAction_climb"]
-action = &"door_climb"
-
-[sub_resource type="Shortcut" id="Shortcut_climb"]
-events = [SubResource("InputEventAction_climb")]
-
-[sub_resource type="InputEventAction" id="InputEventAction_hold"]
-action = &"door_hold"
-
-[sub_resource type="Shortcut" id="Shortcut_hold"]
-events = [SubResource("InputEventAction_hold")]
+[ext_resource type="Script" path="res://game/ui/key_cap.gd" id="21_key_cap"]
+[ext_resource type="Script" path="res://game/ui/key_prompt.gd" id="22_key_prompt"]
 
 [node name="Door" type="Control"]
 layout_mode = 3
@@ -56,115 +40,206 @@ mouse_filter = 1
 
 [node name="Choices" type="VBoxContainer" parent="Plaque"]
 layout_mode = 1
-anchors_preset = 6
+anchors_preset = 1
 anchor_left = 1.0
-anchor_top = 0.5
 anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -96.0
-offset_top = -44.0
-offset_right = -12.0
-offset_bottom = 20.0
+offset_left = -14.0
+offset_top = 96.0
+offset_right = -13.0
+offset_bottom = 97.0
 grow_horizontal = 0
-grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 
-[node name="OpenButton" type="Button" parent="Plaque/Choices"]
-unique_name_in_owner = true
+[node name="OpenRow" type="HBoxContainer" parent="Plaque/Choices"]
 layout_mode = 2
-shortcut = SubResource("Shortcut_open")
-shortcut_in_tooltip = false
+mouse_filter = 2
+alignment = 2
+metadata/plaque_row = true
+
+[node name="Key" type="Control" parent="Plaque/Choices/OpenRow"]
+layout_mode = 2
+script = ExtResource("21_key_cap")
+action = &"door_open"
+
+[node name="OpenButton" type="Button" parent="Plaque/Choices/OpenRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
 text = "ui.door.open"
 
-[node name="ClimbButton" type="Button" parent="Plaque/Choices"]
+[node name="OpenFull" type="Label" parent="Plaque/Choices"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-shortcut = SubResource("Shortcut_climb")
-shortcut_in_tooltip = false
+theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ClimbRow" type="HBoxContainer" parent="Plaque/Choices"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+metadata/plaque_row = true
+
+[node name="Key" type="Control" parent="Plaque/Choices/ClimbRow"]
+layout_mode = 2
+script = ExtResource("21_key_cap")
+action = &"door_climb"
+
+[node name="ClimbButton" type="Button" parent="Plaque/Choices/ClimbRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
 text = "ui.door.let_climb"
 
-[node name="HoldButton" type="Button" parent="Plaque/Choices"]
+[node name="ClimbFull" type="Label" parent="Plaque/Choices"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-shortcut = SubResource("Shortcut_hold")
-shortcut_in_tooltip = false
+theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HoldRow" type="HBoxContainer" parent="Plaque/Choices"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+metadata/plaque_row = true
+
+[node name="Key" type="Control" parent="Plaque/Choices/HoldRow"]
+layout_mode = 2
+script = ExtResource("21_key_cap")
+action = &"door_hold"
+
+[node name="HoldButton" type="Button" parent="Plaque/Choices/HoldRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
 text = "ui.door.hold"
 
-[node name="IgnoreButton" type="Button" parent="Plaque/Choices"]
+[node name="IgnoreRow" type="HBoxContainer" parent="Plaque/Choices"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+metadata/plaque_row = true
+
+[node name="Key" type="Control" parent="Plaque/Choices/IgnoreRow"]
+layout_mode = 2
+script = ExtResource("21_key_cap")
+action = &"door_ignore"
+
+[node name="IgnoreButton" type="Button" parent="Plaque/Choices/IgnoreRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 text = "ui.door.ignore"
 
 [node name="Inquiry" type="VBoxContainer" parent="Plaque"]
 layout_mode = 1
-offset_left = 12.0
-offset_top = 40.0
-offset_right = 142.0
-offset_bottom = 112.0
+offset_left = 13.0
+offset_top = 37.0
+offset_right = 14.0
+offset_bottom = 38.0
 mouse_filter = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 5
 
 [node name="Investigations" type="VBoxContainer" parent="Plaque/Inquiry"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 5
 
-[node name="Subtitle" type="VBoxContainer" parent="Plaque"]
+[node name="Subtitle" type="PanelContainer" parent="Plaque"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -150.0
-offset_right = 196.0
-offset_bottom = -6.0
+offset_left = 11.0
+offset_top = -60.0
+offset_right = 251.0
+offset_bottom = -11.0
 grow_vertical = 0
 mouse_filter = 2
-alignment = 2
+theme_type_variation = &"TalkBox"
 
-[node name="VisitorName" type="Label" parent="Plaque/Subtitle"]
+[node name="Talk" type="VBoxContainer" parent="Plaque/Subtitle"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="VisitorName" type="Label" parent="Plaque/Subtitle/Talk"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
 text = "ui.door.nobody"
 autowrap_mode = 3
 
-[node name="Greeting" type="Label" parent="Plaque/Subtitle"]
+[node name="Greeting" type="Label" parent="Plaque/Subtitle/Talk"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.854902, 0.705882, 0.568627, 1)
 autowrap_mode = 3
 
-[node name="Replies" type="VBoxContainer" parent="Plaque/Subtitle"]
+[node name="Rule" type="HSeparator" parent="Plaque/Subtitle/Talk"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Options" type="MarginContainer" parent="Plaque/Subtitle/Talk"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 23
+
+[node name="OptionList" type="VBoxContainer" parent="Plaque/Subtitle/Talk/Options"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Replies" type="VBoxContainer" parent="Plaque/Subtitle/Talk/Options/OptionList"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 0
 
-[node name="TalkButton" type="Button" parent="Plaque/Subtitle"]
+[node name="TalkRow" type="HBoxContainer" parent="Plaque/Subtitle/Talk/Options/OptionList"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="TalkButton" type="Button" parent="Plaque/Subtitle/Talk/Options/OptionList/TalkRow"]
+unique_name_in_owner = true
+layout_mode = 2
 size_flags_horizontal = 0
+theme_type_variation = &"TalkOption"
 text = "ui.door.talk"
+
+[node name="Key" type="Control" parent="Plaque/Subtitle/Talk/Options/OptionList/TalkRow"]
+layout_mode = 2
+script = ExtResource("21_key_cap")
+action = &"interact"
 
 [node name="Reaction" type="VBoxContainer" parent="Plaque"]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -38.0
-offset_top = 6.0
-offset_right = 140.0
+offset_left = -90.0
+offset_top = 9.0
+offset_right = 90.0
 offset_bottom = 60.0
 grow_horizontal = 2
 mouse_filter = 2
+theme_override_constants/separation = 0
 
 [node name="Mood" type="Label" parent="Plaque/Reaction"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+theme_override_colors/font_color = Color(0.713726, 0.560784, 0.458824, 1)
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -172,7 +247,7 @@ autowrap_mode = 3
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+theme_override_colors/font_color = Color(0.713726, 0.560784, 0.458824, 1)
 text = "ui.door.sore_point"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -181,12 +256,43 @@ autowrap_mode = 3
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+theme_override_colors/font_color = Color(0.713726, 0.560784, 0.458824, 1)
 text = "ui.door.sigh"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Bench" type="VBoxContainer" parent="."]
+[node name="Contest" type="VBoxContainer" parent="Plaque"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -60.0
+offset_top = -36.0
+offset_right = 60.0
+offset_bottom = 4.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="ContestKey" type="Control" parent="Plaque/Contest"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("21_key_cap")
+action = &"door_hold"
+big = true
+
+[node name="ContestVerb" type="Label" parent="Plaque/Contest"]
+layout_mode = 2
+text = "ui.door.hold_short"
+horizontal_alignment = 1
+
+[node name="Leave" type="HBoxContainer" parent="Plaque"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -194,19 +300,17 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -96.0
-offset_top = -26.0
-offset_right = -6.0
-offset_bottom = -6.0
+offset_left = -80.0
+offset_top = -25.0
+offset_right = -13.0
+offset_bottom = -13.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 alignment = 2
-
-[node name="ReturnButton" type="Button" parent="Bench"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "ui.refuge.return"
+script = ExtResource("22_key_prompt")
+action = &"leave_post"
+verb_key = "ui.prompt.stand_up"
 
 [node name="Voice" type="AudioStreamPlayer" parent="."]
 bus = &"Voices"

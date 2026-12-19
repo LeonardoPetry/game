@@ -40,6 +40,27 @@ func after_each() -> void:
 	AudioServer.set_bus_volume_linear(0, _master_before)
 
 
+# Card #103 (docs/hud.md, rule 9): the HUD shows only what serves now, so the
+# pause lists every control with its key, for the device in use.
+func test_the_pause_lists_every_control_with_the_key_of_the_device_in_use() -> void:
+	var grid := _pause.find_child("Controls", true, false) as GridContainer
+	assert_eq(grid.get_child_count(), PauseScreen.CONTROLS.size() * 2)
+	for action: StringName in PauseScreen.CONTROLS:
+		var name := grid.get_node("%sName" % action) as Label
+		var key := grid.get_node("%sKey" % action) as KeyCap
+		assert_eq(name.text, "ui.control.%s" % action)
+		assert_ne(tr(name.text), name.text, "ui.control.%s has no translation" % action)
+		assert_ne(key.key_name(), "", "%s has no key on the keyboard" % action)
+	assert_eq((grid.get_node("door_ignoreKey") as KeyCap).key_name(), "G")
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_A
+	pad.pressed = true
+	InputPrompts.note(pad, get_tree())
+	var shown := (grid.get_node("door_ignoreKey") as KeyCap).key_name()
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
+	assert_eq(shown, "LT", "the list keeps the keyboard's keys with a controller in use")
+
+
 func test_the_pause_starts_closed() -> void:
 	assert_false(_pause.visible)
 	assert_false(get_tree().paused)

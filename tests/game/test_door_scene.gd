@@ -68,7 +68,7 @@ func test_the_test_visitor_knocks_in_portuguese() -> void:
 	TranslationServer.set_locale("pt_BR")
 	assert_eq(_shown("VisitorName"), "Visitante de teste")
 	TranslationServer.set_locale(previous)
-	for button: String in ["OpenButton", "HoldButton", "IgnoreButton", "ReturnButton"]:
+	for button: String in ["OpenButton", "ClimbButton", "HoldButton", "IgnoreButton"]:
 		assert_false(_button(button).disabled, "%s is disabled" % button)
 
 
@@ -367,11 +367,17 @@ func test_a_full_carriage_still_gives_a_controller_a_button() -> void:
 		assert_true(_door.is_ancestor_of(focused) and not focused.disabled)
 
 
-func test_the_climb_plaque_answers_its_key() -> void:
-	assert_true(InputMap.has_action(&"door_climb"))
-	var events := _button("ClimbButton").shortcut.events
-	assert_eq(events.size(), 1)
-	assert_eq((events[0] as InputEventAction).action, &"door_climb")
+# Card #103 (docs/hud.md, section 5): every choice has an action of its own,
+# Ignore too (G, LT), and Let them climb has the controller's RT. The door
+# answers them itself (_shortcut_input), so a trigger is one press: none of the
+# choices keeps a button shortcut, which a trigger would press at each step of
+# its travel. The presses themselves are in test_buttons_by_real_input.gd.
+func test_each_choice_answers_an_action_of_its_own() -> void:
+	assert_eq(DoorScreen.CHOICE_ACTIONS, [&"door_open", &"door_climb", &"door_hold", &"door_ignore"] as Array[StringName])
+	for action: StringName in DoorScreen.CHOICE_ACTIONS:
+		assert_true(InputMap.has_action(action), "no action %s" % action)
+	for button: String in ["OpenButton", "ClimbButton", "HoldButton", "IgnoreButton"]:
+		assert_null(_button(button).shortcut, "%s keeps a shortcut a trigger would press again and again" % button)
 
 
 func test_what_comes_of_an_answer_is_translated() -> void:
@@ -394,6 +400,51 @@ func test_holding_one_who_forces_starts_a_contest() -> void:
 	assert_eq(_label("Mood").text, "ui.door.push_back")
 	for button: Button in _door.find_children("*", "Button", true, false):
 		assert_true(button.disabled, "%s answers during the contest" % button.name)
+
+
+# Card #103 (docs/hud.md, section 3, sketch 4): in the contest only the
+# visitor's line stays, with the key of door_hold big and beating in the middle;
+# the choices, the investigations and the way up leave the screen. No meter:
+# the price never shows.
+func test_the_contest_shows_only_the_line_and_the_big_key() -> void:
+	_forcing_door()
+	assert_false(_label_or_box("Contest").is_visible_in_tree(), "the big key shows before the contest")
+	_button("HoldButton").pressed.emit()
+	var key := _door.find_child("ContestKey", true, false) as KeyCap
+	assert_true(_label_or_box("Contest").is_visible_in_tree(), "the contest shows no key")
+	assert_true(key.big and key.beating)
+	assert_eq(key.action, &"door_hold")
+	for box: String in ["Choices", "Inquiry", "Leave"]:
+		assert_false(_label_or_box(box).is_visible_in_tree(), "%s shows in the contest" % box)
+	assert_true(_label("Greeting").is_visible_in_tree(), "the visitor's line left with the rest")
+	for node: Node in _door.find_children("*", "ProgressBar", true, false):
+		assert_false((node as Control).is_visible_in_tree(), "a meter shows the presses")
+	_contest()._process(Game.content.balance().hold_seconds)
+	assert_false(key.beating, "the key beats on after the contest")
+
+
+# Card #103, rule 2 of docs/hud.md: a choice out of room stays, off, and says
+# why under it, with how many travel there and how many fit; with room it says
+# nothing.
+func test_a_choice_out_of_room_says_why() -> void:
+	var balance := Game.content.balance()
+	var rooms := [balance.inside_room, balance.step_room]
+	assert_false(_label("OpenFull").visible, "a door with room says it is full")
+	assert_false(_label("ClimbFull").visible)
+	balance.inside_room = 0
+	balance.step_room = 0
+	Game.state_changed.emit()
+	var inside := _label("OpenFull")
+	var step := _label("ClimbFull")
+	var inside_text := inside.text
+	var step_text := step.text
+	var shown := [inside.visible, step.visible, _button("OpenButton").disabled, _button("ClimbButton").disabled]
+	balance.inside_room = rooms[0]
+	balance.step_room = rooms[1]
+	assert_eq(shown, [true, true, true, true])
+	assert_eq(inside_text, tr(DoorScreen.CABIN_FULL_KEY).format({"taken": 0, "room": 0}))
+	assert_eq(step_text, tr(DoorScreen.STEP_FULL_KEY).format({"taken": 0, "room": 0}))
+	assert_string_contains(inside_text, "0")
 
 
 func test_pressing_enough_keeps_them_out() -> void:
@@ -564,19 +615,19 @@ func test_ignoring_records_the_fact() -> void:
 
 func test_the_test_rule_fires_on_the_way_back_to_the_refuge() -> void:
 	_button("OpenButton").pressed.emit()
-	_button("ReturnButton").pressed.emit()
+	Game.submit(ReturnToRefuge.new())
 	assert_eq(Game.rules.state.facts.count(FactTypes.RULE_FIRED, {"rule": TEST_RULE}), 1)
 
 
 func test_the_test_rule_stays_quiet_when_the_door_stayed_shut() -> void:
 	_button("HoldButton").pressed.emit()
-	_button("ReturnButton").pressed.emit()
+	Game.submit(ReturnToRefuge.new())
 	assert_eq(Game.rules.state.facts.count(FactTypes.RULE_FIRED), 0)
 
 
 func test_the_played_run_saves_and_comes_back_the_same() -> void:
 	_button("OpenButton").pressed.emit()
-	_button("ReturnButton").pressed.emit()
+	Game.submit(ReturnToRefuge.new())
 	var back := RunSave.from_text(RunSave.to_text(Game.rules.state))
 	assert_not_null(back)
 	assert_eq(back.to_dict(), Game.rules.state.to_dict())
@@ -596,7 +647,7 @@ func test_without_a_run_the_door_offers_nothing() -> void:
 	Game.rules = null
 	var door := _new_door()
 	var buttons: Array[Button] = []
-	for button: String in ["OpenButton", "HoldButton", "IgnoreButton", "ReturnButton"]:
+	for button: String in ["OpenButton", "ClimbButton", "HoldButton", "IgnoreButton"]:
 		buttons.append(_button(button, door))
 	for action: InvestigationDef in _door_actions():
 		buttons.append(_investigation(action.id, door))
@@ -636,28 +687,23 @@ func test_the_controller_takes_the_focused_button() -> void:
 	_press_a()
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": WAIT}), 1)
 	_door.call(&"_process", DoorScreen.WAIT_SECONDS)
-	# The way home is at the door, so before Ignore sends the visitor away.
-	_button("ReturnButton").grab_focus()
-	_press_a()
-	assert_eq(Game.rules.state.facts.count(FactTypes.REFUGE_RETURNED), 1)
 	_button("IgnoreButton").grab_focus()
 	_press_a()
 	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": TEST_VISITOR}), 1)
 
 
-# Card #83: a knock shows no plaque; the player goes to the door first. Since
-# card #88 the way home is the door's (and the map's): walking, the screen shows
-# nothing.
+# Card #83: a knock shows no plaque; the player goes to the door first. Walking,
+# the screen shows nothing, not even how to get up (card #103).
 func test_a_knock_shows_no_plaque_until_the_player_goes_to_the_door() -> void:
 	_door.free()
 	_door = _new_door(false)
 	watch_signals(_door)
 	assert_false(_label_or_box("Plaque").visible, "the plaques came up on the bench")
-	assert_false(_label_or_box("Bench").visible, "the way home shows to a player walking")
+	assert_false(_label_or_box("Leave").is_visible_in_tree(), "how to get up shows to a player walking")
 	assert_true(_door.call(&"can_go_to_door"))
 	_door.call(&"go_to_door")
 	assert_true(_label_or_box("Plaque").visible)
-	assert_true(_label_or_box("Bench").visible, "the way home is not at the door")
+	assert_true(_label_or_box("Leave").is_visible_in_tree(), "the door does not say how to get up")
 	assert_signal_emitted_with_parameters(_door, "approach_changed", [true])
 	assert_false(_door.call(&"can_go_to_door"), "the player is already there")
 
@@ -1014,14 +1060,14 @@ func test_leaving_during_a_departure_takes_the_plaques_down() -> void:
 	assert_false(door.find_child("Plaque", true, false).visible, "the plaques stayed up on the bench")
 
 
-# REGRESSÃO — review of #83, finding 2: on the bench interact goes to the door,
-# and at the door the way home was hidden, so a controller could not go home
-# while someone knocked.
-func test_the_controller_reaches_the_way_home_while_someone_knocks() -> void:
-	await wait_process_frames(1)
-	_button("ReturnButton").grab_focus()
-	_press_a()
-	assert_eq(Game.rules.state.facts.count(FactTypes.REFUGE_RETURNED), 1)
+# Was (review of #83, finding 2): the way home stood at the door, so a
+# controller reached it while someone knocked. Since card #103 it is only on the
+# map (decided by Leonardo on 19/12), which a controller opens anywhere with
+# View: at the door the moment is the visitor's.
+func test_the_way_home_is_on_the_map_not_at_the_door() -> void:
+	assert_null(_door.find_child("ReturnButton", true, false), "the door offers the way home")
+	for button: Button in _door.find_children("*", "Button", true, false):
+		assert_ne(button.text, "ui.refuge.return", "%s sends the carriage home" % button.name)
 
 
 # On the bench a knock leaves the focus off the way home: A goes to the door,

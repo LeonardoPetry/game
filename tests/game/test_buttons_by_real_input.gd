@@ -46,6 +46,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	get_tree().paused = false
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
 
 
 # REGRESSÃO — card #102: a player who reached the door with interact presses it
@@ -153,7 +154,7 @@ func test_the_plaques_leave_while_the_player_waits() -> void:
 # and nothing said the map (a key, not a post) is the way on: only walking was
 # left. Not while a use comes on its own (review of #102, finding 5).
 func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
-	var hint := _main.get_node_or_null("Interface/MapHint") as Label
+	var hint := _main.get_node_or_null("Interface/MapHint") as MapHint
 	assert_not_null(hint, "nothing in the interface tells the map's key")
 	if hint == null:
 		return
@@ -164,7 +165,12 @@ func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_false(hint.visible, "the hint shows while the visitor still goes")
 	await _let_the_visitor_go()
 	assert_true(hint.visible, "nothing says how to go on")
-	assert_string_contains(tr(hint.text), "M")
+	assert_eq(hint.key_name(), "M")
+	assert_eq(hint.verb_key, "ui.use.open_map")
+	# Card #103: the hint stands where the sight is, which steps aside.
+	var sight := _main.get_node("Interface/Crosshair") as Crosshair
+	assert_true(sight.replaced, "the sight is drawn under the map's hint")
+	assert_almost_eq(hint.get_rect().get_center(), sight.get_rect().get_center(), Vector2.ONE * 2.0, "the hint is not where the sight is")
 	await _key(KEY_M)
 	assert_false(hint.is_visible_in_tree(), "the hint shows over the map")
 	await _key(KEY_M)
@@ -207,7 +213,7 @@ func test_after_the_talk_sends_the_visitor_in_the_cabin_still_answers() -> void:
 	await wait_process_frames(2)
 	assert_eq(Game.rules.state.post, RunState.WALKING, "the player stayed at an empty door")
 	# What the hint and the map key do from there is test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use.
-	assert_true((_main.get_node("Interface/MapHint") as Label).visible, "nothing says how to go on")
+	assert_true((_main.get_node("Interface/MapHint") as Control).visible, "nothing says how to go on")
 
 
 # REGRESSÃO — card #102, review: the hint names the map's key as the InputMap
@@ -220,8 +226,9 @@ func test_the_map_hint_names_the_key_the_map_has_now() -> void:
 	InputMap.action_add_event(&"map_toggle", moved)
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	await _let_the_visitor_go()
-	var hint := _main.get_node("Interface/MapHint") as Label
-	var shown := hint.text
+	var hint := _main.get_node("Interface/MapHint") as MapHint
+	await wait_process_frames(1)
+	var shown := hint.key_name()
 	InputMap.action_erase_events(&"map_toggle")
 	for event: InputEvent in events:
 		InputMap.action_add_event(&"map_toggle", event)
@@ -249,6 +256,96 @@ func test_the_controller_s_b_gets_up_from_the_hatch() -> void:
 	assert_eq(hook.phase, HookView.Phase.AWAY, "the aim stayed out")
 
 
+# Card #103 (docs/hud.md, section 5): every choice at the door has its own key
+# and its own controller button, Ignore (G, LT) and Let them climb (C, RT)
+# included, pressed with the focus on the talk.
+func test_each_choice_answers_its_key_and_its_trigger() -> void:
+	var presses := {
+		FactTypes.VISITOR_IGNORED: [_key.bind(KEY_G), _trigger.bind(JOY_AXIS_TRIGGER_LEFT)],
+		FactTypes.VISITOR_CLIMBED: [_key.bind(KEY_C), _trigger.bind(JOY_AXIS_TRIGGER_RIGHT)],
+		FactTypes.DOOR_OPENED: [_key.bind(KEY_F), _pad.bind(JOY_BUTTON_Y)],
+	}
+	for fact: StringName in presses:
+		for press: Callable in presses[fact]:
+			await _open([])
+			await _arrive_with_interact()
+			await press.call()
+			assert_eq(Game.rules.state.facts.count(fact), 1, "%s did not answer with %s" % [press, fact])
+			assert_eq(_answers(), 1, "%s answered more than once" % press)
+
+
+# A trigger sends an event for each step of its travel: only the first one past
+# the dead zone is a press, and it presses again only after it came back. Here
+# the step is full, so the press is refused, and nothing else may take the
+# events that follow.
+func test_a_trigger_held_down_presses_once() -> void:
+	await _open([])
+	Game.content.balance().step_room = 0
+	await _arrive_with_interact()
+	var door := _main.get_node("Interface/Door")
+	assert_true((door.find_child("ClimbFull", true, false) as Label).visible, "the full step says nothing")
+	var presses := 0
+	for value: float in [0.3, 0.6, 0.8, 1.0, 0.9, 1.0]:
+		presses += 1 if door.call(&"_trigger_pressed", _axis_event(JOY_AXIS_TRIGGER_RIGHT, value), &"door_climb") else 0
+	assert_eq(presses, 1, "a trigger held down pressed more than once")
+	for value: float in [0.2, 0.7]:
+		presses += 1 if door.call(&"_trigger_pressed", _axis_event(JOY_AXIS_TRIGGER_RIGHT, value), &"door_climb") else 0
+	assert_eq(presses, 2, "a trigger let go and pressed again did not press")
+	assert_eq(_answers(), 0)
+
+
+# Card #103 (docs/hud.md, section 3, sketch 5): the lit sight says what using
+# it does, the key of interact and the verb, and says nothing over what has no
+# use now.
+func test_the_sight_says_what_using_it_does() -> void:
+	var walker := _walker()
+	walker.global_position = Vector3(0.0, 0.0, -0.3)
+	walker.angles = Vector2.ZERO
+	walker.place_eyes(1.0)
+	await wait_physics_frames(2)
+	await wait_process_frames(2)
+	var sight := _main.get_node("Interface/Crosshair") as Crosshair
+	assert_true(sight.lit, "the sight is not on the door")
+	assert_true(sight.hint().visible, "the lit sight says nothing")
+	assert_eq(sight.hint().key_name(), "E")
+	assert_eq(sight.hint().verb_key, "ui.use.door")
+	var carriage := _main.get_node("WorldView/World/Carriage")
+	var verbs := {
+		&"LanternPick": "ui.use.take_lantern",
+		&"WindowPick": "ui.use.window",
+		&"PeriscopePick": "ui.use.periscope",
+		&"HatchPick": "ui.use.hatch",
+		&"LanternHook": "ui.use.hang_lantern",
+	}
+	for pick: StringName in verbs:
+		assert_eq(_posts().verb_of(carriage.find_child(pick, true, false) as Area3D), verbs[pick], "%s" % pick)
+	var cloth := carriage.get_node("Cabin/WindowCloth/Pick") as Area3D
+	assert_eq(_posts().verb_of(cloth), "ui.use.cover_window")
+	assert_true(Game.submit(CoverWindow.new()))
+	assert_eq(_posts().verb_of(cloth), "ui.use.uncover_window")
+	# Turned to a wall, the sight is a dot and says nothing.
+	walker.angles = Vector2(PI, 0.0)
+	walker.place_eyes(1.0)
+	await wait_physics_frames(2)
+	await wait_process_frames(2)
+	assert_false(sight.hint().visible, "the sight names a use on a wall")
+
+
+# Card #103 (docs/hud.md, section 6): the keys shown are those of the device
+# that sent the last event, as a player picks the controller up or puts it down.
+func test_the_keys_shown_follow_the_last_device_used() -> void:
+	await _arrive_with_interact()
+	var leave := _door_node("Leave") as KeyPrompt
+	assert_eq(leave.key_name(), "R")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	assert_eq(leave.key_name(), "B", "a controller in use and the keyboard's key shown")
+	var ignore := _door_node("IgnoreRow").get_node("Key") as KeyCap
+	assert_eq(ignore.key_name(), "LT")
+	await _key(KEY_SHIFT)
+	assert_eq(leave.key_name(), "R")
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
+
+
 # The main scene on the test catalog, plus these definitions, in a window of the
 # world's size.
 func _open(extra: Array[Resource], impostor_chance := 0.5, patience := 5) -> void:
@@ -268,6 +365,8 @@ func _open(extra: Array[Resource], impostor_chance := 0.5, patience := 5) -> voi
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	Game.start_run(SEED)
+	# The device is a static shared by the test files: each opens on the keyboard.
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_window = SubViewport.new()
 	_window.size = WorldView.WORLD_SIZE
@@ -332,6 +431,19 @@ func _pad(index: JoyButton) -> void:
 		button.pressed = pressed
 		_window.push_input(button, true)
 	await wait_process_frames(2)
+
+
+func _trigger(axis: JoyAxis) -> void:
+	for value: float in [0.6, 1.0, 0.0]:
+		_window.push_input(_axis_event(axis, value), true)
+	await wait_process_frames(2)
+
+
+func _axis_event(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = axis
+	motion.axis_value = value
+	return motion
 
 
 func _door_node(name: String) -> Control:

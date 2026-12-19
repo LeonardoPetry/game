@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://game/door/door.tscn" id="2_door"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://game/ui/map_hint.gd" id="14_map_hint"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="12_theme"]
 [ext_resource type="PackedScene" path="res://game/ui/pause.tscn" id="13_pause"]
+[ext_resource type="Script" path="res://game/ui/input_prompts.gd" id="15_prompts"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -36,6 +37,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("12_theme")
 script = ExtResource("10_eyepiece")
 
 [node name="Crosshair" type="Control" parent="Interface"]
@@ -45,6 +47,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("12_theme")
 script = ExtResource("9_crosshair")
 
 [node name="Door" parent="Interface" instance=ExtResource("2_door")]
@@ -74,23 +77,15 @@ horizontal_alignment = 1
 autowrap_mode = 3
 script = ExtResource("11_caption")
 
-[node name="MapHint" type="Label" parent="Interface" node_paths=PackedStringArray("posts", "map", "door")]
+[node name="MapHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "map", "door", "crosshair")]
 visible = false
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -160.0
-offset_top = 6.0
-offset_right = -6.0
-offset_bottom = 22.0
-grow_horizontal = 0
 mouse_filter = 2
 theme = ExtResource("12_theme")
-horizontal_alignment = 2
 script = ExtResource("14_map_hint")
 posts = NodePath("../../Posts")
 map = NodePath("../Map")
 door = NodePath("../Door")
+crosshair = NodePath("../Crosshair")
 
 [node name="Posts" type="Node" parent="." node_paths=PackedStringArray("carriage", "walker", "door", "stop", "view", "crosshair", "eyepiece")]
 script = ExtResource("8_posts")
@@ -101,3 +96,6 @@ stop = NodePath("../Interface/Stop")
 view = NodePath("../WorldView/World/Carriage/StopView")
 crosshair = NodePath("../Interface/Crosshair")
 eyepiece = NodePath("../Interface/VisitorEyepiece")
+
+[node name="InputPrompts" type="Node" parent="."]
+script = ExtResource("15_prompts")

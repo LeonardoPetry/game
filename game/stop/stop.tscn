@@ -1,8 +1,9 @@
-[gd_scene format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/stop/stop.gd" id="1_stop"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
 [ext_resource type="Script" path="res://game/ui/eyepiece.gd" id="eyepiece"]
+[ext_resource type="Script" path="res://game/ui/key_prompt.gd" id="4_key_prompt"]
 
 [node name="Stop" type="Control"]
 layout_mode = 3
@@ -27,40 +28,93 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Plaque" type="PanelContainer" parent="."]
+[node name="Plaque" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
+anchors_preset = 15
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = -6.0
-offset_right = 6.0
-offset_bottom = -6.0
-grow_vertical = 0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="Layout" type="VBoxContainer" parent="Plaque"]
-layout_mode = 2
+[node name="Corner" type="VBoxContainer" parent="Plaque"]
+layout_mode = 1
+offset_left = 13.0
+offset_top = 9.0
+offset_right = 200.0
+offset_bottom = 60.0
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="Place" type="Label" parent="Plaque/Layout"]
+[node name="Place" type="Label" parent="Plaque/Corner"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Searches" type="VBoxContainer" parent="Plaque/Layout"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-
-[node name="Note" type="Label" parent="Plaque/Layout"]
+[node name="Note" type="Label" parent="Plaque/Corner"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Hook" type="Button" parent="Plaque/Layout"]
+[node name="Actions" type="HBoxContainer" parent="Plaque"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -120.0
+offset_top = -25.0
+offset_right = 120.0
+offset_bottom = -13.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Searches" type="HBoxContainer" parent="Plaque/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Aim" type="HBoxContainer" parent="Plaque/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_key_prompt")
+action = &"hook_aim"
+verb_key = "ui.prompt.aim"
+
+[node name="Pull" type="HBoxContainer" parent="Plaque/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_key_prompt")
+action = &"hook_pull"
+verb_key = "ui.stop.hook"
+
+[node name="Leave" type="HBoxContainer" parent="Plaque"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -120.0
+offset_top = -25.0
+offset_right = -13.0
+offset_bottom = -13.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+alignment = 2
+script = ExtResource("4_key_prompt")
+action = &"leave_post"
+verb_key = "ui.prompt.stand_up"

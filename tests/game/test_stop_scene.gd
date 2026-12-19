@@ -225,6 +225,10 @@ func test_the_periscope_post_raises_and_lowers_it() -> void:
 	_enter(RunState.POST_PERISCOPE)
 	assert_true(_periscope().current)
 	assert_true((_stop.get_node("%Eyepiece") as Control).visible)
+	# Card #103: the eyepiece says how to get up, and the place's name shows.
+	assert_true((_stop.get_node("%Eyepiece") as Eyepiece).leave_hint().is_visible_in_tree(), "the periscope does not say how to get up")
+	assert_true(_plaque().visible, "the periscope does not name the place")
+	assert_false((_stop.get_node("%Leave") as Control).is_visible_in_tree(), "two hints of how to get up")
 	_posts().leave()
 	assert_true(_seat().current)
 	assert_false((_stop.get_node("%Eyepiece") as Control).visible)
@@ -319,7 +323,8 @@ func test_the_plaque_shows_at_the_window_while_the_carriage_stands_at_a_stop() -
 	_step(FRAME)
 	assert_true(_plaque().visible)
 	assert_eq((_stop.get_node("%Place") as Label).text, Game.content.map_node(ContentFixture.NEAR).name_key)
-	assert_false((_stop.get_node("%Hook") as Control).visible, "the hook is the hatch's")
+	assert_false((_stop.get_node("%Pull") as Control).visible, "the hook is the hatch's")
+	assert_eq((_stop.get_node("%Leave") as KeyPrompt).verb_key, "ui.prompt.stand_up", "the window does not say how to get up")
 
 
 # From a stop straight to another, where the search is open again at once.
@@ -383,11 +388,35 @@ func test_the_lantern_is_offered_once_a_visit() -> void:
 	_go_to_stop()
 	_take_lantern()
 	_enter(RunState.POST_WINDOW)
+	assert_true(_button(LANTERN).get_parent().is_visible_in_tree())
 	_button(LANTERN).pressed.emit()
 	_step(FRAME)
 	assert_true(_button(LANTERN).disabled)
+	# Card #103, rule 2 of docs/hud.md: a search taken this visit serves no
+	# more, and leaves the screen with its key.
+	assert_false(_button(LANTERN).get_parent().is_visible_in_tree(), "a search taken still shows")
 	_step(1.0)
 	assert_true(_button(LANTERN).disabled)
+
+
+# Card #103, rule 2 of docs/hud.md: a search taken this visit serves no more and
+# leaves the window with its key. Not the lantern's: its search hangs it at the
+# window, out of the hand, which already hides it.
+func test_a_search_taken_this_visit_leaves_the_window() -> void:
+	var defs := ContentFixture.region_with_stop()
+	var listen := ContentFixture.investigation(&"investigation.listen")
+	listen.searches_stop = true
+	defs.append(listen)
+	_start(defs)
+	_go_to_stop()
+	_enter(RunState.POST_WINDOW)
+	_step(FRAME)
+	var row := _button(&"investigation.listen").get_parent() as Control
+	assert_true(row.is_visible_in_tree(), "the search is not offered at the window")
+	_button(&"investigation.listen").pressed.emit()
+	_step(FRAME)
+	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED, {"action": &"investigation.listen"}), 1)
+	assert_false(row.is_visible_in_tree(), "a search taken still shows")
 
 
 # Card #88: the lantern is raised at the window only from the hand, and its

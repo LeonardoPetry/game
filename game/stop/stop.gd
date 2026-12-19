@@ -1,32 +1,39 @@
-# The plaques of a stop (card #55): the name of the place and what the player
-# can do there from the post they stand at (card #88, game/carriage/posts.gd),
-# with the periscope's eyepiece around the view while it is up. It turns each
-# choice into SearchStop for the core, and raises and lowers the periscope on
-# the view (game/stop/stop_view.gd), which shows what came of it.
+# The HUD of a stop (card #55): the name of the place and what the player can do
+# there from the post they stand at (card #88, game/carriage/posts.gd), with the
+# periscope's eyepiece around the view while it is up. It turns each choice into
+# SearchStop for the core, and raises and lowers the periscope on the view
+# (game/stop/stop_view.gd), which shows what came of it.
 #
-# At the right window it shows the searches taken from there (the lantern);
-# raising the lantern is offered only to a player who carries it. The lightning
-# is the weather (card #90): no plaque calls it, and its flash shows the stop to
-# whoever stands at the window or the periscope when it falls.
+# Since card #103 (docs/hud.md, section 3) nothing stands in a corner plaque:
+# the name of the place is in the upper left, what the post offers is a key and
+# a verb low in the middle, and "[R] Levantar" is in the lower right corner, as
+# at the door. At the right window it offers the searches taken from there (the
+# lantern, "[Q] Erguer a lanterna"), only while they serve: the lantern only to
+# a player who carries it, and each search until it is taken this visit. The
+# lightning is the weather (card #90): nothing calls it, and its flash shows the
+# stop to whoever stands at the window or the periscope when it falls.
 # The periscope is a post of its own: posts.gd calls look_through_periscope as
-# the player stops there. At the hatch it shows the hook (card #56): the button
-# puts it away or lets go of what holds the rope; the throw and the pull are
-# hook_pull, anywhere on the view. A note says what the player feels: the hurt
-# hand, the hook that is gone. Walking, nothing shows.
+# the player stops there, and its eyepiece says how to get up
+# (game/ui/eyepiece.gd). At the hatch the hook is out from the start (card #56):
+# "[Mouse] Mirar" and "[Clique] Lançar o gancho", then "[Clique] Puxar" while
+# something holds the rope. The throw and the pull are hook_pull, anywhere on
+# the view. leave_post puts the aim away and gets the player up, or lets go of
+# the rope while something holds it (decided by Leonardo on 19/12): the corner
+# says which. While the hook flies or comes back nothing gets the player up, and
+# the corner is empty. A note says what the player feels: the hurt hand, the
+# hook that is gone. Walking, nothing shows.
 #
-# It stands in the corner, not across the bottom, so the player can look down at
-# the ground of the painting. It shows only while the carriage stands at a stop
-# with nobody at the door; a knock lowers the periscope, and posts.gd gets the
-# player up. Its searches are wooden plaques with the woodcut pointer beside the
-# chosen one, as at the door (card #83, game/ui/plaque_pointer.gd).
+# It shows only while the carriage stands at a stop with nobody at the door; a
+# knock lowers the periscope, and posts.gd gets the player up.
 # The periscope sees by the lantern's light (card #57): once the lantern is out
 # the eyepiece shows nothing, but for the lightning's flash. What a search
-# burns shows only on the cabin's flame, never on the plaque.
+# burns shows only on the cabin's flame, never here.
 extends Control
 
 const DoorScreen := preload("res://game/door/door.gd")
-const HOOK_KEY := "ui.stop.hook"
-const PUT_AWAY_KEY := "ui.stop.put_hook_away"
+const THROW_KEY := "ui.stop.hook"
+const PULL_KEY := "ui.prompt.pull"
+const STAND_UP_KEY := "ui.prompt.stand_up"
 const LET_GO_KEY := "ui.stop.let_go"
 const HURT_KEY := "ui.stop.hand_hurt"
 const HOOK_LOST_KEY := "ui.stop.hook_lost"
@@ -37,9 +44,8 @@ const HOOK_LOST_KEY := "ui.stop.hook_lost"
 
 var _buttons: Array[InvestigationButton] = []
 var _can_search := false
-var _can_throw := false
 var _periscope_sees := true
-# The hand hurts or the hook is gone: the note says so at the hatch.
+# The hand hurts or the hook is gone: the note says so.
 var _feels := false
 
 ## The player carries the lantern (game/carriage/posts.gd): only then it can be
@@ -54,7 +60,9 @@ var lantern_in_hand := false:
 @onready var _place: Label = %Place
 @onready var _searches: Container = %Searches
 @onready var _eyepiece: Eyepiece = %Eyepiece
-@onready var _hook_button: Button = %Hook
+@onready var _aim: KeyPrompt = %Aim
+@onready var _pull: KeyPrompt = %Pull
+@onready var _leave: KeyPrompt = %Leave
 @onready var _note: Label = %Note
 @onready var _hook: HookView = view.hook()
 
@@ -65,11 +73,10 @@ func _ready() -> void:
 			if action.searches_stop and action.post == &"":
 				var button := InvestigationButton.make(action)
 				button.pressed.connect(_search.bind(action.id))
-				_searches.add_child(button)
+				_searches.add_child(_search_row(button, action.input_action))
 				_buttons.append(button)
 	add_child(PlaquePointer.new())
 	view.periscope_moved.connect(_refresh)
-	_hook_button.pressed.connect(_on_hook_pressed)
 	_hook.changed.connect(_refresh)
 	Game.state_changed.connect(_refresh)
 	# Under the map (#54) nobody looks through the periscope.
@@ -91,9 +98,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _hook.phase == HookView.Phase.AIM and event.is_action_pressed(&"ui_cancel"):
 		# Esc puts the aim away and keeps the player at the hatch; the
 		# controller's B is leave_post too, which the posts hear first, so it
-		# gets the player up, stopping the aim (card #102). Neither lets the rope
-		# go: only the plaque's button does, since both are reached for by reflex
-		# and letting go loses the find for the run.
+		# gets the player up, stopping the aim (card #102). Esc never lets the
+		# rope go: only leave_post does, which the corner names (card #103).
 		_hook.stop()
 	elif not PlaqueInput.press_focused(self, event):
 		return
@@ -116,6 +122,23 @@ func look_through_periscope() -> void:
 	view.raise_periscope()
 
 
+# A search as the HUD tells it: its key, then its verb, which a click also takes
+# (the TalkOption look of the theme: text, not a plank).
+func _search_row(button: InvestigationButton, input_action: StringName) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "%sRow" % button.name
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", KeyPrompt.GAP)
+	row.set_meta(&"plaque_row", true)
+	var key := KeyCap.new()
+	key.name = "Key"
+	key.action = input_action
+	row.add_child(key)
+	button.theme_type_variation = &"TalkOption"
+	row.add_child(button)
+	return row
+
+
 # Each search once a visit: the lantern stays raised until the carriage leaves.
 func _search(action_id: StringName) -> void:
 	if not _plaque.visible or _hook.is_out():
@@ -124,17 +147,9 @@ func _search(action_id: StringName) -> void:
 		Game.submit(SearchStop.new(action_id))
 
 
-func _on_hook_pressed() -> void:
-	if _hook.is_out():
-		_hook.stop()
-	else:
-		_hook.take_out()
-
-
 func _refresh() -> void:
 	var rules := Game.rules
 	_can_search = rules != null and rules.can_search_stop()
-	_can_throw = rules != null and rules.can_throw_hook()
 	_periscope_sees = rules == null or rules.search_sees(StopView.PERISCOPE)
 	if _can_search:
 		_note.text = HOOK_LOST_KEY if not rules.has_hook() else HURT_KEY
@@ -147,31 +162,30 @@ func _refresh() -> void:
 func _update() -> void:
 	var door_taken := door != null and (door as DoorScreen).shows_visitor()
 	var post := Game.rules.state.post if Game.rules != null else RunState.WALKING
+	var at_window := post == RunState.POST_WINDOW
 	var at_hatch := post == RunState.POST_HATCH
-	var at_post := post == RunState.POST_WINDOW or at_hatch
-	var shown := at_post and (_can_search or _hook.is_out()) and view.halted() and not door_taken
-	_searches.visible = post == RunState.POST_WINDOW and not _hook.is_out()
-	_hook_button.visible = at_hatch
+	var at_periscope := post == RunState.POST_PERISCOPE and view.periscope_up
+	var shown := (at_window or at_hatch or at_periscope) and (_can_search or _hook.is_out()) and view.halted() and not door_taken
+	_searches.visible = at_window and not _hook.is_out()
+	for button: InvestigationButton in _buttons:
+		var taken := shown and Game.rules.searched_this_visit(button.action_id)
+		# Not offered off: a lantern the player does not carry is no choice at
+		# all (card #102), and a search taken this visit serves no more (#103).
+		var carried := button.action_id != StopView.LANTERN or lantern_in_hand
+		button.visible = carried and not taken
+		button.disabled = not carried or taken
+		button.get_parent().visible = button.visible
+	var phase := _hook.phase
+	_aim.visible = at_hatch and phase == HookView.Phase.AIM
+	_pull.visible = at_hatch and (phase == HookView.Phase.AIM or phase == HookView.Phase.HELD)
+	_pull.verb_key = PULL_KEY if phase == HookView.Phase.HELD else THROW_KEY
+	# The eyepiece names the way up at the periscope; at the hatch nothing gets
+	# the player up while the hook flies or comes back.
+	_leave.visible = not at_periscope and (not at_hatch or not _hook.is_out() or _hook.can_stop())
+	_leave.verb_key = LET_GO_KEY if at_hatch and phase == HookView.Phase.HELD else STAND_UP_KEY
 	# At the window too: a lost hook leaves the hatch with no use, and the player
 	# is stood up from it before reading why.
 	_note.visible = _feels
-	for button: InvestigationButton in _buttons:
-		match button.action_id:
-			StopView.LANTERN:
-				# Not offered off: a lantern the player does not carry is no choice
-				# at all (card #102).
-				button.visible = lantern_in_hand
-				button.disabled = not lantern_in_hand or (shown and Game.rules.searched_this_visit(button.action_id))
-			_:
-				button.disabled = shown and Game.rules.searched_this_visit(button.action_id)
-	match _hook.phase:
-		HookView.Phase.AWAY:
-			_hook_button.text = HOOK_KEY
-		HookView.Phase.HELD:
-			_hook_button.text = LET_GO_KEY
-		_:
-			_hook_button.text = PUT_AWAY_KEY
-	_hook_button.disabled = not _hook.can_stop() if _hook.is_out() else not _can_throw
 	_eyepiece.visible = view.periscope_up
 	_eyepiece.blind = view.periscope_up and view.flash <= 0.0 and not _periscope_sees
 	if _plaque.visible != shown:
@@ -180,19 +194,15 @@ func _update() -> void:
 		_keep_focus()
 
 
-# A controller moves between buttons through focus, as on the door's plaque.
+# A controller has the searches' own buttons (X raises the lantern), but
+# interact presses the focused one too, as on the door's plaque.
 func _keep_focus() -> void:
 	if not is_visible_in_tree():
 		return
 	var focused := get_viewport().gui_get_focus_owner()
-	if focused == _hook_button and (_hook.is_out() or not _hook_button.disabled):
-		return
 	if focused is InvestigationButton and is_ancestor_of(focused) and focused.is_visible_in_tree():
 		if not (focused as InvestigationButton).disabled:
 			return
-	if _hook.is_out():
-		_hook_button.grab_focus()
-		return
 	for button: InvestigationButton in _buttons:
 		if button.is_visible_in_tree() and not button.disabled:
 			button.grab_focus()
