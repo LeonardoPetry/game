@@ -16,9 +16,10 @@ extends Node3D
 const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 ## Where each one stands, in the cabin's space (the right wall is at x 1.025,
-## the window's middle at z 0.175): close to the glass, across its width, at the
-## height the door's portrait stands at.
-const SPOTS: Array[Vector3] = [Vector3(1.25, 0.5, -0.05), Vector3(1.3, 0.45, 0.2), Vector3(1.22, 0.55, 0.42)]
+## the window's middle at z 0.175): close to the glass at its two edges and
+## low, so only part of each head shows and the stop stays in sight between
+## them, where the player aims at the crowd.
+const SPOTS: Array[Vector3] = [Vector3(1.3, 0.3, -0.3), Vector3(1.35, 0.25, 0.62)]
 ## What they turn their faces to: the right window (Cabin/WindowSpot).
 const FACING := Vector3(0.7, 1.2, 0.2)
 ## Nearly black, against the night outside.
@@ -52,10 +53,7 @@ func _refresh() -> void:
 
 
 func _fill() -> void:
-	var textures: Array[Texture2D] = []
-	for def: VisitorDef in Game.content.visitors():
-		if def.portrait != null and def.portrait.texture != null:
-			textures.append(def.portrait.texture)
+	var textures := Crowd.portraits()
 	if textures.is_empty():
 		return
 	for index: int in SPOTS.size():

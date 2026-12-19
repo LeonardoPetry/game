@@ -20,8 +20,17 @@ const Portrait := preload("res://game/door/portrait.gd")
 const SILHOUETTES := 14
 ## Where they stand across the painting, as shares of its width: all of it but
 ## its very edges, and the named ones in its middle, where the window looks.
-const SPREAD := 0.45
-const NAMED_SPREAD := 0.3
+const SPREAD := 0.3
+const NAMED_SPREAD := 0.08
+## How much bigger than at the door they stand, for the painting's scale (7 m
+## tall at 8 m in the Feira): at the door's size they were specks.
+const FIGURE_SCALE := 1.8
+## How high over the ground the middle of each figure stands: just under the
+## periscope's eye (4.1 m), whose narrow lens (20 degrees) would miss them lower
+## on a near painting, and still in the window's wider view from 2.2 m. Seen in
+## the game on 19/12: standing at the painting's foot, the crowd was under the
+## periscope's eyepiece.
+const STAND_HEIGHT := 3.8
 ## Metres in front of the painting: the dark ones, then the named ones nearer.
 const SILHOUETTE_GAP := 0.03
 const NAMED_GAP := 0.06
@@ -56,7 +65,7 @@ func _init(layer: StageLayerDef, plane: float, fog: StageDef) -> void:
 	_fog = fog
 	var rng := RandomNumberGenerator.new()
 	rng.seed = LAYOUT_SEED
-	var textures := _portraits()
+	var textures := portraits()
 	if textures.is_empty():
 		return
 	for index: int in SILHOUETTES:
@@ -78,9 +87,11 @@ func _process(delta: float) -> void:
 func show_named(ids: Array[StringName]) -> void:
 	if ids == _named:
 		return
+	# Out of the tree at once: a new figure for the same visitor takes its name.
 	for figure: MeshInstance3D in _figures.values():
 		_rest.erase(figure)
 		_phases.erase(figure)
+		remove_child(figure)
 		figure.queue_free()
 	_figures.clear()
 	_named = ids.duplicate()
@@ -94,19 +105,6 @@ func show_named(ids: Array[StringName]) -> void:
 		_figures[_named[index]] = figure
 		_place(figure, index * 1.7)
 	light(_light)
-
-
-## The named visitors shown, in the core's order.
-func shown_named() -> Array[StringName]:
-	return _named.duplicate()
-
-
-func silhouettes() -> int:
-	return _dark.size()
-
-
-func figure_of(visitor_id: StringName) -> MeshInstance3D:
-	return _figures.get(visitor_id)
 
 
 ## The named visitor this ray meets first, or &"" when it meets none of them.
@@ -154,7 +152,7 @@ func presence(share: float) -> void:
 
 
 func _figure(texture: Texture2D, share: float, depth: float) -> MeshInstance3D:
-	var size := Vector2(texture.get_size()) * Portrait.PIXEL_SIZE
+	var size := Vector2(texture.get_size()) * Portrait.PIXEL_SIZE * FIGURE_SCALE
 	var mesh := QuadMesh.new()
 	mesh.size = size
 	var figure := MeshInstance3D.new()
@@ -162,7 +160,7 @@ func _figure(texture: Texture2D, share: float, depth: float) -> MeshInstance3D:
 	figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	figure.material_override = Stage.panel_material(texture, _light, _fog)
 	var width := StopView.Painting.size_of(_layer).x
-	figure.position = Vector3(share * width, Stage.GROUND_HEIGHT + _layer.rise + size.y * 0.5, depth)
+	figure.position = Vector3(share * width, Stage.GROUND_HEIGHT + STAND_HEIGHT, depth)
 	return figure
 
 
@@ -176,8 +174,9 @@ func _tint(figure: MeshInstance3D, color: Color) -> void:
 	(figure.material_override as ShaderMaterial).set_shader_parameter(&"tint", Color(color, 1.0))
 
 
-# Every portrait of the catalog, in id order: the crowd wears their shapes.
-static func _portraits() -> Array[Texture2D]:
+## Every portrait of the catalog, in id order: the crowd wears their shapes, on
+## the painting and at the window (game/carriage/window_crowd.gd).
+static func portraits() -> Array[Texture2D]:
 	var textures: Array[Texture2D] = []
 	if Game.content == null:
 		return textures

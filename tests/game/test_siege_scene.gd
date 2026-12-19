@@ -74,8 +74,8 @@ func test_the_besieged_stop_shows_the_crowd_with_the_named_among_it() -> void:
 	assert_not_null(crowd)
 	if crowd == null:
 		return
-	assert_eq(crowd.shown_named(), [KNOCKER, SECOND] as Array[StringName])
-	assert_gt(crowd.silhouettes(), 0)
+	assert_eq(_named_in(crowd), [KNOCKER, SECOND])
+	assert_gt(crowd.find_children("Dark*", "MeshInstance3D", false, false).size(), 0)
 
 
 func test_no_crowd_stands_at_a_stop_without_a_siege() -> void:
@@ -91,7 +91,7 @@ func test_the_one_called_leaves_the_crowd() -> void:
 	_go_to_siege()
 	_enter(RunState.POST_WINDOW)
 	Game.submit(CallFromCrowd.new(SECOND))
-	assert_eq(_view.crowd().shown_named(), [KNOCKER] as Array[StringName])
+	assert_eq(_named_in(_view.crowd()), [KNOCKER])
 
 
 # The stop can be looked at, not searched: the window and the periscope have a
@@ -114,6 +114,18 @@ func test_the_window_offers_no_search_in_the_siege() -> void:
 	_step(FRAME)
 	assert_true(_plaque().visible, "the window does not name the place")
 	assert_false((_stop.get_node("%Searches") as Control).visible)
+
+
+# Seen in the game on 19/12: standing at the painting's foot, the crowd was
+# below the periscope's eyepiece. The periscope does not turn yet (card #109),
+# so its one look holds every named visitor; at the window the head turns.
+func test_the_periscope_sees_every_named_visitor_at_once() -> void:
+	_go_to_siege()
+	_enter(RunState.POST_PERISCOPE)
+	_step(FRAME)
+	for id: StringName in [KNOCKER, SECOND]:
+		var share := _share_of(id)
+		assert_true(Rect2(0.1, 0.1, 0.8, 0.8).has_point(share), "%s stands at %s of the view" % [id, share])
 
 
 # Aiming at a named face shows how to call them, and interact calls them.
@@ -190,9 +202,19 @@ func test_faces_press_on_the_window_only_in_the_siege() -> void:
 # Where a named figure stands on the current camera's view, as a share of it.
 func _share_of(visitor_id: StringName) -> Vector2:
 	var camera := _view.get_viewport().get_camera_3d()
-	var figure := _view.crowd().figure_of(visitor_id)
+	var figure := _view.crowd().get_node(String(visitor_id).replace(".", "_")) as Node3D
 	var point := camera.unproject_position(figure.global_position)
 	return point / camera.get_viewport().get_visible_rect().size
+
+
+# The named visitors standing in the crowd, in the order they stand, by the names
+# of their figures.
+func _named_in(crowd: Crowd) -> Array:
+	var named := []
+	for figure: Node in crowd.get_children():
+		if not figure.name.begins_with("Dark"):
+			named.append(StringName(String(figure.name).replace("_", ".")))
+	return named
 
 
 func _go_to_siege() -> void:
