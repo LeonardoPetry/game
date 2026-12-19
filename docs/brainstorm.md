@@ -546,6 +546,10 @@ Responde à pergunta P3 do card #70: Segurar e Ignorar deixam de dar no mesmo.
 | Cobrir e descobrir (**Decidido**) | A janela pode ser coberta. Descoberta, o jogador vê lá fora (a parada, os achados, o relâmpago), e quem está fora o vê. Coberta, ninguém o vê, mas ele também não vê a parada: não se busca pela janela, e o relâmpago não mostra o achado | Uma janela sempre aberta: o Ignorar não teria como funcionar |
 | A janela como entrada (**Decidido**) | No protótipo, não: a janela é só ver e ser visto, e a porta continua sendo o único lugar onde se decide quem entra. A janela aberta, por onde se alcança e se é alcançado, fica anotada para depois | Uma segunda frente de defesa já no protótipo |
 | Quem foi ignorado e aparece na janela (**Proposta**) | Com a janela descoberta, ele vê o jogador, o fingir cai, e ele reage como na cena do Segurar, ou pior, porque foi enganado. O rosto no vidro também mostra sinais: mais um ângulo para investigar | |
+| O pano (**Decidido**, Matheus, 18/12, card #98) | Um pano todo remendado, enrolado e amarrado acima da janela. O jogador mira nele e solta: o pano desenrola por cima do vão. Mirando de novo, enrola de volta. Com o pano descido, o posto da janela não tem uso. O som do tecido fica guardado para a janela como entrada: alguém entrando escondido mexeria no pano | Uma cortina de couro com a textura do banco, sem imagem nova |
+| O que o ignorado faz (**Proposta**, Matheus, 18/12, card #98, até o playtest #53) | Vai embora (40), espera e bate de novo alguns segundos depois (20), procura outra entrada e aparece na janela (25) ou volta outro dia ressentido (15). São pesos no `BalanceDef`. Subir escondido fica para o clandestino (#99). Estrada, refúgio e dia novo deixam o plano para trás, e quem fica para trás quando a carruagem sai dirigindo só vai embora | Pesos iguais |
+| O ressentimento (**Proposta**, Matheus, 18/12, card #98) | Quem volta outro dia, e quem viu o jogador pela janela, volta ressentido: parte da paciência já gasta (`BalanceDef.ignored_grudge`), como se tivesse esperado. Nunca abaixo do que os sinais de N ainda pedem, como o tempo longe da porta. Não tem retrato nem fala nova | Voltar igual, como qualquer batida |
+| O rosto no vidro e o N/M (**Decidido**, Matheus, 18/12, card #98) | O rosto fica um tempo no vidro (`window_face_seconds`) e diz a fala de quem foi segurado, na legenda da cabine. Olhar o rosto do posto da janela mostra o que a fresta mostraria, sem custo, e o relâmpago com o jogador na janela também. Não conta no N/M da porta nem no simulador: vem depois da porta, como o silêncio do #96 | Contar no N/M: o simulador teria de jogar a janela também |
 
 ### O clandestino
 
@@ -608,7 +612,7 @@ Nos documentos, "run" é o jogo inteiro, até um final. O refúgio fica entre as
 - A dedução no refúgio (#50): como o jogador aponta quem foi.
 - Os números: o risco de cair, a chance de fuga, o ritmo do barulho do clandestino e o intervalo entre as batidas.
 - O ofício e a reação ao segurar de cada um dos 4 visitantes (`docs/visitantes.md`).
-- Se a reação ao segurar e o rosto na janela contam como sinais no N/M e no simulador.
+- Se a reação ao segurar conta como sinal no N/M e no simulador. O rosto na janela não conta (card #98).
 - Como se expulsa um impostor ou um clandestino descoberto dentro.
 - Se um recrutado pode deixar o refúgio ou morrer lá, e quantos cabem na fogueira.
 
