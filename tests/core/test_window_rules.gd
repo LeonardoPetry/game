@@ -165,6 +165,19 @@ func test_leaving_the_place_leaves_the_ignored_behind() -> void:
 			assert_eq(rules.state.facts.count(FactTypes.VISITOR_AT_WINDOW), 0)
 
 
+# The face's facts come between the ignoring and the next encounter: the door
+# still ended as ignored, nothing sent the visitor away, and looking from the
+# window is no investigation of the next encounter.
+func test_the_face_at_the_window_leaves_the_encounter_as_the_door_ended_it() -> void:
+	var rules := _face_at_window()
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	assert_eq(rules.encounter_end(KNOCKER), FactTypes.VISITOR_IGNORED)
+	assert_eq(rules.action_that_sent_away(KNOCKER), &"")
+	assert_eq(rules.choice_that_sent_away(KNOCKER), &"")
+	rules.state.visitors[KNOCKER].knock_again()
+	assert_false(rules.investigated_this_encounter(KNOCKER, DOOR_GAP), "the window's look counted at the door")
+
+
 # REGRESSÃO — review of #98: whoever was ignored at the refuge kept their plan
 # into the region, and knocked or looked in at the gate they were left behind at.
 func test_entering_a_region_leaves_behind_who_was_ignored_at_the_refuge() -> void:

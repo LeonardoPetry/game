@@ -241,6 +241,10 @@ func test_the_window_shows_the_face_and_the_cloth_hides_it() -> void:
 	balance.ignored_leave_weight = 0
 	balance.ignored_window_weight = 1
 	Game.content.visitor(KNOCKER).portrait = ContentFixture.portrait()
+	# The door showed the knocker before they had a portrait: shown again, with it.
+	_carriage().get_node("Portrait").call(&"_show", ContentFixture.portrait())
+	var door_figure := _carriage().get_node("Portrait/Figure") as MeshInstance3D
+	assert_true(door_figure.visible, "the knocker does not show at the door")
 	var face := _carriage().get_node("WindowFace") as Node3D
 	var figure := face.get_node("Figure") as MeshInstance3D
 	assert_false(figure.visible, "a face at the window before anyone was ignored")
@@ -249,6 +253,9 @@ func test_the_window_shows_the_face_and_the_cloth_hides_it() -> void:
 	Game.submit(PassTime.new(Game.rules.state.ignored_due - Game.rules.state.time_of_day))
 	assert_eq(Game.rules.face_at_window(), KNOCKER)
 	assert_true(figure.visible, "the face does not show at the window")
+	# The door's portrait first sees the ignored visitor go, then shows the door.
+	_carriage().get_node("Portrait").call(&"_process", 60.0)
+	assert_false(door_figure.visible, "the face shows at the door too")
 	assert_false((face.get_node("Backdrop") as MeshInstance3D).visible, "the window shows a backdrop behind the face")
 	assert_eq(_caption().text, "%s.held" % KNOCKER, "what the face says through the glass")
 	assert_true(_posts().usable(RunState.POST_WINDOW))

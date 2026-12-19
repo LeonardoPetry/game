@@ -44,6 +44,29 @@ func test_door_seconds_below_zero_are_an_error() -> void:
 	_assert_error(defs, "balance.door: the seconds of door for each action are below zero")
 
 
+# Card #98: what an ignored visitor does is drawn by these weights and numbers.
+func test_ignored_weights_or_grudge_below_zero_are_an_error() -> void:
+	for field: StringName in [&"ignored_leave_weight", &"ignored_wait_weight", &"ignored_window_weight", &"ignored_later_weight", &"ignored_grudge"]:
+		var defs := ContentFixture.door()
+		(ContentFixture.find(defs, &"balance.door") as BalanceDef).set(field, -1)
+		_assert_error(defs, "balance.door: what an ignored visitor does weighs below zero")
+
+
+func test_an_ignored_visitor_s_return_out_of_order_is_an_error() -> void:
+	for least_most: Vector2 in [Vector2(-1.0, 12.0), Vector2(13.0, 12.0)]:
+		var defs := ContentFixture.door()
+		var balance := ContentFixture.find(defs, &"balance.door") as BalanceDef
+		balance.ignored_return_least = least_most.x
+		balance.ignored_return_most = least_most.y
+		_assert_error(defs, "balance.door: an ignored visitor must come back between least and most seconds")
+
+
+func test_a_face_at_the_window_for_no_time_is_an_error() -> void:
+	var defs := ContentFixture.door()
+	(ContentFixture.find(defs, &"balance.door") as BalanceDef).window_face_seconds = 0.0
+	_assert_error(defs, "balance.door: the face at the window must stay a while")
+
+
 func _assert_error(defs: Array[Resource], expected: String) -> void:
 	var db := ContentFixture.db(defs)
 	for error: String in db.errors:
