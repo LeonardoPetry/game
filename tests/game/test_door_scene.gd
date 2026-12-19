@@ -825,6 +825,9 @@ func test_the_controller_talks_and_takes_the_focused_option() -> void:
 	await wait_frames(1)
 	_press_a()
 	assert_eq(_label("Greeting").visible_ratio, 1.0, "A did not complete the line")
+	# The guard runs on the door's clock: driven by hand from here, so the frames
+	# awaited below take none of it, however slow they come.
+	_door.set_process(false)
 	await wait_frames(2)
 	assert_eq(get_viewport().gui_get_focus_owner(), _reply_button("question.mother.who.text"), "a controller does not reach the options")
 	# REGRESSÃO — revisão do #89: quem apertava A para pular a fala escolhia, no
