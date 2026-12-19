@@ -247,8 +247,8 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	assert_eq(Game.rules.flame(), RunRules.FLAME_LOW)
 	assert_lt(flame.scale.x, full_size * 0.9, "the flame did not shrink")
 	assert_lt(light.light_energy, full_light * 0.9, "the cabin did not dim")
-	# Card #117: the flame burns on the candle's wick, so it shrinks down onto it
-	# instead of floating up off it.
+	# REGRESSÃO — review of #117: the flame burns on the candle's wick, and it
+	# shrank round its middle, floating 1 cm off the wick with little oil.
 	assert_almost_eq(_flame_base(flame), full_base, 0.001, "the flame left the wick")
 	_burn_roads(ceili(float(balance.lantern_oil) / balance.oil_per_length) - roads_to_low)
 	assert_eq(Game.rules.flame(), RunRules.FLAME_OUT)

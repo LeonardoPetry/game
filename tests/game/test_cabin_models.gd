@@ -39,6 +39,8 @@ func test_the_side_windows_are_clear_of_the_walls() -> void:
 
 # The cloth unrolls straight down in front of the right window, over its frame
 # and its sill: nothing of the wall may come through it.
+# REGRESSÃO — review of #117: read by vertices, the test missed the sill, whose
+# corners stand past the cloth's sides; it reads each triangle's box.
 func test_the_cloth_comes_down_clear_of_the_window_frame() -> void:
 	var cloth := _part("Cabin/WindowCloth")
 	var width := ((cloth.get_node("Sheet") as MeshInstance3D).mesh as QuadMesh).size.x
@@ -57,8 +59,9 @@ func test_the_cloth_comes_down_clear_of_the_window_frame() -> void:
 	assert_gt(nearest - cloth.global_position.x, 0.005, "the window's frame pokes through the cloth")
 
 
-# Rolled up, the cloth is a roll tied over the window (card #98), at its full
-# radius: no rail or frame of the wall may sink into it.
+# REGRESSÃO — review of #117: rolled up, the cloth is a roll tied over the
+# window (card #98), at its full radius, and it sank 1.6 cm into the rail and
+# the frame over the window: nothing of the wall may sink into it.
 func test_the_rolled_cloth_is_clear_of_the_wall() -> void:
 	var cloth := _part("Cabin/WindowCloth")
 	var roll := cloth.get_node("Roll") as MeshInstance3D
@@ -77,6 +80,8 @@ func test_the_door_hangs_from_its_hinge_across_the_opening() -> void:
 	var hinge := _part("%DoorHinge")
 	var box := _bounds(_faces(_part("%DoorHinge/DoorLeaf")), hinge.global_transform.affine_inverse())
 	assert_almost_eq(box.position.x, 0.0, 0.04, "the leaf does not start at the hinge")
+	# REGRESSÃO — review of #117: the knuckles stood behind the hinge's axis and
+	# sank into the casing, and the bolt past the free edge cut through it.
 	assert_gte(box.position.x, -0.001, "the ironwork sinks into the casing behind the hinge")
 	assert_almost_eq(box.end.x, 0.7, 0.04, "the leaf does not reach across the opening")
 	# The door swings out: iron past the free edge cuts through the frame as it opens
@@ -95,6 +100,9 @@ func test_the_hatch_hangs_under_the_roof_over_its_pick() -> void:
 	assert_true(box.grow(0.01).has_point(pick.global_position), "the sight finds no hatch where it hangs")
 
 
+# REGRESSÃO — review of #117: the relief behind the bench was a number in the
+# test, with no room left, only the left side was checked, and the collision
+# stayed 4.5 cm off the model.
 func test_the_bench_stands_clear_of_the_back_wall() -> void:
 	var box := _bounds(_faces(_part("Cabin/Bench")), Transform3D.IDENTITY)
 	# The nearest the back wall's relief comes, behind the bench
@@ -124,8 +132,8 @@ func test_the_lantern_casts_no_shadow_and_burns_the_game_s_flame() -> void:
 	var body := lantern.get_node("LanternBody") as Node3D
 	var flame := _part("%LanternFlame") as MeshInstance3D
 	assert_eq(body.position, flame.position, "the flame is off the wick")
-	# The glass is see-through and drawn over what is behind it: the flame must
-	# come after it, or it shows half as bright and browned.
+	# REGRESSÃO — review of #117: the glass is see-through and drawn over what
+	# is behind it; the flame came before it and showed half as bright, browned.
 	var flame_material := (flame.mesh as PrimitiveMesh).material as BaseMaterial3D
 	assert_ne(flame_material.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED, "the flame is drawn before the glass")
 	assert_gt(flame_material.render_priority, 0, "the flame is drawn before the glass")
