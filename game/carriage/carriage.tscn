@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" uid="uid://d0gsxcbnlvcdv" path="res://assets/graphics/cabin/door.glb" id="21_door_model"]
 [ext_resource type="PackedScene" uid="uid://b751rpxkqlhga" path="res://assets/graphics/cabin/lantern.glb" id="22_lantern_model"]
 [ext_resource type="PackedScene" uid="uid://b1x070dsm8xeh" path="res://assets/graphics/cabin/hatch.glb" id="23_hatch_model"]
+[ext_resource type="Script" path="res://game/carriage/window_crowd.gd" id="49_window_crowd"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -439,6 +440,9 @@ at_window = true
 
 [node name="StepRiders" type="Node3D" parent="."]
 script = ExtResource("15_step_riders")
+
+[node name="WindowCrowd" type="Node3D" parent="."]
+script = ExtResource("49_window_crowd")
 
 [node name="Walker" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.25)

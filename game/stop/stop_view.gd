@@ -23,6 +23,9 @@
 # which game/stop/stop.gd hands to the
 # core. The hook (#56) has a view of its own on this painting, hook_view.gd,
 # which asks here where each find hangs.
+# During the Feira's siege (card #49) the painting carries the crowd
+# (game/stop/crowd.gd), and the core hides its finds: the window and the
+# periscope still look at it, and ask here which named visitor they aim at.
 # Left out on purpose: the red accent of the painting's lanterns
 # (it waits for the mask per layer, as in stage.gd), the sound of the lightning.
 class_name StopView
@@ -163,6 +166,21 @@ func aim_limits() -> Rect2:
 	return lens_limits(Painting.size_of(layer), layer.distance, _eye_over(layer), 0.0)
 
 
+## The siege's crowd in front of the painting the carriage stands at, or null.
+func crowd() -> Crowd:
+	return _here.crowd if _here != null else null
+
+
+## The named visitor of the crowd at this point of the camera's view, given as
+## a share of it, or &"" when there is none there.
+func named_at(camera: Camera3D, share: Vector2) -> StringName:
+	var crowd_here := crowd()
+	if crowd_here == null or camera == null:
+		return &""
+	var point := share * camera.get_viewport().get_visible_rect().size
+	return crowd_here.named_at(camera.project_ray_origin(point), camera.project_ray_normal(point))
+
+
 ## A copy of a find for the hook to carry, lit like the painting.
 func find_on_hook(id: StringName) -> MeshInstance3D:
 	var panel := _here.copy_of(id)
@@ -215,10 +233,11 @@ func _on_fact(fact: Fact) -> void:
 
 
 func _refresh() -> void:
-	if Game.rules == null or not Game.rules.can_search_stop():
+	if Game.rules == null or not Game.rules.can_watch_stop():
 		lower_periscope()
 	if _here == null or Game.rules == null or Game.rules.current_stop() != _here.stop.id:
 		return
+	_besiege(_here)
 	for action: StringName in [PERISCOPE, LANTERN]:
 		_here.add_finds(Game.rules.finds_shown_by(action), action)
 	_here.add_finds(Game.rules.finds_shown_by_lightning(), LIGHTNING)
@@ -245,7 +264,19 @@ func _arrive() -> void:
 	_here = Painting.new(stop, fog)
 	add_child(_here.root, true)
 	_here.add_finds(rules.finds_in_plain_sight(), &"")
+	_besiege(_here)
 	_aim_periscope(stop.layers[0])
+
+
+# The crowd stands in front of the painting while the core besieges its stop,
+# and shows whoever still waits in it.
+func _besiege(painting: Painting) -> void:
+	if not Game.rules.siege_active():
+		return
+	if painting.crowd == null:
+		painting.crowd = Crowd.new(painting.stop.layers[0], painting.plane(), painting.fog())
+		painting.root.add_child(painting.crowd)
+	painting.crowd.show_named(Game.rules.crowd())
 
 
 func _aim_periscope(layer: StageLayerDef) -> void:
@@ -301,6 +332,8 @@ class Painting:
 
 	## The find on the hook, which shows there and not in its place.
 	var hooked: StringName = &""
+	## The siege's crowd in front of it (card #49), or null.
+	var crowd: Crowd
 
 	var _fog: StageDef
 	var _materials: Array[ShaderMaterial] = []
@@ -386,10 +419,17 @@ class Painting:
 		root.position.z = at
 		for material: ShaderMaterial in _materials:
 			material.set_shader_parameter(&"presence", StopView.presence_at(at))
+		if crowd != null:
+			crowd.presence(StopView.presence_at(at))
 
 	func light(color: Color) -> void:
 		for material: ShaderMaterial in _materials:
 			material.set_shader_parameter(&"tint", color)
+		if crowd != null:
+			crowd.light(color)
+
+	func fog() -> StageDef:
+		return _fog
 
 	func show_finds(active: Dictionary) -> void:
 		for id: StringName in _finds:

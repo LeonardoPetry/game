@@ -671,11 +671,18 @@ func current_stop() -> StringName:
 	return stop.id if stop != null else &""
 
 
-## Whether the player can search the stop now: a knock at the door interrupts it
-## until it is answered (docs/arquitetura.md, section 7), and so does something
-## holding the hook's rope.
+## Whether the player can look at the stop now, from the window or the
+## periscope: a knock at the door interrupts it until it is answered
+## (docs/arquitetura.md, section 7), and so does something holding the hook's
+## rope. During the siege (card #49) it shows the crowd.
+func can_watch_stop() -> bool:
+	return _stop_here() != null and visitor_at_door() == &"" and held_by() == &""
+
+
+## Whether the player can search the stop now: when it can be watched, unless
+## the siege's crowd hides it (card #49).
 func can_search_stop() -> bool:
-	return _stop_here() != null and visitor_at_door() == &"" and held_by() == &"" and not siege_active()
+	return can_watch_stop() and not siege_active()
 
 
 ## Whether the player can search the stop with this action now: the cloth over

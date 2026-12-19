@@ -43,11 +43,13 @@
 # The door also muffles the voice of whoever is beyond it (card #46): the Door
 # bus's low-pass, which the Voices bus goes through (docs/arquitetura.md,
 # section 12), opens as the door swings, so the gap lets the voice in.
+# In the Feira's siege (card #49) the crowd's hands bang on the door, quicker
+# and harder than a knock, while nobody is at it.
 # Decoration (section 6): it touches no rule and draws from no generator.
 # Left out on purpose: the red accent mark on the flame (the shader card, #40),
-# the door's and the flame's sound, which come with their cards, the order and
-# pace of the knocks (#49), and muffling the rain and the wind with the door:
-# the Exterior bus has no filter yet.
+# the door's and the flame's sound, which come with their cards, the carriage
+# rocking in the siege, and muffling the rain and the wind with the door: the
+# Exterior bus has no filter yet.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
@@ -99,6 +101,10 @@ const KNOCK_BY_MOOD: Dictionary[StringName, Vector2] = {
 const PUSH_EVERY := 0.22
 ## How hard each shove shakes the door, against a calm knock's.
 const PUSH_STRENGTH := 2.0
+## The siege's hands on the door (card #49): seconds between two bangs, and how
+## hard each shakes it, against a calm knock's.
+const SIEGE_BANG_EVERY := 1.1
+const SIEGE_BANG_STRENGTH := 1.6
 ## The physics layer of what the sight can find.
 const USABLE_LAYER := CabinWalker.USABLE
 
@@ -252,10 +258,13 @@ func _knock_on(delta: float) -> void:
 	if visitor != _knocker:
 		_knocker = visitor
 		_next_knock = 0.0
-	if (_knocker == &"" or _at_door) and not _pushed:
+	var besieged := _knocker == &"" and Game.rules != null and Game.rules.siege_active()
+	if ((_knocker == &"" and not besieged) or _at_door) and not _pushed:
 		return
 	# A knocker who grows impatient knocks sooner than the calm knock planned.
 	var pace: Vector2 = KNOCK_BY_MOOD.get(Game.rules.visitor_mood(_knocker), Vector2.ONE)
+	if besieged:
+		pace = Vector2(SIEGE_BANG_EVERY / KNOCK_EVERY, SIEGE_BANG_STRENGTH)
 	var every := PUSH_EVERY if _pushed else KNOCK_EVERY * pace.x
 	_next_knock = minf(_next_knock, every) - delta
 	if _next_knock <= 0.0:

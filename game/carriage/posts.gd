@@ -267,8 +267,10 @@ func _use_of(pick: Area3D) -> StringName:
 	return pick.get_meta(&"use", &"") if pick != null else &""
 
 
+# Looking at the stop: in the Feira's siege (card #49) it shows the crowd,
+# though nothing there can be searched.
 func _at_stop() -> bool:
-	return Game.rules.can_search_stop() and view.halted()
+	return Game.rules.can_watch_stop() and view.halted()
 
 
 func _window_usable() -> bool:

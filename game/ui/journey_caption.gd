@@ -7,6 +7,8 @@
 # once they see the player at the uncovered window (visitor_at_window): the
 # line they say when held off (VisitorDef.held_line_key), as the brainstorm has
 # it ("reage como na cena do Segurar"). Their face is there to see who it is.
+# Since card #49 it also says the crowd closed in when the Feira's siege begins
+# (siege_began): the hands on the walls are heard from anywhere in the cabin.
 # Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
 # since noticing the silence is the clue, and the sound itself, which card #38
 # brings; the caption stays for who plays without sound.
@@ -14,6 +16,7 @@ class_name JourneyCaption
 extends Label
 
 const SCREAM_KEY := "ui.journey.scream"
+const SIEGE_KEY := "ui.journey.siege"
 ## Seconds the caption stays whole, then how long it takes to fade.
 const SHOWN_SECONDS := 3.0
 const FADE_SECONDS := 1.0
@@ -50,6 +53,8 @@ func wear(seconds: float) -> void:
 func _on_fact(fact: Fact) -> void:
 	if fact.type == FactTypes.VISITOR_FELL:
 		_show(SCREAM_KEY)
+	elif fact.type == FactTypes.SIEGE_BEGAN:
+		_show(SIEGE_KEY)
 	elif fact.type == FactTypes.VISITOR_AT_WINDOW:
 		var def := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
 		if def != null and def.held_line_key != "":

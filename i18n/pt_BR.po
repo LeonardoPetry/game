@@ -94,6 +94,10 @@ msgstr "Voltar ao refúgio"
 msgid "ui.journey.scream"
 msgstr "Um grito, lá fora."
 
+#. Legenda de quando a multidão cerca a carruagem no cerco da Feira (card #49), até existir som (#38).
+msgid "ui.journey.siege"
+msgstr "A multidão cerca a carruagem. Mãos batem nas paredes."
+
 #. Visitante de teste do fio condutor (card #34); só os testes o usam (tests/fixtures/), fora do jogo desde o card #82.
 msgid "visitor.test_knocker.name"
 msgstr "Visitante de teste"
@@ -350,6 +354,10 @@ msgstr "Lançar o gancho"
 #. Parada: algo segura a corda; soltar perde o achado.
 msgid "ui.stop.let_go"
 msgstr "Soltar a corda"
+
+#. Parada no cerco da Feira (card #49): chamar à porta o visitante com nome que o jogador mira no meio da multidão.
+msgid "ui.stop.call"
+msgstr "Chamar à porta"
 
 #. Parada: a corda feriu a mão do jogador; a mira treme até o refúgio.
 msgid "ui.stop.hand_hurt"

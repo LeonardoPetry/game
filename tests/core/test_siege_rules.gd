@@ -99,6 +99,17 @@ func test_the_crowd_hides_the_stop() -> void:
 	assert_eq(rules.finds_in_plain_sight(), [ContentFixture.FIND_PLAIN] as Array[StringName])
 
 
+# The stop is still there to look at during the siege, though not to search: the
+# window and the periscope show the crowd. A knock takes the view, as always.
+func test_the_besieged_stop_is_watched_but_not_searched() -> void:
+	var rules := _besieged()
+	assert_true(rules.can_watch_stop())
+	assert_false(rules.can_search_stop())
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(CallFromCrowd.new(SECOND))
+	assert_false(rules.can_watch_stop(), "someone is at the door")
+
+
 func test_calling_from_the_window_brings_them_to_the_door() -> void:
 	var rules := _besieged()
 	assert_false(rules.can_call_from_crowd(), "walking")
