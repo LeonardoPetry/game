@@ -13,6 +13,7 @@ Tudo o que está aqui é **Proposta**, salvo onde diz **Decidido** (que vem do b
 - **Decidido:** visual híbrido (interior 3D, exterior em camadas 2D, retratos 2D na porta) com um shader por cima de tudo: render em ~480×270, paleta de ~12 tons, dithering, vermelho reservado, grão e vinheta.
 - **Decidido:** arte gerada por IA e padronizada por pipeline; nada de vozes reais.
 - **Proposta do brainstorm:** Godot 4.7 com GDScript, GUT para testar as regras, Blender exportando `.glb`, Krita, Laigter, Audacity, Git LFS. Região, sobrevivente, final e números de equilíbrio como arquivos de dados, e um simulador que prova que toda run sorteada é justa.
+- **Decidido (card #117, Leonardo e Matheus, 19/12):** o Blender exportando `.glb` entrou para a cabine. Os modelos são feitos por script (`tools/blender/`), em tons chapados da paleta do guia, e o shader final dá o grão. Como gerar e as regras dos scripts estão em `tools/blender/LEIAME.md`.
 
 ## O que este documento acrescenta (proposta)
 

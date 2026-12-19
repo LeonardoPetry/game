@@ -214,11 +214,11 @@ content/
   finds/              achados, que podem aparecer em mais de uma região (card #55)
   door/               sinais e ações de investigação da porta, iguais em todas as regiões
 game/                 cenas e apresentação: flow/, carriage/, door/, map/, stage/, stop/, refuge/, ui/, shaders/
-assets/               o que o jogo usa, já processado: graphics/, audio/, fonts/
+assets/               o que o jogo usa, já processado: graphics/ (imagens e os modelos .glb), audio/, fonts/
 i18n/                 pt_BR.po, en.po
 tests/                GUT: project/ (configurações da fundação), core/, content/, save/, game/; render/ (com janela, card #40), helpers/ e fixtures/ (visitantes e regra de teste, fora do catálogo do jogo, card #82)
 simulation/           o simulador (roda sem janela, usa o core/)
-tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som   (.gdignore)
+tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som, modelos do Blender (.gdignore)
 arte/                 originais gerados, pranchas (referencia/), Krita, registro.csv     (.gdignore)
 som/                  gravações brutas (as sílabas) e originais de banco                 (.gdignore)
 creditos/             origem e licença de cada recurso de terceiros                      (.gdignore)
