@@ -22,6 +22,7 @@ arte/**/*.webp   filter=lfs diff=lfs merge=lfs -text
 arte/**/*.kra    filter=lfs diff=lfs merge=lfs -text
 arte/**/*.psd    filter=lfs diff=lfs merge=lfs -text
 arte/**/*.blend  filter=lfs diff=lfs merge=lfs -text
+arte/**/*.glb    filter=lfs diff=lfs merge=lfs -text
 
 som/**/*.wav     filter=lfs diff=lfs merge=lfs -text
 som/**/*.ogg     filter=lfs diff=lfs merge=lfs -text
