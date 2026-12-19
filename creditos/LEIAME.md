@@ -4,6 +4,10 @@ Origem e licença de cada recurso de terceiros, registradas no momento em que el
 
 - `sons.csv`: os sons de banco (card #38). Cada linha liga o arquivo que o jogo toca (`assets/audio/`) ao original guardado em `som/`, com o autor, o link, a licença e o que foi alterado.
 
+## Pendente: a carruagem por fora (card #118)
+
+O modelo 3D da carruagem por fora (`arte/carruagem/`) foi gerado no plano gratuito do Tripo, e a licença das saídas desse plano não foi confirmada: há páginas do Tripo que dizem CC BY 4.0, e outras que dizem uso não comercial. Ele não entra na `main` antes de alguém conferir no navegador (`arte/carruagem/LEIAME.md`, "Licença"). Se for CC BY, ganha uma linha aqui, com atribuição ao Tripo, e um texto na lista abaixo.
+
 ## O que vai na tela de créditos do jogo
 
 Toda linha com `credito_exigido` = `sim` (CC BY) precisa aparecer na tela de créditos, com título, autor, link e licença, e dizendo que o som foi alterado. CC0 não exige crédito, mas a linha fica registrada do mesmo jeito.
