@@ -44,12 +44,12 @@
 # bus's low-pass, which the Voices bus goes through (docs/arquitetura.md,
 # section 12), opens as the door swings, so the gap lets the voice in.
 # In the Feira's siege (card #49) the crowd's hands bang on the door, quicker
-# and harder than a knock, while nobody is at it.
+# and harder than a knock, while nobody is at it, and each bang jolts the cabin
+# around the player: the carriage rocks with the crowd.
 # Decoration (section 6): it touches no rule and draws from no generator.
 # Left out on purpose: the red accent mark on the flame (the shader card, #40),
-# the door's and the flame's sound, which come with their cards, the carriage
-# rocking in the siege, and muffling the rain and the wind with the door: the
-# Exterior bus has no filter yet.
+# the door's and the flame's sound, which come with their cards, and muffling
+# the rain and the wind with the door: the Exterior bus has no filter yet.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
@@ -105,6 +105,8 @@ const PUSH_STRENGTH := 2.0
 ## hard each shakes it, against a calm knock's.
 const SIEGE_BANG_EVERY := 1.1
 const SIEGE_BANG_STRENGTH := 1.6
+## How far each bang of the siege jolts the cabin sideways, in metres.
+const SIEGE_JOLT := 0.012
 ## The physics layer of what the sight can find.
 const USABLE_LAYER := CabinWalker.USABLE
 
@@ -130,6 +132,8 @@ var _at_door := false
 var _knocker := &""
 var _next_knock := 0.0
 var _shaking := 0.0
+# The last bang was the siege's: it jolts the cabin, not only the door.
+var _siege_bang := false
 # How hard the last knock shook, against a calm visitor's (KNOCK_BY_MOOD).
 var _knock_strength := 1.0
 # Where the door swings to, kept apart from the shake laid over it.
@@ -138,6 +142,8 @@ var _door_angle := 0.0
 var _pushed := false
 
 @onready var _door_hinge: Node3D = %DoorHinge
+@onready var _cabin: Node3D = $Cabin
+@onready var _cabin_rest: Vector3 = _cabin.position
 @onready var _lantern: Node3D = %Lantern
 @onready var _lantern_light: OmniLight3D = %LanternLight
 @onready var _lantern_flame: MeshInstance3D = %LanternFlame
@@ -270,6 +276,7 @@ func _knock_on(delta: float) -> void:
 	if _next_knock <= 0.0:
 		_next_knock = every
 		_knock_strength = PUSH_STRENGTH if _pushed else pace.y
+		_siege_bang = besieged and not _pushed
 		_shaking = KNOCK_SECONDS
 		_dust.restart()
 
@@ -342,6 +349,8 @@ func _settle(weight: float) -> void:
 	var swing := OPEN_ANGLE if _door_open else (GAP_ANGLE if _gap_open else 0.0)
 	_door_angle = lerpf(_door_angle, swing, weight)
 	_door_hinge.rotation.y = _door_angle + shake
+	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0
+	_cabin.position = _cabin_rest + Vector3(0.0, 0.0, jolt)
 	_set_muffle(muffle_cutoff(_door_angle))
 	var target := _lantern_rest
 	if _lantern_raised:

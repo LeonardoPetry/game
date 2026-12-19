@@ -159,6 +159,24 @@ func test_hands_bang_on_the_door_with_nobody_at_it() -> void:
 	assert_true(banged)
 
 
+# The carriage rocks with the crowd: each bang jolts the cabin around the
+# player, and it is back in its place once the siege is left behind.
+func test_the_cabin_jolts_with_each_bang_of_the_siege() -> void:
+	var carriage := _main.get_node("WorldView/World/Carriage")
+	var cabin := carriage.get_node("Cabin") as Node3D
+	var rest := cabin.position
+	_go_to_siege()
+	var jolted := false
+	for frame: int in roundi(2.0 / FRAME):
+		carriage._process(FRAME)
+		jolted = jolted or not cabin.position.is_equal_approx(rest)
+	assert_true(jolted)
+	Game.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	for frame: int in roundi(2.0 / FRAME):
+		carriage._process(FRAME)
+	assert_true(cabin.position.is_equal_approx(rest))
+
+
 func test_faces_press_on_the_window_only_in_the_siege() -> void:
 	var faces := _main.find_children("*", "WindowCrowd", true, false)[0] as WindowCrowd
 	assert_false(faces.visible)
