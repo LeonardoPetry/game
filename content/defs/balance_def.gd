@@ -121,3 +121,22 @@ extends Resource
 @export_range(0.0, 3600.0) var lightning_every_dry: float = 120.0
 @export_range(0.0, 3600.0) var lightning_every_rain: float = 40.0
 @export_range(0.0, 3600.0) var lightning_every_storm: float = 15.0
+
+@export_group("Ignored")
+## What a visitor ignored at the door does (card #98, numbers chosen by Matheus
+## on 18/12, a Proposta until the playtest #53): weights, not chances, drawn in
+## this order. All at zero: they leave, as before the card.
+@export_range(0, 100) var ignored_leave_weight: int = 40
+@export_range(0, 100) var ignored_wait_weight: int = 20
+@export_range(0, 100) var ignored_window_weight: int = 25
+@export_range(0, 100) var ignored_later_weight: int = 15
+## Seconds after the ignoring until one who waits knocks again, or one who
+## looks for another way in shows at the window, drawn between these two.
+@export_range(0.0, 600.0) var ignored_return_least: float = 4.0
+@export_range(0.0, 600.0) var ignored_return_most: float = 12.0
+## Seconds the face stays at the uncovered window once it saw the player.
+@export_range(0.5, 600.0) var window_face_seconds: float = 6.0
+## Points of patience a deceived visitor holds against the player: who comes
+## back another day, and who saw them through the window. Worn like the time,
+## so never below what N still needs.
+@export_range(0, 20) var ignored_grudge: int = 2

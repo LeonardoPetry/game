@@ -206,6 +206,92 @@ func test_under_the_map_the_sight_uses_nothing() -> void:
 	assert_false(_walker().covered)
 
 
+# Card #98, Matheus's design of 18/12: the patched cloth hangs rolled above the
+# window; the sight finds the roll, interact lets it down, and the cloth then is
+# what the sight finds, and interact rolls it back up. Through the sight, as
+# played.
+func test_the_rolled_cloth_comes_down_and_goes_back_up() -> void:
+	var cloth := _carriage().get_node("Cabin/WindowCloth") as Node3D
+	var sheet := cloth.get_node("Sheet") as MeshInstance3D
+	assert_false(sheet.visible, "the cloth hangs down from the start")
+	assert_true((cloth.get_node("Ties") as Node3D).visible, "the roll is not tied")
+	_aim_at(cloth.global_position)
+	await wait_physics_frames(2)
+	assert_eq(_walker().aimed(), cloth.get_node("Pick"), "the sight misses the rolled cloth")
+	assert_true(_posts().can_use(_walker().aimed()))
+	_posts()._unhandled_input(_interact())
+	assert_true(Game.rules.window_covered())
+	cloth.call(&"_process", 1.0)
+	assert_true(sheet.visible)
+	assert_almost_eq((sheet.mesh as QuadMesh).size.y, 0.64, 0.001, "the cloth stopped short of the sill")
+	assert_false((cloth.get_node("Ties") as Node3D).visible)
+	_aim_at(cloth.global_position + Vector3(0.0, -0.3, 0.0))
+	await wait_physics_frames(2)
+	assert_eq(_walker().aimed(), cloth.get_node("Pick"), "the sight misses the cloth let down")
+	_posts()._unhandled_input(_interact())
+	assert_false(Game.rules.window_covered())
+	cloth.call(&"_process", 1.0)
+	assert_false(sheet.visible)
+
+
+# The window's post has a use while an ignored visitor looks in, even with no
+# stop behind them, and none with the cloth down, which hides everything.
+func test_the_window_shows_the_face_and_the_cloth_hides_it() -> void:
+	var balance := Game.content.balance()
+	balance.ignored_leave_weight = 0
+	balance.ignored_window_weight = 1
+	Game.content.visitor(KNOCKER).portrait = ContentFixture.portrait()
+	# The door showed the knocker before they had a portrait: shown again, with it.
+	_carriage().get_node("Portrait").call(&"_show", ContentFixture.portrait())
+	var door_figure := _carriage().get_node("Portrait/Figure") as MeshInstance3D
+	assert_true(door_figure.visible, "the knocker does not show at the door")
+	var face := _carriage().get_node("WindowFace") as Node3D
+	var figure := face.get_node("Figure") as MeshInstance3D
+	assert_false(figure.visible, "a face at the window before anyone was ignored")
+	Game.submit(IgnoreVisitor.new(KNOCKER))
+	assert_false(_posts().usable(RunState.POST_WINDOW))
+	Game.submit(PassTime.new(Game.rules.state.ignored_due - Game.rules.state.time_of_day))
+	assert_eq(Game.rules.face_at_window(), KNOCKER)
+	assert_true(figure.visible, "the face does not show at the window")
+	# The door's portrait first sees the ignored visitor go, then shows the door.
+	_carriage().get_node("Portrait").call(&"_process", 60.0)
+	assert_false(door_figure.visible, "the face shows at the door too")
+	assert_false((face.get_node("Backdrop") as MeshInstance3D).visible, "the window shows a backdrop behind the face")
+	assert_eq(_caption().text, "%s.held" % KNOCKER, "what the face says through the glass")
+	assert_true(_posts().usable(RunState.POST_WINDOW))
+	assert_true(_posts().enter(RunState.POST_WINDOW))
+	assert_true(_posts().leave())
+	Game.submit(CoverWindow.new())
+	assert_false(figure.visible, "the cloth left the face at the window")
+	assert_false(_posts().usable(RunState.POST_WINDOW), "a window with the cloth down")
+
+
+# REGRESSÃO — review of #98: the core takes the face's coming before a lightning
+# of the same step so the flash lights it, but the window's portrait only knew of
+# the face once the step ended, and let that flash go by.
+func test_a_lightning_as_the_face_comes_lights_it() -> void:
+	var balance := Game.content.balance()
+	balance.ignored_leave_weight = 0
+	balance.ignored_window_weight = 1
+	Game.content.visitor(KNOCKER).portrait = ContentFixture.portrait()
+	Game.submit(IgnoreVisitor.new(KNOCKER))
+	# Seated at the window as the face comes, the stop's searches aside.
+	Game.rules.state.post = RunState.POST_WINDOW
+	Game.rules.state.next_lightning = Game.rules.state.ignored_due
+	Game.submit(PassTime.new(Game.rules.state.ignored_due - Game.rules.state.time_of_day))
+	assert_eq(Game.rules.face_at_window(), KNOCKER)
+	var face := _carriage().get_node("WindowFace")
+	assert_gt(face.get(&"flash") as float, 0.0, "the flash went by the face")
+
+
+# The roof's lens over the door sees only the visitor's layer: the face at the
+# window must not join the door's visitor in it.
+func test_the_roof_lens_never_sees_the_face_at_the_window() -> void:
+	var face := _carriage().get_node("WindowFace") as Node3D
+	for mesh: MeshInstance3D in face.find_children("*", "MeshInstance3D", true, false):
+		assert_eq(mesh.layers & (1 << 4), 0, "%s is on the visitor's layer" % mesh.name)
+
+
 # As a load does: a new RunRules on a saved state, wired to Game's signals.
 func _swap_in(state: RunState) -> void:
 	Game.rules.fact_recorded.disconnect(Game.fact_recorded.emit)
@@ -258,3 +344,16 @@ func _carriage() -> Node3D:
 
 func _door_plaque() -> Control:
 	return _main.get_node("Interface/Door/Plaque") as Control
+
+
+func _caption() -> Label:
+	return _main.get_node("Interface/JourneyCaption") as Label
+
+
+# Stands the player in the middle of the cabin, looking at this point.
+func _aim_at(point: Vector3) -> void:
+	var walker := _walker()
+	walker.global_position = Vector3(0.2, 0.0, 0.2)
+	var at := point - (walker.global_position + Vector3(0.0, CabinWalker.EYE_HEIGHT, 0.0))
+	walker.angles = Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	walker.place_eyes(1.0)

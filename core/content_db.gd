@@ -381,6 +381,12 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: a sigh must come between none and one point of patience" % numbers.id)
 		if numbers.door_seconds_per_action < 0.0:
 			problems.append("%s: the seconds of door for each action are below zero" % numbers.id)
+		if mini(mini(numbers.ignored_leave_weight, numbers.ignored_wait_weight), mini(numbers.ignored_window_weight, numbers.ignored_later_weight)) < 0 or numbers.ignored_grudge < 0:
+			problems.append("%s: what an ignored visitor does weighs below zero" % numbers.id)
+		if numbers.ignored_return_least < 0.0 or numbers.ignored_return_least > numbers.ignored_return_most:
+			problems.append("%s: an ignored visitor must come back between least and most seconds" % numbers.id)
+		if numbers.window_face_seconds <= 0.0:
+			problems.append("%s: the face at the window must stay a while" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is SyllableBankDef:

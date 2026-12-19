@@ -3,6 +3,10 @@
 # middle of the screen, above every plaque and the map, since the scream reaches
 # the cabin whatever the player looks at. It shows only what the fact says
 # happened (visitor_fell), and not who: the player hears a scream, not a name.
+# Since card #98 it also carries what an ignored visitor says through the glass
+# once they see the player at the uncovered window (visitor_at_window): the
+# line they say when held off (VisitorDef.held_line_key), as the brainstorm has
+# it ("reage como na cena do Segurar"). Their face is there to see who it is.
 # Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
 # since noticing the silence is the clue, and the sound itself, which card #38
 # brings; the caption stays for who plays without sound.
@@ -44,9 +48,16 @@ func wear(seconds: float) -> void:
 
 
 func _on_fact(fact: Fact) -> void:
-	if fact.type != FactTypes.VISITOR_FELL:
-		return
-	text = SCREAM_KEY
+	if fact.type == FactTypes.VISITOR_FELL:
+		_show(SCREAM_KEY)
+	elif fact.type == FactTypes.VISITOR_AT_WINDOW:
+		var def := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
+		if def != null and def.held_line_key != "":
+			_show(def.held_line_key)
+
+
+func _show(key: String) -> void:
+	text = key
 	_left = SHOWN_SECONDS + FADE_SECONDS
 	modulate.a = 1.0
 	visible = true

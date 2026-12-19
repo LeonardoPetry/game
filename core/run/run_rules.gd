@@ -164,7 +164,7 @@ func submit(command: Command) -> bool:
 	elif command is HoldDoor:
 		applied = _hold_door((command as HoldDoor).visitor_id, (command as HoldDoor).presses)
 	elif command is IgnoreVisitor:
-		applied = _answer_door((command as IgnoreVisitor).visitor_id, FactTypes.VISITOR_IGNORED, VisitorInstance.AWAY)
+		applied = _ignore((command as IgnoreVisitor).visitor_id)
 	elif command is Investigate:
 		applied = _investigate((command as Investigate).visitor_id, (command as Investigate).action_id)
 	elif command is Choose:
@@ -194,6 +194,10 @@ func submit(command: Command) -> bool:
 		applied = _enter_post((command as EnterPost).post)
 	elif command is LeavePost:
 		applied = _leave_post()
+	elif command is CoverWindow:
+		applied = _cover_window(true)
+	elif command is UncoverWindow:
+		applied = _cover_window(false)
 	else:
 		push_error("RunRules has no rule for command %s" % command)
 	# Time passes ten times a second, and every screen repaints on
@@ -665,6 +669,50 @@ func can_search_stop() -> bool:
 	return _stop_here() != null and visitor_at_door() == &"" and held_by() == &""
 
 
+## Whether the player can search the stop with this action now: the cloth over
+## the window (card #98) stops the searches taken through it, not the periscope's.
+func can_search_stop_with(action_id: StringName) -> bool:
+	var action := _content.investigation(action_id)
+	return can_search_stop() and action != null and action.searches_stop and not (state.window_covered and _through_window(action))
+
+
+## Whether the cloth is down over the right window (card #98).
+func window_covered() -> bool:
+	return state.window_covered
+
+
+## The visitor the player ignored who is looking in at the uncovered window now
+## (card #98), or &"" when nobody is.
+func face_at_window() -> StringName:
+	return state.ignored if state.ignored_plan == RunState.IGNORED_AT_WINDOW else &""
+
+
+## What an ignored visitor does for a roll in [0, 1], by the weights of the
+## balance in their order: leave, wait, window, later. randf() can return 1.0,
+## which falls on the last weight that is not zero. No weight at all, or no
+## balance: they leave, as before card #98.
+static func ignored_plan_for(roll: float, balance: BalanceDef) -> StringName:
+	if balance == null:
+		return RunState.IGNORED_LEAVE
+	var plans: Array[StringName] = [RunState.IGNORED_LEAVE, RunState.IGNORED_WAIT, RunState.IGNORED_WINDOW, RunState.IGNORED_LATER]
+	var weights: Array[int] = [balance.ignored_leave_weight, balance.ignored_wait_weight, balance.ignored_window_weight, balance.ignored_later_weight]
+	var total := 0
+	for weight: int in weights:
+		total += maxi(0, weight)
+	if total <= 0:
+		return RunState.IGNORED_LEAVE
+	var point := roll * total
+	var last := RunState.IGNORED_LEAVE
+	for i: int in plans.size():
+		if weights[i] <= 0:
+			continue
+		last = plans[i]
+		if point < weights[i]:
+			return plans[i]
+		point -= weights[i]
+	return last
+
+
 ## Whether this action has searched the stop since the carriage arrived: what the
 ## screen keeps showing (the lantern raised) until it leaves.
 func searched_this_visit(action_id: StringName) -> bool:
@@ -847,6 +895,119 @@ func _answer_door(visitor_id: StringName, fact_type: StringName, new_place: Stri
 	return true
 
 
+# Ignoring is pretending nobody is in (card #98): the visitor decides alone,
+# from the ignored generator (section 6), what to do. Two numbers each time,
+# whatever comes out, so the generator moves the same. A newer plan takes the
+# place of one still to come: one ignored visitor at a time, like the knocks.
+func _ignore(visitor_id: StringName) -> bool:
+	if not _answer_door(visitor_id, FactTypes.VISITOR_IGNORED, VisitorInstance.AWAY):
+		return false
+	var balance := _content.balance()
+	var rng := state.rngs.get_rng(RunRngs.IGNORED)
+	var plan := ignored_plan_for(rng.randf(), balance)
+	var delay := rng.randf()
+	_forget_ignored()
+	match plan:
+		RunState.IGNORED_WAIT, RunState.IGNORED_WINDOW:
+			var seconds := lerpf(balance.ignored_return_least, balance.ignored_return_most, delay)
+			_plan_ignored(visitor_id, plan, maxi(1, roundi(seconds * PassTime.STEPS_PER_SECOND)))
+		RunState.IGNORED_LATER:
+			_resent(state.visitors[visitor_id])
+	return true
+
+
+func _plan_ignored(visitor_id: StringName, plan: StringName, steps: int) -> void:
+	state.ignored = visitor_id
+	state.ignored_plan = plan
+	state.ignored_due = state.time_of_day + steps
+
+
+# The plan stays where the visitor was: whoever the carriage leaves, by a road,
+# back to the refuge or into a new day, does nothing more today.
+func _forget_ignored() -> void:
+	state.ignored = &""
+	state.ignored_plan = &""
+	state.ignored_due = RunState.NOTHING_DUE
+
+
+# The ignored plan's time came. One who waited knocks again, unless someone
+# else took the door. One who went round to the window looks in: at a covered
+# window they find nobody and go; at an uncovered one they see the player, the
+# pretending falls, and they stay a while at the glass, resentful. The window
+# is no way in (Decidido): they stay away.
+func _ignored_due() -> void:
+	var visitor_id := state.ignored
+	var plan := state.ignored_plan
+	_forget_ignored()
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	if visitor == null or visitor.place != VisitorInstance.AWAY:
+		return
+	match plan:
+		RunState.IGNORED_WAIT:
+			if visitor_at_door() == &"":
+				visitor.knock_again()
+				_record(FactTypes.VISITOR_KNOCKED, {"visitor": visitor_id})
+				_perceived = true
+		RunState.IGNORED_WINDOW:
+			var balance := _content.balance()
+			# With no balance to say how long a face stays, the visitor just leaves.
+			if state.window_covered or balance == null:
+				return
+			_plan_ignored(visitor_id, RunState.IGNORED_AT_WINDOW, maxi(1, roundi(balance.window_face_seconds * PassTime.STEPS_PER_SECOND)))
+			_record(FactTypes.VISITOR_AT_WINDOW, {"visitor": visitor_id})
+			_resent(visitor)
+			if state.post == RunState.POST_WINDOW:
+				_look_at_face()
+			_perceived = true
+		RunState.IGNORED_AT_WINDOW:
+			_perceived = true
+
+
+# A deceived visitor holds it against the player (card #98): the grudge wears
+# the patience as the time does away from the door, so never below what the
+# actions of N still need in a new encounter (_wear). A visitor the time never
+# wears bears none, and with no balance there is no grudge to bear.
+func _resent(visitor: VisitorInstance) -> void:
+	var def := _content.visitor(visitor.visitor_id)
+	var balance := _content.balance()
+	var per_point := _steps_per_point(def) if def != null else 0
+	if per_point <= 0 or balance == null:
+		return
+	var left := def.patience * per_point - visitor.patience_spent * per_point - visitor.worn_steps
+	visitor.worn_steps += clampi(left - _reserve_steps(def, 0) - 1, 0, balance.ignored_grudge * per_point)
+
+
+# Looking at the face through the glass shows what the open gap shows (card
+# #98), for nothing: the visitor is not answering, and the player only looks.
+# The quirks of a human show the same way. Not part of the door's N/M (decided
+# by Matheus on 18/12), as the silence of card #96 is not: it comes after the
+# door.
+func _look_at_face() -> void:
+	var visitor_id := face_at_window()
+	if visitor_id == &"":
+		return
+	for tell_id: StringName in _tells_of(state.visitors[visitor_id]):
+		if _reveals(tell_id, DOOR_GAP) and _weather_shows(tell_id):
+			_see_tell(visitor_id, tell_id)
+
+
+# Letting the cloth down shuts out a face at the window: they no longer see the
+# player, and go.
+func _cover_window(covered: bool) -> bool:
+	if state.window_covered == covered:
+		return false
+	state.window_covered = covered
+	if covered and face_at_window() != &"":
+		_forget_ignored()
+	return true
+
+
+# Whether this search of a stop looks through the right window: one with no
+# post of its own is taken where the stop is seen, the window (InvestigationDef.post).
+static func _through_window(action: InvestigationDef) -> bool:
+	return action.post == &"" or action.post == RunState.POST_WINDOW
+
+
 # Held against one who forces it, the door gives if the player pressed too
 # little: the visitor is in, with no room asked, as when the patience runs out.
 func _hold_door(visitor_id: StringName, presses: int) -> bool:
@@ -939,7 +1100,10 @@ static func _steps_per_point(def: VisitorDef) -> int:
 func _tells_of(visitor: VisitorInstance) -> Array[StringName]:
 	if visitor.nature == VisitorInstance.IMPOSTOR:
 		return visitor.tells
-	return ids_of(_content.visitor(visitor.visitor_id).quirks)
+	# A visitor the catalog no longer has (a run saved before it changed) shows
+	# nothing, rather than breaking whoever looks.
+	var def := _content.visitor(visitor.visitor_id)
+	return ids_of(def.quirks) if def != null else [] as Array[StringName]
 
 
 ## The ids of these definitions, each once, in id order. Empty references are
@@ -984,6 +1148,7 @@ func _return_to_refuge() -> bool:
 	if state.region != &"":
 		_leave_behind()
 	state.next_knock = RunState.NO_KNOCK
+	_forget_ignored()
 	state.region = &""
 	state.map_node = &""
 	_record(FactTypes.REFUGE_RETURNED)
@@ -1002,6 +1167,7 @@ func _enter_region(region_id: StringName) -> bool:
 	# After region_entered, so whoever is left knocking was turned away in this
 	# expedition and does not knock again in it.
 	_leave_behind()
+	_forget_ignored()
 	_check_rules(Checkpoints.REGION_ENTER)
 	_check_stop_arrival()
 	return true
@@ -1062,6 +1228,7 @@ func _travel(road_id: StringName) -> bool:
 		return false
 	_let_go()
 	_leave_behind()
+	_forget_ignored()
 	state.map_node = to
 	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to})
 	# Before the knock: a lantern put out on the way is dark for it too.
@@ -1229,8 +1396,7 @@ func _check_stop_arrival() -> void:
 # Searching again is another search (another flash to wait for), but a find is
 # seen for the first time only once.
 func _search_stop(action_id: StringName) -> bool:
-	var action := _content.investigation(action_id)
-	if not can_search_stop() or action == null or not action.searches_stop:
+	if not can_search_stop_with(action_id):
 		return false
 	var stop := current_stop()
 	_record(FactTypes.STOP_SEARCHED, {"stop": stop, "action": action_id})
@@ -1559,6 +1725,7 @@ func _start_next_day() -> void:
 	# The knocks come from the roads (card #94), not from the day: a knock on
 	# its way stays with the day it was drawn for.
 	state.next_knock = RunState.NO_KNOCK
+	_forget_ignored()
 	for visitor: VisitorInstance in state.visitors.values():
 		if visitor.place == VisitorInstance.OUTSIDE:
 			visitor.knock_again()
@@ -1586,6 +1753,8 @@ func _pass_time(steps: int) -> bool:
 			stretch = mini(stretch, state.next_lightning - state.time_of_day)
 		if state.next_knock != RunState.NO_KNOCK:
 			stretch = mini(stretch, state.next_knock - state.time_of_day)
+		if state.ignored_due != RunState.NOTHING_DUE:
+			stretch = mini(stretch, state.ignored_due - state.time_of_day)
 		var waited := _wear(stretch)
 		state.time_of_day += waited
 		left -= waited
@@ -1595,15 +1764,20 @@ func _pass_time(steps: int) -> bool:
 
 
 # What the time reached falls in the order it falls, so a lightning after a
-# knock lights whoever knocked; the knock wins a tie (card #94).
+# knock lights whoever knocked; the knock wins a tie (card #94), and the plan of
+# an ignored visitor comes before the lightning too, which then lights the face
+# at the window (card #98).
 func _fall_due() -> void:
 	while true:
-		var lightning_due := state.next_lightning != RunState.NO_LIGHTNING and state.time_of_day >= state.next_lightning
-		var knock_due := state.next_knock != RunState.NO_KNOCK and state.time_of_day >= state.next_knock
-		if knock_due and (not lightning_due or state.next_knock <= state.next_lightning):
+		var lightning := state.next_lightning if state.next_lightning != RunState.NO_LIGHTNING and state.time_of_day >= state.next_lightning else -1
+		var knock := state.next_knock if state.next_knock != RunState.NO_KNOCK and state.time_of_day >= state.next_knock else -1
+		var ignored := state.ignored_due if state.ignored_due != RunState.NOTHING_DUE and state.time_of_day >= state.ignored_due else -1
+		if knock >= 0 and (ignored < 0 or knock <= ignored) and (lightning < 0 or knock <= lightning):
 			state.next_knock = RunState.NO_KNOCK
 			_knock()
-		elif lightning_due:
+		elif ignored >= 0 and (lightning < 0 or ignored <= lightning):
+			_ignored_due()
+		elif lightning >= 0:
 			_strike()
 			state.next_lightning = _after_a_gap(state.next_lightning)
 		else:
@@ -1762,10 +1936,17 @@ func _strike() -> void:
 	_perceived = true
 	var visitor_id := visitor_at_door()
 	var lit_stop := &""
-	if visitor_id == &"" and can_search_stop() and (state.post == RunState.POST_WINDOW or state.post == RunState.POST_PERISCOPE):
+	var through_window := state.post == RunState.POST_WINDOW and not state.window_covered
+	if visitor_id == &"" and can_search_stop() and (through_window or state.post == RunState.POST_PERISCOPE):
 		lit_stop = current_stop()
 	var seen := visitor_id if visitor_id != &"" and _sees_the_visitor(visitor_id) else &""
-	_record(FactTypes.LIGHTNING_STRUCK, {"post": state.post, "stop": lit_stop, "visitor": seen})
+	# The face at the window is lit for a player at it (card #98), when the flash
+	# showed nobody at the door, but shows no tell: the window has no backdrop
+	# for a shadow to fall on, so the lightning's tells show at the door only.
+	var lit := seen
+	if lit == &"" and through_window:
+		lit = face_at_window()
+	_record(FactTypes.LIGHTNING_STRUCK, {"post": state.post, "stop": lit_stop, "visitor": lit})
 	if lit_stop != &"":
 		for find_id: StringName in finds_shown_by_lightning():
 			if state.facts.count(FactTypes.FIND_SEEN, {"stop": lit_stop, "find": find_id}) == 0:
@@ -1788,6 +1969,8 @@ func _enter_post(post: StringName) -> bool:
 	if state.post != RunState.WALKING or not RunState.POSTS.has(post):
 		return false
 	state.post = post
+	if post == RunState.POST_WINDOW:
+		_look_at_face()
 	return true
 
 

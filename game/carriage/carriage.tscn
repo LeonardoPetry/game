@@ -16,6 +16,8 @@
 [ext_resource type="Script" path="res://game/carriage/cabin_walker.gd" id="14_walker"]
 [ext_resource type="Script" path="res://game/carriage/step_riders.gd" id="15_step_riders"]
 [ext_resource type="PackedScene" path="res://game/carriage/ambience.tscn" id="16_ambience"]
+[ext_resource type="Texture2D" path="res://assets/graphics/cabin/window_cloth.png" id="17_cloth"]
+[ext_resource type="Script" path="res://game/carriage/window_cloth.gd" id="18_window_cloth"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -94,6 +96,41 @@ uv1_scale = Vector3(1.4286, 0.625, 1)
 uv1_offset = Vector3(0.5, -0.5, 0)
 uv1_triplanar = true
 texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cloth"]
+albedo_texture = ExtResource("17_cloth")
+roughness = 1.0
+cull_mode = 2
+uv1_scale = Vector3(1.54, 1.54, 1.54)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cloth_tie"]
+albedo_color = Color(0.12, 0.09, 0.07, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cloth_roll"]
+resource_local_to_scene = true
+material = SubResource("StandardMaterial3D_cloth")
+top_radius = 0.04
+bottom_radius = 0.04
+height = 0.62
+radial_segments = 12
+rings = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_cloth_sheet"]
+resource_local_to_scene = true
+material = SubResource("StandardMaterial3D_cloth")
+size = Vector2(0.62, 0.001)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cloth_tie"]
+material = SubResource("StandardMaterial3D_cloth_tie")
+size = Vector3(0.1, 0.1, 0.025)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cloth_pick"]
+resource_local_to_scene = true
+size = Vector3(0.08, 0.12, 0.62)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flame"]
 albedo_color = Color(1, 0.7, 0.4, 1)
@@ -356,6 +393,42 @@ metadata/use = &"window"
 [node name="Shape" type="CollisionShape3D" parent="Cabin/WindowPick"]
 shape = SubResource("BoxShape3D_window_pick")
 
+[node name="WindowCloth" type="Node3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.96, 1.49, 0.175)
+script = ExtResource("18_window_cloth")
+
+[node name="Roll" type="MeshInstance3D" parent="Cabin/WindowCloth"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_cloth_roll")
+
+[node name="Sheet" type="MeshInstance3D" parent="Cabin/WindowCloth"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cloth_sheet")
+
+[node name="Ties" type="Node3D" parent="Cabin/WindowCloth"]
+
+[node name="TieFront" type="MeshInstance3D" parent="Cabin/WindowCloth/Ties"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_cloth_tie")
+
+[node name="TieBack" type="MeshInstance3D" parent="Cabin/WindowCloth/Ties"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_cloth_tie")
+
+[node name="Pick" type="Area3D" parent="Cabin/WindowCloth"]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+monitorable = false
+metadata/use = &"window_cloth"
+
+[node name="Shape" type="CollisionShape3D" parent="Cabin/WindowCloth/Pick"]
+shape = SubResource("BoxShape3D_cloth_pick")
+
 [node name="WindowSpot" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
 transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 0.7, 1.2, 0.2)
@@ -468,6 +541,10 @@ seat = NodePath("../Walker/Eyes")
 
 [node name="Portrait" parent="." instance=ExtResource("3_portrait")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)
+
+[node name="WindowFace" parent="." instance=ExtResource("3_portrait")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.35, 0.45, 0.1)
+at_window = true
 
 [node name="StepRiders" type="Node3D" parent="."]
 script = ExtResource("15_step_riders")

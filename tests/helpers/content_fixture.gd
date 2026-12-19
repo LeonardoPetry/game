@@ -96,6 +96,12 @@ static func balance(impostor_tells: Array[TellDef], min_tells: int = 1, max_fals
 	def.step_loss_per_length = 0.0
 	def.step_loss_per_strain = 0.0
 	def.mischief_chance = 0.0
+	# Whoever is ignored just leaves unless the test asks (card #98): one who
+	# waits would knock again, and one at the window would wear a grudge, in the
+	# middle of what the other tests look at.
+	def.ignored_wait_weight = 0
+	def.ignored_window_weight = 0
+	def.ignored_later_weight = 0
 	return def
 
 

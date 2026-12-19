@@ -7,7 +7,9 @@
 # screen's.
 #
 # A post takes the player only while it has a use: the door while someone is
-# there; the window while the carriage stands at a stop nobody interrupts; the
+# there; the window while the carriage stands at a stop nobody interrupts, or
+# while an ignored visitor's face looks in (card #98), and never with the cloth
+# down over it; the
 # periscope then, or while someone knocks, to look at them from the roof; the
 # hatch while the hook can be thrown or is out. When that use ends (a knock
 # interrupts the stop, the carriage rides on, the visitor goes), the player is
@@ -22,6 +24,11 @@
 # on 18/12): in hand is only the screen's, since no rule reads it, and the door
 # and the window offer to raise it only to a player who carries it. Hung at the
 # window by its search, it leaves the hand.
+#
+# The cloth rolled above the window (card #98, game/carriage/window_cloth.gd)
+# is used from walking like the lantern: interact lets it down over the window,
+# or rolls it back up. It is the core's (CoverWindow, UncoverWindow), since
+# who is outside sees the player only through an uncovered window.
 #
 # Under the map (#54) nothing here answers and the cursor is the map's; the map
 # is a key, not a post, so the post is kept (docs/arquitetura.md, section 7):
@@ -40,6 +47,7 @@ const PERISCOPE := &"investigation.periscope"
 ## Area3D).
 const TAKE_LANTERN := &"lantern"
 const HANG_LANTERN := &"lantern_hook"
+const WINDOW_CLOTH := &"window_cloth"
 
 @export var carriage: Node3D
 @export var walker: CabinWalker
@@ -131,6 +139,8 @@ func use(pick: Area3D) -> bool:
 		HANG_LANTERN:
 			_set_lantern_in_hand(false)
 			return true
+		WINDOW_CLOTH:
+			return Game.submit(UncoverWindow.new() if Game.rules.window_covered() else CoverWindow.new())
 	return enter(_use_of(pick))
 
 
@@ -143,6 +153,8 @@ func can_use(pick: Area3D) -> bool:
 			return carriage.call(&"lantern_can_be_taken")
 		HANG_LANTERN:
 			return lantern_in_hand()
+		WINDOW_CLOTH:
+			return Game.rules != null
 	return usable(_use_of(pick))
 
 
@@ -154,7 +166,7 @@ func usable(at: StringName) -> bool:
 		RunState.POST_DOOR:
 			return door.call(&"can_go_to_door")
 		RunState.POST_WINDOW:
-			return _at_stop()
+			return _window_usable()
 		RunState.POST_PERISCOPE:
 			return door.call(&"can_go_to_door") or _at_stop()
 		RunState.POST_HATCH:
@@ -231,6 +243,10 @@ func _at_stop() -> bool:
 	return Game.rules.can_search_stop() and view.halted()
 
 
+func _window_usable() -> bool:
+	return not Game.rules.window_covered() and (_at_stop() or Game.rules.face_at_window() != &"")
+
+
 # The door's screen ends the door's post on its own: cancel, a door left with
 # nobody at it.
 func _on_door_approach(at_door: bool) -> void:
@@ -257,7 +273,7 @@ func _keep_posts_in_step() -> void:
 	var kept := true
 	match at:
 		RunState.POST_WINDOW:
-			kept = _at_stop()
+			kept = _window_usable()
 		RunState.POST_PERISCOPE:
 			kept = _still_watched() if _looking_at_visitor else view.periscope_up and _at_stop()
 		RunState.POST_HATCH:

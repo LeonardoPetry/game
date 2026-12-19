@@ -549,6 +549,17 @@ func _lightning() -> void:
 	Game.submit(PassTime.new(Game.rules.state.next_lightning - Game.rules.state.time_of_day))
 
 
+# Card #98: with the cloth down the window shows nothing of the stop, so its
+# post has no use, until the cloth goes back up.
+func test_the_cloth_down_closes_the_window_s_post_at_a_stop() -> void:
+	_go_to_stop()
+	assert_true(_posts().usable(RunState.POST_WINDOW))
+	Game.submit(CoverWindow.new())
+	assert_false(_posts().usable(RunState.POST_WINDOW), "searches through the cloth")
+	Game.submit(UncoverWindow.new())
+	assert_true(_posts().usable(RunState.POST_WINDOW))
+
+
 func _go_to_stop() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()

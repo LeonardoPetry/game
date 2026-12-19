@@ -19,7 +19,9 @@ extends RefCounted
 ## 8: the next knock a road brought, and visitors on the step (#94).
 ## 9: the journey generator, and visitors lost from the step (#96).
 ## 10: where each visitor's encounter begins in the fact log (#89).
-const SAVE_VERSION := 10
+## 11: the window's cloth, the ignored generator and the plan of the visitor
+## last ignored (#98).
+const SAVE_VERSION := 11
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -112,6 +114,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_8_to_9(run)
 	if version < 10:
 		run = _from_9_to_10(run)
+	if version < 11:
+		run = _from_10_to_11(run)
 	return run
 
 
@@ -236,6 +240,20 @@ static func _from_9_to_10(run: Variant) -> Variant:
 	return run
 
 
+# Version 10 came before the window (card #98): the window was always uncovered,
+# whoever was ignored just left, and nothing drew from the ignored generator,
+# which starts where a new run with that seed would have it.
+static func _from_10_to_11(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("rngs") is Dictionary and (run as Dictionary).get("run_seed") is int):
+		return run
+	run["rngs"][String(RunRngs.IGNORED)] = RunRngs.fresh_state(run["run_seed"], RunRngs.IGNORED)
+	run["window_covered"] = false
+	run["ignored"] = ""
+	run["ignored_plan"] = ""
+	run["ignored_due"] = RunState.NOTHING_DUE
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -318,6 +336,8 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if data["next_knock"] != RunState.NO_KNOCK and data["next_knock"] <= data["time_of_day"]:
 		return false
+	if not (data.get("window_covered") is bool and _is_ignored_plan(data)):
+		return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:
 		return false
@@ -344,6 +364,23 @@ static func _is_run(run: Variant) -> bool:
 			if not (args.get(key) is String or args.get(key) is StringName):
 				return false
 	return true
+
+
+# Either no plan at all, or a pending plan of a visitor of the run, due ahead of
+# the clock like a knock: one behind would come due on the first step.
+static func _is_ignored_plan(data: Dictionary) -> bool:
+	if not (data.get("ignored") is String and data.get("ignored_plan") is String and data.get("ignored_due") is int):
+		return false
+	if data["ignored"] == "":
+		return data["ignored_plan"] == "" and data["ignored_due"] == RunState.NOTHING_DUE
+	# Whoever plans something was ignored and is away from the door, and the
+	# cloth let down sends a face at the window away (RunRules._cover_window).
+	var visitor: Variant = (data["visitors"] as Dictionary).get(data["ignored"])
+	if not (visitor is Dictionary and visitor.get("place") == String(VisitorInstance.AWAY)):
+		return false
+	if data.get("window_covered") == true and data["ignored_plan"] == String(RunState.IGNORED_AT_WINDOW):
+		return false
+	return RunState.IGNORED_PENDING.has(StringName(data["ignored_plan"])) and data["ignored_due"] > data["time_of_day"]
 
 
 # The carriage is either at the refuge (no region, no point) or on a point of a
