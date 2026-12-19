@@ -191,6 +191,25 @@ func test_raising_the_lantern_shows_only_with_it_in_hand() -> void:
 	assert_false(stop_lantern.visible, "the window offers a lantern the player does not carry")
 
 
+# Card #104, from the first play of the dialogue (#89): the visitor forced the
+# door at the end of the talk and went in, and nothing in the cabin seemed to
+# answer. Played here through the same presses: the player is up from the empty
+# door, and with no post in use the map is the way on, as the hint says (#102).
+func test_after_the_talk_sends_the_visitor_in_the_cabin_still_answers() -> void:
+	await _open([], 1.0, 1)
+	await _arrive_with_interact()
+	await _click(Vector2(240, 30))
+	await _click(Vector2(240, 30))
+	_main.get_node("Interface/Door").call(&"_process", DoorScreen.REPLY_GUARD_SECONDS)
+	await _click(_door_button(&"choice_knocker_who").get_global_rect().get_center())
+	assert_eq(Game.rules.state.visitors[KNOCKER].place, VisitorInstance.INSIDE, "the impostor did not force the door")
+	await _let_the_visitor_go()
+	await wait_process_frames(2)
+	assert_eq(Game.rules.state.post, RunState.WALKING, "the player stayed at an empty door")
+	# What the hint and the map key do from there is test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use.
+	assert_true((_main.get_node("Interface/MapHint") as Label).visible, "nothing says how to go on")
+
+
 # REGRESSÃO — card #102, review: the hint names the map's key as the InputMap
 # has it when it shows, not as it was when the screen started.
 func test_the_map_hint_names_the_key_the_map_has_now() -> void:
@@ -232,11 +251,12 @@ func test_the_controller_s_b_gets_up_from_the_hatch() -> void:
 
 # The main scene on the test catalog, plus these definitions, in a window of the
 # world's size.
-func _open(extra: Array[Resource]) -> void:
+func _open(extra: Array[Resource], impostor_chance := 0.5, patience := 5) -> void:
 	if is_instance_valid(_window):
 		_window.free()
 	var defs := ContentFixture.region_with_stop()
-	var knocker := ContentFixture.visitor(KNOCKER)
+	var knocker := ContentFixture.visitor(KNOCKER, impostor_chance)
+	knocker.patience = patience
 	var silence := ContentFixture.choice(&"choice.knocker.silence", null, ChoiceDef.NEUTRAL, ChoiceDef.WAIT)
 	var who := ContentFixture.choice(&"choice.knocker.who", ContentFixture.line(["line.knocker.who"], [silence]))
 	knocker.greeting = ContentFixture.line(["line.knocker.greeting"], [who, silence])

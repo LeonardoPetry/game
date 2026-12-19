@@ -135,28 +135,6 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Mood" type="Label" parent="Plaque/Subtitle"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
-autowrap_mode = 3
-
-[node name="SorePoint" type="Label" parent="Plaque/Subtitle"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
-text = "ui.door.sore_point"
-autowrap_mode = 3
-
-[node name="Sigh" type="Label" parent="Plaque/Subtitle"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
-text = "ui.door.sigh"
-autowrap_mode = 3
-
 [node name="Replies" type="VBoxContainer" parent="Plaque/Subtitle"]
 unique_name_in_owner = true
 visible = false
@@ -170,6 +148,43 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 0
 text = "ui.door.talk"
+
+[node name="Reaction" type="VBoxContainer" parent="Plaque"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -38.0
+offset_top = 6.0
+offset_right = 140.0
+offset_bottom = 60.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Mood" type="Label" parent="Plaque/Reaction"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SorePoint" type="Label" parent="Plaque/Reaction"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+text = "ui.door.sore_point"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Sigh" type="Label" parent="Plaque/Reaction"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
+text = "ui.door.sigh"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Bench" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
