@@ -456,15 +456,22 @@ func test_the_visitor_stands_outside_the_door() -> void:
 # Card #48: the door is at the back and the carriage rides away from it
 # (decided by Leonardo on 16/12), so the layers pass on its sides. From the
 # bench, a look out to each side, a little toward the door, crosses no part of
-# the cabin, and the stage stands outside.
+# the cabin, and the stage stands outside. Since card #117 the walls are one
+# model round the whole cabin, so the look is checked against its triangles,
+# not its bounding box.
 func test_each_side_wall_has_a_window_onto_the_stage() -> void:
 	var eye := BENCH_EYE
 	for side: float in [-1.0, 1.0]:
 		var outside := Vector3(side * 3.0, eye.y, eye.z - 1.3)
 		for part: Node in _carriage.get_node("Cabin").find_children("*", "MeshInstance3D", true, false):
 			var mesh := part as MeshInstance3D
-			var box := mesh.global_transform * mesh.get_aabb()
-			assert_null(box.intersects_segment(eye, outside), "%s shuts the window on the %s" % [mesh.name, "left" if side < 0.0 else "right"])
+			var faces := mesh.mesh.get_faces()
+			for i: int in range(0, faces.size(), 3):
+				var hit: Variant = Geometry3D.segment_intersects_triangle(eye, outside,
+						mesh.global_transform * faces[i], mesh.global_transform * faces[i + 1], mesh.global_transform * faces[i + 2])
+				assert_null(hit, "%s shuts the window on the %s" % [mesh.name, "left" if side < 0.0 else "right"])
+				if hit != null:
+					break
 	assert_not_null(_carriage.get_node_or_null("Stage"), "nothing stands outside")
 
 

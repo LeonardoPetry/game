@@ -3,12 +3,9 @@
 [ext_resource type="Script" path="res://game/carriage/carriage.gd" id="1_carriage"]
 [ext_resource type="Script" path="res://game/carriage/seated_camera.gd" id="2_camera"]
 [ext_resource type="PackedScene" path="res://game/door/portrait.tscn" id="3_portrait"]
-[ext_resource type="Texture2D" path="res://assets/graphics/cabin/wall.png" id="4_wall"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/floor.png" id="5_floor"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/ceiling.png" id="6_ceiling"]
-[ext_resource type="Texture2D" path="res://assets/graphics/cabin/bench_leather.png" id="7_bench"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/door.png" id="8_door"]
-[ext_resource type="Texture2D" path="res://assets/graphics/cabin/lantern.png" id="9_lantern"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/roots.png" id="10_roots"]
 [ext_resource type="PackedScene" path="res://game/stage/stage.tscn" id="11_stage"]
 [ext_resource type="PackedScene" path="res://game/stop/stop_view.tscn" id="12_stop_view"]
@@ -18,6 +15,11 @@
 [ext_resource type="PackedScene" path="res://game/carriage/ambience.tscn" id="16_ambience"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/window_cloth.png" id="17_cloth"]
 [ext_resource type="Script" path="res://game/carriage/window_cloth.gd" id="18_window_cloth"]
+[ext_resource type="PackedScene" uid="uid://dcnnk8prragku" path="res://assets/graphics/cabin/walls.glb" id="19_walls_model"]
+[ext_resource type="PackedScene" uid="uid://bndon17c0hbta" path="res://assets/graphics/cabin/bench.glb" id="20_bench_model"]
+[ext_resource type="PackedScene" uid="uid://d0gsxcbnlvcdv" path="res://assets/graphics/cabin/door.glb" id="21_door_model"]
+[ext_resource type="PackedScene" uid="uid://b751rpxkqlhga" path="res://assets/graphics/cabin/lantern.glb" id="22_lantern_model"]
+[ext_resource type="PackedScene" uid="uid://b1x070dsm8xeh" path="res://assets/graphics/cabin/hatch.glb" id="23_hatch_model"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -54,15 +56,6 @@ ambient_light_source = 2
 ambient_light_color = Color(0.35, 0.3, 0.26, 1)
 ambient_light_energy = 0.12
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
-albedo_texture = ExtResource("4_wall")
-roughness = 1.0
-uv1_scale = Vector3(0.526, 0.526, 0.526)
-uv1_offset = Vector3(0.5, 0, 0.5)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 0
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
 albedo_texture = ExtResource("5_floor")
 roughness = 1.0
@@ -77,14 +70,6 @@ albedo_texture = ExtResource("6_ceiling")
 roughness = 1.0
 uv1_scale = Vector3(0.5, 0.5, 0.5)
 uv1_offset = Vector3(0.5, 0, 0.5)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bench"]
-albedo_texture = ExtResource("7_bench")
-roughness = 1.0
-uv1_scale = Vector3(1.6, 1.6, 1.6)
 uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 0
@@ -142,42 +127,6 @@ emission_energy_multiplier = 2.0
 material = SubResource("StandardMaterial3D_floor")
 size = Vector3(2, 0.05, 2)
 
-[sub_resource type="BoxMesh" id="BoxMesh_side_wall_low"]
-material = SubResource("StandardMaterial3D_wall")
-size = Vector3(0.05, 0.85, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_side_wall_high"]
-material = SubResource("StandardMaterial3D_wall")
-size = Vector3(0.05, 0.45, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_side_wall_door_post"]
-material = SubResource("StandardMaterial3D_wall")
-size = Vector3(0.05, 0.6, 0.9)
-
-[sub_resource type="BoxMesh" id="BoxMesh_side_wall_front_post"]
-material = SubResource("StandardMaterial3D_wall")
-size = Vector3(0.05, 0.6, 0.55)
-
-[sub_resource type="BoxMesh" id="BoxMesh_back_wall"]
-material = SubResource("StandardMaterial3D_wall")
-size = Vector3(2, 1.9, 0.05)
-
-[sub_resource type="BoxMesh" id="BoxMesh_door_wall_side"]
-material = SubResource("StandardMaterial3D_wall")
-size = Vector3(0.65, 1.9, 0.05)
-
-[sub_resource type="BoxMesh" id="BoxMesh_door_wall_top"]
-material = SubResource("StandardMaterial3D_wall")
-size = Vector3(0.7, 0.3, 0.05)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bench"]
-material = SubResource("StandardMaterial3D_bench")
-size = Vector3(1.6, 0.45, 0.5)
-
-[sub_resource type="BoxMesh" id="BoxMesh_door_leaf"]
-material = SubResource("StandardMaterial3D_door")
-size = Vector3(0.7, 1.6, 0.04)
-
 [sub_resource type="BoxMesh" id="BoxMesh_periscope_tube"]
 material = SubResource("StandardMaterial3D_door")
 size = Vector3(0.07, 0.42, 0.07)
@@ -185,10 +134,6 @@ size = Vector3(0.07, 0.42, 0.07)
 [sub_resource type="BoxMesh" id="BoxMesh_periscope_eyepiece"]
 material = SubResource("StandardMaterial3D_door")
 size = Vector3(0.14, 0.08, 0.1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_hatch"]
-material = SubResource("StandardMaterial3D_door")
-size = Vector3(0.45, 0.02, 0.45)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dust"]
 shading_mode = 0
@@ -224,57 +169,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.925, 0)
 mesh = SubResource("BoxMesh_floor")
 surface_material_override/0 = SubResource("StandardMaterial3D_ceiling")
 
-[node name="WallLeftLow" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 0.425, 0)
-mesh = SubResource("BoxMesh_side_wall_low")
+[node name="CabinWalls" parent="Cabin" instance=ExtResource("19_walls_model")]
 
-[node name="WallLeftHigh" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 1.675, 0)
-mesh = SubResource("BoxMesh_side_wall_high")
-
-[node name="WallLeftDoorPost" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 1.15, -0.55)
-mesh = SubResource("BoxMesh_side_wall_door_post")
-
-[node name="WallLeftFrontPost" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.025, 1.15, 0.725)
-mesh = SubResource("BoxMesh_side_wall_front_post")
-
-[node name="WallRightLow" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 0.425, 0)
-mesh = SubResource("BoxMesh_side_wall_low")
-
-[node name="WallRightHigh" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 1.675, 0)
-mesh = SubResource("BoxMesh_side_wall_high")
-
-[node name="WallRightDoorPost" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 1.15, -0.55)
-mesh = SubResource("BoxMesh_side_wall_door_post")
-
-[node name="WallRightFrontPost" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.025, 1.15, 0.725)
-mesh = SubResource("BoxMesh_side_wall_front_post")
-
-[node name="WallBack" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 1.025)
-mesh = SubResource("BoxMesh_back_wall")
-
-[node name="DoorWallLeft" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.675, 0.95, -1.025)
-mesh = SubResource("BoxMesh_door_wall_side")
-
-[node name="DoorWallRight" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 0.95, -1.025)
-mesh = SubResource("BoxMesh_door_wall_side")
-
-[node name="DoorWallTop" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -1.025)
-mesh = SubResource("BoxMesh_door_wall_top")
-
-[node name="Bench" type="MeshInstance3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0.75)
-mesh = SubResource("BoxMesh_bench")
+[node name="Bench" parent="Cabin" instance=ExtResource("20_bench_model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.705)
 
 [node name="Roots" type="Decal" parent="Cabin"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.9, 1.45, -0.55)
@@ -289,9 +187,7 @@ cull_mask = 1
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0, -1.025)
 
-[node name="DoorLeaf" type="MeshInstance3D" parent="Cabin/DoorHinge"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0.8, 0)
-mesh = SubResource("BoxMesh_door_leaf")
+[node name="DoorLeaf" parent="Cabin/DoorHinge" instance=ExtResource("21_door_model")]
 
 [node name="LanternRest" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
@@ -309,14 +205,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.5, -0.75)
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.55, 0.45)
 
-[node name="LanternBody" type="Sprite3D" parent="Cabin/Lantern"]
-cast_shadow = 0
-pixel_size = 0.003
-billboard = 2
-shaded = false
-alpha_cut = 1
-texture_filter = 0
-texture = ExtResource("9_lantern")
+[node name="LanternBody" parent="Cabin/Lantern" instance=ExtResource("22_lantern_model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.035, 0)
 
 [node name="LanternPick" type="Area3D" parent="Cabin/Lantern"]
 unique_name_in_owner = true
@@ -394,7 +284,7 @@ metadata/use = &"window"
 shape = SubResource("BoxShape3D_window_pick")
 
 [node name="WindowCloth" type="Node3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.96, 1.49, 0.175)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.945, 1.49, 0.175)
 script = ExtResource("18_window_cloth")
 
 [node name="Roll" type="MeshInstance3D" parent="Cabin/WindowCloth"]
@@ -460,9 +350,8 @@ shape = SubResource("BoxShape3D_periscope_pick")
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.46, 0.12)
 
-[node name="Hatch" type="MeshInstance3D" parent="Cabin"]
+[node name="Hatch" parent="Cabin" instance=ExtResource("23_hatch_model")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.89, 0.2)
-mesh = SubResource("BoxMesh_hatch")
 
 [node name="HatchPick" type="Area3D" parent="Cabin"]
 unique_name_in_owner = true
