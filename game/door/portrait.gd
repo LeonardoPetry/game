@@ -25,6 +25,12 @@
 # backdrop stands just behind them: there is no depth to walk back into.
 # Breathing and the blinking rhythm are decoration
 # (section 6): their own generator, never a rule.
+# The same scene shows the face of an ignored visitor at the right window
+# (card #98) when at_window is on: it shows RunRules.face_at_window instead of
+# the visitor at the door, with no backdrop, since the window shows what is
+# behind them, and it simply goes when the core says they went, since nothing
+# was answered to hold them for. The lantern is never raised at the window, so
+# the eyes there never shine.
 #
 # Left out on purpose: the tells the portrait does not carry (rain that does not
 # wet, the voice ones), which come with the rain and the voice (#46); the
@@ -38,6 +44,8 @@ const EYE_SHINE := &"tell.eye_shine"
 const NO_SHADOW := &"tell.no_shadow_in_lightning"
 const LANTERN := &"investigation.lantern"
 
+## The render layer the roof's lens over the door sees (layer 5).
+const VISITOR_LAYER := 1 << 4
 ## Metres per pixel of the art: a portrait cut at the waist, 160 px tall, is a
 ## person about 0.9 m from the waist up.
 const PIXEL_SIZE := 0.0056
@@ -73,6 +81,9 @@ const GO_ASIDE := Vector3(-0.9, 0.0, 0.0)
 ## The share of the departure spent before they start to move: first the line
 ## is read.
 const MOVE_FROM := 0.35
+
+## Shows the face at the window instead of the visitor at the door (card #98).
+@export var at_window := false
 
 var breathing := true
 var blinks_fast := false
@@ -115,6 +126,12 @@ func _ready() -> void:
 	_rng.randomize()
 	_figure_rest = _figure.position
 	_shadow_rest = _shadow.position
+	($Backdrop as MeshInstance3D).visible = not at_window
+	# The roof's lens over the door sees only the visitor's render layer (5,
+	# game/carriage/carriage.gd): the face at the window is not theirs to see.
+	if at_window:
+		for mesh: MeshInstance3D in [$Backdrop, _shadow, _figure]:
+			mesh.layers &= ~VISITOR_LAYER
 	Game.state_changed.connect(_refresh)
 	Game.fact_recorded.connect(_on_fact)
 	# Nobody yet: _refresh only shows a portrait when the visitor changes, and
@@ -161,9 +178,11 @@ func _refresh(gone := false) -> void:
 	if _leaving:
 		return
 	var rules := Game.rules
-	var visitor := rules.visitor_at_door() if rules != null else &""
+	var visitor := &""
+	if rules != null:
+		visitor = rules.face_at_window() if at_window else rules.visitor_at_door()
 	var def: VisitorDef = Game.content.visitor(visitor) if visitor != &"" else null
-	if visitor != _visitor and not gone and departure_seconds(rules, _visitor) > 0.0:
+	if visitor != _visitor and not gone and not at_window and departure_seconds(rules, _visitor) > 0.0:
 		_go(rules)
 		return
 	if visitor != _visitor:
@@ -174,7 +193,7 @@ func _refresh(gone := false) -> void:
 		seen = rules.seen_tells(visitor)
 	breathing = not seen.has(NO_BREATH)
 	_blink_fast(seen.has(BLINK_RHYTHM))
-	eyes_shine = seen.has(EYE_SHINE) and rules.investigated_this_encounter(visitor, LANTERN)
+	eyes_shine = seen.has(EYE_SHINE) and not at_window and rules.investigated_this_encounter(visitor, LANTERN)
 	casts_shadow = not seen.has(NO_SHADOW)
 	_apply()
 
