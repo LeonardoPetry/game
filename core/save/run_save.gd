@@ -373,7 +373,12 @@ static func _is_ignored_plan(data: Dictionary) -> bool:
 		return false
 	if data["ignored"] == "":
 		return data["ignored_plan"] == "" and data["ignored_due"] == RunState.NOTHING_DUE
-	if not (data["visitors"] as Dictionary).has(data["ignored"]):
+	# Whoever plans something was ignored and is away from the door, and the
+	# cloth let down sends a face at the window away (RunRules._cover_window).
+	var visitor: Variant = (data["visitors"] as Dictionary).get(data["ignored"])
+	if not (visitor is Dictionary and visitor.get("place") == String(VisitorInstance.AWAY)):
+		return false
+	if data.get("window_covered") == true and data["ignored_plan"] == String(RunState.IGNORED_AT_WINDOW):
 		return false
 	return RunState.IGNORED_PENDING.has(StringName(data["ignored_plan"])) and data["ignored_due"] > data["time_of_day"]
 

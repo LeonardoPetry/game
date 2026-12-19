@@ -862,7 +862,8 @@ func test_a_version_10_run_loads_uncovered_with_no_plan() -> void:
 
 func test_window_values_outside_their_shape_are_rejected() -> void:
 	var played := _played_run()
-	played.state.ignored = &"visitor.knocker"
+	# The one held at the door, away like every ignored visitor.
+	played.state.ignored = &"visitor.other"
 	played.state.ignored_plan = RunState.IGNORED_WAIT
 	played.state.ignored_due = played.state.time_of_day + 40
 	var text := RunSave.to_text(played.state)
@@ -889,6 +890,12 @@ func test_window_values_outside_their_shape_are_rejected() -> void:
 			run["ignored"] = ""
 			run["ignored_due"] = RunState.NOTHING_DUE,
 		func(run: Dictionary) -> void: run["facts"].append({"type": String(FactTypes.VISITOR_AT_WINDOW), "day": 1, "args": {}}),
+		# Review of #98: covering the window sends the face away, and whoever is
+		# planning something is away from the door.
+		func(run: Dictionary) -> void:
+			run["window_covered"] = true
+			run["ignored_plan"] = String(RunState.IGNORED_AT_WINDOW),
+		func(run: Dictionary) -> void: run["ignored"] = "visitor.knocker",
 	]
 	for i: int in cases.size():
 		var data: Dictionary = str_to_var(text)

@@ -279,7 +279,13 @@ func _go(rules: RunRules) -> void:
 # Only the visitor shown, not one going: the core saw them by the lightning or
 # not, and whether it shows their shadow is the core's (_refresh).
 func _on_fact(fact: Fact) -> void:
-	if fact.type == FactTypes.LIGHTNING_STRUCK and not _leaving and _visitor != &"" and StringName(fact.args["visitor"]) == _visitor:
+	if fact.type != FactTypes.LIGHTNING_STRUCK:
+		return
+	# The facts of a step come before its state_changed: whoever came in the
+	# same step as the lightning (a knock, the face at the window, which the core
+	# takes first so the flash lights it) is shown before the flash is matched.
+	_refresh()
+	if not _leaving and _visitor != &"" and StringName(fact.args["visitor"]) == _visitor:
 		_strike()
 
 

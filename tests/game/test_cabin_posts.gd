@@ -259,6 +259,24 @@ func test_the_window_shows_the_face_and_the_cloth_hides_it() -> void:
 	assert_false(_posts().usable(RunState.POST_WINDOW), "a window with the cloth down")
 
 
+# REGRESSÃO — review of #98: the core takes the face's coming before a lightning
+# of the same step so the flash lights it, but the window's portrait only knew of
+# the face once the step ended, and let that flash go by.
+func test_a_lightning_as_the_face_comes_lights_it() -> void:
+	var balance := Game.content.balance()
+	balance.ignored_leave_weight = 0
+	balance.ignored_window_weight = 1
+	Game.content.visitor(KNOCKER).portrait = ContentFixture.portrait()
+	Game.submit(IgnoreVisitor.new(KNOCKER))
+	# Seated at the window as the face comes, the stop's searches aside.
+	Game.rules.state.post = RunState.POST_WINDOW
+	Game.rules.state.next_lightning = Game.rules.state.ignored_due
+	Game.submit(PassTime.new(Game.rules.state.ignored_due - Game.rules.state.time_of_day))
+	assert_eq(Game.rules.face_at_window(), KNOCKER)
+	var face := _carriage().get_node("WindowFace")
+	assert_gt(face.get(&"flash") as float, 0.0, "the flash went by the face")
+
+
 # The roof's lens over the door sees only the visitor's layer: the face at the
 # window must not join the door's visitor in it.
 func test_the_roof_lens_never_sees_the_face_at_the_window() -> void:

@@ -949,9 +949,10 @@ func _ignored_due() -> void:
 				_record(FactTypes.VISITOR_KNOCKED, {"visitor": visitor_id})
 				_perceived = true
 		RunState.IGNORED_WINDOW:
-			if state.window_covered:
-				return
 			var balance := _content.balance()
+			# With no balance to say how long a face stays, the visitor just leaves.
+			if state.window_covered or balance == null:
+				return
 			_plan_ignored(visitor_id, RunState.IGNORED_AT_WINDOW, maxi(1, roundi(balance.window_face_seconds * PassTime.STEPS_PER_SECOND)))
 			_record(FactTypes.VISITOR_AT_WINDOW, {"visitor": visitor_id})
 			_resent(visitor)
@@ -1099,7 +1100,10 @@ static func _steps_per_point(def: VisitorDef) -> int:
 func _tells_of(visitor: VisitorInstance) -> Array[StringName]:
 	if visitor.nature == VisitorInstance.IMPOSTOR:
 		return visitor.tells
-	return ids_of(_content.visitor(visitor.visitor_id).quirks)
+	# A visitor the catalog no longer has (a run saved before it changed) shows
+	# nothing, rather than breaking whoever looks.
+	var def := _content.visitor(visitor.visitor_id)
+	return ids_of(def.quirks) if def != null else [] as Array[StringName]
 
 
 ## The ids of these definitions, each once, in id order. Empty references are
@@ -1163,6 +1167,7 @@ func _enter_region(region_id: StringName) -> bool:
 	# After region_entered, so whoever is left knocking was turned away in this
 	# expedition and does not knock again in it.
 	_leave_behind()
+	_forget_ignored()
 	_check_rules(Checkpoints.REGION_ENTER)
 	_check_stop_arrival()
 	return true
@@ -1935,11 +1940,13 @@ func _strike() -> void:
 	if visitor_id == &"" and can_search_stop() and (through_window or state.post == RunState.POST_PERISCOPE):
 		lit_stop = current_stop()
 	var seen := visitor_id if visitor_id != &"" and _sees_the_visitor(visitor_id) else &""
-	# The face at the window, for a player at it (card #98), when the flash
-	# showed nobody at the door.
-	if seen == &"" and through_window:
-		seen = face_at_window()
-	_record(FactTypes.LIGHTNING_STRUCK, {"post": state.post, "stop": lit_stop, "visitor": seen})
+	# The face at the window is lit for a player at it (card #98), when the flash
+	# showed nobody at the door, but shows no tell: the window has no backdrop
+	# for a shadow to fall on, so the lightning's tells show at the door only.
+	var lit := seen
+	if lit == &"" and through_window:
+		lit = face_at_window()
+	_record(FactTypes.LIGHTNING_STRUCK, {"post": state.post, "stop": lit_stop, "visitor": lit})
 	if lit_stop != &"":
 		for find_id: StringName in finds_shown_by_lightning():
 			if state.facts.count(FactTypes.FIND_SEEN, {"stop": lit_stop, "find": find_id}) == 0:

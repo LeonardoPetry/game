@@ -76,7 +76,7 @@ const ROPE_FOLLOWED := &"rope_followed"
 ## the player stood, "" walking), stop (the stop its flash lit from the window or
 ## the periscope, or "" when it lit none), visitor (the one at the door it lit
 ## through the open gap or from the periscope, or the face at the window it lit
-## for a player there (card #98), or "" when it lit none).
+## for a player there, with no tell shown (card #98), or "" when it lit none).
 const LIGHTNING_STRUCK := &"lightning_struck"
 ## The visitor at the door ran out of patience waiting, with no action to blame
 ## (card #91): recorded just before the visitor_left or door_forced it brings,

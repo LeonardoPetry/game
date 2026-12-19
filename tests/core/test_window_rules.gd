@@ -165,6 +165,36 @@ func test_leaving_the_place_leaves_the_ignored_behind() -> void:
 			assert_eq(rules.state.facts.count(FactTypes.VISITOR_AT_WINDOW), 0)
 
 
+# REGRESSÃO — review of #98: whoever was ignored at the refuge kept their plan
+# into the region, and knocked or looked in at the gate they were left behind at.
+func test_entering_a_region_leaves_behind_who_was_ignored_at_the_refuge() -> void:
+	for plan: StringName in [RunState.IGNORED_WAIT, RunState.IGNORED_WINDOW]:
+		var rules := _rules(plan)
+		assert_eq(rules.visitor_at_door(), KNOCKER, "nobody knocks at the refuge")
+		rules.submit(IgnoreVisitor.new(KNOCKER))
+		assert_eq(rules.state.ignored, KNOCKER)
+		rules.submit(EnterRegion.new(ContentFixture.REGION))
+		assert_eq(rules.state.ignored, &"", "%s" % plan)
+		assert_eq(rules.state.ignored_due, RunState.NOTHING_DUE)
+
+
+# REGRESSÃO — review of #98: a run saved with a face at the window, loaded with
+# a catalog that no longer has that visitor, broke the window's post and the
+# lightning; a catalog with no balance broke the face's coming.
+func test_a_face_the_catalog_lost_shows_nothing_and_breaks_nothing() -> void:
+	var rules := _face_at_window()
+	var lost := RunRules.new(_db([], RunState.IGNORED_WINDOW), rules.state)
+	lost.submit(EnterPost.new(RunState.POST_WINDOW))
+	_strike(lost)
+	assert_eq(lost.state.facts.count(FactTypes.TELL_SEEN), 0)
+	var planned := _rules(RunState.IGNORED_WINDOW)
+	planned.submit(IgnoreVisitor.new(KNOCKER))
+	var no_balance := RunRules.new(ContentDB.from_defs([_visitor(KNOCKER, 0.0)], Translation.new()), planned.state)
+	no_balance.submit(PassTime.new(planned.state.ignored_due - planned.state.time_of_day))
+	assert_eq(no_balance.face_at_window(), &"", "a face with no balance to say how long")
+	assert_eq(no_balance.state.facts.count(FactTypes.VISITOR_AT_WINDOW), 0)
+
+
 func test_the_face_at_an_uncovered_window_sees_the_player_for_a_while() -> void:
 	var rules := _rules(RunState.IGNORED_WINDOW)
 	var balance := rules._content.balance()
@@ -281,13 +311,16 @@ func test_a_human_at_the_window_shows_their_quirks() -> void:
 	assert_eq(rules.seen_tells(KNOCKER), _ids([SEEN_THROUGH_GAP]), "the quirk of the fixture's visitor")
 
 
-func test_the_lightning_shows_the_face_at_the_window() -> void:
+# The flash lights the face for a player at the window, but the window has no
+# backdrop for a shadow to fall on: the lightning's tells show at the door only
+# (review of #98).
+func test_the_lightning_lights_the_face_at_the_window_but_shows_no_tell() -> void:
 	var rules := _face_at_window(1.0)
 	rules.state.visitors[KNOCKER].tells.append(NO_SHADOW)
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	_strike(rules)
 	assert_eq(_strikes(rules)[0].args["visitor"], KNOCKER)
-	assert_has(rules.seen_tells(KNOCKER), NO_SHADOW)
+	assert_does_not_have(rules.seen_tells(KNOCKER), NO_SHADOW)
 
 
 func test_the_lightning_shows_no_face_to_whoever_is_not_at_the_window() -> void:
@@ -327,13 +360,14 @@ func test_driving_off_draws_no_plan() -> void:
 
 # The face, the cloth and the plan are saved with the run.
 func test_the_window_and_the_plan_survive_a_save() -> void:
-	var rules := _face_at_window()
-	rules.state.window_covered = true
+	var rules := _rules(RunState.IGNORED_WINDOW)
+	rules.submit(IgnoreVisitor.new(KNOCKER))
+	rules.submit(CoverWindow.new())
 	var loaded := RunSave.from_text(RunSave.to_text(rules.state))
 	assert_not_null(loaded)
 	assert_true(loaded.window_covered)
 	assert_eq(loaded.ignored, KNOCKER)
-	assert_eq(loaded.ignored_plan, RunState.IGNORED_AT_WINDOW)
+	assert_eq(loaded.ignored_plan, RunState.IGNORED_WINDOW)
 	assert_eq(loaded.ignored_due, rules.state.ignored_due)
 	assert_eq(loaded.rngs.get_rng(RunRngs.IGNORED).state, rules.state.rngs.get_rng(RunRngs.IGNORED).state)
 
