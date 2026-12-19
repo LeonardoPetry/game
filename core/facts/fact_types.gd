@@ -105,6 +105,13 @@ const OIL_GIVEN := &"oil_given"
 ## (card #98): the pretending fell. A face at a covered window sees nobody and
 ## records nothing. Args: visitor.
 const VISITOR_AT_WINDOW := &"visitor_at_window"
+## The crowd closed in around the carriage at the Feira's stop drawn for the
+## siege, the first time it arrived there in the run (card #49). Args: stop.
+const SIEGE_BEGAN := &"siege_began"
+## A visitor waiting in the siege's crowd was left behind when the carriage rode
+## off (card #49): turned away, like one ignored. Whoever was at the door records
+## visitor_ignored instead. Args: visitor.
+const VISITOR_ABANDONED := &"visitor_abandoned"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
@@ -113,7 +120,7 @@ const ALL: Array[StringName] = [
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
-	VISITOR_AT_WINDOW,
+	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -152,6 +159,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	LANTERN_SNUFFED: ["visitor"],
 	OIL_GIVEN: ["visitor", "choice"],
 	VISITOR_AT_WINDOW: ["visitor"],
+	SIEGE_BEGAN: ["stop"],
+	VISITOR_ABANDONED: ["visitor"],
 }
 
 

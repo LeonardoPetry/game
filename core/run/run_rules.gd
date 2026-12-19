@@ -52,6 +52,7 @@ const WENT_IN: Array[StringName] = [FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED
 ## only they may follow the hook's rope.
 const TURNED_AWAY: Array[StringName] = [
 	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT,
+	FactTypes.VISITOR_ABANDONED,
 ]
 
 ## Who went off with oil (card #89) was not refused, so no rope brings them,
@@ -198,6 +199,8 @@ func submit(command: Command) -> bool:
 		applied = _cover_window(true)
 	elif command is UncoverWindow:
 		applied = _cover_window(false)
+	elif command is CallFromCrowd:
+		applied = _call_from_crowd((command as CallFromCrowd).visitor_id)
 	else:
 		push_error("RunRules has no rule for command %s" % command)
 	# Time passes ten times a second, and every screen repaints on
@@ -672,7 +675,7 @@ func current_stop() -> StringName:
 ## until it is answered (docs/arquitetura.md, section 7), and so does something
 ## holding the hook's rope.
 func can_search_stop() -> bool:
-	return _stop_here() != null and visitor_at_door() == &"" and held_by() == &""
+	return _stop_here() != null and visitor_at_door() == &"" and held_by() == &"" and not siege_active()
 
 
 ## Whether the player can search the stop with this action now: the cloth over
@@ -691,6 +694,39 @@ func window_covered() -> bool:
 ## (card #98), or &"" when nobody is.
 func face_at_window() -> StringName:
 	return state.ignored if state.ignored_plan == RunState.IGNORED_AT_WINDOW else &""
+
+
+## Whether the crowd besieges the carriage now (card #49): from its first
+## arrival at the stop drawn for the siege until it rides off again.
+func siege_active() -> bool:
+	if _stop_here() == null:
+		return false
+	for fact: Fact in _facts_since(FactTypes.ROAD_TRAVELLED):
+		if fact.type == FactTypes.SIEGE_BEGAN:
+			return true
+	return false
+
+
+## The named visitors waiting in the siege's crowd, in id order: whoever is out
+## in the world and was not turned away in this expedition, those a road could
+## bring. Empty with no siege. The one called to the door is no longer in it.
+func crowd() -> Array[StringName]:
+	var waiting: Array[StringName] = []
+	if not siege_active():
+		return waiting
+	for def: VisitorDef in _content.visitors():
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and visitor.place == VisitorInstance.AWAY and not _turned_away_this_expedition(def.id):
+			waiting.append(def.id)
+	return waiting
+
+
+## Whether the player can call someone out of the crowd now: from where they see
+## it, the uncovered window or the periscope, with nobody at the door.
+func can_call_from_crowd() -> bool:
+	if not siege_active() or visitor_at_door() != &"" or crowd().is_empty():
+		return false
+	return state.post == RunState.POST_PERISCOPE or (state.post == RunState.POST_WINDOW and not state.window_covered)
 
 
 ## What an ignored visitor does for a roll in [0, 1], by the weights of the
@@ -1247,6 +1283,7 @@ func _travel(road_id: StringName) -> bool:
 		return false
 	_let_go()
 	_leave_behind()
+	_abandon_crowd()
 	_forget_ignored()
 	state.map_node = to
 	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to})
@@ -1347,6 +1384,21 @@ func _leave_behind() -> void:
 		at_door = visitor_at_door()
 
 
+# Riding off from the siege leaves whoever waited in the crowd (card #49). Asked
+# after _leave_behind, so the one at the door is ignored and not abandoned.
+func _abandon_crowd() -> void:
+	for visitor_id: StringName in crowd():
+		_record(FactTypes.VISITOR_ABANDONED, {"visitor": visitor_id})
+
+
+func _call_from_crowd(visitor_id: StringName) -> bool:
+	if not (can_call_from_crowd() and crowd().has(visitor_id)):
+		return false
+	state.visitors[visitor_id].knock_again()
+	_record(FactTypes.VISITOR_KNOCKED, {"visitor": visitor_id})
+	return true
+
+
 # Each road draws whether it brings a knock and, if so, how many seconds later,
 # from the door generator alone (section 6). Both are drawn whatever comes out,
 # so the generator moves the same. A new road takes the place of a knock still on
@@ -1367,7 +1419,8 @@ func _draw_knock() -> void:
 # in this expedition, in id order. Nobody left, or the door already taken (the
 # rope brought someone): the knock falls on no one.
 func _knock() -> void:
-	if visitor_at_door() != &"":
+	# The siege's crowd is the only way to the door while it lasts (card #49).
+	if visitor_at_door() != &"" or siege_active():
 		return
 	var can_come: Array[StringName] = []
 	for def: VisitorDef in _content.visitors():
@@ -1408,8 +1461,23 @@ func _facts_since(type: StringName) -> Array[Fact]:
 
 
 func _check_stop_arrival() -> void:
-	if _stop_here() != null:
-		_check_rules(Checkpoints.STOP_ARRIVE)
+	var stop := _stop_here()
+	if stop == null:
+		return
+	_besiege(stop)
+	_check_rules(Checkpoints.STOP_ARRIVE)
+
+
+# The first arrival in the run at the stop drawn for the siege (card #49): the
+# crowd takes the place of the knock the road drew. Before the stop's rules, so
+# they may count it.
+func _besiege(stop: StopDef) -> void:
+	var world: RegionInstance = state.regions.get(state.region)
+	if world == null or world.siege_stop != stop.id or state.facts.count(FactTypes.SIEGE_BEGAN, {"stop": stop.id}) > 0:
+		return
+	state.next_knock = RunState.NO_KNOCK
+	_record(FactTypes.SIEGE_BEGAN, {"stop": stop.id})
+	_perceived = true
 
 
 # Searching again is another search (another flash to wait for), but a find is
@@ -1638,7 +1706,8 @@ func _finds_here() -> Array[StopFindDef]:
 	var here: Array[StopFindDef] = []
 	var stop := _stop_here()
 	var world: RegionInstance = state.regions.get(state.region)
-	if stop == null or world == null:
+	# The siege's crowd hides the stop (card #49): nothing to see, hook or show.
+	if stop == null or world == null or siege_active():
 		return here
 	var drawn: Dictionary = world.finds.get(stop.id, {})
 	for entry: StopFindDef in _finds_of(stop):
@@ -1775,6 +1844,7 @@ func _pass_time(steps: int) -> bool:
 		if state.ignored_due != RunState.NOTHING_DUE:
 			stretch = mini(stretch, state.ignored_due - state.time_of_day)
 		var waited := _wear(stretch)
+		_wear_crowd(waited)
 		state.time_of_day += waited
 		left -= waited
 	if _perceived_at_door() != before:
@@ -1827,19 +1897,54 @@ func _wear(steps: int) -> int:
 		return steps
 	var visitor := state.visitors[visitor_id]
 	var left := def.patience * per_point - visitor.patience_spent * per_point - visitor.worn_steps
+	var wearing := _worn_in(steps)
 	if state.post != RunState.POST_DOOR:
-		visitor.worn_steps += clampi(left - _reserve_steps(def, visitor.actions_taken) - 1, 0, steps)
+		visitor.worn_steps += clampi(left - _reserve_steps(def, visitor.actions_taken) - 1, 0, wearing)
 		return steps
 	# Whoever ran out before comes back in a later expedition to be answered (card
 	# #94): the time only sends away a visitor it wears out now.
 	if left <= 0:
 		return steps
-	var worn := mini(left, steps)
+	var worn := mini(left, wearing)
 	visitor.worn_steps += worn
 	if _out_of_patience(visitor, def):
 		_record(FactTypes.WAITED_OUT, {"visitor": visitor_id})
 		_send_away(visitor)
-	return worn
+	if worn < wearing:
+		return mini(steps, ceili(worn / _wear_factor()))
+	return steps
+
+
+# Wears these steps off whoever waits in the siege's crowd (card #49), as away
+# from the door: never below what N needs once they are called, when their
+# encounter starts with no action taken.
+func _wear_crowd(steps: int) -> void:
+	var waiting := crowd()
+	if waiting.is_empty() or _content.balance() == null:
+		return
+	var wearing := _worn_in(steps)
+	for visitor_id: StringName in waiting:
+		var def := _content.visitor(visitor_id)
+		var per_point := _steps_per_point(def)
+		if per_point <= 0:
+			continue
+		var visitor := state.visitors[visitor_id]
+		var left := def.patience * per_point - visitor.patience_spent * per_point - visitor.worn_steps
+		visitor.worn_steps += clampi(left - _reserve_steps(def, 0) - 1, 0, wearing)
+
+
+# The patience, in steps, the time wears in these steps from now: as many, or
+# siege_wear_factor times as many during the siege. Counted from the clock, so
+# a factor like 1.5 wears 3 steps every 2 whether time passes a step at a time
+# or all at once.
+func _worn_in(steps: int) -> int:
+	var factor := _wear_factor()
+	return floori((state.time_of_day + steps) * factor) - floori(state.time_of_day * factor)
+
+
+func _wear_factor() -> float:
+	var balance := _content.balance()
+	return balance.siege_wear_factor if balance != null and siege_active() else 1.0
 
 
 # The patience, in steps, the time leaves this visitor away from the door: what

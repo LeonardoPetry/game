@@ -12,6 +12,8 @@ const SEED := 20261219
 const KNOCKER := &"visitor.knocker"
 const SECOND := &"visitor.second"
 const STOP := ContentFixture.STOP
+## What the time leaves a visitor away from the door: 500 - 320 - 1.
+const MOST_WORN := 179
 
 
 func test_a_region_with_a_siege_draws_its_stop() -> void:
@@ -48,6 +50,169 @@ func test_entering_again_keeps_the_siege_stop() -> void:
 	assert_eq(rules.state.regions[ContentFixture.REGION].siege_stop, &"stop.kept")
 
 
+func test_arriving_at_the_siege_stop_begins_the_siege() -> void:
+	var rules := _besieged()
+	assert_true(rules.siege_active())
+	assert_eq(rules.state.facts.count(FactTypes.SIEGE_BEGAN, {"stop": STOP}), 1)
+	assert_eq(rules.crowd(), [KNOCKER, SECOND] as Array[StringName])
+
+
+func test_the_gate_and_the_refuge_are_never_besieged() -> void:
+	var rules := _rules([_visitor(KNOCKER)])
+	assert_false(rules.siege_active(), "at the refuge")
+	assert_eq(rules.crowd(), [] as Array[StringName])
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	assert_false(rules.siege_active(), "at the gate")
+
+
+# The crowd takes the place of the knock the road to it drew, and no road knock
+# comes while it lasts: only the player calls someone to the door.
+func test_no_road_knock_comes_during_the_siege() -> void:
+	var rules := _besieged()
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+	rules.state.next_knock = rules.state.time_of_day + 1
+	rules.submit(PassTime.new(10))
+	assert_eq(rules.visitor_at_door(), &"")
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), 0)
+
+
+func test_the_siege_happens_once_a_run() -> void:
+	var rules := _besieged()
+	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	assert_eq(rules.current_stop(), STOP)
+	assert_false(rules.siege_active())
+	assert_eq(rules.state.facts.count(FactTypes.SIEGE_BEGAN), 1)
+
+
+# The crowd hides the stop: nothing is searched, hooked or seen there, and the
+# finds are there again once the siege is over.
+func test_the_crowd_hides_the_stop() -> void:
+	var rules := _besieged()
+	assert_false(rules.can_search_stop())
+	assert_false(rules.submit(SearchStop.new(ContentFixture.PERISCOPE)))
+	assert_eq(rules.finds_in_plain_sight(), [] as Array[StringName])
+	assert_false(rules.can_throw_hook())
+	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	assert_true(rules.can_search_stop())
+	assert_eq(rules.finds_in_plain_sight(), [ContentFixture.FIND_PLAIN] as Array[StringName])
+
+
+func test_calling_from_the_window_brings_them_to_the_door() -> void:
+	var rules := _besieged()
+	assert_false(rules.can_call_from_crowd(), "walking")
+	assert_false(rules.submit(CallFromCrowd.new(SECOND)))
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	assert_true(rules.can_call_from_crowd())
+	assert_true(rules.submit(CallFromCrowd.new(SECOND)))
+	assert_eq(rules.visitor_at_door(), SECOND)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED, {"visitor": SECOND}), 1)
+	assert_eq(rules.crowd(), [KNOCKER] as Array[StringName])
+	assert_false(rules.can_call_from_crowd(), "someone is at the door")
+	assert_false(rules.submit(CallFromCrowd.new(KNOCKER)))
+
+
+func test_a_covered_window_calls_nobody_but_the_periscope_does() -> void:
+	var rules := _besieged()
+	rules.submit(CoverWindow.new())
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	assert_false(rules.can_call_from_crowd())
+	assert_false(rules.submit(CallFromCrowd.new(SECOND)))
+	rules.submit(LeavePost.new())
+	rules.submit(EnterPost.new(RunState.POST_PERISCOPE))
+	assert_true(rules.submit(CallFromCrowd.new(SECOND)))
+
+
+func test_only_who_is_in_the_crowd_is_called() -> void:
+	var rules := _besieged()
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	assert_false(rules.submit(CallFromCrowd.new(&"visitor.nobody")))
+	rules.submit(CallFromCrowd.new(SECOND))
+	rules.submit(IgnoreVisitor.new(SECOND))
+	assert_eq(rules.crowd(), [KNOCKER] as Array[StringName], "the ignored one is turned away")
+	rules.state.ignored_plan = &""
+	assert_false(rules.submit(CallFromCrowd.new(SECOND)))
+
+
+func test_outside_the_siege_nobody_is_called() -> void:
+	var rules := _besieged()
+	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	rules.submit(EnterPost.new(RunState.POST_PERISCOPE))
+	assert_false(rules.can_call_from_crowd())
+	assert_false(rules.submit(CallFromCrowd.new(KNOCKER)))
+
+
+# Riding off is leaving them all: the one at the door is ignored, as on any
+# road, and whoever waited in the crowd is abandoned. Both knock again only in a
+# later expedition.
+func test_riding_off_abandons_the_crowd() -> void:
+	var rules := _besieged()
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(CallFromCrowd.new(SECOND))
+	rules.submit(LeavePost.new())
+	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": SECOND}), 1)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_ABANDONED, {"visitor": KNOCKER}), 1)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_ABANDONED), 1)
+	rules.state.ignored_plan = &""
+	rules.state.next_knock = rules.state.time_of_day + 1
+	rules.submit(PassTime.new(10))
+	assert_eq(rules.visitor_at_door(), &"", "nobody left to knock this expedition")
+
+
+# Waiting in the crowd wears the patience twice as fast (siege_wear_factor), but
+# away from the door the time leaves what N needs (179 steps at most).
+func test_the_crowd_wears_faster_but_keeps_what_n_needs() -> void:
+	var rules := _besieged()
+	rules.submit(PassTime.new(50))
+	assert_eq(rules.state.visitors[KNOCKER].worn_steps, 100)
+	assert_eq(rules.state.visitors[SECOND].worn_steps, 100)
+	rules.submit(PassTime.new(10000))
+	assert_eq(rules.state.visitors[KNOCKER].worn_steps, MOST_WORN)
+	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	rules.submit(PassTime.new(1000))
+	assert_eq(rules.state.visitors[KNOCKER].worn_steps, MOST_WORN, "nobody waits away from the siege")
+
+
+# A factor like 1.5 wears 3 steps every 2, whether the time passes a step at a
+# time, as the clock passes it, or all at once.
+func test_a_fractional_factor_wears_the_same_a_step_at_a_time() -> void:
+	var stepped := _besieged(1.5)
+	var at_once := _besieged(1.5)
+	for i: int in 10:
+		stepped.submit(PassTime.new(1))
+	at_once.submit(PassTime.new(10))
+	assert_eq(stepped.state.visitors[KNOCKER].worn_steps, 15)
+	assert_eq(at_once.state.visitors[KNOCKER].worn_steps, 15)
+
+
+func test_the_one_at_the_door_wears_faster_and_goes_at_half_the_time() -> void:
+	var rules := _besieged()
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(CallFromCrowd.new(SECOND))
+	rules.submit(LeavePost.new())
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(PassTime.new(240))
+	assert_eq(rules.state.visitors[SECOND].worn_steps, 480)
+	assert_eq(rules.state.facts.count(FactTypes.WAITED_OUT), 0)
+	rules.submit(PassTime.new(20))
+	assert_eq(rules.state.facts.count(FactTypes.WAITED_OUT, {"visitor": SECOND}), 1)
+
+
+# Every named visitor still in the world is in the crowd: the first knocks at the
+# start of the run and is ignored before the expedition, so neither was turned
+# away in it.
+func _besieged(wear_factor := 2.0) -> RunRules:
+	var db := _db([_visitor(KNOCKER), _visitor(SECOND)])
+	db.balance().siege_wear_factor = wear_factor
+	var rules := RunRules.start(db, SEED)
+	rules.submit(IgnoreVisitor.new(KNOCKER))
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	return rules
+
+
 func _rules(visitors: Array[VisitorDef]) -> RunRules:
 	return RunRules.start(_db(visitors), SEED)
 
@@ -57,8 +222,12 @@ func _db(visitors: Array[VisitorDef]) -> ContentDB:
 	var defs := ContentFixture.region_with_stop()
 	(ContentFixture.find(defs, ContentFixture.REGION) as RegionDef).mechanic = SiegeDef.new()
 	defs.append_array(visitors)
-	return ContentFixture.db(defs)
+	var db := ContentFixture.db(defs)
+	db.balance().siege_wear_factor = 2.0
+	return db
 
 
 func _visitor(id: StringName) -> VisitorDef:
-	return ContentFixture.visitor(id, 0.0)
+	var visitor := ContentFixture.visitor(id, 0.0)
+	visitor.seconds_per_patience = 10.0
+	return visitor
