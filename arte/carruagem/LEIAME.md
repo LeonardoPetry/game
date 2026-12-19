@@ -5,7 +5,7 @@ O modelo 3D da carruagem vista de fora. Em 18/12/2026, o Matheus gerou no Gemini
 - `referencia/`: o conceito (vista de três quartos por trás) e as vistas de trás, da frente, do lado direito e de cima, como o Gemini entregou (1344×756).
 - `originais/carruagem_tripo.glb`: o modelo como o Tripo entregou: uma malha só, de 473.524 triângulos, com cerca de 1 m de comprimento e texturas de 4096 px.
 - `previa_jogo/`: quadros do modelo já tratado, pelo shader final do jogo, à noite, com a luz da lanterna. `textura_antes_depois.png` mostra a textura do Tripo (à esquerda) e a tratada (à direita).
-- No jogo, em `assets/graphics/carriage/exterior.glb`, feito por `tools/blender/exterior.py` (como gerar está em `tools/blender/LEIAME.md`), e na cena `game/carriage/carriage_exterior.tscn`. **Nenhuma cena do jogo a instancia ainda:** o jogador nunca sai da carruagem, e, em volta da cabine de 2 × 2 m de hoje, as paredes de fora tapariam as janelas.
+- No jogo, em `assets/graphics/carriage/`: o modelo `exterior.glb`, a textura `exterior_albedo.png` e o material `carriage_body.tres`, que a lê com `Nearest`, sem mipmaps e sem compressão com perdas, como o piso da cabine. Os dois primeiros saem de `tools/blender/exterior.py` (como gerar está em `tools/blender/LEIAME.md`). A cena é `game/carriage/carriage_exterior.tscn`. **Nenhuma cena do jogo a instancia ainda:** o jogador nunca sai da carruagem, e, em volta da cabine de 2 × 2 m de hoje, as paredes de fora tapariam as janelas.
 
 ## Licença: a confirmar antes do merge
 
@@ -30,7 +30,7 @@ Medido em 19/12, no modelo deste arquivo:
 | Caixa (largura × comprimento × altura) | 0,30 × 0,57 × 0,30 (sem escala) | 3,2 × 4,9 × 2,6 m |
 | Tudo, com rodas, varal e lanterna | 0,59 × 1,0 × 0,53 | 5,7 × 8,7 × 4,6 m |
 | Textura de cor | 4096 px, com cerca de 18% de falhas cinza | 1024 px, só os tons de base da paleta |
-| Medida da textura no pipeline (`report texture`) | dist 16,9, longe 17,5%, vermelho 0,29% | dist 6,9, longe 0%, vermelho 0% |
+| Medida da textura no pipeline (`report texture`) | dist 16,9, longe 17,5%, vermelho 0,29% | dist 6,2, longe 0%, vermelho 0% |
 
 - **A largura cresce por faixas** (Proposta de cabine futura de uns 3,0 × 4,8 × 2,4 m por dentro): a faixa da porta fica como está; as faixas entre a porta e as paredes esticam 1,86 vez; o que fica das paredes para fora só se desloca. As rodas continuam redondas, porque o comprimento e a altura crescem pela mesma escala.
 - **As falhas cinza** (pixels claros e sem cor que o Tripo deixou sem pintar) pegam a cor da madeira em volta. As ilhas cinza grandes demais para isso, como as pontas de ferro, escurecem até o tom do ferro da cabine. Depois, cada pixel vira o tom de base de brilho mais próximo (`tools/art_pipeline/retexture.py`). O brilho vermelho que o Tripo pintou na madeira perto da lanterna vira marrom.

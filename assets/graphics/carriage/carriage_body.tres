@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/graphics/carriage/exterior_albedo.png" id="1_albedo"]
+
+[resource]
+resource_name = "carriage_body"
+albedo_texture = ExtResource("1_albedo")
+roughness = 0.85
+texture_filter = 0

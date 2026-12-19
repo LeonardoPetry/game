@@ -6,7 +6,7 @@ extends GutTest
 
 const SCENE := "res://game/carriage/carriage_exterior.tscn"
 const Exterior := preload("res://game/carriage/carriage_exterior.gd")
-const MODEL := "res://assets/graphics/carriage/exterior.glb"
+const ALBEDO := "res://assets/graphics/carriage/exterior_albedo.png"
 const PALETTE := "res://assets/graphics/palette/palette.png"
 
 var _exterior: Node3D
@@ -31,6 +31,9 @@ func test_the_light_burns_inside_the_glass_and_the_glass_does_not_hold_it() -> v
 	var light := _exterior.get_node("%LanternLight") as OmniLight3D
 	assert_true(box.has_point(light.global_position), "light at %s, glass %s" % [light.global_position, box])
 	assert_eq(glass.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	# REGRESSÃO — review of #118: without shadows the body never darkened what
+	# stands behind it, and the glass's setting above guarded nothing.
+	assert_true(light.shadow_enabled, "the lantern's light should cast the carriage's shadows")
 
 
 # REGRESSÃO — first export of 19/12: the glTF importer leaves the rotation as a
@@ -53,19 +56,16 @@ func test_the_body_is_wider_than_the_cabin_and_the_lantern_hangs_outside() -> vo
 	assert_gt(glass.position.x, 1.6, "the lantern's glass is inside the body")
 
 
-# The texture as the .glb holds it, before Godot's import compresses it: every
-# texel a base tone of the palette, so no red and no grey from the generator.
+# The texture as tools/blender/exterior.py wrote it, before Godot imports it:
+# every texel a base tone of the palette, so no red and no grey from the
+# generator.
 func test_the_body_s_texture_holds_only_base_tones_of_the_palette() -> void:
 	var tones := {}
 	var strip := Image.load_from_file(ProjectSettings.globalize_path(PALETTE))
 	strip.convert(Image.FORMAT_RGB8)
 	for x: int in strip.get_width():
 		tones[strip.get_pixel(x, 0).to_html(false)] = true
-	var state := GLTFState.new()
-	assert_eq(GLTFDocument.new().append_from_file(ProjectSettings.globalize_path(MODEL), state), OK)
-	var images := state.get_images()
-	assert_eq(images.size(), 1, "the body has one texture; the glass has none")
-	var image := images[0].get_image()
+	var image := Image.load_from_file(ProjectSettings.globalize_path(ALBEDO))
 	image.convert(Image.FORMAT_RGB8)
 	var off := 0
 	# Every third texel in each direction: a grey patch is many texels wide.
@@ -74,6 +74,20 @@ func test_the_body_s_texture_holds_only_base_tones_of_the_palette() -> void:
 			if not tones.has(image.get_pixel(x, y).to_html(false)):
 				off += 1
 	assert_eq(off, 0, "texels off the palette's base tones")
+
+
+# REGRESSÃO — review of #118: the texture came in with mipmaps and lossy VRAM
+# compression, which blend and shift the palette's tones, and the glTF material
+# filtered it linearly. Like the cabin's floor (docs/arquitetura.md, section 9):
+# Nearest, no mipmaps, no lossy compression.
+func test_the_body_s_texture_keeps_its_tones_exact_on_screen() -> void:
+	var body := _exterior.get_node("Model/body") as MeshInstance3D
+	var material := body.get_active_material(0) as StandardMaterial3D
+	assert_not_null(material, "the body should wear a StandardMaterial3D")
+	assert_eq(material.texture_filter, BaseMaterial3D.TEXTURE_FILTER_NEAREST)
+	var image := material.albedo_texture.get_image()
+	assert_false(image.has_mipmaps(), "mipmaps blend neighbouring tones")
+	assert_false(image.is_compressed(), "lossy compression shifts the tones")
 
 
 func _bounds(mesh: MeshInstance3D) -> AABB:

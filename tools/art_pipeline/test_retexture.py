@@ -22,8 +22,8 @@ def image(size, fill):
 
 class BareTest(unittest.TestCase):
     def test_light_colourless_pixels_are_bare_and_wood_and_dark_grey_are_not(self):
-        rgb = np.array([[GREY, WOOD, (40, 40, 40), (200, 120, 100)]], dtype=np.uint8)
-        self.assertEqual([True, False, False, False], retexture.bare_mask(rgb)[0].tolist())
+        rgb = np.array([[GREY, GREY, WOOD, (40, 40, 40), (200, 120, 100)]], dtype=np.uint8)
+        self.assertEqual([True, True, False, False, False], retexture.bare_mask(rgb)[0].tolist())
 
 
 class FillTest(unittest.TestCase):
@@ -50,6 +50,32 @@ class FillTest(unittest.TestCase):
         rgb[26:38, 26:38] = GREY
         out = retexture.retexture(rgb, RAMP)
         self.assertEqual(RAMP[1], tuple(int(c) for c in out[32, 32]))
+
+    # REGRESSÃO — review of #118: the share counted the whole window, past the
+    # texture's edge too, where there is nothing: a bare pixel in a corner with
+    # one painted neighbour of its three never took it.
+    def test_the_share_counts_only_the_neighbours_inside_the_texture(self):
+        rgb = np.array([[GREY, GREY], [GREY, WOOD]], dtype=np.uint8)
+        out, left = retexture.fill_bare(rgb, retexture.bare_mask(rgb), radius=1)
+        self.assertEqual(0, int(left.sum()))
+        self.assertEqual(WOOD, tuple(int(c) for c in out[0, 0]))
+
+    # REGRESSÃO — review of #118: the fringe grew over dark detail too, and a
+    # thin dark band between two bare patches was painted over with wood.
+    def test_a_dark_band_between_two_bare_patches_survives(self):
+        rgb = image(64, WOOD)
+        rgb[20:44, 20:31] = GREY
+        rgb[20:44, 31:34] = (12, 8, 6)
+        rgb[20:44, 34:45] = GREY
+        out = retexture.retexture(rgb, RAMP)
+        self.assertEqual(RAMP[0], tuple(int(c) for c in out[32, 32]))
+
+    # REGRESSÃO — review of #118: a lone light colourless pixel is a highlight
+    # the generator painted, not a patch it left bare.
+    def test_a_lone_light_pixel_is_not_bare(self):
+        rgb = image(16, WOOD)
+        rgb[8, 8] = GREY
+        self.assertFalse(retexture.bare_mask(rgb)[8, 8])
 
     def test_the_radius_decides_how_far_the_wood_reaches(self):
         rgb = image(64, WOOD)

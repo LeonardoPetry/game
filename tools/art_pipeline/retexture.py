@@ -34,8 +34,11 @@ FILL_SHARE = 0.2
 # have colour, so they are not bare, but they are light, and filling from them
 # carried their light into the patch (median brightness 87 against the wood's
 # 53, measured on the texture of 19/12). The bare patch grows by this much
-# first, so the fill starts from clean wood.
+# first, so the fill starts from clean wood. It grows only over pixels lighter
+# than FRINGE_LUMA: dark detail between two patches (a band of iron, a joint)
+# is not fringe and stays.
 FRINGE = 2
+FRINGE_LUMA = 70.0
 # The brightest an unfilled bare island gets: the cabin's iron is #180F0C, and
 # its highlights stay under the dark browns.
 IRON_TOP_LUMA = 42.0
@@ -47,11 +50,13 @@ def luma(rgb):
 
 
 def bare_mask(rgb):
-    """The pixels the generator left unpainted: light and almost colourless."""
+    """The pixels the generator left unpainted: light and almost colourless,
+    with another such pixel beside them. A lone one is a highlight it painted."""
     rgb = np.asarray(rgb, dtype=np.float64)
     top = rgb.max(axis=-1)
     chroma = (top - rgb.min(axis=-1)) / np.maximum(top, 1.0)
-    return (luma(rgb) > BARE_LUMA) & (chroma < BARE_CHROMA)
+    light = (luma(rgb) > BARE_LUMA) & (chroma < BARE_CHROMA)
+    return light & (_box_sum(light.astype(np.float64), 1) > 1)
 
 
 def _box_sum(a, r):
@@ -81,7 +86,10 @@ def fill_bare(rgb, bare, radius=FILL_RADIUS, share=FILL_SHARE):
         painted = (~left).astype(np.float64)
         weight = _box_sum(painted, step)
         colour = _box_sum(out * painted[..., None], step)
-        take = left & (weight >= share * (2 * step + 1) ** 2)
+        # The share of the window inside the texture: past its edge there is
+        # nothing, painted or not.
+        inside = _box_sum(np.ones(left.shape), step)
+        take = left & (weight >= share * inside)
         out[take] = colour[take] / weight[take][:, None]
         left &= ~take
     return np.rint(out).clip(0, 255).astype(np.uint8), left
@@ -106,5 +114,7 @@ def to_ramp(rgb, tones):
 def retexture(rgb, base_tones):
     """The whole pass: fill the bare patches, darken the bare islands, and keep
     only the palette's base tones."""
-    filled, left = fill_bare(rgb, grow(bare_mask(rgb), FRINGE))
+    bare = bare_mask(rgb)
+    fringe = grow(bare, FRINGE) & (luma(rgb) > FRINGE_LUMA)
+    filled, left = fill_bare(rgb, bare | fringe)
     return to_ramp(darken(filled, left), base_tones)

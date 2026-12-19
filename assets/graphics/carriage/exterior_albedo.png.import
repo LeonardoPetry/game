@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://csqgh36g50ddq"
-path="res://.godot/imported/exterior_exterior_albedo.png-15168f11c32708391d88da68c730340d.ctex"
+uid="uid://cn42ni2mql4i4"
+path="res://.godot/imported/exterior_albedo.png-df43b036e472f5ba80d6b0eb774a284d.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "e1f85ef8b61817ac92511a604addd323"
 }
 
 [deps]
 
-source_file="res://assets/graphics/carriage/exterior_exterior_albedo.png"
-dest_files=["res://.godot/imported/exterior_exterior_albedo.png-15168f11c32708391d88da68c730340d.ctex"]
+source_file="res://assets/graphics/carriage/exterior_albedo.png"
+dest_files=["res://.godot/imported/exterior_albedo.png-df43b036e472f5ba80d6b0eb774a284d.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -40,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

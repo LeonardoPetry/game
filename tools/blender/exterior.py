@@ -35,7 +35,6 @@
 import math
 import os
 import sys
-import tempfile
 
 import bmesh
 import bpy
@@ -193,20 +192,21 @@ def split_glass(obj, faces, tone):
     return glass
 
 
-def repaint(obj, base_tones):
-    """The body's material: the repainted texture as its only map."""
+def repaint(obj, base_tones, path):
+    """The body's material: the repainted texture as its only map, written to
+    `path`. The texture is a file of its own, next to the .glb, and not inside
+    it: Godot owns the import settings of a texture it extracts from a .glb and
+    gives it mipmaps on every reimport, which blend the palette's tones."""
     node = albedo_node(obj)
     image = node.image
     image.scale(TEXTURE, TEXTURE)
     rgb = retexture.retexture(pixels(image), base_tones)
-    path = os.path.join(tempfile.mkdtemp(), "exterior_albedo.png")
     out = bpy.data.images.new("exterior_albedo", TEXTURE, TEXTURE)
     rgba = np.concatenate([rgb.astype(np.float32) / 255, np.ones((*rgb.shape[:2], 1), np.float32)], axis=-1)
     out.pixels.foreach_set(rgba.ravel())
     out.filepath_raw = path
     out.file_format = "PNG"
     out.save()
-    out.pack()
     mat = bpy.data.materials.new("carriage_body")
     mat.use_nodes = True
     tree = mat.node_tree
@@ -226,7 +226,9 @@ def main():
     lit_reds = sorted((tones[i] for i in red), key=lambda t: retexture.luma(t))
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=SOURCE)
+    # Merged: glTF splits a vertex at every UV seam, and the reduction would
+    # collapse each side of a seam on its own and open cracks along it.
+    bpy.ops.import_scene.gltf(filepath=SOURCE, merge_vertices=True)
     body = next(o for o in bpy.context.scene.objects if o.type == "MESH")
     bpy.ops.object.select_all(action="DESELECT")
     body.select_set(True)
@@ -237,14 +239,16 @@ def main():
     before = reduce(body)
     source_rgb = pixels(albedo_node(body).image)
     glass = split_glass(body, glass_faces(body, source_rgb), lit_reds[0])
-    repaint(body, base)
-    body.name = body.data.name = "body"
-
     folder = output_folder()
     os.makedirs(folder, exist_ok=True)
+    repaint(body, base, os.path.join(folder, "exterior_albedo.png"))
+    body.name = body.data.name = "body"
+
     path = os.path.join(folder, "exterior.glb")
     bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True)
+    # Without the image: the game's material (carriage_body.tres) reads the PNG.
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
+                              export_image_format="NONE")
 
     co = np.array([body.matrix_world @ v.co for v in body.data.vertices])
     lo, hi = co.min(axis=0), co.max(axis=0)

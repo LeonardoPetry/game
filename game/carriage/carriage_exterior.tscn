@@ -12,4 +12,5 @@ script = ExtResource("1_script")
 unique_name_in_owner = true
 light_color = Color(1, 0.72, 0.45, 1)
 light_energy = 1.5
+shadow_enabled = true
 omni_range = 3.5

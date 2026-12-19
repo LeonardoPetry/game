@@ -7,7 +7,7 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 | `lantern.py` | `lantern.glb` | o meio da chama, onde fica o `LanternFlame` |
 | `bench.py` | `bench.glb` | o chão, no meio da pegada do banco |
 | `cabin.py` | `walls.glb`, `door.glb`, `hatch.glb` | o centro do chão da cabine; a dobradiça da porta (`DoorHinge`); o meio da escotilha (`Hatch`) |
-| `exterior.py` | `exterior.glb`, em `assets/graphics/carriage/` | o centro do chão da cabine, com a parede da porta na porta da cabine (card #118; ver "A carruagem por fora") |
+| `exterior.py` | `exterior.glb` e `exterior_albedo.png`, em `assets/graphics/carriage/` | o centro do chão da cabine, com a parede da porta na porta da cabine (card #118; ver "A carruagem por fora") |
 
 `common.py` tem o que os três dividem: a paleta, os materiais, as caixas em coordenadas do jogo e a exportação.
 
@@ -49,7 +49,7 @@ Ele fica fora do `build.sh`: leva cerca de um minuto, e o `.glb` muda a cada exe
 "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/exterior.py
 ```
 
-O Godot extrai a textura do `.glb` para `assets/graphics/carriage/exterior_exterior_albedo.png` ao importar. Rode `tests/game/test_carriage_exterior.gd`: ele confere que só o vidro está marcado, que a luz fica dentro dele, que a porta está em -Z com as rodas no chão e que a textura só tem tons de base.
+A textura sai num arquivo à parte, `exterior_albedo.png`, e o `.glb` vai sem imagem. O Godot é dono do `.import` de uma textura que ele extrai de um `.glb` e, a cada reimportação, volta a gerar mipmaps, que misturam os tons da paleta. O material `carriage_body.tres` lê o PNG com `Nearest`, como o piso da cabine, e o `.import` do `.glb` o usa no lugar do material do glTF. Rode `tests/game/test_carriage_exterior.gd`: ele confere que só o vidro está marcado, que a luz fica dentro dele e faz sombra, que a porta está em -Z com as rodas no chão e que a textura só tem tons de base e chega à tela sem mipmaps nem compressão.
 
 ## Fora de propósito
 
