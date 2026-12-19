@@ -11,16 +11,19 @@
 # rides away from it, and a window in each side wall shows the layers passing
 # (decided by Leonardo on 16/12). There is no window to the front: the road
 # ahead is never seen.
-# The boxes wear the cabin's art (card #76): tiled textures projected in world
-# space, so a box can change size without stretching its planks, and the door
-# leaf in its own space, so the door's art swings with it. The lantern is a
-# sprite drawn unlit, with a small flame just in front of it: the flame is the
-# only place the player reads the oil (card #57), shrinking and dimming the
-# cabin as it burns, and gone when the lantern is out. At a stop (card #55) the
-# lantern goes to the right window, where the view stands, and stays there
-# until the carriage leaves or it is raised at a visitor. Raised, it hangs left
-# of the gap's line of sight, beside the door (cards #76 and #88): the sprite
-# is wider than the old cylinder and hid the visitor. The roots on the left wall
+# The walls, the door, the bench, the hatch and the lantern are models made in
+# Blender by script (card #117, tools/blender/), in flat palette tones: the
+# relief takes the lantern's light and shadow, and the final shader gives it its
+# grain. The floor and the roof are still boxes with the art of card #76. The
+# collision is still boxes too, under Walls. The flame on the lantern's wick is
+# the game's, not the model's: it is the only place the player reads the oil
+# (card #57), shrinking and dimming the cabin as it burns, and gone when the
+# lantern is out. The light burns inside the lantern's body, so the body casts
+# no shadow. At a stop (card #55) the lantern goes to the right window, where
+# the view stands, and stays there until the carriage leaves or it is raised at
+# a visitor. Raised, it hangs left of the gap's line of sight, beside the door
+# (cards #76 and #88): in the line, the sprite of #76 hid the visitor, and the
+# model is as wide. The roots on the left wall
 # are a Proposal that waits for card #17 (what the living carriage is);
 # deleting the Roots node removes them.
 # The player walks the cabin (card #88, game/carriage/cabin_walker.gd) and stops
@@ -41,11 +44,10 @@
 # bus's low-pass, which the Voices bus goes through (docs/arquitetura.md,
 # section 12), opens as the door swings, so the gap lets the voice in.
 # Decoration (section 6): it touches no rule and draws from no generator.
-# Left out on purpose: real 3D models (the cabin keeps its boxes), the red
-# accent mark on the flame (the shader card, #40), the door's and the flame's
-# sound, which come with their cards, the order and pace of the knocks (#49),
-# and muffling the rain and the wind with the door: the Exterior bus has no
-# filter yet.
+# Left out on purpose: the red accent mark on the flame (the shader card, #40),
+# the door's and the flame's sound, which come with their cards, the order and
+# pace of the knocks (#49), and muffling the rain and the wind with the door:
+# the Exterior bus has no filter yet.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
@@ -133,6 +135,9 @@ var _pushed := false
 @onready var _lantern: Node3D = %Lantern
 @onready var _lantern_light: OmniLight3D = %LanternLight
 @onready var _lantern_flame: MeshInstance3D = %LanternFlame
+# The flame stands on the candle's wick (card #117): it shrinks down onto it.
+@onready var _flame_half_height: float = (_lantern_flame.mesh as SphereMesh).height / 2.0
+@onready var _flame_base: float = _lantern_flame.position.y - _flame_half_height
 @onready var _lantern_rest: Marker3D = %LanternRest
 @onready var _lantern_window: Marker3D = %LanternWindow
 @onready var _lantern_at_door: Marker3D = %LanternAtDoor
@@ -152,6 +157,10 @@ var _pushed := false
 
 
 func _ready() -> void:
+	# The glass and the roof would shut the light in: the shadows of the cabin
+	# are the walls', the door's and the bench's, cast by this light.
+	for part: Node in _lantern.find_children("*", "GeometryInstance3D", true, false):
+		(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_aim_visitor_periscope()
 	Game.state_changed.connect(_refresh)
 	_refresh()
@@ -172,7 +181,9 @@ func _process(delta: float) -> void:
 	var flicker := (0.06 * sin(_flicker_time * 11.0) + 0.04 * sin(_flicker_time * 6.3)) * look.z
 	_lantern_light.light_energy = _light_energy * look.y * (1.0 + flicker)
 	_lantern_flame.visible = look.x > 0.0
-	_lantern_flame.scale = Vector3.ONE * maxf(look.x * (1.0 + flicker), 0.01)
+	var size := maxf(look.x * (1.0 + flicker), 0.01)
+	_lantern_flame.scale = Vector3.ONE * size
+	_lantern_flame.position.y = _flame_base + _flame_half_height * size
 	_knock_on(delta)
 
 
