@@ -101,6 +101,10 @@ func test_the_device_is_the_one_of_the_last_event_that_tells() -> void:
 	assert_eq(InputPrompts.device_of(_pad_button(JOY_BUTTON_A, false)), -1)
 	assert_eq(InputPrompts.device_of(InputEventMouseMotion.new()), -1)
 	assert_eq(InputPrompts.device_of(_axis(JOY_AXIS_LEFT_X, 0.2)), -1)
+	# The edge of the dead zone, both ways and both signs.
+	assert_eq(InputPrompts.device_of(_axis(JOY_AXIS_LEFT_X, 0.49)), -1)
+	assert_eq(InputPrompts.device_of(_axis(JOY_AXIS_LEFT_X, 0.5)), InputPrompts.Device.PAD)
+	assert_eq(InputPrompts.device_of(_axis(JOY_AXIS_LEFT_X, -0.5)), InputPrompts.Device.PAD)
 
 
 func test_a_new_device_tells_every_node_of_the_group_once() -> void:

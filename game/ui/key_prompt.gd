@@ -60,11 +60,6 @@ func key_name() -> String:
 	return _cap.key_name()
 
 
-## The verb as the player reads it.
-func verb() -> String:
-	return tr(verb_key)
-
-
 # The verb goes with its key: with no key the hint would read as a broken line.
 func _follow_cap() -> void:
 	_verb.visible = _cap.visible

@@ -33,11 +33,6 @@ func _ready() -> void:
 	_place_leave()
 
 
-## The hint of how to get up from the periscope.
-func leave_hint() -> KeyPrompt:
-	return _leave
-
-
 func _draw() -> void:
 	var middle := size * 0.5
 	# The stop's view sets the lens by the same opening (StopView.lens_limits).

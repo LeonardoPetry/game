@@ -231,7 +231,7 @@ func test_the_periscope_post_raises_and_lowers_it() -> void:
 	assert_true(_periscope().current)
 	assert_true((_stop.get_node("%Eyepiece") as Control).visible)
 	# Card #103: the eyepiece says how to get up, and the place's name shows.
-	assert_true((_stop.get_node("%Eyepiece") as Eyepiece).leave_hint().is_visible_in_tree(), "the periscope does not say how to get up")
+	assert_true(_stop.get_node("%Eyepiece/Leave").is_visible_in_tree(), "the periscope does not say how to get up")
 	assert_true(_plaque().visible, "the periscope does not name the place")
 	assert_false((_stop.get_node("%Leave") as Control).is_visible_in_tree(), "two hints of how to get up")
 	_posts().leave()
@@ -418,7 +418,8 @@ func test_a_search_taken_this_visit_leaves_the_window() -> void:
 	_step(FRAME)
 	var row := _button(&"investigation.listen").get_parent() as Control
 	assert_true(row.is_visible_in_tree(), "the search is not offered at the window")
-	_button(&"investigation.listen").pressed.emit()
+	await wait_process_frames(2)
+	_click_at(_button(&"investigation.listen").get_global_rect().get_center())
 	_step(FRAME)
 	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED, {"action": &"investigation.listen"}), 1)
 	assert_false(row.is_visible_in_tree(), "a search taken still shows")
@@ -627,6 +628,16 @@ func _enter(post: StringName) -> void:
 
 func _take_lantern() -> void:
 	assert_true(_posts().use(_main.get_node("WorldView/World/Carriage").get_node("%LanternPick") as Area3D), "the lantern was not taken")
+
+
+func _click_at(at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		_window.push_input(click, true)
 
 
 # A key, not an InputEventAction: pushed into a SubViewport, an action event

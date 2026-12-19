@@ -333,10 +333,11 @@ func test_the_sight_says_what_using_it_does() -> void:
 	await wait_physics_frames(2)
 	await wait_process_frames(2)
 	var sight := _main.get_node("Interface/Crosshair") as Crosshair
+	var hint := sight.get_node("Use") as KeyPrompt
 	assert_true(sight.lit, "the sight is not on the door")
-	assert_true(sight.hint().visible, "the lit sight says nothing")
-	assert_eq(sight.hint().key_name(), "E")
-	assert_eq(sight.hint().verb_key, "ui.use.door")
+	assert_true(hint.visible, "the lit sight says nothing")
+	assert_eq(hint.key_name(), "E")
+	assert_eq(hint.verb_key, "ui.use.door")
 	var carriage := _main.get_node("WorldView/World/Carriage")
 	var verbs := {
 		&"LanternPick": "ui.use.take_lantern",
@@ -356,7 +357,7 @@ func test_the_sight_says_what_using_it_does() -> void:
 	walker.place_eyes(1.0)
 	await wait_physics_frames(2)
 	await wait_process_frames(2)
-	assert_false(sight.hint().visible, "the sight names a use on a wall")
+	assert_false(hint.visible, "the sight names a use on a wall")
 
 
 # Card #103 (docs/hud.md, section 6): the keys shown are those of the device

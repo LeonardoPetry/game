@@ -133,7 +133,7 @@ A lista completa, como a pausa vai mostrar:
   - O traço da letra mede 91 unidades em 1000, então o tamanho em que ele cai inteiro na grade é **11 px**. As maiúsculas ficam com 7 px. No 10, os traços se partem; no 8 e no 9, os acentos somem.
   - **Os acentos são desenhados em meio pixel.** Rasterizada no tamanho da grade, a fonte deixa o agudo com um pixel só: "é" parece "ė". Por isso ela é rasterizada na escala da janela (`oversampling` 0 no import), sem suavização. Cada pixel da letra vira um bloco de 3×3 na janela de 1440×810, e o meio pixel dos acentos aparece. O preço: as letras ficam até 2/3 de pixel fora da grade do mundo, o que não se nota no olho.
   - ç, ã, õ, á, é, í, ó, ú, â, ê, ô, à, o travessão e as reticências estão na fonte e foram vistos na captura da porta.
-  - O texto mais longo em inglês e a pseudolocalização ainda **não** foram conferidos na tela.
+  - Em inglês, a porta (com a cabine cheia e a conversa aberta) e a pausa cabem na tela (captura de 19/12). A pseudolocalização ainda **não** foi conferida.
 - **Antes de entrar, conferir no jogo:**
   - o tamanho em que os pixels da letra caem inteiros na grade de 480×270, com corpo de 7 px ou mais (hoje o tema usa 8);
   - os sinais do português e do inglês: ç, ã, õ, á, é, í, ó, ú, â, ê, ô, à, o travessão e as reticências;

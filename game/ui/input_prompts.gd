@@ -26,8 +26,9 @@ enum Device { KEYBOARD, PAD }
 ## The nodes told when the device changes, through DEVICE_CHANGED.
 const GROUP := &"input_prompts"
 const DEVICE_CHANGED := &"_on_input_device_changed"
-## How far an axis must go to count as the controller in use: the InputMap's
-## dead zone of the decisions (project.godot).
+## How far any axis must go to count as the controller in use. Not an action's
+## dead zone (each action has its own in project.godot): a stick resting a
+## little off its middle must not take the HUD from a player on the keyboard.
 const AXIS_DEAD_ZONE := 0.5
 ## The intentions of two axes (docs/arquitetura.md, section 11), each made of
 ## four actions, named as one.

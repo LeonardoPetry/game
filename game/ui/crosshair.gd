@@ -54,11 +54,6 @@ func _ready() -> void:
 	_place_hint()
 
 
-## The hint of what using the sight does: the key and the verb.
-func hint() -> KeyPrompt:
-	return _hint
-
-
 func _draw() -> void:
 	if replaced:
 		return

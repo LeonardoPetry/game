@@ -321,6 +321,9 @@ func test_a_run_with_something_on_the_rope_opens_on_it() -> void:
 	assert_eq(_hook.phase, HookView.Phase.HELD)
 	assert_true(_lens().current)
 	assert_almost_eq(_view.aimed_at(_lens()), _view.find_spot(DARK), Vector3.ONE * 0.01)
+	# Card #103: the corner of a loaded run says how to let go, as in play.
+	assert_eq(_prompt("Leave").verb_key, "ui.stop.let_go")
+	assert_eq(_prompt("Pull").verb_key, "ui.prompt.pull")
 
 
 # REGRESSÃO — review of #56: Esc and B, reached for by reflex, let the rope go and
@@ -358,6 +361,9 @@ func test_a_rope_the_core_let_go_is_put_away() -> void:
 	assert_eq(Game.rules.visitor_at_door(), &"")
 	assert_false(_hook.is_out())
 	assert_eq(_count(FactTypes.FIND_LOST), 1)
+	# Card #103: nothing on the rope, nothing to let go of.
+	_step(FRAME)
+	assert_ne(_prompt("Leave").verb_key, "ui.stop.let_go", "the corner offers to let go of a rope the core let go")
 
 
 # REGRESSÃO — review of #56: a run with something on the rope that came in while
@@ -437,9 +443,10 @@ func _push_trigger() -> void:
 func test_after_putting_the_aim_away_a_click_takes_the_hook_out_again() -> void:
 	_at_stop({})
 	_enter_hatch()
-	_stop._unhandled_input(_cancel())
+	_push_key(KEY_ESCAPE)
 	assert_false(_hook.is_out())
 	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
+	assert_false(get_tree().paused, "Esc paused instead of putting the aim away")
 	_step(FRAME)
 	assert_true(_prompt("Pull").visible, "nothing says how to take the hook out")
 	assert_eq(_prompt("Pull").verb_key, "ui.prompt.take_hook")
