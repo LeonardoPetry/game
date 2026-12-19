@@ -181,6 +181,15 @@ func test_saying_nothing_is_waiting_and_keeps_the_line() -> void:
 	assert_eq(rules.dialogue_turn(HUMAN), 2)
 
 
+func test_the_core_says_whether_the_last_option_kept_the_line() -> void:
+	var rules := _rules()
+	assert_false(rules.last_choice_kept_the_line(HUMAN), "nothing chosen yet")
+	rules.submit(Choose.new(HUMAN, _id(HUMAN, SILENCE)))
+	assert_true(rules.last_choice_kept_the_line(HUMAN))
+	rules.submit(Choose.new(HUMAN, _id(HUMAN, WHO)))
+	assert_false(rules.last_choice_kept_the_line(HUMAN))
+
+
 func test_the_sore_point_doubles_the_option_that_is_its_action() -> void:
 	var content := _content()
 	content.visitor(HUMAN).sore_point = content.investigation(WAIT)

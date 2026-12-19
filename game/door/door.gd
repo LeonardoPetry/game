@@ -568,8 +568,7 @@ func _follow_dialogue(def: VisitorDef) -> void:
 		_page = 0
 		_turn = -1
 	if turn != _turn:
-		var option := Game.content.choice(Game.rules.last_choice(_shown_visitor))
-		var kept := _turn >= 0 and turn == _turn + 1 and option != null and StringName(option.effect) == ChoiceDef.WAIT and option.next == null
+		var kept := _turn >= 0 and turn == _turn + 1 and Game.rules.last_choice_kept_the_line(_shown_visitor)
 		if not kept:
 			_page = 0
 			_spoken_text = ""

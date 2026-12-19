@@ -455,6 +455,14 @@ func dialogue_turn(visitor_id: StringName) -> int:
 	return _encounter_facts(visitor_id).count(FactTypes.QUESTION_ASKED)
 
 
+## Whether the last option chosen in this encounter left the visitor's line as
+## it was: a silence with no line of its own (_line_now walks it the same way).
+## The screen keeps the page then, instead of reading the rule itself.
+func last_choice_kept_the_line(visitor_id: StringName) -> bool:
+	var option := _content.choice(last_choice(visitor_id))
+	return option != null and StringName(option.effect) == ChoiceDef.WAIT and option.next == null
+
+
 ## The last option chosen in this encounter's dialogue, or &"" before any.
 func last_choice(visitor_id: StringName) -> StringName:
 	var entries := _encounter_facts(visitor_id).entries()

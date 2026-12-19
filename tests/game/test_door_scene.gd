@@ -831,7 +831,10 @@ func test_the_controller_talks_and_takes_the_focused_option() -> void:
 	# aperto seguinte, a opção que recebeu o foco, e pagava paciência por ela.
 	_press_a()
 	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED), 0, "a press on as the options came chose one")
-	_door.call(&"_process", DoorScreen.REPLY_GUARD_SECONDS)
+	_door.call(&"_process", DoorScreen.REPLY_GUARD_SECONDS * 0.9)
+	_press_a()
+	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED), 0, "the guard ended early")
+	_door.call(&"_process", DoorScreen.REPLY_GUARD_SECONDS * 0.1)
 	_press_a()
 	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED), 1)
 
@@ -1169,6 +1172,20 @@ func test_a_new_day_starts_the_screen_s_talk_over() -> void:
 		assert_eq(Game.rules.visitor_at_door(), &"visitor.mother")
 		assert_eq(_label("Greeting").text, "", "the visitor spoke before the player turned to talk (chosen: %s)" % chosen)
 		assert_eq(_button("TalkButton").text, "ui.door.talk")
+
+
+# A run loaded in the middle of the dialogue (the lesson of #88: the screen built
+# from a state kept elsewhere): the door opens unspoken, and Talk brings the
+# line where the dialogue stands, not the greeting.
+func test_a_door_opened_mid_dialogue_talks_from_where_it_stands() -> void:
+	_meet_the_mother()
+	Game.submit(Choose.new(&"visitor.mother", &"question.mother.who"))
+	_door.free()
+	_door = _new_door()
+	assert_eq(_label("Greeting").text, "")
+	assert_eq(_button("TalkButton").text, "ui.door.talk")
+	_button("TalkButton").pressed.emit()
+	assert_eq(_label("Greeting").text, "question.mother.who.answer")
 
 
 # REGRESSÃO — revisão do #89: uma fala nova com o mesmo texto da anterior não
