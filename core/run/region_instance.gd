@@ -15,6 +15,10 @@ var rumor_truths: Dictionary[StringName, bool] = {}
 ## bool}. The absent ones are kept too, so a find the content adds later is told
 ## apart from one the draw left out. Only the rules read it.
 var finds: Dictionary[StringName, Dictionary] = {}
+## The stop the crowd besieges the first time the carriage arrives there (card
+## #49), for a region whose mechanic is a SiegeDef; &"" for any other. Drawn
+## once, the first time the region is drawn after it has a siege.
+var siege_stop: StringName = &""
 
 
 func _init(id: StringName) -> void:
@@ -30,7 +34,7 @@ func to_dict() -> Dictionary:
 		lying[String(stop)] = {}
 		for find: StringName in finds[stop]:
 			lying[String(stop)][String(find)] = finds[stop][find]
-	return {"region_id": String(region_id), "rumor_truths": truths, "finds": lying}
+	return {"region_id": String(region_id), "rumor_truths": truths, "finds": lying, "siege_stop": String(siege_stop)}
 
 
 static func from_dict(data: Dictionary) -> RegionInstance:
@@ -41,4 +45,5 @@ static func from_dict(data: Dictionary) -> RegionInstance:
 		region.finds[StringName(stop)] = {}
 		for find: String in data["finds"][stop]:
 			region.finds[StringName(stop)][StringName(find)] = data["finds"][stop][find]
+	region.siege_stop = StringName(data["siege_stop"])
 	return region

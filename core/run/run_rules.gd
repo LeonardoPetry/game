@@ -1211,6 +1211,19 @@ func _draw_world(region_id: StringName) -> void:
 				lies_there = world.rumor_truths.get(rumor.id, false)
 			if not drawn.has(entry.find.id):
 				drawn[entry.find.id] = lies_there
+	_draw_siege(world, rng)
+
+
+# Last of the world, so the finds and rumors of a seed are what they were before
+# the siege (card #49). The roll is always drawn, and a region that already has
+# its stop keeps it.
+func _draw_siege(world: RegionInstance, rng: RandomNumberGenerator) -> void:
+	var region := _content.region(world.region_id)
+	var stops := _stops_of(_map_of(world.region_id))
+	var roll := rng.randf()
+	if world.siege_stop != &"" or region == null or not region.mechanic is SiegeDef or stops.is_empty():
+		return
+	world.siege_stop = stops[mini(floori(roll * stops.size()), stops.size() - 1)].id
 
 
 ## Whether a roll in [0, 1] falls within this chance. randf() can return 1.0,
