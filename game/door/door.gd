@@ -2,7 +2,9 @@
 # commands for the core. It only asks the core what the player perceives: who
 # is at the door and how they bear the investigation, never the nature nor the
 # price. The price of an action is never shown (decided by Matheus on 15/12):
-# the player deduces it from the visitor's reaction, a line under the greeting.
+# the player deduces it from the visitor's reaction, a line of its own above
+# the door, apart from what the visitor says (card #104: under the line, among
+# the dialogue's options, it read as a loose line of talk).
 # The investigations come from content, one button each, so a new one needs no
 # change here (game/ui/investigation_button.gd).
 # The talk at the door (card #89): Talk, or a click on the visitor, starts it,
