@@ -22,6 +22,9 @@ const SHOWN_SECONDS := 3.0
 const FADE_SECONDS := 1.0
 
 var _left := 0.0
+# What was heard while another caption showed, to read once it fades: a fall on
+# the road into the siege comes in the same step as the crowd.
+var _waiting: Array[String] = []
 
 
 func _init() -> void:
@@ -46,6 +49,8 @@ func wear(seconds: float) -> void:
 	_left -= seconds
 	if _left <= 0.0:
 		visible = false
+		if not _waiting.is_empty():
+			_show(_waiting.pop_front())
 		return
 	modulate.a = clampf(_left / FADE_SECONDS, 0.0, 1.0)
 
@@ -62,6 +67,9 @@ func _on_fact(fact: Fact) -> void:
 
 
 func _show(key: String) -> void:
+	if visible:
+		_waiting.append(key)
+		return
 	text = key
 	_left = SHOWN_SECONDS + FADE_SECONDS
 	modulate.a = 1.0

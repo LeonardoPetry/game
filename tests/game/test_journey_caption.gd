@@ -57,6 +57,20 @@ func test_the_caption_fades_after_its_time() -> void:
 	assert_false(_caption.visible)
 
 
+# REGRESSÃO — review of #49: a fall on the road into the siege was heard and,
+# in the same step, written over by the crowd's caption. The second waits for
+# the first to fade.
+func test_two_things_heard_at_once_are_read_one_after_the_other() -> void:
+	Game.fact_recorded.emit(Fact.new(FactTypes.VISITOR_FELL, 1, {"visitor": A}))
+	Game.fact_recorded.emit(Fact.new(FactTypes.SIEGE_BEGAN, 1, {"stop": "stop.a"}))
+	assert_eq(_caption.text, JourneyCaption.SCREAM_KEY)
+	_caption.wear(JourneyCaption.SHOWN_SECONDS + JourneyCaption.FADE_SECONDS + 0.1)
+	assert_true(_caption.visible)
+	assert_eq(_caption.text, JourneyCaption.SIEGE_KEY)
+	_caption.wear(JourneyCaption.SHOWN_SECONDS + JourneyCaption.FADE_SECONDS + 0.1)
+	assert_false(_caption.visible)
+
+
 func _lose_from_the_step(impostor_chance: float) -> void:
 	var defs := ContentFixture.region()
 	defs.append(ContentFixture.visitor(A, impostor_chance))

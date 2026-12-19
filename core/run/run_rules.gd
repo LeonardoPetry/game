@@ -704,13 +704,18 @@ func face_at_window() -> StringName:
 
 
 ## Whether the crowd besieges the carriage now (card #49): from its first
-## arrival at the stop drawn for the siege until it rides off again.
+## arrival at the stop drawn for the siege until it leaves, by a road or back to
+## the refuge. Coming in again to a siege at the region's entry starts a new
+## visit, and the siege, once a run, does not come back.
 func siege_active() -> bool:
 	if _stop_here() == null:
 		return false
-	for fact: Fact in _facts_since(FactTypes.ROAD_TRAVELLED):
-		if fact.type == FactTypes.SIEGE_BEGAN:
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if entries[i].type == FactTypes.SIEGE_BEGAN:
 			return true
+		if _starts_a_visit(entries[i].type):
+			return false
 	return false
 
 
@@ -993,7 +998,8 @@ func _ignored_due() -> void:
 		return
 	match plan:
 		RunState.IGNORED_WAIT:
-			if visitor_at_door() == &"":
+			# The siege's crowd is the only way to the door while it lasts (#49).
+			if visitor_at_door() == &"" and not siege_active():
 				visitor.knock_again()
 				_record(FactTypes.VISITOR_KNOCKED, {"visitor": visitor_id})
 				_perceived = true
@@ -1196,6 +1202,7 @@ func _return_to_refuge() -> bool:
 	# At the refuge already, the carriage goes nowhere: nobody is left behind.
 	if state.region != &"":
 		_leave_behind()
+		_abandon_crowd()
 	state.next_knock = RunState.NO_KNOCK
 	_forget_ignored()
 	state.region = &""
@@ -1962,15 +1969,17 @@ func _wear_factor() -> float:
 # of actions that show them: the floor cannot hang on the drawn tells, or
 # waiting would tell an impostor from a human; the actions taken are the
 # player's, the same for both. The opening's discount is left out: it only
-# makes the actions cheaper. Asked only with a balance (_wear).
+# makes the actions cheaper. In the siege (#49) the door's seconds wear at its
+# pace, and the floor keeps them at that pace. Asked only with a balance (_wear).
 func _reserve_steps(def: VisitorDef, actions_taken: int) -> int:
-	var key := StringName("%s@%d" % [def.id, actions_taken])
+	var factor := _wear_factor()
+	var key := StringName("%s@%d@%s" % [def.id, actions_taken, factor])
 	if _content.patience_reserves.has(key):
 		return _content.patience_reserves[key]
 	var balance := _content.balance()
 	var actions := _content.investigations()
 	var per_point := _steps_per_point(def)
-	var door_steps := roundi(balance.door_seconds_per_action * PassTime.STEPS_PER_SECOND)
+	var door_steps := ceili(roundi(balance.door_seconds_per_action * PassTime.STEPS_PER_SECOND) * factor)
 	var sought: Array[TellDef] = []
 	for tell: TellDef in balance.impostor_tells:
 		if tell != null and not tell.by_weather() and not sought.has(tell):
@@ -2068,7 +2077,8 @@ func _strike() -> void:
 	var visitor_id := visitor_at_door()
 	var lit_stop := &""
 	var through_window := state.post == RunState.POST_WINDOW and not state.window_covered
-	if visitor_id == &"" and can_search_stop() and (through_window or state.post == RunState.POST_PERISCOPE):
+	# The besieged stop is lit too, with its crowd, though nothing is found there.
+	if visitor_id == &"" and can_watch_stop() and (through_window or state.post == RunState.POST_PERISCOPE):
 		lit_stop = current_stop()
 	var seen := visitor_id if visitor_id != &"" and _sees_the_visitor(visitor_id) else &""
 	# The face at the window is lit for a player at it (card #98), when the flash

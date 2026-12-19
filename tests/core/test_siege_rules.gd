@@ -13,7 +13,11 @@ const KNOCKER := &"visitor.knocker"
 const SECOND := &"visitor.second"
 const STOP := ContentFixture.STOP
 ## What the time leaves a visitor away from the door: 500 - 320 - 1.
-const MOST_WORN := 179
+# The most the siege's time wears off a visitor away from the door: 500 steps,
+# less what N needs at the door at the siege's pace (each door second counts
+# twice: 2×60 to answer, 200 for the action, 2×60 after it), less the step a
+# visitor away never loses.
+const MOST_WORN := 59
 
 
 func test_a_region_with_a_siege_draws_its_stop() -> void:
@@ -173,12 +177,14 @@ func test_riding_off_abandons_the_crowd() -> void:
 
 
 # Waiting in the crowd wears the patience twice as fast (siege_wear_factor), but
-# away from the door the time leaves what N needs (179 steps at most).
+# away from the door the time leaves what N needs at the door at that pace.
+# REGRESSÃO — review of #49: the floor priced the door's seconds at the road's
+# pace, so one called from a worn crowd waited out before N could be shown.
 func test_the_crowd_wears_faster_but_keeps_what_n_needs() -> void:
 	var rules := _besieged()
-	rules.submit(PassTime.new(50))
-	assert_eq(rules.state.visitors[KNOCKER].worn_steps, 100)
-	assert_eq(rules.state.visitors[SECOND].worn_steps, 100)
+	rules.submit(PassTime.new(20))
+	assert_eq(rules.state.visitors[KNOCKER].worn_steps, 40)
+	assert_eq(rules.state.visitors[SECOND].worn_steps, 40)
 	rules.submit(PassTime.new(10000))
 	assert_eq(rules.state.visitors[KNOCKER].worn_steps, MOST_WORN)
 	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
@@ -242,3 +248,57 @@ func _visitor(id: StringName) -> VisitorDef:
 	var visitor := ContentFixture.visitor(id, 0.0)
 	visitor.seconds_per_patience = 10.0
 	return visitor
+
+
+# REGRESSÃO — review of #49: the lightning only lit a stop that could be
+# searched, so at the besieged one it lit nothing, not even the crowd. It lights
+# the stop and still shows no find there.
+func test_the_lightning_lights_the_besieged_stop_and_shows_no_find() -> void:
+	var rules := _besieged()
+	rules.submit(EnterPost.new(RunState.POST_PERISCOPE))
+	rules.state.weather = RunState.WEATHER_STORM
+	rules.state.next_lightning = rules.state.time_of_day + 1
+	rules.submit(PassTime.new(1))
+	var strikes := rules.state.facts.entries().filter(func(fact: Fact) -> bool: return fact.type == FactTypes.LIGHTNING_STRUCK)
+	assert_eq(strikes.size(), 1)
+	assert_eq(StringName(strikes[0].args["stop"]), ContentFixture.STOP)
+	assert_eq(rules.state.facts.count(FactTypes.FIND_SEEN), 0)
+
+
+# REGRESSÃO — review of #49: an ignored visitor whose plan was to wait knocked
+# again in the middle of the siege, though the crowd is the only way to the door
+# while it lasts.
+func test_one_ignored_in_the_siege_does_not_knock_again_in_it() -> void:
+	var rules := _besieged()
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(CallFromCrowd.new(SECOND))
+	rules.submit(LeavePost.new())
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	assert_true(rules.submit(IgnoreVisitor.new(SECOND)))
+	# Whatever the ignored generator drew, the plan is to wait and knock again.
+	rules.state.ignored = SECOND
+	rules.state.ignored_plan = RunState.IGNORED_WAIT
+	rules.state.ignored_due = rules.state.time_of_day + 5
+	rules.submit(PassTime.new(10))
+	assert_eq(rules.state.ignored, &"", "the plan came due")
+	assert_eq(rules.visitor_at_door(), &"")
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED, {"visitor": SECOND}), 1, "only when called")
+
+
+# REGRESSÃO — review of #49: with the siege at the region's entry, going back to
+# the refuge left nobody behind and coming in again brought the siege back.
+# Whoever waited is abandoned, and the siege, once, stays over.
+func test_the_refuge_ends_a_siege_at_the_entry_for_good() -> void:
+	var db := _db([_visitor(KNOCKER), _visitor(SECOND)])
+	var map := db.region(ContentFixture.REGION).map
+	map.entry.stop = map.nodes[1].stop
+	map.nodes[1].stop = null
+	var rules := RunRules.start(db, SEED)
+	rules.submit(IgnoreVisitor.new(KNOCKER))
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	assert_true(rules.siege_active())
+	assert_true(rules.submit(ReturnToRefuge.new()))
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_ABANDONED), 2)
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_false(rules.siege_active())
+	assert_eq(rules.state.facts.count(FactTypes.SIEGE_BEGAN), 1)
