@@ -19,5 +19,5 @@ for script in lantern bench cabin; do
 		echo "falhou: tools/blender/$script.py" >&2
 		exit 1
 	fi
-	echo "$log" | grep '^MODEL '
+	echo "$log" | grep '^MODEL ' || { echo "nenhum modelo gerado por tools/blender/$script.py" >&2; exit 1; }
 done

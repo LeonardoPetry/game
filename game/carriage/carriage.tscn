@@ -118,6 +118,8 @@ resource_local_to_scene = true
 size = Vector3(0.08, 0.12, 0.62)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flame"]
+render_priority = 1
+transparency = 1
 albedo_color = Color(1, 0.7, 0.4, 1)
 emission_enabled = true
 emission = Color(1, 0.6, 0.3, 1)
@@ -172,7 +174,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_ceiling")
 [node name="CabinWalls" parent="Cabin" instance=ExtResource("19_walls_model")]
 
 [node name="Bench" parent="Cabin" instance=ExtResource("20_bench_model")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.705)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.7)
 
 [node name="Roots" type="Decal" parent="Cabin"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.9, 1.45, -0.55)
@@ -268,7 +270,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -1.025)
 shape = SubResource("BoxShape3D_end_wall")
 
 [node name="Bench" type="CollisionShape3D" parent="Cabin/Walls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0.7)
 shape = SubResource("BoxShape3D_bench")
 
 [node name="WindowPick" type="Area3D" parent="Cabin"]
@@ -284,7 +286,7 @@ metadata/use = &"window"
 shape = SubResource("BoxShape3D_window_pick")
 
 [node name="WindowCloth" type="Node3D" parent="Cabin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.945, 1.49, 0.175)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.935, 1.49, 0.175)
 script = ExtResource("18_window_cloth")
 
 [node name="Roll" type="MeshInstance3D" parent="Cabin/WindowCloth"]

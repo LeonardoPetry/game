@@ -24,7 +24,10 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from art_pipeline.palette import load_palette  # noqa: E402
 
 GUIDE = os.path.join(ROOT, "docs", "guia-prompts-arte.md")
-_TONES = {"#%02X%02X%02X" % t for t in load_palette(GUIDE)[0]}
+_tones, _red, _shadow = load_palette(GUIDE)
+# The reds are left out: only the game's flame may be red (docs/arquitetura.md,
+# section 9), and a model in red would bring it where nothing marks it.
+_TONES = {"#%02X%02X%02X" % t for i, t in enumerate(_tones) if i not in _red | _shadow}
 
 
 def output_path(name):
@@ -48,7 +51,7 @@ def G(x, y, z):
 def _linear(hex_tone):
     tone = hex_tone.upper()
     if tone not in _TONES:
-        raise ValueError(f"{hex_tone} não está na paleta de docs/guia-prompts-arte.md")
+        raise ValueError(f"{hex_tone} não é um tom de base da paleta de docs/guia-prompts-arte.md")
     srgb = [int(tone[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     return (*[c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb], 1.0)
 
@@ -140,8 +143,9 @@ def join(name, parts):
 
 
 def move_origin(obj, point):
-    """Puts the object's origin at a point (Blender coordinates) without moving
-    its mesh in the world: the scene places the model by that point."""
+    """Makes a point of the mesh (Blender coordinates) its origin: the mesh is
+    moved so that point lands on the world's origin, where the .glb's origin is,
+    because the scene places the model by that point."""
     obj.data.transform(Matrix.Translation(-Vector(point)))
     obj.location = (0, 0, 0)
 

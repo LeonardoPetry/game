@@ -135,6 +135,9 @@ var _pushed := false
 @onready var _lantern: Node3D = %Lantern
 @onready var _lantern_light: OmniLight3D = %LanternLight
 @onready var _lantern_flame: MeshInstance3D = %LanternFlame
+# The flame stands on the candle's wick (card #117): it shrinks down onto it.
+@onready var _flame_half_height: float = (_lantern_flame.mesh as SphereMesh).height / 2.0
+@onready var _flame_base: float = _lantern_flame.position.y - _flame_half_height
 @onready var _lantern_rest: Marker3D = %LanternRest
 @onready var _lantern_window: Marker3D = %LanternWindow
 @onready var _lantern_at_door: Marker3D = %LanternAtDoor
@@ -178,7 +181,9 @@ func _process(delta: float) -> void:
 	var flicker := (0.06 * sin(_flicker_time * 11.0) + 0.04 * sin(_flicker_time * 6.3)) * look.z
 	_lantern_light.light_energy = _light_energy * look.y * (1.0 + flicker)
 	_lantern_flame.visible = look.x > 0.0
-	_lantern_flame.scale = Vector3.ONE * maxf(look.x * (1.0 + flicker), 0.01)
+	var size := maxf(look.x * (1.0 + flicker), 0.01)
+	_lantern_flame.scale = Vector3.ONE * size
+	_lantern_flame.position.y = _flame_base + _flame_half_height * size
 	_knock_on(delta)
 
 

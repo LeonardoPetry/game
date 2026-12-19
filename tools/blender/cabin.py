@@ -15,8 +15,10 @@
 #   lid of planks, two straps hinged toward the back wall and a ring to pull.
 #
 # The relief keeps clear of what moves or is seen through: the door's opening,
-# the windows, and the cloth that unrolls over the right window (card #98),
-# which hangs 5.5 cm off the wall; tests/game/test_cabin_models.gd checks it.
+# the windows, and the cloth over the right window (card #98), rolled 6.5 cm off
+# the wall above the opening and unrolled down over it: over each window the
+# head is a flat board, not the rail, so the roll sits in front of it.
+# tests/game/test_cabin_models.gd checks it.
 #
 # Left out on purpose: the floor and the roof (still the scene's boxes), textures,
 # the door's outer face, and the collision (the scene keeps its boxes).
@@ -33,7 +35,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 import common as c  # noqa: E402
 from common import G  # noqa: E402
 
-rng = random.Random(7)
+# A generator of its own for each model, so a change to the walls' planks does
+# not move the door's or the hatch's.
+WALL_RNG, DOOR_RNG, HATCH_RNG = random.Random(7), random.Random(11), random.Random(13)
 
 c.reset_scene()
 PLANKS = [c.material("plank_a", "#2D1914"), c.material("plank_b", "#362720"),
@@ -77,12 +81,12 @@ def planks(wall, u0, u1, v0, v1):
     tone, some cut short, nailed near both ends."""
     u = u0
     while u1 - u > 0.02:
-        w = min(rng.uniform(0.10, 0.15), u1 - u)
+        w = min(WALL_RNG.uniform(0.10, 0.15), u1 - u)
         if u1 - (u + w) < 0.06:
             w = u1 - u
-        top = v1 - (rng.uniform(0.02, 0.06) if rng.random() < 0.12 else 0)
-        depth = 0.016 + rng.uniform(-0.003, 0.003)
-        wbox(wall, u + 0.0025, u + w - 0.0025, v0, top, 0, depth, rng.choice(PLANKS), bevel=0.0025)
+        top = v1 - (WALL_RNG.uniform(0.02, 0.06) if WALL_RNG.random() < 0.12 else 0)
+        depth = 0.016 + WALL_RNG.uniform(-0.003, 0.003)
+        wbox(wall, u + 0.0025, u + w - 0.0025, v0, top, 0, depth, WALL_RNG.choice(PLANKS), bevel=0.0025)
         if top - v0 > 0.15:
             for v in (v0 + 0.05, top - 0.05):
                 nail(wall, u + w / 2, v, depth)
@@ -113,11 +117,12 @@ for side in ("left", "right"):
     wbox(side, WIN_U0, WIN_U0 + 0.02, WIN_V0, WIN_V1, -0.05, 0.02, FRAME)
     wbox(side, WIN_U1 - 0.02, WIN_U1, WIN_V0, WIN_V1, -0.05, 0.02, FRAME)
     for u0, u1 in ((WIN_U0 - 0.07, WIN_U0), (WIN_U1, WIN_U1 + 0.07)):
-        wbox(side, u0, u1, WIN_V0, WIN_V1 + 0.05, 0, 0.04, FRAME, bevel=0.005)
+        wbox(side, u0, u1, WIN_V0, WIN_V1, 0, 0.04, FRAME, bevel=0.005)
+    wbox(side, WIN_U0 - 0.07, WIN_U1 + 0.07, WIN_V1, WIN_V1 + 0.05, 0, 0.022, FRAME, bevel=0.003)
     wbox(side, WIN_U0 - 0.1, WIN_U1 + 0.1, WIN_V0 - 0.04, WIN_V0 + 0.02, 0, 0.045, FRAME, bevel=0.006)
-    rail(side, -1, WIN_U0 - 0.1, 0.85)
-    rail(side, WIN_U1 + 0.1, 1, 0.85)
-    rail(side, -1, 1, 1.47)
+    for v in (0.85, 1.47):
+        rail(side, -1, WIN_U0 - 0.1, v)
+        rail(side, WIN_U1 + 0.1, 1, v)
 
 # Back wall, behind the bench
 backing("back", -1, 1, 0, 1.9)
@@ -170,12 +175,14 @@ widths = [0.12, 0.11, 0.125, 0.115, 0.11, 0.12]
 u = 0.0
 for w in widths:
     w *= DW / sum(widths)
-    face = DT / 2 + rng.uniform(-0.003, 0.002)
-    c.gbox(door, u + 0.002, u + w - 0.002, 0.005, DH - 0.005, -DT / 2, face, rng.choice(PLANKS), bevel=0.003)
+    face = DT / 2 + DOOR_RNG.uniform(-0.003, 0.002)
+    c.gbox(door, u + 0.002, u + w - 0.002, 0.005, DH - 0.005, -DT / 2, face, DOOR_RNG.choice(PLANKS), bevel=0.003)
     u += w
 c.gbox(door, 0.004, DW - 0.004, 0.01, DH - 0.01, -DT / 2, DT / 2 - 0.006, BACKING)
+# The ironwork stays in front of the hinge's axis (x >= 0): behind it, the
+# knuckles sank into the casing beside the opening.
 for y in (0.22, 0.8, 1.38):
-    c.gbox(door, -0.02, 0.63, y - 0.025, y + 0.025, DT / 2, DT / 2 + 0.006, IRON, bevel=0.002)
+    c.gbox(door, 0.0, 0.63, y - 0.025, y + 0.025, DT / 2, DT / 2 + 0.006, IRON, bevel=0.002)
     # A diamond at the strap's loose end
     bpy.ops.mesh.primitive_cube_add(size=0.05, location=G(0.635, y, DT / 2 + 0.003))
     tip = bpy.context.active_object
@@ -185,7 +192,7 @@ for y in (0.22, 0.8, 1.38):
     c.finish(tip, IRON, door)
     for x in (0.05, 0.17, 0.29, 0.41, 0.53):
         c.stud(door, G(x, y, DT / 2 + 0.006), 0.008, IRON, flat_axis=1)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.014, depth=0.09, location=G(-0.01, y, DT / 2 + 0.004))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.014, depth=0.09, location=G(0.016, y, DT / 2 + 0.004))
     c.finish(bpy.context.active_object, IRON, door, smooth=True)
 # Ring pull and bolt, on the side that opens
 c.gbox(door, 0.58, 0.66, 0.9, 1.02, DT / 2, DT / 2 + 0.006, IRON, bevel=0.002)
@@ -194,7 +201,9 @@ bpy.ops.mesh.primitive_torus_add(major_radius=0.04, minor_radius=0.006, location
                                  rotation=(70 * c.DEG, 0, 0), major_segments=20, minor_segments=6)
 c.finish(bpy.context.active_object, IRON, door, smooth=True)
 c.gbox(door, 0.52, 0.66, 1.1, 1.14, DT / 2, DT / 2 + 0.008, IRON, bevel=0.002)
-c.gbox(door, 0.5, 0.71, 1.113, 1.127, DT / 2 + 0.008, DT / 2 + 0.02, IRON, bevel=0.003)
+# The bar stops short of the leaf's edge: the door swings out, and past the
+# edge it would cut through the frame as it opens
+c.gbox(door, 0.5, 0.69, 1.113, 1.127, DT / 2 + 0.008, DT / 2 + 0.02, IRON, bevel=0.003)
 c.export(c.join("Door", door), c.output_path("door.glb"))
 
 # --- Hatch ------------------------------------------------------------------
@@ -208,8 +217,8 @@ for x0, x1, z0, z1 in ((-HS - 0.06, -HS, -HS - 0.06, HS + 0.06), (HS, HS + 0.06,
 x = -HS
 for w in (0.115, 0.11, 0.12, 0.105):
     w *= 2 * HS / 0.45
-    c.gbox(hatch, HX + x + 0.002, HX + x + w - 0.002, 1.872 + rng.uniform(-0.002, 0.002), 1.9,
-           HZ - HS + 0.004, HZ + HS - 0.004, rng.choice(PLANKS), bevel=0.0025)
+    c.gbox(hatch, HX + x + 0.002, HX + x + w - 0.002, 1.872 + HATCH_RNG.uniform(-0.002, 0.002), 1.9,
+           HZ - HS + 0.004, HZ + HS - 0.004, HATCH_RNG.choice(PLANKS), bevel=0.0025)
     x += w
 for xs in (-0.12, 0.12):
     c.gbox(hatch, HX + xs - 0.02, HX + xs + 0.02, 1.866, 1.872, HZ - HS + 0.03, HZ + HS + 0.03, IRON, bevel=0.002)

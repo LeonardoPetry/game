@@ -5,7 +5,7 @@
 #
 # The buttoning is shape, not texture: each button sinks the leather around it
 # and the folds run from button to button in diamonds, as on the leather of
-# card #76 (assets/graphics/cabin/bench_leather.png).
+# card #76 (arte/cabine/originais/cabine_banco_couro.jpg).
 #
 # Its origin is on the floor, under the middle of its footprint, and its front
 # faces the game's -Z, as the bench stands against the back wall.
@@ -79,6 +79,21 @@ def cushion(size, center, radius, tuft_axis, tuft_sign, spacing, depth, fold, pu
     inner = Vector([h - radius for h in half])
     margin = radius + 0.035
     k = math.sqrt(1 / lu ** 2 + 1 / lv ** 2)
+
+    def tufting(u, v):
+        """How far the leather moves along the face at (u, v): it puffs out,
+        sinks at the buttons and the folds, and evens out near the edges."""
+        edge = min(half[u_ax] - abs(u), half[v_ax] - abs(v))
+        weight = smoothstep((edge - radius * 0.5) / margin)
+        U, V = u / lu, v / lv
+        i0, j0 = math.floor(U), math.floor(V)
+        button = min(math.hypot((U - i) * lu, (V - j) * lv)
+                     for i in (i0, i0 + 1) for j in (j0, j0 + 1) if (i + j) % 2 == 0)
+        a, b = (U - V) / 2, (U + V) / 2
+        crease = min(abs(a - round(a)), abs(b - round(b))) * 2 / k
+        sink = depth * math.exp(-(button / (lu * 0.28)) ** 2) + fold * math.exp(-(crease / 0.006) ** 2)
+        return weight * (puff - sink)
+
     for vert in bm.verts:
         p = vert.co.copy()
         # Round edges: the box pushed onto the rounded box
@@ -88,17 +103,7 @@ def cushion(size, center, radius, tuft_axis, tuft_sign, spacing, depth, fold, pu
             p = clamped + out.normalized() * radius
         # The buttoning, on the front face only, fading near its edges
         if p[tuft_axis] * tuft_sign > half[tuft_axis] - radius * 0.5:
-            u, v = p[u_ax], p[v_ax]
-            edge = min(half[u_ax] - abs(u), half[v_ax] - abs(v))
-            weight = smoothstep((edge - radius * 0.5) / margin)
-            U, V = u / lu, v / lv
-            i0, j0 = math.floor(U), math.floor(V)
-            button = min(math.hypot((U - i) * lu, (V - j) * lv)
-                         for i in (i0, i0 + 1) for j in (j0, j0 + 1) if (i + j) % 2 == 0)
-            a, b = (U - V) / 2, (U + V) / 2
-            crease = min(abs(a - round(a)), abs(b - round(b))) * 2 / k
-            sink = depth * math.exp(-(button / (lu * 0.28)) ** 2) + fold * math.exp(-(crease / 0.006) ** 2)
-            p[tuft_axis] += tuft_sign * weight * (puff - sink)
+            p[tuft_axis] += tuft_sign * tufting(p[u_ax], p[v_ax])
         vert.co = p
     mesh = bpy.data.meshes.new("cushion")
     bm.to_mesh(mesh)
@@ -120,7 +125,8 @@ def cushion(size, center, radius, tuft_axis, tuft_sign, spacing, depth, fold, pu
                 continue
             p = Vector((0, 0, 0))
             p[u_ax], p[v_ax] = u, v
-            p[tuft_axis] = tuft_sign * (half[tuft_axis] + puff - depth + 0.002)
+            # On the leather where it sinks most, half its thickness showing
+            p[tuft_axis] = tuft_sign * (half[tuft_axis] + tufting(u, v) + 0.002)
             buttons.append(c.stud(parts, Vector(center) + p, 0.009, BUTTON, flat_axis=tuft_axis, flat=0.45))
     return obj, buttons
 

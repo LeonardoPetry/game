@@ -1,6 +1,6 @@
 # The cabin's lantern (card #117): a six-sided carriage lantern of tarnished
 # brass, with frosted glass, a candle, a domed roof, a chimney and a ring, after
-# the sprite of card #76 (assets/graphics/cabin/lantern.png).
+# the lantern of card #76 (arte/cabine/originais/cabine_lanterna.jpg).
 #
 # Its origin is the flame's middle: game/carriage/carriage.tscn puts the model
 # where its LanternFlame burns, so the game's flame sits on the wick.
@@ -53,7 +53,9 @@ cylinder(0.066, 0.008, 0.048, mat=IRON, bevel=0.002)
 GLASS_Z0, GLASS_H = 0.052, 0.15
 c.drop_caps(cylinder(0.058, GLASS_H, GLASS_Z0 + GLASS_H / 2, mat=GLASS))
 for i in range(6):
-    a = math.radians(30 + 60 * i)
+    # On the corners: the turned hexagon has them at 0°, 60°, ... (at 30° + 60°·i
+    # the posts stood in the middle of each pane)
+    a = math.radians(60 * i)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0.06 * math.cos(a), 0.06 * math.sin(a), GLASS_Z0 + GLASS_H / 2))
     post = bpy.context.active_object
     post.scale = (0.008, 0.008, GLASS_H)

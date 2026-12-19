@@ -239,6 +239,7 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	var light := _carriage.find_child("LanternLight") as OmniLight3D
 	var full_size := flame.scale.x
 	var full_light := light.light_energy
+	var full_base := _flame_base(flame)
 	assert_true(flame.visible)
 	var balance := Game.content.balance()
 	var roads_to_low := ceili(balance.lantern_oil * balance.flame_low_from / balance.oil_per_length)
@@ -246,6 +247,9 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	assert_eq(Game.rules.flame(), RunRules.FLAME_LOW)
 	assert_lt(flame.scale.x, full_size * 0.9, "the flame did not shrink")
 	assert_lt(light.light_energy, full_light * 0.9, "the cabin did not dim")
+	# Card #117: the flame burns on the candle's wick, so it shrinks down onto it
+	# instead of floating up off it.
+	assert_almost_eq(_flame_base(flame), full_base, 0.001, "the flame left the wick")
 	_burn_roads(ceili(float(balance.lantern_oil) / balance.oil_per_length) - roads_to_low)
 	assert_eq(Game.rules.flame(), RunRules.FLAME_OUT)
 	assert_false(flame.visible, "the flame burns with no oil")
@@ -465,13 +469,17 @@ func test_each_side_wall_has_a_window_onto_the_stage() -> void:
 		var outside := Vector3(side * 3.0, eye.y, eye.z - 1.3)
 		for part: Node in _carriage.get_node("Cabin").find_children("*", "MeshInstance3D", true, false):
 			var mesh := part as MeshInstance3D
+			# The look in the mesh's own space, so its triangles are read as they are
+			var to_mesh := mesh.global_transform.affine_inverse()
+			var from := to_mesh * eye
+			var to := to_mesh * outside
 			var faces := mesh.mesh.get_faces()
+			var hit: Variant = null
 			for i: int in range(0, faces.size(), 3):
-				var hit: Variant = Geometry3D.segment_intersects_triangle(eye, outside,
-						mesh.global_transform * faces[i], mesh.global_transform * faces[i + 1], mesh.global_transform * faces[i + 2])
-				assert_null(hit, "%s shuts the window on the %s" % [mesh.name, "left" if side < 0.0 else "right"])
+				hit = Geometry3D.segment_intersects_triangle(from, to, faces[i], faces[i + 1], faces[i + 2])
 				if hit != null:
 					break
+			assert_null(hit, "%s shuts the window on the %s" % [mesh.name, "left" if side < 0.0 else "right"])
 	assert_not_null(_carriage.get_node_or_null("Stage"), "nothing stands outside")
 
 
@@ -509,6 +517,11 @@ func _burn_roads(count: int) -> void:
 		Game.rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": &"", "to": &""})
 	Game.state_changed.emit()
 	_settle()
+
+
+# The height of the flame's bottom, in the lantern's space.
+func _flame_base(flame: MeshInstance3D) -> float:
+	return flame.position.y - (flame.mesh as SphereMesh).height / 2.0 * flame.scale.y
 
 
 func _door_cutoff() -> float:
