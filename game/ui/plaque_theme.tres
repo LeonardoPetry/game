@@ -1,6 +1,7 @@
-[gd_resource type="Theme" load_steps=10 format=3]
+[gd_resource type="Theme" load_steps=21 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/graphics/ui/plaque.png" id="1_plank"]
+[ext_resource type="FontFile" path="res://assets/fonts/PixelifySans-Regular.ttf" id="2_font"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_panel"]
 
@@ -63,8 +64,67 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.713726, 0.560784, 0.458824, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_talk_box"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.0666667, 0.0431373, 0.0313725, 0.8)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_talk_option"]
+content_margin_left = 0.0
+content_margin_top = 1.0
+content_margin_right = 0.0
+content_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider"]
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(0.176471, 0.0980392, 0.0784314, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_filled"]
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(0.54902, 0.411765, 0.329412, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_focus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.713726, 0.560784, 0.458824, 1)
+expand_margin_left = 2.0
+expand_margin_top = 4.0
+expand_margin_right = 2.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rule"]
+content_margin_top = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(0.337255, 0.235294, 0.192157, 1)
+
+[sub_resource type="Gradient" id="Gradient_grabber"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.713726, 0.560784, 0.458824, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_grabber"]
+gradient = SubResource("Gradient_grabber")
+width = 3
+height = 9
+
+[sub_resource type="Gradient" id="Gradient_grabber_lit"]
+offsets = PackedFloat32Array(0)
+colors = PackedColorArray(0.854902, 0.705882, 0.568627, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_grabber_lit"]
+gradient = SubResource("Gradient_grabber_lit")
+width = 3
+height = 9
+
 [resource]
-default_font_size = 8
+default_font = ExtResource("2_font")
+default_font_size = 11
 Button/colors/font_color = Color(0.0941176, 0.0588235, 0.0470588, 1)
 Button/colors/font_disabled_color = Color(0.0666667, 0.0431373, 0.0313725, 1)
 Button/colors/font_focus_color = Color(0.0941176, 0.0588235, 0.0470588, 1)
@@ -77,8 +137,17 @@ Button/styles/hover = SubResource("StyleBoxTexture_hover")
 Button/styles/hover_pressed = SubResource("StyleBoxTexture_pressed")
 Button/styles/normal = SubResource("StyleBoxTexture_normal")
 Button/styles/pressed = SubResource("StyleBoxTexture_pressed")
+HSeparator/constants/separation = 5
+HSeparator/styles/separator = SubResource("StyleBoxFlat_rule")
+HSlider/icons/grabber = SubResource("GradientTexture2D_grabber")
+HSlider/icons/grabber_highlight = SubResource("GradientTexture2D_grabber_lit")
+HSlider/styles/focus = SubResource("StyleBoxFlat_slider_focus")
+HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_filled")
+HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_filled")
+HSlider/styles/slider = SubResource("StyleBoxFlat_slider")
 Label/colors/font_color = Color(0.713726, 0.560784, 0.458824, 1)
 Label/colors/font_outline_color = Color(0.027451, 0.0117647, 0.00784314, 1)
+Label/constants/line_spacing = -2
 Label/constants/outline_size = 2
 Label/styles/normal = SubResource("StyleBoxEmpty_label")
 MapPlace/base_type = &"Button"
@@ -90,3 +159,18 @@ MapPlace/colors/font_hover_pressed_color = Color(0.54902, 0.411765, 0.329412, 1)
 MapPlace/colors/font_pressed_color = Color(0.54902, 0.411765, 0.329412, 1)
 MapPlace/styles/focus = SubResource("StyleBoxFlat_place_focus")
 PanelContainer/styles/panel = SubResource("StyleBoxEmpty_panel")
+TalkBox/base_type = &"PanelContainer"
+TalkBox/styles/panel = SubResource("StyleBoxFlat_talk_box")
+TalkOption/base_type = &"Button"
+TalkOption/colors/font_color = Color(0.662745, 0.509804, 0.411765, 1)
+TalkOption/colors/font_disabled_color = Color(0.337255, 0.235294, 0.192157, 1)
+TalkOption/colors/font_focus_color = Color(0.854902, 0.705882, 0.568627, 1)
+TalkOption/colors/font_hover_color = Color(0.854902, 0.705882, 0.568627, 1)
+TalkOption/colors/font_hover_pressed_color = Color(0.54902, 0.411765, 0.329412, 1)
+TalkOption/colors/font_pressed_color = Color(0.54902, 0.411765, 0.329412, 1)
+TalkOption/styles/disabled = SubResource("StyleBoxEmpty_talk_option")
+TalkOption/styles/focus = SubResource("StyleBoxEmpty_focus")
+TalkOption/styles/hover = SubResource("StyleBoxEmpty_talk_option")
+TalkOption/styles/hover_pressed = SubResource("StyleBoxEmpty_talk_option")
+TalkOption/styles/normal = SubResource("StyleBoxEmpty_talk_option")
+TalkOption/styles/pressed = SubResource("StyleBoxEmpty_talk_option")

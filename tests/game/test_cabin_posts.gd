@@ -260,6 +260,11 @@ func test_the_window_shows_the_face_and_the_cloth_hides_it() -> void:
 	assert_eq(_caption().text, "%s.held" % KNOCKER, "what the face says through the glass")
 	assert_true(_posts().usable(RunState.POST_WINDOW))
 	assert_true(_posts().enter(RunState.POST_WINDOW))
+	# REGRESSÃO — review of #103: with no stop behind the face, the window's
+	# "[R] Levantar" stood in the stop's plaque, hidden on the road.
+	await wait_process_frames(2)
+	var leave := _main.get_node("Interface/Stop/Leave") as Control
+	assert_true(leave.is_visible_in_tree(), "the window on the road does not say how to get up")
 	assert_true(_posts().leave())
 	Game.submit(CoverWindow.new())
 	assert_false(figure.visible, "the cloth left the face at the window")

@@ -237,11 +237,17 @@ func presses_to_hold(visitor_id: StringName) -> int:
 ## Whether one more fits inside the carriage or on its step (card #94). Only
 ## the player's answer asks it: whoever forces the door is in all the same.
 func has_room(place: StringName) -> bool:
+	return travellers(place).size() < room(place)
+
+
+## How many fit in this place: inside the carriage, or on its step; nobody
+## anywhere else. The door's screen says it beside a choice out of room (card
+## #103).
+func room(place: StringName) -> int:
 	var balance := _content.balance()
-	var room := 0
-	if balance != null:
-		room = balance.inside_room if place == VisitorInstance.INSIDE else balance.step_room if place == VisitorInstance.ON_STEP else 0
-	return travellers(place).size() < room
+	if balance == null:
+		return 0
+	return balance.inside_room if place == VisitorInstance.INSIDE else balance.step_room if place == VisitorInstance.ON_STEP else 0
 
 
 ## Who travels in this place, inside or on the step, in id order: only who

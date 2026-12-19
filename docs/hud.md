@@ -4,7 +4,7 @@
 
 ## Status deste documento
 
-Proposta de HUD do card #103, "feat: HUD redesenhada, só com o que serve à ação do momento". O código só começa com o OK dos dois.
+Proposta de HUD do card #103, "feat: HUD redesenhada, só com o que serve à ação do momento". O código entrou numa PR seguinte do mesmo card (branch `feat/103-hud-codigo`), por decisão do Leonardo em 19/12, antes do OK do Matheus: o que ele mudar aqui volta para o código. A seção 10 diz o que entrou e onde o código se afastou do esboço.
 
 - **Esboço visual:** `arte/interface/referencia/esboco_hud_103.html` abre no navegador sem internet. São 10 pranchas desenhadas sobre quadros reais do jogo, na grade de 480×270 ampliada 3 vezes. A última prancha mostra a porta de hoje, para comparar. No canvas em que o esboço foi feito, o botão **Tweaks** de cada prancha trocava as teclas entre teclado e controle, e algumas pranchas trocavam também a situação: para onde a mira aponta, onde está a lanterna, se o gancho mira ou está preso.
 - **Escolhas do Leonardo em 19/12**, à espera do OK do Matheus: voltar ao refúgio só pelo mapa, botões próprios no controle para Deixar subir e Ignorar, soltar a corda na tecla de levantar e a fonte pixel nesta Proposta. Elas estão marcadas como **Decidido pelo Leonardo** nas seções abaixo. O resto é **Proposta**.
@@ -78,11 +78,13 @@ Os problemas que o card quer resolver:
 | --- | --- | --- |
 | Investigações | Alto à esquerda, a 13 px da borda | Placa de madeira do #83 (`assets/graphics/ui/plaque.png`) |
 | Reação do visitante | Alto ao centro, a 9 px do topo | Texto com contorno escuro |
-| Decisões | Direita, a 13 px da borda, a partir de 77 px do topo | Placa de madeira, com a tecla do lado de dentro |
-| Fala e opções | Embaixo à esquerda, numa caixa de 213 px de largura com fundo escuro a 80% | Nome, fala, um traço, a lista das opções |
+| Decisões | Direita, a 13 px da borda, a partir de 96 px do topo | Placa de madeira, com a tecla do lado de dentro |
+| Fala e opções | Embaixo à esquerda, numa caixa de 240 px de largura com fundo escuro a 80% | Nome, fala, um traço, a lista das opções |
 | Levantar | Canto de baixo à direita | A tecla e o verbo, sem placa |
 | Mira e o que ela usa | Centro | O ponto ou a cruz; a tecla e o verbo logo abaixo |
 | Nome do lugar (parada) | Alto à esquerda | Texto com contorno escuro |
+
+**No código (19/12):** a fonte de 11 px (seção 7) é mais larga que a do esboço, então três números mudaram. As decisões começam a 96 px, não a 77; a reação tem 180 px de largura, no meio; e a caixa da fala tem 240 px, não 213. Assim, as três reações juntas, cada uma em duas linhas, cabem acima das decisões e da caixa da fala (`tests/game/test_door_scene.gd`, `test_the_reactions_stand_apart_from_the_dialogue`).
 
 **A caixa da tecla** é desenhada pelo código na grade, como a mira: um retângulo de cantos levemente arredondados, com borda clara de 1 px e fundo escuro. No controle, os botões de uma letra (A, B, X, Y) ficam num círculo. As cores são as da paleta: borda `#B68F75` e fundo `#110B08`.
 
@@ -107,7 +109,8 @@ A lista completa, como a pausa vai mostrar:
 | Pausa | `pause` | Esc | Start |
 
 - **Deixar subir e Ignorar ganham botões no controle** (**Decidido pelo Leonardo** em 19/12, que segue a regra 5). O LT é o único botão livre que não se aperta sem querer (o clique do analógico esquerdo escapa ao andar).
-  - O RT já lança e puxa o gancho, mas só na escotilha, e a porta só atende as decisões no posto da porta. O jogador pode continuar na escotilha durante uma batida, com a corda presa (`game/carriage/posts.gd`, `usable`). Por isso, o código testa o RT nos dois postos, com o evento entregue pelo motor, e confere que um aperto na escotilha nunca deixa ninguém subir.
+  - O RT já lança e puxa o gancho, mas só na escotilha, e a porta só atende as decisões no posto da porta. Uma batida guarda o gancho e levanta o jogador da escotilha, mesmo com a corda presa (`game/stop/hook_view.gd`, `_refresh`). Ainda assim, o código testa o RT na porta e na escotilha, com o evento entregue pelo motor, e confere que ele nunca deixa ninguém subir fora da porta.
+  - Um gatilho manda um evento a cada passo do curso. A porta conta um aperto quando ele passa da zona morta, e outro só depois que ele volta. O Godot não entrega eixo ao `_shortcut_input`, então os gatilhos chegam à porta pelo `_unhandled_input`.
   - Deixar subir fica no gatilho da direita, junto com Abrir (Y) e Segurar (RB): os três agem sobre a porta. Ignorar, que é dar as costas, fica no gatilho da esquerda.
   - Alternativas descartadas: o LB, que já é "sair do posto" (Decidido no #88); o direcional, que move o foco na lista das falas; e manter as duas só pelo foco e o A, que deixa as decisões sem volta mais lentas no controle que no teclado.
 - **Ignorar ganha a ação `door_ignore` e a tecla G.** Hoje ele não tem tecla nenhuma. O G fica junto do F e do C, na mão esquerda. Quando as opções de remapear existirem, isso muda sem mexer nas telas (seção 11 da arquitetura).
@@ -126,6 +129,11 @@ A lista completa, como a pausa vai mostrar:
 **Decidido pelo Leonardo** em 19/12 que a fonte pixel entra nesta Proposta. A escolha da fonte em si é **Proposta**:
 
 - **Pixelify Sans**, a fonte do esboço, com licença SIL Open Font License 1.1, que `docs/brainstorm.md` ("Lançamento e créditos") aceita. Ela entra em `assets/fonts/`, vira a fonte padrão do `game/ui/plaque_theme.tres` e ganha uma linha nos créditos (`creditos/`). Só o peso regular: o foco já se marca pela ☞ e pela cor.
+- **Conferido no jogo (19/12):**
+  - O traço da letra mede 91 unidades em 1000, então o tamanho em que ele cai inteiro na grade é **11 px**. As maiúsculas ficam com 7 px. No 10, os traços se partem; no 8 e no 9, os acentos somem.
+  - **Os acentos são desenhados em meio pixel.** Rasterizada no tamanho da grade, a fonte deixa o agudo com um pixel só: "é" parece "ė". Por isso ela é rasterizada na escala da janela (`oversampling` 0 no import), sem suavização. Cada pixel da letra vira um bloco de 3×3 na janela de 1440×810, e o meio pixel dos acentos aparece. O preço: as letras ficam até 2/3 de pixel fora da grade do mundo, o que não se nota no olho.
+  - ç, ã, õ, á, é, í, ó, ú, â, ê, ô, à, o travessão e as reticências estão na fonte e foram vistos na captura da porta.
+  - Em inglês, a porta (com a cabine cheia e a conversa aberta) e a pausa cabem na tela (captura de 19/12). A pseudolocalização ainda **não** foi conferida.
 - **Antes de entrar, conferir no jogo:**
   - o tamanho em que os pixels da letra caem inteiros na grade de 480×270, com corpo de 7 px ou mais (hoje o tema usa 8);
   - os sinais do português e do inglês: ç, ã, õ, á, é, í, ó, ú, â, ê, ô, à, o travessão e as reticências;
@@ -150,7 +158,7 @@ Cada um destes tem card próprio ou fica anotado aqui:
 
 ## 10. Como entra no código
 
-Depois do OK dos dois, numa PR de código do mesmo card:
+Na PR de código do mesmo card (branch `feat/103-hud-codigo`), nesta ordem:
 
 1. **A fonte,** medida no jogo (seção 7).
 2. **As teclas,** num módulo só: o nome de cada ação para o aparelho em uso, e o aparelho do último evento. As telas só perguntam a ele.
@@ -159,5 +167,14 @@ Depois do OK dos dois, numa PR de código do mesmo card:
 5. **A parada:** a janela, o periscópio e a escotilha sem a placa do canto.
 6. **O mapa e a pausa:** a lista dos controles e o volume no tema.
 7. **A arquitetura** (seção 11) passa a Decidido com o que entrou.
+
+**O que entrou (19/12):** os itens 1 a 6. O item 7 espera o OK do Matheus: a seção 11 diz que `door_climb` e `door_ignore` estão no código, ainda como Proposta.
+
+- As teclas ficam em `game/ui/input_prompts.gd`, num nó de `Main` que olha todo evento, até na pausa. O aparelho fica numa variável estática, não num autoload. A caixa da tecla é `game/ui/key_cap.gd`, e a tecla com o verbo é `game/ui/key_prompt.gd`.
+- Na janela, as buscas (a lanterna) viraram tecla e verbo, mas o texto ainda aceita o clique e o foco do controle. Uma busca feita nesta visita sai da tela. A ocular do periscópio diz "[R] Levantar".
+- O "Lançar o gancho" da escotilha virou a tecla de `hook_pull` com o verbo, e o botão de recolher saiu: levantar recolhe. Com a mira guardada pelo Esc, o mesmo clique (ou RT) pega o gancho de novo, e a escotilha diz "[Clique] Pegar o gancho".
+- Teclas que não são letra (Espaço, Esc, Enter, as setas) e o direcional do controle vêm de chaves de tradução: a fonte não tem as setas ↑↓←→.
+- O B vem antes do LB no `leave_post`, para o controle mostrar "B Levantar".
+- Ficou de fora: as teclas nas opções da conversa (o A aperta a que tem o foco, e a ☞ mostra qual é).
 
 Os testes de tela entregam os eventos pelo motor (`SubViewport.push_input(evento, true)`), nunca chamando a função que trata o evento, e testam o RT na porta e na escotilha.

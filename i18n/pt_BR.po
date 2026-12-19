@@ -25,9 +25,6 @@ msgstr "Volume"
 msgid "ui.pause.volume_value"
 msgstr "{percent}%"
 
-#. Aviso no canto quando nada na cabine tem uso: a tecla que abre o mapa ({key} é o nome da tecla).
-msgid "ui.hint.map"
-msgstr "{key}: abrir o mapa"
 
 #. Pausa: a placa que fecha a pausa e devolve o jogo.
 msgid "ui.pause.resume"
@@ -349,9 +346,6 @@ msgstr "Até o pano descer. O pano nunca desce."
 msgid "ui.stop.hook"
 msgstr "Lançar o gancho"
 
-#. Parada: guardar o gancho sem lançar.
-msgid "ui.stop.put_hook_away"
-msgstr "Recolher o gancho"
 
 #. Parada: algo segura a corda; soltar perde o achado.
 msgid "ui.stop.let_go"
@@ -476,3 +470,211 @@ msgstr "O do menino que espera. É o único que eu sei."
 #. O menino da máscara, conversa: segunda parte da resposta da abertura.
 msgid "line.masked_boy.until.2"
 msgstr "Se eu tirar antes, estrago o espetáculo."
+
+#. Nome da tecla de espaço, na caixa da tecla da HUD.
+msgid "ui.key.space"
+msgstr "Espaço"
+
+#. Nome da tecla Esc, na caixa da tecla da HUD e na lista dos controles.
+msgid "ui.key.escape"
+msgstr "Esc"
+
+#. O mouse, quando a ação é movê-lo (olhar, mirar o gancho).
+msgid "ui.key.mouse"
+msgstr "Mouse"
+
+#. O botão esquerdo do mouse, na caixa da tecla.
+msgid "ui.key.click"
+msgstr "Clique"
+
+#. O botão direito do mouse, na caixa da tecla.
+msgid "ui.key.right_click"
+msgstr "Clique direito"
+
+#. O analógico esquerdo do controle, na caixa da tecla.
+msgid "ui.key.left_stick"
+msgstr "Analógico esquerdo"
+
+#. O analógico direito do controle, na caixa da tecla.
+msgid "ui.key.right_stick"
+msgstr "Analógico direito"
+
+#. Sob a mira, andando: ir até a porta onde alguém bate.
+msgid "ui.use.door"
+msgstr "Atender a porta"
+
+#. Sob a mira, andando: ir até a janela.
+msgid "ui.use.window"
+msgstr "Olhar pela janela"
+
+#. Sob a mira, andando: ir até o periscópio.
+msgid "ui.use.periscope"
+msgstr "Olhar pelo periscópio"
+
+#. Sob a mira, andando: ir até a escotilha do gancho.
+msgid "ui.use.hatch"
+msgstr "Abrir a escotilha"
+
+#. Sob a mira, andando: tirar a lanterna do gancho e levar na mão.
+msgid "ui.use.take_lantern"
+msgstr "Pegar a lanterna"
+
+#. Sob a mira, andando: pendurar a lanterna que está na mão.
+msgid "ui.use.hang_lantern"
+msgstr "Pendurar a lanterna"
+
+#. Sob a mira, andando: baixar o pano remendado sobre a janela.
+msgid "ui.use.cover_window"
+msgstr "Baixar o pano"
+
+#. Sob a mira, andando: enrolar de volta o pano da janela.
+msgid "ui.use.uncover_window"
+msgstr "Enrolar o pano"
+
+#. No lugar da mira, quando nada na cabine tem uso: a tecla que abre o mapa.
+msgid "ui.use.open_map"
+msgstr "Abrir o mapa"
+
+#. No canto de baixo à direita, num posto: sair dele.
+msgid "ui.prompt.stand_up"
+msgstr "Levantar"
+
+#. Escotilha: mover o mouse ou o analógico mira o gancho.
+msgid "ui.prompt.aim"
+msgstr "Mirar"
+
+#. Escotilha: algo prende a corda; puxar é insistir.
+msgid "ui.prompt.pull"
+msgstr "Puxar"
+
+#. Mapa: fechar o mapa e voltar ao que estava.
+msgid "ui.prompt.close"
+msgstr "Fechar"
+
+#. Porta: por que Abrir está apagado. {taken} é quantos viajam dentro, {room} quantos cabem.
+msgid "ui.door.cabin_full"
+msgstr "A cabine está cheia ({taken} de {room})."
+
+#. Porta: por que Deixar subir está apagado. {taken} é quantos vão no estribo, {room} quantos cabem.
+msgid "ui.door.step_full"
+msgstr "O estribo está cheio ({taken} de {room})."
+
+#. Porta, na disputa: embaixo da tecla grande de segurar.
+msgid "ui.door.hold_short"
+msgstr "Segurar"
+
+#. Pausa: o título da lista dos controles do aparelho em uso.
+msgid "ui.pause.controls"
+msgstr "Controles"
+
+#. Pausa, lista dos controles: andar pela cabine.
+msgid "ui.control.move"
+msgstr "Andar"
+
+#. Pausa, lista dos controles: olhar em volta.
+msgid "ui.control.look"
+msgstr "Olhar"
+
+#. Pausa, lista dos controles: usar o que está na mira ou em foco.
+msgid "ui.control.interact"
+msgstr "Usar"
+
+#. Pausa, lista dos controles: sair do posto.
+msgid "ui.control.leave_post"
+msgstr "Levantar"
+
+#. Pausa, lista dos controles: abrir a porta para quem bate.
+msgid "ui.control.door_open"
+msgstr "Abrir a porta"
+
+#. Pausa, lista dos controles: deixar quem bate subir no estribo.
+msgid "ui.control.door_climb"
+msgstr "Deixar subir"
+
+#. Pausa, lista dos controles: segurar a porta.
+msgid "ui.control.door_hold"
+msgstr "Segurar a porta"
+
+#. Pausa, lista dos controles: ignorar quem bate.
+msgid "ui.control.door_ignore"
+msgstr "Ignorar"
+
+#. Pausa, lista dos controles: erguer a lanterna que está na mão.
+msgid "ui.control.lantern"
+msgstr "Erguer a lanterna"
+
+#. Pausa, lista dos controles: mirar o gancho na escotilha.
+msgid "ui.control.hook_aim"
+msgstr "Mirar o gancho"
+
+#. Pausa, lista dos controles: lançar e puxar o gancho.
+msgid "ui.control.hook_pull"
+msgstr "Lançar e puxar"
+
+#. Pausa, lista dos controles: abrir e fechar o mapa.
+msgid "ui.control.map_toggle"
+msgstr "Mapa"
+
+#. Pausa, lista dos controles: esta pausa.
+msgid "ui.control.pause"
+msgstr "Pausa"
+
+#. Nome da tecla Enter, na caixa da tecla.
+msgid "ui.key.enter"
+msgstr "Enter"
+
+#. Nome da tecla Tab, na caixa da tecla.
+msgid "ui.key.tab"
+msgstr "Tab"
+
+#. Nome da tecla Shift, na caixa da tecla.
+msgid "ui.key.shift"
+msgstr "Shift"
+
+#. Nome da tecla Ctrl, na caixa da tecla.
+msgid "ui.key.ctrl"
+msgstr "Ctrl"
+
+#. Nome da tecla Alt, na caixa da tecla.
+msgid "ui.key.alt"
+msgstr "Alt"
+
+#. Nome da tecla de apagar (Backspace), na caixa da tecla.
+msgid "ui.key.backspace"
+msgstr "Apagar"
+
+#. Nome da seta para cima do teclado, na caixa da tecla.
+msgid "ui.key.up"
+msgstr "Seta cima"
+
+#. Nome da seta para baixo do teclado, na caixa da tecla.
+msgid "ui.key.down"
+msgstr "Seta baixo"
+
+#. Nome da seta para a esquerda do teclado, na caixa da tecla.
+msgid "ui.key.left"
+msgstr "Seta esquerda"
+
+#. Nome da seta para a direita do teclado, na caixa da tecla.
+msgid "ui.key.right"
+msgstr "Seta direita"
+
+#. O direcional do controle para cima, na caixa da tecla.
+msgid "ui.key.dpad_up"
+msgstr "Direcional cima"
+
+#. O direcional do controle para baixo, na caixa da tecla.
+msgid "ui.key.dpad_down"
+msgstr "Direcional baixo"
+
+#. O direcional do controle para a esquerda, na caixa da tecla.
+msgid "ui.key.dpad_left"
+msgstr "Direcional esquerda"
+
+#. O direcional do controle para a direita, na caixa da tecla.
+msgid "ui.key.dpad_right"
+msgstr "Direcional direita"
+
+#. Escotilha: com o gancho guardado, o clique (ou o RT) põe o gancho para fora de novo, mirando.
+msgid "ui.prompt.take_hook"
+msgstr "Pegar o gancho"
