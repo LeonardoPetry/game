@@ -669,7 +669,7 @@ Nos documentos, "run" é o jogo inteiro, até um final. O refúgio fica entre as
 ### Limitações
 
 - **Não pinta arte final.** Trata e integra o que for gerado, mas não cria aquele nível de ilustração.
-- **Modelos orgânicos complexos** (a carruagem com raízes) saem toscos por script; precisam de alguém no Blender ou de modelos prontos.
+- **Modelos orgânicos complexos** (a carruagem com raízes) saem toscos por script; precisam de alguém no Blender ou de modelos prontos. **Proposta (card #118):** a carruagem por fora veio de um gerador de 3D por IA, o Tripo, e o script só a trata (`tools/blender/exterior.py`, `arte/carruagem/LEIAME.md`).
 - **Não produz nem escuta som.** Mede volume e duração, mas se um som dá medo é julgamento de vocês.
 - **Não sente o medo:** vê capturas, mas o ritmo do susto precisa de teste humano.
 - **Consistência da IA** entre muitas peças é o maior risco de arte; a paleta e a baixa resolução ajudam, mas não resolvem tudo.
