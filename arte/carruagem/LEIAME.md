@@ -22,7 +22,7 @@ Antes do merge, alguém abre no navegador `https://www.tripo3d.ai/pricing` e os 
 
 ## O que o tratamento faz
 
-Medido em 19/12, no modelo deste arquivo:
+Medido em 19/12, no modelo deste arquivo. A medida da textura sai de `python tools/art_pipeline report texture <png>`, e as falhas, de `retexture.bare_mask` na textura do Tripo reduzida a 1024 px:
 
 | | Tripo | No jogo |
 | --- | --- | --- |

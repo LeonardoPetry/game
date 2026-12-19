@@ -1,7 +1,8 @@
 # The carriage seen from outside (card #118): the model tools/blender/exterior.py
 # made from Tripo's mesh, and the scene that lights its lantern. The model must
 # stand where a cabin inside it expects (door at -Z, floor on the origin), keep
-# only its glass red, and wear only the palette's base tones.
+# only its glass red, and wear only the palette's base tones (checked on a
+# sample of the texture's texels).
 extends GutTest
 
 const SCENE := "res://game/carriage/carriage_exterior.tscn"
@@ -57,8 +58,8 @@ func test_the_body_is_wider_than_the_cabin_and_the_lantern_hangs_outside() -> vo
 
 
 # The texture as tools/blender/exterior.py wrote it, before Godot imports it:
-# every texel a base tone of the palette, so no red and no grey from the
-# generator.
+# the texels sampled below are all base tones of the palette, so no red and no
+# grey from the generator.
 func test_the_body_s_texture_holds_only_base_tones_of_the_palette() -> void:
 	var tones := {}
 	var strip := Image.load_from_file(ProjectSettings.globalize_path(PALETTE))
