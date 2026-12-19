@@ -187,17 +187,29 @@ func _refresh(gone := false) -> void:
 static func departure_seconds(rules: RunRules, visitor_id: StringName) -> float:
 	if rules == null or visitor_id == &"":
 		return 0.0
-	var action := rules.action_that_sent_away(visitor_id)
-	if action == &"":
-		var key := farewell_key(rules, visitor_id)
-		if key == "":
+	var said := parting_text(rules, visitor_id)
+	if rules.action_that_sent_away(visitor_id) == &"":
+		var text: String = said if said != "" else String(TranslationServer.translate(farewell_key(rules, visitor_id)))
+		if text == "":
 			return 0.0
-		return ANSWER_SECONDS + LETTER_TIME * TranslationServer.translate(key).length()
-	var seconds := READ_SECONDS
-	var question := Game.content.question(rules.question_that_sent_away(visitor_id))
-	if question != null:
-		seconds += LETTER_TIME * TranslationServer.translate(question.answer_key).length()
-	return seconds
+		return ANSWER_SECONDS + LETTER_TIME * text.length()
+	return READ_SECONDS + LETTER_TIME * said.length()
+
+
+## What this visitor said as they went, when an option of the dialogue sent
+## them (card #89): its next line whole, every page translated and joined, since
+## there is no click left to page through a departure; "" when none did, or the
+## option has no line. The door spells it, and the departure waits for it to be
+## read. Pages are whole sentences, so joining them builds no phrase by pieces
+## (docs/arquitetura.md, section 10).
+static func parting_text(rules: RunRules, visitor_id: StringName) -> String:
+	var option := Game.content.choice(rules.choice_that_sent_away(visitor_id)) if rules != null else null
+	if option == null or option.next == null:
+		return ""
+	var pages := PackedStringArray()
+	for key: String in option.next.page_keys:
+		pages.append(TranslationServer.translate(key))
+	return " ".join(pages)
 
 
 ## What the door shows of how this visitor's encounter ended (card #94), as a
@@ -213,6 +225,10 @@ static func farewell_key(rules: RunRules, visitor_id: StringName) -> String:
 		var def := Game.content.visitor(visitor_id)
 		return def.held_line_key if def != null else ""
 	if end == FactTypes.VISITOR_IGNORED or end == FactTypes.VISITOR_LEFT:
+		return "ui.door.knocks_stop"
+	# Who went with the oil says their own line as they go (parting_text); this
+	# is only for one whose gift has none.
+	if end == FactTypes.OIL_GIVEN:
 		return "ui.door.knocks_stop"
 	return ""
 

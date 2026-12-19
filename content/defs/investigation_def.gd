@@ -15,10 +15,12 @@ extends Resource
 ## The InputMap action that takes this investigation from the keyboard or a
 ## controller (docs/arquitetura.md, section 11). Empty: only the button.
 @export var input_action: StringName
-## The visitor answers one question of their script (card #79): the screen
-## offers the list, and the command names the question. A visitor with no
-## questions answers the action alone.
-@export var asks_question := false
+## The choices of the conversation with this effect are this action (card #89,
+## ChoiceDef.SAY for asking, ChoiceDef.WAIT for waiting): with a visitor who
+## talks it is taken only through them, and its plaque leaves the door. A
+## visitor with no conversation takes it alone, as before. Empty: no choice is
+## this action.
+@export var choice_effect: StringName
 ## Whether it also searches a stop (docs/brainstorm.md, "Paradas"), where it
 ## costs no patience: nobody is waiting.
 @export var searches_stop: bool = false

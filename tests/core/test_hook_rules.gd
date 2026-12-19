@@ -228,6 +228,27 @@ func test_only_someone_turned_away_before_follows_the_rope() -> void:
 	assert_eq(_count(this_expedition, FactTypes.ROPE_FOLLOWED), 0, "turned away this expedition and followed")
 
 
+# REGRESSÃO — revisão do #89: quem foi embora satisfeito com o óleo não foi
+# recusado, e a corda o trazia como a quem ficou de fora.
+func test_who_went_off_with_oil_does_not_follow_the_rope() -> void:
+	var defs := _defs({"hook_hold_chance": 1.0, "hook_alive_chance": 1.0, "hook_follow_share": 1.0})
+	var knocker := ContentFixture.visitor(KNOCKER)
+	var gift := ContentFixture.choice(&"choice.knocker.oil", null, ChoiceDef.NEUTRAL, ChoiceDef.GIVE_OIL, 0)
+	gift.oil = 1
+	knocker.greeting = ContentFixture.line(["line.knocker.greeting"], [gift])
+	defs.append(knocker)
+	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	assert_true(rules.submit(Choose.new(KNOCKER, &"choice.knocker.oil")))
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	rules.submit(SearchStop.new(LANTERN))
+	rules.submit(PullHook.new(DARK, GOOD))
+	assert_eq(rules.held_by(), RunRules.ALIVE)
+	rules.submit(InsistHook.new(BAD))
+	assert_eq(_count(rules, FactTypes.ROPE_FOLLOWED), 0, "the rope brought who left satisfied")
+	assert_true(rules.hand_is_hurt())
+
+
 # REGRESSÃO — revisão do #94: com alguém já batendo, a corda trazia um segundo.
 func test_nobody_follows_the_rope_to_a_door_already_taken() -> void:
 	var rules := _held_with_visitors([HoldDoor.new(KNOCKER)], [])

@@ -3,9 +3,9 @@
 # VisitorInstance. Text fields hold translation keys, never text. The
 # personality is fixed (docs/brainstorm.md, "O lado individual de cada
 # visitante"): patience, a sore point and quirks, and the portrait seen through
-# the gap (card #44), and the questions of their script with the opening the
-# player's posture unlocks (card #79), and the voice heard through the door
-# (card #46).
+# the gap (card #44), the conversation at the door with the opening the
+# player's posture unlocks (cards #79 and #89), and the voice heard through the
+# door (card #46).
 class_name VisitorDef
 extends Resource
 
@@ -19,7 +19,6 @@ const HELD_REACTIONS: Array[StringName] = [HELD_FORCES, HELD_SAD, HELD_BLAMES]
 ## Stable id, "visitor." prefix; never renamed once a save or fact uses it.
 @export var id: StringName
 @export var name_key: String
-@export var greeting_key: String
 ## The most patience a visitor can have (the patience field's range).
 const MOST_PATIENCE := 20
 
@@ -53,14 +52,9 @@ const MOST_PATIENCE := 20
 ## How they sound through the door (card #46). Optional for the catalog, as the
 ## portrait is; every visitor of the game has one (tests/content/test_catalog.gd).
 @export var voice: VoiceDef
-## The script offered when the player asks, in this order. Empty: asking takes
-## no question, as before card #79.
-@export var questions: Array[QuestionDef] = []
-## The question that joins the list, with no sign, while opening_condition
-## holds over the facts of the current encounter. Asking it costs less
-## (BalanceDef.opening_discount) and its answer is the longest line of the
-## script. Optional, but set together with opening_condition.
-@export var opening_question: QuestionDef
-## Counted over this encounter only: investigated and question_asked facts of
-## this visitor since they knocked (e.g. a welcome question and no lantern).
-@export var opening_condition: ConditionDef
+## What they say when the player turns to talk with them (card #89): the first
+## line of the conversation, and through its choices all the others. Optional
+## for the catalog, as the portrait is, so the core tests may knock with no
+## talk; every visitor of the game has one (tests/content/test_catalog.gd).
+## Without one, asking and waiting are plaques of their own, as before #89.
+@export var greeting: LineDef

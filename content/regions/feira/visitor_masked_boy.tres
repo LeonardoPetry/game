@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="VisitorDef" format=3]
 
 [ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
-[ext_resource type="Script" path="res://content/defs/question_def.gd" id="2_question"]
+[ext_resource type="Script" path="res://content/defs/choice_def.gd" id="2_choice"]
 [ext_resource type="Script" path="res://content/defs/fact_count_def.gd" id="3_fact_count"]
 [ext_resource type="Script" path="res://content/defs/all_of_def.gd" id="4_all_of"]
 [ext_resource type="Script" path="res://content/defs/condition_def.gd" id="5_condition"]
@@ -9,36 +9,9 @@
 [ext_resource type="Resource" path="res://content/door/investigation_periscope.tres" id="7_sore_point"]
 [ext_resource type="Resource" path="res://content/door/tell_pitch_slips.tres" id="8_quirk"]
 [ext_resource type="Resource" path="res://content/regions/feira/portrait_masked_boy.tres" id="9_portrait"]
+[ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
 [ext_resource type="Resource" path="res://content/voices/syllables_matheus.tres" id="21_syllables"]
-
-[sub_resource type="Resource" id="Resource_who"]
-script = ExtResource("2_question")
-id = &"question.masked_boy.who"
-text_key = "question.masked_boy.who.text"
-answer_key = "question.masked_boy.who.answer"
-tone = "neutral"
-
-[sub_resource type="Resource" id="Resource_where_father"]
-script = ExtResource("2_question")
-id = &"question.masked_boy.where_father"
-text_key = "question.masked_boy.where_father.text"
-answer_key = "question.masked_boy.where_father.answer"
-tone = "welcome"
-
-[sub_resource type="Resource" id="Resource_take_off_mask"]
-script = ExtResource("2_question")
-id = &"question.masked_boy.take_off_mask"
-text_key = "question.masked_boy.take_off_mask.text"
-answer_key = "question.masked_boy.take_off_mask.answer"
-tone = "confront"
-
-[sub_resource type="Resource" id="Resource_until_when"]
-script = ExtResource("2_question")
-id = &"question.masked_boy.until_when"
-text_key = "question.masked_boy.until_when.text"
-answer_key = "question.masked_boy.until_when.answer"
-tone = "neutral"
 
 [sub_resource type="Resource" id="Resource_c0"]
 script = ExtResource("3_fact_count")
@@ -71,6 +44,96 @@ count = 0
 script = ExtResource("4_all_of")
 conditions = Array[ExtResource("5_condition")]([SubResource("Resource_c0"), SubResource("Resource_c1"), SubResource("Resource_c2")])
 
+[sub_resource type="Resource" id="Choice_silence"]
+script = ExtResource("2_choice")
+id = &"choice.masked_boy.silence"
+text_key = "ui.door.say_nothing"
+effect = "wait"
+
+[sub_resource type="Resource" id="Choice_end"]
+script = ExtResource("2_choice")
+id = &"choice.masked_boy.end"
+text_key = "ui.door.end_talk"
+effect = "end"
+patience_cost = 0
+
+[sub_resource type="Resource" id="Line_until"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.masked_boy.until_when.answer", "line.masked_boy.until.2"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_until_when"]
+script = ExtResource("2_choice")
+id = &"question.masked_boy.until_when"
+text_key = "question.masked_boy.until_when.text"
+next = SubResource("Line_until")
+condition = SubResource("Resource_opening")
+opening = true
+
+[sub_resource type="Resource" id="Line_mask"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.masked_boy.take_off_mask.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_take_off_mask"]
+script = ExtResource("2_choice")
+id = &"question.masked_boy.take_off_mask"
+text_key = "question.masked_boy.take_off_mask.text"
+tone = "confront"
+next = SubResource("Line_mask")
+
+[sub_resource type="Resource" id="Line_father"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.masked_boy.where_father.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_until_when"), SubResource("Choice_take_off_mask"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_where_father"]
+script = ExtResource("2_choice")
+id = &"question.masked_boy.where_father"
+text_key = "question.masked_boy.where_father.text"
+tone = "welcome"
+next = SubResource("Line_father")
+
+[sub_resource type="Resource" id="Line_role"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.masked_boy.role"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_where_father"), SubResource("Choice_take_off_mask"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_what_role"]
+script = ExtResource("2_choice")
+id = &"choice.masked_boy.what_role"
+text_key = "choice.masked_boy.what_role.text"
+patience_cost = 0
+next = SubResource("Line_role")
+
+[sub_resource type="Resource" id="Line_who"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.masked_boy.who.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_what_role"), SubResource("Choice_where_father"), SubResource("Choice_take_off_mask"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_who"]
+script = ExtResource("2_choice")
+id = &"question.masked_boy.who"
+text_key = "question.masked_boy.who.text"
+next = SubResource("Line_who")
+
+[sub_resource type="Resource" id="Line_age"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.masked_boy.age"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_who"), SubResource("Choice_where_father"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_how_old"]
+script = ExtResource("2_choice")
+id = &"choice.masked_boy.how_old"
+text_key = "choice.masked_boy.how_old.text"
+patience_cost = 0
+next = SubResource("Line_age")
+
+[sub_resource type="Resource" id="Line_greeting"]
+script = ExtResource("10_line")
+page_keys = Array[String](["visitor.masked_boy.greeting"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_who"), SubResource("Choice_where_father"), SubResource("Choice_take_off_mask"), SubResource("Choice_how_old"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
 [sub_resource type="Resource" id="Resource_voice"]
 script = ExtResource("20_voice")
 bank = ExtResource("21_syllables")
@@ -86,7 +149,6 @@ nerves = 0.9
 script = ExtResource("1_visitor")
 id = &"visitor.masked_boy"
 name_key = "visitor.masked_boy.name"
-greeting_key = "visitor.masked_boy.greeting"
 held_reaction = &"sad"
 held_line_key = "visitor.masked_boy.held"
 impostor_chance = 0.5
@@ -96,6 +158,4 @@ sore_point = ExtResource("7_sore_point")
 quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
-questions = Array[ExtResource("2_question")]([SubResource("Resource_who"), SubResource("Resource_where_father"), SubResource("Resource_take_off_mask")])
-opening_question = SubResource("Resource_until_when")
-opening_condition = SubResource("Resource_opening")
+greeting = SubResource("Line_greeting")

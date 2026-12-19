@@ -45,6 +45,14 @@ var patience_spent: int = 0
 ## against VisitorDef.seconds_per_patience: whole steps, so the same wait wears
 ## the same at any frame rate. It stays worn, like patience_spent.
 var worn_steps: int = 0
+## Where the current encounter begins in the fact log: the first fact about
+## this visitor since they last knocked, or NOT_YET before one (card #89). The
+## talk at the door may start with a choice that costs nothing, which is no
+## investigation, so the encounter cannot be counted back by actions_taken.
+## RunRules sets it as it records; a mark in the log, not a copy of a fact.
+var encounter_from: int = NOT_YET
+
+const NOT_YET := -1
 
 
 func _init(id: StringName, drawn_nature: StringName, current_place: StringName) -> void:
@@ -53,11 +61,12 @@ func _init(id: StringName, drawn_nature: StringName, current_place: StringName) 
 	place = current_place
 
 
-## A new encounter at the door: the insistence starts over, the patience spent
-## stays spent.
+## A new encounter at the door: the insistence and the talk start over, the
+## patience spent stays spent.
 func knock_again() -> void:
 	place = OUTSIDE
 	actions_taken = 0
+	encounter_from = NOT_YET
 
 
 func to_dict() -> Dictionary:
@@ -72,6 +81,7 @@ func to_dict() -> Dictionary:
 		"actions_taken": actions_taken,
 		"patience_spent": patience_spent,
 		"worn_steps": worn_steps,
+		"encounter_from": encounter_from,
 	}
 
 
@@ -84,4 +94,5 @@ static func from_dict(data: Dictionary) -> VisitorInstance:
 	visitor.actions_taken = data["actions_taken"]
 	visitor.patience_spent = data["patience_spent"]
 	visitor.worn_steps = data["worn_steps"]
+	visitor.encounter_from = data["encounter_from"]
 	return visitor

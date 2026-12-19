@@ -6,3 +6,4 @@
 script = ExtResource("1_investigation")
 id = &"investigation.wait"
 name_key = "investigation.wait.name"
+choice_effect = &"wait"

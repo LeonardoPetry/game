@@ -37,7 +37,6 @@ static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:
 	var def := VisitorDef.new()
 	def.id = id
 	def.name_key = "%s.name" % id
-	def.greeting_key = "%s.greeting" % id
 	def.held_line_key = "%s.held" % id
 	def.impostor_chance = impostor_chance
 	return def
@@ -51,12 +50,26 @@ static func investigation(id: StringName, patience_cost: int = 1) -> Investigati
 	return def
 
 
-static func question(id: StringName, tone: StringName = QuestionDef.NEUTRAL) -> QuestionDef:
-	var def := QuestionDef.new()
+# A line of the conversation (card #89): one page per key, then the choices.
+static func line(page_keys: Array[String], choices: Array[ChoiceDef] = []) -> LineDef:
+	var def := LineDef.new()
+	def.page_keys = page_keys
+	def.choices = choices
+	return def
+
+
+# An option of the conversation, a line to say by default, costing 1.
+static func choice(
+	id: StringName, next: LineDef = null, tone: StringName = ChoiceDef.NEUTRAL,
+	effect: StringName = ChoiceDef.SAY, patience_cost: int = 1
+) -> ChoiceDef:
+	var def := ChoiceDef.new()
 	def.id = id
 	def.text_key = "%s.text" % id
-	def.answer_key = "%s.answer" % id
 	def.tone = tone
+	def.effect = effect
+	def.patience_cost = patience_cost
+	def.next = next
 	return def
 
 
@@ -91,7 +104,7 @@ static func balance(impostor_tells: Array[TellDef], min_tells: int = 1, max_fals
 # one of the two.
 static func door() -> Array[Resource]:
 	var ask := investigation(ASK)
-	ask.asks_question = true
+	ask.choice_effect = ChoiceDef.SAY
 	var lantern := investigation(LANTERN, 2)
 	var no_breath := tell(NO_BREATH, [ask])
 	var eye_shine := tell(EYE_SHINE, [lantern])
@@ -291,6 +304,16 @@ static func fact_count(
 	return def
 
 
+# Every page and option of the visitor's conversation, translated.
+static func add_dialogue_keys(visitor: VisitorDef, translation: Translation) -> void:
+	for said: LineDef in ContentDB.lines_of(visitor):
+		for key: String in said.page_keys:
+			translation.add_message(key, "fala")
+		for option: ChoiceDef in said.choices:
+			if option != null:
+				translation.add_message(option.text_key, "opção")
+
+
 # A catalog whose translation has every key the given definitions use, so only
 # the problem a test plants shows up in its errors. Without a balance in defs,
 # the door() set joins them, since every catalog needs one.
@@ -303,13 +326,8 @@ static func db(defs: Array[Resource]) -> ContentDB:
 	for def: Resource in all:
 		if def is VisitorDef:
 			translation.add_message((def as VisitorDef).name_key, "nome")
-			translation.add_message((def as VisitorDef).greeting_key, "fala")
 			translation.add_message((def as VisitorDef).held_line_key, "fala")
-			var visitor := def as VisitorDef
-			for question: QuestionDef in visitor.questions + [visitor.opening_question]:
-				if question != null:
-					translation.add_message(question.text_key, "pergunta")
-					translation.add_message(question.answer_key, "resposta")
+			add_dialogue_keys(def as VisitorDef, translation)
 		elif def is InvestigationDef:
 			translation.add_message((def as InvestigationDef).name_key, "ação")
 		elif def is RegionDef:

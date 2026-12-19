@@ -30,7 +30,7 @@ Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam s
 ## Como ler cada ficha
 
 - **Segredo:** a verdade que só os autores sabem. O jogo nunca a explica; ela orienta as falas e as pistas.
-- **Perguntas:** as opções da conversa com o visitante, com o tom escondido de cada uma. A pergunta destravada aparece entre as outras quando a condição da abertura é cumprida, sem nenhum indicativo. Desde 18/12 a conversa é uma árvore de falas e opções (`docs/brainstorm.md`, "O diálogo com os visitantes"); as perguntas abaixo são o primeiro nível dela, e o card #89 escreve o resto, como Proposta.
+- **Perguntas:** as opções da conversa com o visitante, com o tom escondido de cada uma. A pergunta destravada aparece entre as outras quando a condição da abertura é cumprida, sem nenhum indicativo. Desde 18/12 a conversa é uma árvore de falas e opções (`docs/brainstorm.md`, "O diálogo com os visitantes"). As perguntas abaixo estão espalhadas por ela, cada uma no ramo que faz sentido, e a árvore inteira, escrita pelo Claude no card #89 como Proposta, está em "A conversa na porta", depois das fichas.
 - **Impostor:** só distorções que já estão na tabela de sinais. Nenhum sinal novo.
 - **Erro com atraso:** como o impostor que entrou se revela no refúgio. É sugestão para o card #50, que decide como o refúgio mostra isso.
 
@@ -67,7 +67,7 @@ Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam s
 | "Por que está sozinha?" | confrontar | "Não estou sozinha." (recuo forte) |
 | *Destravada:* "Como ele se chama?" | — | "Às vezes esqueço o nome dele. Ele não se importa." |
 
-**Condição da abertura:** perguntar "Ele está bem?" e não erguer a lanterna.
+**Condição da abertura:** acolher (perguntar "Ele está bem?", ou, na conversa do card #89, dizer "Calma. Estou ouvindo.") e não erguer a lanterna. O que conta é o tom acolher no encontro, não a pergunta.
 
 **Impostor:**
 - não prende a respiração (não copia a mania);
@@ -187,7 +187,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | "Ele não vem, não é?" | confrontar | "Ele já vem." (recuo forte) |
 | *Destravada:* "Quem você está esperando?" | — | "Ele disse que vinha antes de escurecer. Já escureceu tantas vezes." |
 
-**Condição da abertura:** esperar calado antes de qualquer pergunta e não abrir a fresta (era esperar o relâmpago, até o card #90). É o silêncio do brainstorm: quem espera com ela, sem olhar.
+**Condição da abertura:** esperar calado antes de qualquer pergunta e não abrir a fresta (era esperar o relâmpago, até o card #90). É o silêncio do brainstorm: quem espera com ela, sem olhar. Desde o card #89, "pergunta" é uma opção da conversa que custa paciência, e o "…" é o esperar. A abertura fica só na saudação, então só o "…" a destrava: qualquer outra opção leva a outra fala.
 
 **Impostor:**
 - não repete "Ele já vem." (não copia a mania);
@@ -271,6 +271,37 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 **Voz:** aguda e rápida, com quebras de tom.
 
 ---
+
+## A conversa na porta (Proposta do card #89)
+
+Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (card #101, os diálogos definitivos). A fonte é o `.tres` de cada visitante, com o texto em `i18n/`; este resumo é para ler a conversa de uma vez, e quem mudar o `.tres` atualiza o resumo. Cada fala abaixo mostra as opções que vêm depois dela; **[livre]** marca a opção que não custa paciência (não mostra sinal nem conta para a insistência), **[abertura]**, a que aparece quando a condição da ficha é cumprida, e o tom vai entre parênteses quando não é neutro. Toda fala com opções oferece também o "…" (esperar calado, que custa paciência e deixa a fala como está) e "Chega de conversa." (encerra, e o visitante segue esperando a resposta). Nenhuma fala distorce no impostor: os sinais vêm das ações, como antes.
+
+**A mãe.** "Por favor. Ele está com frio. Só até a chuva passar."
+- "Quem é você?" → "Só a mãe dele." → "Mãe de quem?" [livre] ("Dele. Está aqui comigo, no colo." → "Ele está bem?", "Como ele se chama?" [abertura]), "Ele está bem?", "Por que está sozinha?"
+- "Ele está bem?" (acolher) → "Está com frio. Só isso." → "Como ele se chama?" [abertura], "Posso ver ele?" ("Não. A luz incomoda ele." → "Como ele se chama?" [abertura]), "Por que está sozinha?"
+- "Por que está sozinha?" (confrontar) → "Não estou sozinha." (fim da conversa útil)
+- "Calma. Estou ouvindo." [livre] (acolher) → "Fala baixo. Ele está dormindo." → "Ele está bem?", "Como ele se chama?" [abertura]
+- A abertura: "Às vezes esqueço o nome dele. Ele não se importa." / "Ele não chora mais. Eu fico ouvindo, pra saber se ele respira."
+
+**O acendedor.** "Óleo. Só preciso de óleo. A estrada escurece sem mim."
+- "Quem é você?" → "Acendo os lampiões da estrada." → "Que estrada?" [livre] ("A que escurece se eu parar." → "O que você quer, de verdade?"), "O que você quer, de verdade?", "Está ferido?"
+- "Está ferido?" (acolher) → "Não. Tenho pressa." → "O que você quer, de verdade?"
+- "O que você quer, de verdade?" (confrontar) → "Óleo. E um teto até clarear." → "Quantos lampiões você ainda acende?" [abertura], "Não temos óleo pra dar." (confrontar; "Então só o teto. Até clarear.")
+- A abertura: "Todos da estrada. Eles nunca apagam. Eu acendo assim mesmo." / "Alguém tem que acender."
+- **Dar óleo** ("Toma. Leva um pouco do nosso óleo."), oferecido na saudação, depois de "Está ferido?", de "Que estrada?", de "O que você quer, de verdade?" e da abertura: gasta 3 de óleo, e ele vai embora dizendo "A estrada agradece.", humano ou impostor.
+
+**A noiva.** "É você? Não. Ainda não."
+- "Quem é você?" → "A noiva. Hoje é o dia." → "Casamento com quem?" [livre] ("Com ele. Ele foi buscar uma coisa na estrada." → "Ele não vem, não é?", "Precisa de ajuda?"), "Precisa de ajuda?", "Ele não vem, não é?"
+- "Precisa de ajuda?" (acolher) → "Só de um lugar pra esperar." → "Pode esperar aí. Eu escuto." [livre] (acolher; "Ele vai gostar de você."), "Ele não vem, não é?"
+- "Ele não vem, não é?" (confrontar) → "Ele já vem."
+- "Quem você está esperando?" [abertura], só na saudação: depois de esperar calado, sem fresta e sem perguntar. "Ele disse que vinha antes de escurecer. Já escureceu tantas vezes." / "Não lembro mais o rosto dele. Vou lembrar quando ele chegar."
+
+**O menino da máscara.** "Ei. Tem lugar aí dentro? Sou pequeno. Não ocupo nada."
+- "Quem é você?" → "Ninguém. Estou no papel." → "Que papel?" [livre] ("O do menino que espera. É o único que eu sei." → "Cadê seu pai?", "Tira essa máscara."), "Cadê seu pai?", "Tira essa máscara."
+- "Cadê seu pai?" (acolher) → "Atrás do pano. Ele disse pra esperar." → "Até quando você usa a máscara?" [abertura], "Tira essa máscara."
+- "Tira essa máscara." (confrontar) → "Não pode."
+- "Quantos anos você tem?" [livre] → "Treze. No palco, eu tenho a idade do papel." → "Quem é você?", "Cadê seu pai?"
+- A abertura: "Até o pano descer. O pano nunca desce." / "Se eu tirar antes, estrago o espetáculo."
 
 ## Prompts dos retratos
 

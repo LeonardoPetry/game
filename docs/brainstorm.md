@@ -324,6 +324,17 @@ Como a árvore encaixa no resto da porta (**Proposta** do Claude, para o card #8
 
 O menu de perguntas com Voltar (#93) sai com a árvore.
 
+No código desde o card #89, com estes ajustes à Proposta acima (Proposta também, escolhidos pelo Claude como a opção mais robusta):
+
+- **A conversa só anda para a frente.** Cada fala aponta direto para a seguinte, dentro do `.tres`, e um `.tres` não guarda um laço de recursos: a conversa não volta a uma fala já dita. Uma opção pode aparecer em várias falas, e as perguntas de antes ficaram espalhadas pela árvore, cada uma no ramo que faz sentido. Descartado: falas com id, apontadas pelo nome, que permitiriam voltar ao começo, mas trocariam a referência direta entre definições (`docs/arquitetura.md`, seção 5) por nomes que só a validação confere.
+- **Opção que não custa paciência é só conversa.** Ela não mostra sinal nem conta para a insistência, mas o tom conta para a abertura. A que custa paciência é perguntar (ou esperar, no "…"), com o preço dela no lugar do da ação, e mostra o que perguntar (ou esperar) mostra.
+- **O "…" e o encerrar são opções de cada fala**, escritas nos dados, e não botões fixos; o catálogo exige o "…" em toda fala com opções. O "…" sem fala própria deixa a do visitante como estava, e é oferecido de novo. Uma opção já escolhida no encontro não volta, menos o "…".
+- **Encerrar a conversa tira o perguntar, não o esperar.** Sem opções na tela, esperar volta a ser a placa de antes (cada espera é outra chance, card #90), e as investigações e as decisões seguem. Perguntar acaba com a conversa: o jogador escolheu parar de falar.
+- **A abertura da noiva** pede esperar sem ter perguntado nada que custe paciência (`investigation.ask` nenhuma vez), e não "nenhuma pergunta": desde o card #89, o próprio "…" grava `question_asked`, como toda opção.
+- **Falar começa a conversa.** O clique no visitante (o fundo das placas) ou o botão Falar, que recebe o foco do controle, dizem a saudação; o mesmo clique completa a fala e passa as partes, mas nunca escolhe uma opção. Antes de falar, o visitante não diz nada na placa, também num encontro novo do mesmo visitante (o dia seguinte). O foco vai para a primeira fala a dizer, nunca para dar óleo nem para encerrar, e por 0,4 s depois que as opções aparecem um aperto não escolhe nenhuma.
+- **Dar óleo** gasta 3 do óleo da lanterna, oferecido só quando ela tem esse óleo; a lanterna que chegou acesa queima a visita toda, e o óleo dado falta a partir da próxima. O acendedor só volta a bater numa expedição seguinte, como quem foi recusado, mas não foi recusado: a corda do gancho não o traz.
+- **Na partida**, quem uma opção mandou embora diz a fala seguinte inteira, com todas as partes juntas, porque não há clique para passá-las.
+
 ### Rumores do refúgio (decidido)
 
 **Decidido (16/12, os dois, card #70):**

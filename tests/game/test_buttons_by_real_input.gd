@@ -5,8 +5,8 @@
 # meant to talk answered the door, the controller's B held it, a click on the
 # visitor's line got the player up, a scene playing out looked frozen, and once
 # the door was empty nothing in the cabin said how to go on.
-# The catalog is the test region with a stop and one knocker with a question to
-# ask, as in test_cabin_posts.gd, plus waiting, which the real door always
+# The catalog is the test region with a stop and one knocker who talks (card
+# #89): a greeting, a question and the silence of waiting, as the real door
 # offers; the Game autoload is shared, so its catalog and run are put back.
 # Left out on purpose: the look of the plaques (the HUD card, #103).
 extends GutTest
@@ -51,30 +51,27 @@ func after_each() -> void:
 # REGRESSÃO — card #102: a player who reached the door with interact presses it
 # again to talk: the
 # focus sat on Open, and interact (E, the controller's A) or Enter pressed it.
-# The focus comes to asking, which only opens the questions: the talk the
-# player pressed for, whatever other action sorts before it in the catalog.
-# Each press on a door of its own, as a player arrives.
+# The focus comes to the talk (card #89; asking, before it), which only starts
+# it: what the player pressed for, whatever other action sorts before it in the
+# catalog. Each press on a door of its own, as a player arrives.
 func test_pressing_on_after_arriving_never_answers_the_door() -> void:
 	for press: Callable in [_key.bind(KEY_E), _key.bind(KEY_ENTER), _pad.bind(JOY_BUTTON_A)]:
 		await _open([ContentFixture.investigation(&"investigation.aroma")])
 		await _arrive_with_interact()
-		assert_eq(_window.gui_get_focus_owner(), _door_button(&"investigation_ask"), "the focus did not come to asking")
+		assert_eq(_window.gui_get_focus_owner(), _door_button(&"TalkButton"), "the focus did not come to the talk")
 		await press.call()
 		assert_eq(_answers(), 0, "%s answered the door" % press)
 		assert_eq(Game.rules.state.post, RunState.POST_DOOR)
-		assert_true(_door_node("Questions").is_visible_in_tree(), "%s did not open the questions" % press)
+		assert_eq((_door_node("Greeting") as Label).text, "line.knocker.greeting", "%s did not start the talk" % press)
 
 
 # REGRESSÃO — card #102: B is back on every controller: it held the door, and
-# did not close the map nor the pause. With the questions open it closes them
-# first, as cancel does (review of #102, finding 1).
+# did not close the map nor the pause. In the talk (card #89) nothing is open to
+# close first: B gets up from the door.
 func test_the_controller_s_b_steps_back_and_never_holds() -> void:
 	await _arrive_with_interact()
 	await _pad(JOY_BUTTON_A)
-	assert_true(_door_node("Questions").is_visible_in_tree())
-	await _pad(JOY_BUTTON_B)
-	assert_false(_door_node("Questions").is_visible_in_tree(), "B did not close the questions")
-	assert_eq(Game.rules.state.post, RunState.POST_DOOR, "B left the door with the questions open, as cancel does not")
+	assert_eq((_door_node("Greeting") as Label).text, "line.knocker.greeting")
 	await _pad(JOY_BUTTON_B)
 	assert_eq(_answers(), 0, "B answered the door")
 	assert_eq(Game.rules.state.post, RunState.WALKING, "B did not get up from the door")
@@ -90,7 +87,8 @@ func test_the_controller_s_b_steps_back_and_never_holds() -> void:
 
 # REGRESSÃO — card #102: reading the visitor's line, or missing a plaque, is no
 # way out: the click fell
-# on the plaques' backdrop, which got the player up.
+# on the plaques' backdrop, which got the player up. Since card #89 that click
+# is on the visitor, and talks.
 func test_a_click_off_the_buttons_keeps_the_player_at_the_door() -> void:
 	await _arrive_with_interact()
 	for name: String in ["Greeting", "VisitorName"]:
@@ -99,6 +97,26 @@ func test_a_click_off_the_buttons_keeps_the_player_at_the_door() -> void:
 	await _click(Vector2(240, 30))
 	assert_eq(Game.rules.state.post, RunState.POST_DOOR, "a click on the empty view got the player up")
 	assert_true(_door_node("Plaque").visible)
+	assert_eq(_answers(), 0)
+	assert_eq((_door_node("Greeting") as Label).text, "line.knocker.greeting", "the click on the visitor did not talk")
+
+
+# Card #89: the first click on the visitor starts the talk, the next completes
+# the line being spelled, voice and all, and the options come under it; their
+# buttons take the click, which chooses.
+func test_clicks_on_the_visitor_talk_and_the_options_choose() -> void:
+	await _arrive_with_interact()
+	await _click(Vector2(240, 30))
+	var line := _door_node("Greeting") as Label
+	assert_lt(line.visible_ratio, 1.0, "the line came whole, not letter by letter")
+	assert_false(_door_node("Replies").is_visible_in_tree(), "the options came before the line was read")
+	await _click(Vector2(240, 30))
+	assert_eq(line.visible_ratio, 1.0, "the click did not complete the line")
+	assert_true(_door_node("Replies").is_visible_in_tree(), "no options after the line")
+	_main.get_node("Interface/Door").call(&"_process", DoorScreen.REPLY_GUARD_SECONDS)
+	await _click(_door_button(&"choice_knocker_who").get_global_rect().get_center())
+	assert_eq(Game.rules.state.facts.count(FactTypes.QUESTION_ASKED, {"question": &"choice.knocker.who"}), 1)
+	assert_eq(line.text, "line.knocker.who")
 	assert_eq(_answers(), 0)
 
 
@@ -117,9 +135,13 @@ func test_the_plaques_leave_while_the_visitor_goes() -> void:
 
 func test_the_plaques_leave_while_the_player_waits() -> void:
 	await _arrive_with_interact()
-	await _click(_door_button(&"investigation_wait").get_global_rect().get_center())
+	await _click(Vector2(240, 30))
+	await _click(Vector2(240, 30))
+	_main.get_node("Interface/Door").call(&"_process", DoorScreen.REPLY_GUARD_SECONDS)
+	await _click(_door_button(&"choice_knocker_silence").get_global_rect().get_center())
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": DoorScreen.WAIT}), 1)
 	assert_false(_door_node("Choices").is_visible_in_tree(), "the choices stay up in the silence")
+	assert_false(_door_node("Replies").is_visible_in_tree(), "the options stay up in the silence")
 	_main.get_node("Interface/Door").call(&"_process", DoorScreen.WAIT_SECONDS)
 	await wait_process_frames(2)
 	assert_true(_door_node("Choices").is_visible_in_tree(), "the choices did not come back after the silence")
@@ -215,9 +237,13 @@ func _open(extra: Array[Resource]) -> void:
 		_window.free()
 	var defs := ContentFixture.region_with_stop()
 	var knocker := ContentFixture.visitor(KNOCKER)
-	knocker.questions = [ContentFixture.question(&"question.knocker.who")]
+	var silence := ContentFixture.choice(&"choice.knocker.silence", null, ChoiceDef.NEUTRAL, ChoiceDef.WAIT)
+	var who := ContentFixture.choice(&"choice.knocker.who", ContentFixture.line(["line.knocker.who"], [silence]))
+	knocker.greeting = ContentFixture.line(["line.knocker.greeting"], [who, silence])
 	defs.append(knocker)
-	defs.append(ContentFixture.investigation(DoorScreen.WAIT))
+	var wait := ContentFixture.investigation(DoorScreen.WAIT)
+	wait.choice_effect = ChoiceDef.WAIT
+	defs.append(wait)
 	defs.append_array(extra)
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
