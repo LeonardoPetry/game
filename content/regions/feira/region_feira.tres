@@ -1,8 +1,12 @@
-[gd_resource type="Resource" script_class="RegionDef" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="RegionDef" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://content/defs/region_def.gd" id="1_region"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_feira.tres" id="2_map"]
 [ext_resource type="Resource" path="res://content/regions/feira/stage_feira.tres" id="3_stage"]
+[ext_resource type="Script" path="res://content/defs/siege_def.gd" id="4_siege"]
+
+[sub_resource type="Resource" id="Resource_siege"]
+script = ExtResource("4_siege")
 
 [resource]
 script = ExtResource("1_region")
@@ -10,3 +14,4 @@ id = &"region.feira"
 name_key = "region.feira.name"
 map = ExtResource("2_map")
 stage = ExtResource("3_stage")
+mechanic = SubResource("Resource_siege")

@@ -901,3 +901,40 @@ func test_window_values_outside_their_shape_are_rejected() -> void:
 		var data: Dictionary = str_to_var(text)
 		cases[i].call(data["run"])
 		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+# The Feira's siege (card #49): the stop drawn for it is part of the region's
+# world, and a run saved before it has none drawn yet.
+func test_the_siege_stop_comes_back_the_same() -> void:
+	var played := _run_on_the_map(_map_content())
+	played.state.regions[ContentFixture.REGION].siege_stop = &"stop.besieged"
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.regions[ContentFixture.REGION].siege_stop, &"stop.besieged")
+	assert_eq(back.to_dict(), played.state.to_dict())
+
+
+func test_a_version_11_run_has_no_siege_stop_drawn() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_run_on_the_map(_map_content()).state))
+	data["save_version"] = 11
+	for region: Variant in data["run"]["regions"].values():
+		(region as Dictionary).erase("siege_stop")
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.regions[ContentFixture.REGION].siege_stop, &"")
+
+
+func test_siege_values_outside_their_shape_are_rejected() -> void:
+	var text := RunSave.to_text(_run_on_the_map(_map_content()).state)
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run["regions"][String(ContentFixture.REGION)].erase("siege_stop"),
+		func(run: Dictionary) -> void: run["regions"][String(ContentFixture.REGION)]["siege_stop"] = 3,
+	]
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)

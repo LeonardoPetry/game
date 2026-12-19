@@ -94,6 +94,10 @@ msgstr "Return to the refuge"
 msgid "ui.journey.scream"
 msgstr "A scream, outside."
 
+#. Caption when the crowd closes in on the carriage in the Feira's siege (card #49), until there is sound (#38).
+msgid "ui.journey.siege"
+msgstr "The crowd closes in on the carriage. Hands bang on the walls."
+
 #. Test visitor of the foundation thread (card #34); used only by the tests (tests/fixtures/), out of the game since card #82.
 msgid "visitor.test_knocker.name"
 msgstr "Test visitor"
@@ -351,6 +355,10 @@ msgstr "Throw the hook"
 #. Stop: something holds the rope; letting go loses the find.
 msgid "ui.stop.let_go"
 msgstr "Let go of the rope"
+
+#. Stop in the Feira's siege (card #49): call to the door the named visitor the player aims at in the crowd.
+msgid "ui.stop.call"
+msgstr "Call to the door"
 
 #. Stop: the rope hurt the player's hand; the aim shakes until the refuge.
 msgid "ui.stop.hand_hurt"

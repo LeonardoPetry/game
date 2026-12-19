@@ -2,8 +2,9 @@
 # section 5; docs/brainstorm.md, "Equilíbrio para não punir demais", "Paradas"
 # and "Pressão"), in one file so they are tuned without touching code. The
 # catalog holds exactly one.
-# Left out on purpose: the cap on punishment per encounter, which needs a second
-# kind of cost and arrives with the Feira (#49).
+# Left out on purpose: the cap on punishment per encounter, which weighs the
+# region's pressure (the siege's, card #49) against the visitor's and the
+# sanity's, and waits for the sanity.
 class_name BalanceDef
 extends Resource
 
@@ -140,3 +141,9 @@ extends Resource
 ## back another day, and who saw them through the window. Worn like the time,
 ## so never below what N still needs.
 @export_range(0, 20) var ignored_grudge: int = 2
+
+@export_group("Siege")
+## How much faster the time wears the patience during the Feira's siege (card
+## #49), of the one at the door and of those waiting in the crowd: each second
+## wears this many. Away from the door the floor of N still holds.
+@export_range(1.0, 5.0) var siege_wear_factor: float = 2.0

@@ -21,7 +21,7 @@ extends RefCounted
 ## 10: where each visitor's encounter begins in the fact log (#89).
 ## 11: the window's cloth, the ignored generator and the plan of the visitor
 ## last ignored (#98).
-const SAVE_VERSION := 11
+const SAVE_VERSION := 12
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -116,6 +116,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_9_to_10(run)
 	if version < 11:
 		run = _from_10_to_11(run)
+	if version < 12:
+		run = _from_11_to_12(run)
 	return run
 
 
@@ -251,6 +253,19 @@ static func _from_10_to_11(run: Variant) -> Variant:
 	run["ignored"] = ""
 	run["ignored_plan"] = ""
 	run["ignored_due"] = RunState.NOTHING_DUE
+	return run
+
+
+# Version 11 came before the Feira's siege (card #49): no region had its stop
+# drawn. The rules draw it when they next draw the region (taking the run, or
+# entering it), as a new run with that seed would have it.
+static func _from_11_to_12(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("regions") is Dictionary):
+		return run
+	for id: Variant in run["regions"]:
+		var region: Variant = run["regions"][id]
+		if region is Dictionary:
+			region["siege_stop"] = ""
 	return run
 
 
@@ -399,6 +414,8 @@ static func _is_place_on_map(data: Dictionary) -> bool:
 		if not (id is String and region is Dictionary and _has_strings(region, ["region_id"])):
 			return false
 		if region["region_id"] != id or not (region as Dictionary).get("rumor_truths") is Dictionary:
+			return false
+		if not (region as Dictionary).get("siege_stop") is String:
 			return false
 		for rumor: Variant in region["rumor_truths"]:
 			if not (rumor is String and region["rumor_truths"][rumor] is bool):

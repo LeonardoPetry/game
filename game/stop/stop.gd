@@ -27,6 +27,11 @@
 # A note says what the player feels: the hurt hand, the hook that is gone.
 # Walking, nothing shows.
 #
+# In the Feira's siege (card #49) the stop shows the crowd and nothing can be
+# searched: the window and the periscope only name the place and, while the
+# aim rests on a named visitor of the crowd, "[E] Chamar à porta", which
+# interact answers with CallFromCrowd. The aim is the cursor, or the middle of
+# the view on a controller, which turns the view with the stick.
 # It shows only while the carriage stands at a stop with nobody at the door; a
 # knock lowers the periscope, and posts.gd gets the player up.
 # The periscope sees by the lantern's light (card #57): once the lantern is out
@@ -49,7 +54,10 @@ const HOOK_LOST_KEY := "ui.stop.hook_lost"
 
 var _buttons: Array[InvestigationButton] = []
 var _can_search := false
+var _can_watch := false
 var _can_throw := false
+# The named visitor of the siege's crowd the aim rests on, or &"".
+var _target: StringName = &""
 var _periscope_sees := true
 # The hand hurts or the hook is gone: the note says so.
 var _feels := false
@@ -68,6 +76,7 @@ var lantern_in_hand := false:
 @onready var _eyepiece: Eyepiece = %Eyepiece
 @onready var _aim: KeyPrompt = %Aim
 @onready var _pull: KeyPrompt = %Pull
+@onready var _call: KeyPrompt = %Call
 @onready var _leave: KeyPrompt = %Leave
 @onready var _note: Label = %Note
 @onready var _hook: HookView = view.hook()
@@ -105,6 +114,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hook.pull()
 	elif _takes_the_hook_out() and event.is_action_pressed(&"hook_pull"):
 		_hook.take_out()
+	elif _target != &"" and event.is_action_pressed(&"interact"):
+		Game.submit(CallFromCrowd.new(_target))
 	elif _hook.phase == HookView.Phase.AIM and event.is_action_pressed(&"ui_cancel"):
 		# Esc puts the aim away and keeps the player at the hatch; the
 		# controller's B is leave_post too, which the posts hear first, so it
@@ -125,11 +136,20 @@ func periscope_blind() -> bool:
 ## Searches the stop through the periscope and raises it, as the player stops at
 ## its post. Looking again is the same search, the one of this visit.
 func look_through_periscope() -> void:
-	if Game.rules == null or not Game.rules.can_search_stop():
+	if Game.rules == null or not Game.rules.can_watch_stop():
 		return
-	if not Game.rules.searched_this_visit(StopView.PERISCOPE) and not Game.submit(SearchStop.new(StopView.PERISCOPE)):
+	# The siege's crowd hides the stop: the periscope looks at it unsearched.
+	if Game.rules.can_search_stop() and not Game.rules.searched_this_visit(StopView.PERISCOPE) and not Game.submit(SearchStop.new(StopView.PERISCOPE)):
 		return
 	view.raise_periscope()
+
+
+## The named visitor of the siege's crowd at this point of the view in use, as
+## a share of it, while the player can call one; &"" otherwise.
+func call_target_at(share: Vector2) -> StringName:
+	if Game.rules == null or not Game.rules.can_call_from_crowd():
+		return &""
+	return view.named_at(view.get_viewport().get_camera_3d(), share)
 
 
 # At the hatch with the aim put away and a hook to throw.
@@ -148,9 +168,10 @@ func _search(action_id: StringName) -> void:
 func _refresh() -> void:
 	var rules := Game.rules
 	_can_search = rules != null and rules.can_search_stop()
+	_can_watch = rules != null and rules.can_watch_stop()
 	_can_throw = rules != null and rules.can_throw_hook()
 	_periscope_sees = rules == null or rules.search_sees(StopView.PERISCOPE)
-	if _can_search:
+	if _can_watch:
 		_note.text = HOOK_LOST_KEY if not rules.has_hook() else HURT_KEY
 		_feels = not rules.has_hook() or rules.hand_is_hurt()
 		var node := Game.content.map_node(rules.carriage_node())
@@ -164,8 +185,14 @@ func _update() -> void:
 	var at_window := post == RunState.POST_WINDOW
 	var at_hatch := post == RunState.POST_HATCH
 	var at_periscope := post == RunState.POST_PERISCOPE and view.periscope_up
-	var shown := (at_window or at_hatch or at_periscope) and (_can_search or _hook.is_out()) and view.halted() and not door_taken
-	_searches.visible = at_window and not _hook.is_out()
+	var besieged := _can_watch and not _can_search and not at_hatch
+	var shown := (at_window or at_hatch or at_periscope) and (_can_search or besieged or _hook.is_out()) and view.halted() and not door_taken
+	_searches.visible = at_window and not _hook.is_out() and _can_search
+	_target = call_target_at(_aim_share()) if shown and besieged else &""
+	_call.visible = _target != &""
+	var crowd := view.crowd()
+	if crowd != null:
+		crowd.aim(_target)
 	for button: InvestigationButton in _buttons:
 		var taken := shown and Game.rules.searched_this_visit(button.action_id)
 		# Not offered off: a lantern the player does not carry is no choice at
@@ -193,6 +220,15 @@ func _update() -> void:
 		_plaque.visible = shown
 	if shown:
 		_keep_focus()
+
+
+# Where the player aims, as a share of the view: the cursor, or the middle on a
+# controller.
+func _aim_share() -> Vector2:
+	if InputPrompts.device == InputPrompts.Device.PAD:
+		return Vector2(0.5, 0.5)
+	var viewport := get_viewport()
+	return viewport.get_mouse_position() / viewport.get_visible_rect().size
 
 
 # A controller has the searches' own buttons (X raises the lantern), but

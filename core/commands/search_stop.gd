@@ -2,8 +2,8 @@
 # periscope, the raised lantern or the next lightning. The core records what
 # that shows. A search may burn the lantern's oil (InvestigationDef.oil_cost,
 # #57).
-# Left out on purpose: the pressure of the region on it, which the Feira (#49)
-# brings.
+# During the Feira's siege (#49) the crowd hides the stop, and nothing there is
+# searched (RunRules.can_search_stop).
 class_name SearchStop
 extends Command
 

@@ -24,6 +24,25 @@ func test_the_real_catalog_has_the_feira_with_its_gate_and_four_points() -> void
 	assert_gt(db.rumors_of(FEIRA).size(), 0)
 
 
+# The Feira is besieged once a run (card #49), at a stop drawn with its world:
+# always one of its own, and not the same one in every run.
+func test_the_feira_draws_one_of_its_stops_for_the_siege() -> void:
+	var db := ContentDB.load_dir()
+	assert_true(db.region(FEIRA).mechanic is SiegeDef)
+	var stops := {}
+	for node: MapNodeDef in db.region(FEIRA).map.nodes:
+		if node.stop != null:
+			stops[node.stop.id] = true
+	var drawn := {}
+	for run_seed: int in range(1, 41):
+		var rules := RunRules.start(db, run_seed)
+		rules.submit(EnterRegion.new(FEIRA))
+		var stop := rules.state.regions[FEIRA].siege_stop
+		assert_true(stops.has(stop), "seed %d drew %s" % [run_seed, stop])
+		drawn[stop] = true
+	assert_gt(drawn.size(), 1, "every run besieged at the same stop")
+
+
 func test_a_valid_region_has_no_errors() -> void:
 	assert_eq(ContentFixture.db(ContentFixture.region()).errors, PackedStringArray())
 

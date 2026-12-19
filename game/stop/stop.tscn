@@ -99,6 +99,15 @@ script = ExtResource("4_key_prompt")
 action = &"hook_pull"
 verb_key = "ui.stop.hook"
 
+[node name="Call" type="HBoxContainer" parent="Plaque/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_key_prompt")
+action = &"interact"
+verb_key = "ui.stop.call"
+
 [node name="Leave" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
