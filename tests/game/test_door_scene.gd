@@ -775,7 +775,8 @@ func test_the_visitor_speaks_the_line_in_their_voice() -> void:
 
 # REGRESSÃO — card #104: the visitor's reactions (the mood, the sore point, the
 # sigh) stood between the line and the options of the dialogue, and read as
-# loose lines of talk. They have a place of their own, above the door.
+# loose lines of talk. They have a place of their own, at the top, over the
+# door's picture.
 func test_the_reactions_stand_apart_from_the_dialogue() -> void:
 	_meet_the_mother()
 	_read_the_line()
