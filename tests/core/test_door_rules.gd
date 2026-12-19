@@ -491,6 +491,18 @@ func test_the_step_refuses_a_third() -> void:
 	assert_true(rules.has_room(VisitorInstance.INSIDE))
 
 
+# Card #103: the door's screen says how many fit ("A cabine está cheia (2 de
+# 2)."), so the core says it, from the same place has_room reads it.
+func test_each_place_tells_how_many_fit() -> void:
+	var content := _three_visitors()
+	content.balance().inside_room = 3
+	content.balance().step_room = 1
+	var rules := RunRules.start(content, SEED)
+	assert_eq(rules.room(VisitorInstance.INSIDE), 3)
+	assert_eq(rules.room(VisitorInstance.ON_STEP), 1)
+	assert_eq(rules.room(VisitorInstance.OUTSIDE), 0, "outside is no place to travel")
+
+
 func test_the_room_comes_from_the_balance() -> void:
 	var content := _three_visitors()
 	content.balance().inside_room = 1

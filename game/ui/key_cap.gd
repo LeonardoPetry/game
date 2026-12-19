@@ -45,9 +45,18 @@ const BEATS_PER_SECOND := 4.0
 	set(value):
 		hides_when_unbound = value
 		_update()
+## Off when the screen hides the box for a reason of its own (the focus on
+## another button); the box still hides itself with no key.
+var wanted := true:
+	set(value):
+		if value != wanted:
+			wanted = value
+			_update()
 ## The colours swap in time, asking for presses.
 var beating := false:
 	set(value):
+		if value == beating:
+			return
 		beating = value
 		_beat = 0.0
 		set_process(value)
@@ -91,7 +100,7 @@ func _process(delta: float) -> void:
 
 func _update() -> void:
 	_name = InputPrompts.name_of(action) if action != &"" else ""
-	visible = _name != "" or not hides_when_unbound
+	visible = wanted and (_name != "" or not hides_when_unbound)
 	var font := get_theme_font(&"font", &"Label")
 	var font_size := _font_size()
 	var width := font.get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x

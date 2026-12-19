@@ -619,3 +619,63 @@ msgstr "Map"
 #. Pause, list of controls: this pause.
 msgid "ui.control.pause"
 msgstr "Pause"
+
+#. Name of the Enter key, in the key box.
+msgid "ui.key.enter"
+msgstr "Enter"
+
+#. Name of the Tab key, in the key box.
+msgid "ui.key.tab"
+msgstr "Tab"
+
+#. Name of the Shift key, in the key box.
+msgid "ui.key.shift"
+msgstr "Shift"
+
+#. Name of the Ctrl key, in the key box.
+msgid "ui.key.ctrl"
+msgstr "Ctrl"
+
+#. Name of the Alt key, in the key box.
+msgid "ui.key.alt"
+msgstr "Alt"
+
+#. Name of the Backspace key, in the key box.
+msgid "ui.key.backspace"
+msgstr "Backspace"
+
+#. Name of the keyboard's up arrow, in the key box.
+msgid "ui.key.up"
+msgstr "Up"
+
+#. Name of the keyboard's down arrow, in the key box.
+msgid "ui.key.down"
+msgstr "Down"
+
+#. Name of the keyboard's left arrow, in the key box.
+msgid "ui.key.left"
+msgstr "Left"
+
+#. Name of the keyboard's right arrow, in the key box.
+msgid "ui.key.right"
+msgstr "Right"
+
+#. The controller's d-pad up, in the key box.
+msgid "ui.key.dpad_up"
+msgstr "D-pad up"
+
+#. The controller's d-pad down, in the key box.
+msgid "ui.key.dpad_down"
+msgstr "D-pad down"
+
+#. The controller's d-pad left, in the key box.
+msgid "ui.key.dpad_left"
+msgstr "D-pad left"
+
+#. The controller's d-pad right, in the key box.
+msgid "ui.key.dpad_right"
+msgstr "D-pad right"
+
+#. Hatch: with the hook put away, the click (or RT) takes it out again, aiming.
+msgid "ui.prompt.take_hook"
+msgstr "Take the hook"

@@ -47,6 +47,11 @@ func before_each() -> void:
 	_start(ContentFixture.region_with_stop())
 
 
+# The device is a static shared by the test files (game/ui/input_prompts.gd).
+func after_each() -> void:
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
+
+
 func test_a_painting_stands_only_at_a_point_with_a_stop() -> void:
 	assert_eq(_paintings().size(), 0, "a painting at the refuge")
 	Game.submit(EnterRegion.new(ContentFixture.REGION))

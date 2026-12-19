@@ -182,6 +182,7 @@ var lantern_in_hand := false:
 @onready var _replies: Container = %Replies
 @onready var _talk_row: Control = %TalkRow
 @onready var _talk: Button = %TalkButton
+@onready var _talk_key: KeyCap = %TalkRow.get_node("Key")
 @onready var _contest_box: Control = %Contest
 @onready var _contest_key: KeyCap = %ContestKey
 @onready var _leave: Control = %Leave
@@ -190,6 +191,10 @@ var lantern_in_hand := false:
 
 func _ready() -> void:
 	set_process(false)
+	# The key of interact stands by Talk only while Talk has the focus: interact
+	# presses the focused button, which may be an investigation (review of #103).
+	_talk.focus_entered.connect(_on_focus_changed)
+	_talk.focus_exited.connect(_on_focus_changed)
 	_contest = HoldContest.new()
 	_contest.name = "HoldContest"
 	_contest.finished.connect(_on_contest_finished)
@@ -200,6 +205,7 @@ func _ready() -> void:
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
 	_talk.pressed.connect(_advance)
 	_make_investigation_buttons()
+	_on_focus_changed()
 	Game.state_changed.connect(_refresh)
 	# Shown again when the map (#54) closes: the focus left with the map.
 	visibility_changed.connect(_keep_focus)
@@ -299,6 +305,17 @@ func _answers_choice_key(event: InputEvent) -> bool:
 	return false
 
 
+# The reason a choice is out of room is put together here, so it is made again
+# in the new language (docs/arquitetura.md, section 10).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh()
+
+
+func _on_focus_changed() -> void:
+	_talk_key.wanted = _talk.has_focus()
+
+
 # Whether this event presses the action: a key or a button when it goes down;
 # an axis once as it passes the dead zone, again only after it came back.
 func _trigger_pressed(event: InputEvent, action: StringName) -> bool:
@@ -310,12 +327,15 @@ func _trigger_pressed(event: InputEvent, action: StringName) -> bool:
 	return down and not was_down
 
 
+# A trigger is followed also under the map, which hides the door: one let go
+# there must not be taken as still held after it (review of #103).
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion and _answers_choice_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not is_visible_in_tree():
 		return
-	if event is InputEventJoypadMotion and _answers_choice_key(event):
-		pass
-	elif _at_door and event.is_action_pressed(&"ui_cancel"):
+	if _at_door and event.is_action_pressed(&"ui_cancel"):
 		leave_door()
 	elif OS.has_feature("editor") and event.is_action_pressed(&"debug_facts"):
 		_facts.visible = not _facts.visible
@@ -694,9 +714,7 @@ func _show_room(button: Button, why: Label, place: StringName, key: String, some
 	button.disabled = button.disabled or full
 	why.visible = full
 	if full:
-		var balance := Game.content.balance()
-		var room := balance.inside_room if place == VisitorInstance.INSIDE else balance.step_room
-		why.text = tr(key).format({"taken": Game.rules.travellers(place).size(), "room": room})
+		why.text = tr(key).format({"taken": Game.rules.travellers(place).size(), "room": Game.rules.room(place)})
 
 
 # A controller moves between buttons through focus, so one enabled button
@@ -751,8 +769,8 @@ func _first_reply(replies: Array[Button]) -> Button:
 
 
 # Deferred, and only then checked: the door's own visibility_changed comes
-# before its children learn they are shown again, so the bench's button still
-# reads as hidden when the map closes. Passed by id: an option button chosen for
+# before its children learn they are shown again, so a button still reads as
+# hidden when the map closes. Passed by id: an option button chosen for
 # the focus may be freed before the call comes, when the dialogue's offer
 # changes again in the same frame (review of #89).
 func _focus_choice(choice_id: int) -> void:

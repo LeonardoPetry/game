@@ -43,6 +43,7 @@ func after_all() -> void:
 
 
 func after_each() -> void:
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
 	Input.action_release(PULL)
 	for action: StringName in HookView.AIM_ACTIONS:
 		Input.action_release(action)
@@ -428,6 +429,30 @@ func _push_trigger() -> void:
 		trigger.axis = JOY_AXIS_TRIGGER_RIGHT
 		trigger.axis_value = value
 		_window.push_input(trigger, true)
+
+
+# REGRESSÃO — review of #103: with the plaque's button gone, Esc put the aim
+# away and left the player at the hatch with nothing to take the hook out
+# again. hook_pull takes it out, and the hatch says so.
+func test_after_putting_the_aim_away_a_click_takes_the_hook_out_again() -> void:
+	_at_stop({})
+	_enter_hatch()
+	_stop._unhandled_input(_cancel())
+	assert_false(_hook.is_out())
+	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
+	_step(FRAME)
+	assert_true(_prompt("Pull").visible, "nothing says how to take the hook out")
+	assert_eq(_prompt("Pull").verb_key, "ui.prompt.take_hook")
+	var facts := Game.rules.state.facts.size()
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = Vector2(_window.size) * 0.5
+		click.global_position = click.position
+		_window.push_input(click, true)
+	assert_eq(_hook.phase, HookView.Phase.AIM, "the click did not take the hook out")
+	assert_eq(Game.rules.state.facts.size(), facts, "taking it out threw it")
 
 
 func _push_key(code: Key) -> void:

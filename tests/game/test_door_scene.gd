@@ -406,6 +406,10 @@ func test_holding_one_who_forces_starts_a_contest() -> void:
 # visitor's line stays, with the key of door_hold big and beating in the middle;
 # the choices, the investigations and the way up leave the screen. No meter:
 # the price never shows.
+func after_each() -> void:
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
+
+
 func test_the_contest_shows_only_the_line_and_the_big_key() -> void:
 	_forcing_door()
 	assert_false(_label_or_box("Contest").is_visible_in_tree(), "the big key shows before the contest")
@@ -445,6 +449,48 @@ func test_a_choice_out_of_room_says_why() -> void:
 	assert_eq(inside_text, tr(DoorScreen.CABIN_FULL_KEY).format({"taken": 0, "room": 0}))
 	assert_eq(step_text, tr(DoorScreen.STEP_FULL_KEY).format({"taken": 0, "room": 0}))
 	assert_string_contains(inside_text, "0")
+
+
+# REGRESSÃO — review of #103: "[E]" stood by Talk whatever had the focus, and
+# interact presses the focused button: with an investigation in focus, E took it.
+func test_the_key_by_talk_shows_only_while_talk_has_the_focus() -> void:
+	_meet_the_mother()
+	await wait_process_frames(2)
+	var key := _door.find_child("TalkRow", true, false).get_node("Key") as KeyCap
+	assert_true(_button("TalkButton").has_focus(), "the talk does not have the focus")
+	assert_true(key.is_visible_in_tree(), "no key by Talk")
+	_investigation(WAIT).grab_focus()
+	assert_false(key.is_visible_in_tree(), "the key stands by Talk with an investigation in focus")
+	_button("TalkButton").grab_focus()
+	assert_true(key.is_visible_in_tree())
+
+
+# REGRESSÃO — review of #103: the reason is put together in code, so it is made
+# again when the language changes (docs/arquitetura.md, section 10).
+func test_the_reason_out_of_room_follows_the_language() -> void:
+	var previous := TranslationServer.get_locale()
+	var balance := Game.content.balance()
+	var room := balance.inside_room
+	balance.inside_room = 0
+	TranslationServer.set_locale("pt_BR")
+	Game.state_changed.emit()
+	TranslationServer.set_locale("en")
+	_door.propagate_notification(NOTIFICATION_TRANSLATION_CHANGED)
+	var shown := _label("OpenFull").text
+	TranslationServer.set_locale(previous)
+	balance.inside_room = room
+	assert_eq(shown, TranslationServer.get_translation_object("en").get_message(DoorScreen.CABIN_FULL_KEY).format({"taken": 0, "room": 0}))
+
+
+# REGRESSÃO — review of #103: each refresh in the contest set the key beating
+# again and started its beat over, so refreshes in a row kept it lit.
+func test_the_contest_key_keeps_its_beat_through_refreshes() -> void:
+	_forcing_door()
+	_button("HoldButton").pressed.emit()
+	var key := _door.find_child("ContestKey", true, false) as KeyCap
+	key._process(0.1)
+	_door.call(&"_refresh")
+	assert_almost_eq(key.get(&"_beat") as float, 0.1, 0.0001, "a refresh started the beat over")
 
 
 func test_pressing_enough_keeps_them_out() -> void:

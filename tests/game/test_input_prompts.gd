@@ -48,6 +48,28 @@ func test_the_intentions_of_two_axes_are_named_as_one() -> void:
 	assert_eq(InputPrompts.name_for(&"look", InputPrompts.Device.PAD), tr("ui.key.right_stick"))
 
 
+# REGRESSÃO — review of #103: the d-pad was named by arrows the font does not
+# have, and keys that are no letter (Enter, Tab, the arrows) came in English
+# from the engine, outside the translation keys (docs/arquitetura.md, section
+# 10).
+func test_names_that_are_words_come_from_translation_keys() -> void:
+	for button: JoyButton in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		var name := InputPrompts.pad_name(event)
+		assert_true(InputPrompts.PAD_BUTTON_KEYS.has(button), "d-pad %d has no translation key" % button)
+		assert_eq(name, tr(InputPrompts.PAD_BUTTON_KEYS.get(button, "")))
+	for code: Key in [KEY_ENTER, KEY_TAB, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_BACKSPACE, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		assert_true(InputPrompts.KEY_NAME_KEYS.has(code), "%s has no translation key" % OS.get_keycode_string(code))
+		assert_eq(InputPrompts.key_name(key), tr(InputPrompts.KEY_NAME_KEYS.get(code, "")))
+	for language: String in ["pt_BR", "en"]:
+		var translation := load("res://i18n/%s.po" % language) as Translation
+		for key: String in InputPrompts.KEY_NAME_KEYS.values() + InputPrompts.PAD_BUTTON_KEYS.values():
+			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
+
+
 func test_an_action_with_nothing_on_the_device_has_no_name() -> void:
 	assert_eq(InputPrompts.name_for(&"debug_facts", InputPrompts.Device.PAD), "")
 	assert_eq(InputPrompts.name_for(&"no_such_action", InputPrompts.Device.KEYBOARD), "")

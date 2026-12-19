@@ -35,22 +35,25 @@ static func make(action: InvestigationDef) -> InvestigationButton:
 	return button
 
 
-## The row of this button on a plaque: the plank and, after it, the key of its
-## action, when it has one. Its width is the plaques' own (docs/hud.md, section
-## 4).
-static func row(button: InvestigationButton) -> HBoxContainer:
+## The row of this button: the plank (the plaques' width, docs/hud.md, section
+## 4) with the key of its action after it, or, key first, the key and the verb,
+## as the stop's searches show (game/stop/stop.gd). No key without an action.
+static func row(button: InvestigationButton, key_first := false) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.name = "%sRow" % button.name
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_constant_override(&"separation", 4)
+	line.add_theme_constant_override(&"separation", KeyPrompt.GAP)
 	line.set_meta(&"plaque_row", true)
-	button.custom_minimum_size.x = WIDTH
+	if not key_first:
+		button.custom_minimum_size.x = WIDTH
 	line.add_child(button)
 	if button._input_action != &"":
 		var key := KeyCap.new()
 		key.name = "Key"
 		key.action = button._input_action
 		line.add_child(key)
+		if key_first:
+			line.move_child(key, 0)
 	return line
 
 

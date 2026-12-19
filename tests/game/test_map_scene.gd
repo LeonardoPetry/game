@@ -245,6 +245,23 @@ func test_the_main_scene_draws_the_map_over_the_door() -> void:
 	assert_gt(map.get_index(), main.get_node("Interface/Door").get_index(), "the door would cover the map")
 
 
+# REGRESSÃO — review of #103: the key of interact stood by the planks whatever
+# had the focus, so with a road's point in focus "[E] Voltar ao refúgio" pressed
+# the road. It shows only by the plank in focus.
+func test_the_key_of_interact_shows_only_by_the_plank_in_focus() -> void:
+	var map := (load(MAP_SCENE) as PackedScene).instantiate() as Control
+	add_child_autofree(map)
+	map.show()
+	await wait_process_frames(2)
+	var key := map.find_child("Planks", true, false).get_node("Key") as KeyCap
+	var set_out := map.find_child("SetOutButton", true, false) as Button
+	assert_true(set_out.has_focus(), "setting out does not have the focus at the refuge")
+	assert_true(key.is_visible_in_tree(), "no key by the plank in focus")
+	set_out.release_focus()
+	await wait_process_frames(1)
+	assert_false(key.is_visible_in_tree(), "the key stands by a plank out of focus")
+
+
 # Since card #103 the way home is only on the map (docs/hud.md, section 3): the
 # door offers none, from the entry or from the middle of the map.
 func test_the_door_offers_no_way_back() -> void:

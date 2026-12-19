@@ -11,9 +11,10 @@
 # the screen's, never the run's, and a scene tested alone reads the keyboard.
 #
 # On the keyboard the name is the key's label on the player's layout (on AZERTY,
-# W A S D reads Z Q S D); Space, Escape and the mouse are translation keys. On a
-# controller the names are the Xbox ones for any pad (A, B, X, Y, LB, RB, LT,
-# RT, View, Start) and the sticks are translation keys.
+# W A S D reads Z Q S D); the keys that are no letter (Space, Escape, Enter,
+# the arrows) and the mouse are translation keys. On a controller the names are
+# the Xbox ones for any pad (A, B, X, Y, LB, RB, LT, RT, View, Start), what is
+# printed on the pad, and the sticks and the d-pad are translation keys.
 # Left out on purpose: the PlayStation names by Input.get_joy_name, until there
 # is art for the pad's icons (docs/hud.md, section 6); a mouse that only moves,
 # which a player on a controller jostles without meaning to.
@@ -45,10 +46,14 @@ const PAD_BUTTONS := {
 	JOY_BUTTON_RIGHT_SHOULDER: "RB",
 	JOY_BUTTON_LEFT_STICK: "LS",
 	JOY_BUTTON_RIGHT_STICK: "RS",
-	JOY_BUTTON_DPAD_UP: "↑",
-	JOY_BUTTON_DPAD_DOWN: "↓",
-	JOY_BUTTON_DPAD_LEFT: "←",
-	JOY_BUTTON_DPAD_RIGHT: "→",
+}
+## The pad's buttons named by words, not by what is printed on them; arrows are
+## not in the font (review of #103).
+const PAD_BUTTON_KEYS := {
+	JOY_BUTTON_DPAD_UP: "ui.key.dpad_up",
+	JOY_BUTTON_DPAD_DOWN: "ui.key.dpad_down",
+	JOY_BUTTON_DPAD_LEFT: "ui.key.dpad_left",
+	JOY_BUTTON_DPAD_RIGHT: "ui.key.dpad_right",
 }
 const PAD_TRIGGERS := {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT"}
 const LEFT_STICK_KEY := "ui.key.left_stick"
@@ -58,9 +63,22 @@ const MOUSE_BUTTON_KEYS := {
 	MOUSE_BUTTON_LEFT: "ui.key.click",
 	MOUSE_BUTTON_RIGHT: "ui.key.right_click",
 }
+## The keys that are no letter nor number: the engine names them in English
+## (docs/arquitetura.md, section 10: every text a player reads is a key).
 const KEY_NAME_KEYS := {
 	KEY_SPACE: "ui.key.space",
 	KEY_ESCAPE: "ui.key.escape",
+	KEY_ENTER: "ui.key.enter",
+	KEY_KP_ENTER: "ui.key.enter",
+	KEY_TAB: "ui.key.tab",
+	KEY_SHIFT: "ui.key.shift",
+	KEY_CTRL: "ui.key.ctrl",
+	KEY_ALT: "ui.key.alt",
+	KEY_BACKSPACE: "ui.key.backspace",
+	KEY_UP: "ui.key.up",
+	KEY_DOWN: "ui.key.down",
+	KEY_LEFT: "ui.key.left",
+	KEY_RIGHT: "ui.key.right",
 }
 
 ## The device whose keys the HUD shows.
@@ -131,7 +149,7 @@ static func name_for(action: StringName, on: Device) -> String:
 				return _mouse_name((event as InputEventMouseButton).button_index)
 		return ""
 	for event: InputEvent in events:
-		var name := _pad_name(event)
+		var name := pad_name(event)
 		if name != "":
 			return name
 	return ""
@@ -176,9 +194,12 @@ static func _mouse_name(button: MouseButton) -> String:
 	return TranslationServer.translate(MOUSE_BUTTON_KEYS.get(button, MOUSE_KEY))
 
 
-static func _pad_name(event: InputEvent) -> String:
+## The name of a controller's button or axis, or "" for any other event.
+static func pad_name(event: InputEvent) -> String:
 	var button := event as InputEventJoypadButton
 	if button != null:
+		if PAD_BUTTON_KEYS.has(button.button_index):
+			return TranslationServer.translate(PAD_BUTTON_KEYS[button.button_index])
 		return PAD_BUTTONS.get(button.button_index, "")
 	var motion := event as InputEventJoypadMotion
 	if motion == null:

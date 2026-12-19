@@ -618,3 +618,63 @@ msgstr "Mapa"
 #. Pausa, lista dos controles: esta pausa.
 msgid "ui.control.pause"
 msgstr "Pausa"
+
+#. Nome da tecla Enter, na caixa da tecla.
+msgid "ui.key.enter"
+msgstr "Enter"
+
+#. Nome da tecla Tab, na caixa da tecla.
+msgid "ui.key.tab"
+msgstr "Tab"
+
+#. Nome da tecla Shift, na caixa da tecla.
+msgid "ui.key.shift"
+msgstr "Shift"
+
+#. Nome da tecla Ctrl, na caixa da tecla.
+msgid "ui.key.ctrl"
+msgstr "Ctrl"
+
+#. Nome da tecla Alt, na caixa da tecla.
+msgid "ui.key.alt"
+msgstr "Alt"
+
+#. Nome da tecla de apagar (Backspace), na caixa da tecla.
+msgid "ui.key.backspace"
+msgstr "Apagar"
+
+#. Nome da seta para cima do teclado, na caixa da tecla.
+msgid "ui.key.up"
+msgstr "Seta cima"
+
+#. Nome da seta para baixo do teclado, na caixa da tecla.
+msgid "ui.key.down"
+msgstr "Seta baixo"
+
+#. Nome da seta para a esquerda do teclado, na caixa da tecla.
+msgid "ui.key.left"
+msgstr "Seta esquerda"
+
+#. Nome da seta para a direita do teclado, na caixa da tecla.
+msgid "ui.key.right"
+msgstr "Seta direita"
+
+#. O direcional do controle para cima, na caixa da tecla.
+msgid "ui.key.dpad_up"
+msgstr "Direcional cima"
+
+#. O direcional do controle para baixo, na caixa da tecla.
+msgid "ui.key.dpad_down"
+msgstr "Direcional baixo"
+
+#. O direcional do controle para a esquerda, na caixa da tecla.
+msgid "ui.key.dpad_left"
+msgstr "Direcional esquerda"
+
+#. O direcional do controle para a direita, na caixa da tecla.
+msgid "ui.key.dpad_right"
+msgstr "Direcional direita"
+
+#. Escotilha: com o gancho guardado, o clique (ou o RT) põe o gancho para fora de novo, mirando.
+msgid "ui.prompt.take_hook"
+msgstr "Pegar o gancho"

@@ -264,6 +264,8 @@ func test_each_choice_answers_its_key_and_its_trigger() -> void:
 		FactTypes.VISITOR_IGNORED: [_key.bind(KEY_G), _trigger.bind(JOY_AXIS_TRIGGER_LEFT)],
 		FactTypes.VISITOR_CLIMBED: [_key.bind(KEY_C), _trigger.bind(JOY_AXIS_TRIGGER_RIGHT)],
 		FactTypes.DOOR_OPENED: [_key.bind(KEY_F), _pad.bind(JOY_BUTTON_Y)],
+		# Space is ui_accept too, with the focus on the talk: it holds all the same.
+		FactTypes.DOOR_HELD: [_key.bind(KEY_SPACE), _pad.bind(JOY_BUTTON_RIGHT_SHOULDER)],
 	}
 	for fact: StringName in presses:
 		for press: Callable in presses[fact]:
@@ -276,22 +278,48 @@ func test_each_choice_answers_its_key_and_its_trigger() -> void:
 
 # A trigger sends an event for each step of its travel: only the first one past
 # the dead zone is a press, and it presses again only after it came back. Here
-# the step is full, so the press is refused, and nothing else may take the
-# events that follow.
+# the step is full when the trigger goes down, so that press is refused; the
+# room comes back while it is still held, and the rest of its travel must not
+# press again.
 func test_a_trigger_held_down_presses_once() -> void:
 	await _open([])
-	Game.content.balance().step_room = 0
+	var balance := Game.content.balance()
+	var room := balance.step_room
+	balance.step_room = 0
 	await _arrive_with_interact()
-	var door := _main.get_node("Interface/Door")
-	assert_true((door.find_child("ClimbFull", true, false) as Label).visible, "the full step says nothing")
-	var presses := 0
-	for value: float in [0.3, 0.6, 0.8, 1.0, 0.9, 1.0]:
-		presses += 1 if door.call(&"_trigger_pressed", _axis_event(JOY_AXIS_TRIGGER_RIGHT, value), &"door_climb") else 0
-	assert_eq(presses, 1, "a trigger held down pressed more than once")
+	assert_true(_door_node("ClimbFull").visible, "the full step says nothing")
+	for value: float in [0.3, 0.6, 0.8]:
+		_window.push_input(_axis_event(JOY_AXIS_TRIGGER_RIGHT, value), true)
+	balance.step_room = room
+	Game.state_changed.emit()
+	await wait_process_frames(1)
+	for value: float in [1.0, 0.9, 1.0]:
+		_window.push_input(_axis_event(JOY_AXIS_TRIGGER_RIGHT, value), true)
+	assert_eq(_answers(), 0, "a trigger held down pressed again")
 	for value: float in [0.2, 0.7]:
-		presses += 1 if door.call(&"_trigger_pressed", _axis_event(JOY_AXIS_TRIGGER_RIGHT, value), &"door_climb") else 0
-	assert_eq(presses, 2, "a trigger let go and pressed again did not press")
-	assert_eq(_answers(), 0)
+		_window.push_input(_axis_event(JOY_AXIS_TRIGGER_RIGHT, value), true)
+	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_CLIMBED), 1, "a trigger let go and pressed again did not press")
+
+
+# REGRESSÃO — review of #103: a trigger let go while the map covered the door
+# was never seen going up, and the next pull after the map was swallowed. The
+# map's own key going up cleared it by luck, so the map opens here with no key.
+func test_a_trigger_let_go_under_the_map_presses_after_it() -> void:
+	await _open([])
+	var balance := Game.content.balance()
+	var room := balance.step_room
+	balance.step_room = 0
+	await _arrive_with_interact()
+	_window.push_input(_axis_event(JOY_AXIS_TRIGGER_RIGHT, 1.0), true)
+	_map().show()
+	await wait_process_frames(1)
+	_window.push_input(_axis_event(JOY_AXIS_TRIGGER_RIGHT, 0.0), true)
+	_map().hide()
+	balance.step_room = room
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	_window.push_input(_axis_event(JOY_AXIS_TRIGGER_RIGHT, 1.0), true)
+	assert_eq(Game.rules.state.facts.count(FactTypes.VISITOR_CLIMBED), 1, "the first pull after the map was swallowed")
 
 
 # Card #103 (docs/hud.md, section 3, sketch 5): the lit sight says what using

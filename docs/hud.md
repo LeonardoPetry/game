@@ -172,7 +172,8 @@ Na PR de código do mesmo card (branch `feat/103-hud-codigo`), nesta ordem:
 
 - As teclas ficam em `game/ui/input_prompts.gd`, num nó de `Main` que olha todo evento, até na pausa. O aparelho fica numa variável estática, não num autoload. A caixa da tecla é `game/ui/key_cap.gd`, e a tecla com o verbo é `game/ui/key_prompt.gd`.
 - Na janela, as buscas (a lanterna) viraram tecla e verbo, mas o texto ainda aceita o clique e o foco do controle. Uma busca feita nesta visita sai da tela. A ocular do periscópio diz "[R] Levantar".
-- O "Lançar o gancho" da escotilha virou a tecla de `hook_pull` com o verbo, e o botão de recolher saiu: levantar recolhe.
+- O "Lançar o gancho" da escotilha virou a tecla de `hook_pull` com o verbo, e o botão de recolher saiu: levantar recolhe. Com a mira guardada pelo Esc, o mesmo clique (ou RT) pega o gancho de novo, e a escotilha diz "[Clique] Pegar o gancho".
+- Teclas que não são letra (Espaço, Esc, Enter, as setas) e o direcional do controle vêm de chaves de tradução: a fonte não tem as setas ↑↓←→.
 - O B vem antes do LB no `leave_post`, para o controle mostrar "B Levantar".
 - Ficou de fora: as teclas nas opções da conversa (o A aperta a que tem o foco, e a ☞ mostra qual é).
 
