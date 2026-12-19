@@ -4,7 +4,7 @@
 # and the lantern shows nothing at a stop, while the door goes on as before.
 # The player reads the oil only from the flame.
 # Left out on purpose: how the flame looks (tests/game/test_carriage_scene.gd)
-# and the knocks that grow with the strain, which the Feira (#49) brings.
+# and the knocks that grow with the strain (tests/core/test_knock_rules.gd).
 extends GutTest
 
 const SEED := 20261217
@@ -74,7 +74,7 @@ func test_a_new_day_does_not_fill_the_lantern() -> void:
 	assert_eq(rules.oil_left(), 8)
 
 
-# Going on in the dark is going further still: the knocks of the Feira (#49)
+# Going on in the dark is going further still: the knocks of the roads (#94)
 # read the strain, which the empty lantern does not stop.
 func test_the_strain_counts_on_past_an_empty_lantern() -> void:
 	var rules := _start(_defs(4, 2))

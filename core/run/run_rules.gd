@@ -892,7 +892,7 @@ func oil_left() -> int:
 
 ## How far and how long the carriage has been out since the refuge, in the oil
 ## its roads and searches burn, counted on past an empty lantern: going on in the
-## dark is going further still. What the knocks of the Feira (#49) will read,
+## dark is going further still. What the knock of each road reads (card #94),
 ## not the screen.
 func expedition_strain() -> int:
 	return _oil_burned(true)

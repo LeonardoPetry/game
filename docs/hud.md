@@ -60,6 +60,7 @@ Os problemas que o card quer resolver:
 | Porta, segurar (prancha 4) | Tudo sai, menos a fala do visitante e, no meio, a tecla de segurar grande, batendo, com "Segurar" embaixo e "A porta cede. Aperte sem parar!" no alto. Não aparece nenhum medidor de apertos (o preço nunca aparece) | — |
 | Janela (prancha 6) | O nome do lugar no alto à esquerda, "[Q] Erguer a lanterna" (só com ela na mão e ainda não usada nesta visita) e "[R] Levantar" | A placa do canto |
 | Periscópio | O anel da ocular, o nome do lugar e "[R] Levantar". O esboço não tem prancha própria: segue a da janela | — |
+| Janela e periscópio no cerco da Feira (card #49) | O nome do lugar e "[R] Levantar", sem buscas: a multidão tapa a parada. Com a mira num visitante com nome no meio da multidão (o cursor, ou o meio da vista no controle), "[E] Chamar à porta", e o rosto mirado acende. A legenda da jornada diz que a multidão cercou a carruagem | As buscas da janela, que não acham nada no cerco |
 | Escotilha, mirando (prancha 7) | O nome do lugar, "[Mouse] Mirar", "[Clique] Lançar o gancho" e "[R] Levantar", que recolhe o gancho. Ao chegar à escotilha, o gancho já sai mirando | O botão Lançar/Recolher o gancho |
 | Escotilha, corda presa (prancha 7) | "[Clique] Puxar" e "[R] Soltar a corda". Levantar não aparece enquanto a corda está presa | A placa Soltar a corda (**Decidido pelo Leonardo** em 19/12) |
 | Escotilha, sem gancho | A nota do gancho perdido e "[R] Levantar" | — |

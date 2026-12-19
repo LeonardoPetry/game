@@ -2,8 +2,10 @@
 # caro"): ask, open the gap, look through the periscope, raise the lantern,
 # wait. Each one costs the visitor's patience. The price is never shown
 # (card #45, decided on 15/12): the player reads it from how the visitor reacts.
-# Left out on purpose: the costs to the region, to the player and to the grafts,
-# which arrive with the Feira (#49), sanity and grafts.
+# Left out on purpose: the costs to the player and to the grafts, which arrive
+# with the sanity and the grafts. The region's pressure on the door is the
+# Feira's siege (#49), which wears the patience faster instead
+# (BalanceDef.siege_wear_factor).
 class_name InvestigationDef
 extends Resource
 

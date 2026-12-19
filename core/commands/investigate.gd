@@ -4,8 +4,8 @@
 # visitor who talks, asking and waiting go through the conversation instead
 # (Choose, card #89).
 # Left out on purpose: checking the visitor against RunRules.visitor_at_door,
-# like the three answers of #34. Who knocks first is a placeholder until the
-# Feira (#49) decides how the queue at the door works.
+# like the three answers of #34: only one knocks at a time, whether a road
+# brought them (#94) or the player called them out of the siege's crowd (#49).
 class_name Investigate
 extends VisitorCommand
 
