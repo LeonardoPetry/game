@@ -785,7 +785,22 @@ func test_the_reactions_stand_apart_from_the_dialogue() -> void:
 	for name: String in ["Mood", "SorePoint", "Sigh"]:
 		assert_false(dialogue.is_ancestor_of(_label(name)), "%s is in the dialogue's block" % name)
 	assert_true(_label("Mood").visible, "the lantern brought no reaction")
-	assert_lt(_label("Mood").get_global_rect().end.y, _label("VisitorName").get_global_rect().position.y, "the reaction is not above the dialogue")
+	# All three at once, the longest mood, at the game's 480x270: the reactions
+	# grow over the door's picture, never onto a plaque (review of #104).
+	_door.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_door.size = Vector2(WorldView.WORLD_SIZE)
+	_label("Mood").text = DoorScreen.MOOD_KEYS[RunRules.MOOD_AT_LIMIT]
+	for name: String in ["Mood", "SorePoint", "Sigh"]:
+		_label(name).visible = true
+	await wait_frames(2)
+	# The dialogue's block is mostly empty space, its lines kept at the bottom:
+	# what counts is what it shows.
+	var shown: Array[Control] = [
+		_label_or_box("Investigations"), _label_or_box("Choices"), _label("VisitorName"), _label("Greeting"), _label_or_box("Replies"),
+	]
+	for name: String in ["Mood", "SorePoint", "Sigh"]:
+		for plaque: Control in shown:
+			assert_false(_label(name).get_global_rect().intersects(plaque.get_global_rect()), "%s runs onto %s" % [name, plaque.name])
 
 
 # Card #89: completing the line cuts its voice too, so voice and text never part
