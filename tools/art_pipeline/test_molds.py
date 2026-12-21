@@ -114,7 +114,7 @@ class ApplyMoldTest(unittest.TestCase):
     def test_box_override_wins_for_that_image_in_its_kind_only(self):
         self.assertEqual((24, 24), load().apply("find", opaque(200, 200), "big_lamp").shape[:2])
         self.assertEqual((16, 16), load().apply("find", opaque(200, 200), "lamp").shape[:2])
-        # The same original is also processed as a loose item (review of #110).
+        # REGRESSÃO — review of #110: the same original is also processed as a loose item.
         self.assertEqual((96, 96), load().apply("item", opaque(200, 200), "big_lamp").shape[:2])
 
     def test_alpha_is_binary_and_transparent_pixels_carry_no_color(self):

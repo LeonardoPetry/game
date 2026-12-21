@@ -248,7 +248,7 @@ static func region_with_stop() -> Array[Resource]:
 static func stop_find(id: StringName, revealed_by: InvestigationDef, chance: float) -> StopFindDef:
 	var found := FindDef.new()
 	found.id = id
-	found.texture = image_texture(96, 96)
+	found.texture = image_texture(16, 16)
 	var def := StopFindDef.new()
 	def.find = found
 	def.at = Vector2i(300, 240)
