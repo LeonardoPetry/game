@@ -10,7 +10,7 @@ extends Resource
 ## Stable id, "find." prefix.
 @export var id: StringName
 ## The cut-out thing, from the art pipeline (python tools/art_pipeline process
-## item).
+## find), with as many pixels a metre as the stops' paintings (card #110).
 @export var texture: Texture2D
 ## How tall the image stands in the world, in metres.
 @export var height: float = 0.5

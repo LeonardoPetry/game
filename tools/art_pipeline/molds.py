@@ -22,6 +22,8 @@ FITS = ("height", "box")
 class Molds:
     kinds: dict
     waist_overrides: dict = field(default_factory=dict)
+    # The side of the square box, in pixels, of an image whose kind has a "box" fit.
+    box_overrides: dict = field(default_factory=dict)
 
     def mold(self, kind):
         if kind not in self.kinds:
@@ -43,7 +45,7 @@ class Molds:
 
     def apply(self, kind, rgba, stem, frame=None):
         """Frame and scale an RGBA image (already keyed) with the mold of its kind.
-        stem names the image, for the per-image waist override; frame, when
+        stem names the image, for the per-image waist and box overrides; frame, when
         given, replaces the image's own (see frame())."""
         mold = self.mold(kind)
         img = rgba
@@ -59,7 +61,8 @@ class Molds:
             return _resize(img, w, h)
         if mold.get("trim", True):
             img = _trim(img)
-        bw, bh = mold["width"], mold["height"]
+        side = self.box_overrides.get(stem)
+        bw, bh = (side, side) if side else (mold["width"], mold["height"])
         scale = min(bw / img.shape[1], bh / img.shape[0])
         w, h = max(1, round(img.shape[1] * scale)), max(1, round(img.shape[0] * scale))
         canvas = np.zeros((bh, bw, 4), dtype=np.uint8)
@@ -79,7 +82,8 @@ def load_molds(path):
         for key in needed:
             if key not in mold:
                 raise ValueError(f"molde '{name}': falta '{key}'")
-    return Molds(kinds=kinds, waist_overrides=data.get("waist_overrides", {}))
+    return Molds(kinds=kinds, waist_overrides=data.get("waist_overrides", {}),
+                 box_overrides=data.get("box_overrides", {}))
 
 
 def _bounds(img):

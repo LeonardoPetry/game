@@ -30,6 +30,9 @@ height = 96
 
 [waist_overrides]
 tall_man = 0.75
+
+[box_overrides]
+big_lamp = 24
 """
 
 
@@ -55,7 +58,7 @@ class LoadMoldsTest(unittest.TestCase):
         # (tools/art_pipeline/LEIAME.md, "Tipos e moldes"); the cabin's kinds
         # came with card #76, the door's hand and plaques with card #83.
         config = molds.load_molds(os.path.join(HERE, "moldes.toml"))
-        for kind in ("scenery", "sky", "portrait", "item", "icon", "map", "texture", "door", "decal", "hand", "plaque", "pointer"):
+        for kind in ("scenery", "sky", "portrait", "item", "find", "icon", "map", "texture", "door", "decal", "hand", "plaque", "pointer"):
             self.assertIn(kind, config.kinds)
 
     def test_unknown_kind_is_an_error(self):
@@ -101,6 +104,10 @@ class ApplyMoldTest(unittest.TestCase):
         self.assertEqual((0, 95), (rows.min(), rows.max()))  # the tall side fills the box
         self.assertEqual(48, cols.max() - cols.min() + 1)  # keeps the 1:2 aspect
         self.assertEqual(95, cols.min() + cols.max())  # centered: as much room left as right
+
+    def test_box_override_wins_for_that_image(self):
+        self.assertEqual((24, 24), load().apply("item", opaque(200, 200), "big_lamp").shape[:2])
+        self.assertEqual((96, 96), load().apply("item", opaque(200, 200), "lamp").shape[:2])
 
     def test_alpha_is_binary_and_transparent_pixels_carry_no_color(self):
         src = np.zeros((400, 400, 4), dtype=np.uint8)

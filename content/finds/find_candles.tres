@@ -7,4 +7,4 @@
 script = ExtResource("1_find")
 id = &"find.candles"
 texture = ExtResource("2_image")
-height = 0.45
+height = 0.4667

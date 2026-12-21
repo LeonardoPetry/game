@@ -7,4 +7,4 @@
 script = ExtResource("1_find")
 id = &"find.medicine"
 texture = ExtResource("2_image")
-height = 0.4
+height = 0.4148
