@@ -390,9 +390,10 @@ func test_the_hand_rises_from_below_the_screen_at_the_door() -> void:
 
 # Raised from the bench, the lantern filled the view at the door (seen in the
 # captures of #83). Since card #88 it is raised only at the door. Raised with
-# nobody carrying it (only the core raised it), it hangs beside the door whether
-# or not the player stays there; carried, the arm holds it, and takes it along
-# when the player gets up (tests/game/test_lantern_arm.gd, card #120).
+# nobody carrying it (only the core raised it here), it hangs beside the door
+# whether or not the player stays there; a carried one is held up there by the
+# arm and goes with the player who gets up (tests/game/test_lantern_arm.gd,
+# card #120).
 func test_the_lantern_raised_at_the_door_hangs_beside_it() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
 	_carriage.call(&"approach_door", true)

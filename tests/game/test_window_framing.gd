@@ -12,6 +12,7 @@ extends GutTest
 
 const CARRIAGE_SCENE := "res://game/carriage/carriage.tscn"
 const Portrait := preload("res://game/door/portrait.gd")
+const OnScreen := preload("res://tests/helpers/on_screen.gd")
 const FRAME := 1.0 / 30.0
 ## Rays across and down the picture.
 const GRID := Vector2i(48, 27)
@@ -127,7 +128,8 @@ func test_the_window_s_post_sees_who_holds_the_step() -> void:
 
 # REGRESSÃO — review of #108: raised at the window, the lantern hung out of the
 # narrower view, and its flame is the only place the player reads the oil. What
-# the player searches for from here must show too, not behind the lantern.
+# the player searches for from here must show too, not behind the lantern, nor
+# behind the arm that holds it out (card #120).
 func test_the_lantern_raised_at_the_window_shows_its_flame_and_hides_no_find() -> void:
 	_sit_at_the_window()
 	_carriage.set(&"_lantern_at_window", true)
@@ -135,6 +137,8 @@ func test_the_lantern_raised_at_the_window_shows_its_flame_and_hides_no_find() -
 	var flame := (_carriage.get_node("%LanternFlame") as Node3D).global_position
 	assert_true(_sees(flame), "the flame is out of the picture")
 	var body := _on_screen_of_the_lantern()
+	var arm := OnScreen.hull(_carriage.get_node("%Arm") as Node3D, _walker.eyes)
+	assert_true((_carriage.get_node("%Arm") as Node3D).visible, "nobody holds it out")
 	var searched := 0
 	var stops := _stops()
 	for stop: StopDef in stops:
@@ -146,6 +150,7 @@ func test_the_lantern_raised_at_the_window_shows_its_flame_and_hides_no_find() -
 			var at := _find_point(stop, entry)
 			assert_true(_sees(at), "%s, %s: out of the window's view" % [stop.id, entry.find.id])
 			assert_false(body.has_point(_walker.eyes.unproject_position(at)), "%s, %s: behind the lantern" % [stop.id, entry.find.id])
+			assert_false(Geometry2D.is_point_in_polygon(_walker.eyes.unproject_position(at), arm), "%s, %s: behind the arm" % [stop.id, entry.find.id])
 	assert_gt(searched, 0, "nothing is searched from the window")
 
 

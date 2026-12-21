@@ -24,7 +24,7 @@ Em 21/12/2026, o Matheus gerou no Gemini a imagem do punho fechado e, a partir d
 - **O canal do punho:** é o ponto por onde a barra da alça passa, entrando entre o polegar e o indicador e saindo embaixo do mindinho. Foi medido num corte pelo meio do punho: os dedos fecham um anel que vai dos nós (0,57 no comprimento), passa pelas juntas do meio (0,18 para o lado da palma) e chega às pontas encostadas na palma. A barra fica no meio desse anel, em `BAR`.
 - **A posição no jogo:** a barra fica ao longo de X, com o polegar em +X. O dorso da mão fica para cima, e o punho da luva aponta para o jogador. A origem do modelo é o meio da barra, onde a cena põe o `LanternGrip` da lanterna.
 - **A textura:** a do Tripo é repintada com os tons de base da paleta pelo mesmo `tools/art_pipeline/retexture.py` da carruagem.
-- **A manga:** o script acrescenta uma manga de tom chapado (`#362720`), que sai de dentro do punho da luva e vai até a borda da tela.
+- **A manga:** o script acrescenta uma manga de tom chapado (`#362720`), que sai de dentro do punho da luva e vai até a borda da tela carregando, na porta e na janela (conferido nas capturas do card, sem teste que meça).
 
 No jogo, a chama fica embaixo do punho, e a face de cima da mão só recebia a luz ambiente: o braço virava uma mancha preta. Os materiais `glove.tres` e `sleeve.tres` ligam a contraluz (`backlight`), e a luz da lanterna atravessa um pouco o couro.
 

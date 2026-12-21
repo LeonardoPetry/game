@@ -10,7 +10,7 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 | `exterior.py` | `exterior.glb` e `exterior_albedo.png`, em `assets/graphics/carriage/` | o centro do chão da cabine, com a parede da porta na porta da cabine (card #118; ver "A carruagem por fora") |
 | `hand.py` | `hand.glb` e `hand_albedo.png`, em `assets/graphics/player/` | o meio da barra da alça da lanterna, dentro do punho (card #120; ver "A mão que segura a lanterna") |
 
-`common.py` tem o que os três dividem: a paleta, os materiais, as caixas em coordenadas do jogo e a exportação.
+`common.py` tem o que os scripts dividem: a paleta, os materiais, as caixas em coordenadas do jogo e a exportação.
 
 ## Como gerar
 
@@ -64,7 +64,7 @@ Como o `exterior.py`, ele fica fora do `build.sh`, e a textura sai num arquivo �
 "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/hand.py
 ```
 
-Rode `tests/game/test_lantern_arm.gd`: ele confere que o punho segura a lanterna pela alça onde o jogador a segura, que ela pende reta do punho para onde a cabeça virar, que ninguém a segura no gancho, e que o punho e a chama ficam na vista na porta e andando.
+Rode `tests/game/test_lantern_arm.gd`: ele confere que o punho segura a lanterna pela alça onde o jogador a segura, que ela pende reta do punho para onde a cabeça virar, sem o punho girar olhando para cima, que ninguém segura a que o jogador não carrega, que o punho e a chama ficam na vista na porta e andando, que o braço não esconde o visitante na porta e passa pelo vão da janela sem tocar o batente, que não faz sombra e que a textura não perde os tons. O `test_window_framing.gd` confere que ele não esconde os achados da janela.
 
 ## Fora de propósito
 

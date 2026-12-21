@@ -14,9 +14,10 @@
 #      back of the hand up and the cuff toward +Z, back to the player. The
 #      source is a right hand, so it is mirrored;
 #   3. reduces the mesh and repaints the texture with the palette's base tones
-#      (tools/art_pipeline/retexture.py), as the carriage's;
-#   4. adds a sleeve from inside the cuff, long enough to leave the screen in
-#      every pose of game/carriage/carriage.gd.
+#      (common.repainted_material), as the carriage's;
+#   4. adds a sleeve from inside the cuff, long enough to leave the screen
+#      carrying, raised at the door and held out of the window (seen in the
+#      captures of card #120; no test measures it).
 #
 # Its origin is the middle of the channel, where the lantern's bail passes
 # (LanternGrip in game/carriage/carriage.tscn): the bar goes into the fist
@@ -47,7 +48,6 @@ import common as c  # noqa: E402
 
 sys.path.insert(0, os.path.join(c.ROOT, "tools", "art_pipeline"))
 import palette  # noqa: E402
-import retexture  # noqa: E402
 
 SOURCE = os.path.join(c.ROOT, "arte", "mao", "originais", "luva_fechada_tripo.glb")
 
@@ -59,7 +59,7 @@ BAR = (0.08, 0.0, 0.40)
 # The source's side the thumb is on: +X, against its across axis.
 THUMB = (1.0, 0.0, 0.0)
 # Metres per unit of the source: the fist comes out about 10 cm across with the
-# thumb, and the cuff 21 cm from the knuckles.
+# thumb, and the cuff's end 18 cm behind the bar (the script prints FIST).
 SCALE = 0.19
 TRIANGLES = 8_000
 TEXTURE = 512
@@ -111,53 +111,6 @@ def place(mesh):
     return game
 
 
-def reduce(obj):
-    tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
-    mod = obj.modifiers.new("reduce", "DECIMATE")
-    mod.decimate_type = "COLLAPSE"
-    mod.ratio = TRIANGLES / tris
-    mod.use_collapse_triangulate = True
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    return tris
-
-
-def albedo_node(obj):
-    for node in obj.active_material.node_tree.nodes:
-        if node.type == "TEX_IMAGE" and node.outputs["Color"].links and any(
-                link.to_socket.name == "Base Color" for link in node.outputs["Color"].links):
-            return node
-    raise RuntimeError("a luva não tem textura de cor ligada à Base Color")
-
-
-def repaint(obj, base_tones, path):
-    """The glove's material: the repainted texture as its only map, written to
-    `path`, beside the .glb and not inside it (see tools/blender/exterior.py:
-    Godot would give a texture it extracts mipmaps, which blend the tones)."""
-    image = albedo_node(obj).image
-    image.scale(TEXTURE, TEXTURE)
-    w, h = image.size
-    px = np.empty(w * h * 4, dtype=np.float32)
-    image.pixels.foreach_get(px)
-    rgb = retexture.retexture(np.rint(px.reshape(h, w, 4)[..., :3] * 255).astype(np.uint8), base_tones)
-    out = bpy.data.images.new("hand_albedo", TEXTURE, TEXTURE)
-    rgba = np.concatenate([rgb.astype(np.float32) / 255, np.ones((*rgb.shape[:2], 1), np.float32)], axis=-1)
-    out.pixels.foreach_set(rgba.ravel())
-    out.filepath_raw = path
-    out.file_format = "PNG"
-    out.save()
-    mat = bpy.data.materials.new("glove")
-    mat.use_nodes = True
-    tree = mat.node_tree
-    bsdf = tree.nodes["Principled BSDF"]
-    tex = tree.nodes.new("ShaderNodeTexImage")
-    tex.image = out
-    tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.7
-    bsdf.inputs["Metallic"].default_value = 0.0
-    obj.data.materials.clear()
-    obj.data.materials.append(mat)
-
-
 def sleeve(game):
     """A tapered sleeve along +Z from inside the cuff, flattened from above as a
     forearm is."""
@@ -193,10 +146,10 @@ def main():
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
     game = place(glove.data)
-    before = reduce(glove)
+    before = c.reduce(glove, TRIANGLES)
     folder = output_folder()
     os.makedirs(folder, exist_ok=True)
-    repaint(glove, base, os.path.join(folder, "hand_albedo.png"))
+    c.repainted_material(glove, base, TEXTURE, os.path.join(folder, "hand_albedo.png"), "glove", 0.7)
     arm = c.join("Arm", [glove, sleeve(game)])
 
     path = os.path.join(folder, "hand.glb")

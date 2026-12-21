@@ -204,7 +204,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 1.3, -0.2)
 
 [node name="LanternHeldOut" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 1.4, -0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 1.55, -0.15)
 
 [node name="LanternCarriedAtWindow" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
