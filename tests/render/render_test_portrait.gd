@@ -1,7 +1,7 @@
 # The portrait shaders of card #44 (game/door/portrait.gdshader and
 # portrait_shadow.gdshader), drawn for real: breathing lifts the head and keeps
 # the waist, blinking only changes the eye box, the shine lights the eye points,
-# the lightning brightens the figure, and the shadow and the lit air behind the
+# the lightning brightens the figure, going in dissolves it, and the shadow and the lit air behind the
 # visitor (outside_backdrop.gdshader) are there only in the flash.
 #
 # A made-up 20×30 portrait, seen head on by an orthographic camera at one pixel
@@ -107,7 +107,8 @@ func test_the_lightning_brightens_the_figure() -> void:
 	assert_gt(flash.get_pixel(at.x, at.y).get_luminance(), night.get_pixel(at.x, at.y).get_luminance() + 0.1)
 
 
-# Card #115: whoever went in dissolves pixel by pixel of the art.
+# REGRESSÃO — review of #115: whoever went in vanished from one frame to the
+# next; now they dissolve pixel by pixel of the art.
 func test_going_takes_the_figure_away_pixel_by_pixel() -> void:
 	var there := _count_not(await _render_figure({}), BACKGROUND)
 	_screen.queue_free()

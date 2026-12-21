@@ -23,7 +23,8 @@
 # them too, for ANSWER_SECONDS and what came of it (farewell_key), and they go
 # as the answer says: in toward the door (opened, or forced), up onto the step
 # (let climb), or aside out of the gap (held, ignored, gone). Aside, since the
-# backdrop stands just behind them: there is no depth to walk back into.
+# backdrop stands just behind them: there is no depth to walk back into. Whoever
+# goes in dissolves at the end, in the middle of the open door (card #115).
 # Breathing and the blinking rhythm are decoration
 # (section 6): their own generator, never a rule.
 # The same scene shows the face of an ignored visitor at the right window
@@ -34,9 +35,8 @@
 # the eyes there never shine.
 #
 # Left out on purpose: the tells the portrait does not carry (rain that does not
-# wet, the voice ones), which come with the rain and the voice (#46); the
-# visitor seen from above through the periscope, which for now only searches the
-# stops (#55); the flash lighting the cabin through the gap.
+# wet, the voice ones), which come with the rain and the voice (#46); the flash
+# lighting the cabin through the gap.
 extends Node3D
 
 const NO_BREATH := &"tell.no_breath"

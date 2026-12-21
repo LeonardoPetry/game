@@ -15,6 +15,7 @@
 // - The lantern: the figure is lit, with the pipeline's normal map for relief.
 // - `fill`: the night's light outside, as emission, so a figure no lamp reaches
 //   still shows through the gap; `flash` adds the lightning on top of it.
+// - `gone`: whoever went in dissolves, pixel by pixel of the art (card #115).
 // - No ambient light: the cabin's rises in the dark so the cabin stays in sight
 //   (card #116), and the visitor would show more with the lantern out.
 //
