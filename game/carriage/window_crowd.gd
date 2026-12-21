@@ -21,7 +21,7 @@ const Portrait := preload("res://game/door/portrait.gd")
 ## them, where the player aims at the crowd.
 const SPOTS: Array[Vector3] = [Vector3(1.3, 0.3, -0.3), Vector3(1.35, 0.25, 0.62)]
 ## What they turn their faces to: the right window (Cabin/WindowSpot).
-const FACING := Vector3(0.7, 1.2, 0.2)
+const FACING := Vector3(0.8, 1.2, 0.42)
 ## Nearly black, against the night outside.
 const SHADE := Color(0.08, 0.08, 0.09)
 const SWAY := 0.03

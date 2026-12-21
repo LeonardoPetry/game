@@ -57,6 +57,12 @@ const FLASH_LIGHT := Color(0.8, 0.85, 0.9)
 const LIGHT_RATE := 6.0
 ## How far in front of the painting a find hangs, in metres.
 const FIND_GAP := 0.02
+## The share of a painting's width that thins out into the ground at each side
+## (x), and of its height at its foot (y) (card #108): the painting's right end
+## stands right across the window, and the player saw the painted earth end there
+## in a straight cut on the bare ground. No find is placed in them
+## (tests/game/test_window_framing.gd).
+const EDGE_FADE := Vector2(0.1, 0.06)
 const PERISCOPE_TURN_SPEED := 0.45
 ## The radius of the periscope's eyepiece (drawn by stop.gd), as a share of the
 ## window's height.
@@ -353,6 +359,7 @@ class Painting:
 			var layer := stop.layers[index]
 			var panel := _panel(layer.texture, size_of(layer))
 			panel.name = "Layer%d" % index
+			(panel.material_override as ShaderMaterial).set_shader_parameter(&"edge_fade", EDGE_FADE)
 			panel.position = Vector3(0.0, Stage.GROUND_HEIGHT + layer.rise + layer.height * 0.5, -layer.distance)
 			root.add_child(panel)
 			var side := size_of(layer).x * 0.5

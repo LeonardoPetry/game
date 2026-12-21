@@ -17,8 +17,12 @@ extends CharacterBody3D
 
 ## Metres per second: the cabin is two metres long.
 const SPEED := 1.3
-## Height of the eyes over the floor. The roof is at 1.9 m.
-const EYE_HEIGHT := 1.45
+## Height of the eyes over the floor (card #108: Matheus lowered them on 21/12,
+## the number is a Proposta until the playtest):
+## at 1.45 m they were at the top edge of the windows, made for a seated player,
+## and saw only the ground outside. The door's and the window's posts are at the
+## same height, so stopping at them does not lift or drop the view.
+const EYE_HEIGHT := 1.2
 ## Radians per pixel the mouse moves, and per second at a full push of the stick.
 const MOUSE_TURN := 0.0025
 const STICK_TURN := 2.4
@@ -47,8 +51,11 @@ var covered := false
 var _spot: Transform3D
 var _at_post := false
 var _blend := 0.0
+# The view's angle at the post, which its spot may narrow (the "fov" meta).
+var _spot_fov := 0.0
 
 @onready var eyes: Camera3D = $Eyes
+@onready var _walk_fov: float = eyes.fov
 
 
 func _ready() -> void:
@@ -106,6 +113,7 @@ func head() -> Transform3D:
 ## The player stops at a post: the eyes go to its spot and the body stands.
 func lock_to(spot: Node3D) -> void:
 	_spot = spot.global_transform
+	_spot_fov = spot.get_meta(&"fov", _walk_fov)
 	_at_post = true
 	walking = false
 
@@ -128,6 +136,7 @@ func place_eyes(delta: float) -> void:
 	if absf(_blend - target) < 0.001:
 		_blend = target
 	eyes.global_transform = head().interpolate_with(_spot, _blend) if _blend > 0.0 else head()
+	eyes.fov = lerpf(_walk_fov, _spot_fov, _blend)
 
 
 ## What the sight points at within reach: a usable thing's Area3D, or null when

@@ -24,7 +24,10 @@
 # and looked like textures that did not load. The light burns inside the
 # lantern's body, so the body casts no shadow. At a stop (card #55) the lantern
 # goes to the right window, where the view stands, and stays there until the
-# carriage leaves or it is raised at a visitor. Raised, it hangs left of the
+# carriage leaves or it is raised at a visitor. While the player is at the
+# window's post it is held out through the opening, where they see its flame;
+# once they get up it hangs inside again, within the sight's reach, and carried
+# to that post it stays inside the wall (card #108). Raised at the door, it hangs left of the
 # gap's line of sight, beside the door (cards #76 and #88): in the line, the
 # sprite of #76 hid the visitor, and the model is as wide. The roots on the left
 # wall are a Proposal that waits for card #17 (what the living carriage is);
@@ -33,6 +36,9 @@
 # at its posts: the door, the right window, the periscope hanging from the roof
 # and the hatch in the roof. Each has a spot for the eyes and something the
 # sight finds (an Area3D on the usable layer, its use in the "use" meta);
+# the window's spot leans into the opening and narrows the view (its "fov"
+# meta), so the stop, the stage's sky and a face at the glass fill it (card
+# #108, measured by tests/game/test_window_framing.gd);
 # game/carriage/posts.gd decides when they can be used. The lantern is picked
 # up from its hook and carried in the hand; the hand and where the lantern is
 # carried are only the screen's (the core never reads them).
@@ -161,6 +167,8 @@ var _pushed := false
 @onready var _flame_base: float = _lantern_flame.position.y - _flame_half_height
 @onready var _lantern_rest: Marker3D = %LanternRest
 @onready var _lantern_window: Marker3D = %LanternWindow
+@onready var _lantern_held_out: Marker3D = %LanternHeldOut
+@onready var _lantern_carried_at_window: Marker3D = %LanternCarriedAtWindow
 @onready var _lantern_at_door: Marker3D = %LanternAtDoor
 @onready var _light_energy: float = _lantern_light.light_energy
 @onready var _ambient: Environment = ($WorldEnvironment as WorldEnvironment).environment
@@ -368,13 +376,14 @@ func _settle(weight: float) -> void:
 	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0
 	_cabin.position = _cabin_rest + Vector3(0.0, 0.0, jolt)
 	_set_muffle(muffle_cutoff(_door_angle))
+	var at_window := Game.rules != null and Game.rules.state.post == RunState.POST_WINDOW
 	var target := _lantern_rest
 	if _lantern_raised:
 		target = _lantern_at_door
 	elif _lantern_at_window:
-		target = _lantern_window
+		target = _lantern_held_out if at_window else _lantern_window
 	elif lantern_in_hand:
-		target = _lantern_in_hand
+		target = _lantern_carried_at_window if at_window else _lantern_in_hand
 	var hand_weight := 1.0 if target == _lantern_in_hand else weight
 	_lantern.global_transform = _lantern.global_transform.interpolate_with(target.global_transform, hand_weight)
 	var bottom := _hand.get_viewport_rect().size.y

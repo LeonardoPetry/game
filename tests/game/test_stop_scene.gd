@@ -64,6 +64,22 @@ func test_a_painting_stands_only_at_a_point_with_a_stop() -> void:
 	assert_eq(_presence(_layer()), 1.0)
 
 
+# Card #108: the painted earth ended in a straight cut on the bare ground, at the
+# painting's end and its foot. Those edges thin out into the ground; the finds
+# painted on it do not.
+func test_the_painting_s_edges_thin_out_and_its_finds_do_not() -> void:
+	_go_to_stop()
+	Game.submit(SearchStop.new(LANTERN))
+	var edges: Variant = (_layer().material_override as ShaderMaterial).get_shader_parameter(&"edge_fade")
+	assert_eq(edges, StopView.EDGE_FADE)
+	assert_gt(minf(StopView.EDGE_FADE.x, StopView.EDGE_FADE.y), 0.0)
+	var panel := _find_panel(ContentFixture.FIND_DARK)
+	assert_not_null(panel, "no find to look at")
+	if panel != null:
+		var find_edges: Variant = (panel.material_override as ShaderMaterial).get_shader_parameter(&"edge_fade")
+		assert_true(find_edges == null or find_edges == Vector2.ZERO, "the find thins out with the painting")
+
+
 # It would cross the cabin on its way in, so it is not there until it is close.
 func test_the_painting_rides_in_with_the_stage() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
