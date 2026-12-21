@@ -27,9 +27,17 @@
 # carriage leaves or it is raised at a visitor. While the player is at the
 # window's post it is held out through the opening, where they see its flame;
 # once they get up it hangs inside again, within the sight's reach, and carried
-# to that post it stays inside the wall (card #108). Raised at the door, it hangs left of the
-# gap's line of sight, beside the door (cards #76 and #88): in the line, the
-# sprite of #76 hid the visitor, and the model is as wide. The roots on the left
+# to that post it stays inside the wall (card #108). Raised at the door, it is
+# held left of the gap's line of sight, beside the door (cards #76 and #88): in
+# the line, the sprite of #76 hid the visitor, and the model is as wide.
+# Whenever the player holds it (carried, raised at the door, held out of the
+# window) the left hand holds it (card #120): the gloved fist of
+# tools/blender/hand.py closes around the bail, turned as if its forearm reached
+# back to a shoulder below the eyes, and the lantern hangs straight down from
+# the fist, whichever way the head turns. The fist floats, without the arm: the
+# sleeve did not meet the glove and looked crude (Matheus, 21/12). Got up from the door with it raised, the player carries it
+# again, and raises it again back at the door: nobody held it beside the door.
+# The roots on the left
 # wall are a Proposal that waits for card #17 (what the living carriage is);
 # deleting the Roots node removes them.
 # The player walks the cabin (card #88, game/carriage/cabin_walker.gd) and stops
@@ -95,7 +103,8 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 ## render_test_cabin_dark.gd). While a flame burns, the scene's own value holds.
 const DARK_AMBIENT := 2.0
 const DARK_RATE := 2.0
-## How far the arm still goes past the bottom of the screen, raised: the sleeve
+## How far the painted hand at the door still goes past the bottom of the
+## screen, raised: the sleeve
 ## is cut by the image, not by the hand's end.
 const HAND_OVERHANG := 30.0
 ## Seconds between knocks while a visitor waits with nobody at the door, how
@@ -142,6 +151,10 @@ var _departure_left := 0.0
 # read first (card #113), so the door, the figure and the plaque tell it at once.
 var _opens_in := 0.0
 var _lantern_raised := false
+# The player got up from the door carrying the lantern raised at the visitor
+# (card #120): the core still counts it raised for the encounter, but it is the
+# player's again, to hang on the hook or at the window.
+var _raise_carried_off := false
 var _lantern_at_window := false
 var _flame := RunRules.FLAME_FULL
 var _flicker_time := 0.0
@@ -180,6 +193,9 @@ var _visitor_aim := Vector2.ZERO
 @onready var _ambient: Environment = ($WorldEnvironment as WorldEnvironment).environment
 @onready var _lit_ambient: float = _ambient.ambient_light_energy
 @onready var _lantern_in_hand: Marker3D = %LanternInHand
+@onready var _lantern_grip: Marker3D = %LanternGrip
+@onready var _fist: Node3D = %Fist
+@onready var _shoulder: Marker3D = %Shoulder
 @onready var _lantern_pick: Area3D = %LanternPick
 @onready var _lantern_hook: Area3D = %LanternHook
 @onready var _hand: Control = %Hand
@@ -195,8 +211,9 @@ var _visitor_aim := Vector2.ZERO
 
 func _ready() -> void:
 	# The glass and the roof would shut the light in: the shadows of the cabin
-	# are the walls', the door's and the bench's, cast by this light.
-	for part: Node in _lantern.find_children("*", "GeometryInstance3D", true, false):
+	# are the walls', the door's and the bench's, cast by this light. The fist
+	# too: over the flame, it threw a blot across the ceiling.
+	for part: Node in _lantern.find_children("*", "GeometryInstance3D", true, false) + _fist.find_children("*", "GeometryInstance3D", true, false):
 		(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_aim_visitor_periscope()
 	Game.state_changed.connect(_refresh)
@@ -236,9 +253,13 @@ func _process(delta: float) -> void:
 	_knock_on(delta)
 
 
-## Raises the hand toward the door, or lowers it.
+## The player came to the door's post or left it: the painted hand rises toward
+## the door or goes down, and the fist holds a carried lantern raised beside the
+## door or carries it away.
 func approach_door(at_door: bool) -> void:
 	_at_door = at_door
+	if not at_door and _lantern_raised and lantern_in_hand:
+		_raise_carried_off = true
 
 
 ## The contest of holding the door began or ended (game/door/hold_contest.gd).
@@ -259,11 +280,31 @@ func visitor_periscope() -> SeatedCamera:
 	return _visitor_periscope
 
 
-## Whether the lantern hangs where the player can take it: not while it is raised
-## at a visitor, nor already in hand. At the window too (card #92): the posts tell
-## the core it came down.
+## Where the left fist is, holding the lantern's bail at grip, its forearm (not
+## drawn) reaching back to the shoulder: the fist's bar along the eyes' right (`right`), square to the
+## forearm, so the back of the hand is up while the shoulder is behind the fist.
+## A bar kept level instead swung half a turn, with the lantern, wherever the
+## forearm passed straight up or down (looking up past about 63°).
+static func fist_transform(grip: Vector3, shoulder: Vector3, right: Vector3) -> Transform3D:
+	var back := (shoulder - grip).normalized()
+	var across := right - back * right.dot(back)
+	if across.length_squared() < 0.0001:
+		across = Vector3.UP.cross(back)
+	across = across.normalized()
+	return Transform3D(Basis(across, back.cross(across), back), grip)
+
+
+## Whether the lantern hangs where the player can take it: not while it hangs
+## raised beside the door, nor already in hand. At the window too (card #92): the
+## posts tell the core it came down.
 func lantern_can_be_taken() -> bool:
-	return not lantern_in_hand and not _lantern_raised
+	return not lantern_in_hand and not _raised_beside_door()
+
+
+# Raised at the visitor and left there: only the core raised it, or the player
+# never carried it away from the door.
+func _raised_beside_door() -> bool:
+	return _lantern_raised and not _raise_carried_off
 
 
 ## Whether a knock is shaking the door now.
@@ -355,6 +396,7 @@ func _refresh() -> void:
 	_door_open = false
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
+	_raise_carried_off = _raise_carried_off and _lantern_raised
 	_lantern_at_window = Game.rules != null and Game.rules.lantern_hangs_at_window()
 	_update_lantern_pick()
 
@@ -386,7 +428,8 @@ static func _set_muffle(cutoff_hz: float) -> void:
 
 
 # In hand the lantern follows the eyes at once: settling, it would trail behind
-# every turn of the head.
+# every turn of the head. Let go, it is where it hangs at once too: on its way
+# there nobody would hold it.
 func _settle(weight: float) -> void:
 	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _knock_strength * _shaking / KNOCK_SECONDS
 	var swing := OPEN_ANGLE if _door_open else (GAP_ANGLE if _gap_open else 0.0)
@@ -397,14 +440,33 @@ func _settle(weight: float) -> void:
 	_set_muffle(muffle_cutoff(_door_angle))
 	var at_window := Game.rules != null and Game.rules.state.post == RunState.POST_WINDOW
 	var target := _lantern_rest
-	if _lantern_raised:
+	var held := true
+	# The fist holds only what the player carries: raised by the core alone, the
+	# lantern hangs beside the door with nobody holding it.
+	if _lantern_raised and _at_door and lantern_in_hand:
 		target = _lantern_at_door
+	elif _raised_beside_door() and not lantern_in_hand:
+		target = _lantern_at_door
+		held = false
 	elif _lantern_at_window:
 		target = _lantern_held_out if at_window else _lantern_window
+		held = at_window
 	elif lantern_in_hand:
 		target = _lantern_carried_at_window if at_window else _lantern_in_hand
-	var hand_weight := 1.0 if target == _lantern_in_hand else weight
-	_lantern.global_transform = _lantern.global_transform.interpolate_with(target.global_transform, hand_weight)
+	else:
+		held = false
+	var lantern_weight := 1.0 if target == _lantern_in_hand or (_fist.visible and not held) else weight
+	var lantern := _lantern.global_transform
+	lantern.origin = lantern.origin.lerp(target.global_position, lantern_weight)
+	_fist.visible = held
+	if held:
+		var fist := fist_transform(lantern.origin + Vector3.UP * _lantern_grip.position.y, _shoulder.global_position, _shoulder.global_basis.x)
+		_fist.global_transform = fist
+		# Hanging from the fist: upright, the bail along the fist's bar.
+		lantern.basis = Basis(Vector3.UP, atan2(-fist.basis.x.z, fist.basis.x.x))
+	else:
+		lantern.basis = target.global_basis
+	_lantern.global_transform = lantern
 	var bottom := _hand.get_viewport_rect().size.y
 	var hand_top := bottom - _hand.size.y + HAND_OVERHANG if _at_door else bottom
 	_hand.position.y = lerpf(_hand.position.y, hand_top, weight)

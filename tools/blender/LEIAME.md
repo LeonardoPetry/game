@@ -4,12 +4,13 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 
 | Script | Gera | Origem do modelo (onde a cena o põe) |
 | --- | --- | --- |
-| `lantern.py` | `lantern.glb` | o meio da chama, onde fica o `LanternFlame` |
+| `lantern.py` | `lantern.glb` | o meio da chama, onde fica o `LanternFlame`; o meio da barra da alça fica 0,1763 m acima dela (o script imprime `GRIP`), onde a cena põe o `LanternGrip` |
 | `bench.py` | `bench.glb` | o chão, no meio da pegada do banco |
 | `cabin.py` | `walls.glb`, `door.glb`, `hatch.glb` | o centro do chão da cabine; a dobradiça da porta (`DoorHinge`); o meio da escotilha (`Hatch`) |
 | `exterior.py` | `exterior.glb` e `exterior_albedo.png`, em `assets/graphics/carriage/` | o centro do chão da cabine, com a parede da porta na porta da cabine (card #118; ver "A carruagem por fora") |
+| `hand.py` | `hand.glb` e `hand_albedo.png`, em `assets/graphics/player/` | o meio da barra da alça da lanterna, dentro do punho (card #120; ver "A mão que segura a lanterna") |
 
-`common.py` tem o que os três dividem: a paleta, os materiais, as caixas em coordenadas do jogo e a exportação.
+`common.py` tem o que os scripts dividem: a paleta, os materiais, as caixas em coordenadas do jogo e a exportação.
 
 ## Como gerar
 
@@ -50,6 +51,20 @@ Ele fica fora do `build.sh`: leva cerca de um minuto, e o `.glb` muda a cada exe
 ```
 
 A textura sai num arquivo à parte, `exterior_albedo.png`, e o `.glb` vai sem imagem. O Godot é dono do `.import` de uma textura que ele extrai de um `.glb` e, a cada reimportação, volta a gerar mipmaps, que misturam os tons da paleta. O material `carriage_body.tres` lê o PNG com `Nearest`, como o piso da cabine, e o `.import` do `.glb` o usa no lugar do material do glTF. Rode `tests/game/test_carriage_exterior.gd`: ele confere que só o vidro está marcado, que a luz fica dentro dele e faz sombra, que a porta está em -Z com as rodas no chão e que a textura só tem tons de base e chega à tela sem mipmaps nem compressão.
+
+## A mão que segura a lanterna (card #120, Proposta)
+
+`hand.py` segue o caminho do `exterior.py` e é **Proposta** pelo mesmo motivo: lê o punho que o Matheus gerou no Tripo (`arte/mao/originais/luva_fechada_tripo.glb`), porque a mão feita por script saiu tosca. Ele espelha a mão direita do Tripo para virar a esquerda, põe o canal do punho na barra da alça, reduz a malha, e repinta a textura com os tons de base da paleta. Sem braço: a manga que o script acrescentava não encaixava na luva, e o punho flutua até alguém modelar um braço. As medidas e a licença estão em `arte/mao/LEIAME.md`.
+
+A alça da lanterna (`lantern.py`) é mais larga que o punho, para os dedos fecharem em volta da barra sem tocar as laterais. A argola que ela tinha antes era mais estreita que a mão.
+
+Como o `exterior.py`, ele fica fora do `build.sh`, e a textura sai num arquivo à parte. Para gerar, na raiz do repo:
+
+```bash
+"$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/hand.py
+```
+
+Rode `tests/game/test_lantern_fist.gd`: ele confere que o punho segura a lanterna pela alça onde o jogador a segura, que ela pende reta do punho para onde a cabeça virar, sem o punho girar olhando para cima, que ninguém segura a que o jogador não carrega, que o punho e a chama ficam na vista na porta e andando, que o punho não esconde o visitante na porta nem toca o batente da janela, que não faz sombra e que a textura não perde os tons. O `test_window_framing.gd` confere que ele não esconde os achados da janela.
 
 ## Fora de propósito
 

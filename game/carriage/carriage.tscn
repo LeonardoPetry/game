@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" uid="uid://b751rpxkqlhga" path="res://assets/graphics/cabin/lantern.glb" id="22_lantern_model"]
 [ext_resource type="PackedScene" uid="uid://b1x070dsm8xeh" path="res://assets/graphics/cabin/hatch.glb" id="23_hatch_model"]
 [ext_resource type="Script" path="res://game/carriage/window_crowd.gd" id="49_window_crowd"]
+[ext_resource type="PackedScene" uid="uid://b85vn3418xar2" path="res://assets/graphics/player/hand.glb" id="50_hand_model"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -203,7 +204,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 1.3, -0.2)
 
 [node name="LanternHeldOut" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 1.4, -0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 1.55, -0.15)
 
 [node name="LanternCarriedAtWindow" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
@@ -211,7 +212,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 1, 0.15)
 
 [node name="LanternAtDoor" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.5, -0.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 1.28, -0.85)
 
 [node name="Lantern" type="Node3D" parent="Cabin"]
 unique_name_in_owner = true
@@ -219,6 +220,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.55, 0.45)
 
 [node name="LanternBody" parent="Cabin/Lantern" instance=ExtResource("22_lantern_model")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.035, 0)
+
+[node name="LanternGrip" type="Marker3D" parent="Cabin/Lantern"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1413, 0)
 
 [node name="LanternPick" type="Area3D" parent="Cabin/Lantern"]
 unique_name_in_owner = true
@@ -420,6 +425,10 @@ fov = 40.0
 near = 0.05
 script = ExtResource("2_camera")
 
+[node name="Fist" parent="." instance=ExtResource("50_hand_model")]
+unique_name_in_owner = true
+visible = false
+
 [node name="HandLayer" type="CanvasLayer" parent="."]
 
 [node name="Hand" type="TextureRect" parent="HandLayer"]
@@ -472,4 +481,8 @@ near = 0.05
 
 [node name="LanternInHand" type="Marker3D" parent="Walker/Eyes"]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, -0.27, -0.42)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, -0.171, -0.45)
+
+[node name="Shoulder" type="Marker3D" parent="Walker/Eyes"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, -0.42, 0.05)

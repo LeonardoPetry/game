@@ -41,7 +41,9 @@ import bpy
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(ROOT, "tools", "art_pipeline"))
+import common as c  # noqa: E402
 import palette  # noqa: E402
 import retexture  # noqa: E402
 
@@ -111,33 +113,6 @@ def place(obj, middle):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
 
-def reduce(obj):
-    tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
-    mod = obj.modifiers.new("reduce", "DECIMATE")
-    mod.decimate_type = "COLLAPSE"
-    mod.ratio = TRIANGLES / tris
-    mod.use_collapse_triangulate = True
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    return tris
-
-
-def albedo_node(obj):
-    for node in obj.active_material.node_tree.nodes:
-        if node.type == "TEX_IMAGE" and node.outputs["Color"].links and any(
-                link.to_socket.name == "Base Color" for link in node.outputs["Color"].links):
-            return node
-    raise RuntimeError("o modelo não tem textura de cor ligada à Base Color")
-
-
-def pixels(image):
-    """The image as uint8 RGB. Blender keeps a byte image's values as they are
-    in the file (sRGB), so no colour transform is needed either way."""
-    w, h = image.size
-    px = np.empty(w * h * 4, dtype=np.float32)
-    image.pixels.foreach_get(px)
-    return np.rint(px.reshape(h, w, 4)[..., :3] * 255).astype(np.uint8)
-
-
 def glass_faces(obj, rgb):
     """Faces of the lantern's glass: red where their middle falls on the texture,
     inside the lantern's box."""
@@ -192,34 +167,6 @@ def split_glass(obj, faces, tone):
     return glass
 
 
-def repaint(obj, base_tones, path):
-    """The body's material: the repainted texture as its only map, written to
-    `path`. The texture is a file of its own, next to the .glb, and not inside
-    it: Godot owns the import settings of a texture it extracts from a .glb and
-    gives it mipmaps on every reimport, which blend the palette's tones."""
-    node = albedo_node(obj)
-    image = node.image
-    image.scale(TEXTURE, TEXTURE)
-    rgb = retexture.retexture(pixels(image), base_tones)
-    out = bpy.data.images.new("exterior_albedo", TEXTURE, TEXTURE)
-    rgba = np.concatenate([rgb.astype(np.float32) / 255, np.ones((*rgb.shape[:2], 1), np.float32)], axis=-1)
-    out.pixels.foreach_set(rgba.ravel())
-    out.filepath_raw = path
-    out.file_format = "PNG"
-    out.save()
-    mat = bpy.data.materials.new("carriage_body")
-    mat.use_nodes = True
-    tree = mat.node_tree
-    bsdf = tree.nodes["Principled BSDF"]
-    tex = tree.nodes.new("ShaderNodeTexImage")
-    tex.image = out
-    tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.85
-    bsdf.inputs["Metallic"].default_value = 0.0
-    obj.data.materials.clear()
-    obj.data.materials.append(mat)
-
-
 def main():
     tones, red, shadow = palette.load_palette(GUIDE)
     base = [t for i, t in enumerate(tones) if i not in red | shadow]
@@ -236,12 +183,12 @@ def main():
 
     middle, stretch = widen(body.data)
     place(body, middle)
-    before = reduce(body)
-    source_rgb = pixels(albedo_node(body).image)
+    before = c.reduce(body, TRIANGLES)
+    source_rgb = c.pixels(c.albedo_node(body).image)
     glass = split_glass(body, glass_faces(body, source_rgb), lit_reds[0])
     folder = output_folder()
     os.makedirs(folder, exist_ok=True)
-    repaint(body, base, os.path.join(folder, "exterior_albedo.png"))
+    c.repainted_material(body, base, TEXTURE, os.path.join(folder, "exterior_albedo.png"), "carriage_body", 0.85)
     body.name = body.data.name = "body"
 
     path = os.path.join(folder, "exterior.glb")
