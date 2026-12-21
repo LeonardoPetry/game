@@ -401,7 +401,8 @@ func taken_in_dialogue(visitor_id: StringName, action_id: StringName) -> bool:
 # What an action costs as the nth of an encounter, before the opening's
 # discount: its price (the action's own, or that of the option taking it),
 # doubled on the sore point, and the insistence. One place for the actions, the
-# options and the reserve the time leaves (card #91).
+# options, the reserve the time leaves (card #91) and the mood that warns of the
+# last one (card #113).
 static func _price(def: VisitorDef, action: InvestigationDef, cost: int, nth: int, balance: BalanceDef) -> int:
 	var insistence := maxi(0, nth - balance.free_actions) * balance.insistence_step
 	if def.sore_point != null and def.sore_point.id == action.id:
@@ -495,7 +496,10 @@ func last_choice(visitor_id: StringName) -> StringName:
 
 ## The mood of a visitor outside, or &"" for one away from the door. It counts
 ## the patience spent in the whole run, by actions and by the time (card #91),
-## so whoever was left knocking comes back as impatient as they left.
+## so whoever was left knocking comes back as impatient as they left. At the
+## limit too once even the cheapest action would be the last (card #113), except
+## for one still calm: with the insistence, who has little patience went from
+## impatient to gone, with no warning.
 func visitor_mood(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	var def := _content.visitor(visitor_id)
@@ -510,11 +514,27 @@ func visitor_mood(visitor_id: StringName) -> StringName:
 	var spent := float(visitor.patience_spent) / def.patience
 	if per_point > 0:
 		spent = float(visitor.patience_spent * per_point + visitor.worn_steps) / (def.patience * per_point)
-	if spent >= balance.at_limit_from:
+	if spent >= balance.at_limit_from or _next_action_is_the_last(visitor, def, balance):
 		return MOOD_AT_LIMIT
 	if spent >= balance.impatient_from:
 		return MOOD_IMPATIENT
 	return MOOD_UNEASY
+
+
+# Whether even the cheapest action there is would spend the patience left. Read
+# from the catalog, the actions taken and the patience, never the nature, so a
+# human and an impostor warn alike. An opening may still cost less (choice_cost).
+func _next_action_is_the_last(visitor: VisitorInstance, def: VisitorDef, balance: BalanceDef) -> bool:
+	var cheapest := -1
+	for action: InvestigationDef in _content.investigations():
+		var price := _price(def, action, action.patience_cost, visitor.actions_taken + 1, balance)
+		cheapest = price if cheapest < 0 else mini(cheapest, price)
+	if cheapest < 0:
+		return false
+	var per_point := _steps_per_point(def)
+	if per_point <= 0:
+		return visitor.patience_spent + cheapest >= def.patience
+	return (visitor.patience_spent + cheapest) * per_point + visitor.worn_steps >= def.patience * per_point
 
 
 ## How many times the time made this visitor sigh in the run (card #91): one

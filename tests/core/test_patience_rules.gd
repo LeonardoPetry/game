@@ -41,6 +41,23 @@ func test_the_mood_counts_the_time_with_the_actions() -> void:
 	assert_eq(rules.visitor_mood(KNOCKER), RunRules.MOOD_AT_LIMIT, "3.75 of 5 points")
 
 
+# REGRESSÃO — card #113: the warning before the last action counts the time worn
+# too, as every visitor of the Feira wears it. Two questions leave 3 of 5 points
+# and the next costs 2, so the point the time takes makes it the last, at 60%,
+# far from the 75% of the balance.
+func test_the_time_worn_brings_the_warning_before_the_last_action() -> void:
+	var rules := _rules(0.0)
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.submit(Investigate.new(KNOCKER, ASK))
+	rules.submit(Investigate.new(KNOCKER, ASK))
+	rules.submit(PassTime.new(99))
+	assert_eq(rules.visitor_mood(KNOCKER), RunRules.MOOD_IMPATIENT, "warned with an action to spare")
+	rules.submit(PassTime.new(1))
+	assert_eq(rules.visitor_mood(KNOCKER), RunRules.MOOD_AT_LIMIT, "no warning")
+	rules.submit(Investigate.new(KNOCKER, ASK))
+	assert_eq(rules.encounter_end(KNOCKER), FactTypes.VISITOR_LEFT, "the warning was false")
+
+
 func test_a_human_tired_of_waiting_at_the_door_goes_away() -> void:
 	var rules := _rules(0.0)
 	rules.submit(EnterPost.new(RunState.POST_DOOR))

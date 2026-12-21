@@ -158,6 +158,30 @@ func test_the_door_swings_open_for_whoever_forces_it() -> void:
 	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.02)
 
 
+# REGRESSÃO — card #113 (review): the door opens as the plaque says they forced it, not while their
+# last answer is still being read, or it gives the ending away.
+func test_the_door_waits_for_the_answer_of_whoever_forces_it() -> void:
+	var visitor := (load("res://tests/fixtures/visitor_test_knocker.tres") as VisitorDef).duplicate() as VisitorDef
+	visitor.patience = 1
+	var who := ContentFixture.choice(&"question.a.who", ContentFixture.line(["line.a.who"]))
+	visitor.greeting = ContentFixture.line(["line.a.greeting"], [who])
+	var defs: Array[Resource] = [visitor, load("res://tests/fixtures/portrait_hat_man.tres")]
+	_add_door_content(defs)
+	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
+	Game.start_run(SEED)
+	_carriage.free()
+	_carriage = _new_carriage()
+	Game.rules.state.visitors[TEST_VISITOR].nature = VisitorInstance.IMPOSTOR
+	Game.submit(Choose.new(TEST_VISITOR, &"question.a.who"))
+	assert_eq(Game.rules.encounter_end(TEST_VISITOR), FactTypes.DOOR_FORCED)
+	var answer := Portrait.answer_seconds(Game.rules, TEST_VISITOR)
+	assert_gt(answer, 0.0, "no answer to wait for")
+	simulate(_carriage, floori(answer / FRAME) - 1, FRAME)
+	assert_almost_eq(_door_angle(), 0.0, 0.001, "the door opened in the middle of the answer")
+	simulate(_carriage, floori((Portrait.departure_seconds(Game.rules, TEST_VISITOR) - answer) * 0.8 / FRAME), FRAME)
+	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.02, "the door never opened for them")
+
+
 func test_the_door_swings_open_for_whoever_goes_in() -> void:
 	for command: Command in [OpenDoor.new(TEST_VISITOR), HoldDoor.new(TEST_VISITOR)]:
 		Game.start_run(SEED)

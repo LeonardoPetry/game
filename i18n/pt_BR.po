@@ -46,7 +46,7 @@ msgstr "Segurar a porta"
 msgid "ui.door.let_climb"
 msgstr "Deixar subir"
 
-#. Porta: o que se lê quando o visitante entra, aberto ou à força (card #94).
+#. Porta: o que se lê quando o jogador abre e o visitante entra (card #94).
 msgid "ui.door.went_in"
 msgstr "Entrou."
 
@@ -54,9 +54,17 @@ msgstr "Entrou."
 msgid "ui.door.climbed"
 msgstr "Subiu no estribo."
 
-#. Porta: o que se lê quando quem batia é ignorado ou desiste (card #94).
+#. Porta: o que se lê quando quem batia é ignorado (card #94).
 msgid "ui.door.knocks_stop"
 msgstr "As batidas param."
+
+#. Porta: o que se lê quando a paciência do visitante acaba e ele vai embora (card #113).
+msgid "ui.door.lost_patience"
+msgstr "A paciência acabou. Foi embora."
+
+#. Porta: o que se lê quando o visitante força a porta e entra (card #113).
+msgid "ui.door.forced_in"
+msgstr "Forçou a porta e entrou."
 
 #. Porta: aviso da disputa, quando quem foi segurado força a porta (card #94).
 msgid "ui.door.push_back"

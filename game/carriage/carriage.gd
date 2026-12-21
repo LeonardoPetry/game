@@ -137,6 +137,9 @@ var _door_open := false
 # departure when an action sent them away: the portrait still shows them.
 var _shown_visitor := &""
 var _departure_left := 0.0
+# Seconds until the door swings open for whoever forced it: their last answer is
+# read first (card #113), so the door, the figure and the plaque tell it at once.
+var _opens_in := 0.0
 var _lantern_raised := false
 var _lantern_at_window := false
 var _flame := RunRules.FLAME_FULL
@@ -199,6 +202,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _opens_in > 0.0:
+		_opens_in -= delta
+		_door_open = _opens_in <= 0.0
 	if _departure_left > 0.0:
 		_departure_left -= delta
 		if _departure_left <= 0.0:
@@ -330,7 +336,9 @@ func _refresh() -> void:
 		_gap_open = _gap_open or sent == DOOR_GAP
 		_lantern_raised = _lantern_raised or sent == LANTERN
 		var end := Game.rules.encounter_end(_shown_visitor)
-		_door_open = RunRules.WENT_IN.has(end)
+		var goes_in := RunRules.WENT_IN.has(end)
+		_opens_in = Portrait.answer_seconds(Game.rules, _shown_visitor) if goes_in else 0.0
+		_door_open = goes_in and _opens_in <= 0.0
 		return
 	_shown_visitor = visitor
 	_door_open = false

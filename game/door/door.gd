@@ -117,6 +117,11 @@ var _investigation_buttons: Array[InvestigationButton] = []
 # said as they went and offers no choice, or a quick key would answer whoever
 # comes next before the player saw them.
 var _departure_left := 0.0
+# Seconds left of the answer a departing visitor says before the plaque says
+# what became of them, and that text (card #113). Kept from the start of the
+# departure: a run replaced in the middle no longer knows it.
+var _answer_left := 0.0
+var _farewell := ""
 # Seconds left of the player's silence after waiting: the plaques stay off.
 var _silence_left := 0.0
 # The sighs of the visitor on screen already shown, and the seconds left of the
@@ -530,6 +535,10 @@ func _process(delta: float) -> void:
 		_silence_left -= delta
 		if _silence_left <= 0.0:
 			_refresh()
+	if _answer_left > 0.0:
+		_answer_left -= delta
+		if _answer_left <= 0.0:
+			_say(_farewell)
 	if _departure_left > 0.0:
 		_departure_left -= delta
 		if _departure_left <= 0.0:
@@ -686,14 +695,15 @@ func _by_choice(action_id: StringName) -> bool:
 
 # The encounter's queries stop at the door, so what the visitor said as they
 # went, and whether it hit the sore point, come from the action that sent them.
+# Their answer to it is read first, then what became of them (card #113): the
+# answer alone left the player not knowing whether they left or got in.
 func _wait_for_the_departure() -> void:
 	_departure_left = Portrait.departure_seconds(Game.rules, _shown_visitor)
 	set_process(true)
+	_answer_left = Portrait.answer_seconds(Game.rules, _shown_visitor)
+	_farewell = Portrait.farewell_key(Game.rules, _shown_visitor)
 	var parting := Portrait.parting_text(Game.rules, _shown_visitor)
-	if parting != "":
-		_say(parting)
-	elif Game.rules.action_that_sent_away(_shown_visitor) == &"":
-		_say(Portrait.farewell_key(Game.rules, _shown_visitor))
+	_say(parting if parting != "" else _farewell)
 	_mood.visible = false
 	_sigh_left = 0.0
 	_sigh.visible = false

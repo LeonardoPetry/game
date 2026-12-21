@@ -289,7 +289,7 @@ func test_opening_shows_who_went_in_before_the_door_empties() -> void:
 
 # Asked by Matheus on card #94: whoever the time sends away (card #91) goes
 # with a word too, and no sigh over it.
-func test_whoever_the_time_sends_away_goes_as_the_knocks_stop() -> void:
+func test_whoever_the_time_sends_away_goes_with_a_word() -> void:
 	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
 	visitor.patience = 1
 	visitor.seconds_per_patience = 1.0
@@ -304,7 +304,7 @@ func test_whoever_the_time_sends_away_goes_as_the_knocks_stop() -> void:
 	Game.submit(PassTime.new(20))
 	assert_eq(Game.rules.encounter_end(&"visitor.a"), FactTypes.VISITOR_LEFT)
 	assert_eq(_label("VisitorName").text, visitor.name_key)
-	assert_eq(_label("Greeting").text, "ui.door.knocks_stop")
+	assert_eq(_label("Greeting").text, "ui.door.lost_patience")
 	assert_false(_label("Sigh").visible)
 
 
@@ -383,7 +383,7 @@ func test_each_choice_answers_an_action_of_its_own() -> void:
 func test_what_comes_of_an_answer_is_translated() -> void:
 	for language: String in ["pt_BR", "en"]:
 		var translation := load("res://i18n/%s.po" % language) as Translation
-		for key: String in ["ui.door.let_climb", "ui.door.went_in", "ui.door.climbed", "ui.door.knocks_stop"]:
+		for key: String in ["ui.door.let_climb", "ui.door.went_in", "ui.door.climbed", "ui.door.knocks_stop", "ui.door.lost_patience", "ui.door.forced_in"]:
 			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
 
 
@@ -511,7 +511,7 @@ func test_too_few_presses_let_them_in() -> void:
 		_door._input(_press(&"door_hold"))
 	_contest()._process(Game.content.balance().hold_seconds)
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_FORCED, {"visitor": &"visitor.a"}), 1)
-	assert_eq(_label("Greeting").text, "ui.door.went_in")
+	assert_eq(_label("Greeting").text, "ui.door.forced_in")
 
 
 func test_a_left_click_is_a_press_and_a_held_key_is_one() -> void:
@@ -595,7 +595,7 @@ func test_the_contest_ends_when_its_visitor_is_gone() -> void:
 	assert_eq(Game.rules.encounter_end(&"visitor.a"), FactTypes.VISITOR_LEFT)
 	assert_false(_contest().running(), "the contest went on with nobody to hold")
 	assert_signal_emitted_with_parameters(_door, "contest_changed", [false])
-	assert_eq(_label("Greeting").text, "ui.door.knocks_stop")
+	assert_eq(_label("Greeting").text, "ui.door.lost_patience")
 
 
 # REGRESSÃO — achado 2: cada refresh na disputa (um suspiro, um relâmpago)
@@ -1086,6 +1086,77 @@ func test_the_plaque_keeps_a_visitor_the_last_option_sent_away_with_their_answer
 		assert_true(button.disabled or button.is_queued_for_deletion(), "%s answers as they go" % button.name)
 	door._process(Portrait.departure_seconds(Game.rules, &"visitor.a"))
 	assert_eq(_label("VisitorName", door).text, second.name_key, "the next one never came")
+
+
+# REGRESSÃO — card #113: the option that spent the last patience was answered as
+# the visitor went, and nothing said what became of them: "the dialogues just
+# end". After the answer is read, the plaque says it, for a human who leaves and
+# for an impostor who forces the door.
+func test_a_talk_that_ends_the_patience_says_what_became_of_the_visitor() -> void:
+	for ending: Array in [[0.0, "ui.door.lost_patience"], [1.0, "ui.door.forced_in"]]:
+		var first := ContentFixture.visitor(&"visitor.a", ending[0])
+		first.patience = 1
+		var who := ContentFixture.choice(&"question.a.who", ContentFixture.line(["line.a.who"]))
+		first.greeting = ContentFixture.line(["line.a.greeting"], [who])
+		var defs: Array[Resource] = [first]
+		_add_door_content(defs)
+		Game.content = ContentFixture.db(defs)
+		Game.start_run(SEED)
+		_door.free()
+		_door = _new_door()
+		_door.set_process(false)
+		_read_the_line()
+		_reply_button("question.a.who.text").pressed.emit()
+		assert_eq(_label("Greeting").text, tr("line.a.who"), "the answer comes first")
+		var answer := Portrait.answer_seconds(Game.rules, &"visitor.a")
+		_door._process(answer - 0.1)
+		assert_eq(_label("Greeting").text, tr("line.a.who"), "the answer was cut before it was read")
+		_door._process(0.2)
+		assert_eq(_label("Greeting").text, ending[1], "nothing says what became of them")
+		assert_eq(_label("VisitorName").text, first.name_key)
+		_door._process(Portrait.departure_seconds(Game.rules, &"visitor.a") - answer - 0.2)
+		assert_eq(_label("VisitorName").text, first.name_key, "gone before what became of them was read")
+		_door._process(0.2)
+		assert_eq(_label("VisitorName").text, "ui.door.nobody")
+
+
+# REGRESSÃO — card #113: an action with no line of its own (the gap, the lantern, the wait)
+# says at once what became of the visitor it sent away.
+func test_an_action_that_ends_the_patience_says_what_became_of_the_visitor() -> void:
+	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
+	visitor.patience = 1
+	var defs: Array[Resource] = [visitor]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	_door.set_process(false)
+	_investigation(DOOR_GAP).pressed.emit()
+	assert_eq(Game.rules.encounter_end(&"visitor.a"), FactTypes.VISITOR_LEFT)
+	assert_eq(_label("Greeting").text, "ui.door.lost_patience")
+
+
+# Card #113: what became of them is kept as they go. A run started in the middle
+# of the answer no longer knows it, and the plaque would go blank.
+func test_a_run_replaced_in_the_middle_of_the_answer_still_says_the_end() -> void:
+	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
+	visitor.patience = 1
+	var who := ContentFixture.choice(&"question.a.who", ContentFixture.line(["line.a.who"]))
+	visitor.greeting = ContentFixture.line(["line.a.greeting"], [who])
+	var defs: Array[Resource] = [visitor]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	_door.set_process(false)
+	_read_the_line()
+	_reply_button("question.a.who.text").pressed.emit()
+	var answer := Portrait.answer_seconds(Game.rules, &"visitor.a")
+	Game.start_run(SEED + 1)
+	_door._process(answer + 0.1)
+	assert_eq(_label("Greeting").text, "ui.door.lost_patience")
 
 
 # REGRESSÃO — review of #83, finding 5: the plaques stayed over the view of a
