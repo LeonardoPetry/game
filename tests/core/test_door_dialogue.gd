@@ -234,6 +234,25 @@ func test_oil_is_offered_only_while_the_lantern_has_it() -> void:
 	assert_false(rules.submit(Choose.new(HUMAN, _id(HUMAN, OIL))))
 
 
+# REGRESSÃO — review of #92: the time burns the oil under a talk, and the option
+# to give it stayed on the screen with too little left, answering no press.
+func test_the_time_that_burns_the_oil_of_an_option_repaints() -> void:
+	var content := _content()
+	content.balance().lantern_oil = 100
+	content.balance().seconds_per_oil = 0.1
+	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	rules.state.region = &"region.any"
+	rules.state.oil = GIVEN + 2
+	var talking := rules.visitor_at_door()
+	assert_has(rules.choices_offered(talking), _id(talking, OIL))
+	watch_signals(rules)
+	rules.submit(PassTime.new(1))
+	assert_signal_emit_count(rules, "state_changed", 0, "the option is still good")
+	rules.submit(PassTime.new(2))
+	assert_does_not_have(rules.choices_offered(talking), _id(talking, OIL))
+	assert_signal_emit_count(rules, "state_changed", 1)
+
+
 # With a visitor who talks, asking and waiting are the options of the talk; one
 # who does not talk is asked as before #89.
 func test_asking_and_waiting_go_through_the_talk_of_one_who_talks() -> void:

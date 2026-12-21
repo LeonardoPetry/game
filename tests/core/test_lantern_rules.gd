@@ -348,6 +348,75 @@ func test_a_loaded_lantern_never_holds_more_than_a_full_one() -> void:
 	assert_eq(loaded.oil_left(), 10)
 
 
+# REGRESSÃO — review of #92: what a search showed was judged by the light of now,
+# so the time burning the last oil took the held find off the rope with no
+# answer, and the old hold came back on a later visit.
+func test_the_lantern_going_out_leaves_the_rope_held() -> void:
+	var defs := _defs(4)
+	(ContentFixture.find(defs, &"balance.door") as BalanceDef).hook_hold_chance = 1.0
+	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(GATE_NEAR))
+	rules.submit(SearchStop.new(LANTERN))
+	assert_true(rules.submit(PullHook.new(DARK_FIND, 1.0)))
+	assert_eq(rules.held_find(), DARK_FIND)
+	rules.submit(PassTime.new(60 * SECOND))
+	assert_false(rules.lantern_burns())
+	assert_eq(rules.held_find(), DARK_FIND, "the find left the rope as the light went")
+	assert_true(rules.submit(TravelRoad.new(GATE_NEAR)))
+	assert_eq(rules.state.facts.count(FactTypes.FIND_LOST, {"find": DARK_FIND}), 1)
+	assert_eq(rules.held_by(), &"")
+
+
+# What a search showed is hooked from memory in the dark, as a lightning's find
+# is (docs/brainstorm.md, "O que dá para fisgar").
+func test_what_was_seen_is_hooked_after_the_light_goes() -> void:
+	var rules := _out(10)
+	rules.submit(TravelRoad.new(GATE_NEAR))
+	rules.submit(SearchStop.new(LANTERN))
+	rules.submit(PutOutLantern.new())
+	assert_has(rules.finds_to_hook(), DARK_FIND)
+	assert_true(rules.submit(PullHook.new(DARK_FIND, 1.0)), "the throw was refused")
+
+
+# REGRESSÃO — review of #92: a look made in the dark counted as the visit's
+# search, so what it showed once the lantern was lit was never recorded as seen.
+func test_a_blind_search_is_made_again_once_there_is_light() -> void:
+	var defs := _defs(10)
+	(ContentFixture.find(defs, PERISCOPE) as InvestigationDef).oil_cost = 0
+	for stop: Resource in defs:
+		if stop is StopDef:
+			for entry: StopFindDef in (stop as StopDef).finds:
+				entry.revealed_by.append(ContentFixture.find(defs, PERISCOPE) as InvestigationDef)
+	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(GATE_NEAR))
+	rules.submit(PutOutLantern.new())
+	assert_true(rules.search_serves(PERISCOPE))
+	rules.submit(SearchStop.new(PERISCOPE))
+	assert_eq(rules.state.facts.count(FactTypes.FIND_SEEN), 0)
+	assert_false(rules.search_serves(PERISCOPE), "blind again")
+	rules.submit(LightLantern.new())
+	assert_eq(rules.finds_shown_by(PERISCOPE), [] as Array[StringName], "shown with no search that saw")
+	assert_true(rules.search_serves(PERISCOPE))
+	rules.submit(SearchStop.new(PERISCOPE))
+	assert_gt(rules.state.facts.count(FactTypes.FIND_SEEN), 0)
+	assert_false(rules.search_serves(PERISCOPE))
+
+
+# REGRESSÃO — review of #92: a faster lantern than the one a run was saved with
+# burned more points than it held, down to the mark of oil not counted yet.
+func test_a_run_loaded_with_a_faster_lantern_never_burns_below_empty() -> void:
+	var defs := _defs(10)
+	var rules := _out(10)
+	rules.state.oil = 1
+	rules.state.oil_steps = 95
+	(ContentFixture.find(defs, &"balance.door") as BalanceDef).seconds_per_oil = 2.0
+	rules = RunRules.new(ContentFixture.db(defs), rules.state)
+	rules.submit(PassTime.new(1))
+	assert_eq(rules.state.oil, 0)
+
+
 func _as_version_12(defs: Array[Resource], rules: RunRules) -> RunRules:
 	var data: Dictionary = str_to_var(RunSave.to_text(rules.state))
 	data["save_version"] = 12
@@ -355,6 +424,7 @@ func _as_version_12(defs: Array[Resource], rules: RunRules) -> RunRules:
 		data["run"].erase(field)
 	for fact: Dictionary in data["run"]["facts"]:
 		(fact["args"] as Dictionary).erase("lit")
+		(fact["args"] as Dictionary).erase("saw")
 	var state := RunSave.from_text(var_to_str(data))
 	assert_not_null(state)
 	return RunRules.new(ContentFixture.db(defs), state) if state != null else RunRules.start(ContentFixture.db(defs), SEED)

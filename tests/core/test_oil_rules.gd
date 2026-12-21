@@ -100,7 +100,7 @@ func test_a_road_gone_from_the_catalog_still_counts_one_length() -> void:
 func test_a_search_gone_from_the_catalog_burned_nothing() -> void:
 	var defs := _defs(10, 2)
 	var rules := _at_stop(defs)
-	rules.state.facts.record(FactTypes.STOP_SEARCHED, 1, {"stop": STOP, "action": &"investigation.gone"})
+	rules.state.facts.record(FactTypes.STOP_SEARCHED, 1, {"stop": STOP, "action": &"investigation.gone", "saw": FactTypes.SAW})
 	assert_eq(_counted_again(defs, rules).oil_left(), 8)
 	assert_true(rules.search_sees(&"investigation.gone"))
 

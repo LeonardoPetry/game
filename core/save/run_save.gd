@@ -276,8 +276,9 @@ static func _from_11_to_12(run: Variant) -> Variant:
 
 # Version 12 came before the oil was a field and before the player could put the
 # lantern out (card #92): the rules, which have the balance, count the oil from
-# the facts as they take the run, every road was lit, and no time was counted
-# out of the refuge.
+# the facts as they take the run, every road was lit, every search saw (one made
+# with the lantern dry is the exception, and lasts only that visit), and no time
+# was counted out of the refuge.
 static func _from_12_to_13(run: Variant) -> Variant:
 	if not run is Dictionary:
 		return run
@@ -291,8 +292,12 @@ static func _from_12_to_13(run: Variant) -> Variant:
 	var facts: Variant = run.get("facts")
 	if facts is Array:
 		for fact: Variant in facts:
-			if fact is Dictionary and fact.get("type") == String(FactTypes.ROAD_TRAVELLED) and fact.get("args") is Dictionary:
+			if not (fact is Dictionary and fact.get("args") is Dictionary):
+				continue
+			if fact.get("type") == String(FactTypes.ROAD_TRAVELLED):
 				fact["args"]["lit"] = String(FactTypes.LIT)
+			elif fact.get("type") == String(FactTypes.STOP_SEARCHED):
+				fact["args"]["saw"] = String(FactTypes.SAW)
 	return run
 
 

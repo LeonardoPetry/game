@@ -50,7 +50,8 @@ const QUESTION_ASKED := &"question_asked"
 ## The player chose the opening the encounter unlocked: the visitor opened up.
 ## Args: visitor.
 const OPENED_UP := &"opened_up"
-## The player searched the stop the carriage is at. Args: stop, action.
+## The player searched the stop the carriage is at. Args: stop, action, saw
+## (SAW or BLIND): whether the search had the light it needs (card #92).
 const STOP_SEARCHED := &"stop_searched"
 ## A search showed the player a find for the first time in the run. Args: stop,
 ## find.
@@ -115,6 +116,10 @@ const VISITOR_ABANDONED := &"visitor_abandoned"
 ## The values of the lit arg: every arg of a fact is a name, never a bool.
 const LIT := &"yes"
 const DARK := &"no"
+## Whether a search saw (STOP_SEARCHED): one that needs the lantern's light is
+## blind with the lantern out.
+const SAW := &"yes"
+const BLIND := &"no"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
@@ -143,7 +148,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	RUMOR_HEARD: ["rumor"],
 	QUESTION_ASKED: ["visitor", "question", "tone"],
 	OPENED_UP: ["visitor"],
-	STOP_SEARCHED: ["stop", "action"],
+	STOP_SEARCHED: ["stop", "action", "saw"],
 	FIND_SEEN: ["stop", "find"],
 	HOOK_THROWN: ["stop", "find"],
 	HOOK_HELD: ["stop", "find", "by"],

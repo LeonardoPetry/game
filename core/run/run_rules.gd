@@ -778,6 +778,12 @@ static func ignored_plan_for(roll: float, balance: BalanceDef) -> StringName:
 ## Whether this action has searched the stop since the carriage arrived: what the
 ## screen keeps showing (the lantern raised) until it leaves.
 func searched_this_visit(action_id: StringName) -> bool:
+	return _searched_since_arriving(action_id, false)
+
+
+# The searches of a visit, newest first; with only_saw, those that had the light
+# they need.
+func _searched_since_arriving(action_id: StringName, only_saw: bool) -> bool:
 	if _stop_here() == null:
 		return false
 	var entries := state.facts.entries()
@@ -785,7 +791,9 @@ func searched_this_visit(action_id: StringName) -> bool:
 		var fact := entries[i]
 		if _starts_a_visit(fact.type):
 			return false
-		if fact.type == FactTypes.STOP_SEARCHED and fact.args.get("action") == action_id:
+		if fact.type != FactTypes.STOP_SEARCHED or fact.args.get("action") != action_id:
+			continue
+		if not only_saw or StringName(fact.args["saw"]) == FactTypes.SAW:
 			return true
 	return false
 
@@ -812,12 +820,25 @@ func finds_in_plain_sight() -> Array[StringName]:
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return entry.in_plain_sight))
 
 
+## Whether searching the stop this way still serves in this visit (docs/hud.md,
+## rule 2): each search once, and one made blind again when there is light (card
+## #92). The lantern hangs at the window instead, and may be taken down and
+## raised there again; one that will not light is raised once.
+func search_serves(action_id: StringName) -> bool:
+	if action_id == LANTERN and (lantern_burns() or can_light_lantern()):
+		return not lantern_hangs_at_window()
+	if not searched_this_visit(action_id):
+		return true
+	return search_sees(action_id) and not _searched_since_arriving(action_id, true)
+
+
 ## The finds this action shows at this stop, in id order, once it has searched
 ## it in this visit; before that, none, so the screen never learns of a find the
-## player has not looked for. None either from a search that sees by the
-## lantern's light once the lantern is out (card #57).
+## player has not looked for. None either from a search made blind, with the
+## lantern out (card #57). What it showed stays shown when the light goes later
+## in the visit: the player saw it (card #92).
 func finds_shown_by(action_id: StringName) -> Array[StringName]:
-	if not searched_this_visit(action_id) or not search_sees(action_id):
+	if not _searched_since_arriving(action_id, true):
 		return []
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return _shown_by(entry, action_id)))
 
@@ -850,12 +871,13 @@ func finds_shown_by_lightning() -> Array[StringName]:
 ## searched the stop in this visit or a lightning lit it: what those showed and
 ## what lies in plain sight, since the player sees it under the hook. One of the
 ## lightning is among them after the flash, so it is hooked in the dark, from
-## memory. A blind search (search_sees) shows nothing in plain sight either.
+## memory, as is what a search showed before the light went. A search made blind
+## shows nothing in plain sight either.
 func finds_to_hook() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	var shown: Array[StringName] = []
 	for action: InvestigationDef in _content.investigations():
-		if action.searches_stop and searched_this_visit(action.id) and search_sees(action.id):
+		if action.searches_stop and _searched_since_arriving(action.id, true):
 			shown.append_array(finds_shown_by(action.id) + finds_in_plain_sight())
 	if lightning_lit_this_visit():
 		shown.append_array(finds_shown_by_lightning() + finds_in_plain_sight())
@@ -1556,7 +1578,7 @@ func _search_stop(action_id: StringName) -> bool:
 	# In the dark the lantern shows nothing, and burns nothing (card #96).
 	if action != null and lantern_burns():
 		_spend_oil(action.oil_cost, true)
-	_record(FactTypes.STOP_SEARCHED, {"stop": stop, "action": action_id})
+	_record(FactTypes.STOP_SEARCHED, {"stop": stop, "action": action_id, "saw": FactTypes.SAW if search_sees(action_id) else FactTypes.BLIND})
 	for find_id: StringName in finds_shown_by(action_id):
 		if state.facts.count(FactTypes.FIND_SEEN, {"stop": stop, "find": find_id}) == 0:
 			_record(FactTypes.FIND_SEEN, {"stop": stop, "find": find_id})
@@ -1654,13 +1676,15 @@ func _let_go() -> bool:
 # The hold still to be answered, or null: every answer to one collects or loses
 # its find, so the last of these facts tells. A run saved before its find left
 # the catalog or the stop holds nothing: the screen would look for it in a
-# painting that no longer has it.
+# painting that no longer has it. The light has no say: the lantern may go out
+# with the rope held (card #92).
 func _hold() -> Fact:
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
 		match entries[i].type:
 			FactTypes.HOOK_HELD:
-				return entries[i] if finds_to_hook().has(StringName(entries[i].args["find"])) else null
+				var lies_here := _ids_of_finds(_finds_here()).has(StringName(entries[i].args["find"]))
+				return entries[i] if lies_here and StringName(entries[i].args["stop"]) == current_stop() else null
 			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST:
 				return null
 	return null
@@ -1731,6 +1755,9 @@ func _count_oil_saved_before_it() -> void:
 		return
 	if state.oil != RunState.OIL_NOT_COUNTED:
 		state.oil = mini(state.oil, balance.lantern_oil)
+		# Nor more of a point burned than a point has: the balance may have
+		# changed since the run was saved.
+		state.oil_steps = clampi(state.oil_steps, 0, maxi(0, _steps_per_oil(balance) - 1))
 		return
 	state.oil = maxi(0, balance.lantern_oil - _oil_burned(true) - _oil_taken())
 	state.last_drop = state.oil == 0 and balance.lantern_oil - _oil_burned(false) - _oil_taken(false) > 0
@@ -2000,21 +2027,25 @@ func _pass_time(steps: int) -> bool:
 # nothing that falls due in it lights the lantern or puts it out, and by whole
 # steps, so a long one ends the same as many short ones (section 2). At the
 # refuge the time does neither: the lantern leaves it full. The screens hear of
-# it only when the flame changes.
+# it only when the flame changes, or when the visitor at the door can no longer
+# be given oil.
 func _burn_time(steps: int) -> void:
 	if state.region == &"":
 		return
 	var before := flame()
 	var lit := steps if lantern_burns() else 0
 	var balance := _content.balance()
-	var per_oil := roundi(balance.seconds_per_oil * PassTime.STEPS_PER_SECOND) if balance != null else 0
+	var per_oil := _steps_per_oil(balance) if balance != null else 0
 	# The last drop has no oil to burn: it lights the visit whatever the time.
 	if lit > 0 and state.oil > 0 and per_oil > 0:
 		lit = clampi(state.oil * per_oil - state.oil_steps, 0, steps)
 		state.oil_steps += lit
 		@warning_ignore("integer_division")
-		state.oil -= state.oil_steps / per_oil
+		var burned := state.oil_steps / per_oil
+		state.oil -= burned
 		state.oil_steps %= per_oil
+		if burned > 0 and _oil_option_lost(burned):
+			_perceived = true
 	state.steps_out += steps
 	state.steps_dark += steps - lit
 	if flame() != before:
@@ -2040,6 +2071,21 @@ func _fall_due() -> void:
 			state.next_lightning = _after_a_gap(state.next_lightning)
 		else:
 			return
+
+
+# How many steps of the lit lantern burn a point; 0 when the time burns none.
+static func _steps_per_oil(balance: BalanceDef) -> int:
+	return roundi(balance.seconds_per_oil * PassTime.STEPS_PER_SECOND)
+
+
+# Whether the points just burned left too little oil for an option of the talk at
+# the door, which goes from the screen. Asked only when a point burns: the talk is
+# read back from the facts, too much for every step.
+func _oil_option_lost(burned: int) -> bool:
+	var visitor_id := visitor_at_door()
+	var said := _line_now(visitor_id, _encounter_facts(visitor_id)) if visitor_id != &"" else null
+	return said != null and said.choices.any(func(option: ChoiceDef) -> bool:
+		return option != null and StringName(option.effect) == ChoiceDef.GIVE_OIL and option.oil > state.oil and option.oil <= state.oil + burned)
 
 
 # What the player perceives of the time at the door: who knocks, their mood and
