@@ -36,8 +36,10 @@ const DOOR_FORCED := &"door_forced"
 ## region.
 const REGION_ENTERED := &"region_entered"
 ## The carriage took a road from one point of the map to another. Args: road,
-## from, to (map points), lit (LIT or DARK: whether the lantern burned as the
-## carriage set off, card #92; the dark feeds the expedition's strain).
+## from, to (map points), lit (LIT or DARK, card #92: whether the player kept the
+## lantern lit, with oil, as the carriage set off; one an impostor put out burns
+## again on the road, so it counts as lit). The dark feeds the expedition's
+## strain.
 const ROAD_TRAVELLED := &"road_travelled"
 ## Someone told the player a rumor, now a note on the map. Args: rumor.
 const RUMOR_HEARD := &"rumor_heard"

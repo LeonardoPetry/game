@@ -404,6 +404,22 @@ func test_a_blind_search_is_made_again_once_there_is_light() -> void:
 	assert_false(rules.search_serves(PERISCOPE))
 
 
+# Taken down and put out, it can be raised at the window again, which lights it;
+# with no oil to light, once a visit is enough.
+func test_a_lantern_taken_down_is_raised_again_while_it_lights() -> void:
+	var rules := _out(10)
+	rules.submit(TravelRoad.new(GATE_NEAR))
+	assert_true(rules.search_serves(LANTERN))
+	rules.submit(SearchStop.new(LANTERN))
+	assert_false(rules.search_serves(LANTERN), "it hangs there already")
+	rules.submit(TakeLanternDown.new())
+	assert_true(rules.search_serves(LANTERN), "burning in the hand")
+	rules.submit(PutOutLantern.new())
+	assert_true(rules.search_serves(LANTERN), "out, with oil to light")
+	rules.state.oil = 0
+	assert_false(rules.search_serves(LANTERN), "with nothing left to light")
+
+
 # REGRESSÃO — review of #92: a faster lantern than the one a run was saved with
 # burned more points than it held, down to the mark of oil not counted yet.
 func test_a_run_loaded_with_a_faster_lantern_never_burns_below_empty() -> void:

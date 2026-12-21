@@ -775,8 +775,8 @@ static func ignored_plan_for(roll: float, balance: BalanceDef) -> StringName:
 	return last
 
 
-## Whether this action has searched the stop since the carriage arrived: what the
-## screen keeps showing (the lantern raised) until it leaves.
+## Whether this action has searched the stop since the carriage arrived, blind or
+## not; whether it still serves is search_serves.
 func searched_this_visit(action_id: StringName) -> bool:
 	return _searched_since_arriving(action_id, false)
 
