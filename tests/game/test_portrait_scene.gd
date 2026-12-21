@@ -325,7 +325,7 @@ func test_who_is_turned_away_walks_out_of_the_gap() -> void:
 		assert_eq(_portrait.leave_offset(), Vector3.ZERO, "the next one stands where they stood")
 
 
-# Card #113: whoever answers the option that ended their patience stands there
+# REGRESSÃO — card #113: whoever answers the option that ended their patience stands there
 # while it is read, and goes as the door says what became of them.
 func test_who_answers_as_the_patience_ends_stands_until_it_is_read() -> void:
 	var visitor := Game.content.visitor(IMPOSTOR)

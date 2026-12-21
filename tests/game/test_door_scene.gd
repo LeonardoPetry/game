@@ -1120,7 +1120,7 @@ func test_a_talk_that_ends_the_patience_says_what_became_of_the_visitor() -> voi
 		assert_eq(_label("VisitorName").text, "ui.door.nobody")
 
 
-# Card #113: an action with no line of its own (the gap, the lantern, the wait)
+# REGRESSÃO — card #113: an action with no line of its own (the gap, the lantern, the wait)
 # says at once what became of the visitor it sent away.
 func test_an_action_that_ends_the_patience_says_what_became_of_the_visitor() -> void:
 	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
@@ -1134,6 +1134,28 @@ func test_an_action_that_ends_the_patience_says_what_became_of_the_visitor() -> 
 	_door.set_process(false)
 	_investigation(DOOR_GAP).pressed.emit()
 	assert_eq(Game.rules.encounter_end(&"visitor.a"), FactTypes.VISITOR_LEFT)
+	assert_eq(_label("Greeting").text, "ui.door.lost_patience")
+
+
+# Card #113: what became of them is kept as they go. A run started in the middle
+# of the answer no longer knows it, and the plaque would go blank.
+func test_a_run_replaced_in_the_middle_of_the_answer_still_says_the_end() -> void:
+	var visitor := ContentFixture.visitor(&"visitor.a", 0.0)
+	visitor.patience = 1
+	var who := ContentFixture.choice(&"question.a.who", ContentFixture.line(["line.a.who"]))
+	visitor.greeting = ContentFixture.line(["line.a.greeting"], [who])
+	var defs: Array[Resource] = [visitor]
+	_add_door_content(defs)
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(SEED)
+	_door.free()
+	_door = _new_door()
+	_door.set_process(false)
+	_read_the_line()
+	_reply_button("question.a.who.text").pressed.emit()
+	var answer := Portrait.answer_seconds(Game.rules, &"visitor.a")
+	Game.start_run(SEED + 1)
+	_door._process(answer + 0.1)
 	assert_eq(_label("Greeting").text, "ui.door.lost_patience")
 
 

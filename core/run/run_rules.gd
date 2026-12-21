@@ -401,7 +401,8 @@ func taken_in_dialogue(visitor_id: StringName, action_id: StringName) -> bool:
 # What an action costs as the nth of an encounter, before the opening's
 # discount: its price (the action's own, or that of the option taking it),
 # doubled on the sore point, and the insistence. One place for the actions, the
-# options and the reserve the time leaves (card #91).
+# options, the reserve the time leaves (card #91) and the mood that warns of the
+# last one (card #113).
 static func _price(def: VisitorDef, action: InvestigationDef, cost: int, nth: int, balance: BalanceDef) -> int:
 	var insistence := maxi(0, nth - balance.free_actions) * balance.insistence_step
 	if def.sore_point != null and def.sore_point.id == action.id:
@@ -496,8 +497,9 @@ func last_choice(visitor_id: StringName) -> StringName:
 ## The mood of a visitor outside, or &"" for one away from the door. It counts
 ## the patience spent in the whole run, by actions and by the time (card #91),
 ## so whoever was left knocking comes back as impatient as they left. At the
-## limit too once any action would be the last (card #113): with the insistence,
-## who has little patience went from impatient to gone, with no warning.
+## limit too once even the cheapest action would be the last (card #113), except
+## for one still calm: with the insistence, who has little patience went from
+## impatient to gone, with no warning.
 func visitor_mood(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	var def := _content.visitor(visitor_id)

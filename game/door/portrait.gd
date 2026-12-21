@@ -68,11 +68,13 @@ const FLASH_STEPS: Array[Vector2] = [
 ## Seconds per letter of what a visitor says: the door spells it at this pace,
 ## and a departure waits for it (card #86).
 const LETTER_TIME := 0.03
-## Seconds a departing visitor stays once their last words are spelled, for the
-## player to read them and see what the last action showed (card #86).
+## Seconds the answer to the action that ended the patience stands once spelled,
+## for the player to read it before the door says what became of them (cards #86
+## and #113).
 const READ_SECONDS := 1.5
-## Seconds a visitor the door answered stays in view once what came of it is
-## spelled (card #94): long enough to read it and watch them go.
+## Seconds a departing visitor stays in view once what became of them is spelled,
+## answered by the door (card #94) or out of patience (card #113): long enough to
+## read it and watch them go.
 const ANSWER_SECONDS := 3.0
 ## Where each way of going takes the figure by the end of the departure, in
 ## metres. The camera is on +z, through the door.

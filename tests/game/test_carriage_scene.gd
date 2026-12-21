@@ -158,7 +158,7 @@ func test_the_door_swings_open_for_whoever_forces_it() -> void:
 	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.02)
 
 
-# Card #113: the door opens as the plaque says they forced it, not while their
+# REGRESSÃO — card #113 (review): the door opens as the plaque says they forced it, not while their
 # last answer is still being read, or it gives the ending away.
 func test_the_door_waits_for_the_answer_of_whoever_forces_it() -> void:
 	var visitor := (load("res://tests/fixtures/visitor_test_knocker.tres") as VisitorDef).duplicate() as VisitorDef
