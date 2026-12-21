@@ -17,7 +17,8 @@
 # (review of #90).
 # Any action that spends the last patience holds the visitor in view while what
 # it showed is seen (card #86, decided by Matheus on 18/12, the same for a
-# human and an impostor): the tells it revealed, the answer spelled and read.
+# human and an impostor): the tells it revealed, the answer spelled and read,
+# and then what became of them (card #113).
 # Only then the door moves on. Since card #94 every answer at the door holds
 # them too, for ANSWER_SECONDS and what came of it (farewell_key), and they go
 # as the answer says: in toward the door (opened, or forced), up onto the step
@@ -98,6 +99,8 @@ var _visitor := &""
 var _leaving := false
 var _leaving_left := 0.0
 var _leaving_total := 0.0
+# The share of this departure before they move: MOVE_FROM, or their answer read.
+var _moves_from := MOVE_FROM
 var _going := Vector3.ZERO
 # Where the figure stands at rest, set for each portrait's height.
 var _figure_rest := Vector3.ZERO
@@ -119,7 +122,7 @@ var _rng := RandomNumberGenerator.new()
 func leave_offset() -> Vector3:
 	if not _leaving or _leaving_total <= 0.0:
 		return Vector3.ZERO
-	return _going * smoothstep(MOVE_FROM, 1.0, 1.0 - _leaving_left / _leaving_total)
+	return _going * smoothstep(_moves_from, 1.0, 1.0 - _leaving_left / _leaving_total)
 
 
 func _ready() -> void:
@@ -198,21 +201,31 @@ func _refresh(gone := false) -> void:
 	_apply()
 
 
-## How long this visitor, just gone from the door, stays in view: 0 unless an
-## action spent their last patience. Then their answer to it is spelled and
-## read (cards #74 and #86). The door plaque
-## and the cabin ask it too, so no choice answers whoever comes next before the
-## player has seen this one go.
+## How long this visitor, just gone from the door, stays in view; 0 for one
+## still there. Their answer to the option that spent their last patience is
+## spelled and read first (cards #74 and #86), and then what became of them
+## (farewell_key, card #113). The door plaque and the cabin ask it too, so no
+## choice answers whoever comes next before the player has seen this one go.
 static func departure_seconds(rules: RunRules, visitor_id: StringName) -> float:
 	if rules == null or visitor_id == &"":
 		return 0.0
+	var answer := answer_seconds(rules, visitor_id)
+	# Who went with the oil only says their own line (parting_text).
+	var said := parting_text(rules, visitor_id) if answer <= 0.0 else ""
+	var text: String = said if said != "" else String(TranslationServer.translate(farewell_key(rules, visitor_id)))
+	if text == "":
+		return 0.0
+	return answer + ANSWER_SECONDS + LETTER_TIME * text.length()
+
+
+## How long the answer to the option that spent the last patience stands before
+## the plaque says what became of the visitor (card #113); 0 for one who went
+## with no answer to it.
+static func answer_seconds(rules: RunRules, visitor_id: StringName) -> float:
+	if rules == null or rules.action_that_sent_away(visitor_id) == &"":
+		return 0.0
 	var said := parting_text(rules, visitor_id)
-	if rules.action_that_sent_away(visitor_id) == &"":
-		var text: String = said if said != "" else String(TranslationServer.translate(farewell_key(rules, visitor_id)))
-		if text == "":
-			return 0.0
-		return ANSWER_SECONDS + LETTER_TIME * text.length()
-	return READ_SECONDS + LETTER_TIME * said.length()
+	return READ_SECONDS + LETTER_TIME * said.length() if said != "" else 0.0
 
 
 ## What this visitor said as they went, when an option of the dialogue sent
@@ -233,9 +246,13 @@ static func parting_text(rules: RunRules, visitor_id: StringName) -> String:
 
 ## What the door shows of how this visitor's encounter ended (card #94), as a
 ## translation key: who went in, who climbed, the line of who was held, the
-## knocks that stop. "" while they knock, or for one the run never saw.
+## knocks that stop, and since card #113 who ran out of patience and left and who
+## forced the door, apart from who was ignored or let in. "" while they knock,
+## or for one the run never saw.
 static func farewell_key(rules: RunRules, visitor_id: StringName) -> String:
 	var end := rules.encounter_end(visitor_id) if rules != null else &""
+	if end == FactTypes.DOOR_FORCED:
+		return "ui.door.forced_in"
 	if RunRules.WENT_IN.has(end):
 		return "ui.door.went_in"
 	if end == FactTypes.VISITOR_CLIMBED:
@@ -243,7 +260,10 @@ static func farewell_key(rules: RunRules, visitor_id: StringName) -> String:
 	if end == FactTypes.DOOR_HELD:
 		var def := Game.content.visitor(visitor_id)
 		return def.held_line_key if def != null else ""
-	if end == FactTypes.VISITOR_IGNORED or end == FactTypes.VISITOR_LEFT:
+	# A visitor only leaves on their own when the patience ends (RunRules).
+	if end == FactTypes.VISITOR_LEFT:
+		return "ui.door.lost_patience"
+	if end == FactTypes.VISITOR_IGNORED:
 		return "ui.door.knocks_stop"
 	# Who went with the oil says their own line as they go (parting_text); this
 	# is only for one whose gift has none.
@@ -261,6 +281,7 @@ func _go(rules: RunRules) -> void:
 	_leaving = true
 	_leaving_left = departure_seconds(rules, _visitor)
 	_leaving_total = _leaving_left
+	_moves_from = maxf(MOVE_FROM, answer_seconds(rules, _visitor) / _leaving_total)
 	var end := rules.encounter_end(_visitor)
 	if RunRules.WENT_IN.has(end):
 		_going = GO_IN

@@ -333,7 +333,7 @@ No código desde o card #89, com estes ajustes à Proposta acima (Proposta tamb�
 - **A abertura da noiva** pede esperar sem ter perguntado nada que custe paciência (`investigation.ask` nenhuma vez), e não "nenhuma pergunta": desde o card #89, o próprio "…" grava `question_asked`, como toda opção.
 - **Falar começa a conversa.** O clique no visitante (o fundo das placas) ou o botão Falar, que recebe o foco do controle, dizem a saudação; o mesmo clique completa a fala e passa as partes, mas nunca escolhe uma opção. Antes de falar, o visitante não diz nada na placa, também num encontro novo do mesmo visitante (o dia seguinte). O foco vai para a primeira fala a dizer, nunca para dar óleo nem para encerrar, e por 0,4 s depois que as opções aparecem um aperto não escolhe nenhuma.
 - **Dar óleo** gasta 3 do óleo da lanterna, oferecido só quando ela tem esse óleo; se era o último óleo, a lanterna acesa ainda queima até a carruagem partir. O acendedor só volta a bater numa expedição seguinte, como quem foi recusado, mas não foi recusado: a corda do gancho não o traz.
-- **Na partida**, quem uma opção mandou embora diz a fala seguinte inteira, com todas as partes juntas, porque não há clique para passá-las.
+- **Na partida**, quem uma opção mandou embora diz a fala seguinte inteira, com todas as partes juntas, porque não há clique para passá-las. Lida a resposta, a placa diz o que aconteceu: "A paciência acabou. Foi embora." ou "Forçou a porta e entrou." (**Proposta**, card #113). Antes ela não dizia nada, e a conversa parecia só acabar.
 
 ### Rumores do refúgio (decidido)
 

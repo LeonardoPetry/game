@@ -325,6 +325,35 @@ func test_who_is_turned_away_walks_out_of_the_gap() -> void:
 		assert_eq(_portrait.leave_offset(), Vector3.ZERO, "the next one stands where they stood")
 
 
+# Card #113: whoever answers the option that ended their patience stands there
+# while it is read, and goes as the door says what became of them.
+func test_who_answers_as_the_patience_ends_stands_until_it_is_read() -> void:
+	var visitor := Game.content.visitor(IMPOSTOR)
+	var pages: Array[String] = []
+	for i: int in 12:
+		pages.append("line.long.%d" % i)
+	var who := ContentFixture.choice(&"question.a.who", ContentFixture.line(pages))
+	visitor.patience = 1
+	visitor.greeting = ContentFixture.line(["line.a.greeting"], [who])
+	var defs: Array[Resource] = [visitor, visitor.portrait]
+	defs.append_array(ContentFixture.door())
+	Game.content = ContentFixture.db(defs)
+	Game.start_run(1)
+	Knocks.everyone(Game.rules)
+	_portrait.free()
+	_portrait = (load(PORTRAIT_SCENE) as PackedScene).instantiate()
+	add_child_autofree(_portrait)
+	_portrait.set_process(false)
+	Game.submit(Choose.new(IMPOSTOR, &"question.a.who"))
+	assert_eq(Game.rules.encounter_end(IMPOSTOR), FactTypes.DOOR_FORCED)
+	var answer := Portrait.answer_seconds(Game.rules, IMPOSTOR)
+	assert_gt(answer / Portrait.departure_seconds(Game.rules, IMPOSTOR), Portrait.MOVE_FROM, "too short an answer to tell")
+	_step(answer - 2.0 * FRAME)
+	assert_eq(_portrait.leave_offset(), Vector3.ZERO, "walked off in the middle of the answer")
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) - answer - 2.0 * FRAME)
+	assert_gt(_portrait.leave_offset().z, 0.1)
+
+
 # Holds the door against the visitor and lets them go: since card #94 every
 # answer holds them in view for a while.
 func _hold(visitor: StringName) -> void:

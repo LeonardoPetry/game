@@ -46,7 +46,7 @@ msgstr "Hold the door"
 msgid "ui.door.let_climb"
 msgstr "Let them climb"
 
-#. Door: what is read when the visitor goes in, let or forcing it (card #94).
+#. Door: what is read when the player opens and the visitor goes in (card #94).
 msgid "ui.door.went_in"
 msgstr "They went in."
 
@@ -54,9 +54,17 @@ msgstr "They went in."
 msgid "ui.door.climbed"
 msgstr "They climbed onto the step."
 
-#. Door: what is read when whoever knocked is ignored or gives up (card #94).
+#. Door: what is read when whoever knocked is ignored (card #94).
 msgid "ui.door.knocks_stop"
 msgstr "The knocking stops."
+
+#. Door: what is read when the visitor's patience ends and they leave (card #113).
+msgid "ui.door.lost_patience"
+msgstr "Their patience ran out. They left."
+
+#. Door: what is read when the visitor forces the door and gets in (card #113).
+msgid "ui.door.forced_in"
+msgstr "They forced the door and got in."
 
 #. Door: the contest's prompt, when whoever was held forces the door (card #94).
 msgid "ui.door.push_back"
