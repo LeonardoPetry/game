@@ -495,7 +495,9 @@ func last_choice(visitor_id: StringName) -> StringName:
 
 ## The mood of a visitor outside, or &"" for one away from the door. It counts
 ## the patience spent in the whole run, by actions and by the time (card #91),
-## so whoever was left knocking comes back as impatient as they left.
+## so whoever was left knocking comes back as impatient as they left. At the
+## limit too once any action would be the last (card #113): with the insistence,
+## who has little patience went from impatient to gone, with no warning.
 func visitor_mood(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	var def := _content.visitor(visitor_id)
@@ -510,11 +512,27 @@ func visitor_mood(visitor_id: StringName) -> StringName:
 	var spent := float(visitor.patience_spent) / def.patience
 	if per_point > 0:
 		spent = float(visitor.patience_spent * per_point + visitor.worn_steps) / (def.patience * per_point)
-	if spent >= balance.at_limit_from:
+	if spent >= balance.at_limit_from or _next_action_is_the_last(visitor, def, balance):
 		return MOOD_AT_LIMIT
 	if spent >= balance.impatient_from:
 		return MOOD_IMPATIENT
 	return MOOD_UNEASY
+
+
+# Whether even the cheapest action there is would spend the patience left. Read
+# from the catalog, the actions taken and the patience, never the nature, so a
+# human and an impostor warn alike. An opening may still cost less (choice_cost).
+func _next_action_is_the_last(visitor: VisitorInstance, def: VisitorDef, balance: BalanceDef) -> bool:
+	var cheapest := -1
+	for action: InvestigationDef in _content.investigations():
+		var price := _price(def, action, action.patience_cost, visitor.actions_taken + 1, balance)
+		cheapest = price if cheapest < 0 else mini(cheapest, price)
+	if cheapest < 0:
+		return false
+	var per_point := _steps_per_point(def)
+	if per_point <= 0:
+		return visitor.patience_spent + cheapest >= def.patience
+	return (visitor.patience_spent + cheapest) * per_point + visitor.worn_steps >= def.patience * per_point
 
 
 ## How many times the time made this visitor sigh in the run (card #91): one

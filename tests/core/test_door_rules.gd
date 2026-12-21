@@ -408,6 +408,23 @@ func test_the_mood_follows_the_patience_spent() -> void:
 	assert_eq(moods, expected)
 
 
+# REGRESSÃO — card #113: with patience 3 or 4, two paid questions left the mood
+# at impatient (50% or 67% spent) and the third, dearer by the insistence, ended
+# the encounter: "nobody will wait much longer" never showed, and the talk ended
+# with no warning. The mood is at the limit once any action would be the last.
+func test_the_mood_warns_before_the_action_that_ends_the_patience() -> void:
+	for patience: int in [3, 4]:
+		var content := _content()
+		content.visitor(HUMAN).patience = patience
+		var rules := Knocks.everyone(RunRules.start(content, SEED))
+		rules.submit(Investigate.new(HUMAN, ASK))
+		assert_ne(rules.visitor_mood(HUMAN), RunRules.MOOD_AT_LIMIT, "patience %d: warned with an action to spare" % patience)
+		rules.submit(Investigate.new(HUMAN, ASK))
+		assert_eq(rules.visitor_mood(HUMAN), RunRules.MOOD_AT_LIMIT, "patience %d: no warning" % patience)
+		rules.submit(Investigate.new(HUMAN, ASK))
+		assert_eq(rules.encounter_end(HUMAN), FactTypes.VISITOR_LEFT, "patience %d: the warning was false" % patience)
+
+
 func test_the_mood_thresholds_come_from_the_balance() -> void:
 	var content := _content()
 	content.balance().impatient_from = 0.2
