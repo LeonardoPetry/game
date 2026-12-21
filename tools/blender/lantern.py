@@ -1,5 +1,5 @@
 # The cabin's lantern (card #117): a six-sided carriage lantern of tarnished
-# brass, with frosted glass, a candle, a domed roof, a chimney and a ring, after
+# brass, with frosted glass, a candle, a domed roof, a chimney and a bail, after
 # the lantern of card #76 (arte/cabine/originais/cabine_lanterna.jpg).
 #
 # Its origin is the flame's middle: game/carriage/carriage.tscn puts the model
@@ -68,13 +68,43 @@ bar.modifiers.new("thickness", "SOLIDIFY").thickness = 0.003
 TOP = GLASS_Z0 + GLASS_H
 cylinder(0.068, 0.012, TOP + 0.006, bevel=0.002)
 
-# Roof, chimney, cap and the ring it hangs by
+# Roof, chimney and cap
 cylinder(0.07, 0.045, TOP + 0.034, bevel=0.003, top_radius=0.026)
 cylinder(0.02, 0.022, TOP + 0.067, verts=16, mat=IRON, smooth=True)
 cylinder(0.032, 0.012, TOP + 0.084, verts=16, smooth=True, top_radius=0.006)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.022, minor_radius=0.0035, location=(0, 0, TOP + 0.112),
-                                 rotation=(math.radians(90), 0, 0), major_segments=24, minor_segments=8)
-c.finish(bpy.context.active_object, IRON, parts, smooth=True)
+
+# The bail it hangs and is carried by (card #120): a wire from the roof's two
+# sides up to a straight bar, wider than the gloved fist of tools/blender/hand.py,
+# so all four fingers close around the bar. The ring it had before was narrower
+# than the hand: the outer fingers went through its sides.
+BAIL_HALF = 0.072
+BAIL_CORNER = 0.022
+BAIL_TOP = TOP + 0.135
+BAIL_WIRE = 0.0042
+bail_points = [(-BAIL_HALF, TOP + 0.006)]
+for i in range(7):  # the left corner, then the right one, a quarter circle each
+    a = math.radians(180 - 15 * i)
+    bail_points.append((-BAIL_HALF + BAIL_CORNER + BAIL_CORNER * math.cos(a),
+                        BAIL_TOP - BAIL_CORNER + BAIL_CORNER * math.sin(a)))
+bail_points += [(-x, z) for x, z in reversed(bail_points)]
+curve = bpy.data.curves.new("bail", "CURVE")
+curve.dimensions = "3D"
+curve.bevel_depth = BAIL_WIRE
+curve.bevel_resolution = 2
+curve.use_fill_caps = True
+spline = curve.splines.new("POLY")
+spline.points.add(len(bail_points) - 1)
+for point, (x, z) in zip(spline.points, bail_points):
+    point.co = (x, 0, z, 1)
+bail = bpy.data.objects.new("bail", curve)
+bpy.context.collection.objects.link(bail)
+bpy.context.view_layer.objects.active = bail
+bpy.ops.object.select_all(action="DESELECT")
+bail.select_set(True)
+bpy.ops.object.convert(target="MESH")
+c.finish(bail, IRON, parts, smooth=True)
+for side in (-1, 1):  # the eyes the bail turns in
+    c.stud(parts, (side * BAIL_HALF, 0, TOP + 0.006), 0.008, IRON, flat_axis=0)
 
 # The candle; the game's flame burns on its wick
 CANDLE_TOP = GLASS_Z0 + 0.05
@@ -85,3 +115,5 @@ lantern = c.join("Lantern", parts)
 lantern.data.transform(c.Matrix.Scale(SCALE, 4))
 c.move_origin(lantern, (0, 0, FLAME_MIDDLE * SCALE))
 c.export(lantern, c.output_path("lantern.glb"))
+# Where the hand takes it (the scene's LanternGrip): the bail bar's middle.
+print(f"GRIP {(BAIL_TOP - FLAME_MIDDLE) * SCALE:.4f} acima da chama")
