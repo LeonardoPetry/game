@@ -80,6 +80,7 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 	_draw_tells_saved_before_them()
 	for region_id: StringName in state.regions:
 		_draw_world(region_id)
+	_count_oil_saved_before_it()
 	# A new run, and one saved before the weather (save version 5), have none yet.
 	if state.weather == &"":
 		_draw_weather()
@@ -199,6 +200,12 @@ func submit(command: Command) -> bool:
 		applied = _cover_window(true)
 	elif command is UncoverWindow:
 		applied = _cover_window(false)
+	elif command is LightLantern:
+		applied = _light_lantern()
+	elif command is PutOutLantern:
+		applied = _put_out_lantern()
+	elif command is TakeLanternDown:
+		applied = _take_lantern_down()
 	elif command is CallFromCrowd:
 		applied = _call_from_crowd((command as CallFromCrowd).visitor_id)
 	else:
@@ -207,7 +214,8 @@ func submit(command: Command) -> bool:
 	# state_changed (the door rebuilds its plaques). The cards that make time
 	# perceivable (patience, weather, oil) tell the screens when what the
 	# player perceives changes: a lightning does (card #90), and so does a sigh,
-	# a new mood, a visitor the time sent away (card #91) or a knock (card #94).
+	# a new mood, a visitor the time sent away (card #91), a knock (card #94) or
+	# a flame that burned lower (card #92).
 	if applied and (_perceived or not command is PassTime):
 		state_changed.emit()
 	return applied
@@ -783,10 +791,10 @@ func searched_this_visit(action_id: StringName) -> bool:
 
 
 ## Whether the lantern hangs at the window, lighting the stop: from its search
-## until the carriage leaves, except while it is raised at a visitor. A lantern
-## that is out lights nothing (card #57).
+## until the carriage leaves or the player takes it down (card #92), except while
+## it is raised at a visitor. A lantern that is out lights nothing (card #57).
 func lantern_lights_stop() -> bool:
-	if not searched_this_visit(LANTERN) or not lantern_burns():
+	if not state.lantern_at_window or not lantern_burns():
 		return false
 	var visitor := visitor_at_door()
 	return visitor == &"" or not investigated_this_encounter(visitor, LANTERN)
@@ -888,36 +896,56 @@ func hand_is_hurt() -> bool:
 
 
 ## The oil left in the lantern, which leaves the refuge full: each road burns its
-## length both ways, each search of a stop its own oil (card #57), and an
-## impostor riding inside may take some (card #96), and the player may give some
-## at the door (card #89). The screen asks flame() instead.
+## length both ways, each search of a stop its own oil (card #57), and the lit
+## lantern burns it by the time out (card #92); an impostor riding inside may
+## take some (card #96), and the player may give some at the door (card #89).
+## The screen asks flame() instead.
 func oil_left() -> int:
-	return maxi(0, _content.balance().lantern_oil - expedition_strain() - _oil_taken())
+	return maxi(0, state.oil)
 
 
-## How far and how long the carriage has been out since the refuge, in the oil
-## its roads and searches burn, counted on past an empty lantern: going on in the
-## dark is going further still. What the knock of each road reads (card #94),
-## not the screen.
-func expedition_strain() -> int:
-	return _oil_burned(true)
+## How far, how long and how dark the expedition has been since the refuge (card
+## #92): the length of its roads and the time out in the region, both counted
+## RegionDef.dark_strain_factor times over with the lantern out. Never the oil
+## burned: sparing it in the dark would lower what brings the knocks. What the
+## knock of each road reads (card #94), not the screen.
+func expedition_strain() -> float:
+	var balance := _content.balance()
+	if balance == null:
+		return 0.0
+	var region := _content.region(state.region)
+	var dark := region.dark_strain_factor if region != null else 1.0
+	var lengths := 0.0
+	for fact: Fact in _facts_since(FactTypes.REFUGE_RETURNED):
+		if fact.type == FactTypes.ROAD_TRAVELLED:
+			# A road gone from the catalog was still a road, of one length.
+			var road := _content.road(StringName(fact.args["road"]))
+			var length := road.length if road != null else 1
+			lengths += length * (dark if StringName(fact.args.get("lit", FactTypes.LIT)) == FactTypes.DARK else 1.0)
+	var steps := state.steps_out - state.steps_dark + state.steps_dark * dark
+	return lengths * balance.strain_per_length + steps / (60.0 * PassTime.STEPS_PER_SECOND) * balance.strain_per_minute
 
 
-## Whether the lantern burns: while it has oil, and at a stop until the carriage
-## leaves when a search there burned the last drop. Since it burns the whole
-## visit once it came lit, this is whether the carriage arrived with oil left.
-## An impostor inside may put it out on the road: it stays out until the next
-## one (card #96).
+## Whether the lantern burns: while the player keeps it lit and it has oil, or
+## the last drop of a search or a gift, which lights the rest of the visit. An
+## impostor inside may put it out on the road: it stays out until the next one,
+## whatever the player does (card #96).
 func lantern_burns() -> bool:
-	return _content.balance().lantern_oil - _oil_burned(false) - _oil_taken(false) > 0 and not _snuffed_this_visit()
+	return state.lantern_lit and (state.oil > 0 or state.last_drop) and not _snuffed_this_visit()
+
+
+## Whether the player can light the lantern now: it is out, holds oil, and no
+## impostor's harm keeps it out until the next road.
+func can_light_lantern() -> bool:
+	return state.oil > 0 and not lantern_burns() and not _snuffed_this_visit()
 
 
 ## How the flame burns now, from the share of the lantern burned (BalanceDef
 ## thresholds). The last drop burning at a stop is a dying flame, not one out.
 func flame() -> StringName:
-	if not lantern_burns():
-		return FLAME_OUT
 	var balance := _content.balance()
+	if balance == null or not lantern_burns():
+		return FLAME_OUT
 	var burned := float(balance.lantern_oil - oil_left()) / balance.lantern_oil
 	if burned >= balance.flame_dying_from:
 		return FLAME_DYING
@@ -1080,6 +1108,10 @@ func _investigate(visitor_id: StringName, action_id: StringName) -> bool:
 	var cost := action_cost(visitor_id, action_id)
 	if cost < 0:
 		return false
+	# Raised at the visitor it is a light, not a dark lantern (card #92); with none
+	# to light it still reveals, so N holds (decided by Leonardo on 17/12).
+	if action_id == LANTERN:
+		_light_lantern()
 	_take_action(visitor_id, action_id, cost)
 	_reveal_and_bear(visitor_id, action_id)
 	return true
@@ -1104,6 +1136,7 @@ func _choose(visitor_id: StringName, choice_id: StringName) -> bool:
 		_reveal_and_bear(visitor_id, action.id)
 	elif StringName(option.effect) == ChoiceDef.GIVE_OIL:
 		state.visitors[visitor_id].place = VisitorInstance.AWAY
+		_spend_oil(option.oil, true)
 		_record(FactTypes.OIL_GIVEN, {"visitor": visitor_id, "choice": choice_id})
 	return true
 
@@ -1207,6 +1240,7 @@ func _return_to_refuge() -> bool:
 	_forget_ignored()
 	state.region = &""
 	state.map_node = &""
+	_fill_lantern()
 	_record(FactTypes.REFUGE_RETURNED)
 	_check_rules(Checkpoints.REFUGE_RETURN)
 	return true
@@ -1217,6 +1251,7 @@ func _enter_region(region_id: StringName) -> bool:
 	if state.region != &"" or region == null or region.map == null or region.map.entry == null:
 		return false
 	_draw_world(region_id)
+	_leave_with_lantern()
 	state.region = region_id
 	state.map_node = region.map.entry.id
 	_record(FactTypes.REGION_ENTERED, {"region": region_id})
@@ -1300,7 +1335,13 @@ func _travel(road_id: StringName) -> bool:
 	_abandon_crowd()
 	_forget_ignored()
 	state.map_node = to
-	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to})
+	_leave_with_lantern()
+	# A lantern an impostor put out burns again on the next road (card #96), so
+	# only the player's own dark and an empty lantern make a dark road.
+	var lit := FactTypes.LIT if state.lantern_lit and state.oil > 0 else FactTypes.DARK
+	var balance := _content.balance()
+	_spend_oil(road.length * balance.oil_per_length if balance != null else 0, false)
+	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to, "lit": lit})
 	# Before the knock: a lantern put out on the way is dark for it too.
 	_journey(road_id)
 	_draw_knock()
@@ -1317,7 +1358,8 @@ func knock_chance() -> float:
 		return 0.0
 	var chance := minf(balance.knock_chance + balance.knock_chance_per_strain * expedition_strain(), balance.knock_chance_most)
 	if not lantern_burns():
-		chance *= balance.knock_dark_factor
+		var region := _content.region(state.region)
+		chance *= region.dark_knock_factor if region != null else 1.0
 	return minf(chance, 1.0)
 
 
@@ -1386,6 +1428,7 @@ func _harm(visitor_id: StringName, snuff: bool, burning: bool, had_oil: bool) ->
 	if snuff and burning:
 		_record(FactTypes.LANTERN_SNUFFED, {"visitor": visitor_id})
 	elif had_oil:
+		_spend_oil(_content.balance().mischief_oil, false)
 		_record(FactTypes.OIL_TAKEN, {"visitor": visitor_id})
 
 
@@ -1500,6 +1543,13 @@ func _search_stop(action_id: StringName) -> bool:
 	if not can_search_stop_with(action_id):
 		return false
 	var stop := current_stop()
+	if action_id == LANTERN:
+		_light_lantern()
+		state.lantern_at_window = lantern_burns()
+	var action := _content.investigation(action_id)
+	# In the dark the lantern shows nothing, and burns nothing (card #96).
+	if action != null and lantern_burns():
+		_spend_oil(action.oil_cost, true)
 	_record(FactTypes.STOP_SEARCHED, {"stop": stop, "action": action_id})
 	for find_id: StringName in finds_shown_by(action_id):
 		if state.facts.count(FactTypes.FIND_SEEN, {"stop": stop, "find": find_id}) == 0:
@@ -1610,8 +1660,80 @@ func _hold() -> Fact:
 	return null
 
 
-# The oil burned since the refuge: each road its length, each search of a stop
-# its own oil. Without this visit, the searches made since the carriage last
+func _light_lantern() -> bool:
+	if not can_light_lantern():
+		return false
+	state.lantern_lit = true
+	return true
+
+
+# Out, the lantern lights no stop, and a last drop is gone for good.
+func _put_out_lantern() -> bool:
+	if not lantern_burns():
+		return false
+	state.lantern_lit = false
+	state.lantern_at_window = false
+	state.last_drop = false
+	return true
+
+
+func _take_lantern_down() -> bool:
+	if not lantern_lights_stop():
+		return false
+	state.lantern_at_window = false
+	return true
+
+
+# Oil that goes at once and not by the time. What a search or a gift spends to
+# the last drop leaves the lantern burning until the carriage leaves (card #57);
+# a road and an impostor leave it out.
+func _spend_oil(amount: int, leaves_last_drop: bool) -> void:
+	var burning := lantern_burns()
+	if amount <= 0 or state.oil <= 0:
+		return
+	state.oil = maxi(0, state.oil - amount)
+	if state.oil == 0:
+		state.oil_steps = 0
+		state.last_drop = leaves_last_drop and burning
+
+
+# The carriage drives off with the lantern back from the window, and the last
+# drop burned out.
+func _leave_with_lantern() -> void:
+	state.lantern_at_window = false
+	state.last_drop = false
+
+
+# The refuge fills the lantern and lights it, and a new expedition's strain
+# starts from nothing.
+func _fill_lantern() -> void:
+	_leave_with_lantern()
+	var balance := _content.balance()
+	state.oil = balance.lantern_oil if balance != null else RunState.OIL_NOT_COUNTED
+	state.oil_steps = 0
+	state.lantern_lit = true
+	state.steps_out = 0
+	state.steps_dark = 0
+
+
+# A new run has a full lantern; one saved before the oil was a field (save
+# version 12) counts what its facts burned, as the rules did then, with the
+# lantern where they left it. A lantern never holds more than the balance says.
+func _count_oil_saved_before_it() -> void:
+	var balance := _content.balance()
+	if balance == null:
+		return
+	if state.oil != RunState.OIL_NOT_COUNTED:
+		state.oil = mini(state.oil, balance.lantern_oil)
+		return
+	state.oil = maxi(0, balance.lantern_oil - _oil_burned(true) - _oil_taken())
+	state.last_drop = state.oil == 0 and balance.lantern_oil - _oil_burned(false) - _oil_taken(false) > 0
+	state.lantern_at_window = searched_this_visit(LANTERN) and lantern_burns()
+
+
+# How a run saved before the oil was a field (card #92) burned it since the
+# refuge, for _count_oil_saved_before_it alone: each road its length, each
+# search of a stop its own oil. Without this visit, the searches made since the carriage last
 # arrived are left out, which gives what it arrived with. A road gone from the
 # catalog was still a road, so it burned one length; a search whose action left
 # the catalog burned nothing, as most searches do (only the lantern burns). A
@@ -1861,9 +1983,36 @@ func _pass_time(steps: int) -> bool:
 		_wear_crowd(waited)
 		state.time_of_day += waited
 		left -= waited
+	_burn_time(steps)
 	if _perceived_at_door() != before:
 		_perceived = true
 	return true
+
+
+# The time out in a region: the lit lantern burns its oil and the strain counts
+# the steps, those in the dark apart. Counted once for the whole command, since
+# nothing that falls due in it lights the lantern or puts it out, and by whole
+# steps, so a long one ends the same as many short ones (section 2). At the
+# refuge the time does neither: the lantern leaves it full. The screens hear of
+# it only when the flame changes.
+func _burn_time(steps: int) -> void:
+	if state.region == &"":
+		return
+	var before := flame()
+	var lit := steps if lantern_burns() else 0
+	var balance := _content.balance()
+	var per_oil := roundi(balance.seconds_per_oil * PassTime.STEPS_PER_SECOND) if balance != null else 0
+	# The last drop has no oil to burn: it lights the visit whatever the time.
+	if lit > 0 and state.oil > 0 and per_oil > 0:
+		lit = clampi(state.oil * per_oil - state.oil_steps, 0, steps)
+		state.oil_steps += lit
+		@warning_ignore("integer_division")
+		state.oil -= state.oil_steps / per_oil
+		state.oil_steps %= per_oil
+	state.steps_out += steps
+	state.steps_dark += steps - lit
+	if flame() != before:
+		_perceived = true
 
 
 # What the time reached falls in the order it falls, so a lightning after a

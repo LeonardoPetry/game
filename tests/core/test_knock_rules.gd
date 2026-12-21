@@ -149,14 +149,14 @@ func test_strain_and_dark_raise_the_chance() -> void:
 	var balance := content.balance()
 	balance.knock_chance_per_strain = 0.1
 	balance.knock_chance_most = 0.9
-	balance.knock_dark_factor = 1.5
+	content.region(ContentFixture.REGION).dark_knock_factor = 1.5
 	var rules := RunRules.start(content, SEED)
 	assert_almost_eq(rules.knock_chance(), 0.2, 0.0001)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
-	# One road of length 1 burns oil_per_length (2), the strain it adds.
+	# One lit road of length 1 strains by strain_per_length (2).
 	assert_almost_eq(rules.knock_chance(), 0.4, 0.0001)
-	balance.lantern_oil = 2
+	rules.state.oil = 0
 	assert_false(rules.lantern_burns())
 	assert_almost_eq(rules.knock_chance(), 0.6, 0.0001)
 	balance.knock_chance = 0.85

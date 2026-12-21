@@ -63,6 +63,44 @@ func test_an_action_that_searches_no_stop_needs_no_light() -> void:
 	_assert_error(door, "%s: only a search of a stop burns or needs oil" % ContentFixture.ASK)
 
 
+# Card #92: the lit lantern burns by the time and the dark weighs on the Feira's
+# expedition, as decided in #85.
+func test_the_real_lantern_burns_by_the_time_and_the_feira_s_dark_weighs() -> void:
+	var db := ContentDB.load_dir()
+	var feira := db.region(&"region.feira")
+	assert_gt(db.balance().seconds_per_oil, 0.0)
+	assert_gt(db.balance().strain_per_length, 0.0)
+	assert_gt(db.balance().strain_per_minute, 0.0)
+	assert_gt(feira.dark_strain_factor, 1.0)
+	assert_gt(feira.dark_knock_factor, 1.0)
+
+
+# The numbers of the Feira (docs/brainstorm.md, "Pressão"): the five roads fit
+# with some light to spend, and never with the lantern lit the whole way.
+func test_the_real_oil_takes_the_carriage_round_but_not_always_lit() -> void:
+	var db := ContentDB.load_dir()
+	var balance := db.balance()
+	var roads := 0
+	for road: RoadDef in db.region(&"region.feira").map.roads:
+		roads += road.length * balance.oil_per_length
+	var minutes_lit := (balance.lantern_oil - roads) * balance.seconds_per_oil / 60.0
+	assert_between(minutes_lit, 8.0, 12.0, "minutes of light left by the five roads")
+
+
+func test_a_time_that_gives_oil_back_is_an_error() -> void:
+	for field: StringName in [&"seconds_per_oil", &"strain_per_length", &"strain_per_minute"]:
+		var door := ContentFixture.door()
+		ContentFixture.find(door, &"balance.door").set(field, -1.0)
+		_assert_error(door, "balance.door: the time gives oil back or the expedition strains below zero")
+
+
+func test_a_dark_that_weighs_below_zero_is_an_error() -> void:
+	for field: StringName in [&"dark_strain_factor", &"dark_knock_factor"]:
+		var defs := ContentFixture.region()
+		ContentFixture.find(defs, ContentFixture.REGION).set(field, -1.0)
+		_assert_error(defs, "%s: its dark weighs below zero" % ContentFixture.REGION)
+
+
 func _assert_error(defs: Array[Resource], expected: String) -> void:
 	var db := ContentFixture.db(defs)
 	for error: String in db.errors:

@@ -56,7 +56,7 @@ func test_the_loss_grows_with_the_road_the_strain_and_the_dark() -> void:
 	balance.step_loss_per_length = 1.0
 	assert_almost_eq(rules.step_loss_chance_on(ContentFixture.NEAR_FAR), 0.6, 0.0001, "never past the most")
 	balance.step_loss_per_length = 0.05
-	balance.lantern_oil = 1
+	rules.state.oil = 0
 	assert_false(rules.lantern_burns())
 	assert_almost_eq(rules.step_loss_chance_on(ContentFixture.NEAR_FAR), lit * 2.0, 0.0001, "the dark multiplies it")
 
@@ -110,8 +110,9 @@ func test_an_impostor_inside_may_take_some_oil() -> void:
 	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
 	assert_eq(rules.state.facts.count(FactTypes.OIL_TAKEN, {"visitor": A}), 1)
 	var burned := road.length * balance.oil_per_length
+	var strained := road.length * balance.strain_per_length
 	assert_eq(rules.oil_left(), oil_before - burned - 3)
-	assert_eq(rules.expedition_strain(), strain_before + burned, "taken oil is no distance: the knocks do not count it")
+	assert_eq(rules.expedition_strain(), strain_before + strained, "taken oil is no distance: the knocks do not count it")
 	assert_eq(rules.state.visitors[A].place, VisitorInstance.INSIDE)
 
 
@@ -189,7 +190,7 @@ func test_a_lantern_put_out_counts_as_dark_for_the_knocks() -> void:
 	var rules := _riding(VisitorInstance.INSIDE, 1.0)
 	var balance := rules._content.balance()
 	balance.knock_chance = 0.2
-	balance.knock_dark_factor = 2.0
+	rules._content.region(ContentFixture.REGION).dark_knock_factor = 2.0
 	balance.mischief_chance = 1.0
 	balance.mischief_snuff_share = 1.0
 	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
@@ -212,7 +213,7 @@ func test_a_human_inside_does_no_harm() -> void:
 func test_with_the_lantern_dry_the_impostor_finds_nothing_to_harm() -> void:
 	var rules := _riding(VisitorInstance.INSIDE, 1.0)
 	var balance := rules._content.balance()
-	balance.lantern_oil = 1
+	rules.state.oil = 1
 	balance.mischief_chance = 1.0
 	balance.mischief_snuff_share = 1.0
 	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
@@ -227,7 +228,7 @@ func test_the_impostor_harms_more_in_the_dark() -> void:
 	balance.mischief_chance = 0.3
 	balance.mischief_dark_factor = 2.0
 	assert_almost_eq(rules.mischief_chance(), 0.3, 0.0001)
-	balance.lantern_oil = 1
+	rules.state.oil = 0
 	assert_false(rules.lantern_burns())
 	assert_almost_eq(rules.mischief_chance(), 0.6, 0.0001)
 	balance.mischief_chance = 0.8

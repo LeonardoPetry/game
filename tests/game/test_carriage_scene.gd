@@ -231,8 +231,7 @@ func test_a_new_run_shuts_the_gap() -> void:
 
 
 # Card #57: the flame is where the player reads the oil. The catalog here has
-# no map, so the roads are put in the log by hand: a road gone from the catalog
-# still burns one length (tests/core/test_oil_rules.gd).
+# no map to burn it on, so the oil of the run is set by hand.
 func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	_settle()
 	var flame := _carriage.find_child("LanternFlame") as MeshInstance3D
@@ -242,15 +241,14 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	var full_base := _flame_base(flame)
 	assert_true(flame.visible)
 	var balance := Game.content.balance()
-	var roads_to_low := ceili(balance.lantern_oil * balance.flame_low_from / balance.oil_per_length)
-	_burn_roads(roads_to_low)
+	_leave_oil(floori(balance.lantern_oil * (1.0 - balance.flame_low_from)))
 	assert_eq(Game.rules.flame(), RunRules.FLAME_LOW)
 	assert_lt(flame.scale.x, full_size * 0.9, "the flame did not shrink")
 	assert_lt(light.light_energy, full_light * 0.9, "the cabin did not dim")
 	# REGRESSÃO — review of #117: the flame burns on the candle's wick, and it
 	# shrank round its middle, floating 1 cm off the wick with little oil.
 	assert_almost_eq(_flame_base(flame), full_base, 0.001, "the flame left the wick")
-	_burn_roads(ceili(float(balance.lantern_oil) / balance.oil_per_length) - roads_to_low)
+	_leave_oil(0)
 	assert_eq(Game.rules.flame(), RunRules.FLAME_OUT)
 	assert_false(flame.visible, "the flame burns with no oil")
 	assert_eq(light.light_energy, 0.0)
@@ -265,8 +263,7 @@ func test_the_flame_follows_the_oil_while_a_visitor_goes() -> void:
 	_settle()
 	Game.submit(Investigate.new(TEST_VISITOR, WAIT))
 	simulate(_carriage, 2, FRAME)
-	for i: int in ceili(float(Game.content.balance().lantern_oil) / Game.content.balance().oil_per_length):
-		Game.rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": &"", "to": &""})
+	Game.rules.state.oil = 0
 	Game.state_changed.emit()
 	simulate(_carriage, 2, FRAME)
 	assert_false((_carriage.find_child("LanternFlame") as MeshInstance3D).visible, "the flame waited for the departure")
@@ -512,9 +509,8 @@ func _settle() -> void:
 	simulate(_carriage, SETTLE_FRAMES, FRAME)
 
 
-func _burn_roads(count: int) -> void:
-	for i: int in count:
-		Game.rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": &"", "to": &""})
+func _leave_oil(points: int) -> void:
+	Game.rules.state.oil = points
 	Game.state_changed.emit()
 	_settle()
 

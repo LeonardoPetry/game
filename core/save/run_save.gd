@@ -21,7 +21,10 @@ extends RefCounted
 ## 10: where each visitor's encounter begins in the fact log (#89).
 ## 11: the window's cloth, the ignored generator and the plan of the visitor
 ## last ignored (#98).
-const SAVE_VERSION := 12
+## 12: the stop the siege was drawn for, in each region (#49).
+## 13: the oil, the lantern's light and place, and the time out and in the dark;
+## each road says whether it was lit (#92).
+const SAVE_VERSION := 13
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -118,6 +121,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_10_to_11(run)
 	if version < 12:
 		run = _from_11_to_12(run)
+	if version < 13:
+		run = _from_12_to_13(run)
 	return run
 
 
@@ -269,6 +274,28 @@ static func _from_11_to_12(run: Variant) -> Variant:
 	return run
 
 
+# Version 12 came before the oil was a field and before the player could put the
+# lantern out (card #92): the rules, which have the balance, count the oil from
+# the facts as they take the run, every road was lit, and no time was counted
+# out of the refuge.
+static func _from_12_to_13(run: Variant) -> Variant:
+	if not run is Dictionary:
+		return run
+	run["oil"] = RunState.OIL_NOT_COUNTED
+	run["oil_steps"] = 0
+	run["lantern_lit"] = true
+	run["lantern_at_window"] = false
+	run["last_drop"] = false
+	run["steps_out"] = 0
+	run["steps_dark"] = 0
+	var facts: Variant = run.get("facts")
+	if facts is Array:
+		for fact: Variant in facts:
+			if fact is Dictionary and fact.get("type") == String(FactTypes.ROAD_TRAVELLED) and fact.get("args") is Dictionary:
+				fact["args"]["lit"] = String(FactTypes.LIT)
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -353,6 +380,8 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if not (data.get("window_covered") is bool and _is_ignored_plan(data)):
 		return false
+	if not _is_lantern(data):
+		return false
 	var facts: Variant = data.get("facts")
 	if not facts is Array:
 		return false
@@ -396,6 +425,21 @@ static func _is_ignored_plan(data: Dictionary) -> bool:
 	if data.get("window_covered") == true and data["ignored_plan"] == String(RunState.IGNORED_AT_WINDOW):
 		return false
 	return RunState.IGNORED_PENDING.has(StringName(data["ignored_plan"])) and data["ignored_due"] > data["time_of_day"]
+
+
+# The oil not counted yet is a new run's or one from before it, which the rules
+# count on load. The numbers stay far below a product that wraps around, and the
+# dark is part of the time out.
+static func _is_lantern(data: Dictionary) -> bool:
+	if not (data.get("oil") is int and data["oil"] >= RunState.OIL_NOT_COUNTED and data["oil"] <= MOST_TIME_OF_DAY):
+		return false
+	for field: String in ["lantern_lit", "lantern_at_window", "last_drop"]:
+		if not data.get(field) is bool:
+			return false
+	for field: String in ["oil_steps", "steps_out", "steps_dark"]:
+		if not _is_count(data.get(field)) or data[field] > MOST_TIME_OF_DAY:
+			return false
+	return data["steps_dark"] <= data["steps_out"]
 
 
 # The carriage is either at the refuge (no region, no point) or on a point of a

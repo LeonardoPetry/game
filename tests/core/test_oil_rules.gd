@@ -2,7 +2,8 @@
 # road burns its length, the way back too, and so does each lantern search at a
 # stop; the refuge fills the lantern again. Without oil the periscope is blind
 # and the lantern shows nothing at a stop, while the door goes on as before.
-# The player reads the oil only from the flame.
+# The player reads the oil only from the flame. What the lit lantern burns by the
+# time, the dark and the strain are in test_lantern_rules.gd (card #92).
 # Left out on purpose: how the flame looks (tests/game/test_carriage_scene.gd)
 # and the knocks that grow with the strain (tests/core/test_knock_rules.gd).
 extends GutTest
@@ -82,20 +83,25 @@ func test_the_strain_counts_on_past_an_empty_lantern() -> void:
 	for i: int in 3:
 		rules.submit(TravelRoad.new(GATE_SIDE))
 	assert_eq(rules.oil_left(), 0)
-	assert_eq(rules.expedition_strain(), 6)
+	assert_eq(rules.expedition_strain(), 8.0, "two lit roads of 2, and a dark one that counts double (card #92)")
 
 
-func test_a_road_gone_from_the_catalog_still_burned_one_length() -> void:
-	var rules := _start(_defs(10, 2))
+# The oil of a run saved before it was a field is counted from the facts (card
+# #92), and the strain of any run is.
+func test_a_road_gone_from_the_catalog_still_counts_one_length() -> void:
+	var defs := _defs(10, 2)
+	var rules := _start(defs)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": ContentFixture.GATE, "to": ContentFixture.GATE})
-	assert_eq(rules.oil_left(), 8)
+	rules.state.facts.record(FactTypes.ROAD_TRAVELLED, 1, {"road": &"road.test.gone", "from": ContentFixture.GATE, "to": ContentFixture.GATE, "lit": FactTypes.LIT})
+	assert_eq(rules.expedition_strain(), 2.0)
+	assert_eq(_counted_again(defs, rules).oil_left(), 8)
 
 
 func test_a_search_gone_from_the_catalog_burned_nothing() -> void:
-	var rules := _at_stop(_defs(10, 2))
+	var defs := _defs(10, 2)
+	var rules := _at_stop(defs)
 	rules.state.facts.record(FactTypes.STOP_SEARCHED, 1, {"stop": STOP, "action": &"investigation.gone"})
-	assert_eq(rules.oil_left(), 8)
+	assert_eq(_counted_again(defs, rules).oil_left(), 8)
 	assert_true(rules.search_sees(&"investigation.gone"))
 
 
@@ -206,6 +212,12 @@ func _at_stop(defs: Array[Resource]) -> RunRules:
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(GATE_NEAR))
 	return rules
+
+
+# The same run with its oil counted from the facts, as one saved before the field.
+func _counted_again(defs: Array[Resource], rules: RunRules) -> RunRules:
+	rules.state.oil = RunState.OIL_NOT_COUNTED
+	return RunRules.new(ContentFixture.db(defs), rules.state)
 
 
 func _seen(rules: RunRules) -> Array[StringName]:

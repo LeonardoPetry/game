@@ -96,6 +96,10 @@ static func balance(impostor_tells: Array[TellDef], min_tells: int = 1, max_fals
 	def.step_loss_per_length = 0.0
 	def.step_loss_per_strain = 0.0
 	def.mischief_chance = 0.0
+	# The time burns no oil and strains nothing unless the test asks (card #92):
+	# the time a test passes for a lightning or a knock would change the flame.
+	def.seconds_per_oil = 0.0
+	def.strain_per_minute = 0.0
 	# Whoever is ignored just leaves unless the test asks (card #98): one who
 	# waits would knock again, and one at the window would wear a grudge, in the
 	# middle of what the other tests look at.
