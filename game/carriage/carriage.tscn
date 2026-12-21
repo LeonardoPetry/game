@@ -325,7 +325,8 @@ shape = SubResource("BoxShape3D_cloth_pick")
 
 [node name="WindowSpot" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
-transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 0.7, 1.2, 0.2)
+transform = Transform3D(0.573576, -0.114004, -0.81118, 0, 0.990268, -0.139173, 0.819152, 0.0798264, 0.567994, 0.8, 1.2, 0.35)
+metadata/fov = 42.0
 
 [node name="Periscope" type="Node3D" parent="Cabin"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, -0.25)
@@ -436,7 +437,7 @@ seat = NodePath("../Walker/Eyes")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)
 
 [node name="WindowFace" parent="." instance=ExtResource("3_portrait")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.35, 0.45, 0.1)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.35, 0.6, 0.1)
 at_window = true
 
 [node name="StepRiders" type="Node3D" parent="."]
@@ -456,7 +457,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
 shape = SubResource("CapsuleShape3D_walker")
 
 [node name="Eyes" type="Camera3D" parent="Walker"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 current = true
 fov = 70.0
 near = 0.05

@@ -33,6 +33,9 @@
 # at its posts: the door, the right window, the periscope hanging from the roof
 # and the hatch in the roof. Each has a spot for the eyes and something the
 # sight finds (an Area3D on the usable layer, its use in the "use" meta);
+# the window's spot leans into the opening and narrows the view (its "fov"
+# meta), so the stop, the stage's sky and a face at the glass fill it (card
+# #108, measured by tests/game/test_window_framing.gd);
 # game/carriage/posts.gd decides when they can be used. The lantern is picked
 # up from its hook and carried in the hand; the hand and where the lantern is
 # carried are only the screen's (the core never reads them).
