@@ -17,13 +17,20 @@ uniform bool fogged = true;
 // a stop, #55): below 1 it thins out in a dither pattern, which the palette
 // keeps, where a transparent panel would need sorting.
 uniform float presence : hint_range(0.0, 1.0) = 1.0;
+// The share of the panel's width that thins out toward each side (x) and of its
+// height toward its foot (y), in the same pattern: a stop's painting stands on
+// the bare ground, and the painted earth ended in a straight cut there, seen
+// through the window past its end (card #108). 0 keeps that edge whole.
+uniform vec2 edge_fade = vec2(0.0);
 
 const int DITHER[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 
 void fragment() {
 	vec4 texel = texture(image, UV);
 	ivec2 cell = ivec2(FRAGCOORD.xy) % 4;
-	if (texel.a < 0.5 || (float(DITHER[cell.y * 4 + cell.x]) + 0.5) / 16.0 > presence) {
+	float side = edge_fade.x > 0.0 ? clamp(min(UV.x, 1.0 - UV.x) / edge_fade.x, 0.0, 1.0) : 1.0;
+	float foot = edge_fade.y > 0.0 ? clamp((1.0 - UV.y) / edge_fade.y, 0.0, 1.0) : 1.0;
+	if (texel.a < 0.5 || (float(DITHER[cell.y * 4 + cell.x]) + 0.5) / 16.0 > presence * min(side, foot)) {
 		discard;
 	}
 	vec3 color = texel.rgb * tint;

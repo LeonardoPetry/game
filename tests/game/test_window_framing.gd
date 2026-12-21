@@ -166,6 +166,22 @@ func test_the_lantern_carried_to_the_window_stays_in_the_cabin() -> void:
 	assert_almost_eq((_carriage.get_node("%Lantern") as Node3D).global_position, hand, Vector3.ONE * 0.001, "walking, it is not in the hand")
 
 
+# The painting's sides and foot thin out into the ground (card #108): a find
+# there would thin out with them, and the window would show half of it.
+func test_no_find_stands_in_the_painting_s_faded_edges() -> void:
+	for stop: StopDef in _stops():
+		var pixels := Vector2(stop.layers[0].texture.get_size())
+		var size := StopView.Painting.size_of(stop.layers[0])
+		for entry: StopFindDef in stop.finds:
+			var image := entry.find.texture.get_size()
+			var half := Vector2(entry.find.height * image.x / float(image.y), entry.find.height) * 0.5 / size
+			var share := Vector2(entry.at) / pixels
+			var side := minf(share.x, 1.0 - share.x) - half.x
+			var bottom := 1.0 - share.y - half.y
+			assert_gt(side, StopView.EDGE_FADE.x, "%s, %s: in a faded side" % [stop.id, entry.find.id])
+			assert_gt(bottom, StopView.EDGE_FADE.y, "%s, %s: in the faded foot" % [stop.id, entry.find.id])
+
+
 func _on_screen_of_the_lantern() -> Rect2:
 	var middle := (_carriage.get_node("%Lantern") as Node3D).global_position
 	var body := Rect2(_walker.eyes.unproject_position(middle), Vector2.ZERO)
