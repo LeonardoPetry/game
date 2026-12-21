@@ -113,6 +113,7 @@ func test_the_mouse_turns_a_free_looking_camera() -> void:
 
 func test_the_move_actions_turn_a_free_looking_camera() -> void:
 	var camera := _new_free_camera()
+	simulate(camera, 1, 0.1)
 	for action: StringName in [&"move_left", &"move_forward"]:
 		Input.action_press(action)
 	simulate(camera, 1, 0.1)
@@ -120,6 +121,24 @@ func test_the_move_actions_turn_a_free_looking_camera() -> void:
 		Input.action_release(action)
 	assert_gt(camera.angles.y, 0.0)
 	assert_gt(camera.angles.x, 0.0)
+
+
+# REGRESSÃO — review of #109: whoever walked up to the periscope holding W saw
+# the lens climb off the visitor by itself.
+func test_a_walk_key_still_held_from_the_walk_does_not_turn_the_lens() -> void:
+	var camera := _new_free_camera()
+	camera.current = false
+	Input.action_press(&"move_forward")
+	simulate(camera, 1, 0.1)
+	camera.make_current()
+	simulate(camera, 3, 0.1)
+	assert_eq(camera.angles, Vector2.ZERO, "the lens turned with the walk's key")
+	Input.action_release(&"move_forward")
+	simulate(camera, 1, 0.1)
+	Input.action_press(&"move_forward")
+	simulate(camera, 1, 0.1)
+	Input.action_release(&"move_forward")
+	assert_gt(camera.angles.x, 0.0, "pressed again, the key does not turn it")
 
 
 # The hook's lens keeps the cursor, and nothing turns a lens that is still or

@@ -47,13 +47,21 @@ var actions := LOOK_ACTIONS
 ## Added to the angles and never kept in them (pitch on x, yaw on y).
 var sway := Vector2.ZERO
 
+# The move actions were let up since the player began to look through it: a key
+# still held from the walk to the post is no wish to turn the lens.
+var _moves_let_up := false
+
 
 func _process(delta: float) -> void:
 	if not current:
+		_moves_let_up = false
 		return
 	var push := Input.get_vector(actions[0], actions[1], actions[2], actions[3])
 	if free_look:
-		push += Input.get_vector(MOVE_ACTIONS[0], MOVE_ACTIONS[1], MOVE_ACTIONS[2], MOVE_ACTIONS[3])
+		var moves := Input.get_vector(MOVE_ACTIONS[0], MOVE_ACTIONS[1], MOVE_ACTIONS[2], MOVE_ACTIONS[3])
+		_moves_let_up = _moves_let_up or moves == Vector2.ZERO
+		if _moves_let_up:
+			push += moves
 	else:
 		push += _cursor_push()
 	if not still:
