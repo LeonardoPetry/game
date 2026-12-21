@@ -129,7 +129,8 @@ func test_the_window_s_post_sees_who_holds_the_step() -> void:
 # REGRESSÃO — review of #108: raised at the window, the lantern hung out of the
 # narrower view, and its flame is the only place the player reads the oil. What
 # the player searches for from here must show too, not behind the lantern, nor
-# behind the arm that holds it out (card #120).
+# behind the arm that holds it out (card #120), and so must a face at the glass
+# or on the step.
 func test_the_lantern_raised_at_the_window_shows_its_flame_and_hides_no_find() -> void:
 	_sit_at_the_window()
 	_carriage.set(&"_lantern_at_window", true)
@@ -152,6 +153,12 @@ func test_the_lantern_raised_at_the_window_shows_its_flame_and_hides_no_find() -
 			assert_false(body.has_point(_walker.eyes.unproject_position(at)), "%s, %s: behind the lantern" % [stop.id, entry.find.id])
 			assert_false(Geometry2D.is_point_in_polygon(_walker.eyes.unproject_position(at), arm), "%s, %s: behind the arm" % [stop.id, entry.find.id])
 	assert_gt(searched, 0, "nothing is searched from the window")
+	var at_glass := (_carriage.get_node("WindowFace") as Node3D).global_position
+	for visitor: VisitorDef in _faces():
+		for foot: Vector3 in [at_glass, StepRiders.SPOTS[0]]:
+			for pixels: float in [-FACE_PIXELS, 0.0, FACE_PIXELS]:
+				var face := _walker.eyes.unproject_position(_face_point(visitor, foot, pixels))
+				assert_false(body.has_point(face) or Geometry2D.is_point_in_polygon(face, arm), "%s at %s: behind the lantern or the arm" % [visitor.id, foot])
 
 
 # REGRESSÃO — review of #108: carried to the window, it went out through the

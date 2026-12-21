@@ -70,7 +70,7 @@ func test_it_hangs_straight_down_however_the_head_turns() -> void:
 func test_on_its_hook_nobody_holds_it() -> void:
 	_settle()
 	assert_false(_held(), "an arm with nothing in its hand")
-	for round: int in 2:
+	for time: int in 2:
 		_carriage.set(&"lantern_in_hand", true)
 		_settle()
 		assert_true(_held(), "taken again, nobody holds it")
@@ -94,9 +94,9 @@ func test_raised_at_the_door_the_fist_holds_it_beside_the_door() -> void:
 	assert_true(eyes.is_position_in_frustum(_grip() + Vector3.UP * FIST_ABOVE), "the fist is cut by the top of the picture")
 
 
-# Raised by the core with nobody carrying it, it hangs beside the door on its
-# own: the arm holds only what the player carries (review of #120: at the door
-# the fist took it off the hook and slid across the cabin with it).
+# REGRESSÃO — review of #120: at the door the fist took a lantern nobody carried
+# off the hook and slid across the cabin with it. Raised by the core alone, it
+# hangs beside the door on its own: the arm holds only what the player carries.
 func test_raised_with_nobody_carrying_it_no_arm_holds_it() -> void:
 	_sit_at_the_door()
 	_carriage.set(&"_lantern_raised", true)
@@ -139,6 +139,14 @@ func test_carried_off_from_the_door_it_hangs_where_the_player_puts_it() -> void:
 	_carriage.set(&"lantern_in_hand", false)
 	_settle()
 	assert_almost_eq(_lantern().global_position, _marker("LanternWindow"), Vector3.ONE * 0.001, "searched at the window, it is elsewhere")
+	# The encounter ends; the core raises it at the next visitor with the player
+	# away: it hangs beside the door again, out of reach.
+	_carriage.set(&"_lantern_at_window", false)
+	_carriage.call(&"_refresh")
+	_carriage.set(&"_lantern_raised", true)
+	_settle()
+	assert_almost_eq(_lantern().global_position, _marker("LanternAtDoor"), Vector3.ONE * 0.001, "the next visitor's raised lantern is elsewhere")
+	assert_false(_carriage.call(&"lantern_can_be_taken"), "taken back while it is raised at the next visitor")
 
 
 func test_at_the_window_s_post_the_fist_holds_it_out() -> void:
@@ -220,9 +228,9 @@ func test_the_fist_does_not_turn_over_however_far_the_head_tilts() -> void:
 		_assert_held_by_the_bail()
 
 
-# The lantern's light is the cabin's only one, and its shadows are the walls',
-# the door's and the bench's: over the flame, the fist threw a blot across the
-# ceiling (review of #120).
+# REGRESSÃO — review of #120: over the flame, the fist threw a blot across the
+# ceiling. The lantern's light is the cabin's only one, and its shadows are the
+# walls', the door's and the bench's.
 func test_the_arm_casts_no_shadow() -> void:
 	var parts := _carriage.get_node("%Arm").find_children("*", "GeometryInstance3D", true, false)
 	assert_gt(parts.size(), 0)
@@ -265,6 +273,10 @@ func test_the_fist_s_bar_runs_along_the_eyes_right_with_the_back_of_the_hand_up(
 		assert_gt(arm.basis.x.dot(Vector3.RIGHT), 0.9, "the bar turns away from the eyes' right, toward %s" % shoulder)
 		if shoulder.z > 0.0:
 			assert_gt(arm.basis.y.y, 0.0, "the back of the hand faces down, toward %s" % shoulder)
+	# The eyes turned: the bar turns with them.
+	var turned := Vector3(cos(0.6), 0.0, -sin(0.6))
+	var arm := Carriage.arm_transform(Vector3.ZERO, Vector3(-0.05, -0.25, 0.5).rotated(Vector3.UP, 0.6), turned)
+	assert_gt(arm.basis.x.dot(turned), 0.95, "the bar stays on the world's right when the eyes turn")
 
 
 # Along the eyes' right there is no square bar to pick: any will do, as long as

@@ -1,10 +1,10 @@
 # Where a 3D model covers the screen and the world, for the tests that check what
 # it hides or goes through (the arm that holds the lantern, card #120).
 #
-# Why the vertices: a bounding box gave the slim forearm the fist's width all
+# Why the triangles: a bounding box gave the slim forearm the fist's width all
 # along it, and covered finds the arm leaves in sight. The convex hull of the
-# vertices on screen is still a little fatter than the model where it bends, so a
-# point left outside is surely in sight. Left out on purpose: the exact outline.
+# triangles on screen is still a little fatter than the model where it bends, so
+# a point left outside is surely in sight. Left out on purpose: the exact outline.
 extends RefCounted
 
 ## Nearer than this to the eyes a vertex is left out: just in front of them it
@@ -27,6 +27,35 @@ static func vertices(model: Node3D) -> PackedVector3Array:
 ## through.
 static func section(model: Node3D, x: float) -> PackedVector3Array:
 	var points := PackedVector3Array()
+	for edge: PackedVector3Array in _edges(model):
+		var a := edge[0]
+		var b := edge[1]
+		if (a.x - x) * (b.x - x) < 0.0:
+			points.append(a.lerp(b, (x - a.x) / (b.x - a.x)))
+	return points
+
+
+## The convex hull, in screen pixels, of the triangles under `model` in front of
+## the eyes, each one cut where it passes them: the sleeve runs past the eyes'
+## plane, and dropping its far vertices dropped the whole forearm.
+static func hull(model: Node3D, eyes: Camera3D) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var to_eyes := eyes.global_transform.affine_inverse()
+	for edge: PackedVector3Array in _edges(model):
+		var a := to_eyes * edge[0]
+		var b := to_eyes * edge[1]
+		var depth_a := -a.z - NEAREST
+		var depth_b := -b.z - NEAREST
+		if depth_a >= 0.0:
+			points.append(eyes.unproject_position(edge[0]))
+		if depth_a * depth_b < 0.0:
+			points.append(eyes.unproject_position(edge[0].lerp(edge[1], depth_a / (depth_a - depth_b))))
+	return Geometry2D.convex_hull(points)
+
+
+# Every edge of every triangle under `model`, in the world, as [from, to].
+static func _edges(model: Node3D) -> Array[PackedVector3Array]:
+	var edges: Array[PackedVector3Array] = []
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for surface: int in mesh.mesh.get_surface_count():
 			var arrays := mesh.mesh.surface_get_arrays(surface)
@@ -34,19 +63,8 @@ static func section(model: Node3D, x: float) -> PackedVector3Array:
 			var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(corners.size()))
 			for first: int in range(0, order.size(), 3):
 				for side: int in 3:
-					var a := mesh.global_transform * corners[order[first + side]]
-					var b := mesh.global_transform * corners[order[first + (side + 1) % 3]]
-					if (a.x - x) * (b.x - x) < 0.0:
-						points.append(a.lerp(b, (x - a.x) / (b.x - a.x)))
-	return points
-
-
-## The convex hull, in screen pixels, of the vertices under `model` in front of
-## the eyes.
-static func hull(model: Node3D, eyes: Camera3D) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	var to_eyes := eyes.global_transform.affine_inverse()
-	for at: Vector3 in vertices(model):
-		if -(to_eyes * at).z >= NEAREST:
-			points.append(eyes.unproject_position(at))
-	return Geometry2D.convex_hull(points)
+					edges.append(PackedVector3Array([
+						mesh.global_transform * corners[order[first + side]],
+						mesh.global_transform * corners[order[first + (side + 1) % 3]],
+					]))
+	return edges
