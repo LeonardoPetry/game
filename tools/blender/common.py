@@ -164,6 +164,27 @@ def export(obj, path):
     print(f"MODEL {os.path.basename(path)} tris={tris} size={d.x:.3f}x{d.z:.3f}x{d.y:.3f} (x, y, z do jogo)")
 
 
+def read_generated(source):
+    """The mesh of a generated model, with its transform applied and its custom
+    normals dropped: they are the generator's, and the reduction outdates them.
+    Merged: glTF splits a vertex at every UV seam, and the reduction would open
+    cracks along them (tools/blender/exterior.py)."""
+    bpy.ops.import_scene.gltf(filepath=source, merge_vertices=True)
+    obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if obj.data.has_custom_normals:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    return obj
+
+
+def base_tones():
+    """The palette's tones a repainted texture may use."""
+    return [t for i, t in enumerate(_tones) if i not in _red | _shadow]
+
+
 def reduce(obj, triangles):
     """Reduces a generated model to about this many triangles: at 480x270 the
     generator's hundreds of thousands are wasted. Returns how many it had."""

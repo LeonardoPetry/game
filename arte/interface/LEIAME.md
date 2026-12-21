@@ -8,7 +8,7 @@ A mão do jogador e as placas que substituem a barra marrom da porta e da parada
 
 | Peça | Original | Arquivo no jogo | Onde aparece |
 | --- | --- | --- | --- |
-| mão | `mao_porta.webp` | `assets/graphics/player/hand_reach.png` (87×120) | sobe da borda de baixo quando o jogador vai até a porta; fica no mundo, sob o shader |
+| mão | `mao_porta.webp` | saiu do jogo no card #121 | até o #121, subia da borda de baixo quando o jogador ia até a porta; no lugar dela entrou a mão 3D (`arte/mao/LEIAME.md`) |
 | placa | `placa_tabua.jpg` | `assets/graphics/ui/plaque.png` (70×24) | cada placa da porta e da parada; o jogo estica a tábua pelas bordas (9-slice), e o texto vai por cima |
 | mãozinha ☞ | `mao_indicadora.jpg` | `assets/graphics/ui/pointer.png` (20×12) | ao lado da placa escolhida, pelo cursor, pelo teclado ou pelo controle |
 

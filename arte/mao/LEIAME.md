@@ -1,4 +1,6 @@
-# A mão que segura a lanterna (card #120)
+# As mãos do jogador (cards #120 e #121)
+
+## A mão que segura a lanterna (card #120)
 
 A mão esquerda do jogador, de luva, fechada na alça da lanterna. Ela aparece sempre que o jogador segura a lanterna: carregando, erguida na porta e para fora da janela. Antes a lanterna flutuava na frente dos olhos, sem ninguém segurando. Por enquanto o punho flutua sozinho, sem braço: a manga que ia do punho até a borda da tela não encaixava na luva e ficou feia (Matheus, 21/12), e saiu até alguém modelar um braço.
 
@@ -8,11 +10,21 @@ Em 21/12/2026, o Matheus gerou no Gemini a imagem do punho fechado e, a partir d
 - `originais/luva_fechada_tripo.glb`: o modelo como o Tripo entregou. É uma malha só, de 500.986 triângulos, com 1 unidade de altura e texturas de 4096 px. É uma mão direita, e o script a espelha.
 - No jogo, em `assets/graphics/player/`: o modelo `hand.glb`, a textura `hand_albedo.png` e o material `glove.tres` (lê a textura com `Nearest`, sem mipmaps, como o da carruagem por fora). Os dois primeiros saem de `tools/blender/hand.py` (como gerar está em `tools/blender/LEIAME.md`). A cena é `game/carriage/carriage.tscn`, no nó `Fist`.
 
+## A mão que alcança a porta (card #121)
+
+A mão direita, de luva aberta, que sobe da borda de baixo quando o jogador vai até a porta. Ela tomou o lugar da mão pintada do #83 (`arte/interface/originais/mao_porta.webp`): ao lado do punho 3D, a pintada tinha outro traço e outra luz.
+
+- `originais/luva_aberta_tripo.glb`: a luva como o Tripo entregou ao Matheus em 21/12/2026, antes do punho fechado. São 437.572 triângulos, com 1 unidade de altura e texturas de 4096 px. É uma mão direita na pose de alcançar, e fica como veio, sem espelhar nem girar.
+- No jogo, em `assets/graphics/player/`: `open_hand.glb` (8.000 triângulos), `open_hand_albedo.png` (512 px) e o material `open_glove.tres`. Os dois primeiros saem de `tools/blender/open_hand.py`. A cena é `game/carriage/carriage.tscn`, no nó `ReachingHand`.
+- `SCALE`, no topo do script, vale só para este modelo: da dobra do pulso à ponta do dedo médio são cerca de 0,8 unidade, que viram 20 cm.
+
 ## Licença: a confirmar antes do merge
+
+Vale para os dois modelos, o punho e a luva aberta.
 
 É a mesma pendência da carruagem por fora (`arte/carruagem/LEIAME.md`): a licença das saídas do plano gratuito do Tripo não foi confirmada, e `creditos/LEIAME.md` só aceita CC0, CC BY ou OFL. O que valer para a carruagem vale para a mão. Se o plano gratuito não servir, o caminho é gerar de novo num plano pago, com a mesma imagem, e medir o modelo novo (ver abaixo).
 
-## O que o tratamento faz
+## O que o tratamento faz no punho (#120)
 
 | | Tripo | No jogo |
 | --- | --- | --- |
@@ -27,7 +39,7 @@ Em 21/12/2026, o Matheus gerou no Gemini a imagem do punho fechado e, a partir d
 
 No jogo, a chama fica embaixo do punho, e a face de cima da mão só recebia a luz ambiente: a luva virava uma mancha preta. O material `glove.tres` liga a contraluz (`backlight`), e a luz da lanterna atravessa um pouco o couro.
 
-## Para gerar de novo a partir de outro modelo
+## Para gerar o punho de novo a partir de outro modelo
 
 As medidas no topo de `tools/blender/hand.py` (`BAR`, `THUMB` e `SCALE`) valem só para este modelo, e um modelo novo sai diferente. Antes de rodar o script sobre ele:
 
