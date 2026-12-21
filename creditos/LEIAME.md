@@ -9,9 +9,9 @@ Origem e licença de cada recurso de terceiros, registradas no momento em que el
 
 O modelo 3D da carruagem por fora (`arte/carruagem/`) foi gerado no plano gratuito do Tripo, e a licença das saídas desse plano não foi confirmada: há páginas do Tripo que dizem CC BY 4.0, e outras que dizem uso não comercial. Ele não entra na `main` antes de alguém conferir no navegador (`arte/carruagem/LEIAME.md`, "Licença"). Se for CC BY, ganha uma linha aqui, com atribuição ao Tripo, e um texto na lista abaixo.
 
-## Pendente: a mão que segura a lanterna (card #120)
+## Pendente: as mãos do jogador (cards #120 e #121)
 
-O punho de luva (`arte/mao/`) também veio do Tripo, com a mesma licença a confirmar. Diferente da carruagem, ele já está no jogo, no nó `Fist` da cabine. O que valer para a carruagem vale para ele: se for CC BY, ganha uma linha aqui com atribuição ao Tripo; se não, é gerado de novo num plano pago (`arte/mao/LEIAME.md`, "Licença").
+O punho de luva e a luva aberta (`arte/mao/`) também vieram do Tripo, com a mesma licença a confirmar. Diferente da carruagem, eles já estão no jogo, nos nós `Fist` e `ReachingHand` da cabine. O que valer para a carruagem vale para eles: se for CC BY, cada um ganha uma linha aqui com atribuição ao Tripo; se não, são gerados de novo num plano pago (`arte/mao/LEIAME.md`, "Licença").
 
 ## O que vai na tela de créditos do jogo
 

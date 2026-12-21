@@ -9,6 +9,7 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 | `cabin.py` | `walls.glb`, `door.glb`, `hatch.glb` | o centro do chão da cabine; a dobradiça da porta (`DoorHinge`); o meio da escotilha (`Hatch`) |
 | `exterior.py` | `exterior.glb` e `exterior_albedo.png`, em `assets/graphics/carriage/` | o centro do chão da cabine, com a parede da porta na porta da cabine (card #118; ver "A carruagem por fora") |
 | `hand.py` | `hand.glb` e `hand_albedo.png`, em `assets/graphics/player/` | o meio da barra da alça da lanterna, dentro do punho (card #120; ver "A mão que segura a lanterna") |
+| `open_hand.py` | `open_hand.glb` e `open_hand_albedo.png`, em `assets/graphics/player/` | o meio da mão (card #121; ver "A mão que alcança a porta") |
 
 `common.py` tem o que os scripts dividem: a paleta, os materiais, as caixas em coordenadas do jogo e a exportação.
 
@@ -65,6 +66,16 @@ Como o `exterior.py`, ele fica fora do `build.sh`, e a textura sai num arquivo �
 ```
 
 Rode `tests/game/test_lantern_fist.gd`: ele confere que o punho segura a lanterna pela alça onde o jogador a segura, que ela pende reta do punho para onde a cabeça virar, sem o punho girar olhando para cima, que ninguém segura a que o jogador não carrega, que o punho e a chama ficam na vista na porta e andando, que o punho não esconde o visitante na porta nem toca o batente da janela, que não faz sombra e que a textura não perde os tons. O `test_window_framing.gd` confere que ele não esconde os achados da janela.
+
+## A mão que alcança a porta (card #121, Proposta)
+
+`open_hand.py` faz o mesmo com a luva aberta (`arte/mao/originais/luva_aberta_tripo.glb`), a mão direita que sobe na porta no lugar da mão pintada do #83. Ela já veio do Tripo na pose certa (mão direita, dorso para o jogador, dedos para cima e para a frente), então o script só a põe em escala, reduz e repinta. Também não tem braço: a borda de baixo da tela corta o punho da luva. A posição e o giro são da cena (`ReachingHand`, nos olhos do jogador). O material `open_glove.tres` é mais escuro e mais lustroso que o do punho, escolhido pelo Matheus em 21/12 numa comparação de capturas: com o do punho, a luva ficava quase cor de pele perto da lanterna. Ele tem mais dois ajustes: um brilho próprio fraco (`emission`), porque com a lanterna apagada a luva caía inteira no tom mais escuro da paleta, e o `z_clip_scale`, que a desenha mais perto dos olhos do que ela está, porque quem chegava à porta com o corpo encostado nela via a mão cortada pela madeira. Para gerar, na raiz do repo:
+
+```bash
+"$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/open_hand.py
+```
+
+Rode `tests/game/test_reaching_hand.gd`: ele confere que a mão só aparece na porta, que sobe e desce pela borda de baixo sem sumir à vista, que a borda corta o punho, que ela não esconde o visitante nem é cortada pela porta, nem com o corpo encostado nela, que não faz sombra e que a textura não perde os tons. O `tests/render/render_test_reaching_hand.gd` confere que ela se lê com a lanterna apagada e que não fica clara demais ao lado dela erguida.
 
 ## Fora de propósito
 

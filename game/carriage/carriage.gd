@@ -50,10 +50,14 @@
 # game/carriage/posts.gd decides when they can be used. The lantern is picked
 # up from its hook and carried in the hand; the hand and where the lantern is
 # carried are only the screen's (the core never reads them).
-# At the door (card #83) the player's hand rises from the bottom of the screen
-# toward the door, until the door's screen sends them back. The hand is drawn in
-# the world, under the final shader, so it gets the palette and the dithering
-# like the rest of the cabin; the plaques are the interface's.
+# At the door (card #83) the player's right hand rises from the bottom of the
+# screen toward the door, until the door's screen sends them back. Since card
+# #121 it is a 3D glove (tools/blender/open_hand.py) that hangs from the eyes:
+# the painted one had another line and another light than the fist beside it. It
+# has no arm either, so the bottom edge of the picture cuts its cuff. Its
+# material (open_glove.tres) draws it nearer the eyes than it is, in front of a
+# door the body leans on, and glows faintly, to be seen with the lantern out.
+# The plaques are the interface's.
 # A knock shakes the door and shakes dust from its top, again every few seconds
 # while nobody is at the door, for the player at the back of the cabin or
 # playing without sound (docs/brainstorm.md, "Andar pela cabine e os postos").
@@ -103,10 +107,12 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 ## render_test_cabin_dark.gd). While a flame burns, the scene's own value holds.
 const DARK_AMBIENT := 2.0
 const DARK_RATE := 2.0
-## How far the painted hand at the door still goes past the bottom of the
-## screen, raised: the sleeve
-## is cut by the image, not by the hand's end.
-const HAND_OVERHANG := 30.0
+## How far below its place at the door the right hand waits, in metres: out of
+## the picture (the scene's transform is where it reaches the door).
+const HAND_DROP := 0.32
+## This close to the bottom of its way the hand is put away: easing toward it, it
+## never quite arrives.
+const HAND_AWAY := 0.01
 ## Seconds between knocks while a visitor waits with nobody at the door, how
 ## long a knock shakes the door, and how far, in radians.
 const KNOCK_EVERY := 6.0
@@ -198,7 +204,8 @@ var _visitor_aim := Vector2.ZERO
 @onready var _shoulder: Marker3D = %Shoulder
 @onready var _lantern_pick: Area3D = %LanternPick
 @onready var _lantern_hook: Area3D = %LanternHook
-@onready var _hand: Control = %Hand
+@onready var _hand: Node3D = %ReachingHand
+@onready var _hand_raised: float = _hand.position.y
 @onready var _dust: CPUParticles3D = %KnockDust
 @onready var _visitor_periscope: SeatedCamera = %VisitorPeriscope
 @onready var _spots: Dictionary[StringName, Node3D] = {
@@ -212,9 +219,11 @@ var _visitor_aim := Vector2.ZERO
 func _ready() -> void:
 	# The glass and the roof would shut the light in: the shadows of the cabin
 	# are the walls', the door's and the bench's, cast by this light. The fist
-	# too: over the flame, it threw a blot across the ceiling.
-	for part: Node in _lantern.find_children("*", "GeometryInstance3D", true, false) + _fist.find_children("*", "GeometryInstance3D", true, false):
-		(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# too: over the flame, it threw a blot across the ceiling. And the right
+	# hand, which would throw one on the door.
+	for model: Node3D in [_lantern, _fist, _hand]:
+		for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_aim_visitor_periscope()
 	Game.state_changed.connect(_refresh)
 	_refresh()
@@ -253,7 +262,7 @@ func _process(delta: float) -> void:
 	_knock_on(delta)
 
 
-## The player came to the door's post or left it: the painted hand rises toward
+## The player came to the door's post or left it: the right hand rises toward
 ## the door or goes down, and the fist holds a carried lantern raised beside the
 ## door or carries it away.
 func approach_door(at_door: bool) -> void:
@@ -467,6 +476,6 @@ func _settle(weight: float) -> void:
 	else:
 		lantern.basis = target.global_basis
 	_lantern.global_transform = lantern
-	var bottom := _hand.get_viewport_rect().size.y
-	var hand_top := bottom - _hand.size.y + HAND_OVERHANG if _at_door else bottom
-	_hand.position.y = lerpf(_hand.position.y, hand_top, weight)
+	var hand_put_away := _hand_raised - HAND_DROP
+	_hand.position.y = lerpf(_hand.position.y, _hand_raised if _at_door else hand_put_away, weight)
+	_hand.visible = _hand.position.y > hand_put_away + HAND_AWAY

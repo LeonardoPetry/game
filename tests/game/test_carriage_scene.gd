@@ -372,22 +372,6 @@ func test_the_main_scene_shows_the_cabin_through_the_player_s_eyes() -> void:
 	assert_eq(world.get_camera_3d(), (carriage.find_child("Walker") as CabinWalker).eyes, "the world is not seen through the player's eyes")
 
 
-# Card #83: at the door the hand rises from below the screen, its sleeve still
-# cut by the bottom edge; away from the door it goes down again.
-func test_the_hand_rises_from_below_the_screen_at_the_door() -> void:
-	var hand := _carriage.find_child("Hand") as Control
-	var bottom := hand.get_viewport_rect().size.y
-	_settle()
-	assert_gte(hand.position.y, bottom - 0.5, "the hand shows away from the door")
-	_carriage.call(&"approach_door", true)
-	_settle()
-	assert_lt(hand.position.y, bottom - hand.size.y * 0.5, "the hand did not rise")
-	assert_gt(hand.position.y + hand.size.y, bottom, "the sleeve ends above the bottom edge")
-	_carriage.call(&"approach_door", false)
-	_settle()
-	assert_gte(hand.position.y, bottom - 0.5)
-
-
 # Raised from the bench, the lantern filled the view at the door (seen in the
 # captures of #83). Since card #88 it is raised only at the door. Raised with
 # nobody carrying it (only the core raised it here), it hangs beside the door

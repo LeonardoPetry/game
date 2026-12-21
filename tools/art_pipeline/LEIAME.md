@@ -104,7 +104,7 @@ Os tamanhos ficam em `moldes.toml` e são **Proposta**: nenhum documento os fixa
 | `texture` | não | textura que se repete no interior 3D: a imagem inteira, 128 px de altura, sem cortar borda (card #76) |
 | `door` | não | a porta da cabine, peça única: 192 px de altura (card #76) |
 | `decal` | sim | decalque projetado nas paredes da cabine: corta a borda vazia e centraliza em 128×128 (card #76) |
-| `hand` | sim | a mão do jogador na porta: corta a borda vazia e reduz para 120 px de altura, com o braço na borda de baixo (card #83) |
+| `hand` | sim | a mão pintada do jogador na porta, fora do jogo desde o card #121: corta a borda vazia e reduz para 120 px de altura, com o braço na borda de baixo (card #83) |
 | `plaque` | sim | a tábua das placas da interface: corta a borda vazia e reduz para 24 px de altura, para o jogo esticar pelas bordas (card #83) |
 | `pointer` | sim | a mãozinha ☞ que marca a placa escolhida: corta a borda vazia e centraliza em 20×12 (card #83) |
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bla03mhd2y52e"
-path="res://.godot/imported/hand_reach.png-54f36a3fd68f877ce412167e0515d853.ctex"
+uid="uid://1hkvd2h30y2l"
+path="res://.godot/imported/open_hand_albedo.png-cfb75cd53a7f74c6af558b016d0faca5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/graphics/player/hand_reach.png"
-dest_files=["res://.godot/imported/hand_reach.png-54f36a3fd68f877ce412167e0515d853.ctex"]
+source_file="res://assets/graphics/player/open_hand_albedo.png"
+dest_files=["res://.godot/imported/open_hand_albedo.png-cfb75cd53a7f74c6af558b016d0faca5.ctex"]
 
 [params]
 

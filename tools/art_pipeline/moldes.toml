@@ -82,8 +82,8 @@ key = false
 fit = "height"
 height = 192
 
-# A mão do jogador que sobe na direção da porta (card #83), desenhada no mundo,
-# sob o shader. Sem a borda vazia, o braço encosta na borda de baixo.
+# A mão pintada do jogador na porta (card #83). Saiu do jogo no card #121, que a
+# trocou por uma 3D; o molde fica para refazê-la. Sem a borda vazia, o braço encosta na borda de baixo.
 [kinds.hand]
 key = true
 fit = "height"

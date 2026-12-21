@@ -30,8 +30,7 @@
 # meet the glove and looked crude (Matheus, 21/12): the fist floats, holding the
 # lantern, until an arm is modelled. Also a skeleton (the fist is one rigid
 # piece, turned by the game), the generator's normal and roughness maps (as the
-# carriage's), and the right hand at the door, which stays the painted one of
-# card #83.
+# carriage's), and the right hand at the door (tools/blender/open_hand.py).
 #
 # Usage, from the repo's root:
 #   "$BLENDER" --background --factory-startup --python tools/blender/hand.py [-- <output folder>]
@@ -44,9 +43,6 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 import common as c  # noqa: E402
-
-sys.path.insert(0, os.path.join(c.ROOT, "tools", "art_pipeline"))
-import palette  # noqa: E402
 
 SOURCE = os.path.join(c.ROOT, "arte", "mao", "originais", "luva_fechada_tripo.glb")
 
@@ -102,32 +98,18 @@ def place(mesh):
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
         bm.to_mesh(mesh)
         bm.free()
-    if mesh.has_custom_normals:
-        bpy.ops.mesh.customdata_custom_splitnormals_clear()
     mesh.update()
     return game
 
 
 def main():
-    tones, red, shadow = palette.load_palette(c.GUIDE)
-    base = [t for i, t in enumerate(tones) if i not in red | shadow]
-
     c.reset_scene()
-    # Merged: glTF splits a vertex at every UV seam, and the reduction would
-    # open cracks along them (tools/blender/exterior.py).
-    bpy.ops.import_scene.gltf(filepath=SOURCE, merge_vertices=True)
-    glove = next(o for o in bpy.context.scene.objects if o.type == "MESH")
-    bpy.ops.object.select_all(action="DESELECT")
-    glove.select_set(True)
-    bpy.context.view_layer.objects.active = glove
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-
+    glove = c.read_generated(SOURCE)
     game = place(glove.data)
     before = c.reduce(glove, TRIANGLES)
     folder = output_folder()
     os.makedirs(folder, exist_ok=True)
-    c.repainted_material(glove, base, TEXTURE, os.path.join(folder, "hand_albedo.png"), "glove", 0.7)
-    # Not "Hand": the painted hand at the door is found by that name.
+    c.repainted_material(glove, c.base_tones(), TEXTURE, os.path.join(folder, "hand_albedo.png"), "glove", 0.7)
     glove.name = "Fist"
 
     path = os.path.join(folder, "hand.glb")

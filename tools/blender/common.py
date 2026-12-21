@@ -31,7 +31,8 @@ GUIDE = os.path.join(ROOT, "docs", "guia-prompts-arte.md")
 _tones, _red, _shadow = load_palette(GUIDE)
 # The reds are left out: only the game's flame may be red (docs/arquitetura.md,
 # section 9), and a model in red would bring it where nothing marks it.
-_TONES = {"#%02X%02X%02X" % t for i, t in enumerate(_tones) if i not in _red | _shadow}
+_BASE = [t for i, t in enumerate(_tones) if i not in _red | _shadow]
+_TONES = {"#%02X%02X%02X" % t for t in _BASE}
 
 
 def output_path(name):
@@ -162,6 +163,27 @@ def export(obj, path):
     tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
     d = obj.dimensions
     print(f"MODEL {os.path.basename(path)} tris={tris} size={d.x:.3f}x{d.z:.3f}x{d.y:.3f} (x, y, z do jogo)")
+
+
+def read_generated(source):
+    """The mesh of a generated model, with its transform applied and its custom
+    normals dropped: they are the generator's, and the reduction outdates them.
+    Merged: glTF splits a vertex at every UV seam, and the reduction would open
+    cracks along them (tools/blender/exterior.py)."""
+    bpy.ops.import_scene.gltf(filepath=source, merge_vertices=True)
+    obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if obj.data.has_custom_normals:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    return obj
+
+
+def base_tones():
+    """The palette's tones a repainted texture may use."""
+    return list(_BASE)
 
 
 def reduce(obj, triangles):

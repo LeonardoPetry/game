@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/roots.png" id="10_roots"]
 [ext_resource type="PackedScene" path="res://game/stage/stage.tscn" id="11_stage"]
 [ext_resource type="PackedScene" path="res://game/stop/stop_view.tscn" id="12_stop_view"]
-[ext_resource type="Texture2D" path="res://assets/graphics/player/hand_reach.png" id="13_hand"]
+[ext_resource type="PackedScene" uid="uid://b3toabex8jsmg" path="res://assets/graphics/player/open_hand.glb" id="13_hand"]
 [ext_resource type="Script" path="res://game/carriage/cabin_walker.gd" id="14_walker"]
 [ext_resource type="Script" path="res://game/carriage/step_riders.gd" id="15_step_riders"]
 [ext_resource type="PackedScene" path="res://game/carriage/ambience.tscn" id="16_ambience"]
@@ -429,18 +429,6 @@ script = ExtResource("2_camera")
 unique_name_in_owner = true
 visible = false
 
-[node name="HandLayer" type="CanvasLayer" parent="."]
-
-[node name="Hand" type="TextureRect" parent="HandLayer"]
-unique_name_in_owner = true
-offset_left = 205.0
-offset_top = 270.0
-offset_right = 292.0
-offset_bottom = 390.0
-mouse_filter = 2
-texture = ExtResource("13_hand")
-stretch_mode = 2
-
 [node name="Stage" parent="." instance=ExtResource("11_stage")]
 
 [node name="StopView" parent="." node_paths=PackedStringArray("stage", "seat") instance=ExtResource("12_stop_view")]
@@ -482,6 +470,11 @@ near = 0.05
 [node name="LanternInHand" type="Marker3D" parent="Walker/Eyes"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, -0.171, -0.45)
+
+[node name="ReachingHand" parent="Walker/Eyes" instance=ExtResource("13_hand")]
+unique_name_in_owner = true
+transform = Transform3D(0.950939, -0.262846, 0.163176, 0.195373, 0.919158, 0.342020, -0.239883, -0.293360, 0.925417, 0.02, -0.225, -0.45)
+visible = false
 
 [node name="Shoulder" type="Marker3D" parent="Walker/Eyes"]
 unique_name_in_owner = true
