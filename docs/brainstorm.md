@@ -201,7 +201,7 @@ Como o óleo entrou no jogo (card #57; as quatro primeiras linhas são **Decidid
 | Onde a lanterna se enche | Cheia a cada volta ao refúgio. Quando o porão (#58) existir, o óleo achado nas paradas passa a decidir quanto o refúgio tem | O óleo pescado encher a lanterna na hora |
 | Comprimento da estrada | Cada estrada tem um comprimento (de 1 a 10), e cada unidade queima o mesmo tanto. As cinco da Feira têm 1 | Um custo só por estrada: "mais longe" seria só contar estradas |
 | A última gota | A busca com a lanterna que gasta a última gota acende a parada até a carruagem partir, e o periscópio enxerga por essa luz. Até lá, a chama fica morrendo | A lanterna apagar no meio da busca: a última gota se perderia |
-| A chama | Quatro estados: cheia, baixa (metade gasta), morrendo (80% gasta) e apagada. Ela diminui e escurece a cabine; apagada, a cabine fica no escuro | Uma chama que diminui sem degraus: a tela leria o número exato, contra "nunca uma barra" |
+| A chama | Quatro estados: cheia, baixa (metade gasta), morrendo (80% gasta) e apagada. Ela diminui e escurece a cabine; apagada, a cabine fica no escuro, mas à vista (ver "A cabine sem chama", no #116) | Uma chama que diminui sem degraus: a tela leria o número exato, contra "nunca uma barra" |
 | Números iniciais | A lanterna leva 12; cada unidade de estrada gasta 2; a busca com a lanterna gasta 1. Dá a volta inteira da Feira (5 estradas) com duas buscas de lanterna, e não as quatro paradas com lanterna. Os números ficam em `content/defs/balance_def.gd` e no `.tres` da lanterna, para o playtest (#53) ajustar | — |
 
 O card #85 revê esta tabela, e o #92 a pôs no código: a estrada continua gastando, a lanterna acesa gasta também por tempo, e o escuro faz a porta bater mais cedo (ver "O relógio, a lanterna e a luz"). Os números que valem são os de lá.
@@ -468,6 +468,7 @@ No código (card #92, **Proposta** do Matheus com o Claude, 21/12; os números s
 | O que já foi visto | O que uma busca com luz mostrou pode ser fisgado depois que a lanterna apaga, de memória, como o achado do relâmpago. A busca feita às cegas pode ser refeita com luz | Só fisgar com a lanterna acesa: o óleo acabando no meio do gancho soltaria a corda sozinho |
 | O peso do escuro | Fica em cada região. Na Feira, o escuro conta em dobro na medida e a chance de baterem é 1,5 vez maior. Abaixo de 1, o escuro é o mais seguro | Um peso só para o jogo todo: a região onde a luz atrai não teria como existir |
 | Acender e apagar | A tecla da lanterna, andando com ela na mão. Na porta e na janela, a mesma tecla ergue, e erguer acende | Apagar também na porta e na janela: a mesma tecla faria duas coisas no mesmo posto |
+| A cabine sem chama (**Decidido**, Leonardo, 19/12, card #116) | Fica escura, mas com as formas e as texturas à vista, como olhos que se acostumam ao escuro em cerca de um segundo. No conjunto, a imagem continua mais escura que com a chama morrendo, onde quer que a lanterna esteja; reacesa, vale na hora só a luz da chama. O visitante na fresta não fica mais visível por isso. O quanto (`DARK_AMBIENT`, em `game/carriage/carriage.gd`) é **Proposta** até o playtest #53 | Tudo preto, como era: o jogador achou que as texturas tinham sumido |
 | A lanterna que o impostor apagou | O jogador não a reacende até a próxima estrada, como o #96 decidiu. A tela diz só "O pavio não pega.", o mesmo que diz sem óleo | Uma mensagem para cada caso: a tela denunciaria o impostor |
 | A última gota | Se a busca ou o óleo dado gastam o último ponto, a lanterna acesa queima até a carruagem partir (#57). Se ele acaba pelo tempo, ela apaga na hora | A última gota também para o tempo: a lanterna nunca apagaria parada |
 
@@ -476,7 +477,6 @@ No código (card #92, **Proposta** do Matheus com o Claude, 21/12; os números s
 - Quanto dura um dia e quando a noite acaba, já que o relógio corre sempre. A lore ("o mundo esqueceu como terminar as coisas") pode responder.
 - O que um impostor recrutado faz no escuro: maldades pequenas dentro, e mais no escuro (ver "A jornada da porta, dos visitantes e do refúgio"). O mal grande fica para o refúgio e o erro com atraso, #50.
 - O peso do escuro nas outras regiões (o da Feira está na tabela acima).
-- Quão escura fica a cabine com a lanterna apagada: hoje, à noite, a tela fica quase toda preta, e a mira e as dicas são o que resta para se achar.
 - Se a lanterna que um impostor apagou deve mesmo ficar sem acender até a próxima estrada (#96), agora que o jogador acende e apaga a dele.
 - O que acontece com um visitante irritado ou frustrado, além de ir embora: em parte respondido pela cena do Segurar e pelo Ignorar (ver "A jornada da porta, dos visitantes e do refúgio").
 - A lanterna vazia na porta: pelo #57, ela ainda revela o brilho no olho, para proteger N. Com a lanterna na mão do jogador, isso deixa de ter sentido físico.

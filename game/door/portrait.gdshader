@@ -15,6 +15,8 @@
 // - The lantern: the figure is lit, with the pipeline's normal map for relief.
 // - `fill`: the night's light outside, as emission, so a figure no lamp reaches
 //   still shows through the gap; `flash` adds the lightning on top of it.
+// - No ambient light: the cabin's rises in the dark so the cabin stays in sight
+//   (card #116), and the visitor would show more with the lantern out.
 //
 // The quad is the portrait plus `headroom` pixels on top, room for the head to
 // rise. Pixel coordinates are counted from the top of the portrait, like the
@@ -24,7 +26,7 @@
 // Left out on purpose: rain and wind on the clothes (no card yet), a
 // palette-aware tint (the final shader maps every color to the palette).
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled;
 
 uniform sampler2D portrait : source_color, filter_nearest;
 uniform sampler2D eyes_closed : source_color, filter_nearest;

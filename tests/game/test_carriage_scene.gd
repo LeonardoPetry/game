@@ -254,6 +254,42 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	assert_eq(light.light_energy, 0.0)
 
 
+# Card #116: with the flame out the eyes get used to the dark, and with it lit
+# the scene's own light is back.
+func test_the_ambient_light_rises_only_while_the_flame_is_out() -> void:
+	_settle()
+	var lit := _ambient_of(_carriage)
+	_leave_oil(1)
+	assert_eq(Game.rules.flame(), RunRules.FLAME_DYING)
+	assert_almost_eq(_ambient_of(_carriage), lit, 0.001, "a dying flame already raised it")
+	_leave_oil(0)
+	assert_almost_eq(_ambient_of(_carriage), Carriage.DARK_AMBIENT, 0.1)
+	_leave_oil(Game.content.balance().lantern_oil)
+	assert_almost_eq(_ambient_of(_carriage), lit, 0.001)
+
+
+# REGRESSÃO — review of #116: relit, the ambient light went down as slowly as it
+# had risen, and on top of the flame it showed more oil than there was.
+func test_a_relit_flame_burns_alone_at_once() -> void:
+	_settle()
+	var lit := _ambient_of(_carriage)
+	_leave_oil(0)
+	Game.rules.state.oil = 1
+	Game.state_changed.emit()
+	simulate(_carriage, 1, FRAME)
+	assert_almost_eq(_ambient_of(_carriage), lit, 0.001)
+
+
+# Two cabins from the same scene shared the environment's resource, and the dark
+# of one lit the other.
+func test_the_dark_of_a_cabin_is_its_own() -> void:
+	_settle()
+	var other := _new_carriage()
+	var lit := _ambient_of(other)
+	_leave_oil(0)
+	assert_almost_eq(_ambient_of(other), lit, 0.001)
+
+
 # REGRESSÃO — review of #57: a visitor an action sent away (the lightning then)
 # holds the door and the lantern while they go, but not the flame.
 func test_the_flame_follows_the_oil_while_a_visitor_goes() -> void:
@@ -513,6 +549,10 @@ func _leave_oil(points: int) -> void:
 	Game.rules.state.oil = points
 	Game.state_changed.emit()
 	_settle()
+
+
+func _ambient_of(carriage: Node3D) -> float:
+	return (carriage.get_node("WorldEnvironment") as WorldEnvironment).environment.ambient_light_energy
 
 
 # The height of the flame's bottom, in the lantern's space.

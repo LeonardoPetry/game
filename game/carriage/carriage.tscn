@@ -51,6 +51,7 @@ radius = 0.18
 height = 1.6
 
 [sub_resource type="Environment" id="Environment_night"]
+resource_local_to_scene = true
 background_mode = 1
 background_color = Color(0.02, 0.018, 0.016, 1)
 ambient_light_source = 2
