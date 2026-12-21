@@ -22,8 +22,6 @@ FITS = ("height", "box")
 class Molds:
     kinds: dict
     waist_overrides: dict = field(default_factory=dict)
-    # The side of the square box, in pixels, of an image whose kind has a "box" fit.
-    box_overrides: dict = field(default_factory=dict)
 
     def mold(self, kind):
         if kind not in self.kinds:
@@ -61,7 +59,9 @@ class Molds:
             return _resize(img, w, h)
         if mold.get("trim", True):
             img = _trim(img)
-        side = self.box_overrides.get(stem)
+        # Of the kind, not of the image alone: the same original can be a find in
+        # a painting and a loose item.
+        side = mold.get("box_overrides", {}).get(stem)
         bw, bh = (side, side) if side else (mold["width"], mold["height"])
         scale = min(bw / img.shape[1], bh / img.shape[0])
         w, h = max(1, round(img.shape[1] * scale)), max(1, round(img.shape[0] * scale))
@@ -82,8 +82,7 @@ def load_molds(path):
         for key in needed:
             if key not in mold:
                 raise ValueError(f"molde '{name}': falta '{key}'")
-    return Molds(kinds=kinds, waist_overrides=data.get("waist_overrides", {}),
-                 box_overrides=data.get("box_overrides", {}))
+    return Molds(kinds=kinds, waist_overrides=data.get("waist_overrides", {}))
 
 
 def _bounds(img):
