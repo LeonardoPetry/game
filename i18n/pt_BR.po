@@ -531,6 +531,18 @@ msgstr "Pegar a lanterna"
 msgid "ui.use.hang_lantern"
 msgstr "Pendurar a lanterna"
 
+#. No canto de baixo à direita, andando com a lanterna acesa na mão.
+msgid "ui.use.put_out_lantern"
+msgstr "Apagar a lanterna"
+
+#. No canto de baixo à direita, andando com a lanterna apagada na mão.
+msgid "ui.use.light_lantern"
+msgstr "Acender a lanterna"
+
+#. No mesmo canto, apagado: a lanterna não acende. Vale para a falta de óleo e para a que um impostor apagou, sem dizer qual dos dois.
+msgid "ui.use.lantern_will_not_light"
+msgstr "O pavio não pega."
+
 #. Sob a mira, andando: baixar o pano remendado sobre a janela.
 msgid "ui.use.cover_window"
 msgstr "Baixar o pano"
@@ -607,9 +619,9 @@ msgstr "Segurar a porta"
 msgid "ui.control.door_ignore"
 msgstr "Ignorar"
 
-#. Pausa, lista dos controles: erguer a lanterna que está na mão.
+#. Pausa, lista dos controles: a lanterna que está na mão. Andando, acende e apaga; na porta e na janela, ergue.
 msgid "ui.control.lantern"
-msgstr "Erguer a lanterna"
+msgstr "Usar a lanterna"
 
 #. Pausa, lista dos controles: mirar o gancho na escotilha.
 msgid "ui.control.hook_aim"

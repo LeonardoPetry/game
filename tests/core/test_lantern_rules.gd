@@ -234,6 +234,22 @@ func test_putting_out_the_lantern_at_the_window_darkens_the_stop() -> void:
 	assert_false(rules.lantern_lights_stop())
 
 
+# Hung at the window, it burns dry there and stays there: the hand takes it down
+# in the dark as in the light.
+func test_a_lantern_burnt_dry_at_the_window_still_hangs_there() -> void:
+	var rules := _out(4)
+	rules.submit(TravelRoad.new(GATE_NEAR))
+	rules.submit(SearchStop.new(LANTERN))
+	assert_true(rules.lantern_hangs_at_window())
+	rules.submit(PassTime.new(120 * SECOND))
+	assert_false(rules.lantern_burns())
+	assert_false(rules.lantern_lights_stop())
+	assert_true(rules.lantern_hangs_at_window(), "it went back to its hook on its own")
+	assert_true(rules.submit(TakeLanternDown.new()))
+	assert_false(rules.lantern_hangs_at_window())
+	assert_false(rules.submit(TakeLanternDown.new()))
+
+
 # The last drop of a search lights the visit (#57), but only as long as the
 # player lets it burn.
 func test_the_last_drop_put_out_is_gone() -> void:

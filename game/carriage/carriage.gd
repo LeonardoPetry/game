@@ -223,11 +223,10 @@ func visitor_periscope() -> SeatedCamera:
 
 
 ## Whether the lantern hangs where the player can take it: not while it is raised
-## at a visitor, nor already in hand.
+## at a visitor, nor already in hand. At the window too (card #92): the posts tell
+## the core it came down.
 func lantern_can_be_taken() -> bool:
-	# Hung at the window by its search it stays there, lighting the stop, until
-	# the carriage rides on: the core counts the stop lit (review of #88).
-	return not lantern_in_hand and not _lantern_raised and not _lantern_at_window
+	return not lantern_in_hand and not _lantern_raised
 
 
 ## Whether a knock is shaking the door now.
@@ -312,7 +311,7 @@ func _refresh() -> void:
 	_door_open = false
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
-	_lantern_at_window = Game.rules != null and Game.rules.lantern_lights_stop()
+	_lantern_at_window = Game.rules != null and Game.rules.lantern_hangs_at_window()
 	_update_lantern_pick()
 
 

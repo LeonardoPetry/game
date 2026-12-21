@@ -790,11 +790,17 @@ func searched_this_visit(action_id: StringName) -> bool:
 	return false
 
 
-## Whether the lantern hangs at the window, lighting the stop: from its search
-## until the carriage leaves or the player takes it down (card #92), except while
-## it is raised at a visitor. A lantern that is out lights nothing (card #57).
+## Whether the lantern lights the stop from the window. One that is out lights
+## nothing (card #57).
 func lantern_lights_stop() -> bool:
-	if not state.lantern_at_window or not lantern_burns():
+	return lantern_hangs_at_window() and lantern_burns()
+
+
+## Whether the lantern hangs at the window: from its search, which only a burning
+## one hangs there, until the carriage leaves or the player takes it down (card
+## #92), except while it is raised at a visitor. Burnt dry there, it stays.
+func lantern_hangs_at_window() -> bool:
+	if not state.lantern_at_window:
 		return false
 	var visitor := visitor_at_door()
 	return visitor == &"" or not investigated_this_encounter(visitor, LANTERN)
@@ -1678,7 +1684,7 @@ func _put_out_lantern() -> bool:
 
 
 func _take_lantern_down() -> bool:
-	if not lantern_lights_stop():
+	if not lantern_hangs_at_window():
 		return false
 	state.lantern_at_window = false
 	return true

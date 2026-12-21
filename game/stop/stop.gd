@@ -157,12 +157,22 @@ func _takes_the_hook_out() -> bool:
 	return Game.rules != null and Game.rules.state.post == RunState.POST_HATCH and not _hook.is_out() and _can_throw
 
 
-# Each search once a visit: the lantern stays raised until the carriage leaves.
+# Each search while it serves (_serves).
 func _search(action_id: StringName) -> void:
 	if not _plaque.visible or _hook.is_out():
 		return
-	if not Game.rules.searched_this_visit(action_id):
+	if _serves(action_id):
 		Game.submit(SearchStop.new(action_id))
+
+
+# Each search once a visit. The lantern hangs at the window instead, and may be
+# taken down and raised there again (card #92); one that will not light is raised
+# once, since it shows nothing.
+func _serves(action_id: StringName) -> bool:
+	var rules := Game.rules
+	if action_id == StopView.LANTERN and (rules.lantern_burns() or rules.can_light_lantern()):
+		return not rules.lantern_hangs_at_window()
+	return not rules.searched_this_visit(action_id)
 
 
 func _refresh() -> void:
@@ -194,7 +204,7 @@ func _update() -> void:
 	if crowd != null:
 		crowd.aim(_target)
 	for button: InvestigationButton in _buttons:
-		var taken := shown and Game.rules.searched_this_visit(button.action_id)
+		var taken := shown and not _serves(button.action_id)
 		# Not offered off: a lantern the player does not carry is no choice at
 		# all (card #102), and a search taken this visit serves no more (#103).
 		var carried := button.action_id != StopView.LANTERN or lantern_in_hand
