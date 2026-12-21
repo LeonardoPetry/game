@@ -31,7 +31,8 @@ GUIDE = os.path.join(ROOT, "docs", "guia-prompts-arte.md")
 _tones, _red, _shadow = load_palette(GUIDE)
 # The reds are left out: only the game's flame may be red (docs/arquitetura.md,
 # section 9), and a model in red would bring it where nothing marks it.
-_TONES = {"#%02X%02X%02X" % t for i, t in enumerate(_tones) if i not in _red | _shadow}
+_BASE = [t for i, t in enumerate(_tones) if i not in _red | _shadow]
+_TONES = {"#%02X%02X%02X" % t for t in _BASE}
 
 
 def output_path(name):
@@ -182,7 +183,7 @@ def read_generated(source):
 
 def base_tones():
     """The palette's tones a repainted texture may use."""
-    return [t for i, t in enumerate(_tones) if i not in _red | _shadow]
+    return list(_BASE)
 
 
 def reduce(obj, triangles):

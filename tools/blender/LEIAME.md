@@ -75,7 +75,7 @@ Rode `tests/game/test_lantern_fist.gd`: ele confere que o punho segura a lantern
 "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/open_hand.py
 ```
 
-Rode `tests/game/test_reaching_hand.gd`: ele confere que a mão só aparece na porta, que sobe e desce pela borda de baixo sem sumir à vista, que a borda corta o punho, que ela não esconde o visitante nem é cortada pela porta, nem com o corpo encostado nela, que não faz sombra e que a textura não perde os tons. O `tests/render/render_test_cabin_dark.gd` confere que ela se lê com a lanterna apagada.
+Rode `tests/game/test_reaching_hand.gd`: ele confere que a mão só aparece na porta, que sobe e desce pela borda de baixo sem sumir à vista, que a borda corta o punho, que ela não esconde o visitante nem é cortada pela porta, nem com o corpo encostado nela, que não faz sombra e que a textura não perde os tons. O `tests/render/render_test_reaching_hand.gd` confere que ela se lê com a lanterna apagada e que não fica clara demais ao lado dela erguida.
 
 ## Fora de propósito
 

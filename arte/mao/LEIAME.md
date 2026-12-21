@@ -22,7 +22,7 @@ A mão direita, de luva aberta, que sobe da borda de baixo quando o jogador vai 
 
 Vale para os dois modelos, o punho e a luva aberta.
 
-É a mesma pendência da carruagem por fora (`arte/carruagem/LEIAME.md`): a licença das saídas do plano gratuito do Tripo não foi confirmada, e `creditos/LEIAME.md` só aceita CC0, CC BY ou OFL. O que valer para a carruagem vale para a mão. Se o plano gratuito não servir, o caminho é gerar de novo num plano pago, com a mesma imagem, e medir o modelo novo (ver abaixo).
+É a mesma pendência da carruagem por fora (`arte/carruagem/LEIAME.md`): a licença das saídas do plano gratuito do Tripo não foi confirmada, e `creditos/LEIAME.md` só aceita CC0, CC BY ou OFL. O que valer para a carruagem vale para as mãos. Se o plano gratuito não servir, o caminho é gerar de novo num plano pago e medir o modelo novo: o punho sai da mesma imagem (as medidas estão abaixo), e a luva aberta ainda não tem a imagem de origem registrada aqui.
 
 ## O que o tratamento faz no punho (#120)
 

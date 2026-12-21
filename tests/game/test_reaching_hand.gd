@@ -2,7 +2,8 @@
 # of the painted hand of card #83, which next to the 3D fist (card #120) had
 # another line and another light. These check that it comes up from below the
 # picture at the door and goes back, that the picture's edge cuts its cuff (it
-# has no arm), and that it hides no one, goes through nothing, casts no shadow
+# has no arm), and that it hides neither the visitor nor the raised lantern, is never
+# cut by the door, casts no shadow
 # and keeps its texture's tones.
 # Left out on purpose: how the glove looks, which Matheus picked from captures
 # (21/12).
@@ -92,6 +93,17 @@ func test_it_hides_neither_the_visitor_nor_the_shadow() -> void:
 	for part: String in ["Figure", "Shadow"]:
 		var at := _walker.eyes.unproject_position((portrait.get_node(part) as Node3D).global_position)
 		assert_false(Geometry2D.is_point_in_polygon(at, hull), "the hand hides the %s" % part)
+
+
+# The flame is the only place the oil is read (card #57).
+func test_it_covers_nothing_of_the_raised_lantern_nor_the_fist() -> void:
+	_carriage.set(&"lantern_in_hand", true)
+	_carriage.set(&"_lantern_raised", true)
+	_sit_at_the_door()
+	var hull := OnScreen.hull(_hand(), _walker.eyes)
+	for part: String in ["%Lantern", "%Fist"]:
+		var other := OnScreen.hull(_carriage.get_node(part) as Node3D, _walker.eyes)
+		assert_eq(Geometry2D.intersect_polygons(hull, other).size(), 0, "the hand covers the %s" % part)
 
 
 # The door swings outward: shut, it is the nearest it gets.

@@ -12,7 +12,6 @@
 extends GutTest
 
 const RenderFixture := preload("res://tests/helpers/render_fixture.gd")
-const OnScreen := preload("res://tests/helpers/on_screen.gd")
 const CARRIAGE_SCENE := "res://game/carriage/carriage.tscn"
 const SEED := 20261214
 ## Pitch and yaw of the head toward the door, the bench and the side walls.
@@ -24,8 +23,6 @@ const LANTERN_SPOTS: Array[String] = ["LanternRest", "LanternWindow", "LanternAt
 ## Share of the picture a tone needs to be something the player sees, and not
 ## the grain or the edge of a window.
 const SEEN_SHARE := 0.05
-## Most of the hand at the door that may be lost in the dark.
-const HAND_LOST := 0.4
 const SETTLE_FRAMES := 90
 const FRAME := 1.0 / 30.0
 
@@ -76,32 +73,6 @@ func test_the_dark_stays_darker_than_a_dying_flame() -> void:
 		var dark := _mean_luma(await _look(LOOKS[i]))
 		for spot: String in LANTERN_SPOTS:
 			assert_lt(dark, float(dying[i][spot]), "the dark toward %s, against %s" % [LOOKS[i], spot])
-
-
-# REGRESSÃO — review of #121: the painted hand at the door needed no light; the
-# 3D glove, darker than the cabin, fell whole on the darkest tone with the
-# lantern out. Its faint glow keeps its shape in sight.
-func test_the_hand_at_the_door_keeps_its_shape_with_the_lantern_out() -> void:
-	_leave_oil(0)
-	Game.rules.state.post = RunState.POST_DOOR
-	var walker := _carriage.get_node("Walker") as CabinWalker
-	walker.lock_to(_carriage.get_node("%DoorSpot") as Node3D)
-	_carriage.call(&"approach_door", true)
-	await wait_process_frames(SETTLE_FRAMES)
-	simulate(_carriage, SETTLE_FRAMES, FRAME)
-	var image := await _fixture.render(get_tree())
-	var hull := OnScreen.hull(_carriage.get_node("%ReachingHand") as Node3D, walker.eyes)
-	var inside := 0
-	var lost := 0
-	var darkest: Color = RenderFixture.tones(RenderFixture.PALETTE).reduce(
-		func(a: Color, b: Color) -> Color: return a if a.get_luminance() < b.get_luminance() else b)
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			if Geometry2D.is_point_in_polygon(Vector2(x, y), hull):
-				inside += 1
-				lost += int(image.get_pixel(x, y).is_equal_approx(darkest))
-	assert_gt(inside, 1000, "the hand is not at the door")
-	assert_lt(float(lost) / inside, HAND_LOST, "share of the hand on the darkest tone")
 
 
 func _leave_oil(points: int) -> void:
