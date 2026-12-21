@@ -23,7 +23,8 @@
 # them too, for ANSWER_SECONDS and what came of it (farewell_key), and they go
 # as the answer says: in toward the door (opened, or forced), up onto the step
 # (let climb), or aside out of the gap (held, ignored, gone). Aside, since the
-# backdrop stands just behind them: there is no depth to walk back into.
+# backdrop stands just behind them: there is no depth to walk back into. Whoever
+# goes in dissolves at the end, in the middle of the open door (card #115).
 # Breathing and the blinking rhythm are decoration
 # (section 6): their own generator, never a rule.
 # The same scene shows the face of an ignored visitor at the right window
@@ -34,9 +35,8 @@
 # the eyes there never shine.
 #
 # Left out on purpose: the tells the portrait does not carry (rain that does not
-# wet, the voice ones), which come with the rain and the voice (#46); the
-# visitor seen from above through the periscope, which for now only searches the
-# stops (#55); the flash lighting the cabin through the gap.
+# wet, the voice ones), which come with the rain and the voice (#46); the flash
+# lighting the cabin through the gap.
 extends Node3D
 
 const NO_BREATH := &"tell.no_breath"
@@ -77,10 +77,16 @@ const READ_SECONDS := 1.5
 ## read it and watch them go.
 const ANSWER_SECONDS := 3.0
 ## Where each way of going takes the figure by the end of the departure, in
-## metres. The camera is on +z, through the door.
-const GO_IN := Vector3(0.0, 0.0, 0.4)
+## metres. The camera is on +z, through the door. Whoever goes in stands right of
+## the opening, where the gap shows them: they come to its middle and stop just
+## short of the wall, where they fill it (card #115). Straight ahead the wall cut
+## them in half, and past it the frame would: the portraits are wider than it.
+const GO_IN := Vector3(-0.45, 0.0, 0.2)
 const GO_UP := Vector3(0.0, 0.45, 0.0)
 const GO_ASIDE := Vector3(-0.9, 0.0, 0.0)
+## Seconds the figure takes to dissolve at the end of going in: whole in the open
+## door, it would vanish from one frame to the next (review of #115).
+const FADE_SECONDS := 0.6
 ## The share of the departure spent before they start to move: first the line
 ## is read.
 const MOVE_FROM := 0.35
@@ -366,7 +372,11 @@ func _apply() -> void:
 	_figure_material.set_shader_parameter(&"eyes_shut", 1.0 if _blink_left > 0.0 else 0.0)
 	_figure_material.set_shader_parameter(&"shine", 1.0 if eyes_shine else 0.0)
 	_figure_material.set_shader_parameter(&"flash", flash)
-	_shadow_material.set_shader_parameter(&"strength", flash if casts_shadow else 0.0)
+	var gone := 0.0
+	if _leaving and _going == GO_IN:
+		gone = clampf(1.0 - _leaving_left / FADE_SECONDS, 0.0, 1.0)
+	_figure_material.set_shader_parameter(&"gone", gone)
+	_shadow_material.set_shader_parameter(&"strength", flash * (1.0 - gone) if casts_shadow else 0.0)
 	_backdrop_material.set_shader_parameter(&"flash", flash)
 
 

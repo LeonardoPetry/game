@@ -87,7 +87,7 @@ func test_the_muffle_opens_with_the_door() -> void:
 	var halfway := Carriage.muffle_cutoff(Carriage.GAP_ANGLE * 0.5)
 	assert_almost_eq(halfway, sqrt(Carriage.MUFFLE_SHUT_HZ * Carriage.MUFFLE_GAP_HZ), 0.01, "halfway in degrees is halfway in octaves")
 	assert_almost_eq(Carriage.muffle_cutoff(-0.2), Carriage.MUFFLE_SHUT_HZ, 0.01, "a knock's shake past shut")
-	assert_almost_eq(Carriage.muffle_cutoff(2.0), Carriage.MUFFLE_OPEN_HZ, 0.01)
+	assert_almost_eq(Carriage.muffle_cutoff(Carriage.OPEN_ANGLE + 0.2), Carriage.MUFFLE_OPEN_HZ, 0.01, "a shake past open")
 
 
 func test_the_gap_lets_the_voice_through_and_shut_muffles_it_again() -> void:
@@ -244,6 +244,29 @@ func test_the_gap_that_sends_the_visitor_away_opens_while_they_go() -> void:
 	assert_almost_eq(_door_angle(), Carriage.GAP_ANGLE, 0.01, "the gap never opened as they went")
 	simulate(_carriage, ceili(departure / FRAME) + SETTLE_FRAMES, FRAME)
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the gap stayed open after they went")
+
+
+# REGRESSÃO — review of #115: whoever goes in walks to the middle of the door,
+# out of a lens that stayed on where they stood; who is turned away walks out of it.
+func test_the_roof_periscope_follows_whoever_goes_in() -> void:
+	for command: Command in [OpenDoor.new(TEST_VISITOR), HoldDoor.new(TEST_VISITOR)]:
+		Game.start_run(SEED)
+		Game.state_changed.emit()
+		_settle()
+		var roof := _carriage.call(&"visitor_periscope") as SeatedCamera
+		Game.submit(command)
+		simulate(_carriage, floori(Portrait.departure_seconds(Game.rules, TEST_VISITOR) * 0.95 / FRAME), FRAME)
+		var figure := _carriage.get_node("Portrait/Figure") as MeshInstance3D
+		var box := figure.global_transform * figure.get_aabb()
+		var head := box.get_center() + Vector3(0.0, box.size.y * 0.25, 0.0) - roof.global_position
+		var look := Basis.from_euler(Vector3(roof.angles.x + roof.sway.x, roof.angles.y + roof.sway.y, 0.0))
+		var off := rad_to_deg((-look.z).angle_to(head))
+		if command is OpenDoor:
+			assert_lt(off, 3.0, "the lens lost who went in")
+		else:
+			assert_gt(off, 10.0, "the lens followed who was turned away")
+		simulate(_carriage, SETTLE_FRAMES, FRAME)
+		assert_eq(roof.sway, Vector2.ZERO, "the lens did not come back")
 
 
 func test_a_new_run_shuts_the_gap() -> void:
