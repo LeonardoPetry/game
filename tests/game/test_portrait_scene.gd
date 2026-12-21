@@ -307,6 +307,22 @@ func test_who_is_let_in_goes_toward_the_door() -> void:
 	assert_gt(_portrait.leave_offset().z, 0.1)
 
 
+# REGRESSÃO — review of #115: whole in the middle of the open door, whoever went
+# in vanished from one frame to the next. Who walks aside leaves the gap on foot.
+func test_who_goes_in_fades_into_the_dark_as_they_end() -> void:
+	Game.submit(OpenDoor.new(IMPOSTOR))
+	var departure := Portrait.departure_seconds(Game.rules, IMPOSTOR)
+	_step(departure - Portrait.FADE_SECONDS - 2.0 * FRAME)
+	assert_eq(float(_param(&"gone")), 0.0, "fading before the end")
+	_step(Portrait.FADE_SECONDS)
+	assert_gt(float(_param(&"gone")), 0.9, "still there as they vanish")
+	_step(4.0 * FRAME)
+	assert_eq(float(_param(&"gone")), 0.0, "the next one comes faded")
+	Game.submit(HoldDoor.new(HUMAN))
+	_step(Portrait.departure_seconds(Game.rules, HUMAN) - 2.0 * FRAME)
+	assert_eq(float(_param(&"gone")), 0.0, "who is turned away fades")
+
+
 func test_who_climbs_goes_up_onto_the_step() -> void:
 	Game.submit(LetClimb.new(IMPOSTOR))
 	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) - 2.0 * FRAME)

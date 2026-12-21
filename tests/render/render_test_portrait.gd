@@ -107,6 +107,17 @@ func test_the_lightning_brightens_the_figure() -> void:
 	assert_gt(flash.get_pixel(at.x, at.y).get_luminance(), night.get_pixel(at.x, at.y).get_luminance() + 0.1)
 
 
+# Card #115: whoever went in dissolves pixel by pixel of the art.
+func test_going_takes_the_figure_away_pixel_by_pixel() -> void:
+	var there := _count_not(await _render_figure({}), BACKGROUND)
+	_screen.queue_free()
+	var half := _count_not(await _render_figure({&"gone": 0.5}), BACKGROUND)
+	_screen.queue_free()
+	var gone := _count_not(await _render_figure({&"gone": 1.0}), BACKGROUND)
+	assert_almost_eq(half, there / 2, there / 10, "half gone")
+	assert_eq(gone, 0, "something stays once gone")
+
+
 func test_the_relief_turns_the_figure_toward_the_lantern() -> void:
 	# The lantern lights the figure through the pipeline's normal map, green up
 	# as Godot reads it: tilted toward the light a pixel is brighter than flat,

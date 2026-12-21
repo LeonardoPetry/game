@@ -159,6 +159,8 @@ var _knock_strength := 1.0
 var _door_angle := 0.0
 # A visitor pushes against the door the player holds (card #94).
 var _pushed := false
+# Where the roof's lens was aimed, at the visitor standing at the door.
+var _visitor_aim := Vector2.ZERO
 
 @onready var _door_hinge: Node3D = %DoorHinge
 @onready var _cabin: Node3D = $Cabin
@@ -211,6 +213,9 @@ func _process(delta: float) -> void:
 		if _departure_left <= 0.0:
 			_shown_visitor = &""
 			_refresh()
+	# Whoever goes in walks to the middle of the door, out of a lens that stayed
+	# (review of #115); who is turned away walks out of it.
+	_visitor_periscope.sway = _aim_at_figure() - _visitor_aim if _door_open else Vector2.ZERO
 	_settle(1.0 - exp(-SETTLE_RATE * delta))
 	# Decoration only (section 6): a steady wobble, no generator, so it never
 	# touches a rule.
@@ -278,15 +283,20 @@ func knock_strength() -> float:
 # render layer of the visitor (5, "visitor", on the portrait's meshes), since a
 # near plane past the wall cut it into planks and a black band.
 func _aim_visitor_periscope() -> void:
-	var figure := get_node_or_null(^"Portrait/Figure") as MeshInstance3D
-	if figure == null:
-		return
-	var box := figure.global_transform * figure.get_aabb()
-	var at := box.get_center() + Vector3(0.0, box.size.y * 0.25, 0.0) - _visitor_periscope.global_position
-	var center := Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	var center := _aim_at_figure()
+	_visitor_aim = center
 	_visitor_periscope.angles = center
 	_visitor_periscope.limits = Rect2(center - Vector2(0.12, 0.2), Vector2(0.24, 0.4))
 	_visitor_periscope.turn_speed = StopView.PERISCOPE_TURN_SPEED
+
+
+# The pitch and yaw from the roof's lens to the upper half of the figure at the
+# door, wherever it is now.
+func _aim_at_figure() -> Vector2:
+	var figure := get_node(^"Portrait/Figure") as MeshInstance3D
+	var box := figure.global_transform * figure.get_aabb()
+	var at := box.get_center() + Vector3(0.0, box.size.y * 0.25, 0.0) - _visitor_periscope.global_position
+	return Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
 
 
 func _knock_on(delta: float) -> void:
