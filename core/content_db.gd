@@ -369,6 +369,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: a number below zero" % numbers.id)
 		if numbers.hook_follow_share + numbers.hook_lost_share > 1.0:
 			problems.append("%s: the hook's follow and lost shares pass one together" % numbers.id)
+		if numbers.seconds_per_oil < 0.0 or numbers.strain_per_length < 0.0 or numbers.strain_per_minute < 0.0:
+			problems.append("%s: the time gives oil back or the expedition strains below zero" % numbers.id)
 		if numbers.lantern_oil < 1 or numbers.oil_per_length < 0:
 			problems.append("%s: the lantern holds no oil or a road gives it back" % numbers.id)
 		if numbers.flame_low_from <= 0.0 or numbers.flame_low_from >= numbers.flame_dying_from:
@@ -398,6 +400,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: it has no map" % region_def.id)
 		else:
 			problems.append_array(_check_refs(region_def.id, [region_def.map]))
+		if region_def.dark_strain_factor < 0.0 or region_def.dark_knock_factor < 0.0:
+			problems.append("%s: its dark weighs below zero" % region_def.id)
 		if region_def.stage == null:
 			problems.append("%s: it has no stage" % region_def.id)
 		else:

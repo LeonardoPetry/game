@@ -938,3 +938,64 @@ func test_siege_values_outside_their_shape_are_rejected() -> void:
 		var data: Dictionary = str_to_var(text)
 		cases[i].call(data["run"])
 		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+# The lantern (card #92): its oil, its light and its place, and the time out and
+# in the dark that the strain counts.
+func test_the_lantern_and_the_time_out_come_back_the_same() -> void:
+	var state := _run_on_the_map(_map_content()).state
+	state.oil = 7
+	state.oil_steps = 31
+	state.lantern_lit = false
+	state.lantern_at_window = true
+	state.last_drop = true
+	state.steps_out = 900
+	state.steps_dark = 200
+	var back := RunSave.from_text(RunSave.to_text(state))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq([back.oil, back.oil_steps, back.lantern_lit, back.lantern_at_window, back.last_drop, back.steps_out, back.steps_dark], [7, 31, false, true, true, 900, 200])
+	assert_eq(back.to_dict(), state.to_dict())
+
+
+func test_a_version_12_run_leaves_its_oil_to_be_counted_and_its_roads_lit() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_run_on_the_map(_map_content()).state))
+	data["save_version"] = 12
+	for field: String in ["oil", "oil_steps", "lantern_lit", "lantern_at_window", "last_drop", "steps_out", "steps_dark"]:
+		assert_true((data["run"] as Dictionary).erase(field), field)
+	var roads := 0
+	for fact: Dictionary in data["run"]["facts"]:
+		roads += int((fact["args"] as Dictionary).erase("lit"))
+	assert_gt(roads, 0, "the run travelled no road")
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.oil, RunState.OIL_NOT_COUNTED)
+	assert_true(back.lantern_lit)
+	assert_eq([back.steps_out, back.steps_dark], [0, 0])
+	assert_eq(back.facts.count(FactTypes.ROAD_TRAVELLED, {"lit": FactTypes.LIT}), roads)
+
+
+func test_lantern_values_outside_their_shape_are_rejected() -> void:
+	var text := RunSave.to_text(_run_on_the_map(_map_content()).state)
+	var cases: Dictionary = {
+		"oil": [RunState.OIL_NOT_COUNTED - 1, RunSave.MOST_TIME_OF_DAY + 1, 3.5, null],
+		"oil_steps": [-1, RunSave.MOST_TIME_OF_DAY + 1, "1"],
+		"lantern_lit": [1, null],
+		"lantern_at_window": ["yes"],
+		"last_drop": [0],
+		"steps_out": [-1, RunSave.MOST_TIME_OF_DAY + 1],
+		# More dark than time out.
+		"steps_dark": [-1, 1 << 30],
+	}
+	for field: String in cases:
+		for value: Variant in cases[field]:
+			var data: Dictionary = str_to_var(text)
+			data["run"][field] = value
+			assert_null(RunSave.from_text(var_to_str(data)), "%s = %s was accepted" % [field, value])
+	var unlit: Dictionary = str_to_var(text)
+	for fact: Dictionary in unlit["run"]["facts"]:
+		(fact["args"] as Dictionary).erase("lit")
+	assert_null(RunSave.from_text(var_to_str(unlit)), "a road that does not say whether it was lit")

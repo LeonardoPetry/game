@@ -25,7 +25,11 @@
 # The lantern is picked up from where it hangs and carried (decided by Leonardo
 # on 18/12): in hand is only the screen's, since no rule reads it, and the door
 # and the window offer to raise it only to a player who carries it. Hung at the
-# window by its search, it leaves the hand.
+# window by its search, it leaves the hand, and interact takes it back down from
+# there (TakeLanternDown). In the hand of a player walking, its key puts it out
+# and lights it (card #92, game/ui/lantern_hint.gd says which): its light is the
+# core's (LightLantern, PutOutLantern), since it burns oil and hides from the
+# road. At the door and the window the same key raises it, which lights it.
 #
 # The cloth rolled above the window (card #98, game/carriage/window_cloth.gd)
 # is used from walking like the lantern: interact lets it down over the window,
@@ -88,7 +92,7 @@ var _at := RunState.WALKING
 var _looking_at_visitor := false
 # Whom the roof's lens looks at: another at the door is not theirs to see.
 var _watched := &""
-var _lantern_lit_stop := false
+var _lantern_hung := false
 
 
 func _ready() -> void:
@@ -127,6 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if post() == RunState.WALKING and event.is_action_pressed(&"interact"):
 		if not use(walker.aimed()):
 			return
+	elif shows_lantern_key() and event.is_action_pressed(&"lantern"):
+		Game.submit(PutOutLantern.new() if Game.rules.lantern_burns() else LightLantern.new())
 	elif post() != RunState.WALKING and event.is_action_pressed(&"leave_post"):
 		leave()
 	else:
@@ -143,6 +149,12 @@ func lantern_in_hand() -> bool:
 	return carriage.get(&"lantern_in_hand")
 
 
+## Whether the lantern's key puts it out and lights it now: in the hand of a
+## player walking the cabin.
+func shows_lantern_key() -> bool:
+	return Game.rules != null and not covered and post() == RunState.WALKING and lantern_in_hand()
+
+
 ## Uses what the sight found: takes or hangs the lantern, or goes to a post.
 ## Answers whether anything happened.
 func use(pick: Area3D) -> bool:
@@ -150,6 +162,10 @@ func use(pick: Area3D) -> bool:
 		return false
 	match _use_of(pick):
 		TAKE_LANTERN:
+			# The core first: in the hand while it still hangs at the window, it
+			# would be taken back out of it (_on_state_changed).
+			if Game.rules != null and Game.rules.lantern_hangs_at_window():
+				Game.submit(TakeLanternDown.new())
 			_set_lantern_in_hand(true)
 			return true
 		HANG_LANTERN:
@@ -353,7 +369,7 @@ func _set_lantern_in_hand(in_hand: bool) -> void:
 # The lantern's search hangs it at the window: it leaves the hand then, and
 # again each time the core hangs it back there after a visitor it was raised at.
 func _on_state_changed() -> void:
-	var lit := Game.rules != null and Game.rules.lantern_lights_stop()
-	if lit and not _lantern_lit_stop and lantern_in_hand():
+	var hung := Game.rules != null and Game.rules.lantern_hangs_at_window()
+	if hung and not _lantern_hung and lantern_in_hand():
 		_set_lantern_in_hand(false)
-	_lantern_lit_stop = lit
+	_lantern_hung = hung

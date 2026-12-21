@@ -16,3 +16,11 @@ extends Resource
 ## What the region does to the expedition beyond its map: the Feira's siege
 ## (SiegeDef, card #49). None: the region only has its roads and stops.
 @export var mechanic: RoadMechanicDef
+
+@export_group("Dark")
+## What the dark weighs here (card #92; docs/brainstorm.md, "O custo do
+## escuro"): how many times faster the expedition's strain grows on a road and
+## in the time with the lantern out, and what it multiplies the chance of a
+## knock by. Below 1, the dark is the safer choice in this region.
+@export_range(0.0, 5.0) var dark_strain_factor: float = 2.0
+@export_range(0.0, 5.0) var dark_knock_factor: float = 1.5

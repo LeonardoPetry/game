@@ -9,7 +9,8 @@
 # a verb low in the middle, and "[R] Levantar" is in the lower right corner, as
 # at the door. At the right window it offers the searches taken from there (the
 # lantern, "[Q] Erguer a lanterna"), only while they serve: the lantern only to
-# a player who carries it, and each search until it is taken this visit. The
+# a player who carries it, and each search while it serves in this visit
+# (RunRules.search_serves). The
 # lightning is the weather (card #90): nothing calls it, and its flash shows the
 # stop to whoever stands at the window or the periscope when it falls.
 # The periscope is a post of its own: posts.gd calls look_through_periscope as
@@ -134,12 +135,13 @@ func periscope_blind() -> bool:
 
 
 ## Searches the stop through the periscope and raises it, as the player stops at
-## its post. Looking again is the same search, the one of this visit.
+## its post. Looking again is the same search, the one of this visit, unless it
+## was made blind and there is light now (card #92).
 func look_through_periscope() -> void:
 	if Game.rules == null or not Game.rules.can_watch_stop():
 		return
 	# The siege's crowd hides the stop: the periscope looks at it unsearched.
-	if Game.rules.can_search_stop() and not Game.rules.searched_this_visit(StopView.PERISCOPE) and not Game.submit(SearchStop.new(StopView.PERISCOPE)):
+	if Game.rules.can_search_stop() and Game.rules.search_serves(StopView.PERISCOPE) and not Game.submit(SearchStop.new(StopView.PERISCOPE)):
 		return
 	view.raise_periscope()
 
@@ -157,11 +159,10 @@ func _takes_the_hook_out() -> bool:
 	return Game.rules != null and Game.rules.state.post == RunState.POST_HATCH and not _hook.is_out() and _can_throw
 
 
-# Each search once a visit: the lantern stays raised until the carriage leaves.
 func _search(action_id: StringName) -> void:
 	if not _plaque.visible or _hook.is_out():
 		return
-	if not Game.rules.searched_this_visit(action_id):
+	if Game.rules.search_serves(action_id):
 		Game.submit(SearchStop.new(action_id))
 
 
@@ -194,9 +195,9 @@ func _update() -> void:
 	if crowd != null:
 		crowd.aim(_target)
 	for button: InvestigationButton in _buttons:
-		var taken := shown and Game.rules.searched_this_visit(button.action_id)
+		var taken := shown and not Game.rules.search_serves(button.action_id)
 		# Not offered off: a lantern the player does not carry is no choice at
-		# all (card #102), and a search taken this visit serves no more (#103).
+		# all (card #102), and a search that serves no more goes (#103).
 		var carried := button.action_id != StopView.LANTERN or lantern_in_hand
 		button.visible = carried and not taken
 		button.disabled = not carried or taken

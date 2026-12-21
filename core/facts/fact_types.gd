@@ -36,7 +36,10 @@ const DOOR_FORCED := &"door_forced"
 ## region.
 const REGION_ENTERED := &"region_entered"
 ## The carriage took a road from one point of the map to another. Args: road,
-## from, to (map points).
+## from, to (map points), lit (LIT or DARK, card #92: whether the player kept the
+## lantern lit, with oil, as the carriage set off; one an impostor put out burns
+## again on the road, so it counts as lit). The dark feeds the expedition's
+## strain.
 const ROAD_TRAVELLED := &"road_travelled"
 ## Someone told the player a rumor, now a note on the map. Args: rumor.
 const RUMOR_HEARD := &"rumor_heard"
@@ -49,7 +52,8 @@ const QUESTION_ASKED := &"question_asked"
 ## The player chose the opening the encounter unlocked: the visitor opened up.
 ## Args: visitor.
 const OPENED_UP := &"opened_up"
-## The player searched the stop the carriage is at. Args: stop, action.
+## The player searched the stop the carriage is at. Args: stop, action, saw
+## (SAW or BLIND): whether the search had the light it needs (card #92).
 const STOP_SEARCHED := &"stop_searched"
 ## A search showed the player a find for the first time in the run. Args: stop,
 ## find.
@@ -90,16 +94,14 @@ const VISITOR_FELL := &"visitor_fell"
 ## only who looks finds them gone. Args: visitor.
 const VISITOR_FLED := &"visitor_fled"
 ## An impostor riding inside took some oil on a road (card #96), as much as
-## BalanceDef.mischief_oil, read when the oil is counted, like a road's length.
-## Args: visitor.
+## BalanceDef.mischief_oil. Args: visitor.
 const OIL_TAKEN := &"oil_taken"
 ## An impostor riding inside put the lantern out on a road (card #96): it stays
 ## out until the next road. Args: visitor.
 const LANTERN_SNUFFED := &"lantern_snuffed"
 ## The player gave the visitor at the door oil from the lantern, through the
 ## conversation (card #89): they went away satisfied. The oil is the choice's
-## (ChoiceDef.oil), read when the oil is counted, like a road's length. Args:
-## visitor, choice.
+## (ChoiceDef.oil). Args: visitor, choice.
 const OIL_GIVEN := &"oil_given"
 ## A visitor the player ignored looked in at the uncovered window and saw them
 ## (card #98): the pretending fell. A face at a covered window sees nobody and
@@ -112,6 +114,14 @@ const SIEGE_BEGAN := &"siege_began"
 ## off (card #49): turned away, like one ignored. Whoever was at the door records
 ## visitor_ignored instead. Args: visitor.
 const VISITOR_ABANDONED := &"visitor_abandoned"
+
+## The values of the lit arg: every arg of a fact is a name, never a bool.
+const LIT := &"yes"
+const DARK := &"no"
+## Whether a search saw (STOP_SEARCHED): one that needs the lantern's light is
+## blind with the lantern out.
+const SAW := &"yes"
+const BLIND := &"no"
 
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
@@ -136,11 +146,11 @@ const ARGS: Dictionary[StringName, Array] = {
 	VISITOR_LEFT: ["visitor"],
 	DOOR_FORCED: ["visitor"],
 	REGION_ENTERED: ["region"],
-	ROAD_TRAVELLED: ["road", "from", "to"],
+	ROAD_TRAVELLED: ["road", "from", "to", "lit"],
 	RUMOR_HEARD: ["rumor"],
 	QUESTION_ASKED: ["visitor", "question", "tone"],
 	OPENED_UP: ["visitor"],
-	STOP_SEARCHED: ["stop", "action"],
+	STOP_SEARCHED: ["stop", "action", "saw"],
 	FIND_SEEN: ["stop", "find"],
 	HOOK_THROWN: ["stop", "find"],
 	HOOK_HELD: ["stop", "find", "by"],

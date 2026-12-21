@@ -3,8 +3,9 @@
 # each region entered, the visitors of the run and the fact log. It holds ids,
 # never resources, and turns into primitives and back, which is all the save
 # needs. Fields for the hold and refuge arrive with the cards that use them,
-# each with a save_version bump (RunSave). The oil (#57) needs none: it comes
-# from the roads and searches in the fact log. The time of day and the post
+# each with a save_version bump (RunSave). The oil is a field since the lit
+# lantern burns it by the time (#92), as are the light itself and the time out,
+# which feed the expedition's strain. The time of day and the post
 # (#87) are fields: time passes every tenth of a second, too often for a fact.
 # So are the day's weather and when its next lightning falls (#90), which the
 # time is compared with. The window's cloth and what the last visitor ignored
@@ -46,6 +47,9 @@ const IGNORED_AT_WINDOW := &"at_window"
 const IGNORED_PENDING: Array[StringName] = [IGNORED_WAIT, IGNORED_WINDOW, IGNORED_AT_WINDOW]
 ## No plan of an ignored visitor is waiting for its time.
 const NOTHING_DUE := -1
+## The oil of a new run, and of one saved before it was a field (card #92): the
+## rules, which have the balance, count it as they take the run.
+const OIL_NOT_COUNTED := -1
 
 var run_seed: int
 var day: int = 1
@@ -81,6 +85,24 @@ var window_covered := false
 var ignored: StringName = &""
 var ignored_plan: StringName = &""
 var ignored_due: int = NOTHING_DUE
+## The oil left in the lantern, in the points of BalanceDef.lantern_oil, or
+## OIL_NOT_COUNTED (card #92). Only for the rules: the screen asks the flame.
+var oil: int = OIL_NOT_COUNTED
+## The PassTime steps the lit lantern has burned of its next point of oil.
+var oil_steps: int = 0
+## The player keeps the lantern lit. It burns only with oil too, and not while
+## an impostor's harm keeps it out (RunRules.lantern_burns).
+var lantern_lit := true
+## The lantern hangs at the window, where its search left it (card #57), until
+## the carriage leaves or the player takes it down.
+var lantern_at_window := false
+## A search or a gift spent the last oil with the lantern burning: that drop
+## lights the rest of the visit.
+var last_drop := false
+## The PassTime steps out in the region since the refuge, and how many of them
+## were in the dark: what the expedition's strain counts of the time.
+var steps_out: int = 0
+var steps_dark: int = 0
 
 
 func _init(seed_of_run: int) -> void:
@@ -113,6 +135,13 @@ func to_dict() -> Dictionary:
 		"ignored": String(ignored),
 		"ignored_plan": String(ignored_plan),
 		"ignored_due": ignored_due,
+		"oil": oil,
+		"oil_steps": oil_steps,
+		"lantern_lit": lantern_lit,
+		"lantern_at_window": lantern_at_window,
+		"last_drop": last_drop,
+		"steps_out": steps_out,
+		"steps_dark": steps_dark,
 	}
 
 
@@ -136,4 +165,11 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.ignored = StringName(data["ignored"])
 	state.ignored_plan = StringName(data["ignored_plan"])
 	state.ignored_due = int(data["ignored_due"])
+	state.oil = int(data["oil"])
+	state.oil_steps = int(data["oil_steps"])
+	state.lantern_lit = bool(data["lantern_lit"])
+	state.lantern_at_window = bool(data["lantern_at_window"])
+	state.last_drop = bool(data["last_drop"])
+	state.steps_out = int(data["steps_out"])
+	state.steps_dark = int(data["steps_dark"])
 	return state

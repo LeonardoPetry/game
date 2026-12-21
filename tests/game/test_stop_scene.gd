@@ -467,12 +467,6 @@ func test_the_lantern_goes_to_the_window_and_back_to_its_hook() -> void:
 	Game.submit(SearchStop.new(LANTERN))
 	carriage._process(5.0)
 	assert_almost_eq(lantern.global_position, (carriage.get_node("%LanternWindow") as Node3D).global_position, Vector3.ONE * 0.01)
-	# REGRESSÃO — review of #88: it could be "taken" from the window and stayed
-	# drawn there, in a hand the door then let raise it. It hangs there while the
-	# core counts the stop lit, until the carriage rides on.
-	var pick := carriage.get_node("%LanternPick") as Area3D
-	assert_false(_posts().can_use(pick), "the lantern lighting the stop can be taken")
-	assert_eq(pick.collision_layer, 0)
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	carriage._process(5.0)
 	assert_almost_eq(lantern.global_position, (carriage.get_node("%LanternRest") as Node3D).global_position, Vector3.ONE * 0.01)

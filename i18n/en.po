@@ -532,6 +532,18 @@ msgstr "Take the lantern"
 msgid "ui.use.hang_lantern"
 msgstr "Hang the lantern"
 
+#. Low right corner, walking with the lit lantern in hand.
+msgid "ui.use.put_out_lantern"
+msgstr "Put out the lantern"
+
+#. Low right corner, walking with the lantern out in hand.
+msgid "ui.use.light_lantern"
+msgstr "Light the lantern"
+
+#. Same corner, dimmed: the lantern will not light. Said for no oil and for the one an impostor put out, without telling which.
+msgid "ui.use.lantern_will_not_light"
+msgstr "The wick won't catch."
+
 #. Under the sight, walking: let the patched cloth down over the window.
 msgid "ui.use.cover_window"
 msgstr "Let the cloth down"
@@ -608,9 +620,9 @@ msgstr "Hold the door"
 msgid "ui.control.door_ignore"
 msgstr "Ignore"
 
-#. Pause, list of controls: raise the lantern in hand.
+#. Pause, list of controls: the lantern in hand. Walking, it lights and goes out; at the door and the window it is raised.
 msgid "ui.control.lantern"
-msgstr "Raise the lantern"
+msgstr "Use the lantern"
 
 #. Pause, list of controls: aim the hook at the hatch.
 msgid "ui.control.hook_aim"

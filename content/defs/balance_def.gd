@@ -65,22 +65,32 @@ extends Resource
 @export_group("Oil")
 ## What a full lantern holds: it leaves the refuge full (card #57). The screen
 ## shows the flame (RunRules.flame), not this number.
-@export_range(1, 100) var lantern_oil: int = 12
+@export_range(1, 100) var lantern_oil: int = 20
 ## Oil burned by each length of road (RoadDef.length), both ways.
 @export_range(0, 100) var oil_per_length: int = 2
+## Seconds the lit lantern takes to burn one point of oil out in a region, on
+## top of the roads (card #92). 0: the time burns none.
+@export_range(0.0, 3600.0) var seconds_per_oil: float = 60.0
 ## Share of a full lantern burned from which the flame burns low, and from which
 ## it is dying: what the screen shows instead of the oil.
 @export_range(0.0, 1.0) var flame_low_from: float = 0.5
 @export_range(0.0, 1.0) var flame_dying_from: float = 0.8
 
+@export_group("Strain")
+## What the expedition's strain counts since the refuge (card #92): this much
+## for each length of road, and for each minute out. In the dark both grow
+## RegionDef.dark_strain_factor times faster.
+@export_range(0.0, 100.0) var strain_per_length: float = 2.0
+@export_range(0.0, 100.0) var strain_per_minute: float = 0.5
+
 @export_group("Knocks")
 ## The chance that a road brings someone to knock (card #94): this much, plus
 ## per_strain for each point of the expedition's strain, up to most, and then
-## times dark_factor when the lantern is out. Never past certain.
+## times the region's dark_knock_factor when the lantern is out. Never past
+## certain.
 @export_range(0.0, 1.0) var knock_chance: float = 0.4
 @export_range(0.0, 1.0) var knock_chance_per_strain: float = 0.05
 @export_range(0.0, 1.0) var knock_chance_most: float = 0.9
-@export_range(1.0, 5.0) var knock_dark_factor: float = 1.5
 ## Seconds after the road until they knock, drawn between these two.
 @export_range(0.0, 600.0) var knock_delay_least: float = 3.0
 @export_range(0.0, 600.0) var knock_delay_most: float = 12.0
