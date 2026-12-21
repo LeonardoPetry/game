@@ -265,7 +265,19 @@ func test_the_ambient_light_rises_only_while_the_flame_is_out() -> void:
 	_leave_oil(0)
 	assert_almost_eq(_ambient_of(_carriage), Carriage.DARK_AMBIENT, 0.1)
 	_leave_oil(Game.content.balance().lantern_oil)
-	assert_almost_eq(_ambient_of(_carriage), lit, 0.1)
+	assert_almost_eq(_ambient_of(_carriage), lit, 0.001)
+
+
+# REGRESSÃO — review of #116: relit, the ambient light went down as slowly as it
+# had risen, and on top of the flame it showed more oil than there was.
+func test_a_relit_flame_burns_alone_at_once() -> void:
+	_settle()
+	var lit := _ambient_of(_carriage)
+	_leave_oil(0)
+	Game.rules.state.oil = 1
+	Game.state_changed.emit()
+	simulate(_carriage, 1, FRAME)
+	assert_almost_eq(_ambient_of(_carriage), lit, 0.001)
 
 
 # Two cabins from the same scene shared the environment's resource, and the dark

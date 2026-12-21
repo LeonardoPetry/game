@@ -83,8 +83,8 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 	RunRules.FLAME_OUT: Vector3.ZERO,
 }
 ## The ambient light with the flame out (card #116), and how quickly the eyes get
-## used to it. Picked by the picture: the shapes and the boards show, and the
-## cabin is still darker than with a dying flame (tests/render/
+## used to it. Picked by the picture: the shapes and the boards show, and
+## the picture as a whole is still darker than with a dying flame (tests/render/
 ## render_test_cabin_dark.gd). While a flame burns, the scene's own value holds.
 const DARK_AMBIENT := 2.0
 const DARK_RATE := 2.0
@@ -207,8 +207,12 @@ func _process(delta: float) -> void:
 	var size := maxf(look.x * (1.0 + flicker), 0.01)
 	_lantern_flame.scale = Vector3.ONE * size
 	_lantern_flame.position.y = _flame_base + _flame_half_height * size
-	var ambient := DARK_AMBIENT if _flame == RunRules.FLAME_OUT else _lit_ambient
-	_ambient.ambient_light_energy = lerpf(_ambient.ambient_light_energy, ambient, 1.0 - exp(-DARK_RATE * delta))
+	# Relit, the flame's light is alone at once: the two together would show more
+	# oil than there is.
+	if _flame == RunRules.FLAME_OUT:
+		_ambient.ambient_light_energy = lerpf(_ambient.ambient_light_energy, DARK_AMBIENT, 1.0 - exp(-DARK_RATE * delta))
+	else:
+		_ambient.ambient_light_energy = _lit_ambient
 	_knock_on(delta)
 
 
