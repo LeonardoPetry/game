@@ -173,6 +173,21 @@ func test_aiming_at_the_dark_calls_nobody() -> void:
 	assert_eq(Game.rules.visitor_at_door(), &"")
 
 
+func test_the_periscope_aimed_at_the_dark_calls_nobody() -> void:
+	_go_to_siege()
+	_enter(RunState.POST_PERISCOPE)
+	_periscope().angles = _periscope().limits.end
+	_periscope()._process(0.0)
+	# The cursor left on a named face does not aim.
+	_move_mouse(_share_of(SECOND).clamp(Vector2.ZERO, Vector2.ONE))
+	_periscope().angles = _periscope().limits.end
+	_periscope()._process(0.0)
+	_step(FRAME)
+	assert_false((_stop.get_node("%Call") as Control).is_visible_in_tree())
+	_press_key(KEY_E)
+	assert_eq(Game.rules.visitor_at_door(), &"")
+
+
 func test_the_caption_says_the_crowd_closed_in() -> void:
 	var caption := _main.find_children("*", "JourneyCaption", true, false)[0] as JourneyCaption
 	_go_to_siege()

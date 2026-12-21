@@ -43,7 +43,7 @@
 # is still there. Whether a post still has a use is this screen's to judge:
 # the core only keeps where the player is (the simulator does not walk).
 # The pause (game/ui/pause.gd) frees the cursor itself and stops this node with
-# the tree; the next frame after it catches the cursor again if the player walks.
+# the tree; the next frame after it catches the cursor again where the mouse looks.
 # The sight opens wider on something usable and says what using it does
 # (card #103, game/ui/crosshair.gd): the verb comes from here, which knows what
 # each thing is for.

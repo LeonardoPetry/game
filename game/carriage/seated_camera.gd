@@ -1,9 +1,9 @@
 # A camera that turns in place, within limits of its own (card #42): the look
 # actions turn it at a steady speed (the right stick, docs/arquitetura.md,
-# section 11), and so does the cursor near the window's edges, where the cursor
-# is free. It was the seated camera of the cabin; since card #88 the player
+# section 11), and at the hook's lens so does the cursor near the window's edges.
+# It was the seated camera of the cabin; since card #88 the player
 # walks (game/carriage/cabin_walker.gd), and these are the cameras the player
-# looks through standing at a post with the cursor free: the stop's periscope
+# looks through standing at a post: the stop's periscope
 # (card #55), the hook's lens (card #56) and the periscope that looks down at
 # the visitor from the roof. Only the one the player looks through turns.
 # The name stays from #42: the scenes and the tests know it by it.
@@ -26,8 +26,8 @@ const SEAT_LIMITS := Rect2(-PITCH_DOWN, -YAW_LIMIT, PITCH_DOWN + PITCH_UP, 2.0 *
 ## The share of the window, from each edge, where the cursor turns the camera.
 const EDGE_BAND := Vector2(0.12, 0.08)
 const LOOK_ACTIONS: Array[StringName] = [&"look_left", &"look_right", &"look_up", &"look_down"]
-const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back"]
-## The angle of view on foot, in degrees, that CabinWalker.MOUSE_TURN is for.
+## The angle of view on foot, in degrees, that CabinWalker.MOUSE_TURN is for (the
+## walker's eyes in carriage.tscn).
 const WALK_FOV := 70.0
 
 ## Pitch (x) and yaw (y) away from facing the door.
@@ -58,7 +58,8 @@ func _process(delta: float) -> void:
 		return
 	var push := Input.get_vector(actions[0], actions[1], actions[2], actions[3])
 	if free_look:
-		var moves := Input.get_vector(MOVE_ACTIONS[0], MOVE_ACTIONS[1], MOVE_ACTIONS[2], MOVE_ACTIONS[3])
+		var walk := CabinWalker.MOVE_ACTIONS
+		var moves := Input.get_vector(walk[0], walk[1], walk[2], walk[3])
 		_moves_let_up = _moves_let_up or moves == Vector2.ZERO
 		if _moves_let_up:
 			push += moves

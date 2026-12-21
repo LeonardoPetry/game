@@ -149,6 +149,11 @@ func test_the_periscope_looks_freely_and_stands_still_under_the_map() -> void:
 	assert_lt(roof.angles.y, before.y, "the lens stayed still after the map")
 
 
+# The mouse's rate through a lens is worked out from the view on foot.
+func test_the_lens_knows_the_view_on_foot() -> void:
+	assert_almost_eq(_walker().eyes.fov, SeatedCamera.WALK_FOV, 0.001)
+
+
 func _move_mouse(by: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.relative = by
