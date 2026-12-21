@@ -18,13 +18,16 @@
 # collision is still boxes too, under Walls. The flame on the lantern's wick is
 # the game's, not the model's: it is the only place the player reads the oil
 # (card #57), shrinking and dimming the cabin as it burns, and gone when the
-# lantern is out. The light burns inside the lantern's body, so the body casts
-# no shadow. At a stop (card #55) the lantern goes to the right window, where
-# the view stands, and stays there until the carriage leaves or it is raised at
-# a visitor. Raised, it hangs left of the gap's line of sight, beside the door
-# (cards #76 and #88): in the line, the sprite of #76 hid the visitor, and the
-# model is as wide. The roots on the left wall
-# are a Proposal that waits for card #17 (what the living carriage is);
+# lantern is out. The cabin then stays dim but in sight, as eyes used to the
+# dark would have it (decided by Leonardo on 19/12, card #116): with only the
+# scene's ambient light, the whole picture fell on the palette's darkest tone
+# and looked like textures that did not load. The light burns inside the
+# lantern's body, so the body casts no shadow. At a stop (card #55) the lantern
+# goes to the right window, where the view stands, and stays there until the
+# carriage leaves or it is raised at a visitor. Raised, it hangs left of the
+# gap's line of sight, beside the door (cards #76 and #88): in the line, the
+# sprite of #76 hid the visitor, and the model is as wide. The roots on the left
+# wall are a Proposal that waits for card #17 (what the living carriage is);
 # deleting the Roots node removes them.
 # The player walks the cabin (card #88, game/carriage/cabin_walker.gd) and stops
 # at its posts: the door, the right window, the periscope hanging from the roof
@@ -79,6 +82,12 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 	RunRules.FLAME_DYING: Vector3(0.45, 0.3, 3.0),
 	RunRules.FLAME_OUT: Vector3.ZERO,
 }
+## The ambient light with the flame out (card #116), and how quickly the eyes get
+## used to it. Picked by the picture: the shapes and the boards show, and the
+## cabin is still darker than with a dying flame (tests/render/
+## render_test_cabin_dark.gd). While a flame burns, the scene's own value holds.
+const DARK_AMBIENT := 2.0
+const DARK_RATE := 2.0
 ## How far the arm still goes past the bottom of the screen, raised: the sleeve
 ## is cut by the image, not by the hand's end.
 const HAND_OVERHANG := 30.0
@@ -154,6 +163,8 @@ var _pushed := false
 @onready var _lantern_window: Marker3D = %LanternWindow
 @onready var _lantern_at_door: Marker3D = %LanternAtDoor
 @onready var _light_energy: float = _lantern_light.light_energy
+@onready var _ambient: Environment = ($WorldEnvironment as WorldEnvironment).environment
+@onready var _lit_ambient: float = _ambient.ambient_light_energy
 @onready var _lantern_in_hand: Marker3D = %LanternInHand
 @onready var _lantern_pick: Area3D = %LanternPick
 @onready var _lantern_hook: Area3D = %LanternHook
@@ -196,6 +207,8 @@ func _process(delta: float) -> void:
 	var size := maxf(look.x * (1.0 + flicker), 0.01)
 	_lantern_flame.scale = Vector3.ONE * size
 	_lantern_flame.position.y = _flame_base + _flame_half_height * size
+	var ambient := DARK_AMBIENT if _flame == RunRules.FLAME_OUT else _lit_ambient
+	_ambient.ambient_light_energy = lerpf(_ambient.ambient_light_energy, ambient, 1.0 - exp(-DARK_RATE * delta))
 	_knock_on(delta)
 
 

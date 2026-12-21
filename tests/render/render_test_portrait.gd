@@ -125,6 +125,20 @@ func test_the_relief_turns_the_figure_toward_the_lantern() -> void:
 		assert_lt(away, flat - 0.02, "tilted away from the light %s" % name)
 
 
+# Card #116: the cabin's ambient light rises in the dark so the cabin stays in
+# sight, and what the dark shows of the visitor is a rule of the door, not of it.
+func test_the_cabin_s_ambient_light_leaves_the_figure_alone() -> void:
+	var night := await _render_figure({&"fill": 0.35})
+	_screen.queue_free()
+	var bright := await _render_figure({&"fill": 0.35}, Vector3.ZERO, 2.0)
+	for y: int in night.get_height():
+		for x: int in night.get_width():
+			if night.get_pixel(x, y) != bright.get_pixel(x, y):
+				fail_test("the ambient light changed the figure at %d, %d" % [x, y])
+				return
+	pass_test("the figure kept every pixel")
+
+
 func test_the_shadow_is_the_outline_and_only_with_strength() -> void:
 	var none := await _render_shadow(0.0)
 	_screen.queue_free()
@@ -144,9 +158,10 @@ func test_the_backdrop_shows_only_in_the_flash() -> void:
 	assert_eq(_count_not(lit, BACKGROUND), lit.get_width() * lit.get_height(), "the flash does not light the backdrop")
 
 
-## light: the direction of a white sun, or none for the emission alone.
-func _render_figure(params: Dictionary, light := Vector3.ZERO) -> Image:
-	_build(FIGURE_SHADER)
+## light: the direction of a white sun, or none for the emission alone; ambient:
+## the energy of a white ambient light, or none.
+func _render_figure(params: Dictionary, light := Vector3.ZERO, ambient := 0.0) -> Image:
+	_build(FIGURE_SHADER, ambient)
 	if light != Vector3.ZERO:
 		var sun := DirectionalLight3D.new()
 		sun.basis = Basis.looking_at(light)
@@ -174,7 +189,7 @@ func _render_backdrop(flash: float) -> Image:
 	return await _draw()
 
 
-func _build(shader_path: String) -> void:
+func _build(shader_path: String, ambient := 0.0) -> void:
 	_screen = SubViewport.new()
 	_screen.size = Vector2i(SIZE.x, SIZE.y + HEADROOM)
 	_screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -183,6 +198,10 @@ func _build(shader_path: String) -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = BACKGROUND
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	if ambient > 0.0:
+		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		environment.ambient_light_color = Color.WHITE
+		environment.ambient_light_energy = ambient
 	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment

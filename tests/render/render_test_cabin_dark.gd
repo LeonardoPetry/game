@@ -1,0 +1,95 @@
+# The cabin with the lantern out (card #116), drawn for real: with no flame the
+# whole cabin fell on the palette's darkest tone, and the player took it for the
+# textures failing to load. Leonardo decided on 19/12 that the dark keeps the
+# shapes and the textures in sight, only dim. These tests measure what the final
+# shader leaves of the cabin, so they need a real renderer: named
+# render_test_*.gd, the headless GUT run skips them and tools/test.sh runs them
+# in a windowed pass.
+#
+# The cabin's clock is stopped and moved by hand, so the flame's flicker is the
+# same in every picture. The Game autoload is shared by every test file, so its
+# run is put back after each test.
+extends GutTest
+
+const RenderFixture := preload("res://tests/helpers/render_fixture.gd")
+const CARRIAGE_SCENE := "res://game/carriage/carriage.tscn"
+const SEED := 20261214
+## Pitch and yaw of the head toward the door, the bench and the side walls.
+const LOOKS: Array[Vector2] = [
+	Vector2(-0.1, 0.0), Vector2(-0.35, PI), Vector2(-0.1, -PI / 2.0), Vector2(-0.1, PI / 2.0)
+]
+## Share of the picture a tone needs to be something the player sees, and not
+## the grain or the edge of a window.
+const SEEN_SHARE := 0.05
+const SETTLE_FRAMES := 90
+const FRAME := 1.0 / 30.0
+
+var _fixture: RenderFixture
+var _carriage: Node3D
+var _saved_rules: RunRules
+
+
+func before_each() -> void:
+	_saved_rules = Game.rules
+	Game.start_run(SEED)
+	_fixture = RenderFixture.new()
+	_fixture.build(self)
+	# Moving grain would make two pictures of the same cabin differ.
+	_fixture.view.grain_interval = 0.0
+	_carriage = (load(CARRIAGE_SCENE) as PackedScene).instantiate()
+	_fixture.world.add_child(_carriage)
+	_carriage.set_process(false)
+
+
+func after_each() -> void:
+	_fixture.free_all()
+	Game.rules = _saved_rules
+	await wait_process_frames(1)
+
+
+# REGRESSÃO — card #116: one tone filled the whole picture.
+func test_the_cabin_keeps_its_shapes_with_the_lantern_out() -> void:
+	_leave_oil(0)
+	assert_eq(Game.rules.flame(), RunRules.FLAME_OUT)
+	for look: Vector2 in LOOKS:
+		var tones := _seen_tones(await _look(look))
+		assert_gte(tones, 3, "tones of the dark cabin seen toward %s" % look)
+
+
+func test_the_dark_stays_darker_than_a_dying_flame() -> void:
+	var balance := Game.content.balance()
+	_leave_oil(floori(balance.lantern_oil * (1.0 - balance.flame_dying_from)))
+	assert_eq(Game.rules.flame(), RunRules.FLAME_DYING)
+	var dying: Array[float] = []
+	for look: Vector2 in LOOKS:
+		dying.append(_mean_luma(await _look(look)))
+	_leave_oil(0)
+	for i: int in LOOKS.size():
+		assert_lt(_mean_luma(await _look(LOOKS[i])), dying[i], "the dark toward %s" % LOOKS[i])
+
+
+func _leave_oil(points: int) -> void:
+	Game.rules.state.oil = points
+	Game.state_changed.emit()
+	simulate(_carriage, SETTLE_FRAMES, FRAME)
+
+
+func _look(angles: Vector2) -> Image:
+	(_carriage.get_node("Walker") as CabinWalker).angles = angles
+	return await _fixture.render(get_tree())
+
+
+func _seen_tones(image: Image) -> int:
+	var seen := 0
+	for count: int in RenderFixture.histogram(image).values():
+		if count >= SEEN_SHARE * image.get_width() * image.get_height():
+			seen += 1
+	return seen
+
+
+func _mean_luma(image: Image) -> float:
+	var total := 0.0
+	var counts := RenderFixture.histogram(image)
+	for color: Color in counts:
+		total += (0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b) * int(counts[color])
+	return total / (image.get_width() * image.get_height())
