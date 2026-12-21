@@ -14,10 +14,7 @@
 #      back of the hand up and the cuff toward +Z, back to the player. The
 #      source is a right hand, so it is mirrored;
 #   3. reduces the mesh and repaints the texture with the palette's base tones
-#      (common.repainted_material), as the carriage's;
-#   4. adds a sleeve from inside the cuff, long enough to leave the screen
-#      carrying, raised at the door and held out of the window (seen in the
-#      captures of card #120; no test measures it).
+#      (common.repainted_material), as the carriage's.
 #
 # Its origin is the middle of the channel, where the lantern's bail passes
 # (LanternGrip in game/carriage/carriage.tscn): the bar goes into the fist
@@ -29,13 +26,15 @@
 # cut through the middle of the fist: a fist generated again must be measured
 # again (arte/mao/LEIAME.md).
 #
-# Left out on purpose: a skeleton (the arm is one rigid piece, turned by the
-# game), the generator's normal and roughness maps (as the carriage's), and the
-# right hand at the door, which stays the painted one of card #83.
+# Left out on purpose: the arm. A sleeve from the cuff to the shoulder did not
+# meet the glove and looked crude (Matheus, 21/12): the fist floats, holding the
+# lantern, until an arm is modelled. Also a skeleton (the fist is one rigid
+# piece, turned by the game), the generator's normal and roughness maps (as the
+# carriage's), and the right hand at the door, which stays the painted one of
+# card #83.
 #
 # Usage, from the repo's root:
 #   "$BLENDER" --background --factory-startup --python tools/blender/hand.py [-- <output folder>]
-import math
 import os
 import sys
 
@@ -63,8 +62,6 @@ THUMB = (1.0, 0.0, 0.0)
 SCALE = 0.19
 TRIANGLES = 8_000
 TEXTURE = 512
-# The sleeve: from inside the cuff back to SLEEVE_END metres behind the bar.
-SLEEVE_END = 0.85
 
 
 def output_folder():
@@ -111,26 +108,6 @@ def place(mesh):
     return game
 
 
-def sleeve(game):
-    """A tapered sleeve along +Z from inside the cuff, flattened from above as a
-    forearm is."""
-    cuff_end = game[:, 2].max()
-    rim = game[game[:, 2] > cuff_end - 0.02]
-    half = (np.ptp(rim[:, 0]) / 2, np.ptp(rim[:, 1]) / 2)
-    start = cuff_end - 0.04
-    bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=min(half) * 0.95, radius2=min(half) * 1.35,
-                                    depth=SLEEVE_END - start)
-    obj = bpy.context.active_object
-    obj.scale = (1.0, 0.85, 1.0)
-    obj.rotation_euler.x = math.radians(90)  # its +Z end toward the player (+Z of the game)
-    obj.location = c.G(rim[:, 0].mean(), rim[:, 1].mean(), (start + SLEEVE_END) / 2)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    obj.data.materials.append(c.material("sleeve", "#362720", rough=0.9))
-    for poly in obj.data.polygons:
-        poly.use_smooth = True
-    return obj
-
-
 def main():
     tones, red, shadow = palette.load_palette(c.GUIDE)
     base = [t for i, t in enumerate(tones) if i not in red | shadow]
@@ -150,16 +127,17 @@ def main():
     folder = output_folder()
     os.makedirs(folder, exist_ok=True)
     c.repainted_material(glove, base, TEXTURE, os.path.join(folder, "hand_albedo.png"), "glove", 0.7)
-    arm = c.join("Arm", [glove, sleeve(game)])
+    # Not "Hand": the painted hand at the door is found by that name.
+    glove.name = "Fist"
 
     path = os.path.join(folder, "hand.glb")
     bpy.ops.object.select_all(action="DESELECT")
-    arm.select_set(True)
+    glove.select_set(True)
     # Without the image: the game's material (glove.tres) reads the PNG.
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
                               export_image_format="NONE")
     print(f"FIST {np.ptp(game[:, 0]):.3f} m across with the thumb, {game[:, 2].max():.3f} m from the bar to the cuff's end")
-    print(f"MODEL {os.path.basename(path)} tris={before}->{sum(len(p.vertices) - 2 for p in arm.data.polygons)}")
+    print(f"MODEL {os.path.basename(path)} tris={before}->{sum(len(p.vertices) - 2 for p in glove.data.polygons)}")
 
 
 main()

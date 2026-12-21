@@ -11,7 +11,7 @@ O modelo 3D da carruagem por fora (`arte/carruagem/`) foi gerado no plano gratui
 
 ## Pendente: a mão que segura a lanterna (card #120)
 
-O punho de luva (`arte/mao/`) também veio do Tripo, com a mesma licença a confirmar. Diferente da carruagem, ele já está no jogo, no nó `Arm` da cabine. O que valer para a carruagem vale para ele: se for CC BY, ganha uma linha aqui com atribuição ao Tripo; se não, é gerado de novo num plano pago (`arte/mao/LEIAME.md`, "Licença").
+O punho de luva (`arte/mao/`) também veio do Tripo, com a mesma licença a confirmar. Diferente da carruagem, ele já está no jogo, no nó `Fist` da cabine. O que valer para a carruagem vale para ele: se for CC BY, ganha uma linha aqui com atribuição ao Tripo; se não, é gerado de novo num plano pago (`arte/mao/LEIAME.md`, "Licença").
 
 ## O que vai na tela de créditos do jogo
 

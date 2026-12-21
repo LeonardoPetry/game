@@ -54,7 +54,7 @@ A textura sai num arquivo à parte, `exterior_albedo.png`, e o `.glb` vai sem im
 
 ## A mão que segura a lanterna (card #120, Proposta)
 
-`hand.py` segue o caminho do `exterior.py` e é **Proposta** pelo mesmo motivo: lê o punho que o Matheus gerou no Tripo (`arte/mao/originais/luva_fechada_tripo.glb`), porque a mão feita por script saiu tosca. Ele espelha a mão direita do Tripo para virar a esquerda, põe o canal do punho na barra da alça, reduz a malha, repinta a textura com os tons de base da paleta e acrescenta uma manga de tom chapado. As medidas e a licença estão em `arte/mao/LEIAME.md`.
+`hand.py` segue o caminho do `exterior.py` e é **Proposta** pelo mesmo motivo: lê o punho que o Matheus gerou no Tripo (`arte/mao/originais/luva_fechada_tripo.glb`), porque a mão feita por script saiu tosca. Ele espelha a mão direita do Tripo para virar a esquerda, põe o canal do punho na barra da alça, reduz a malha, e repinta a textura com os tons de base da paleta. Sem braço: a manga que o script acrescentava não encaixava na luva, e o punho flutua até alguém modelar um braço. As medidas e a licença estão em `arte/mao/LEIAME.md`.
 
 A alça da lanterna (`lantern.py`) é mais larga que o punho, para os dedos fecharem em volta da barra sem tocar as laterais. A argola que ela tinha antes era mais estreita que a mão.
 
@@ -64,7 +64,7 @@ Como o `exterior.py`, ele fica fora do `build.sh`, e a textura sai num arquivo �
 "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/hand.py
 ```
 
-Rode `tests/game/test_lantern_arm.gd`: ele confere que o punho segura a lanterna pela alça onde o jogador a segura, que ela pende reta do punho para onde a cabeça virar, sem o punho girar olhando para cima, que ninguém segura a que o jogador não carrega, que o punho e a chama ficam na vista na porta e andando, que o braço não esconde o visitante na porta e passa pelo vão da janela sem tocar o batente, que não faz sombra e que a textura não perde os tons. O `test_window_framing.gd` confere que ele não esconde os achados da janela.
+Rode `tests/game/test_lantern_fist.gd`: ele confere que o punho segura a lanterna pela alça onde o jogador a segura, que ela pende reta do punho para onde a cabeça virar, sem o punho girar olhando para cima, que ninguém segura a que o jogador não carrega, que o punho e a chama ficam na vista na porta e andando, que o punho não esconde o visitante na porta nem toca o batente da janela, que não faz sombra e que a textura não perde os tons. O `test_window_framing.gd` confere que ele não esconde os achados da janela.
 
 ## Fora de propósito
 

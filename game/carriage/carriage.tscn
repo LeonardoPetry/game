@@ -425,7 +425,7 @@ fov = 40.0
 near = 0.05
 script = ExtResource("2_camera")
 
-[node name="Arm" parent="." instance=ExtResource("50_hand_model")]
+[node name="Fist" parent="." instance=ExtResource("50_hand_model")]
 unique_name_in_owner = true
 visible = false
 

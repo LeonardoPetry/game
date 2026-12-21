@@ -1,8 +1,8 @@
 # Where a 3D model covers the screen and the world, for the tests that check what
-# it hides or goes through (the arm that holds the lantern, card #120).
+# it hides or goes through (the fist that holds the lantern, card #120).
 #
-# Why the triangles: a bounding box gave the slim forearm the fist's width all
-# along it, and covered finds the arm leaves in sight. The convex hull of the
+# Why the triangles: a bounding box is fatter than a slanted model all along it,
+# and covered finds the model leaves in sight. The convex hull of the
 # triangles on screen is still a little fatter than the model where it bends, so
 # a point left outside is surely in sight. Left out on purpose: the exact outline.
 extends RefCounted
@@ -23,8 +23,7 @@ static func vertices(model: Node3D) -> PackedVector3Array:
 
 
 ## Where the triangles of the meshes under `model` cross the plane x = `x`, in
-## the world: a long face, like the sleeve's, has no vertex in a wall it goes
-## through.
+## the world: a long face has no vertex in a wall it goes through.
 static func section(model: Node3D, x: float) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	for edge: PackedVector3Array in _edges(model):
@@ -36,8 +35,9 @@ static func section(model: Node3D, x: float) -> PackedVector3Array:
 
 
 ## The convex hull, in screen pixels, of the triangles under `model` in front of
-## the eyes, each one cut where it passes them: the sleeve runs past the eyes'
-## plane, and dropping its far vertices dropped the whole forearm.
+## the eyes, each one cut where it passes them: dropping the far vertices of a
+## face that runs past the eyes' plane dropped the whole face (the sleeve the
+## fist had at first, card #120).
 static func hull(model: Node3D, eyes: Camera3D) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	var to_eyes := eyes.global_transform.affine_inverse()

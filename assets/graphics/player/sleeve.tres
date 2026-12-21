@@ -1,8 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[resource]
-resource_name = "sleeve"
-albedo_color = Color(0.212, 0.153, 0.125, 1)
-roughness = 0.9
-backlight_enabled = true
-backlight = Color(0.45, 0.33, 0.26, 1)

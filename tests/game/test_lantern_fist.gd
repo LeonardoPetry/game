@@ -1,11 +1,11 @@
-# The left arm that holds the lantern (card #120): the lantern used to float in
+# The left fist that holds the lantern (card #120): the lantern used to float in
 # front of the eyes, carried by no one. These check that the fist holds it by
 # its bail wherever the player holds it, that it hangs straight from the fist,
 # that nobody holds it where it hangs on its own, and that the fist and the
-# flame are in the picture where the player holds it up, and that the arm hides
+# flame are in the picture where the player holds it up, and that the fist hides
 # no one at the door (what it may hide at the window is in
 # tests/game/test_window_framing.gd).
-# Left out on purpose: how the arm looks, which the captures of the card showed
+# Left out on purpose: how the fist looks, which the captures of the card showed
 # and the render tests' final shader measures for the whole cabin.
 extends GutTest
 
@@ -69,7 +69,7 @@ func test_it_hangs_straight_down_however_the_head_turns() -> void:
 # Taken and put back twice: the second time behaves as the first.
 func test_on_its_hook_nobody_holds_it() -> void:
 	_settle()
-	assert_false(_held(), "an arm with nothing in its hand")
+	assert_false(_held(), "a fist with nothing in it")
 	for time: int in 2:
 		_carriage.set(&"lantern_in_hand", true)
 		_settle()
@@ -96,15 +96,15 @@ func test_raised_at_the_door_the_fist_holds_it_beside_the_door() -> void:
 
 # REGRESSÃO — review of #120: at the door the fist took a lantern nobody carried
 # off the hook and slid across the cabin with it. Raised by the core alone, it
-# hangs beside the door on its own: the arm holds only what the player carries.
+# hangs beside the door on its own: the fist holds only what the player carries.
 func test_raised_with_nobody_carrying_it_no_arm_holds_it() -> void:
 	_sit_at_the_door()
 	_carriage.set(&"_lantern_raised", true)
 	_settle()
-	assert_false(_held(), "at the door, the arm takes a lantern nobody carries")
+	assert_false(_held(), "at the door, the fist takes a lantern nobody carries")
 	assert_almost_eq(_lantern().global_position, _marker("LanternAtDoor"), Vector3.ONE * 0.001)
 	_get_up_from_the_door()
-	assert_false(_held(), "away from the door, the arm holds it")
+	assert_false(_held(), "away from the door, the fist holds it")
 	assert_almost_eq(_lantern().global_position, _marker("LanternAtDoor"), Vector3.ONE * 0.001)
 	assert_false(_carriage.call(&"lantern_can_be_taken"), "taken back while it is raised at the visitor")
 
@@ -178,38 +178,37 @@ func test_raised_at_the_door_the_arm_hides_neither_the_visitor_nor_the_shadow() 
 	_sit_at_the_door()
 	_carriage.set(&"_lantern_raised", true)
 	_settle()
-	var arm := OnScreen.hull(_carriage.get_node("%Arm") as Node3D, _walker.eyes)
+	var arm := OnScreen.hull(_carriage.get_node("%Fist") as Node3D, _walker.eyes)
 	var portrait := _carriage.get_node("Portrait")
 	for part: String in ["Figure", "Shadow"]:
 		var at := _walker.eyes.unproject_position((portrait.get_node(part) as Node3D).global_position)
-		assert_false(Geometry2D.is_point_in_polygon(at, arm), "the arm hides the %s" % part)
+		assert_false(Geometry2D.is_point_in_polygon(at, arm), "the fist hides the %s" % part)
 
 
 # In the dark cabin the flame is under the fist, and the back of the hand got
-# only the ambient light: the arm read as a black blot.
-func test_the_lantern_light_shows_through_the_glove_and_the_sleeve() -> void:
+# only the ambient light: the glove read as a black blot.
+func test_the_lantern_light_shows_through_the_glove() -> void:
 	var surfaces := 0
-	for mesh: MeshInstance3D in _carriage.get_node("%Arm").find_children("*", "MeshInstance3D", true, false):
+	for mesh: MeshInstance3D in _carriage.get_node("%Fist").find_children("*", "MeshInstance3D", true, false):
 		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			surfaces += 1
 			assert_true(material.backlight_enabled, "%s, surface %d" % [mesh.name, surface])
-	assert_eq(surfaces, 2, "the glove and the sleeve")
+	assert_eq(surfaces, 1, "the glove alone")
 
 
-# REGRESSÃO — review of #120: held out of the window, the forearm went through the
-# opening's frame on its way to the shoulder. Across the wall's thickness, the
-# arm stays inside the opening.
-func test_held_out_of_the_window_the_arm_passes_through_the_opening() -> void:
+# REGRESSÃO — review of #120: held out of the window, the sleeve went through the
+# opening's frame on its way to the shoulder. Without it, the glove's cuff still
+# reaches back toward the wall: across the wall's thickness, nothing of the fist
+# stands outside the opening.
+func test_held_out_of_the_window_the_fist_clears_the_opening_s_frame() -> void:
 	_carriage.set(&"_lantern_at_window", true)
 	_sit_at_the_window()
 	_settle()
 	for x: float in [1.0 - WINDOW_DEPTH, 1.0, 1.0 + WINDOW_DEPTH]:
-		var cut := OnScreen.section(_carriage.get_node("%Arm") as Node3D, x)
-		assert_gt(cut.size(), 0, "the arm does not reach out of the window")
-		for at: Vector3 in cut:
-			assert_between(at.z, WINDOW_ACROSS.x, WINDOW_ACROSS.y, "the arm goes through the side of the opening at %s" % at)
-			assert_between(at.y, WINDOW_HEIGHT.x, WINDOW_HEIGHT.y, "the arm goes through the top or the sill at %s" % at)
+		for at: Vector3 in OnScreen.section(_carriage.get_node("%Fist") as Node3D, x):
+			assert_between(at.z, WINDOW_ACROSS.x, WINDOW_ACROSS.y, "the fist goes through the side of the opening at %s" % at)
+			assert_between(at.y, WINDOW_HEIGHT.x, WINDOW_HEIGHT.y, "the fist goes through the top or the sill at %s" % at)
 
 
 # REGRESSÃO — review of #120: looking up past about 63°, the forearm passed
@@ -221,7 +220,7 @@ func test_the_fist_does_not_turn_over_however_far_the_head_tilts() -> void:
 		_walker.angles = Vector2(lerpf(-CabinWalker.PITCH_LIMIT, CabinWalker.PITCH_LIMIT, step / 40.0), 0.3)
 		_walker.place_eyes(1.0)
 		_settle()
-		var now := (_carriage.get_node("%Arm") as Node3D).global_basis.x
+		var now := (_carriage.get_node("%Fist") as Node3D).global_basis.x
 		if step > 0:
 			assert_gt(now.dot(bar), 0.9, "the fist turns over at pitch %.2f" % _walker.angles.x)
 		bar = now
@@ -232,7 +231,7 @@ func test_the_fist_does_not_turn_over_however_far_the_head_tilts() -> void:
 # ceiling. The lantern's light is the cabin's only one, and its shadows are the
 # walls', the door's and the bench's.
 func test_the_arm_casts_no_shadow() -> void:
-	var parts := _carriage.get_node("%Arm").find_children("*", "GeometryInstance3D", true, false)
+	var parts := _carriage.get_node("%Fist").find_children("*", "GeometryInstance3D", true, false)
 	assert_gt(parts.size(), 0)
 	for part: GeometryInstance3D in parts:
 		assert_eq(part.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, part.name)
@@ -247,7 +246,7 @@ func test_the_glove_s_texture_keeps_its_tones_exact_on_screen() -> void:
 	assert_eq(settings.get_value("params", "detect_3d/compress_to"), 0, "the editor will compress it on sight")
 	assert_eq(settings.get_value("params", "compress/mode"), 0, "lossy compression shifts the tones")
 	assert_false(settings.get_value("params", "mipmaps/generate"), "mipmaps blend neighbouring tones")
-	for mesh: MeshInstance3D in _carriage.get_node("%Arm").find_children("*", "MeshInstance3D", true, false):
+	for mesh: MeshInstance3D in _carriage.get_node("%Fist").find_children("*", "MeshInstance3D", true, false):
 		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			if material.albedo_texture != null:
@@ -266,8 +265,8 @@ func test_walking_the_player_sees_the_fist_and_the_flame() -> void:
 func test_the_fist_s_bar_runs_along_the_eyes_right_with_the_back_of_the_hand_up() -> void:
 	for shoulder: Vector3 in [Vector3(-0.05, -0.25, 0.5), Vector3(-0.3, -0.6, 0.4), Vector3(0.0, 0.0, 1.0), Vector3(0.0, -1.0, 0.0)]:
 		var grip := Vector3(0.4, 1.3, -0.6)
-		var arm := Carriage.arm_transform(grip, grip + shoulder, Vector3.RIGHT)
-		assert_true(arm.basis.is_conformal(), "the arm is squashed, toward %s" % shoulder)
+		var arm := Carriage.fist_transform(grip, grip + shoulder, Vector3.RIGHT)
+		assert_true(arm.basis.is_conformal(), "the fist is squashed, toward %s" % shoulder)
 		assert_almost_eq(arm.origin, grip, Vector3.ONE * 0.0001)
 		assert_almost_eq(arm.basis.z, shoulder.normalized(), Vector3.ONE * 0.0001, "the forearm misses the shoulder")
 		assert_gt(arm.basis.x.dot(Vector3.RIGHT), 0.9, "the bar turns away from the eyes' right, toward %s" % shoulder)
@@ -275,22 +274,22 @@ func test_the_fist_s_bar_runs_along_the_eyes_right_with_the_back_of_the_hand_up(
 			assert_gt(arm.basis.y.y, 0.0, "the back of the hand faces down, toward %s" % shoulder)
 	# The eyes turned: the bar turns with them.
 	var turned := Vector3(cos(0.6), 0.0, -sin(0.6))
-	var arm := Carriage.arm_transform(Vector3.ZERO, Vector3(-0.05, -0.25, 0.5).rotated(Vector3.UP, 0.6), turned)
+	var arm := Carriage.fist_transform(Vector3.ZERO, Vector3(-0.05, -0.25, 0.5).rotated(Vector3.UP, 0.6), turned)
 	assert_gt(arm.basis.x.dot(turned), 0.95, "the bar stays on the world's right when the eyes turn")
 
 
 # Along the eyes' right there is no square bar to pick: any will do, as long as
 # the arm still reaches the shoulder.
 func test_along_the_eyes_right_the_arm_still_reaches_the_shoulder() -> void:
-	var arm := Carriage.arm_transform(Vector3.ZERO, Vector3.RIGHT * 0.5, Vector3.RIGHT)
-	assert_true(arm.basis.is_conformal(), "the arm is squashed")
+	var arm := Carriage.fist_transform(Vector3.ZERO, Vector3.RIGHT * 0.5, Vector3.RIGHT)
+	assert_true(arm.basis.is_conformal(), "the fist is squashed")
 	assert_almost_eq(arm.basis.z, Vector3.RIGHT, Vector3.ONE * 0.0001)
 
 
 # The fist's origin is the bail's bar, the lantern hangs upright under it, its
 # bail runs along the fist's bar seen from above, and the bar is nearly level.
 func _assert_held_by_the_bail() -> void:
-	var arm := (_carriage.get_node("%Arm") as Node3D).global_transform
+	var arm := (_carriage.get_node("%Fist") as Node3D).global_transform
 	assert_almost_eq(arm.origin, _grip(), Vector3.ONE * 0.001, "the fist is not on the bail")
 	var lantern := _lantern().global_basis
 	assert_almost_eq(lantern.y, Vector3.UP, Vector3.ONE * 0.001, "the lantern does not hang straight")
@@ -299,7 +298,7 @@ func _assert_held_by_the_bail() -> void:
 
 
 func _held() -> bool:
-	return (_carriage.get_node("%Arm") as Node3D).visible
+	return (_carriage.get_node("%Fist") as Node3D).visible
 
 
 func _get_up_from_the_door() -> void:
