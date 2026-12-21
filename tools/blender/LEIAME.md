@@ -69,13 +69,13 @@ Rode `tests/game/test_lantern_fist.gd`: ele confere que o punho segura a lantern
 
 ## A mão que alcança a porta (card #121, Proposta)
 
-`open_hand.py` faz o mesmo com a luva aberta (`arte/mao/originais/luva_aberta_tripo.glb`), a mão direita que sobe na porta no lugar da mão pintada do #83. Ela já veio do Tripo na pose certa (mão direita, dorso para o jogador, dedos para cima e para a frente), então o script só a põe em escala, reduz e repinta. Também não tem braço: a borda de baixo da tela corta o punho da luva. A posição e o giro são da cena (`ReachingHand`, nos olhos do jogador). O material `open_glove.tres` é mais escuro e mais lustroso que o do punho, escolhido pelo Matheus em 21/12 numa comparação de capturas: com o do punho, a luva ficava quase cor de pele perto da lanterna. Para gerar, na raiz do repo:
+`open_hand.py` faz o mesmo com a luva aberta (`arte/mao/originais/luva_aberta_tripo.glb`), a mão direita que sobe na porta no lugar da mão pintada do #83. Ela já veio do Tripo na pose certa (mão direita, dorso para o jogador, dedos para cima e para a frente), então o script só a põe em escala, reduz e repinta. Também não tem braço: a borda de baixo da tela corta o punho da luva. A posição e o giro são da cena (`ReachingHand`, nos olhos do jogador). O material `open_glove.tres` é mais escuro e mais lustroso que o do punho, escolhido pelo Matheus em 21/12 numa comparação de capturas: com o do punho, a luva ficava quase cor de pele perto da lanterna. Ele tem mais dois ajustes: um brilho próprio fraco (`emission`), porque com a lanterna apagada a luva caía inteira no tom mais escuro da paleta, e o `z_clip_scale`, que a desenha mais perto dos olhos do que ela está, porque quem chegava à porta com o corpo encostado nela via a mão cortada pela madeira. Para gerar, na raiz do repo:
 
 ```bash
 "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/open_hand.py
 ```
 
-Rode `tests/game/test_reaching_hand.gd`: ele confere que a mão só aparece na porta, que sobe e desce pela borda de baixo sem sumir à vista, que a borda corta o punho, que ela não esconde o visitante nem atravessa a porta, que não faz sombra e que a textura não perde os tons.
+Rode `tests/game/test_reaching_hand.gd`: ele confere que a mão só aparece na porta, que sobe e desce pela borda de baixo sem sumir à vista, que a borda corta o punho, que ela não esconde o visitante nem é cortada pela porta, nem com o corpo encostado nela, que não faz sombra e que a textura não perde os tons. O `tests/render/render_test_cabin_dark.gd` confere que ela se lê com a lanterna apagada.
 
 ## Fora de propósito
 

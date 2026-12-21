@@ -17,6 +17,8 @@ const SETTLE_FRAMES := 60
 ## How far up the picture the painted hand came, in pixels: the 3D one comes
 ## about as far.
 const REACH := Vector2(75.0, 105.0)
+## The nearest the body gets to the door's wall: the wall less the capsule.
+const AT_THE_DOOR := -0.82
 
 var _carriage: Node3D
 var _walker: CabinWalker
@@ -103,6 +105,47 @@ func test_it_does_not_go_through_the_shut_door() -> void:
 			fail_test("the hand goes into the door at %s (its inside is at z %.3f)" % [at, nearest])
 			return
 	assert_gt(nearest, -INF, "no door to measure")
+
+
+# REGRESSÃO — review of #121: the hand hangs from the eyes, which slide to the
+# door's post and back while it moves. With the body up against the shut door it
+# went through the wood: cut, or gone at once. Drawn nearer the eyes than it is
+# (the glove's z_clip_scale), it stays in front of the door and past the near
+# plane all the way.
+func test_coming_and_going_with_the_body_at_the_door_the_wood_never_cuts_it() -> void:
+	var glove := (_hand().find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_active_material(0) as StandardMaterial3D
+	var drawn_at := glove.z_clip_scale if glove.use_z_clip_scale else 1.0
+	var door := -INF
+	for at: Vector3 in OnScreen.vertices(_carriage.get_node("%DoorHinge") as Node3D):
+		door = maxf(door, at.z)
+	_walker.global_position.z = AT_THE_DOOR
+	_walker.place_eyes(1.0)
+	var screen := Rect2(Vector2.ZERO, WorldView.WORLD_SIZE)
+	for at_door: bool in [true, false]:
+		if at_door:
+			_walker.lock_to(_carriage.call(&"post_spot", RunState.POST_DOOR) as Node3D)
+		else:
+			_walker.unlock()
+		_carriage.call(&"approach_door", at_door)
+		var cut := 0
+		var too_near := 0
+		var drawn := 0
+		for frame: int in SETTLE_FRAMES:
+			_walker.place_eyes(FRAME)
+			_settle_once()
+			if not _hand().visible:
+				continue
+			var eyes := _walker.eyes.global_position
+			for at: Vector3 in OnScreen.vertices(_hand()):
+				if _walker.eyes.is_position_behind(at) or not screen.has_point(_walker.eyes.unproject_position(at)):
+					continue
+				drawn += 1
+				var shown := eyes.lerp(at, drawn_at)
+				cut += int(shown.z <= door)
+				too_near += int(-(_walker.eyes.global_transform.affine_inverse() * shown).z <= _walker.eyes.near)
+		assert_gt(drawn, 0, "the hand never shows")
+		assert_eq(cut, 0, "vertices behind the door, %s" % ("coming" if at_door else "leaving"))
+		assert_eq(too_near, 0, "vertices cut by the near plane")
 
 
 # As the fist's (card #120): the lantern beside it would throw it on the door.

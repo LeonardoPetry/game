@@ -54,8 +54,10 @@
 # screen toward the door, until the door's screen sends them back. Since card
 # #121 it is a 3D glove (tools/blender/open_hand.py) that hangs from the eyes:
 # the painted one had another line and another light than the fist beside it. It
-# has no arm either, so the bottom edge of the picture cuts its cuff. The
-# plaques are the interface's.
+# has no arm either, so the bottom edge of the picture cuts its cuff. Its
+# material (open_glove.tres) draws it nearer the eyes than it is, in front of a
+# door the body leans on, and glows faintly, to be seen with the lantern out.
+# The plaques are the interface's.
 # A knock shakes the door and shakes dust from its top, again every few seconds
 # while nobody is at the door, for the player at the back of the cabin or
 # playing without sound (docs/brainstorm.md, "Andar pela cabine e os postos").
