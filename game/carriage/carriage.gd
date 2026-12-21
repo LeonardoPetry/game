@@ -70,8 +70,9 @@ const LANTERN := &"investigation.lantern"
 ## portrait and nothing is gained.
 const GAP_ANGLE := deg_to_rad(26.0)
 ## How far it swings for whoever goes in, let or forcing it (card #94), while
-## they go: wide enough for a person.
-const OPEN_ANGLE := deg_to_rad(80.0)
+## they go: past square, since at 80° the leaf still covered a shoulder of
+## whoever stood in the middle of the opening (card #115).
+const OPEN_ANGLE := deg_to_rad(120.0)
 ## How far the Door bus lets the voice through (card #46, Proposta, tuned by
 ## ear): shut, only the murmur's low half, as the bus was laid out; at the gap,
 ## the voice whole but dull; open, nothing in the way.

@@ -77,8 +77,11 @@ const READ_SECONDS := 1.5
 ## read it and watch them go.
 const ANSWER_SECONDS := 3.0
 ## Where each way of going takes the figure by the end of the departure, in
-## metres. The camera is on +z, through the door.
-const GO_IN := Vector3(0.0, 0.0, 0.4)
+## metres. The camera is on +z, through the door. Whoever goes in stands right of
+## the opening, where the gap shows them: they come to its middle and stop just
+## short of the wall, where they fill it (card #115). Straight ahead the wall cut
+## them in half, and past it the frame would: the portraits are wider than it.
+const GO_IN := Vector3(-0.45, 0.0, 0.2)
 const GO_UP := Vector3(0.0, 0.45, 0.0)
 const GO_ASIDE := Vector3(-0.9, 0.0, 0.0)
 ## The share of the departure spent before they start to move: first the line

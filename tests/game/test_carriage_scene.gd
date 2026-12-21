@@ -87,7 +87,7 @@ func test_the_muffle_opens_with_the_door() -> void:
 	var halfway := Carriage.muffle_cutoff(Carriage.GAP_ANGLE * 0.5)
 	assert_almost_eq(halfway, sqrt(Carriage.MUFFLE_SHUT_HZ * Carriage.MUFFLE_GAP_HZ), 0.01, "halfway in degrees is halfway in octaves")
 	assert_almost_eq(Carriage.muffle_cutoff(-0.2), Carriage.MUFFLE_SHUT_HZ, 0.01, "a knock's shake past shut")
-	assert_almost_eq(Carriage.muffle_cutoff(2.0), Carriage.MUFFLE_OPEN_HZ, 0.01)
+	assert_almost_eq(Carriage.muffle_cutoff(Carriage.OPEN_ANGLE + 0.2), Carriage.MUFFLE_OPEN_HZ, 0.01, "a shake past open")
 
 
 func test_the_gap_lets_the_voice_through_and_shut_muffles_it_again() -> void:
