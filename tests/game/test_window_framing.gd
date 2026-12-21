@@ -6,7 +6,8 @@
 # stop of the real catalog, so moving the eyes, the post, the window or a
 # painting fails here.
 # Left out on purpose: the paintings' own empty parts, which are the art's
-# (card #106), and what hangs in front of the view (the lantern, the crowd).
+# (card #106), the crowd in front of the view, and the finds in plain sight,
+# which the periscope is there to look for.
 extends GutTest
 
 const CARRIAGE_SCENE := "res://game/carriage/carriage.tscn"
@@ -15,14 +16,20 @@ const FRAME := 1.0 / 30.0
 ## Rays across and down the picture.
 const GRID := Vector2i(48, 27)
 ## The stop's least share of the picture at the window's post, and of what shows
-## through the opening there: no bare ground under it and no end of the sky.
+## through the opening there: no bare ground under it. The rest, about 4%, is the
+## end of the sky in the top corner, seen because the carousel's candles need the
+## view that far to the side; the sky that is missing is the art's (card #106).
 const POST_PICTURE := 0.75
-const POST_OPENING := 0.98
+const POST_OPENING := 0.95
 ## Its least share of the opening for a player standing in the middle of the
 ## cabin. The rest is the ground in front of it, which has no painting.
 const STANDING_OPENING := 0.6
 ## From the eyes to the brow, and to the chin, in the portraits' pixels.
 const FACE_PIXELS := 18.0
+const LANTERN := &"investigation.lantern"
+const SEED := 20261221
+## Half the lantern's body, as its pick has it.
+const LANTERN_HALF := Vector3(0.08, 0.13, 0.08)
 ## The middle of the window's opening (tools/blender/cabin.py).
 const WINDOW_MIDDLE := Vector3(1.0, 1.15, 0.175)
 
@@ -30,9 +37,12 @@ var _carriage: Node3D
 var _walker: CabinWalker
 # The parts of the cabin in the way of a ray: [triangles, world to part].
 var _parts: Array[Array] = []
+var _saved_rules: RunRules
 
 
 func before_each() -> void:
+	_saved_rules = Game.rules
+	Game.start_run(SEED)
 	var window := SubViewport.new()
 	window.size = WorldView.WORLD_SIZE
 	add_child_autofree(window)
@@ -47,6 +57,10 @@ func before_each() -> void:
 			var mesh := node as MeshInstance3D
 			if mesh.is_visible_in_tree():
 				_parts.append([mesh.mesh.generate_triangle_mesh(), mesh.global_transform.affine_inverse()])
+
+
+func after_each() -> void:
+	Game.rules = _saved_rules
 
 
 func test_the_window_s_post_fills_the_view_with_each_stop() -> void:
@@ -111,6 +125,71 @@ func test_the_window_s_post_sees_who_holds_the_step() -> void:
 		assert_true(_sees(_face_point(visitor, StepRiders.SPOTS[0], 0.0)), "%s: the eyes" % visitor.id)
 
 
+# REGRESSÃO — review of #108: raised at the window, the lantern hung out of the
+# narrower view, and its flame is the only place the player reads the oil. What
+# the player searches for from here must show too, not behind the lantern.
+func test_the_lantern_raised_at_the_window_shows_its_flame_and_hides_no_find() -> void:
+	_sit_at_the_window()
+	_carriage.set(&"_lantern_at_window", true)
+	_carriage.call(&"_settle", 1.0)
+	var flame := (_carriage.get_node("%LanternFlame") as Node3D).global_position
+	assert_true(_sees(flame), "the flame is out of the picture")
+	var body := _on_screen_of_the_lantern()
+	var searched := 0
+	var stops := _stops()
+	for stop: StopDef in stops:
+		for entry: StopFindDef in stop.finds:
+			var by_lantern := entry.revealed_by.any(func(action: InvestigationDef) -> bool: return action.id == LANTERN)
+			if not (by_lantern or entry.shown_by_lightning):
+				continue
+			searched += 1
+			var at := _find_point(stop, entry)
+			assert_true(_sees(at), "%s, %s: out of the window's view" % [stop.id, entry.find.id])
+			assert_false(body.has_point(_walker.eyes.unproject_position(at)), "%s, %s: behind the lantern" % [stop.id, entry.find.id])
+	assert_gt(searched, 0, "nothing is searched from the window")
+
+
+# REGRESSÃO — review of #108: carried to the window, it went out through the
+# opening with the eyes, almost onto the face at the glass.
+func test_the_lantern_carried_to_the_window_stays_in_the_cabin() -> void:
+	_carriage.set(&"lantern_in_hand", true)
+	_sit_at_the_window()
+	_carriage.call(&"_settle", 1.0)
+	var lantern := (_carriage.get_node("%Lantern") as Node3D).global_position
+	assert_lt(lantern.x + LANTERN_HALF.x, 1.0, "the lantern is out of the window")
+	Game.rules.state.post = RunState.WALKING
+	_walker.unlock()
+	for frame: int in 90:
+		_walker.place_eyes(FRAME)
+	_carriage.call(&"_settle", 1.0)
+	var hand := (_carriage.get_node("%LanternInHand") as Node3D).global_position
+	assert_almost_eq((_carriage.get_node("%Lantern") as Node3D).global_position, hand, Vector3.ONE * 0.001, "walking, it is not in the hand")
+
+
+func _on_screen_of_the_lantern() -> Rect2:
+	var middle := (_carriage.get_node("%Lantern") as Node3D).global_position
+	var body := Rect2(_walker.eyes.unproject_position(middle), Vector2.ZERO)
+	for corner: int in 8:
+		var way := Vector3(1 if corner & 1 else -1, 1 if corner & 2 else -1, 1 if corner & 4 else -1)
+		body = body.expand(_walker.eyes.unproject_position(middle + way * LANTERN_HALF))
+	return body
+
+
+# The middle of a find on the painting, in the world.
+func _find_point(stop: StopDef, entry: StopFindDef) -> Vector3:
+	var layer := stop.layers[0]
+	var size := StopView.Painting.size_of(layer)
+	var share := Vector2(entry.at) / layer.texture.get_size()
+	var foot := StopView.Stage.GROUND_HEIGHT + layer.rise
+	return _painting() * Vector3((share.x - 0.5) * size.x, foot + (1.0 - share.y) * size.y, -layer.distance)
+
+
+# Where the paintings stand, turned to the seat.
+func _painting() -> Transform3D:
+	var view := _carriage.get_node("StopView") as Node3D
+	return view.global_transform * Transform3D(Basis(Vector3.UP, StopView.BEARING), Vector3.ZERO)
+
+
 func _faces() -> Array[VisitorDef]:
 	var faces := Game.content.visitors().filter(func(def: VisitorDef) -> bool: return def.portrait != null)
 	assert_gt(faces.size(), 0, "no portrait to look at")
@@ -132,6 +211,7 @@ func _sees(point: Vector3) -> bool:
 
 
 func _sit_at_the_window() -> void:
+	Game.rules.state.post = RunState.POST_WINDOW
 	_walker.lock_to(_spot())
 	for frame: int in 60:
 		_walker.place_eyes(FRAME)
@@ -165,13 +245,11 @@ func _stand_looking_at(point: Vector3) -> void:
 func _seen(stop: StopDef, stage: StageDef) -> Vector2:
 	var layer := stop.layers[0]
 	var size := StopView.Painting.size_of(layer)
-	var view := _carriage.get_node("StopView") as Node3D
-	var painting := view.global_transform * Transform3D(Basis(Vector3.UP, StopView.BEARING), Vector3.ZERO)
 	var image := layer.texture.get_image()
 	if image.is_compressed():
 		image.decompress()
 	var foot := StopView.Stage.GROUND_HEIGHT + layer.rise
-	var into := painting.affine_inverse()
+	var into := _painting().affine_inverse()
 	var open := 0
 	var painted := 0
 	for y: int in GRID.y:

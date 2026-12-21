@@ -26,7 +26,7 @@ const Portrait := preload("res://game/door/portrait.gd")
 ## BalanceDef.step_room holds today; a bigger step shows only the first two.
 const SPOTS: Array[Vector3] = [Vector3(1.4, 0.45, -0.42), Vector3(2.3, 0.45, -0.6)]
 ## What they turn their faces to: the right window (Cabin/WindowSpot).
-const FACING := Vector3(0.8, 1.2, 0.35)
+const FACING := Vector3(0.8, 1.2, 0.42)
 ## The night's light on them, a little under the stop painting's:
 ## brighter, they stood out of the painting like cut-outs.
 const NIGHT := Color(0.5, 0.5, 0.55)
