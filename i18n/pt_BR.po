@@ -571,6 +571,9 @@ msgstr "Levantar"
 msgid "ui.prompt.aim"
 msgstr "Mirar"
 
+msgid "ui.prompt.look"
+msgstr "Olhar"
+
 #. Escotilha: algo prende a corda; puxar é insistir.
 msgid "ui.prompt.pull"
 msgstr "Puxar"

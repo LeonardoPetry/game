@@ -248,6 +248,7 @@ func test_the_periscope_post_raises_and_lowers_it() -> void:
 	assert_true((_stop.get_node("%Eyepiece") as Control).visible)
 	# Card #103: the eyepiece says how to get up, and the place's name shows.
 	assert_true(_stop.get_node("%Eyepiece/Leave").is_visible_in_tree(), "the periscope does not say how to get up")
+	assert_true(_stop.get_node("%Eyepiece/Look").is_visible_in_tree(), "the periscope does not say how to look")
 	assert_true(_plaque().visible, "the periscope does not name the place")
 	assert_false((_stop.get_node("%Leave") as Control).is_visible_in_tree(), "two hints of how to get up")
 	_posts().leave()

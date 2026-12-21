@@ -121,12 +121,39 @@ func test_the_periscope_looks_at_the_visitor_and_pays_once() -> void:
 	var roof := _carriage().call(&"visitor_periscope") as Camera3D
 	assert_true(roof.current)
 	assert_true((_main.get_node("Interface/VisitorEyepiece") as Control).visible)
+	assert_true(_main.get_node("Interface/VisitorEyepiece/Look").is_visible_in_tree(), "the eyepiece does not say how to look")
 	assert_eq(_investigated(), 1)
 	assert_true(_posts().leave())
 	assert_true(_walker().eyes.current)
 	assert_false((_main.get_node("Interface/VisitorEyepiece") as Control).visible)
 	assert_true(_posts().enter(RunState.POST_PERISCOPE))
 	assert_eq(_investigated(), 1, "looking again paid again")
+
+
+# Card #109: the mouse and W A S D look through the periscope, so its post keeps
+# the cursor caught; the map has the cursor, and the lens under it stays put.
+func test_the_periscope_looks_freely_and_stands_still_under_the_map() -> void:
+	assert_true(_posts().enter(RunState.POST_PERISCOPE))
+	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_CAPTURED, "the cursor is loose at the periscope")
+	var roof := _carriage().call(&"visitor_periscope") as SeatedCamera
+	var before := roof.angles
+	_move_mouse(Vector2(-30.0, 0.0))
+	assert_gt(roof.angles.y, before.y, "the mouse does not turn the roof's lens")
+	before = roof.angles
+	_posts().covered = true
+	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_VISIBLE)
+	_move_mouse(Vector2(30.0, 0.0))
+	assert_eq(roof.angles, before, "the lens turned under the map")
+	_posts().covered = false
+	_move_mouse(Vector2(30.0, 0.0))
+	assert_lt(roof.angles.y, before.y, "the lens stayed still after the map")
+
+
+func _move_mouse(by: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.relative = by
+	motion.screen_relative = by
+	get_viewport().push_input(motion, true)
 
 
 func test_the_periscope_stands_the_player_up_when_the_visitor_goes() -> void:

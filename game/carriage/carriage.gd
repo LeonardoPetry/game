@@ -280,6 +280,12 @@ func visitor_periscope() -> SeatedCamera:
 	return _visitor_periscope
 
 
+## Nothing the player does turns the roof's lens while held, and it stays where
+## they left it: visitor_periscope aims it again.
+func hold_visitor_periscope(held: bool) -> void:
+	_visitor_periscope.still = held
+
+
 ## Where the left fist is, holding the lantern's bail at grip, its forearm (not
 ## drawn) reaching back to the shoulder: the fist's bar along the eyes' right (`right`), square to the
 ## forearm, so the back of the hand is up while the shoulder is behind the fist.
@@ -329,6 +335,7 @@ func _aim_visitor_periscope() -> void:
 	_visitor_periscope.angles = center
 	_visitor_periscope.limits = Rect2(center - Vector2(0.12, 0.2), Vector2(0.24, 0.4))
 	_visitor_periscope.turn_speed = StopView.PERISCOPE_TURN_SPEED
+	_visitor_periscope.free_look = true
 
 
 # The pitch and yaw from the roof's lens to the upper half of the figure at the

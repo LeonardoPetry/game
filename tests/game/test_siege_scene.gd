@@ -117,8 +117,8 @@ func test_the_window_offers_no_search_in_the_siege() -> void:
 
 
 # Seen in the game on 19/12: standing at the painting's foot, the crowd was
-# below the periscope's eyepiece. The periscope does not turn yet (card #109),
-# so its one look holds every named visitor; at the window the head turns.
+# below the periscope's eyepiece. The periscope turns
+# since card #109, but its first look still holds every named visitor.
 func test_the_periscope_sees_every_named_visitor_at_once() -> void:
 	_go_to_siege()
 	_enter(RunState.POST_PERISCOPE)
@@ -131,7 +131,7 @@ func test_the_periscope_sees_every_named_visitor_at_once() -> void:
 # Aiming at a named face shows how to call them, and interact calls them.
 func test_aiming_at_a_named_face_calls_them_to_the_door() -> void:
 	_go_to_siege()
-	_enter(RunState.POST_PERISCOPE)
+	_enter(RunState.POST_WINDOW)
 	_step(FRAME)
 	var share := _share_of(SECOND)
 	assert_eq(_stop.call(&"call_target_at", share), SECOND)
@@ -142,9 +142,28 @@ func test_aiming_at_a_named_face_calls_them_to_the_door() -> void:
 	assert_eq(Game.rules.visitor_at_door(), SECOND)
 
 
-func test_aiming_at_the_dark_calls_nobody() -> void:
+# Card #109: with the mouse on the lens there is no cursor, so the middle of the
+# view aims, wherever the cursor was left; and the lens reaches each of them.
+func test_the_middle_of_the_periscope_aims_at_each_named_face() -> void:
 	_go_to_siege()
 	_enter(RunState.POST_PERISCOPE)
+	_move_mouse(Vector2(0.02, 0.02))
+	for id: StringName in [KNOCKER, SECOND]:
+		var figure := _view.crowd().get_node(String(id).replace(".", "_")) as Node3D
+		var angles := _view.angles_to(figure.position)
+		assert_true(_periscope().limits.has_point(angles), "%s is out of the lens's reach" % id)
+		_periscope().angles = angles
+		_periscope()._process(0.0)
+		_step(FRAME)
+		assert_true((_stop.get_node("%Call") as Control).is_visible_in_tree(), "no hint to call %s" % id)
+		assert_eq(_stop.get(&"_target"), id)
+	_press_key(KEY_E)
+	assert_eq(Game.rules.visitor_at_door(), SECOND)
+
+
+func test_aiming_at_the_dark_calls_nobody() -> void:
+	_go_to_siege()
+	_enter(RunState.POST_WINDOW)
 	_step(FRAME)
 	assert_eq(_stop.call(&"call_target_at", Vector2(0.02, 0.02)), &"")
 	_move_mouse(Vector2(0.02, 0.02))

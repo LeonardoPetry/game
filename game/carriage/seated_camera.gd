@@ -7,6 +7,10 @@
 # (card #55), the hook's lens (card #56) and the periscope that looks down at
 # the visitor from the roof. Only the one the player looks through turns.
 # The name stays from #42: the scenes and the tests know it by it.
+# Both periscopes look freely since card #109: the captured mouse turns them, as
+# on foot, and so do W A S D and the left stick, since nobody walks at a post.
+# The edges of the window were hard to aim with (Leonardo's test of 19/12). The
+# hook's lens keeps the cursor, which its throw is made with.
 # Left out on purpose: the carriage's sway on the road.
 class_name SeatedCamera
 extends Camera3D
@@ -22,11 +26,17 @@ const SEAT_LIMITS := Rect2(-PITCH_DOWN, -YAW_LIMIT, PITCH_DOWN + PITCH_UP, 2.0 *
 ## The share of the window, from each edge, where the cursor turns the camera.
 const EDGE_BAND := Vector2(0.12, 0.08)
 const LOOK_ACTIONS: Array[StringName] = [&"look_left", &"look_right", &"look_up", &"look_down"]
+const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back"]
+## The angle of view on foot, in degrees, that CabinWalker.MOUSE_TURN is for.
+const WALK_FOV := 70.0
 
 ## Pitch (x) and yaw (y) away from facing the door.
 var angles := Vector2.ZERO
 ## Off in the tests, which would read the real cursor when run in a window.
 var follows_cursor := true
+## The mouse's motion and the move actions turn it, and never the cursor. Whoever
+## looks through it keeps the mouse captured (game/carriage/posts.gd).
+var free_look := false
 ## On, nothing the player does turns it.
 var still := false
 var limits := SEAT_LIMITS
@@ -41,10 +51,28 @@ var sway := Vector2.ZERO
 func _process(delta: float) -> void:
 	if not current:
 		return
-	var push := Input.get_vector(actions[0], actions[1], actions[2], actions[3]) + _cursor_push()
+	var push := Input.get_vector(actions[0], actions[1], actions[2], actions[3])
+	if free_look:
+		push += Input.get_vector(MOVE_ACTIONS[0], MOVE_ACTIONS[1], MOVE_ACTIONS[2], MOVE_ACTIONS[3])
+	else:
+		push += _cursor_push()
 	if not still:
 		angles = turned(angles, push.limit_length(1.0), delta, limits, turn_speed)
 	rotation = Vector3(angles.x + sway.x, angles.y + sway.y, 0.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion != null and free_look and current and not still:
+		var turn := motion.screen_relative * mouse_turn(fov)
+		angles = Vector2(angles.x - turn.y, angles.y - turn.x).clamp(limits.position, limits.end)
+
+
+## Radians per pixel the mouse moves, for a lens this wide (degrees): the picture
+## slides under a motion of the hand as far as it does on foot, where a narrow
+## lens at the walker's rate would jump.
+static func mouse_turn(lens_fov: float) -> float:
+	return CabinWalker.MOUSE_TURN * tan(deg_to_rad(lens_fov) * 0.5) / tan(deg_to_rad(WALK_FOV) * 0.5)
 
 
 ## How hard the cursor pushes the camera, from -1 to 1 on each axis in the

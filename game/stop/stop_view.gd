@@ -88,6 +88,7 @@ var _lantern := 0.0
 func _ready() -> void:
 	($Mount as Node3D).rotation.y = BEARING
 	_periscope.turn_speed = PERISCOPE_TURN_SPEED
+	_periscope.free_look = true
 	if stage != null:
 		stage.moved.connect(_on_moved)
 	Game.state_changed.connect(_refresh)

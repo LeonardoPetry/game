@@ -572,6 +572,9 @@ msgstr "Stand up"
 msgid "ui.prompt.aim"
 msgstr "Aim"
 
+msgid "ui.prompt.look"
+msgstr "Look"
+
 #. Hatch: something holds the rope; pulling is insisting.
 msgid "ui.prompt.pull"
 msgstr "Pull"
