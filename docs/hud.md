@@ -53,12 +53,12 @@ Os problemas que o card quer resolver:
 
 | Situação | O que aparece | O que sai em relação a hoje |
 | --- | --- | --- |
-| Andando (prancha 5) | Só a mira. Sobre algo usável, a cruz e, ao lado, a tecla e o verbo do que ela aponta ("[E] Atender a porta", "[E] Pegar a lanterna"). Com nada a usar na cabine, no lugar da mira, "[M] Abrir o mapa". A legenda da jornada continua baixa no meio | A dica do mapa sai do canto e vai para o lugar da mira |
+| Andando (prancha 5) | Só a mira. Sobre algo usável, a cruz e, ao lado, a tecla e o verbo do que ela aponta ("[E] Atender a porta", "[E] Pegar a lanterna"). Com nada a usar na cabine, no lugar da mira, "[M] Abrir o mapa". Com a lanterna na mão, embaixo à direita, "[Q] Apagar a lanterna" ou "Acender"; a que não acende fica apagada, com "O pavio não pega." (card #92). A legenda da jornada continua baixa no meio | A dica do mapa sai do canto e vai para o lugar da mira |
 | Porta, chegada (prancha 2) | À direita, as quatro decisões, sempre na mesma ordem, cada uma com a tecla ao lado: Abrir, Deixar subir, Segurar a porta, Ignorar. No alto à esquerda, as investigações (a fresta; Erguer a lanterna, com Q, só com ela na mão). Embaixo à esquerda, o nome, a fala e Falar com a tecla de usar. Embaixo à direita, "[R] Levantar" | Voltar ao refúgio |
 | Porta, conversa (prancha 1) | A lista das opções inteiras sob a fala, a ☞ na que tem o foco. O "…" e o encerrar ficam no fim da lista. A reação no alto ao centro | — |
 | Porta, cabine cheia (prancha 3) | Abrir apagado, com o motivo embaixo: "A cabine está cheia (2 de 2)". O mesmo para Deixar subir com o estribo cheio | O botão apagado sem motivo |
 | Porta, segurar (prancha 4) | Tudo sai, menos a fala do visitante e, no meio, a tecla de segurar grande, batendo, com "Segurar" embaixo e "A porta cede. Aperte sem parar!" no alto. Não aparece nenhum medidor de apertos (o preço nunca aparece) | — |
-| Janela (prancha 6) | O nome do lugar no alto à esquerda, "[Q] Erguer a lanterna" (só com ela na mão e ainda não usada nesta visita) e "[R] Levantar" | A placa do canto |
+| Janela (prancha 6) | O nome do lugar no alto à esquerda, "[Q] Erguer a lanterna" (só com ela na mão; a que não acende, uma vez por visita) e "[R] Levantar" | A placa do canto |
 | Periscópio | O anel da ocular, o nome do lugar e "[R] Levantar". O esboço não tem prancha própria: segue a da janela | — |
 | Janela e periscópio no cerco da Feira (card #49) | O nome do lugar e "[R] Levantar", sem buscas: a multidão tapa a parada. Com a mira num visitante com nome no meio da multidão (o cursor, ou o meio da vista no controle), "[E] Chamar à porta", e o rosto mirado acende. A legenda da jornada diz que a multidão cercou a carruagem | As buscas da janela, que não acham nada no cerco |
 | Escotilha, mirando (prancha 7) | O nome do lugar, "[Mouse] Mirar", "[Clique] Lançar o gancho" e "[R] Levantar", que recolhe o gancho. Ao chegar à escotilha, o gancho já sai mirando | O botão Lançar/Recolher o gancho |
@@ -103,7 +103,7 @@ A lista completa, como a pausa vai mostrar:
 | Deixar subir | `door_climb` | C | **RT** (novo) |
 | Segurar a porta | `door_hold` | Espaço | RB |
 | Ignorar | `door_ignore` (nova) | **G** (novo) | **LT** (novo) |
-| Erguer a lanterna | `lantern` | Q | X |
+| Acender e apagar a lanterna, andando; erguer, na porta e na janela | `lantern` | Q | X |
 | Mirar o gancho | `hook_aim` | Mouse | Analógico direito |
 | Lançar e puxar o gancho | `hook_pull` | Clique | RT |
 | Mapa | `map_toggle` | M | View |

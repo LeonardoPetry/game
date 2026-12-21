@@ -160,7 +160,7 @@ Como as paradas entraram no jogo (card #55, tudo **Proposta**):
 | O que há em cada parada | Sorteado uma vez por run, junto com o mundo da região. O achado de que um rumor fala existe exatamente quando o rumor é verdadeiro | Sortear na chegada: a ordem das visitas mudaria o que há nos pontos |
 | Quanto custa procurar | A busca com a lanterna gasta óleo; o periscópio e o relâmpago, nada (#57, ver "Pressão") | Inventar um custo agora e trocar depois |
 | Se alguém bate à porta | A busca para e o periscópio baixa, até a porta ser respondida | Deixar procurar com alguém batendo: a porta perderia a urgência |
-| Lanterna | Fica na janela até a carruagem partir, ou até ser erguida para quem está na porta | Erguer e baixar à mão: mais um botão sem decisão nenhuma |
+| Lanterna | Fica na janela até a carruagem partir, até ser erguida para quem está na porta ou, desde o card #92, até o jogador tirá-la de lá | Só sair com a carruagem: com ela gastando por tempo, o jogador não teria como poupá-la numa parada |
 
 O card #85 revê esta tabela: a janela vira um posto da cabine, o relâmpago cai sozinho e a lanterna é levada à mão (ver "A cabine em primeira pessoa, o clima e o relógio").
 
@@ -204,7 +204,7 @@ Como o óleo entrou no jogo (card #57; as quatro primeiras linhas são **Decidid
 | A chama | Quatro estados: cheia, baixa (metade gasta), morrendo (80% gasta) e apagada. Ela diminui e escurece a cabine; apagada, a cabine fica no escuro | Uma chama que diminui sem degraus: a tela leria o número exato, contra "nunca uma barra" |
 | Números iniciais | A lanterna leva 12; cada unidade de estrada gasta 2; a busca com a lanterna gasta 1. Dá a volta inteira da Feira (5 estradas) com duas buscas de lanterna, e não as quatro paradas com lanterna. Os números ficam em `content/defs/balance_def.gd` e no `.tres` da lanterna, para o playtest (#53) ajustar | — |
 
-O card #85 revê esta tabela: a estrada continua gastando, a lanterna acesa passa a gastar também por tempo, e o escuro faz a porta bater mais cedo (ver "O relógio, a lanterna e a luz").
+O card #85 revê esta tabela, e o #92 a pôs no código: a estrada continua gastando, a lanterna acesa gasta também por tempo, e o escuro faz a porta bater mais cedo (ver "O relógio, a lanterna e a luz"). Os números que valem são os de lá.
 
 ### Porão (proposta)
 
@@ -332,7 +332,7 @@ No código desde o card #89, com estes ajustes à Proposta acima (Proposta tamb�
 - **Encerrar a conversa tira o perguntar, não o esperar.** Sem opções na tela, esperar volta a ser a placa de antes (cada espera é outra chance, card #90), e as investigações e as decisões seguem. Perguntar acaba com a conversa: o jogador escolheu parar de falar.
 - **A abertura da noiva** pede esperar sem ter perguntado nada que custe paciência (`investigation.ask` nenhuma vez), e não "nenhuma pergunta": desde o card #89, o próprio "…" grava `question_asked`, como toda opção.
 - **Falar começa a conversa.** O clique no visitante (o fundo das placas) ou o botão Falar, que recebe o foco do controle, dizem a saudação; o mesmo clique completa a fala e passa as partes, mas nunca escolhe uma opção. Antes de falar, o visitante não diz nada na placa, também num encontro novo do mesmo visitante (o dia seguinte). O foco vai para a primeira fala a dizer, nunca para dar óleo nem para encerrar, e por 0,4 s depois que as opções aparecem um aperto não escolhe nenhuma.
-- **Dar óleo** gasta 3 do óleo da lanterna, oferecido só quando ela tem esse óleo; a lanterna que chegou acesa queima a visita toda, e o óleo dado falta a partir da próxima. O acendedor só volta a bater numa expedição seguinte, como quem foi recusado, mas não foi recusado: a corda do gancho não o traz.
+- **Dar óleo** gasta 3 do óleo da lanterna, oferecido só quando ela tem esse óleo; se era o último óleo, a lanterna acesa ainda queima até a carruagem partir. O acendedor só volta a bater numa expedição seguinte, como quem foi recusado, mas não foi recusado: a corda do gancho não o traz.
 - **Na partida**, quem uma opção mandou embora diz a fala seguinte inteira, com todas as partes juntas, porque não há clique para passá-las.
 
 ### Rumores do refúgio (decidido)
@@ -458,14 +458,27 @@ Escolhas do Matheus no #91 (18/12), provisórias até o playtest #53:
 | A medida da expedição (**Decidido**) | Deixa de ser o óleo queimado e vira uma medida própria: as estradas, o tempo fora e o escuro | Seguir sendo o óleo: viajar no escuro baixaria a medida que faz a porta bater mais |
 | O óleo (**Decidido**) | Vira um campo do estado da run, porque não sai mais só das estradas e buscas registradas. A chama da cabine segue sendo o único lugar onde ele aparece | Um fato com hora para cada acender e apagar |
 
+No código (card #92, **Proposta** do Matheus com o Claude, 21/12; os números são para o playtest #53 ajustar):
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Números do óleo | A lanterna leva 20 (era 12), a estrada segue gastando 2, a busca com a lanterna 1, e a lanterna acesa gasta 1 por minuto. As cinco estradas da Feira deixam uns 10 minutos de luz | Manter 12: as cinco estradas deixariam 2 minutos de luz, e o escuro não seria escolha |
+| O tempo que conta | Só dentro de uma região. No refúgio, o tempo não gasta óleo nem conta para a medida | Contar também no refúgio: a pausa para respirar cobraria |
+| A medida da expedição | 2 por unidade de estrada e 0,5 por minuto fora. Buscar com a lanterna, dar óleo ou ser roubado não conta | Contar também a busca: gastar luz para ver melhor já custa o óleo |
+| O peso do escuro | Fica em cada região. Na Feira, o escuro conta em dobro na medida e a chance de baterem é 1,5 vez maior. Abaixo de 1, o escuro é o mais seguro | Um peso só para o jogo todo: a região onde a luz atrai não teria como existir |
+| Acender e apagar | A tecla da lanterna, andando com ela na mão. Na porta e na janela, a mesma tecla ergue, e erguer acende | Apagar também na porta e na janela: a mesma tecla faria duas coisas no mesmo posto |
+| A lanterna que o impostor apagou | O jogador não a reacende até a próxima estrada, como o #96 decidiu. A tela diz só "O pavio não pega.", o mesmo que diz sem óleo | Uma mensagem para cada caso: a tela denunciaria o impostor |
+| A última gota | Se a busca ou o óleo dado gastam o último ponto, a lanterna acesa queima até a carruagem partir (#57). Se ele acaba pelo tempo, ela apaga na hora | A última gota também para o tempo: a lanterna nunca apagaria parada |
+
 ### Em aberto
 
 - Quanto dura um dia e quando a noite acaba, já que o relógio corre sempre. A lore ("o mundo esqueceu como terminar as coisas") pode responder.
 - O que um impostor recrutado faz no escuro: maldades pequenas dentro, e mais no escuro (ver "A jornada da porta, dos visitantes e do refúgio"). O mal grande fica para o refúgio e o erro com atraso, #50.
-- O peso do escuro em cada região.
+- O peso do escuro nas outras regiões (o da Feira está na tabela acima).
+- Quão escura fica a cabine com a lanterna apagada: hoje, à noite, a tela fica quase toda preta, e a mira e as dicas são o que resta para se achar.
+- Se a lanterna que um impostor apagou deve mesmo ficar sem acender até a próxima estrada (#96), agora que o jogador acende e apaga a dele.
 - O que acontece com um visitante irritado ou frustrado, além de ir embora: em parte respondido pela cena do Segurar e pelo Ignorar (ver "A jornada da porta, dos visitantes e do refúgio").
 - A lanterna vazia na porta: pelo #57, ela ainda revela o brilho no olho, para proteger N. Com a lanterna na mão do jogador, isso deixa de ter sentido físico.
-- Os números do óleo do #57 (lanterna 12, estrada 2, busca 1) quando ele passar a queimar também por tempo.
 - Campo de visão ajustável, para quem enjoa andando a 480×270 ampliado.
 
 ## A jornada da porta, dos visitantes e do refúgio
