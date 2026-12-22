@@ -10,8 +10,15 @@
 # the core keeps the post (docs/arquitetura.md, section 2).
 # The eyes are their own node, placed in world space every frame, so they can
 # blend between the head and a post without the body moving.
+# The player also sits on the bench and crouches (card #125). Both are only
+# this screen's, as the lantern in hand is: no rule asks for them, and the core
+# keeps the player walking. Sat down, the eyes go to the seat by the way of
+# game/carriage/sit_motion.gd and look around as a seated person does, not
+# behind; the body waits in front of that seat, where they get up. Crouched, the
+# eyes come down and the player walks slower; the body keeps its shape, since
+# nothing in the cabin is there to go under.
 # Left out on purpose: the carriage's sway on the road, steps and their sound,
-# crouching, and an adjustable field of view (docs/brainstorm.md, "Em aberto").
+# and an adjustable field of view (docs/brainstorm.md, "Em aberto").
 class_name CabinWalker
 extends CharacterBody3D
 
@@ -23,6 +30,17 @@ const SPEED := 1.3
 ## and saw only the ground outside. The door's and the window's posts are at the
 ## same height, so stopping at them does not lift or drop the view.
 const EYE_HEIGHT := 1.2
+## The same height crouched, how long going down or up takes, and how fast the
+## player walks down there (card #125, Proposta until the playtest).
+const CROUCHED_EYE_HEIGHT := 0.7
+const CROUCH_SECONDS := 0.3
+const CROUCHED_SPEED := 0.7
+## How far the head turns to each side of a seat, and down: farther it would look
+## through the bench's back, or into the player's own lap.
+const SEAT_YAW := deg_to_rad(110.0)
+const SEAT_DOWN := deg_to_rad(40.0)
+## How far in front of the seat's eyes the body stands, clear of the bench.
+const STAND_AHEAD := 0.37
 ## Radians per pixel the mouse moves, and per second at a full push of the stick.
 const MOUSE_TURN := 0.0025
 const STICK_TURN := 2.4
@@ -45,6 +63,10 @@ var angles := Vector2.ZERO
 var walking := true
 ## Off under an overlay (the map), which keeps the mouse for itself.
 var covered := false
+## On the bench, from the moment the player goes for it until they go to get up.
+var seated := false
+## Eyes down, or on their way down.
+var crouched := false
 
 # Where the eyes go at a post, and how far they are from the head to it (0 is
 # the head, 1 the post). The last spot stays while the eyes come back from it.
@@ -53,6 +75,17 @@ var _at_post := false
 var _blend := 0.0
 # The view's angle at the post, which its spot may narrow (the "fov" meta).
 var _spot_fov := 0.0
+# The way to the seat or from it: how much of it is done (1, no motion), where
+# the eyes and the head's angles were when it began, and the eyes on the seat.
+var _motion := 1.0
+var _motion_from := Vector3.ZERO
+var _motion_angles := Vector2.ZERO
+var _seat_eyes := Vector3.ZERO
+var _seat_yaw := 0.0
+# The body still turns its back to the bench: the head is not the player's yet.
+var _turning := false
+# How far down the crouch is, from 0 to 1.
+var _crouch := 0.0
 
 @onready var eyes: Camera3D = $Eyes
 @onready var _walk_fov: float = eyes.fov
@@ -70,23 +103,23 @@ func _ready() -> void:
 # the walls and never needs gravity or a floor to stand on.
 func _physics_process(_delta: float) -> void:
 	var push := Vector2.ZERO
-	if walking and not covered:
+	if walking and not covered and not seated and settled():
 		push = Input.get_vector(MOVE_ACTIONS[0], MOVE_ACTIONS[1], MOVE_ACTIONS[2], MOVE_ACTIONS[3])
-	velocity = step_velocity(push, angles.y, SPEED)
+	velocity = step_velocity(push, angles.y, speed())
 	move_and_slide()
 
 
 func _process(delta: float) -> void:
 	if walking and not covered:
 		var push := Input.get_vector(LOOK_ACTIONS[0], LOOK_ACTIONS[1], LOOK_ACTIONS[2], LOOK_ACTIONS[3])
-		angles = looked(angles, push * STICK_TURN * delta, 1.0)
+		angles = turned(push * STICK_TURN * delta, 1.0)
 	place_eyes(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null and walking and not covered and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		angles = looked(angles, motion.screen_relative, MOUSE_TURN)
+		angles = turned(motion.screen_relative, MOUSE_TURN)
 
 
 ## The velocity of a push of the move actions (Input.get_vector: right and back
@@ -104,14 +137,88 @@ static func looked(from: Vector2, motion: Vector2, per_pixel: float) -> Vector2:
 	return Vector2(pitch, wrapf(from.y - motion.x * per_pixel, -PI, PI))
 
 
-## Where the eyes are while walking.
+## The angles after a motion of the mouse or of the stick, as looked: on the
+## bench within what a seated head turns, and none on the way down to it, where
+## the body turns by itself.
+func turned(motion: Vector2, per_pixel: float) -> Vector2:
+	if not seated:
+		return looked(angles, motion, per_pixel)
+	if not settled():
+		return angles
+	return Vector2(
+		clampf(angles.x - motion.y * per_pixel, -SEAT_DOWN, PITCH_LIMIT),
+		_seat_yaw + clampf(angle_difference(_seat_yaw, angles.y) - motion.x * per_pixel, -SEAT_YAW, SEAT_YAW)
+	)
+
+
+## Where the eyes are while walking, or on the bench and on the way to it.
 func head() -> Transform3D:
-	var facing := Basis.from_euler(Vector3(angles.x, angles.y, 0.0))
-	return Transform3D(facing, global_position + Vector3.UP * EYE_HEIGHT)
+	var at := _seat_eyes if seated else global_position + Vector3.UP * lerpf(EYE_HEIGHT, CROUCHED_EYE_HEIGHT, crouch_share())
+	if not settled():
+		at = SitMotion.eyes_down(_motion_from, at, _motion) if seated else SitMotion.eyes_up(_motion_from, at, _motion)
+	return Transform3D(Basis.from_euler(Vector3(angles.x, angles.y, 0.0)), at)
 
 
-## The player stops at a post: the eyes go to its spot and the body stands.
+## The player sits: the seat's Spot is where the eyes go and the way they face.
+func sit_on(seat: Node3D) -> void:
+	var spot := seat.get_node(^"Spot") as Node3D
+	_begin_motion()
+	seated = true
+	_turning = true
+	crouched = false
+	_seat_eyes = spot.global_position
+	_seat_yaw = spot.global_rotation.y
+	# Where they will get up: the eyes no longer follow the body, so nobody sees
+	# it go there.
+	var ahead := _seat_eyes - spot.global_basis.z * STAND_AHEAD
+	global_position = Vector3(ahead.x, global_position.y, ahead.z)
+
+
+## Up from the bench, still looking where they looked, or from crouching.
+func get_up() -> void:
+	if seated:
+		_begin_motion()
+		seated = false
+	crouched = false
+
+
+func toggle_crouch() -> void:
+	if not seated and settled():
+		crouched = not crouched
+
+
+## Whether the eyes are not on their way to the bench or from it.
+func settled() -> bool:
+	return _motion >= 1.0
+
+
+## How far down the eyes are crouched, from 0 to 1, and how much the player is
+## on the bench: what the lantern in hand must keep clear of goes by them.
+func crouch_share() -> float:
+	return smoothstep(0.0, 1.0, _crouch)
+
+
+func seat_share() -> float:
+	return _motion if seated else 1.0 - _motion
+
+
+## Metres per second now.
+func speed() -> float:
+	return CROUCHED_SPEED if crouched else SPEED
+
+
+func _begin_motion() -> void:
+	_motion_from = head().origin
+	_motion_angles = angles
+	_motion = 0.0
+
+
+## The player stops at a post: the eyes go to its spot and the body stands,
+## also one who sat or crouched.
 func lock_to(spot: Node3D) -> void:
+	seated = false
+	crouched = false
+	_motion = 1.0
 	_spot = spot.global_transform
 	_spot_fov = spot.get_meta(&"fov", _walk_fov)
 	_at_post = true
@@ -128,8 +235,15 @@ func unlock() -> void:
 	angles = Vector2(clampf(facing.x, -PITCH_LIMIT, PITCH_LIMIT), facing.y)
 
 
-## Moves the eyes this many seconds toward the head or the post.
+## Moves the eyes this many seconds toward the head or the post, and the head
+## toward the bench, or up from it, or down to where it crouches.
 func place_eyes(delta: float) -> void:
+	_motion = minf(_motion + delta / (SitMotion.DOWN_SECONDS if seated else SitMotion.UP_SECONDS), 1.0)
+	_crouch = move_toward(_crouch, 1.0 if crouched else 0.0, delta / CROUCH_SECONDS)
+	if seated and _turning:
+		var share := SitMotion.turned(_motion)
+		angles = Vector2(lerpf(_motion_angles.x, 0.0, share), wrapf(lerp_angle(_motion_angles.y, _seat_yaw, share), -PI, PI))
+		_turning = not settled()
 	var target := 1.0 if _at_post else 0.0
 	if delta > 0.0:
 		_blend = lerpf(_blend, target, 1.0 - exp(-SETTLE_RATE * delta))

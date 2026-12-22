@@ -53,7 +53,8 @@ Os problemas que o card quer resolver:
 
 | Situação | O que aparece | O que sai em relação a hoje |
 | --- | --- | --- |
-| Andando (prancha 5) | Só a mira. Sobre algo usável, a cruz e, ao lado, a tecla e o verbo do que ela aponta ("[E] Atender a porta", "[E] Pegar a lanterna"). Com nada a usar na cabine, no lugar da mira, "[M] Abrir o mapa". Com a lanterna na mão, embaixo à direita, "[Q] Apagar a lanterna" ou "Acender"; a que não acende fica apagada, com "O pavio não pega." (card #92). A legenda da jornada continua baixa no meio | A dica do mapa sai do canto e vai para o lugar da mira |
+| Andando (prancha 5) | Só a mira. Sobre algo usável, a cruz e, ao lado, a tecla e o verbo do que ela aponta ("[E] Atender a porta", "[E] Pegar a lanterna"). Com nada a usar na cabine, no lugar da mira, "[M] Abrir o mapa"; quando a mira aponta para algo que se usa (o banco, a lanterna, o pano), ela volta e diz o que é (card #125). Com a lanterna na mão, embaixo à direita, "[Q] Apagar a lanterna" ou "Acender"; a que não acende fica apagada, com "O pavio não pega." (card #92). A legenda da jornada continua baixa no meio | A dica do mapa sai do canto e vai para o lugar da mira |
+| Sentado no banco ou agachado (card #125) | O mesmo de andando e, embaixo à direita, "[R] Levantar". Com a lanterna na mão, a dica dela sobe uma linha. De pé, a mira no banco diz "[E] Sentar no banco"; a tecla de agachar só aparece na pausa (regra 1) | — |
 | Porta, chegada (prancha 2) | À direita, as quatro decisões, sempre na mesma ordem, cada uma com a tecla ao lado: Abrir, Deixar subir, Segurar a porta, Ignorar. No alto à esquerda, as investigações (a fresta; Erguer a lanterna, com Q, só com ela na mão). Embaixo à esquerda, o nome, a fala e Falar com a tecla de usar. Embaixo à direita, "[R] Levantar" | Voltar ao refúgio |
 | Porta, conversa (prancha 1) | A lista das opções inteiras sob a fala, a ☞ na que tem o foco. O "…" e o encerrar ficam no fim da lista. A reação no alto ao centro | — |
 | Porta, cabine cheia (prancha 3) | Abrir apagado, com o motivo embaixo: "A cabine está cheia (2 de 2)". O mesmo para Deixar subir com o estribo cheio | O botão apagado sem motivo |
@@ -99,6 +100,7 @@ A lista completa, como a pausa vai mostrar:
 | Olhar | `look` | Mouse | Analógico direito |
 | Usar | `interact` | E, clique | A |
 | Levantar | `leave_post` | R, clique direito | B, LB |
+| Agachar | `crouch` (nova, card #125) | Ctrl | Direcional para baixo |
 | Abrir | `door_open` | F | Y |
 | Deixar subir | `door_climb` | C | **RT** (novo) |
 | Segurar a porta | `door_hold` | Espaço | RB |

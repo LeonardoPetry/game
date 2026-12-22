@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://game/door/door.tscn" id="2_door"]
@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://game/ui/pause.tscn" id="13_pause"]
 [ext_resource type="Script" path="res://game/ui/input_prompts.gd" id="15_prompts"]
 [ext_resource type="Script" path="res://game/ui/lantern_hint.gd" id="16_lantern_hint"]
+[ext_resource type="Script" path="res://game/ui/stand_up_hint.gd" id="17_stand_up_hint"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -105,6 +106,25 @@ mouse_filter = 2
 theme = ExtResource("12_theme")
 alignment = 2
 script = ExtResource("16_lantern_hint")
+posts = NodePath("../../Posts")
+
+[node name="StandUpHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts")]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -133.0
+offset_top = -25.0
+offset_right = -13.0
+offset_bottom = -13.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("12_theme")
+alignment = 2
+script = ExtResource("17_stand_up_hint")
 posts = NodePath("../../Posts")
 
 [node name="Posts" type="Node" parent="." node_paths=PackedStringArray("carriage", "walker", "door", "stop", "view", "crosshair", "eyepiece")]

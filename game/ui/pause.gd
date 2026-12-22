@@ -31,7 +31,7 @@ const MASTER := &"Master"
 ## The controls listed, in the order of docs/hud.md, section 5: each intention
 ## and the translation key of its name.
 const CONTROLS: Array[StringName] = [
-	&"move", &"look", &"interact", &"leave_post", &"door_open", &"door_climb", &"door_hold",
+	&"move", &"look", &"interact", &"leave_post", &"crouch", &"door_open", &"door_climb", &"door_hold",
 	&"door_ignore", &"lantern", &"hook_aim", &"hook_pull", &"map_toggle", &"pause",
 ]
 

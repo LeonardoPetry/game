@@ -552,6 +552,10 @@ msgstr "Light the lantern"
 msgid "ui.use.lantern_will_not_light"
 msgstr "The wick won't catch."
 
+#. Under the sight, walking: sit on the place of the bench the sight points at.
+msgid "ui.use.sit"
+msgstr "Sit on the bench"
+
 #. Under the sight, walking: let the patched cloth down over the window.
 msgid "ui.use.cover_window"
 msgstr "Let the cloth down"
@@ -614,6 +618,10 @@ msgstr "Use"
 #. Pause, list of controls: get up from a post.
 msgid "ui.control.leave_post"
 msgstr "Stand up"
+
+#. Pause, list of controls: crouch and stand up again.
+msgid "ui.control.crouch"
+msgstr "Crouch"
 
 #. Pause, list of controls: open the door to whoever knocks.
 msgid "ui.control.door_open"
