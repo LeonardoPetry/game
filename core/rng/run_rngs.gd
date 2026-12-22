@@ -4,8 +4,8 @@
 # the document named at first came together, so a card that began to draw in one
 # did not change the save format; the weather came later (card #90), with save
 # version 6, the journey (card #96), with save version 9, what an ignored
-# visitor does (card #98), with save version 11, and the stowaway (card #99),
-# with save version 15.
+# visitor does (card #98), with save version 11, the stowaway (card #99), with
+# save version 15, and the last night (card #50), with save version 16.
 class_name RunRngs
 extends RefCounted
 
@@ -25,8 +25,10 @@ const IGNORED := &"ignored"
 ## Who climbs onto the roof instead of leaving, and the noises they make there
 ## (card #99).
 const STOWAWAY := &"stowaway"
+## Whom each impostor takes on the last night (card #50).
+const NIGHT := &"night"
 # Append only: a system's place in this list is part of its seed derivation.
-const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK, WEATHER, JOURNEY, IGNORED, STOWAWAY]
+const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK, WEATHER, JOURNEY, IGNORED, STOWAWAY, NIGHT]
 
 # splitmix64 constants, written as the signed values of 0x9E3779B97F4A7C15,
 # 0xBF58476D1CE4E5B9 and 0x94D049BB133111EB (GDScript int is signed 64-bit).

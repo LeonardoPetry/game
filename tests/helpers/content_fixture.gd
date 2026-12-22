@@ -375,7 +375,7 @@ static func db(defs: Array[Resource]) -> ContentDB:
 			translation.add_message((def as VisitorDef).name_key, "nome")
 			translation.add_message((def as VisitorDef).held_line_key, "fala")
 			var told := def as VisitorDef
-			for key: String in told.fire_lines + [told.quirk_rumor_key, told.sore_rumor_key, told.lie_rumor_key]:
+			for key: String in told.fire_lines + [told.morning_key, told.quirk_rumor_key, told.sore_rumor_key, told.lie_rumor_key]:
 				if key != "":
 					translation.add_message(key, "fala")
 			add_dialogue_keys(def as VisitorDef, translation)

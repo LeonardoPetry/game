@@ -26,7 +26,8 @@ extends RefCounted
 ## each road says whether it was lit (#92).
 ## 14: the left window's cloth (#127).
 ## 15: the stowaway generator, a visitor on the roof and their next noise (#99).
-const SAVE_VERSION := 15
+## 16: the last night's generator (#50).
+const SAVE_VERSION := 16
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -129,6 +130,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_13_to_14(run)
 	if version < 15:
 		run = _from_14_to_15(run)
+	if version < 16:
+		run = _from_15_to_16(run)
 	return run
 
 
@@ -323,6 +326,15 @@ static func _from_14_to_15(run: Variant) -> Variant:
 	run["next_noise"] = RunState.NO_NOISE
 	if run.get("rngs") is Dictionary and run.get("run_seed") is int:
 		run["rngs"][String(RunRngs.STOWAWAY)] = RunRngs.fresh_state(run["run_seed"], RunRngs.STOWAWAY)
+	return run
+
+
+# Version 15 came before the last night (card #50): its generator starts as a new
+# run of the same seed would have it.
+static func _from_15_to_16(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("rngs") is Dictionary and (run as Dictionary).get("run_seed") is int):
+		return run
+	run["rngs"][String(RunRngs.NIGHT)] = RunRngs.fresh_state(run["run_seed"], RunRngs.NIGHT)
 	return run
 
 

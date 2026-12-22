@@ -127,6 +127,15 @@ const STOWAWAY_CLIMBED := &"stowaway_climbed"
 ## noise, one of RunState.NOISES, and never who. Args: visitor, noise.
 const STOWAWAY_HEARD := &"stowaway_heard"
 
+## On the last night (card #50), an impostor who sat at the refuge's fire is
+## gone, and the morning shows what they were. Args: visitor.
+const IMPOSTOR_REVEALED := &"impostor_revealed"
+## On the last night, an impostor took a human who sat at the fire. Args:
+## visitor (the human), by (the impostor).
+const VISITOR_TAKEN := &"visitor_taken"
+## The last night is over, and the run with it: the last fact of any run. No args.
+const RUN_ENDED := &"run_ended"
+
 ## The values of the lit arg: every arg of a fact is a name, never a bool.
 const LIT := &"yes"
 const DARK := &"no"
@@ -143,7 +152,7 @@ const ALL: Array[StringName] = [
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
-	STOWAWAY_CLIMBED, STOWAWAY_HEARD,
+	STOWAWAY_CLIMBED, STOWAWAY_HEARD, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -187,6 +196,9 @@ const ARGS: Dictionary[StringName, Array] = {
 	TRAVELLER_CHOSEN: ["visitor", "place"],
 	STOWAWAY_CLIMBED: ["visitor"],
 	STOWAWAY_HEARD: ["visitor", "noise"],
+	IMPOSTOR_REVEALED: ["visitor"],
+	VISITOR_TAKEN: ["visitor", "by"],
+	RUN_ENDED: [],
 }
 
 

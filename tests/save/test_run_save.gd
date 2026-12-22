@@ -965,6 +965,18 @@ func test_a_version_14_run_has_nobody_on_the_roof() -> void:
 	assert_eq(back.rngs.get_rng(RunRngs.STOWAWAY).state, RunRngs.fresh_state(state.run_seed, RunRngs.STOWAWAY))
 
 
+func test_a_version_15_run_draws_the_last_night_as_a_new_one_would() -> void:
+	var state := _run_on_the_map(_map_content()).state
+	var data: Dictionary = str_to_var(RunSave.to_text(state))
+	data["save_version"] = 15
+	assert_true((data["run"]["rngs"] as Dictionary).erase(String(RunRngs.NIGHT)))
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.rngs.get_rng(RunRngs.NIGHT).state, RunRngs.fresh_state(state.run_seed, RunRngs.NIGHT))
+
+
 func test_stowaway_values_outside_their_shape_are_rejected() -> void:
 	var text := RunSave.to_text(_with_a_stowaway())
 	var cases: Array[Callable] = [

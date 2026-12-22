@@ -152,6 +152,7 @@ sore_point = ExtResource("7_sore_point")
 quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
+morning_key = "line.masked_boy.morning"
 quirk_rumor_key = "rumor.masked_boy.quirk"
 sore_rumor_key = "rumor.masked_boy.sore"
 lie_rumor_key = "rumor.masked_boy.lie"

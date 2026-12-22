@@ -27,6 +27,11 @@ func count(type: StringName, filter: Dictionary = {}) -> int:
 	return total
 
 
+## The newest fact, or null in an empty log.
+func last() -> Fact:
+	return null if _facts.is_empty() else _facts[-1]
+
+
 func size() -> int:
 	return _facts.size()
 

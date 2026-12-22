@@ -320,6 +320,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		var visitor_def := def as VisitorDef
 		for key: String in [visitor_def.name_key, visitor_def.held_line_key]:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
+		if visitor_def.morning_key != "":
+			problems.append_array(_check_key(visitor_def.id, visitor_def.morning_key, translation))
 		for key: String in visitor_def.fire_lines:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
 		var rumors: Array[String] = [visitor_def.quirk_rumor_key, visitor_def.sore_rumor_key, visitor_def.lie_rumor_key]

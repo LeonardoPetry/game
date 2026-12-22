@@ -114,6 +114,18 @@ func test_a_missing_line_for_the_fire_is_an_error() -> void:
 	_assert_has_error(ContentDB.from_defs([visitor], _translation_for(visitor)), "line.a.fire.not_translated")
 
 
+# What an impostor leaves behind on the last night (card #50).
+func test_every_visitor_leaves_a_scene_for_the_morning() -> void:
+	for visitor: VisitorDef in ContentDB.load_dir().visitors():
+		assert_ne(visitor.morning_key, "", visitor.id)
+
+
+func test_a_missing_scene_of_the_morning_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.morning_key = "line.a.morning.not_translated"
+	_assert_has_error(ContentDB.from_defs([visitor], _translation_for(visitor)), "line.a.morning.not_translated")
+
+
 # What the others tell of a visitor at the fire (card #130): the mania, the sore
 # point and the lie, each with its text.
 func test_every_visitor_has_the_three_rumors() -> void:
