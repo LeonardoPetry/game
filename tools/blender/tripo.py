@@ -54,15 +54,15 @@ def coat(source, name, steps):
     image.save()
 
 
-def copies(obj, spots):
+def copies(obj, spots, first=0):
     """One node for each [matrix, coat], all wearing obj's one mesh. The game reads
-    the coat's texture from the node's name, <coat>_<number>."""
+    the coat's texture from the node's name, <coat>_<number>, the numbers from `first`."""
     out = []
     for i, (spot, name) in enumerate(spots):
         one = obj if i == 0 else bpy.data.objects.new(name, obj.data)
         if i:
             bpy.context.scene.collection.objects.link(one)
-        one.name = f"{name}_{i}"
+        one.name = f"{name}_{first + i}"
         one.matrix_world = spot
         out.append(one)
     return out

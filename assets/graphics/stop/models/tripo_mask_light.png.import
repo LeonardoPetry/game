@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3dymleion2dx"
-path="res://.godot/imported/tripo_booth.png-c9dbc12b8b8948e67ca34417af9f7b48.ctex"
+uid="uid://c46p5akbq3c0"
+path="res://.godot/imported/tripo_mask_light.png-38f4fb9744b4732002117046054a884a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/graphics/stop/models/tripo_booth.png"
-dest_files=["res://.godot/imported/tripo_booth.png-c9dbc12b8b8948e67ca34417af9f7b48.ctex"]
+source_file="res://assets/graphics/stop/models/tripo_mask_light.png"
+dest_files=["res://.godot/imported/tripo_mask_light.png-38f4fb9744b4732002117046054a884a.ctex"]
 
 [params]
 
