@@ -556,7 +556,7 @@ at_window = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, -1.025)
 stage = NodePath("../Stage")
 environment = NodePath("../WorldEnvironment")
-cabin_walls = [NodePath("../Cabin/CabinWalls"), NodePath("../Cabin/DoorHinge/DoorLeaf"), NodePath("../Cabin/Floor"), NodePath("../Cabin/Ceiling"), NodePath("../Cabin/Exterior")]
+cabin_walls = [NodePath("../Cabin/CabinWalls"), NodePath("../Cabin/DoorHinge/DoorLeaf"), NodePath("../Cabin/Floor"), NodePath("../Cabin/Ceiling"), NodePath("../Cabin/Exterior"), NodePath("../Cabin/FurnitureModel"), NodePath("../Cabin/Bench"), NodePath("../Cabin/Periscope/Body"), NodePath("../Cabin/Hatch"), NodePath("../Cabin/Lantern"), NodePath("../Cabin/WindowCloth"), NodePath("../Cabin/LeftWindowCloth"), NodePath("../Fist"), NodePath("../Walker/Eyes/ReachingHand")]
 
 [node name="StepRiders" type="Node3D" parent="."]
 script = ExtResource("15_step_riders")

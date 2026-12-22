@@ -346,6 +346,7 @@ func _show(portrait: PortraitDef) -> void:
 		material.set_shader_parameter(&"portrait", portrait.texture)
 		material.set_shader_parameter(&"size", size)
 		material.set_shader_parameter(&"headroom", HEADROOM)
+	_cover_material.set_shader_parameter(&"cut_out", true)
 	_cover_material.set_shader_parameter(&"cutout", portrait.texture)
 	_cover_material.set_shader_parameter(&"size", size)
 	_cover_material.set_shader_parameter(&"headroom", HEADROOM)

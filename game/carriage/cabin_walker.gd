@@ -77,7 +77,7 @@ var angles := Vector2.ZERO
 var walking := true
 ## Off under an overlay (the map), which keeps the mouse for itself.
 var covered := false
-## On the bench, from the moment the player goes for it until they go to get up.
+## On a seat (the bench, a log at the camp), from the moment the player goes for it until they go to get up.
 var seated := false
 ## Eyes down, or on their way down.
 var crouched := false
@@ -92,7 +92,7 @@ var _blend := 0.0
 # The view's angle at the post, which its spot may narrow (the "fov" meta).
 var _spot_fov := 0.0
 # The way to the seat or from it: how much of it is done (1, no motion), where
-# the eyes and the head's angles were when it began, how much they were on the bench then,
+# the eyes and the head's angles were when it began, how much they were on the seat then,
 # and the eyes on the seat.
 var _motion := 1.0
 var _motion_from := Vector3.ZERO
@@ -100,7 +100,7 @@ var _motion_angles := Vector2.ZERO
 var _motion_share := 0.0
 var _seat_eyes := Vector3.ZERO
 var _seat_yaw := 0.0
-# The body still turns its back to the bench: the head is not the player's yet.
+# The body still turns its back to the seat: the head is not the player's yet.
 var _turning := false
 # How far down the crouch is, from 0 to 1.
 var _crouch := 0.0
@@ -177,7 +177,7 @@ static func looked(from: Vector2, motion: Vector2, per_pixel: float) -> Vector2:
 
 
 ## The angles after a motion of the mouse or of the stick, as looked: on the
-## bench within what a seated head turns, and none on the way down to it, where
+## seat within what a seated head turns, and none on the way down to it, where
 ## the body turns by itself.
 func turned(motion: Vector2, per_pixel: float) -> Vector2:
 	if not seated:
@@ -190,7 +190,7 @@ func turned(motion: Vector2, per_pixel: float) -> Vector2:
 	)
 
 
-## Where the eyes are while walking, or on the bench and on the way to it.
+## Where the eyes are while walking, or on a seat and on the way to it.
 func head() -> Transform3D:
 	var at := _seat_eyes if seated else global_position + Vector3.UP * lerpf(EYE_HEIGHT, CROUCHED_EYE_HEIGHT, crouch_share())
 	if not settled():
@@ -213,7 +213,7 @@ func sit_on(seat: Node3D) -> void:
 	global_position = Vector3(ahead.x, global_position.y, ahead.z)
 
 
-## Up from the bench, still looking where they looked, or from crouching.
+## Up from the seat, still looking where they looked, or from crouching.
 func get_up() -> void:
 	if seated:
 		_begin_motion()
@@ -226,13 +226,13 @@ func toggle_crouch() -> void:
 		crouched = not crouched
 
 
-## Whether the eyes are not on their way to the bench or from it.
+## Whether the eyes are not on their way to a seat or from it.
 func settled() -> bool:
 	return _motion >= 1.0
 
 
 ## How far down the eyes are crouched, from 0 to 1, and how much the player is
-## on the bench: what the lantern in hand must keep clear of goes by them.
+## on a seat: what the lantern in hand must keep clear of goes by them.
 func crouch_share() -> float:
 	return smoothstep(0.0, 1.0, _crouch)
 
@@ -279,7 +279,7 @@ func unlock() -> void:
 
 
 ## Moves the eyes this many seconds toward the head or the post, and the head
-## toward the bench, or up from it, or down to where it crouches.
+## toward the seat, or up from it, or down to where it crouches.
 func place_eyes(delta: float) -> void:
 	_motion = minf(_motion + delta / (SitMotion.DOWN_SECONDS if seated else SitMotion.UP_SECONDS), 1.0)
 	_crouch = move_toward(_crouch, 1.0 if crouched else 0.0, delta / CROUCH_SECONDS)

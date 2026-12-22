@@ -61,18 +61,23 @@ static func mark_accent(node: Node) -> void:
 ## Lets `node` cover the accent behind it: without this the mask sees through it,
 ## and a board near enough to red turned red where a marked thing stood behind.
 ## The cover is a child with the same shape that only the mask's camera draws.
-## Call it on what is large, plain and in front of marked things: walls, a door.
+## Call it on what is plain and may stand in front of marked things.
 static func cover_accent(node: MeshInstance3D) -> MeshInstance3D:
 	var cover := MeshInstance3D.new()
 	cover.name = "AccentCover"
 	cover.mesh = node.mesh
 	cover.layers = ACCENT_LAYER
 	cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://game/shaders/accent_cover.gdshader")
-	cover.material_override = material
+	cover.material_override = cover_material()
 	node.add_child(cover)
 	return cover
+
+
+## What a cover wears, for what is not one mesh (the camp's grass).
+static func cover_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://game/shaders/accent_cover.gdshader")
+	return material
 
 
 func _ready() -> void:

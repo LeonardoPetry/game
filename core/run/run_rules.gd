@@ -1139,6 +1139,10 @@ func _ignored_due() -> void:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	if visitor == null or visitor.place != VisitorInstance.AWAY:
 		return
+	# The refuge is the safe zone (card #97): the door stands open and the player
+	# walks outside, so whoever was ignored there only leaves.
+	if state.region == &"":
+		return
 	match plan:
 		RunState.IGNORED_WAIT:
 			# The siege's crowd is the only way to the door while it lasts (#49).

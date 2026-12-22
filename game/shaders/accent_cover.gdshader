@@ -9,6 +9,8 @@ render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
 // WorldView.ACCENT_LAYER: the only layer the mask's camera sees.
 const uint ACCENT_LAYER = 524288u;
 
+// Off, the whole mesh covers: its UVs repeat past 1 on boards and cloths.
+uniform bool cut_out = false;
 uniform sampler2D cutout : hint_default_white, filter_nearest;
 uniform vec2 size = vec2(1.0, 1.0);
 uniform float headroom = 0.0;
@@ -25,13 +27,15 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 px = vec2(UV.x * size.x, UV.y * (size.y + headroom) - headroom);
-	float down = clamp(px.y / size.y, 0.0, 1.0);
-	px.y += rise * (down < shoulders ? 1.0 : (1.0 - down) / max(1.0 - shoulders, 0.001));
-	vec2 cell = floor(px);
-	bool inside = all(greaterThanEqual(cell, vec2(0.0))) && all(lessThan(cell, size));
-	if (!inside || texture(cutout, (cell + 0.5) / size).a < 0.5) {
-		discard;
-	}
 	ALBEDO = vec3(0.0, 0.0, 1.0);
+	if (cut_out) {
+		vec2 px = vec2(UV.x * size.x, UV.y * (size.y + headroom) - headroom);
+		float down = clamp(px.y / size.y, 0.0, 1.0);
+		px.y += rise * (down < shoulders ? 1.0 : (1.0 - down) / max(1.0 - shoulders, 0.001));
+		vec2 cell = floor(px);
+		bool inside = all(greaterThanEqual(cell, vec2(0.0))) && all(lessThan(cell, size));
+		if (!inside || texture(cutout, (cell + 0.5) / size).a < 0.5) {
+			discard;
+		}
+	}
 }

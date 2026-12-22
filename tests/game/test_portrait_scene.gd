@@ -420,3 +420,20 @@ func _shadow_param(name: StringName) -> Variant:
 
 func _figure() -> MeshInstance3D:
 	return _portrait.get_node("Figure") as MeshInstance3D
+
+
+# The visitor keeps the red of the refuge's fire off their face with their own
+# outline (card #97), as it breathes, and lets go of it as they dissolve.
+func test_the_cover_follows_the_figure() -> void:
+	var cover := _figure().get_node("AccentCover") as MeshInstance3D
+	var material := cover.material_override as ShaderMaterial
+	for name: StringName in [&"size", &"headroom", &"shoulders"]:
+		assert_eq(material.get_shader_parameter(name), _param(name), "%s" % name)
+	assert_eq(material.get_shader_parameter(&"cutout"), _param(&"portrait"))
+	_portrait._process(Portrait.BREATH_PERIOD * 0.4)
+	assert_eq(material.get_shader_parameter(&"rise"), _param(&"rise"))
+	assert_true(cover.visible)
+	assert_true(Game.submit(OpenDoor.new(IMPOSTOR)))
+	_portrait._process(Portrait.departure_seconds(Game.rules, IMPOSTOR) - 0.05)
+	assert_gt(float(_param(&"gone")), 0.5)
+	assert_false(cover.visible, "covers what has dissolved")

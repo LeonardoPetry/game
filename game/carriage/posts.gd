@@ -173,7 +173,7 @@ func lantern_in_hand() -> bool:
 
 
 ## Whether the lantern's key puts it out and lights it now: in the hand of a
-## player walking the cabin.
+## player walking, in the cabin or at the camp.
 func shows_lantern_key() -> bool:
 	return Game.rules != null and not covered and post() == RunState.WALKING and lantern_in_hand()
 

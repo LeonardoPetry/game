@@ -319,6 +319,7 @@ func test_the_window_shows_the_face_and_the_cloth_hides_it() -> void:
 	var face := _carriage().get_node("WindowFace") as Node3D
 	var figure := face.get_node("Figure") as MeshInstance3D
 	assert_false(figure.visible, "a face at the window before anyone was ignored")
+	_go_on_the_road()
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	assert_false(_posts().usable(RunState.POST_WINDOW))
 	Game.submit(PassTime.new(Game.rules.state.ignored_due - Game.rules.state.time_of_day))
@@ -350,6 +351,7 @@ func test_a_lightning_as_the_face_comes_lights_it() -> void:
 	balance.ignored_leave_weight = 0
 	balance.ignored_window_weight = 1
 	Game.content.visitor(KNOCKER).portrait = ContentFixture.portrait()
+	_go_on_the_road()
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	# Seated at the window as the face comes, the stop's searches aside.
 	Game.rules.state.post = RunState.POST_WINDOW
@@ -461,3 +463,10 @@ func test_at_the_camp_the_logs_are_seats_and_the_map_waits() -> void:
 	map.hide()
 	assert_true(_posts().use(log_seat))
 	assert_true(walker.seated)
+
+
+# On the road, with the knocker still at the door: at the refuge whoever is
+# ignored only leaves (card #97).
+func _go_on_the_road() -> void:
+	Game.rules.state.region = &"region.somewhere"
+	Game.state_changed.emit()

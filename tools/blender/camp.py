@@ -797,6 +797,47 @@ def tree(variant, far=False):
     k.write(reach=0.8, floor=0.42)
 
 
+def axe(k, edge, turn):
+    """An axe with the middle of its edge at `edge`, bitten into what is there,
+    its haft rising along +X turned by `turn`. The haft goes through the head's
+    eye and shows past it, as it is wedged on a real one."""
+    out = Vector((math.cos(turn), math.sin(turn), 0))
+    haft = (out * math.cos(0.5) + UP * math.sin(0.5)).normalized()
+    # From the haft down to the edge, square to it.
+    down = (out * math.sin(0.5) - UP * math.cos(0.5)).normalized()
+    side = haft.cross(down)
+    eye = edge - down * 0.165
+    # Along `down`: how far along the haft the head reaches back and ahead, and
+    # half its thickness. Square poll, full at the eye, thin flaring blade.
+    rings = [(-0.05, -0.03, 0.032, 0.021), (-0.042, -0.035, 0.036, 0.025), (0.0, -0.036, 0.037, 0.028), (0.028, -0.032, 0.034, 0.023),
+             (0.06, -0.034, 0.037, 0.014), (0.105, -0.05, 0.046, 0.009), (0.145, -0.07, 0.056, 0.005), (0.165, -0.078, 0.06, 0.0012)]
+    steps = 4
+    verts, faces = [], []
+    for far, back, ahead, half in rings:
+        for way in (-1, 1):
+            for j in range(steps + 1):
+                t = j / steps * 2 - 1
+                # The edge is an arc: its corners stay behind its middle.
+                curve = 0.022 * t * t * max(0.0, far / 0.165)
+                along_haft = back + (ahead - back) * (j / steps)
+                verts.append(eye + down * (far - curve) + haft * along_haft + side * way * half * (1 - 0.12 * t * t))
+    n = steps + 1
+    loop = lambda i: [i * 2 * n + j for j in range(n)] + [i * 2 * n + n + j for j in reversed(range(n))]  # noqa: E731
+    for i in range(len(rings) - 1):
+        low, high = loop(i), loop(i + 1)
+        for j in range(2 * n):
+            q = (j + 1) % (2 * n)
+            faces.append((low[j], low[q], high[q], high[j]))
+    for i, flip in ((0, True), (len(rings) - 1, False)):
+        for j in range(steps):
+            quad = (i * 2 * n + j, i * 2 * n + j + 1, i * 2 * n + n + j + 1, i * 2 * n + n + j)
+            faces.append(quad[::-1] if flip else quad)
+    k.mesh(verts, faces, k.iron)
+    # Bowed a little toward the edge and back, swelling into the knob.
+    line = [(-0.052, 0.0, 0.017), (0.0, 0.0, 0.018), (0.12, 0.004, 0.0165), (0.28, 0.012, 0.0155), (0.44, 0.008, 0.0165), (0.56, -0.004, 0.019), (0.6, -0.002, 0.024), (0.63, 0.004, 0.021)]
+    k.tube([eye + haft * a + down * b for a, b, _ in line], [r for _, _, r in line], k.pale, sides=9, rough=0.04, caps=k.cut)
+
+
 def stump():
     k = Kit("stump")
     k.tube([(0, 0, -0.1), (0.01, 0, 0.12), (0, 0.01, 0.4)], [0.36, 0.27, 0.25], k.bark, sides=15, rough=0.13, caps=k.cut)
@@ -804,10 +845,7 @@ def stump():
         a = 2 * math.pi * j / 5 + k.r(-0.3, 0.3)
         out = Vector((math.cos(a), math.sin(a), 0))
         k.tube([out * 0.2 + UP * 0.2, out * 0.4 + UP * 0.06, out * k.r(0.6, 0.85) - UP * 0.05], [0.09, 0.065, 0.02], k.bark, sides=7, rough=0.17)
-    haft = [Vector((0.05, -0.02, 0.5)), Vector((0.28, -0.1, 0.72)), Vector((0.5, -0.18, 0.86))]
-    k.tube(haft, [0.018, 0.019, 0.022], k.pale, sides=7)
-    k.mesh([(-0.02, 0.0, 0.37), (0.1, -0.04, 0.6), (0.02, -0.02, 0.62), (-0.09, 0.02, 0.44), (-0.02, 0.03, 0.37), (0.1, 0.0, 0.6), (0.02, 0.02, 0.62), (-0.09, 0.045, 0.44)],
-           [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], k.iron)
+    axe(k, edge=Vector((-0.03, 0.02, 0.36)), turn=-0.35)
     k.write()
 
 

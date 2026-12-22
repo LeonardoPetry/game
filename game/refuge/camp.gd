@@ -12,7 +12,8 @@
 # #127, which drew this same camp flat.
 # The fire is the light of the camp: it flickers, casts the shadows and leaves
 # the night dark past the fence. It and the moon light only what stands in the
-# camp (CAMP_LAYER), so the cabin's walls, single sided, never let them in.
+# camp and the carriage's outside (LIT), so the cabin's walls, single sided,
+# never let them in.
 # The camp's root stands on the ground under the door's sill: the carriage's
 # scene places it there, so a carriage with its door elsewhere moves one
 # transform.
@@ -47,6 +48,8 @@ const FIRE := Vector3(0.5, 0.0, -5.5)
 ## into the bank that closes it, and where the fence stands.
 const CLEARING := 9.0
 const FENCE := 10.5
+## How wide the unseen wall across the road is.
+const ROAD_WALL := 9.0
 ## The fence opens toward the road the carriage came in by, behind its front:
 ## this half angle, in radians, around the line from the fire through the
 ## carriage.
@@ -85,8 +88,6 @@ const STEPS_MODEL := preload("res://assets/graphics/refuge/steps.glb")
 const FEIRA_MODEL := preload("res://assets/graphics/refuge/feira.glb")
 const TREES: Array[PackedScene] = [preload("res://assets/graphics/refuge/tree_0.glb"), preload("res://assets/graphics/refuge/tree_1.glb"), preload("res://assets/graphics/refuge/tree_2.glb")]
 const FAR_TREES: Array[PackedScene] = [preload("res://assets/graphics/refuge/tree_far_0.glb"), preload("res://assets/graphics/refuge/tree_far_1.glb"), preload("res://assets/graphics/refuge/tree_far_2.glb")]
-## What is large enough to hide the red behind it from the final shader.
-const COVERING: Array[PackedScene] = [CART, STALL, BARREL, BARREL_BROKEN, CRATE, CRATE_OPEN, SACKS, TREES[0], TREES[1], TREES[2], LOGS[0], LOGS[1], CLOTHESLINE, FEIRA_MODEL, FAR_TREES[0], FAR_TREES[1], FAR_TREES[2]]
 ## The lengths the fence and the string of flags are modelled at, which the
 ## camp stretches to where they end.
 const FENCE_SPAN := 1.5
@@ -115,7 +116,8 @@ const FIRE_WAVER := 0.18
 
 @export var stage: Node3D
 @export var environment: WorldEnvironment
-## The cabin's parts that hide the camp from inside: its walls and its door.
+## What the player may see in front of the camp's reds: the cabin's walls, its
+## door, what stands and hangs in it, and the hands and the lantern.
 @export var cabin_walls: Array[Node3D] = []
 
 var _noise := FastNoiseLite.new()
@@ -151,11 +153,6 @@ func _process(delta: float) -> void:
 	var waver := 0.5 * sin(_time * 9.1) + 0.3 * sin(_time * 15.7 + 1.3) + 0.2 * sin(_time * 4.3 + 0.7)
 	_fire_light.light_energy = FIRE_ENERGY * (1.0 + FIRE_WAVER * waver)
 	_fire_light.position = FIRE + Vector3(0.05 * sin(_time * 7.0), 0.9 + 0.04 * waver, 0.05 * cos(_time * 5.3))
-
-
-## Whether the camp stands now: at the refuge, and only there.
-func standing() -> bool:
-	return _at_refuge
 
 
 ## The height of the ground at this point of the camp, over the foot of the
@@ -414,9 +411,12 @@ func _fence() -> void:
 		var x := FIRE.x + cos(angle) * radius
 		var z := FIRE.z + sin(angle) * radius
 		posts.append(Vector3(x, height_at(x, z), z))
+	var ends: Array[Vector3] = []
 	for index: int in posts.size():
 		var post := posts[index]
 		var next := posts[(index + 1) % posts.size()]
+		if (post == Vector3.INF) != (next == Vector3.INF):
+			ends.append(post if next == Vector3.INF else next)
 		if post == Vector3.INF or next == Vector3.INF:
 			continue
 		var span := next - post
@@ -428,7 +428,13 @@ func _fence() -> void:
 	# Past the gap the road runs on into the fog: a wall there, out of the
 	# fire's reach, holds the player in the camp.
 	var road_end := Vector3(0.0, 0.0, FIRE.z + FENCE + 4.0)
-	_block(Vector3(9.0, 4.0, 0.3), road_end + Vector3(0.0, height_at(road_end.x, road_end.z) + 1.5, 0.0))
+	_block(Vector3(ROAD_WALL, 4.0, 0.3), road_end + Vector3(0.0, height_at(road_end.x, road_end.z) + 1.5, 0.0))
+	# And one on each side, from the fence's end to it: past them the player would
+	# walk off the ground's edge.
+	for end: Vector3 in ends:
+		var corner := road_end + Vector3(signf(end.x) * ROAD_WALL * 0.5, 0.0, 0.0)
+		var side := corner - Vector3(end.x, 0.0, end.z)
+		_block(Vector3(side.length() + 0.4, 5.0, 0.3), (corner + Vector3(end.x, 0.0, end.z)) * 0.5 + Vector3(0.0, 1.5, 0.0), Vector3(0.0, atan2(-side.z, side.x), 0.0))
 
 
 # What stands and lies in the clearing: the broken cart by the steps, the
@@ -542,6 +548,15 @@ func _grass() -> void:
 	holder.layers = LAYERS
 	holder.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(holder)
+	# The same tufts again for the accent mask, as WorldView.cover_accent does a
+	# single mesh.
+	var cover := MultiMeshInstance3D.new()
+	cover.name = "GrassAccentCover"
+	cover.multimesh = many
+	cover.layers = WorldView.ACCENT_LAYER
+	cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cover.material_override = WorldView.cover_material()
+	add_child(cover)
 	scene.free()
 
 
@@ -726,7 +741,9 @@ func _model(scene: PackedScene, at: Vector3, turn: float = 0.0, parent: Node3D =
 	for node: Node in _meshes(placed):
 		if node.name.begins_with("red_"):
 			WorldView.mark_accent(node)
-		elif COVERING.has(scene):
+		else:
+			# Everything plain, thin or not: what does not cover, the red behind it
+			# shows through like an x-ray.
 			WorldView.cover_accent(node as MeshInstance3D)
 	return placed
 

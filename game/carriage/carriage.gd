@@ -471,9 +471,12 @@ func _refresh() -> void:
 		return
 	_shown_visitor = visitor
 	_door_open = false
+	var was_open := _refuge_open
 	_refuge_open = Game.rules != null and visitor == &"" and Game.rules.current_region() == &""
 	_doorway.set_deferred(&"disabled", _refuge_open)
-	if not _refuge_open:
+	# Only as it shuts: a player leaning on the shut door is as near its wall as
+	# one in the open doorway.
+	if was_open and not _refuge_open:
 		_walker.come_in()
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)

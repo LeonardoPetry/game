@@ -52,7 +52,6 @@ func after_each() -> void:
 func test_at_the_refuge_the_door_stands_open_to_the_camp() -> void:
 	simulate(_carriage, 60, FRAME)
 	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.01)
-	assert_true(_camp().standing())
 	assert_true(_camp().visible)
 	assert_false((_carriage.get_node("Stage") as Node3D).visible, "the painted stage shows with the camp")
 
@@ -113,16 +112,38 @@ func test_the_refuge_brings_the_camp_back() -> void:
 	assert_true(_walker().outside(), "the door never opened again")
 
 
-# The fence, its gap and the bank hold the player in: nobody walks off the ground.
+# REGRESSÃO — revisão do #97: between the fence's ends and the wall across the
+# road the player could walk off, and fall for ever past the ground. Every place
+# a body fits, step by step from the foot of the stairs.
 func test_the_camp_has_no_way_out() -> void:
-	for turn: int in 12:
-		_walker().position = Vector3(-1.5, GROUND + 0.1, -4.5)
-		_walker().angles = Vector2(0.0, TAU * turn / 12.0)
-		await _walk(&"move_forward", 60)
-		_walker().velocity = Vector3.ZERO
-		var at := _walker().position
-		assert_lt(Vector2(at.x - 0.5, at.z + 6.5).length(), 16.5, "walked off, heading %d of 12" % turn)
-		assert_gt(at.y, GROUND - 0.3, "fell under the ground, heading %d of 12" % turn)
+	var body := CapsuleShape3D.new()
+	body.radius = 0.18
+	body.height = 1.2
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.collision_mask = CabinWalker.WALLS
+	query.exclude = [_walker().get_rid()]
+	var space := _walker().get_world_3d().direct_space_state
+	# Closer together than the body is wide, so no wall is stepped over.
+	var step := 0.3
+	var seen: Dictionary[Vector2i, bool] = {Vector2i(0, -8): true}
+	var ahead: Array[Vector2i] = [Vector2i(0, -8)]
+	var farthest := 0.0
+	while not ahead.is_empty() and farthest < 22.0:
+		var cell: Vector2i = ahead.pop_back()
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + way
+			if seen.has(next):
+				continue
+			seen[next] = true
+			var at := Vector2(next) * step
+			query.transform.origin = _camp().to_global(Vector3(at.x, _camp().height_at(at.x, at.y) + 0.95, at.y))
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			farthest = maxf(farthest, at.distance_to(Vector2(RefugeCamp.FIRE.x, RefugeCamp.FIRE.z)))
+			ahead.append(next)
+	assert_gt(seen.size(), 1500, "the search never left the steps")
+	assert_lt(farthest, 18.0, "a way out of the camp")
 
 
 func _set_out() -> void:
@@ -160,9 +181,19 @@ func test_only_the_camps_reds_are_marked_and_the_cabin_covers_them() -> void:
 		reds += 1
 		assert_true((node as MeshInstance3D).layers & WorldView.ACCENT_LAYER != 0, "%s is not marked" % node.name)
 	assert_gt(reds, 5, "the camp has no red cloth")
-	for path: String in ["Cabin/CabinWalls", "Cabin/DoorHinge/DoorLeaf"]:
-		var covers := _carriage.get_node(path).find_children("AccentCover", "MeshInstance3D", true, false)
-		assert_gt(covers.size(), 0, "%s lets the camp's red through" % path)
+	var parts: Array[Node] = [_camp()]
+	for path: String in ["Cabin/CabinWalls", "Cabin/DoorHinge/DoorLeaf", "Cabin/FurnitureModel", "Cabin/Bench", "Cabin/Periscope/Body", "Cabin/Hatch", "Cabin/Lantern", "Cabin/WindowCloth", "Cabin/LeftWindowCloth", "Fist", "Walker/Eyes/ReachingHand"]:
+		parts.append(_carriage.get_node(path))
+	for part: Node in parts:
+		var found := 0
+		for node: Node in part.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			# The mark and the covers themselves, and the flame, which no hand hides.
+			if mesh.layers & WorldView.ACCENT_LAYER != 0 or mesh.name == &"LanternFlame" or mesh.mesh is BoxMesh or mesh.mesh is SphereMesh:
+				continue
+			found += 1
+			assert_not_null(mesh.get_node_or_null("AccentCover"), "%s/%s lets the camp's red through" % [part.name, mesh.name])
+		assert_gt(found, 0, "%s has nothing to check" % part.name)
 
 
 func test_on_the_road_the_cabin_drops_its_covers() -> void:
@@ -240,3 +271,58 @@ func test_nobody_floats_by_the_carriage_at_the_refuge() -> void:
 	assert_false((_carriage.get_node("StepRiders") as Node3D).visible)
 	_set_out()
 	assert_true((_carriage.get_node("StepRiders") as Node3D).visible)
+
+
+# REGRESSÃO — revisão do #97: every change of state, on the road too, put a
+# player leaning on the shut door back in the middle of the cabin.
+func test_leaning_on_the_shut_door_moves_nobody() -> void:
+	_set_out()
+	await wait_physics_frames(3)
+	_walker().position = Vector3(0.1, 0.0, -0.84)
+	Game.state_changed.emit()
+	assert_eq(_walker().position, Vector3(0.1, 0.0, -0.84))
+
+
+func test_setting_out_from_the_doorway_brings_the_player_in() -> void:
+	_walker().position = Vector3(0.1, 0.0, -0.95)
+	_set_out()
+	assert_gt(_walker().position.z, -0.8, "left in the shut door")
+
+
+func test_the_player_walks_faster_outside() -> void:
+	assert_eq(_walker().speed(), CabinWalker.SPEED)
+	_walker().position = Vector3(0.5, GROUND + 0.05, -4.0)
+	assert_eq(_walker().speed(), CabinWalker.OUTSIDE_SPEED)
+
+
+# A scene loaded on the road shows no camp, without having been at the refuge.
+func test_a_carriage_loaded_on_the_road_has_no_camp() -> void:
+	_set_out()
+	var fresh := (load(CARRIAGE_SCENE) as PackedScene).instantiate()
+	add_child_autofree(fresh)
+	assert_false((fresh.get_node("Camp") as Node3D).visible)
+	assert_true((fresh.get_node("Stage") as Node3D).visible)
+	for node: Node in fresh.get_node("Cabin/CabinWalls").find_children("AccentCover", "MeshInstance3D", true, false):
+		assert_false((node as MeshInstance3D).visible, "a cover stands on the road")
+
+
+# The models wear their surface as the game loads it: hard pixels, over the tone.
+func test_the_camp_s_models_wear_their_surfaces() -> void:
+	var folder := "res://assets/graphics/refuge/"
+	var checked := 0
+	for file: String in DirAccess.get_files_at(folder):
+		if not file.ends_with(".glb"):
+			continue
+		var scene := (load(folder + file) as PackedScene).instantiate()
+		for node: Node in scene.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			for surface: int in mesh.mesh.get_surface_count():
+				var material := mesh.get_active_material(surface) as BaseMaterial3D
+				# The dropped mask and the dark of its eyes are plain tones, no grain.
+				if material.resource_name in ["mask", "hollow"]:
+					continue
+				checked += 1
+				assert_not_null(material.albedo_texture, "%s, %s is bare" % [file, material.resource_name])
+				assert_eq(material.texture_filter, BaseMaterial3D.TEXTURE_FILTER_NEAREST, file)
+		scene.free()
+	assert_gt(checked, 25)

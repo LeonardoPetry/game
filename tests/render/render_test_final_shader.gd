@@ -290,6 +290,32 @@ func test_what_covers_an_accent_keeps_its_red_out() -> void:
 	assert_gt(_count_of(open, _accent), 0, "the cover stayed when the board left")
 
 
+# REGRESSÃO — card #97: the camp's cloths and boards repeat their texture, with
+# UVs past 1, and the cut-out's test threw all of that away: Matheus saw the red
+# through the stall like an x-ray.
+func test_a_cover_with_a_repeating_texture_covers_whole() -> void:
+	_fx.build(self)
+	_flat_look()
+	var camera := Camera3D.new()
+	_fx.world.add_child(camera)
+	camera.current = true
+	WorldView.mark_accent(_plate(Color8(188, 79, 61), -4.0))
+	var board := _plate(Color8(150, 66, 50), -2.0)
+	var arrays := (board.mesh as QuadMesh).get_mesh_arrays()
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	for index: int in uvs.size():
+		uvs[index] = uvs[index] * 6.0 - Vector2(3.0, 3.0)
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, (board.mesh as QuadMesh).material)
+	board.mesh = mesh
+	var bare := _count_of(Fixture.histogram(await _fx.render(get_tree())), _accent)
+	assert_gt(bare, 0, "the board would not turn red: the test proves nothing")
+	WorldView.cover_accent(board)
+	assert_eq(_count_of(Fixture.histogram(await _fx.render(get_tree())), _accent), 0, "red through the board")
+
+
 # Card #97: with the door open to the camp, the fire's mark reddened the mouth of
 # whoever stood there. A figure covers with its own outline, not its whole quad.
 func test_a_cut_out_figure_covers_only_its_outline() -> void:
@@ -306,6 +332,7 @@ func test_a_cut_out_figure_covers_only_its_outline() -> void:
 	var cover := WorldView.cover_accent(board)
 	var bare := _count_of(Fixture.histogram(await _fx.render(get_tree())), _accent)
 	assert_eq(bare, 0, "a whole cover lets red through")
+	(cover.material_override as ShaderMaterial).set_shader_parameter(&"cut_out", true)
 	(cover.material_override as ShaderMaterial).set_shader_parameter(&"cutout", ImageTexture.create_from_image(image))
 	(cover.material_override as ShaderMaterial).set_shader_parameter(&"size", Vector2(2.0, 1.0))
 	var cut := _count_of(Fixture.histogram(await _fx.render(get_tree())), _accent)
