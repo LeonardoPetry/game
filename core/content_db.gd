@@ -29,6 +29,9 @@ const ID_PREFIXES := {
 	&"FindDef": "find.",
 }
 
+## The stage outside the refuge (card #127): the one stage that is of no region.
+const REFUGE_STAGE := &"stage.refuge"
+
 ## The prefix of the options that were questions of a script before card #89.
 const LEGACY_CHOICE_PREFIX := "question."
 
@@ -50,9 +53,9 @@ var _ids_in_order: Array[StringName] = []
 var _balance: BalanceDef
 # How many maps list each point and each road, and how many regions use each
 # map and each stage, found before the checks: a point or road on no map, a
-# point on two maps, a map no region or two regions use, a stage no region uses,
-# or a rumor about a point on no map is an error. And which points have each
-# stop: none, or more than one, is an error too.
+# point on two maps, a map no region or two regions use, a stage no region uses
+# (but the refuge's), or a rumor about a point on no map is an error. And which
+# points have each stop: none, or more than one, is an error too.
 var _maps_by_node: Dictionary[StringName, int] = {}
 var _maps_by_road: Dictionary[StringName, int] = {}
 var _regions_by_map: Dictionary[StringName, int] = {}
@@ -190,6 +193,11 @@ func rules_at(checkpoint: StringName) -> Array[ConsequenceRuleDef]:
 		if rule != null and rule.checkpoint == checkpoint:
 			found.append(rule)
 	return found
+
+
+## What stands outside the carriage at the refuge, or null in a catalog without it.
+func refuge_stage() -> StageDef:
+	return _by_id.get(REFUGE_STAGE) as StageDef
 
 
 func region(id: StringName) -> RegionDef:
@@ -396,7 +404,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_refs(region_def.id, [region_def.stage]))
 	elif def is StageDef:
 		problems.append_array(_check_stage(def as StageDef))
-		if _regions_by_stage.get((def as StageDef).id, 0) == 0:
+		if (def as StageDef).id != REFUGE_STAGE and _regions_by_stage.get((def as StageDef).id, 0) == 0:
 			problems.append("%s: no region uses it" % (def as StageDef).id)
 	elif def is MapDef:
 		problems.append_array(_check_map(def as MapDef))

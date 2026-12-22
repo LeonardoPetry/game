@@ -33,6 +33,24 @@ func test_the_window_starts_uncovered_and_covers_once() -> void:
 	assert_false(rules.submit(UncoverWindow.new()), "uncovered already")
 
 
+# The left window's cloth (card #127) is the player's own: no rule looks at it,
+# so it neither hides them from who looks in at the right window nor stops a
+# search, and each cloth goes up and down alone.
+func test_the_left_cloth_covers_alone_and_changes_no_rule() -> void:
+	var rules := _at_stop()
+	assert_false(rules.left_window_covered())
+	assert_true(rules.submit(CoverWindow.new(true)))
+	assert_true(rules.left_window_covered())
+	assert_false(rules.window_covered(), "the right cloth came down with the left one")
+	assert_false(rules.submit(CoverWindow.new(true)), "covered already")
+	assert_true(rules.can_search_stop_with(LANTERN), "the left cloth stops a search of the right window")
+	assert_true(rules.submit(CoverWindow.new()))
+	assert_true(rules.submit(UncoverWindow.new(true)))
+	assert_false(rules.left_window_covered())
+	assert_true(rules.window_covered(), "the right cloth went up with the left one")
+	assert_false(rules.submit(UncoverWindow.new(true)), "uncovered already")
+
+
 func test_a_covered_window_searches_nothing_but_the_periscope_does() -> void:
 	var rules := _at_stop()
 	rules.submit(CoverWindow.new())

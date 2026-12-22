@@ -79,6 +79,9 @@ var next_lightning: int = NO_LIGHTNING
 var next_knock: int = NO_KNOCK
 ## Whether the cloth is down over the right window (card #98).
 var window_covered := false
+## Whether the cloth is down over the left window (card #127). No rule reads it:
+## it is the player's, kept so the cabin comes back as they left it.
+var left_window_covered := false
 ## The visitor last ignored at the door whose plan is still to come, or &"";
 ## the plan, one of IGNORED_PENDING; and the time of day, in PassTime steps, it
 ## comes due, or NOTHING_DUE. One at a time, like the knocks.
@@ -132,6 +135,7 @@ func to_dict() -> Dictionary:
 		"next_lightning": next_lightning,
 		"next_knock": next_knock,
 		"window_covered": window_covered,
+		"left_window_covered": left_window_covered,
 		"ignored": String(ignored),
 		"ignored_plan": String(ignored_plan),
 		"ignored_due": ignored_due,
@@ -162,6 +166,7 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.next_lightning = int(data["next_lightning"])
 	state.next_knock = int(data["next_knock"])
 	state.window_covered = bool(data["window_covered"])
+	state.left_window_covered = bool(data["left_window_covered"])
 	state.ignored = StringName(data["ignored"])
 	state.ignored_plan = StringName(data["ignored_plan"])
 	state.ignored_due = int(data["ignored_due"])

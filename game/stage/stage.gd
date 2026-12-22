@@ -6,8 +6,9 @@
 # side windows show the layers passing, the gap shows the road left behind.
 #
 # It only shows what the core decided: the stage of the region the carriage is
-# in, and only the night at the refuge, until the refuge has a view of its own
-# (#50). The ride is only on the screen (decided by Leonardo on 16/12): the core
+# in, or the refuge's (card #127), where the run begins and the carriage only
+# stands: with nothing there, the windows looked as if the game had not loaded.
+# The ride is only on the screen (decided by Leonardo on 16/12): the core
 # puts the carriage at the end of a road the moment it is taken, and the stage
 # then rides for RIDE_SECONDS; a road taken mid-ride carries on at the speed of
 # the ride under way. Until the flow controller (docs/arquitetura.md, section
@@ -52,7 +53,8 @@ const SKY_PAST_FOG := 1.5
 ## The mean of every ground texture, in linear light: the art pipeline evens them
 ## out to it (tools/art_pipeline/ground.py).
 const EARTH_MEAN := 0.2
-## What stands outside the refuge: the night of the cabin's blockout.
+## What stands outside when the catalog has no stage for the place: the night of
+## the cabin's blockout.
 const REFUGE_NIGHT := Color(0.13, 0.13, 0.15)
 const REFUGE_DOME_RADIUS := 30.0
 ## How tall the sky is: twice the tangent of this angle times its distance,
@@ -173,7 +175,7 @@ func _refresh() -> void:
 	_place = place
 	if region_changed:
 		_show(_stage_of(place[0]))
-	if _stage == null:
+	if _stage == null or place[0] == &"":
 		_ride_elapsed = RIDE_SECONDS
 	elif riding:
 		# The point of a fresh ride with the speed of this one: cruising, or the
@@ -191,7 +193,11 @@ func _place_now() -> Array:
 
 
 func _stage_of(region_id: StringName) -> StageDef:
-	var region := Game.content.region(region_id) if Game.content != null and region_id != &"" else null
+	if Game.content == null:
+		return null
+	if region_id == &"":
+		return Game.content.refuge_stage()
+	var region := Game.content.region(region_id)
 	return region.stage if region != null else null
 
 
@@ -289,7 +295,7 @@ func _ground(stage: StageDef, reach: float) -> MeshInstance3D:
 	return ground
 
 
-# Where nothing stands, the fog (or the night at the refuge): behind the sky,
+# Where nothing stands, the fog (or the night, with no stage): behind the sky,
 # past the end of the road.
 func _dome(radius: float, material: ShaderMaterial) -> MeshInstance3D:
 	var mesh := SphereMesh.new()

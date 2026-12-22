@@ -1,10 +1,13 @@
-# The cloth over the right window (card #98; docs/brainstorm.md, "A janela"):
+# The cloth over a side window (card #98; docs/brainstorm.md, "A janela"):
 # a patched cloth rolled and tied above the opening, as Matheus drew it on
 # 18/12. The player aims at it and presses interact (game/carriage/posts.gd):
 # the ties come loose and the roll comes down over the window, unrolling as it
 # goes; pressing it again rolls it back up. Down, it hides the stop, the step
 # and whoever looks in, simply by standing in front of them.
-# It only shows what the core keeps (RunRules.window_covered): the cloth follows
+# Both side windows have one (card #127): the right one's hides the player from
+# whoever is outside, the left one's changes no rule. Its meshes and its shape
+# are local to the scene, so each cloth unrolls alone.
+# It only shows what the core keeps (RunRules.window_covered, left_window_covered): the cloth follows
 # the core, never the other way round. The cabin opens with the cloth where the
 # core has it; a run swapped in later sees it roll there.
 # The cloth wears its art in world space, like the walls, so unrolling shows
@@ -25,16 +28,21 @@ const UNROLL_SECONDS := 0.6
 const ROLL_FULL := 0.04
 const ROLL_EMPTY := 0.015
 
+## Over the left window, not the right one.
+@export var left := false
+
 ## How far down the cloth is now, from 0 (rolled up) to 1 (down).
 var shown := 0.0
 
 @onready var _roll: MeshInstance3D = $Roll
 @onready var _sheet: MeshInstance3D = $Sheet
 @onready var _ties: Node3D = $Ties
+@onready var _pick: Area3D = $Pick
 @onready var _pick_shape: CollisionShape3D = $Pick/Shape
 
 
 func _ready() -> void:
+	_pick.set_meta(&"use", CabinPosts.LEFT_WINDOW_CLOTH if left else CabinPosts.WINDOW_CLOTH)
 	shown = 1.0 if covered() else 0.0
 	_apply()
 
@@ -47,9 +55,11 @@ func _process(delta: float) -> void:
 	_apply()
 
 
-## Whether the core keeps the window covered.
+## Whether the core keeps this window covered.
 func covered() -> bool:
-	return Game.rules != null and Game.rules.window_covered()
+	if Game.rules == null:
+		return false
+	return Game.rules.left_window_covered() if left else Game.rules.window_covered()
 
 
 func _apply() -> void:

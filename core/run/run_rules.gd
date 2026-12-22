@@ -197,9 +197,9 @@ func submit(command: Command) -> bool:
 	elif command is LeavePost:
 		applied = _leave_post()
 	elif command is CoverWindow:
-		applied = _cover_window(true)
+		applied = _cover_window(true, (command as CoverWindow).left)
 	elif command is UncoverWindow:
-		applied = _cover_window(false)
+		applied = _cover_window(false, (command as UncoverWindow).left)
 	elif command is LightLantern:
 		applied = _light_lantern()
 	elif command is PutOutLantern:
@@ -725,6 +725,12 @@ func window_covered() -> bool:
 	return state.window_covered
 
 
+## Whether the cloth is down over the left window (card #127). Nothing outside
+## looks in there, and nothing is searched through it.
+func left_window_covered() -> bool:
+	return state.left_window_covered
+
+
 ## The visitor the player ignored who is looking in at the uncovered window now
 ## (card #98), or &"" when nobody is.
 func face_at_window() -> StringName:
@@ -1123,8 +1129,13 @@ func _look_at_face() -> void:
 
 
 # Letting the cloth down shuts out a face at the window: they no longer see the
-# player, and go.
-func _cover_window(covered: bool) -> bool:
+# player, and go. The face is at the right window, so the left one's cloth (card
+# #127) only goes up and down.
+func _cover_window(covered: bool, left: bool) -> bool:
+	if left:
+		var changed := state.left_window_covered != covered
+		state.left_window_covered = covered
+		return changed
 	if state.window_covered == covered:
 		return false
 	state.window_covered = covered

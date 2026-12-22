@@ -24,7 +24,8 @@ extends RefCounted
 ## 12: the stop the siege was drawn for, in each region (#49).
 ## 13: the oil, the lantern's light and place, and the time out and in the dark;
 ## each road says whether it was lit (#92).
-const SAVE_VERSION := 13
+## 14: the left window's cloth (#127).
+const SAVE_VERSION := 14
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -123,6 +124,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_11_to_12(run)
 	if version < 13:
 		run = _from_12_to_13(run)
+	if version < 14:
+		run = _from_13_to_14(run)
 	return run
 
 
@@ -301,6 +304,14 @@ static func _from_12_to_13(run: Variant) -> Variant:
 	return run
 
 
+# Version 13 came before the left window's cloth (card #127): that window was
+# always uncovered.
+static func _from_13_to_14(run: Variant) -> Variant:
+	if run is Dictionary:
+		run["left_window_covered"] = false
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -383,7 +394,7 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if data["next_knock"] != RunState.NO_KNOCK and data["next_knock"] <= data["time_of_day"]:
 		return false
-	if not (data.get("window_covered") is bool and _is_ignored_plan(data)):
+	if not (data.get("window_covered") is bool and data.get("left_window_covered") is bool and _is_ignored_plan(data)):
 		return false
 	if not _is_lantern(data):
 		return false

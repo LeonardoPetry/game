@@ -978,6 +978,37 @@ func test_a_version_12_run_leaves_its_oil_to_be_counted_and_its_roads_lit() -> v
 	assert_eq(back.facts.count(FactTypes.ROAD_TRAVELLED, {"lit": FactTypes.LIT}), roads)
 
 
+# Version 13 came before the left window's cloth (card #127): that window was
+# always uncovered, whatever the right one's cloth did.
+func test_a_version_13_run_loads_with_the_left_window_uncovered() -> void:
+	var played := _played_run()
+	played.state.window_covered = true
+	var data: Dictionary = str_to_var(RunSave.to_text(played.state))
+	data["save_version"] = 13
+	assert_true((data["run"] as Dictionary).erase("left_window_covered"))
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_false(back.left_window_covered)
+	assert_true(back.window_covered)
+
+
+func test_the_left_cloth_comes_back_as_it_was_and_only_as_a_bool() -> void:
+	var played := _played_run()
+	played.state.left_window_covered = true
+	var data: Dictionary = str_to_var(RunSave.to_text(played.state))
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back != null:
+		assert_true(back.left_window_covered)
+		assert_false(back.window_covered)
+	data["run"]["left_window_covered"] = 1
+	assert_null(RunSave.from_text(var_to_str(data)), "a number was accepted")
+	(data["run"] as Dictionary).erase("left_window_covered")
+	assert_null(RunSave.from_text(var_to_str(data)), "a missing field was accepted")
+
+
 func test_lantern_values_outside_their_shape_are_rejected() -> void:
 	var text := RunSave.to_text(_run_on_the_map(_map_content()).state)
 	var cases: Dictionary = {
