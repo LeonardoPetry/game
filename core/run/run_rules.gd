@@ -1191,7 +1191,7 @@ func _ignore(visitor_id: StringName) -> bool:
 
 
 # Whoever would leave may climb onto the roof instead (card #99), human or
-# impostor, from the stowaway generator (section 6). Three numbers each time,
+# impostor, from the stowaway generator (section 6). Two numbers each time,
 # whatever comes out, so the generator moves the same. Not at the refuge, the
 # safe zone (card #97); one at a time; and once found, not again in this
 # expedition, or each holding would be another chance.

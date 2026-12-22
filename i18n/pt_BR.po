@@ -102,6 +102,18 @@ msgstr "Um grito, lá fora."
 msgid "ui.journey.siege"
 msgstr "A multidão cerca a carruagem. Mãos batem nas paredes."
 
+#. Legenda do barulho de quem subiu escondido no teto (card #99), até existir som (#38). Sem dizer que há alguém.
+msgid "ui.journey.noise_steps"
+msgstr "Passos no teto."
+
+#. Legenda do barulho de quem subiu escondido no teto (card #99).
+msgid "ui.journey.noise_lean"
+msgstr "A carruagem pende para um lado e volta."
+
+#. Legenda do barulho de quem subiu escondido no teto (card #99).
+msgid "ui.journey.noise_breath"
+msgstr "Uma respiração, do lado de fora."
+
 #. Visitante de teste do fio condutor (card #34); só os testes o usam (tests/fixtures/), fora do jogo desde o card #82.
 msgid "visitor.test_knocker.name"
 msgstr "Visitante de teste"

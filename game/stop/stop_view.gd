@@ -26,6 +26,8 @@
 # During the Feira's siege (card #49) the painting carries the crowd
 # (game/stop/crowd.gd), and the core hides its finds: the window and the
 # periscope still look at it, and ask here which named visitor they aim at.
+# Whoever climbed onto the roof unseen (card #99) shows only through the
+# periscope (game/stop/roof_figure.gd), and is asked for the same way.
 # Left out on purpose: the red accent of the painting's lanterns
 # (it waits for the mask per layer, as in stage.gd), the sound of the lightning.
 class_name StopView
@@ -90,12 +92,14 @@ var _lantern := 0.0
 
 @onready var _periscope: SeatedCamera = $Mount/Periscope
 @onready var _hook: HookView = $Mount/Hook
+var _roof := RoofFigure.new()
 
 
 func _ready() -> void:
 	($Mount as Node3D).rotation.y = BEARING
 	_periscope.turn_speed = PERISCOPE_TURN_SPEED
 	_periscope.free_look = true
+	$Mount.add_child(_roof)
 	if stage != null:
 		stage.moved.connect(_on_moved)
 	Game.state_changed.connect(_refresh)
@@ -127,6 +131,7 @@ func raise_periscope() -> void:
 	if periscope_up or not halted():
 		return
 	periscope_up = true
+	_show_roof()
 	_periscope.angles = Vector2.ZERO
 	_periscope.make_current()
 	periscope_moved.emit()
@@ -136,6 +141,7 @@ func lower_periscope() -> void:
 	if not periscope_up:
 		return
 	periscope_up = false
+	_show_roof()
 	look_from_seat(_periscope)
 	periscope_moved.emit()
 
@@ -185,14 +191,21 @@ func crowd() -> Crowd:
 	return _here.crowd if _here != null else null
 
 
-## The named visitor of the crowd at this point of the camera's view, given as
+## Whoever clings to the roof, as the periscope shows them (card #99).
+func roof_figure() -> RoofFigure:
+	return _roof
+
+
+## The named visitor at this point of the camera's view, given as
 ## a share of it, or &"" when there is none there.
 func named_at(camera: Camera3D, share: Vector2) -> StringName:
-	var crowd_here := crowd()
-	if crowd_here == null or camera == null:
+	if camera == null:
 		return &""
 	var point := share * camera.get_viewport().get_visible_rect().size
-	return crowd_here.named_at(camera.project_ray_origin(point), camera.project_ray_normal(point))
+	var origin := camera.project_ray_origin(point)
+	var direction := camera.project_ray_normal(point)
+	var crowd_here := crowd()
+	return crowd_here.named_at(origin, direction) if crowd_here != null else _roof.hit(origin, direction)
 
 
 ## A copy of a find for the hook to carry, lit like the painting.
@@ -249,6 +262,7 @@ func _on_fact(fact: Fact) -> void:
 func _refresh() -> void:
 	if Game.rules == null or not Game.rules.can_watch_stop():
 		lower_periscope()
+	_show_roof()
 	if _here == null or Game.rules == null or Game.rules.current_stop() != _here.stop.id:
 		return
 	_besiege(_here)
@@ -281,6 +295,11 @@ func _arrive() -> void:
 	_here.add_finds(rules.finds_in_plain_sight(), &"")
 	_besiege(_here)
 	_aim_periscope(stop.layers[0])
+
+
+# Only through the periscope, by the lantern's light (RunRules.can_call_stowaway).
+func _show_roof() -> void:
+	_roof.show_one(Game.rules.stowaway() if periscope_up and Game.rules != null and Game.rules.can_call_stowaway() else &"")
 
 
 # The crowd stands in front of the painting while the core besieges its stop,

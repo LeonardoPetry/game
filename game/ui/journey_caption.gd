@@ -9,6 +9,8 @@
 # it ("reage como na cena do Segurar"). Their face is there to see who it is.
 # Since card #49 it also says the crowd closed in when the Feira's siege begins
 # (siege_began): the hands on the walls are heard from anywhere in the cabin.
+# Since card #99 it says the noise a stowaway makes (stowaway_heard), and never
+# who: that somebody climbed (stowaway_climbed) shows nowhere.
 # Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
 # since noticing the silence is the clue, and the sound itself, which card #38
 # brings; the caption stays for who plays without sound.
@@ -17,6 +19,11 @@ extends Label
 
 const SCREAM_KEY := "ui.journey.scream"
 const SIEGE_KEY := "ui.journey.siege"
+const NOISE_KEYS: Dictionary[StringName, String] = {
+	RunState.NOISE_STEPS: "ui.journey.noise_steps",
+	RunState.NOISE_LEAN: "ui.journey.noise_lean",
+	RunState.NOISE_BREATH: "ui.journey.noise_breath",
+}
 ## Seconds the caption stays whole, then how long it takes to fade.
 const SHOWN_SECONDS := 3.0
 const FADE_SECONDS := 1.0
@@ -75,6 +82,8 @@ func _on_fact(fact: Fact) -> void:
 		_show(SCREAM_KEY)
 	elif fact.type == FactTypes.SIEGE_BEGAN:
 		_show(SIEGE_KEY)
+	elif fact.type == FactTypes.STOWAWAY_HEARD:
+		_show(NOISE_KEYS[StringName(fact.args["noise"])])
 	elif fact.type == FactTypes.VISITOR_AT_WINDOW:
 		var def := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
 		if def != null and def.held_line_key != "":

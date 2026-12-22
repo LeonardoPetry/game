@@ -63,6 +63,7 @@ Os problemas que o card quer resolver:
 | Janela (prancha 6) | O nome do lugar no alto à esquerda, "[Q] Erguer a lanterna" (só com ela na mão; a que não acende, uma vez por visita) e "[R] Levantar" | A placa do canto |
 | Periscópio | O anel da ocular, o nome do lugar e, embaixo à direita, "[Mouse] Olhar" (card #109) sobre "[R] Levantar". O esboço não tem prancha própria: segue a da janela | — |
 | Janela e periscópio no cerco da Feira (card #49) | O nome do lugar e "[R] Levantar", sem buscas: a multidão tapa a parada. Com a mira num visitante com nome no meio da multidão (o cursor, na janela; o meio da vista, no periscópio, desde o card #109, e no controle), "[E] Chamar à porta", e o rosto mirado acende. A legenda da jornada diz que a multidão cercou a carruagem | As buscas da janela, que não acham nada no cerco |
+| Clandestino no teto, pelo periscópio (card #99) | O de sempre do periscópio e, com o meio da lente em quem está agarrado, "[E] Chamar à porta". Antes disso, só a legenda do barulho na cabine | Que há alguém no teto, ou quem é, antes de o jogador o ver |
 | Escotilha, mirando (prancha 7) | O nome do lugar, "[Mouse] Mirar", "[Clique] Lançar o gancho" e "[R] Levantar", que recolhe o gancho. Ao chegar à escotilha, o gancho já sai mirando | O botão Lançar/Recolher o gancho |
 | Escotilha, corda presa (prancha 7) | "[Clique] Puxar" e "[R] Soltar a corda". Levantar não aparece enquanto a corda está presa | A placa Soltar a corda (**Decidido pelo Leonardo** em 19/12) |
 | Escotilha, sem gancho | A nota do gancho perdido e "[R] Levantar" | — |
