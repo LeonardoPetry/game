@@ -44,6 +44,8 @@ func test_he_takes_the_passenger_first_and_then_the_player() -> void:
 	assert_eq(_trial.part, Part.STOP if _trial._view.halted() else Part.ROAD_IN)
 	assert_true(_trial._posts.is_processing(), "the player has the cabin back")
 	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial.part == Part.TAKEN))
+	assert_false(_trial._goal.visible, "nothing to read over him")
 	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
 	assert_eq(_trial._end_text.text, "ui.trial.end_taken")
 

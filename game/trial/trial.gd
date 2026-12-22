@@ -188,6 +188,8 @@ func _process(delta: float) -> void:
 			_be_at_the_stop(delta)
 		if pursuer.arrived():
 			_take_someone(delta)
+			if part == Part.TAKEN:
+				return
 	_figure.visible = not _taking
 	_figure.show_at(pursuer.distance, pursuer.bowing(), delta)
 	_show_words()
@@ -235,6 +237,8 @@ func peek() -> void:
 	_peeked = 0.0
 	_walker.lock_to(_peek_spot)
 	_carriage.set(&"staged_look", true)
+	# What his last clap brought down would fall between the eyes and the road.
+	(_carriage.get(&"_dust") as Node3D).hide()
 	# Lowered as for the map: held up, the lantern hides a third of the road.
 	_carriage.set(&"hands_on_map", true)
 	_note("olhou para trás, ele a %.0f s" % pursuer.distance)
@@ -246,6 +250,7 @@ func stop_peeking() -> void:
 	peeking = false
 	_walker.unlock()
 	_carriage.set(&"staged_look", false)
+	(_carriage.get(&"_dust") as Node3D).show()
 	_carriage.set(&"hands_on_map", _map.visible)
 	_note("fechou a porta depois de %.1f s" % _peeked)
 
@@ -358,6 +363,11 @@ func _take_someone(delta: float) -> void:
 	if inside.is_empty():
 		_note("levou o jogador")
 		_clear_the_screen()
+		_goal.hide()
+		_set_off.hide()
+		_corner.hide()
+		# Nothing between the player and him.
+		_carriage.set(&"hands_on_map", true)
 		part = Part.TAKEN
 		_taken_time = 0.0
 		return
@@ -412,13 +422,22 @@ func _clear_the_screen() -> void:
 	_posts.crosshair.hide()
 	for name_: String in ["Door", "Stop"]:
 		(_interface.get_node(name_) as Control).hide()
+	_hint(false)
 	_posts.set_process(false)
 	_posts.set_process_unhandled_input(false)
+
+
+# The lantern's hint shows itself every frame.
+func _hint(on: bool) -> void:
+	var hint := _interface.get_node("LanternHint") as Control
+	hint.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	hint.hide()
 
 
 func _give_back_the_screen() -> void:
 	for name_: String in ["Door", "Stop"]:
 		(_interface.get_node(name_) as Control).show()
+	_hint(true)
 	_posts.set_process(true)
 	_posts.set_process_unhandled_input(true)
 
