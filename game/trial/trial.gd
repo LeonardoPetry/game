@@ -22,6 +22,8 @@ extends Node
 enum Part { ROAD_IN, STOP, ROAD_OUT, TAKEN, OVER }
 
 const Stage := preload("res://game/stage/stage.gd")
+const Voice := preload("res://game/door/visitor_voice.gd")
+const Portrait := preload("res://game/door/portrait.gd")
 const MAIN := preload("res://game/main.tscn")
 const LOG_FILE := "user://trecho_153.log"
 const REGION := &"region.feira"
@@ -35,6 +37,10 @@ const PASSENGER := &"visitor.lamplighter"
 const KNOCKER := &"visitor.bride"
 ## Seconds the door takes to open enough for the road to be seen.
 const LOOK_AFTER := 0.35
+## Seconds after the first clap in which the passenger speaks of it, and tells the
+## player to look, if they have not.
+const HEARS_AFTER := 3.0
+const INSISTS_AFTER := 15.0
 ## Where the eyes go to watch the road, in the open doorway, and how narrow they see.
 const PEEK_FROM := Vector3(0.0, 1.45, -0.55)
 const PEEK_FOV := 50.0
@@ -86,6 +92,9 @@ var _peek_spot := Marker3D.new()
 var _figure := PursuerFigure.new()
 var _clapper := AudioStreamPlayer3D.new()
 var _numbers := Label.new()
+var _voice: Voice = Voice.new()
+var _said: Dictionary[String, bool] = {}
+var _silence := 0.0
 var _corner := KeyPrompt.make(&"leave_post", "ui.trial.stop_peeking")
 var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 
@@ -142,6 +151,7 @@ func _ready() -> void:
 	_clapper.bus = &"Door"
 	_clapper.unit_size = 12.0
 	_clapper.max_polyphony = 3
+	add_child(_voice)
 	_numbers.position = Vector2(8.0, 8.0)
 	_numbers.visible = false
 	$Curtain.add_child(_numbers)
@@ -186,8 +196,11 @@ func _process(delta: float) -> void:
 		if Game.rules.visitor_at_door() != &"" or _map.visible:
 			stop_peeking()
 	if not _taking:
-		pursuer.advance(delta, looking())
+		var dark := not Game.rules.lantern_burns()
+		pursuer.advance(delta, looking(), dark)
+		_figure.haste = pursuer.haste(dark)
 		_applaud(delta)
+		_passenger_speaks(dark)
 		if part == Part.STOP:
 			_be_at_the_stop(delta)
 		if pursuer.arrived():
@@ -333,11 +346,41 @@ func _on_fact(fact: Fact) -> void:
 			_note("lançou o gancho")
 		FactTypes.FIND_COLLECTED:
 			_note("pescou %s" % fact.args["find"])
+			if fact.args["find"] == String(MASK):
+				pursuer.angry = true
+				_silence = tuning.silence_in_anger
 		FactTypes.FIND_LOST:
 			_note("perdeu %s" % fact.args["find"])
 
 
+# The one on the bench says what the goal cannot: what it is to have him behind.
+func _passenger_speaks(dark: bool) -> void:
+	var heard_for := _time - tuning.claps_after
+	if heard_for >= HEARS_AFTER:
+		_say("ui.trial.says_claps")
+	if heard_for >= INSISTS_AFTER and pursuer.bows_given == 0:
+		_say("ui.trial.says_look")
+	if dark and part == Part.STOP:
+		_say("ui.trial.says_dark")
+	if pursuer.angry and _silence <= 0.0:
+		_say("ui.trial.says_mask")
+
+
+# Each line once, by the passenger, while they are there to say it.
+func _say(key: String) -> void:
+	if _said.has(key) or not Game.rules.travellers(VisitorInstance.INSIDE).has(PASSENGER):
+		return
+	_said[key] = true
+	_interface.get_node("JourneyCaption").call(&"_show", key)
+	_voice.say(tr(key), Game.content.visitor(PASSENGER).voice, Portrait.LETTER_TIME)
+	_note("o acendedor falou: %s" % key)
+
+
 func _applaud(delta: float) -> void:
+	_silence = maxf(_silence - delta, 0.0)
+	if _time < tuning.claps_after or _silence > 0.0:
+		_until_clap = 0.0
+		return
 	_until_clap -= delta
 	var every := pursuer.seconds_between_claps()
 	if every == INF:
@@ -541,10 +584,12 @@ func goal() -> String:
 		return tr("ui.trial.goal_knock")
 	if peeking:
 		return tr("ui.trial.goal_bowing" if pursuer.bowing() else "ui.trial.goal_not_bowing")
+	if part == Part.ROAD_IN and _time < tuning.claps_after and pursuer.bows_given == 0:
+		return ""
 	if part == Part.ROAD_IN:
 		return tr("ui.trial.goal_look" if pursuer.bows_given == 0 else "ui.trial.goal_road")
 	if part == Part.ROAD_OUT:
-		return tr("ui.trial.goal_road_out")
+		return tr("ui.trial.goal_road_angry" if pursuer.angry else "ui.trial.goal_road_out")
 	if Game.rules.state.facts.count(FactTypes.FIND_COLLECTED, {"find": MASK}) > 0:
 		return tr("ui.trial.goal_leave")
 	if not Game.rules.has_hook():

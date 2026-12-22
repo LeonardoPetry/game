@@ -1,6 +1,7 @@
 # Where the Apresentador is behind the carriage (card #153, a Proposta on trial).
 # He comes on with the time; seen through the gap he stops and bows, for less
-# time at each look, and the bow ends even while he is watched. It knows nothing
+# time at each look, and the bow ends even while he is watched. The dark hurries
+# him, and so does losing the mask, for good. It knows nothing
 # of the screen: game/trial/trial.gd gives it the time and the looks.
 # Left out on purpose: the core. If the stretch passes its test (card #155), the
 # rule goes to core/run with facts, a generator and the save (card #157), and
@@ -12,6 +13,8 @@ extends RefCounted
 var distance: float
 ## How many bows he made since the carriage last left.
 var bows_given := 0
+## The mask was taken from him.
+var angry := false
 
 var _tuning: PursuitTuning
 var _bow_left := 0.0
@@ -23,16 +26,21 @@ func _init(tuning: PursuitTuning) -> void:
 	distance = tuning.start_seconds
 
 
-func advance(delta: float, looking: bool) -> void:
+func advance(delta: float, looking: bool, dark := false) -> void:
 	if looking and not _was_looking and not bowing() and bows_given < _tuning.bow_seconds.size():
-		_bow_left = _tuning.bow_seconds[bows_given]
+		_bow_left = _tuning.bow_seconds[bows_given] * (_tuning.bow_in_anger if angry else 1.0)
 		bows_given += 1
 	elif not looking and _tuning.bow_only_while_watched:
 		_bow_left = 0.0
 	_was_looking = looking
 	var walked := maxf(delta - _bow_left, 0.0)
 	_bow_left = maxf(_bow_left - delta, 0.0)
-	distance = maxf(distance - walked, 0.0)
+	distance = maxf(distance - walked * haste(dark), 0.0)
+
+
+## How fast he comes, against his usual walk.
+func haste(dark: bool) -> float:
+	return 1.0 + (_tuning.haste_in_the_dark if dark else 0.0) + (_tuning.haste_in_anger if angry else 0.0)
 
 
 func bowing() -> bool:

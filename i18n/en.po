@@ -1022,3 +1022,23 @@ msgstr "He has taken someone: {who}."
 #. Trial stretch, at the top: hook in hand.
 msgid "ui.trial.goal_throw"
 msgstr "The mask goes round with the white horse. When the hook lights up, throw."
+
+#. Trial stretch, at the top: the last road, with the mask.
+msgid "ui.trial.goal_road_angry"
+msgstr "He wants the mask back. Hold him off until the end of the road."
+
+#. Trial stretch, the lamplighter on the bench: the first claps.
+msgid "ui.trial.says_claps"
+msgstr "Clapping. At this hour, on the road."
+
+#. Trial stretch, the lamplighter: the player has not looked yet.
+msgid "ui.trial.says_look"
+msgstr "It comes from behind. You look. I will not."
+
+#. Trial stretch, the lamplighter: the lantern out at the stop.
+msgid "ui.trial.says_dark"
+msgstr "In the dark he walks faster. Be quick."
+
+#. Trial stretch, the lamplighter: after the mask was hooked.
+msgid "ui.trial.says_mask"
+msgstr "He stopped clapping. That was his."

@@ -51,6 +51,21 @@ func test_shutting_the_door_sets_him_walking_again() -> void:
 	assert_almost_eq(_pursuer.distance, 65.0, 0.001)
 
 
+func test_the_dark_and_the_lost_mask_hurry_him() -> void:
+	_tuning.haste_in_the_dark = 0.4
+	_tuning.haste_in_anger = 0.5
+	_tuning.bow_in_anger = 0.5
+	for step: int in 100:
+		_pursuer.advance(STEP, false, true)
+	assert_almost_eq(_pursuer.distance, 61.0, 0.001)
+	_pursuer.angry = true
+	_elapse(10.0)
+	assert_almost_eq(_pursuer.distance, 46.0, 0.001)
+	_elapse(7.0, true)
+	assert_almost_eq(_pursuer.distance, 46.0, 0.001, "half of the first bow")
+	assert_false(_pursuer.bowing())
+
+
 func test_looking_again_during_a_bow_spends_nothing() -> void:
 	_look()
 	_elapse(5.0)

@@ -98,6 +98,8 @@ func test_the_mask_rides_the_white_horse_and_a_throw_near_it_is_ready() -> void:
 	assert_true(await _until(func() -> bool: return hook.ready_to_catch()))
 	hook.pull()
 	assert_true(await _until(func() -> bool: return Game.rules.state.facts.count(FactTypes.FIND_COLLECTED) == 1))
+	assert_true(_trial.pursuer.angry, "the mask was his")
+	assert_true(await _until(func() -> bool: return _trial._said.has("ui.trial.says_mask")))
 
 
 func test_leaving_with_the_mask_ends_the_stretch() -> void:
@@ -116,6 +118,8 @@ func test_leaving_with_the_mask_ends_the_stretch() -> void:
 
 
 func test_the_goal_goes_from_the_look_to_the_way_out() -> void:
+	assert_eq(_trial.goal(), "", "nothing to do before the first clap")
+	_trial._time = _trial.tuning.claps_after
 	assert_eq(_trial.goal(), tr("ui.trial.goal_look"))
 	_trial.pursuer.bows_given = 1
 	assert_eq(_trial.goal(), tr("ui.trial.goal_road"))

@@ -37,6 +37,8 @@ const REACH_FROM := 7.0
 
 ## The clap under way, from 0 (hands apart) to 1 (together).
 var clap := 0.0
+## How fast he moves, against his usual walk.
+var haste := 1.0
 
 var _tone := StandardMaterial3D.new()
 var _bow := 0.0
@@ -78,9 +80,9 @@ func show_at(seconds: float, bowing: bool, delta: float) -> void:
 		_still += delta
 	else:
 		_still = 0.0
-		_time += delta
+		_time += delta * haste
 	_since_pose += delta
-	if _since_pose < 1.0 / POSES:
+	if _since_pose < 1.0 / (POSES * haste):
 		return
 	_since_pose = 0.0
 	position = Vector3(BESIDE, Stage.GROUND_HEIGHT, -AT_DOOR - seconds * METRES_PER_SECOND)

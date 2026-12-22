@@ -13,14 +13,23 @@ extends Resource
 ## (the first version, which made looking back a chore).
 @export var bow_only_while_watched := true
 ## How many seconds the carriage gains on him by setting off, up to start_seconds.
-@export var lead_on_leaving := 25.0
+@export var lead_on_leaving := 20.0
+## How much faster he comes with the lantern out, and once the mask was taken from
+## him: 0.4 is four tenths more, and the two add up.
+@export var haste_in_the_dark := 0.4
+@export var haste_in_anger := 0.5
+## The share of each bow he still makes in anger.
+@export var bow_in_anger := 0.6
+## Seconds of road before the first clap, and of silence once the mask is taken.
+@export var claps_after := 8.0
+@export var silence_in_anger := 3.5
 ## Seconds between two claps with him at start_seconds and at the door.
 @export var clap_far := 2.4
 @export var clap_near := 0.5
 ## How loud a clap is far and near, in decibels, and its treble there, in hertz.
-@export var clap_far_db := -14.0
+@export var clap_far_db := -7.0
 @export var clap_near_db := 4.0
-@export var clap_far_hz := 500.0
+@export var clap_far_hz := 900.0
 @export var clap_near_hz := 6000.0
 ## How hard the door trembles with a clap far and near, against a calm knock's.
 @export var tremble_far := 0.1

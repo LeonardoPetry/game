@@ -1021,3 +1021,23 @@ msgstr "Ele levou alguém: {who}."
 #. Trecho de teste, no alto: com o gancho na mão.
 msgid "ui.trial.goal_throw"
 msgstr "A máscara gira com o cavalo branco. Quando o gancho acender, lance."
+
+#. Trecho de teste, no alto: na estrada de saída, com a máscara.
+msgid "ui.trial.goal_road_angry"
+msgstr "Ele quer a máscara de volta. Segure-o até o fim da estrada."
+
+#. Trecho de teste, fala do acendedor, no banco: as primeiras palmas.
+msgid "ui.trial.says_claps"
+msgstr "Palmas. A esta hora, na estrada."
+
+#. Trecho de teste, fala do acendedor: o jogador ainda não olhou.
+msgid "ui.trial.says_look"
+msgstr "Vem de trás. Olha você. Eu não olho."
+
+#. Trecho de teste, fala do acendedor: a lanterna apagada na parada.
+msgid "ui.trial.says_dark"
+msgstr "No escuro ele anda mais depressa. Não demora."
+
+#. Trecho de teste, fala do acendedor: depois que a máscara foi pescada.
+msgid "ui.trial.says_mask"
+msgstr "Parou de bater palma. Isso era dele."
