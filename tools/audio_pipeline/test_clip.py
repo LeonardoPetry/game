@@ -48,6 +48,34 @@ class ClipTest(unittest.TestCase):
             clip.make(tone(1.0), RATE, 0.8, 0.8)
 
 
+class AttackTest(unittest.TestCase):
+    def test_takes_start_just_before_their_hit(self):
+        x = np.zeros((RATE * 2, 1))
+        for hit in (0.34, 1.21):
+            first = int(hit * RATE)
+            x[first : first + 4800, 0] = tone(0.1, 0.5)[:, 0]
+        for near, hit in ((0.3, 0.34), (1.1, 1.21)):
+            self.assertAlmostEqual(hit - clip.LEAD_S, clip.attack(x, RATE, near, 0.4), delta=0.006)
+
+
+# REGRESSÃO — card #138: the camp's steps sounded out of step with the walk. The
+# foot hit from 20 to 60 ms into each take, and some takes held a second step.
+class StepTakesTest(unittest.TestCase):
+    def test_every_step_hits_at_once_and_only_once(self):
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/audio/steps")
+        takes = sorted(n for n in os.listdir(folder) if n.endswith(".wav"))
+        self.assertGreater(len(takes), 8)
+        for name in takes:
+            samples, rate = loop.read_wav(os.path.join(folder, name))
+            window = int(rate * 0.01)
+            count = len(samples) // window
+            power = np.mean(samples[: count * window, 0].reshape(count, window) ** 2, axis=1)
+            level = 10 * np.log10(np.convolve(power, np.ones(3) / 3, "same") + 1e-10)
+            hit = int(np.argmax(level > level.max() - 10))
+            self.assertLessEqual(hit, 2, "%s: the foot hits late" % name)
+            self.assertLess(level[15:].max(), level.max() - 8, "%s: a second step" % name)
+
+
 class ClipCommandTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

@@ -43,7 +43,7 @@ python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
 ```
 
 - Corta o trecho, junta os canais num só, faz fades curtos nas pontas e deixa todos no mesmo nível (os 50 ms mais altos em -14 dBFS, pico até -1 dBFS). Assim o volume em `game/sound/game_sounds.gd` diz quão alto é o som no jogo, e não como ele foi gravado.
-- Com `--at`, tira uma tomada de `--length` segundos de cada início e grava `<saida>_1.wav`, `<saida>_2.wav`...: é como uma caminhada vira passos soltos. Se uma tomada não couber no som, nenhuma é gravada.
+- Com `--at`, acha a primeira batida depois de cada início, tira dali uma tomada de `--length` segundos e grava `<saida>_1.wav`, `<saida>_2.wav`...: é como uma caminhada vira passos soltos. Se uma tomada não couber no som, nenhuma é gravada.
 - O comando de cada som do jogo está na coluna `alteracoes` do `creditos/sons.csv`.
 
 ## Sílabas das vozes

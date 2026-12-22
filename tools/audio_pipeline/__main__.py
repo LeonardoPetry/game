@@ -15,7 +15,8 @@
 #       crossfade of --crossfade seconds (2 by default), so Godot can repeat
 #       it without a click. Writes 16-bit WAV and prints its length.
 # clip: cuts a sound that plays once (card #138, clip.py), mono and at one level.
-#       With --at, one take of --length seconds from each start, written as
+#       With --at, one take of --length seconds from the first hit after each
+#       start, written as
 #       <saida>_1.wav, <saida>_2.wav...; if one is refused, none is written.
 # syllables: cuts the spoken syllables of a raw take of som/silabas (card #46)
 #       between --start and --end, one mono WAV per syllable at --rate (24000
@@ -111,9 +112,12 @@ def _clip(args):
         cuts = {args.saida: (args.start, args.end)}
     else:
         stem, extension = os.path.splitext(args.saida)
-        cuts = {"%s_%d%s" % (stem, n, extension): (at, at + args.length) for n, at in enumerate(args.at, 1)}
+        cuts = {"%s_%d%s" % (stem, n, extension): at for n, at in enumerate(args.at, 1)}
     try:
         samples, rate = loop.read_audio(args.original)
+        if args.at is not None:
+            starts = {path: clip.attack(samples, rate, at, args.length) for path, at in cuts.items()}
+            cuts = {path: (start, start + args.length) for path, start in starts.items()}
         made = {path: clip.make(samples, rate, start, end) for path, (start, end) in cuts.items()}
     except ValueError as err:
         print("erro: %s" % err, file=sys.stderr)

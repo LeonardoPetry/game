@@ -158,12 +158,26 @@ func test_the_rumors_told_as_the_run_begins_are_not_written_aloud() -> void:
 
 
 func test_steps_come_with_the_way_walked() -> void:
+	_sounds.halted()
 	_sounds.walked(0.05, false)
 	assert_eq(_heard, [] as Array[StringName])
 	_sounds.walked(GameSounds.STRIDE * 3.0, false)
 	assert_eq(_heard.count(GameSounds.STEP_WOOD), 3)
 	_sounds.walked(GameSounds.STRIDE_OUTSIDE * 2.0, true)
 	assert_eq(_heard.count(GameSounds.STEP_DIRT), 2)
+
+
+# REGRESSÃO — card #138: a walk took up the way left from the last one, so its
+# first step came at any moment.
+func test_every_walk_starts_with_the_same_rhythm() -> void:
+	for walked_before: float in [0.0, 0.2, 0.4]:
+		_sounds.walked(walked_before, true)
+		_sounds.halted()
+		_heard.clear()
+		_sounds.walked(GameSounds.STRIDE_OUTSIDE * 0.45, true)
+		assert_eq(_heard.size(), 0)
+		_sounds.walked(GameSounds.STRIDE_OUTSIDE * 0.1, true)
+		assert_eq(_heard.size(), 1)
 
 
 func test_no_take_comes_twice_in_a_row() -> void:

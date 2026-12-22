@@ -13,6 +13,11 @@ TARGET_DB = -14.0
 PEAK_DB = -1.0
 WINDOW_S = 0.05
 FADE_IN_S = 0.003
+# A take starts this long before its hit, which is the first window within
+# ATTACK_DB of the loudest.
+LEAD_S = 0.01
+ATTACK_S = 0.005
+ATTACK_DB = 10.0
 FADE_OUT_S = 0.05
 
 
@@ -22,6 +27,21 @@ def loudness(mono, rate):
     padded = np.pad(mono, (0, -len(mono) % window))
     power = np.mean(padded.reshape(-1, window) ** 2, axis=1).max()
     return 10 * np.log10(power + 1e-20)
+
+
+def attack(samples, rate, near, length):
+    """Where a take of the hit found in the length seconds from near starts, so
+    every take sounds as soon as it plays: a step late by a few hundredths in one
+    take and not in the next breaks the rhythm of the walk."""
+    window = int(rate * ATTACK_S)
+    first = int(round(near * rate))
+    mono = samples[first : first + int(round(length * rate))].mean(axis=1)
+    count = len(mono) // window
+    if near < 0 or count == 0:
+        raise ValueError("corte em %.2f s fora do som, que tem %.2f s" % (near, len(samples) / rate))
+    level = 10 * np.log10(np.mean(mono[: count * window].reshape(count, window) ** 2, axis=1) + 1e-20)
+    hit = int(np.argmax(level > level.max() - ATTACK_DB))
+    return max(0.0, near + hit * window / rate - LEAD_S)
 
 
 def make(samples, rate, start, end):

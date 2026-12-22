@@ -79,8 +79,6 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/steps/dirt_4.wav"),
 		preload("res://assets/audio/steps/dirt_5.wav"),
 		preload("res://assets/audio/steps/dirt_6.wav"),
-		preload("res://assets/audio/steps/dirt_7.wav"),
-		preload("res://assets/audio/steps/dirt_8.wav"),
 	]},
 	LANTERN_OUT: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/lantern_snuffed.wav")]},
 	CLOTH: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/cloth.wav")]},
@@ -132,6 +130,9 @@ const THUNDER_CLOSE := 1.1
 ## Metres walked for each step, in the cabin and at the camp.
 const STRIDE := 0.62
 const STRIDE_OUTSIDE := 0.85
+## How much of a stride is already walked when the player sets off: the first
+## step comes soon, and always as soon.
+const FIRST_STEP := 0.5
 ## How much quieter a crouched player steps, in decibels.
 const CROUCHED_DB := -8.0
 ## Seconds between two hands on the walls in the siege, at the least and most.
@@ -164,7 +165,8 @@ var _flame_out := false
 var _clothed: Array[bool] = []
 var _lantern_in_hand := false
 var _map_up := false
-var _way := 0.0
+# How much of the next step is walked, from 0 to 1.
+var _way := FIRST_STEP
 var _hands_in := 0.0
 # The run whose facts are heard, and the frame it came in: what it records in
 # that frame is how the run begins, not something that happens.
@@ -195,7 +197,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	advance(delta)
 	var flat := Vector2(_walker.velocity.x, _walker.velocity.z)
-	if _walker.is_on_floor() and flat.length() > 0.1:
+	if flat.length() <= 0.1:
+		halted()
+	elif _walker.is_on_floor():
 		walked(flat.length() * delta, _walker.outside())
 
 
@@ -226,11 +230,15 @@ func advance(seconds: float) -> void:
 
 ## The player walked this many metres: each stride is a step.
 func walked(metres: float, outside: bool) -> void:
-	var stride := STRIDE_OUTSIDE if outside else STRIDE
-	_way += metres
-	while _way >= stride:
-		_way -= stride
+	_way += metres / (STRIDE_OUTSIDE if outside else STRIDE)
+	while _way >= 1.0:
+		_way -= 1.0
 		play(STEP_DIRT if outside else STEP_WOOD, null, CROUCHED_DB if _walker.crouched else 0.0)
+
+
+## The player stopped: the next walk starts its rhythm over.
+func halted() -> void:
+	_way = FIRST_STEP
 
 
 func _on_fact(fact: Fact) -> void:
