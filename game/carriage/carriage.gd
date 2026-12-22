@@ -79,6 +79,9 @@
 # In the Feira's siege (card #49) the crowd's hands bang on the door, quicker
 # and harder than a knock, while nobody is at it, and each bang jolts the cabin
 # around the player: the carriage rocks with the crowd.
+# The scene of the one taken (card #150, game/carriage/taken_scene.gd) borrows the
+# door and the flame while it lasts: the door swings by itself, the flame gutters,
+# and for a moment there is no light at all, not even the eyes' used to the dark.
 # Decoration (section 6): it touches no rule and draws from no generator.
 # Left out on purpose: the red accent mark on the flame (the shader card, #40),
 # the door's and the flame's sound, which come with their cards, and muffling
@@ -226,6 +229,13 @@ var lantern_in_hand := false:
 ## still lit, with no fist round it, and the right hand leaves the door.
 var hands_on_map := false
 
+## What the scene of the one taken borrows (card #150): the door stands wide open,
+## the flame burns as one dying, and the cabin has no light at all. Put back, the
+## door and the flame are again what the core says.
+var staged_door := false
+var staged_flame := false
+var blackout := false
+
 var _gap_open := false
 var _door_open := false
 # At the refuge, with nobody at the door, it stands wide open and the doorway
@@ -332,7 +342,8 @@ func _process(delta: float) -> void:
 	# Decoration only (section 6): a steady wobble, no generator, so it never
 	# touches a rule.
 	_flicker_time += delta
-	var look := FLAME_LOOKS[_flame]
+	var flame := RunRules.FLAME_DYING if staged_flame and _flame != RunRules.FLAME_OUT else _flame
+	var look := Vector3.ZERO if blackout else FLAME_LOOKS[flame]
 	var flicker := (0.06 * sin(_flicker_time * 11.0) + 0.04 * sin(_flicker_time * 6.3)) * look.z
 	_lantern_light.light_energy = _light_energy * look.y * (1.0 + flicker)
 	_lantern_flame.visible = look.x > 0.0
@@ -341,7 +352,9 @@ func _process(delta: float) -> void:
 	_lantern_flame.position.y = _flame_base + _flame_half_height * size
 	# Relit, the flame's light is alone at once: the two together would show more
 	# oil than there is.
-	if _flame == RunRules.FLAME_OUT:
+	if blackout:
+		_ambient.ambient_light_energy = 0.0
+	elif _flame == RunRules.FLAME_OUT:
 		_ambient.ambient_light_energy = lerpf(_ambient.ambient_light_energy, DARK_AMBIENT, 1.0 - exp(-DARK_RATE * delta))
 	else:
 		_ambient.ambient_light_energy = _lit_ambient
@@ -410,7 +423,7 @@ func _raised_beside_door() -> bool:
 
 ## How far open the door is going, in radians: 0 shut, more ajar, most wide open.
 func door_swing() -> float:
-	return OPEN_ANGLE if _door_open or _refuge_open else (GAP_ANGLE if _gap_open else 0.0)
+	return OPEN_ANGLE if _door_open or _refuge_open or staged_door else (GAP_ANGLE if _gap_open else 0.0)
 
 
 ## Whether a knock is shaking the door now.
