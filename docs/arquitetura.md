@@ -142,6 +142,7 @@ Esta seção refina a "baixa resolução" de `docs/stack-tecnica.md`. O ponto é
   - **Oclusão:** a máscara desenha só o que está marcado, sem o que está na frente. Uma coisa marcada escondida atrás de outra sem marca ainda marca aqueles pixels, e quem decide ali é a cor de quem está na frente. Na frente de cor da paleta, nada muda; na frente avermelhada, o vermelho aparece onde não devia. Resolver isso fica para quando o interior existir (card #42).
   - **A marca permite, a cor decide:** um pixel marcado só fica vermelho quando a cor dele está mais perto dos vermelhos (os acesos e os de sombra) que dos tons de base. Assim, algo sem marca sai marrom, sem vazar vermelho, e um tom de base marcado continua do tom de base. Um marrom escuro puxado para o vermelho, marcado, pode virar vermelho de sombra: marque só a parte que deve ficar vermelha (a chama, não a lanterna inteira).
   - **Ajuste escolhido pelos dois no olho, sobre as artes da Feira (15/12):** tom pela luz, pontilhado Bayer 4×4, grão 0,02 trocando 12 vezes por segundo, vinheta 0,35, com os vermelhos de sombra. Ficam nos parâmetros do material e no `grain_interval` em `game/world_view.tscn`, e a cena `game/shaders/shader_tuning.tscn` mostra o resultado ao lado das pranchas.
+- **O casco da carruagem tem camada própria (card #128):** a camada de render 6 (`shell`). O periscópio e a corda da escotilha olham de cima do teto e não a veem, senão o beiral taparia a parada. As outras câmeras veem.
 - Presets de importação fixos: texturas 2D com `Nearest` e sem mipmaps.
 
 ## 10. Texto e tradução (i18n)
