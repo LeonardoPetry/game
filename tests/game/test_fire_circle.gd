@@ -86,6 +86,7 @@ func test_a_log_always_stays_for_the_player() -> void:
 	assert_eq(_circle().shown().size(), 3)
 	var free := _camp().find_children("LogSeat*", "Area3D", true, false).filter(func(seat: Node) -> bool: return StringName(seat.get_meta(&"use")) == CabinPosts.LOG_SEAT)
 	assert_eq(free.size(), 1)
+	assert_false(_circle().seats.has(free[0]), "the player's own log can be taken")
 
 
 # The fire and the moon light only the camp's layer: without it whoever sits
@@ -182,6 +183,8 @@ func test_whoever_talks_looks_at_the_player() -> void:
 	_place(A, VisitorInstance.INSIDE)
 	var rider := _circle().rider_of(A)
 	rider.looks_at_player = false
+	# About to look elsewhere by itself.
+	rider.set(&"_until_change", 0.05)
 	_say(A)
 	for step: int in 20:
 		rider.advance(0.1)
