@@ -60,13 +60,13 @@ Transforma a imagem de um material (madeira, ferro, couro, sem tábua nem prego 
 ```
 python tools/art_pipeline surface arte/cabine/originais/cabine_madeira_lisa.jpg assets/graphics/cabin/surface_wood.png
 python tools/art_pipeline surface arte/cabine/originais/cabine_ferro.jpg assets/graphics/cabin/surface_iron.png
-python tools/art_pipeline surface arte/cabine/originais/cabine_couro_liso.jpg assets/graphics/cabin/surface_leather.png --contraste 0.2
+python tools/art_pipeline surface arte/cabine/originais/cabine_couro_liso.jpg assets/graphics/cabin/surface_leather.png --contraste 0.1
 ```
 
 - **Sai sem cor.** A cor é do modelo; uma textura colorida tiraria cada tom da paleta. O laranja da ferrugem se perde.
 - **A média é sempre a mesma** (`MEAN`, em luz linear), e o modelo divide o tom por ela: em média, a peça fica tão clara quanto era chapada. Mudar `MEAN` pede gerar as texturas e os modelos de novo; o `tests/game/test_cabin_models.gd` falha se os dois não baterem.
 - **As bordas se encontram e a luz é nivelada:** o ferro veio com emenda e um clarão num canto, que apareceriam repetidos.
-- **O couro usa contraste menor:** com o padrão, lia como sujeira por cima do capitonê.
+- **O couro usa contraste menor:** acima disso, com a lanterna apagada, o relevo do capitonê some e as manchas do couro leem como sujeira (Leonardo, 21/12).
 
 ## Retrato da porta (card #44)
 
