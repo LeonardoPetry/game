@@ -55,12 +55,13 @@ Trocar um tom é mudar o guia e rodar o comando de novo. O shader não muda. Se 
 python tools/art_pipeline surface <original> <saida.png> [--contraste 0.35]
 ```
 
-Transforma a imagem de um material (madeira, ferro, couro, sem tábua nem prego pintado) na textura que os modelos do Blender usam por cima do tom da paleta. Os três do jogo, da raiz do repo:
+Transforma a imagem de um material (madeira, ferro, couro, latão, sem tábua nem prego pintado) na textura que os modelos do Blender usam por cima do tom da paleta. Os quatro do jogo, da raiz do repo:
 
 ```
 python tools/art_pipeline surface arte/cabine/originais/cabine_madeira_lisa.jpg assets/graphics/cabin/surface_wood.png
 python tools/art_pipeline surface arte/cabine/originais/cabine_ferro.jpg assets/graphics/cabin/surface_iron.png
 python tools/art_pipeline surface arte/cabine/originais/cabine_couro_liso.jpg assets/graphics/cabin/surface_leather.png --contraste 0.1
+python tools/art_pipeline surface arte/cabine/originais/cabine_latao.jpg assets/graphics/cabin/surface_brass.png
 ```
 
 - **Sai sem cor.** A cor é do modelo; uma textura colorida tiraria cada tom da paleta. O laranja da ferrugem se perde.

@@ -1,6 +1,6 @@
 # The cabin's models of card #117 (tools/blender/): the walls, the door, the
-# bench, the hatch and the lantern made in Blender replace the boxes and the
-# sprite of cards #42 and #76. Their relief must stay clear of what moves or is
+# bench, the hatch, the lantern and the periscope (card #124) made in Blender
+# replace the boxes and the sprite of cards #42 and #76. Their relief must stay clear of what moves or is
 # seen through: the door's opening, the windows, the cloth that unrolls over the
 # right window (card #98), the back wall behind the bench; and the lantern's
 # body must not shadow the light that burns inside it.
@@ -18,7 +18,7 @@ const WINDOW_Z := Vector2(-0.079, 0.429)
 
 # The models that wear surfaces (card #123), and the metres one repetition of a
 # surface covers: the floor's, whose texture has as many pixels.
-const SURFACED: Array[String] = ["Cabin/CabinWalls", "%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Bench"]
+const SURFACED: Array[String] = ["Cabin/CabinWalls", "%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Bench", "Cabin/Periscope/Body"]
 const SURFACE_METRES := 2.0
 const PALETTE := "res://assets/graphics/palette/palette.png"
 
@@ -106,6 +106,41 @@ func test_the_hatch_hangs_under_the_roof_over_its_pick() -> void:
 	assert_true(box.grow(0.01).has_point(pick.global_position), "the sight finds no hatch where it hangs")
 
 
+# Card #124: the periscope hangs from the roof with its eyepiece at the height of
+# the eyes that stop at it, and the sight finds it where it is seen.
+func test_the_periscope_hangs_from_the_roof_with_its_eyepiece_at_the_eyes() -> void:
+	var faces := _faces(_part("Cabin/Periscope/Body"))
+	var box := _bounds(faces, Transform3D.IDENTITY)
+	assert_almost_eq(box.end.y, 1.9, 0.002, "the flange is off the roof")
+	var spot := _part("%PeriscopeSpot").global_position
+	# The cup is what comes nearest the face, under the flange: its middle is
+	# where the eyes look
+	var cup := PackedVector3Array()
+	for point: Vector3 in faces:
+		if point.y < 1.85 and point.z > box.end.z - 0.01:
+			cup.append(point)
+	var middle := _bounds(cup, Transform3D.IDENTITY).get_center()
+	assert_almost_eq(middle.x, spot.x, 0.005, "the eyepiece is beside the eyes")
+	assert_almost_eq(middle.y, spot.y, 0.005, "the eyepiece is over or under the eyes")
+	var shape := _part("%PeriscopePick").get_node("Shape") as CollisionShape3D
+	var size := (shape.shape as BoxShape3D).size
+	var pick := AABB(shape.global_position - size / 2.0, size)
+	# The top 5 cm are the flange, against the roof
+	for point: Vector3 in faces:
+		if point.y < 1.85 and not pick.grow(0.02).has_point(point):
+			fail_test("the sight does not find the periscope at %s, where it is seen" % point)
+			return
+
+
+# The eyes stop in front of it and come back from it, and the player walks under
+# it with no collision: in neither may the picture cut through it.
+func test_the_periscope_is_clear_of_the_eyes_at_it_and_under_it() -> void:
+	var box := _bounds(_faces(_part("Cabin/Periscope/Body")), Transform3D.IDENTITY)
+	var near := (_carriage.get_node("Walker") as CabinWalker).eyes.near
+	assert_lte(box.end.z, _part("%PeriscopeSpot").global_position.z - near + 0.0001, "the eyes at the periscope are inside its cup")
+	assert_gt(box.position.y, CabinWalker.EYE_HEIGHT + 2.0 * near, "whoever walks under it goes through it")
+
+
 # REGRESSÃO — review of #117: the relief behind the bench was a number in the
 # test, with no room left, only the left side was checked, and the collision
 # stayed 4.5 cm off the model.
@@ -152,7 +187,7 @@ func test_the_lantern_casts_no_shadow_and_burns_the_game_s_flame() -> void:
 
 # Card #123: the texture comes from the import script, by the material's name; a
 # model imported without it goes back to flat and too light tones in silence.
-func test_the_wood_the_iron_and_the_leather_wear_their_surface() -> void:
+func test_the_wood_the_metals_and_the_leather_wear_their_surface() -> void:
 	var worn := {}
 	for path: String in SURFACED:
 		for surface: Dictionary in _surfaces(_part(path)):
@@ -166,13 +201,13 @@ func test_the_wood_the_iron_and_the_leather_wear_their_surface() -> void:
 			assert_eq(material.texture_filter, BaseMaterial3D.TEXTURE_FILTER_NEAREST, "%s is blurred" % material.resource_name)
 			var image := material.albedo_texture.get_image()
 			assert_false(image.has_mipmaps() or image.is_compressed(), "the import changes the %s texture" % kind)
-	assert_eq_deep(worn, {"wood": true, "iron": true, "leather": true})
+	assert_eq_deep(worn, {"wood": true, "iron": true, "leather": true, "brass": true})
 
 
 # REGRESSÃO — review of #123: the rivets on the straps wore the iron's surface;
 # smaller than its pixels, neighbours took one at random and came out unlike.
 func test_the_rivets_stay_in_their_flat_tone() -> void:
-	for path: String in ["%DoorHinge/DoorLeaf", "Cabin/Hatch"]:
+	for path: String in ["%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Periscope/Body"]:
 		var plain := 0
 		for part: Node in _part(path).find_children("*", "MeshInstance3D", true, false):
 			var mesh := (part as MeshInstance3D).mesh

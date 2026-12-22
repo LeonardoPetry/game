@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cgxmdfaa5k33f"
-path="res://.godot/imported/door.png-3a5c376461a3135576624688a5fc8bc6.ctex"
+uid="uid://cgqp0ddqkrfld"
+path="res://.godot/imported/surface_brass.png-f9998ae7b51323787956afcefd07777c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/graphics/cabin/door.png"
-dest_files=["res://.godot/imported/door.png-3a5c376461a3135576624688a5fc8bc6.ctex"]
+source_file="res://assets/graphics/cabin/surface_brass.png"
+dest_files=["res://.godot/imported/surface_brass.png-f9998ae7b51323787956afcefd07777c.ctex"]
 
 [params]
 

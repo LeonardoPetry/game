@@ -162,7 +162,7 @@ def main(argv):
     r.add_argument("sources", nargs="+")
     t = sub.add_parser("lut", help="gera as texturas da paleta a partir do guia")
     t.add_argument("--out", default=lut.OUT_DIR)
-    s = sub.add_parser("surface", help="textura de material (madeira, ferro, couro) para os modelos da cabine")
+    s = sub.add_parser("surface", help="textura de material (madeira, ferro, couro, latão) para os modelos da cabine")
     s.add_argument("source")
     s.add_argument("output")
     s.add_argument("--contraste", type=float, default=surface.CONTRAST, help="quanto a textura clareia e escurece o tom (padrão: %(default)s)")
