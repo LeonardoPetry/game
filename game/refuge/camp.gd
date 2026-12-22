@@ -152,6 +152,8 @@ func _ready() -> void:
 		for node: Node in _meshes(part):
 			_covers.append(WorldView.cover_accent(node as MeshInstance3D))
 	Game.state_changed.connect(_refresh)
+	if stage != null:
+		stage.dressed.connect(_cover)
 	_refresh()
 
 
@@ -217,9 +219,7 @@ func _refresh() -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT if at else Node.PROCESS_MODE_DISABLED
 	if stage != null:
 		stage.visible = not at
-	for cover: MeshInstance3D in _covers:
-		# PROTOTYPE (#184): the road has reds of its own outside.
-		cover.visible = true
+	_cover()
 	if environment != null and environment.environment != null:
 		var env := environment.environment
 		env.volumetric_fog_enabled = at
@@ -228,6 +228,14 @@ func _refresh() -> void:
 		# on the water: only the camp needs them.
 		env.ssao_enabled = at
 		env.ssr_enabled = at
+
+
+# The covers stand only where there are reds outside:
+# at the camp and, PROTOTYPE (#184), on the road in 3D.
+func _cover() -> void:
+	var road_in_3d: bool = stage != null and stage.in_3d()
+	for cover: MeshInstance3D in _covers:
+		cover.visible = _at_refuge or road_in_3d
 
 
 func _build() -> void:

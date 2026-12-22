@@ -8,6 +8,7 @@ const CARRIAGE_SCENE := "res://game/carriage/carriage.tscn"
 const SEED := 20261214
 const TEST_VISITOR := &"visitor.test_knocker"
 const Carriage := preload("res://game/carriage/carriage.gd")
+const Stage := preload("res://game/stage/stage.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
 const FRAME := 1.0 / 30.0
 ## The ground's height in the cabin's space.
@@ -16,9 +17,11 @@ const GROUND := -0.9
 var _carriage: Node3D
 var _saved_content: ContentDB
 var _saved_rules: RunRules
+var _saved_look: Stage.Look
 
 
 func before_all() -> void:
+	_saved_look = Stage.look
 	_saved_content = Game.content
 	_saved_rules = Game.rules
 
@@ -26,9 +29,11 @@ func before_all() -> void:
 func after_all() -> void:
 	Game.content = _saved_content
 	Game.rules = _saved_rules
+	Stage.look = _saved_look
 
 
 func before_each() -> void:
+	Stage.look = Stage.Look.PAINTED
 	var defs: Array[Resource] = [
 		load("res://tests/fixtures/visitor_test_knocker.tres"),
 		load("res://tests/fixtures/portrait_hat_man.tres"),
@@ -231,6 +236,20 @@ func test_on_the_road_the_cabin_drops_its_covers() -> void:
 	_set_out()
 	for node: Node in _carriage.get_node("Cabin/CabinWalls").find_children("AccentCover", "MeshInstance3D", true, false):
 		assert_false((node as MeshInstance3D).visible, "a cover stays on the road")
+
+
+# PROTOTYPE (#184): the road in 3D has reds of its own, which the cabin's walls
+# have to cover; F9 changes the look with the carriage already on the road.
+func test_on_the_road_in_3d_the_cabin_keeps_its_covers() -> void:
+	_set_out()
+	var stage: Node3D = _carriage.get_node("Stage")
+	for look: Stage.Look in [Stage.Look.ROAD, Stage.Look.PAINTED]:
+		Stage.look = look
+		stage._show(_saved_content.refuge_stage())
+		var covers := _carriage.get_node("Cabin/CabinWalls").find_children("AccentCover", "MeshInstance3D", true, false)
+		assert_gt(covers.size(), 0, "no cover to look at")
+		for node: Node in covers:
+			assert_eq((node as MeshInstance3D).visible, look == Stage.Look.ROAD, "look %d" % look)
 
 
 # The seats and the way to them: from the steps to the fire nothing is in the way.

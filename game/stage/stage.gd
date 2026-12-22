@@ -38,6 +38,8 @@ extends Node3D
 
 ## The carriage moved to another place, and the ride to it, if any, has started.
 signal moved
+## PROTOTYPE (#184): the stage was put up again, in 3D or painted.
+signal dressed
 
 const PanelShader := preload("res://game/stage/stage_panel.gdshader")
 const SkyShader := preload("res://game/stage/stage_sky.gdshader")
@@ -258,6 +260,7 @@ func _show(stage: StageDef) -> void:
 		child.queue_free()
 	if stage == null:
 		_add(_dome(BARE_DOME_RADIUS, _material(null, BARE_NIGHT, null)), "FogDome")
+		dressed.emit()
 		return
 	var sky_distance := stage.fog_end * SKY_PAST_FOG
 	_add(_dome(sky_distance * 2.0, _material(null, stage.fog_color, null)), "FogDome")
@@ -275,6 +278,7 @@ func _show(stage: StageDef) -> void:
 		_add_row(stage, layer, right, 1.0, 0.5, "Layer%dRight" % index)
 	_dress(stage)
 	_slide()
+	dressed.emit()
 
 
 # The looks of the prototype, over the stage as it is today.
