@@ -45,6 +45,9 @@ STEM_RECT = (896, 896, 128, 128)
 # One flower each, side by side.
 FLOWER, FLOWERS_AT, FLOWERS_IN_ROW = 48, (192, 912), 6
 
+# The closed lid beside the skin round the eye.
+LID_LIGHT = 1.12
+
 # Heights and depths in units of the pictures (see lamplighter.py). Each table is
 # height: value, unless said.
 BRIDE = {
@@ -253,9 +256,13 @@ def add_head(fig, w, views):
     share = smooth(1.0, 0.9, np.abs(t)) * smooth(-1.5, 0.5, y - top) * smooth(1.5, 0.0, y - foot) * (p[..., 2] < 800)
     down = np.clip((y - top) / np.maximum(foot - top, 1), 0, 1)
     lash = smooth(0.74, 0.88, down)[..., None]
-    # The brow's skin, dimmed: right over the eye it is as dark as the eye, and the
-    # blink could not be told.
-    lid = front.paint(MIDDLE + x * 0.6, w["marks"][0] - 26 + 4 * down) * (0.66 + 0.12 * down[..., None]) * (1 - 0.8 * lash)
+    # The brow's grain in the tone of the skin round the eye, a little lighter: as
+    # dark as that skin the blink could not be told, and as light as the brow the
+    # eyes went blank and pale, like an impostor's sign (review of #135).
+    around = (np.abs(np.hypot(t, (y - eye) / 17) - 1.05) < 0.15) & (p[..., 2] < 800)
+    brow = front.paint(MIDDLE + x * 0.6, w["marks"][0] - 26 + 4 * down)
+    lid = brow / brow[share > 0.5].mean(axis=0) * face[around].mean(axis=0) * LID_LIGHT
+    lid = lid * (0.94 + 0.12 * down[..., None]) * (1 - 0.7 * lash)
     fig.shut = (face + (lid - face) * share[..., None]) * w["skin"]
 
     # The bun, over the nape.
