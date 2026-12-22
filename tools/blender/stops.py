@@ -396,15 +396,10 @@ def wagon(lit):
     k.write(reach=0.9, floor=0.28)
 
 
-def lost_mask():
-    """A theatre mask someone dropped, a cheek broken off. Its face to -Y, its
-    origin at its middle: the road lays it down or nails it up."""
-    k = Kit("lost_mask")
-    face_mask(k, R(math.pi / 2, 4, "X"), 1.25, sad=True)
-    k.tube([(-0.05, -0.07, 0.16), (-0.02, -0.085, 0.1), (-0.045, -0.095, 0.05), (-0.02, -0.1, 0.0)], [0.004, 0.007, 0.006, 0.003], k.black, sides=4)
+def lost_ribbons(k):
+    """Of the mask someone dropped, whose face is Tripo's (theater.py builds it)."""
     for s in (-1, 1):
         k.sheet(lambda u, v, s=s: Vector((s * (0.12 + 0.08 * v), 0.02 + 0.05 * math.sin(v * 4), 0.03 - v * 0.22 + (u - 0.5) * 0.025)), 1, 6, k.cloth_dark)
-    k.write(reach=0.3, ground=False, floor=0.4)
 
 
 def banner_pole():
@@ -418,7 +413,7 @@ def banner_pole():
     k.write(reach=0.7)
 
 
-PROPS = {"lost_mask": lost_mask, "banner_pole": banner_pole, "ferris_wheel": ferris_wheel, "booth": booth,
+PROPS = {"banner_pole": banner_pole, "ferris_wheel": ferris_wheel, "booth": booth,
          "wagon": lambda: wagon(False), "wagon_lit": lambda: wagon(True)}
 
 if __name__ == "__main__":

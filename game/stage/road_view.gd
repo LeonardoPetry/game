@@ -171,6 +171,7 @@ func _put(scene: PackedScene, x: float, z: float, turn: float, size := Vector3.O
 			mesh.material_override = _red_glass if scene == RefugeCamp.LAMP_POST else _red_cloth
 			WorldView.mark_accent(mesh)
 		else:
+			StopModel.dress(mesh)
 			WorldView.cover_accent(mesh)
 	_things.append([placed, z, x, meshes])
 	return placed

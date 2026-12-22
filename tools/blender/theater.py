@@ -1,6 +1,7 @@
 # PROTOTYPE (card #184), not for main: the Feira's mask theatre, the scripted booth
 # of stops.py with the mask Matheus generated in Tripo on 22/12 (arte/cenarios/
-# feira/originais/teatro_mascara_tripo.glb), and the mask the player takes there.
+# feira/originais/teatro_mascara_tripo.glb), the mask the player takes there and the
+# one lost by the road.
 # His choice, over Tripo's own booth, whose wood came out stained up close and
 # whose mouth showed its back wall (its source stays there too, unused).
 #
@@ -71,20 +72,20 @@ def theater():
     tripo.write("mask_theater", pieces)
 
 
-def find():
-    k = camp.Kit("mask")
-    finds.ribbons(k)
-    at = finds.LEAN @ finds.STAND @ Matrix.Scale(1.95, 4)
-    # It hangs away from the wall: with nothing behind it, the lit boards show
-    # through the eyes and the grin.
+def loose(name, ribbons, at, shape, coat):
+    """A mask off the wall: `at` lays it from face_mask's place into the model's."""
+    k = camp.Kit(os.path.basename(name))
+    ribbons(k)
+    # With nothing behind it, what is lit shows through the eyes and the mouth.
     ring = [(0.088 * math.cos(a), 0.118 * math.sin(a) - 0.01, 0.025) for a in (math.tau * i / 16 for i in range(16))]
     k.mesh(ring, [tuple(range(16))], k.black, at)
-    body = c.join("mask", k.parts)
+    body = c.join(os.path.basename(name), k.parts)
     camp.occlude(body, body, 0.25, False, 0.35)
-    face = tripo.copies(carved(mask), [(at, "tripo_mask_light")])
-    tripo.write(os.path.join("..", "..", "finds", "mask"), [body, *face])
+    tripo.write(name, [body, *tripo.copies(carved(shape), [(at, coat)])])
 
 
 camp.FOLDER = os.path.join(c.ROOT, "assets", "graphics", "stop", "models")
 theater()
-find()
+# The one the player takes, and the one lost by the road, which weeps.
+loose(os.path.join("..", "..", "finds", "mask"), finds.ribbons, finds.LEAN @ finds.STAND @ Matrix.Scale(1.95, 4), mask, "tripo_mask_light")
+loose("lost_mask", stops.lost_ribbons, finds.STAND @ Matrix.Scale(1.7, 4), lambda co: mask(weeping(co)), "tripo_mask_light")
