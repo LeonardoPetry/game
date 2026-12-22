@@ -12,6 +12,8 @@
 import numpy as np
 from PIL import Image
 
+from surface import to_linear, to_srgb
+
 # The side of the texture in pixels. It covers 8 m (repeat_size in the shader),
 # about 3 cm a pixel, close to the stops' paintings.
 SIDE = 256
@@ -27,14 +29,6 @@ BRIGHTEST = 4.0
 # seam() above this shows as a line on the ground: the cabin's textures, which
 # show none, are between 1 and 3.
 SEAM_LIMIT = 3.0
-
-
-def to_linear(srgb):
-    return np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
-
-
-def to_srgb(linear):
-    return np.where(linear <= 0.0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - 0.055)
 
 
 def build(rgb):

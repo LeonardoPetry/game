@@ -169,6 +169,34 @@ func test_the_wood_the_iron_and_the_leather_wear_their_surface() -> void:
 	assert_eq_deep(worn, {"wood": true, "iron": true, "leather": true})
 
 
+# REGRESSÃO — review of #123: the rivets on the straps wore the iron's surface;
+# smaller than its pixels, neighbours took one at random and came out unlike.
+func test_the_rivets_stay_in_their_flat_tone() -> void:
+	for path: String in ["%DoorHinge/DoorLeaf", "Cabin/Hatch"]:
+		var plain := 0
+		for part: Node in _part(path).find_children("*", "MeshInstance3D", true, false):
+			var mesh := (part as MeshInstance3D).mesh
+			for i: int in mesh.get_surface_count():
+				var material := mesh.surface_get_material(i) as BaseMaterial3D
+				if material.resource_name == "rivet":
+					plain += 1
+					assert_null(material.albedo_texture, "the rivets of %s wear a texture" % path)
+		assert_eq(plain, 1, "%s has no plain rivets" % path)
+
+
+# REGRESSÃO — card #123, seen by Leonardo: with the lantern out the buttoning is
+# not seen, and the leather's stains, at a spread of 0.2, looked like dirt.
+func test_the_leather_s_stains_stay_faint() -> void:
+	var image := (load("res://assets/graphics/cabin/surface_leather.png") as Texture2D).get_image()
+	var mean := _linear_mean(image)
+	var spread := 0.0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			spread += pow(image.get_pixel(x, y).srgb_to_linear().r - mean, 2.0)
+	spread = sqrt(spread / (image.get_width() * image.get_height())) / mean
+	assert_between(spread, 0.05, 0.13, "the leather's contrast")
+
+
 # The texture darkens, and the model's tone makes up for it: on average the part
 # is a tone of the palette, as it was when flat.
 func test_under_its_surface_a_part_keeps_its_palette_tone() -> void:

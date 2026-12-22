@@ -62,7 +62,7 @@ def _linear(hex_tone):
     if tone not in _TONES:
         raise ValueError(f"{hex_tone} não é um tom de base da paleta de docs/guia-prompts-arte.md")
     srgb = [int(tone[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-    return (*[c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb], 1.0)
+    return (*[float(surfaces.to_linear(c)) for c in srgb], 1.0)
 
 
 def material(name, tone, metallic=0.0, rough=0.75, alpha=1.0, coat=0.0, two_sided=False, surface=None):

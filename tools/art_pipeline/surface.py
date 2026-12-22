@@ -10,7 +10,7 @@
 # The mean is always MEAN, in linear light: the models divide their tones by it,
 # so a textured plank is as light, on average, as the flat one was.
 #
-# Plain numpy: Blender's own Python imports MEAN and SIDE from here, and it
+# Plain numpy: Blender's own Python imports this (the measures and to_linear), and it
 # ships numpy but not Pillow.
 #
 # Left out on purpose: dithering and the palette's steps. The final shader does
@@ -75,6 +75,8 @@ def multiplier(rgb, contrast=CONTRAST):
     light = to_linear(np.asarray(rgb, dtype=np.float64)[..., :3] / 255) @ (0.2126, 0.7152, 0.0722)
     small = _resample(_meet(_meet(light, 0), 1), SIDE)
     level = small / np.maximum(_low_pass(small, LEVEL_SIGMA), 1e-6) - 1
+    if not 0 < contrast <= 0.5:
+        raise ValueError("o contraste vai de 0 a 0,5: acima disso o corte dos extremos muda a média")
     level -= level.mean()
     spread = level.std()
     if spread > 1e-4:

@@ -27,6 +27,13 @@ class SurfaceTest(unittest.TestCase):
             self.assertEqual((surface.SIDE, surface.SIDE), out.shape)
             self.assertAlmostEqual(surface.MEAN, linear(out).mean(), delta=0.01)
 
+    def test_the_mean_holds_at_the_most_contrast_and_past_it_there_is_an_error(self):
+        out = linear(surface.multiplier(as_rgb(noise()), contrast=0.5))
+        self.assertAlmostEqual(surface.MEAN, out.mean(), delta=0.01)
+        for contrast in (-0.1, 0.0, 0.6):
+            with self.assertRaises(ValueError):
+                surface.multiplier(as_rgb(noise()), contrast=contrast)
+
     def test_the_contrast_is_the_asked_one_whatever_the_picture_s(self):
         for flat in (1, 3):
             out = linear(surface.multiplier(as_rgb(80 + noise() // flat // 2), contrast=0.2))

@@ -7,7 +7,7 @@
 # Why not the texture inside the .glb: Godot extracts it to a file whose import
 # settings it owns, with mipmaps that blur the grain, once for each model (see
 # tools/blender/LEIAME.md, the carriage outside). And not a .tres for each
-# material: they are nine, and the tone would leave the Blender script.
+# material: they are ten, and the tone would leave the Blender script.
 @tool
 extends EditorScenePostImport
 

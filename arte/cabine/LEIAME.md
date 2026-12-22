@@ -3,7 +3,7 @@
 A arte do interior da carruagem, que até aqui era a cabine em bloqueio do #42. O Leonardo gerou as sete imagens em 16/12/2026 no Gemini, com as pranchas 1 e 2 anexadas e os prompts montados pelo Claude a partir do guia: as texturas pela seção 5 de "Outros assets" (textura para o interior 3D), a lanterna e as raízes pelo estilo A com fundo verde. O prompt completo de cada uma está em `arte/registro.csv`.
 
 - `originais/cabine_<peça>.jpg`: como o Gemini entregou (2048×2048; a porta em 1512×2688).
-- `previa_jogo/`: quadros do jogo com a arte aplicada, já pelo shader final, de antes do card #117 (ainda com as caixas e o sprite da lanterna). `porta_fresta_lanterna.png` é a vista de quem está sentado, com a fresta aberta, a lanterna erguida e a visitante de teste na fresta; `parede_raizes.png` mostra a parede esquerda com as raízes, perto da porta.
+- `previa_jogo/`: quadros do jogo com a arte aplicada, já pelo shader final, os dois primeiros de antes do card #117 (ainda com as caixas e o sprite da lanterna). `porta_fresta_lanterna.png` é a vista de quem está sentado, com a fresta aberta, a lanterna erguida e a visitante de teste na fresta; `parede_raizes.png` mostra a parede esquerda com as raízes, perto da porta.
 - `previa_jogo/textura_antes_depois.png` e `textura_antes_depois_apagada.png`: porta, banco, parede direita e escotilha antes (em cima) e depois (embaixo) das superfícies do card #123, com a lanterna acesa e apagada.
 - No jogo, em `assets/graphics/cabin/`, pelos tipos `texture`, `door`, `item` e `decal` do pipeline (`tools/art_pipeline/moldes.toml`).
 - **Desde o card #117 (19/12), as paredes, a porta, o banco, a escotilha e a lanterna são modelos 3D** feitos por script no Blender (`tools/blender/`), em tons da paleta. As texturas da parede, do couro do banco e da lanterna saíram do jogo; os originais seguem aqui. A da porta segue no jogo só no periscópio.
@@ -42,7 +42,7 @@ Mesmo método dos outros `arte/*/LEIAME.md` (`python tools/art_pipeline report <
 | ferro | 10,6 | 0,0% | 0,00% |
 | couro liso | 6,1 | 0,0% | 0,00% |
 
-As pranchas ficam entre 6,7 e 7,6 (`arte/referencia/LEIAME.md`). As texturas, a porta e as raízes caem nessa faixa ou perto dela.
+As pranchas ficam entre 6,7 e 7,6 (`arte/referencia/LEIAME.md`). As texturas, a porta e as raízes caem nessa faixa ou perto dela, menos o ferro do #123 (10,6), que tem a ferrugem laranja; no jogo ele entra sem cor.
 
 ## O que o lote mostrou
 
