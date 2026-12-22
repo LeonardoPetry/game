@@ -19,7 +19,8 @@ float height(vec2 at) {
 	float k = TAU / loop;
 	float away = abs(at.x);
 	float side = at.x < 0.0 ? -1.0 : 1.0;
-	float bump = 0.11 * sin(k * 11.0 * at.y + at.x * 1.3) * sin(k * 7.0 * at.y - at.x * 0.9) * smoothstep(2.2, 4.5, away);
+	// The bumps end before the hills: on them the low moon drew each as a stripe.
+	float bump = 0.11 * sin(k * 11.0 * at.y + at.x * 1.3) * sin(k * 7.0 * at.y - at.x * 0.9) * smoothstep(2.2, 4.5, away) * (1.0 - smoothstep(9.0, 15.0, away));
 	float bank = smoothstep(11.0, 34.0, away) * (2.2 + 1.3 * sin(k * 3.0 * at.y + side * 1.7) + 0.7 * sin(k * 5.0 * at.y + at.x * 0.2));
 	return bump + bank;
 }
