@@ -16,6 +16,7 @@ A mão direita, de luva aberta, que sobe da borda de baixo quando o jogador vai 
 
 - `originais/luva_aberta_tripo.glb`: a luva como o Tripo entregou ao Matheus em 21/12/2026, antes do punho fechado. São 437.572 triângulos, com 1 unidade de altura e texturas de 4096 px. É uma mão direita na pose de alcançar, e fica como veio, sem espelhar nem girar.
 - No jogo, em `assets/graphics/player/`: `open_hand.glb` (8.000 triângulos), `open_hand_albedo.png` (512 px) e o material `open_glove.tres`. Os dois primeiros saem de `tools/blender/open_hand.py`. A cena é `game/carriage/carriage.tscn`, no nó `ReachingHand`.
+- Desde o card #137, a mesma luva segura o mapa, dos dois lados: a esquerda é o espelho dela. A pose é de `game/map/map_sheet.gd` (`GRIP` e `_hold`), medida nesta luva, e o `tests/game/test_map_sheet.gd` confere que nenhum dedo atravessa a folha.
 - `SCALE`, no topo do script, vale só para este modelo: da dobra do pulso à ponta do dedo médio são cerca de 0,8 unidade, que viram 20 cm.
 
 ## Licença: a confirmar antes do merge

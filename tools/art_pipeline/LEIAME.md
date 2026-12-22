@@ -102,6 +102,10 @@ python tools/art_pipeline ground-end <pintura.png> [--altura 7]
 - `ground` transforma uma imagem quadrada de terra vista de cima no ladrilho de 256×256 que o palco repete. Ele sai em cinza, com média fixa (`EARTH_MEAN` em `game/stage/stage.gd`) e contraste reforçado, porque a cor é do shader. Avisa e sai com 1 quando a emenda passa de 3.
 - `ground-end` mede a terra na ponta direita da pintura de uma parada e imprime `ground_color` e `earth_height` do `StopDef`. `--altura` é o `height` da camada.
 
+## Folha do mapa (card #137)
+
+`python tools/art_pipeline/map_sheet.py` faz as quatro imagens da folha do mapa a partir de `arte/mapas/originais/mapa_feira.jpg`. O que é cada uma está em `arte/mapas/LEIAME.md`. As posições dos lugares na folha (`content/regions/feira/map_node_*.tres`) seguem o recorte do script (`CROP` e `SIZE`): mudar o recorte pede conferir as duas.
+
 ## Prancha da fresta (card #71)
 
 Mostra o visitante pela fresta da porta em vários ângulos, no jogo de verdade e com o shader final, e mede quantos pixels da tela cada sinal do retrato muda em cada ângulo: respiração, piscar, brilho do olho sob a lanterna e sombra do relâmpago. Serve para conferir o que o jogador vê sempre que mudar um retrato, a cabine, a lanterna ou o ângulo da porta.

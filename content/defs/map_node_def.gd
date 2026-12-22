@@ -7,8 +7,14 @@ extends Resource
 ## Stable id, "map_node." prefix.
 @export var id: StringName
 @export var name_key: String
-## Where it is drawn, in pixels of the 480×270 interface (docs/arquitetura.md,
-## section 9), so the map art can be laid under the points as they are.
+## Where its point is on the map's sheet, in the sheet's units
+## (game/map/map_paper.gd, SHEET), under the place's drawing.
 @export var position: Vector2i
+## The upper left corner of the rumor's slip of paper about this place, in the
+## same units.
+@export var note_position: Vector2i
+## Which drawing of the map's sheet is this place's (tools/art_pipeline/
+## map_sheet.py, in the order of its channels), or -1 with none.
+@export_range(-1, 4) var drawing := -1
 ## What the carriage halts in front of here. None at the edge of the region.
 @export var stop: StopDef

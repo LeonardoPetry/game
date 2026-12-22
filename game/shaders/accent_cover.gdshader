@@ -16,6 +16,8 @@ uniform vec2 size = vec2(1.0, 1.0);
 uniform float headroom = 0.0;
 uniform float shoulders = 0.4;
 uniform float rise = 0.0;
+// The z_clip_scale of what it covers for: drawn nearer than it is, or as it is.
+uniform float near_scale = 1.0;
 
 void vertex() {
 	if (CAMERA_VISIBLE_LAYERS != ACCENT_LAYER) {
@@ -23,6 +25,7 @@ void vertex() {
 		POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	} else {
 		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		Z_CLIP_SCALE = near_scale;
 	}
 }
 

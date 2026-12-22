@@ -105,8 +105,11 @@ var covered := false:
 		var uncovered := covered and not value
 		covered = value
 		walker.covered = value
-		# The stop's periscope comes down under the map; the roof's stays up.
+		# The stop's periscope comes down under the map. The roof's stays up, but
+		# the eyes leave its lens: they hold the map, which it cannot see (#137).
 		carriage.call(&"hold_visitor_periscope", value)
+		if _looking_at_visitor:
+			_show_roof(not value)
 		if uncovered and _at == RunState.POST_PERISCOPE and not _looking_at_visitor and _at_stop():
 			stop.call(&"look_through_periscope")
 
@@ -116,6 +119,7 @@ var _at := RunState.WALKING
 var _looking_at_visitor := false
 # Whom the roof's lens looks at: another at the door is not theirs to see.
 var _watched := &""
+var _roof: Camera3D
 var _lantern_hung := false
 
 
@@ -392,10 +396,17 @@ func _look_through_periscope() -> void:
 			Game.submit(Investigate.new(visitor, PERISCOPE))
 		_looking_at_visitor = true
 		_watched = visitor
-		(carriage.call(&"visitor_periscope") as Camera3D).make_current()
-		eyepiece.show()
+		# Asked once: the carriage aims it at the visitor each time.
+		_roof = carriage.call(&"visitor_periscope") as Camera3D
+		_show_roof(true)
 	else:
 		stop.call(&"look_through_periscope")
+
+
+# Looks through the roof's lens, or back from the player's own eyes.
+func _show_roof(through_it: bool) -> void:
+	(_roof if through_it else walker.eyes).make_current()
+	eyepiece.visible = through_it
 
 
 # The lens stays on the one it looked at while they go, but not on whoever
@@ -410,8 +421,7 @@ func _stop_looking_through_periscope() -> void:
 	if _looking_at_visitor:
 		_looking_at_visitor = false
 		_watched = &""
-		walker.eyes.make_current()
-		eyepiece.hide()
+		_show_roof(false)
 	view.lower_periscope()
 
 

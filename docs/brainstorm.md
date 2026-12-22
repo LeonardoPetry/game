@@ -135,6 +135,11 @@ O desenho tem cinco peças, todas decididas na forma, com os detalhes propostos:
 
 - **8 pontos por região** na primeira versão, ligados por estradas. O desenho do mapa é fixo; o que existe em cada ponto e quais rumores são verdadeiros são sorteados a cada run.
 - **Névoa sobre o que não foi visto:** o protagonista desenha o mapa no diário conforme avança. Um ponto só aparece quando alguém fala dele ou quando a carruagem passa perto.
+- **O mapa é uma folha nas mãos do jogador** (pedido do Matheus, 22/12, card #137). Ela sobe com a tecla do mapa, em 3D, com a luz do lugar, e a cabine ou o acampamento continua em volta. Quem a desenhou foi o protagonista, e ele desenha bem:
+  - um lugar de que só se ouviu falar, ou que se viu de passagem, é um estudo a grafite, sem o terreno em volta;
+  - quando a carruagem chega nele, o desenho ganha a tinta e a paisagem;
+  - a estrada percorrida é um traço firme, a que dá para tomar é tracejada, e um círculo vermelho marca a carruagem;
+  - cada rumor é um bilhete preso na folha, com um risco até o lugar. O bilhete não diz se é verdade.
 - **Rumores marcam pontos:** o que os sobreviventes contam no refúgio vira uma anotação no mapa ("o comboio parou perto do moinho"). Como os rumores podem mentir, a anotação também pode.
 
 ### Estradas (proposta)

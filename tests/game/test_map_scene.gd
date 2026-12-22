@@ -3,8 +3,7 @@
 # a pick into a command. The catalog is the small region of ContentFixture, so
 # content added to the Feira does not break these tests. The Game autoload is
 # shared by every test file, so its catalog and run are put back after this one.
-# Left out on purpose: how the map looks (plain shapes until the art of #59 is
-# approved), checked by eye in captures rather than here.
+# The sheet in the hands is in test_map_sheet.gd (card #137).
 extends GutTest
 
 const MAP_SCENE := "res://game/map/map.tscn"
@@ -70,6 +69,29 @@ func test_at_the_refuge_it_shows_the_entry_and_offers_to_set_out() -> void:
 	assert_true(_place(ContentFixture.GATE).disabled, "no road leaves from the refuge")
 	assert_true(_button("SetOutButton").visible)
 	assert_false(_button("ReturnButton").visible)
+
+
+# REGRESSÃO — review of #137: a place with no road to it looked like the ones
+# that can be picked, and the mouse over one of these showed nothing.
+func test_a_place_that_can_be_picked_looks_it_and_answers_the_mouse() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	await _open()
+	var gate := _place(ContentFixture.GATE)
+	var ink := gate.get_theme_color(&"font_color")
+	var faded := gate.get_theme_color(&"font_disabled_color")
+	assert_gt(faded.get_luminance() - ink.get_luminance(), 0.08, "a place out of reach is as dark")
+	var side := _place(ContentFixture.SIDE)
+	assert_false(side.has_focus())
+	# A map rebuilt under a resting mouse must not take the controller's focus.
+	side.mouse_entered.emit()
+	side.gui_input.emit(InputEventMouseMotion.new())
+	assert_false(side.has_focus(), "a mouse standing still took the focus")
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(3.0, 0.0)
+	side.gui_input.emit(motion)
+	assert_true(side.has_focus(), "the mouse over a place shows nothing")
+	gate.gui_input.emit(motion)
+	assert_true(side.has_focus(), "a place that cannot be picked took the focus")
 
 
 func test_setting_out_enters_the_region_and_offers_the_roads_from_the_entry() -> void:
@@ -142,13 +164,13 @@ func test_the_open_map_gives_the_focus_to_the_next_stretch() -> void:
 # REGRESSÃO — review of #83, findings 1 and 4: the plank theme gave every
 # button dark ink and no focus frame, so the map's names, flat on the dark
 # parchment, could not be read, and a controller saw no sign of the point it
-# was about to travel to.
+# was about to travel to. Since card #137 the parchment is the light one.
 func test_a_place_name_reads_on_the_parchment_and_shows_the_focus() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	await _open()
 	for place: Button in [_place(ContentFixture.NEAR), _place(ContentFixture.GATE)]:
 		var ink := place.get_theme_color(&"font_disabled_color" if place.disabled else &"font_color")
-		assert_gt(ink.get_luminance() - Map.PARCHMENT.get_luminance(), 0.08, "%s fades into the parchment" % place.name)
+		assert_gt(Map.PARCHMENT.get_luminance() - ink.get_luminance(), 0.2, "%s fades into the parchment" % place.name)
 	var focus := _place(ContentFixture.NEAR).get_theme_stylebox(&"focus")
 	assert_false(focus is StyleBoxEmpty, "the focused point shows nothing")
 	var pointers := _map.get_children().filter(func(child: Node) -> bool: return child is PlaquePointer)

@@ -98,15 +98,22 @@ theme = ExtResource("12_theme")
 script = ExtResource("90_fire_talk")
 posts = NodePath("../../Posts")
 
-[node name="MapHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "map", "door", "crosshair")]
+[node name="MapHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "map", "door")]
 visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 13.0
+offset_top = -25.0
+offset_right = 133.0
+offset_bottom = -13.0
+grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("12_theme")
 script = ExtResource("14_map_hint")
 posts = NodePath("../../Posts")
 map = NodePath("../Map")
 door = NodePath("../Door")
-crosshair = NodePath("../Crosshair")
 
 [node name="LanternHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "stand_up")]
 visible = false

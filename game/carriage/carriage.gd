@@ -204,6 +204,8 @@ const SIEGE_BANG_EVERY := 1.1
 const SIEGE_BANG_STRENGTH := 1.6
 ## How far each bang of the siege jolts the cabin sideways, in metres.
 const SIEGE_JOLT := 0.012
+## How far down the lantern in hand goes while the map is open, in metres.
+const MAP_LOWERS_LANTERN := 0.35
 ## The physics layer of what the sight can find.
 const USABLE_LAYER := CabinWalker.USABLE
 
@@ -212,6 +214,10 @@ var lantern_in_hand := false:
 	set(value):
 		lantern_in_hand = value
 		_update_lantern_pick()
+
+## Both hands hold the map (card #137): the lantern goes down out of the sight,
+## still lit, with no fist round it, and the right hand leaves the door.
+var hands_on_map := false
 
 var _gap_open := false
 var _door_open := false
@@ -544,6 +550,15 @@ func _pulled_back(at: Vector3) -> Vector3:
 	return _in_hand_room(inside, cuff)
 
 
+# Where the lantern goes while the hands hold the map: down from this place, but
+# over the floor, the seat and whoever sits there; outside, over the ground.
+func _lowered(at: Vector3, out: float) -> Vector3:
+	var low := at + Vector3.DOWN * MAP_LOWERS_LANTERN
+	low = _in_hand_room(low, Vector3.ZERO).lerp(low, out)
+	low.y = maxf(low.y, _walker.global_position.y + OVER_FLOOR)
+	return low
+
+
 # How far the lantern in hand has left the cabin's room, from 0 to 1: little by
 # little through the open door, and whole anywhere else outside.
 func _hand_out() -> float:
@@ -638,12 +653,14 @@ func _settle(weight: float) -> void:
 	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0
 	_cabin.position = _cabin_rest + Vector3(0.0, 0.0, jolt)
 	_set_muffle(muffle_cutoff(_door_angle))
-	var at_window := Game.rules != null and Game.rules.state.post == RunState.POST_WINDOW
+	var at_window := Game.rules != null and Game.rules.state.post == RunState.POST_WINDOW and not hands_on_map
 	var target := _lantern_rest
 	var held := true
 	# The fist holds only what the player carries: raised by the core alone, the
 	# lantern hangs beside the door with nobody holding it.
-	if _lantern_raised and _at_door and lantern_in_hand:
+	if hands_on_map and lantern_in_hand:
+		target = _lantern_in_hand
+	elif _lantern_raised and _at_door and lantern_in_hand:
 		target = _lantern_at_door
 	elif _raised_beside_door() and not lantern_in_hand:
 		target = _lantern_at_door
@@ -665,6 +682,9 @@ func _settle(weight: float) -> void:
 		# The shoulder goes along: moved apart, the forearm between them turned, and
 		# the fist could spin half a turn (review of #122).
 		shoulder += goal - target.global_position
+		if hands_on_map:
+			goal = _lowered(goal, out)
+			held = false
 	lantern.origin = lantern.origin.lerp(goal, lantern_weight)
 	_fist.visible = held
 	if held:
@@ -676,5 +696,5 @@ func _settle(weight: float) -> void:
 		lantern.basis = target.global_basis
 	_lantern.global_transform = lantern
 	var hand_put_away := _hand_raised - HAND_DROP
-	_hand.position.y = lerpf(_hand.position.y, _hand_raised if _at_door else hand_put_away, weight)
+	_hand.position.y = lerpf(_hand.position.y, _hand_raised if _at_door and not hands_on_map else hand_put_away, weight)
 	_hand.visible = _hand.position.y > hand_put_away + HAND_AWAY

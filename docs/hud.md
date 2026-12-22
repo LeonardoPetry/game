@@ -16,13 +16,13 @@ Inventário de cada tela na `main` em `e785022`:
 
 | Situação | O que aparece | Onde está no código |
 | --- | --- | --- |
-| Andando | A mira: um ponto que vira uma cruz sobre o que dá para usar, sem dizer o que é. Com nada a usar na cabine, "M: abrir o mapa", só com a tecla do teclado. A legenda da jornada (o grito de quem caiu, a fala pelo vidro), baixa no meio | `game/ui/crosshair.gd`, `game/ui/map_hint.gd`, `game/ui/journey_caption.gd` |
+| Andando | A mira: um ponto que vira uma cruz sobre o que dá para usar, sem dizer o que é. Com nada a usar na cabine, e até abrir o mapa pela primeira vez, "[M] Abrir o mapa". A legenda da jornada (o grito de quem caiu, a fala pelo vidro), baixa no meio | `game/ui/crosshair.gd`, `game/ui/map_hint.gd`, `game/ui/journey_caption.gd` |
 | Porta | À direita, as placas Abrir, Deixar subir, Segurar e Ignorar, apagadas quando não servem (Abrir com a cabine cheia, sem dizer por quê). À esquerda, as investigações: a fresta e Erguer a lanterna, esta só com a lanterna na mão. Embaixo à esquerda, o nome, a fala letra por letra, Falar/Continuar e as opções da conversa. No alto, a reação, o ponto sensível e o suspiro. Embaixo à direita, Voltar ao refúgio (some nas paradas). A mãozinha ☞ ao lado da placa em foco | `game/door/door.gd`, `game/door/door.tscn`, `game/ui/plaque_pointer.gd` |
 | Porta, numa cena (a saída, o silêncio, segurar) | Só a fala do visitante. As placas e as investigações saem da tela | `door.gd`, `_show_where` |
 | Janela | Uma placa no canto: o nome do lugar, Erguer a lanterna (só na mão; apagada depois de usada nesta visita) e uma nota do que o jogador sente | `game/stop/stop.gd` |
 | Periscópio | Só o anel da ocular, que fica todo escuro com a lanterna apagada | `game/ui/eyepiece.gd` |
 | Escotilha | A placa com o nome do lugar e um botão que muda: Lançar o gancho, Recolher o gancho, Soltar a corda. A nota da mão ferida ou do gancho perdido. Lançar e puxar são o clique em qualquer ponto da vista, sem nada que diga isso | `game/stop/stop.gd`, `game/stop/hook_view.gd` |
-| Mapa | O nome da região, os pontos, os rumores como notas, e Partir (no refúgio) ou Voltar ao refúgio (na região) | `game/map/map.gd` |
+| Mapa | A folha nas mãos do jogador, com o nome da região em cima, os lugares e os rumores escritos nela, e Partir (no refúgio) ou Voltar ao refúgio (na região) | `game/map/map.gd`, `game/map/map_sheet.gd`, `game/map/map_paper.gd` |
 | Pausa | O título, o volume (de 0 a 200%) com a aparência padrão do Godot, e Continuar | `game/ui/pause.gd` |
 
 Os problemas que o card quer resolver:
@@ -53,9 +53,9 @@ Os problemas que o card quer resolver:
 
 | Situação | O que aparece | O que sai em relação a hoje |
 | --- | --- | --- |
-| Andando (prancha 5) | Só a mira. Sobre algo usável, a cruz e, ao lado, a tecla e o verbo do que ela aponta ("[E] Atender a porta", "[E] Pegar a lanterna"). Com nada a usar na cabine, no lugar da mira, "[M] Abrir o mapa"; quando a mira aponta para algo que se usa (o banco, a lanterna, o pano), ela volta e diz o que é (card #125). Com a lanterna na mão, embaixo à direita, "[Q] Apagar a lanterna" ou "Acender"; a que não acende fica apagada, com "O pavio não pega." (card #92). A legenda da jornada continua baixa no meio | A dica do mapa sai do canto e vai para o lugar da mira |
+| Andando (prancha 5) | Só a mira. Sobre algo usável, a cruz e, ao lado, a tecla e o verbo do que ela aponta ("[E] Atender a porta", "[E] Pegar a lanterna"). Com nada a usar na cabine, embaixo à esquerda, "[M] Abrir o mapa", só até o jogador abrir o mapa pela primeira vez: no lugar da mira, a cada estrada, ela ficava na cara do jogador (Matheus, 22/12, card #137). Depois disso, a tecla está na pausa. Com a lanterna na mão, embaixo à direita, "[Q] Apagar a lanterna" ou "Acender"; a que não acende fica apagada, com "O pavio não pega." (card #92). A legenda da jornada continua baixa no meio | A dica do mapa, depois da primeira vez |
 | Sentado no banco ou agachado (card #125) | O mesmo de andando e, embaixo à direita, "[R] Levantar". Com a lanterna na mão, a dica dela vai para o lado, na mesma linha, abaixo da legenda da jornada. De pé, a mira no banco diz "[E] Sentar no banco"; a tecla de agachar só aparece na pausa (regra 1) | — |
-| No acampamento do refúgio (card #97) | O mesmo de andando, sem o "[M] Abrir o mapa" no lugar da mira: há uma clareira inteira para andar. A mira num tronco diz "[E] Sentar no tronco", e sentado aparece "[R] Levantar". Em quem está sentado no fogo, "[E] Conversar": o nome e uma fala dele, letra a letra, embaixo no meio; apertar de novo completa a fala e depois traz a próxima (card #133, **Proposta**) | — |
+| No acampamento do refúgio (card #97) | O mesmo de andando, sem o "[M] Abrir o mapa": há uma clareira inteira para andar. A mira num tronco diz "[E] Sentar no tronco", e sentado aparece "[R] Levantar". Em quem está sentado no fogo, "[E] Conversar": o nome e uma fala dele, letra a letra, embaixo no meio; apertar de novo completa a fala e depois traz a próxima (card #133, **Proposta**) | — |
 | Porta, chegada (prancha 2) | À direita, as quatro decisões, sempre na mesma ordem, cada uma com a tecla ao lado: Abrir, Deixar subir, Segurar a porta, Ignorar. No alto à esquerda, as investigações (a fresta; Erguer a lanterna, com Q, só com ela na mão). Embaixo à esquerda, o nome, a fala e Falar com a tecla de usar. Embaixo à direita, "[R] Levantar" | Voltar ao refúgio |
 | Porta, conversa (prancha 1) | A lista das opções inteiras sob a fala, a ☞ na que tem o foco. O "…" e o encerrar ficam no fim da lista. A reação no alto ao centro | — |
 | Porta, cabine cheia (prancha 3) | Abrir apagado, com o motivo embaixo: "A cabine está cheia (2 de 2)". O mesmo para Deixar subir com o estribo cheio | O botão apagado sem motivo |
@@ -66,7 +66,7 @@ Os problemas que o card quer resolver:
 | Escotilha, mirando (prancha 7) | O nome do lugar, "[Mouse] Mirar", "[Clique] Lançar o gancho" e "[R] Levantar", que recolhe o gancho. Ao chegar à escotilha, o gancho já sai mirando | O botão Lançar/Recolher o gancho |
 | Escotilha, corda presa (prancha 7) | "[Clique] Puxar" e "[R] Soltar a corda". Levantar não aparece enquanto a corda está presa | A placa Soltar a corda (**Decidido pelo Leonardo** em 19/12) |
 | Escotilha, sem gancho | A nota do gancho perdido e "[R] Levantar" | — |
-| Mapa (prancha 8) | "[M] Fechar" e, no refúgio, Partir com a tecla de usar. Com o jogador fora da carruagem, Partir fica apagado, com o motivo ao lado: "Volte para a carruagem"; depois da última expedição, "A carruagem não parte mais" (card #97). Numa região, Voltar ao refúgio no mesmo lugar | — |
+| Mapa (prancha 8) | A folha sobe nas duas mãos, e a cabine ou o acampamento continua em volta; a lanterna que estava na mão desce, ainda acesa (card #137, **Proposta**). A legenda da jornada vai para o alto à direita, fora da folha. "[M] Fechar" e, no refúgio, Partir com a tecla de usar. Com o jogador fora da carruagem, Partir fica apagado, com o motivo ao lado: "Volte para a carruagem"; depois da última expedição, "A carruagem não parte mais" (card #97). Numa região, Voltar ao refúgio no mesmo lugar | — |
 | Pausa (prancha 9) | O título, o volume no tema das placas, Continuar e a lista dos controles do aparelho em uso | O controle de volume padrão do Godot |
 
 - **Voltar ao refúgio fica só no mapa** (**Decidido pelo Leonardo** em 19/12). Hoje ele também fica na porta, para o controle alcançá-lo enquanto alguém bate. Com o mapa abrindo de qualquer lugar pelo View, isso deixou de valer. Na porta, a ação do momento é decidir sobre o visitante, e voltar é viagem. Alternativa descartada: manter nos dois lugares.
@@ -166,7 +166,7 @@ Na PR de código do mesmo card (branch `feat/103-hud-codigo`), nesta ordem:
 
 1. **A fonte,** medida no jogo (seção 7).
 2. **As teclas,** num módulo só: o nome de cada ação para o aparelho em uso, e o aparelho do último evento. As telas só perguntam a ele.
-3. **A mira** com a tecla e o verbo, e a dica do mapa no lugar dela.
+3. **A mira** com a tecla e o verbo. A dica do mapa, que ficou no lugar dela até o card #137, está no canto de baixo à esquerda.
 4. **A porta:** as teclas nas decisões, o motivo nas placas apagadas, Voltar ao refúgio fora, a tecla grande na disputa e o "Levantar" no canto.
 5. **A parada:** a janela, o periscópio e a escotilha sem a placa do canto.
 6. **O mapa e a pausa:** a lista dos controles e o volume no tema.

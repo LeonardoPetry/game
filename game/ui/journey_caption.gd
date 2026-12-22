@@ -20,6 +20,9 @@ const SIEGE_KEY := "ui.journey.siege"
 ## Seconds the caption stays whole, then how long it takes to fade.
 const SHOWN_SECONDS := 3.0
 const FADE_SECONDS := 1.0
+# Its box from its anchor: the middle of the bottom, or the upper right corner.
+const LOW := Rect2(-120.0, -44.0, 240.0, 16.0)
+const OVER_MAP := Rect2(-346.0, 3.0, 340.0, 16.0)
 
 var _left := 0.0
 # What was heard while another caption showed, to read once it fades: a fall on
@@ -53,6 +56,18 @@ func wear(seconds: float) -> void:
 			_show(_waiting.pop_front())
 		return
 	modulate.a = clampf(_left / FADE_SECONDS, 0.0, 1.0)
+
+
+## With the map open the caption is read over it, in the dark above the sheet:
+## low in the middle it fell on the drawing of the camp (card #137).
+func step_aside(map_open: bool) -> void:
+	set_anchors_preset(PRESET_TOP_RIGHT if map_open else PRESET_CENTER_BOTTOM)
+	grow_vertical = GROW_DIRECTION_END if map_open else GROW_DIRECTION_BEGIN
+	var place := OVER_MAP if map_open else LOW
+	offset_left = place.position.x
+	offset_top = place.position.y
+	offset_right = place.end.x
+	offset_bottom = place.end.y
 
 
 func _on_fact(fact: Fact) -> void:

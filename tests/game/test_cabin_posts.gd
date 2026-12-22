@@ -161,6 +161,24 @@ func _move_mouse(by: Vector2) -> void:
 	get_viewport().push_input(motion, true)
 
 
+# REGRESSÃO — review of #137: the roof's camera sees only the visitor's layer, so
+# the map opened there had names and no sheet. The eyes leave the lens for it.
+func test_the_map_at_the_roof_s_periscope_is_seen_by_the_eyes() -> void:
+	assert_true(_posts().enter(RunState.POST_PERISCOPE))
+	var roof := _carriage().call(&"visitor_periscope") as Camera3D
+	var eyepiece := _posts().eyepiece
+	assert_true(roof.current)
+	var turned: Vector2 = roof.get(&"angles") + Vector2(0.05, 0.05)
+	roof.set(&"angles", turned)
+	_main.get_node("Interface/Map").show()
+	assert_true(_walker().eyes.current, "the map is open and the roof still shows")
+	assert_false(eyepiece.visible, "the eyepiece is over the map")
+	_main.get_node("Interface/Map").hide()
+	assert_true(roof.current, "closing the map left the periscope")
+	assert_eq(roof.get(&"angles"), turned, "closing the map turned the lens back")
+	assert_true(eyepiece.visible)
+
+
 func test_the_periscope_stands_the_player_up_when_the_visitor_goes() -> void:
 	assert_true(_posts().enter(RunState.POST_PERISCOPE))
 	Game.submit(HoldDoor.new(KNOCKER))

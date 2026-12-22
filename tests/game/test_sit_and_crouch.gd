@@ -311,7 +311,7 @@ func test_the_hints_of_the_corner_stay_off_the_journey_caption() -> void:
 			assert_false(box.intersects(caption.get_global_rect()), "%s, %s: over the caption" % [language, hint])
 
 
-# On the road nothing has a use and the map's hint stands where the sight is:
+# On the road nothing at a post has a use, and the map's hint is in its corner:
 # the bench is for that time above all, and must say it can be sat on.
 func test_with_nobody_at_the_door_the_sight_still_offers_the_bench() -> void:
 	Game.submit(HoldDoor.new(KNOCKER))
@@ -324,7 +324,7 @@ func test_with_nobody_at_the_door_the_sight_still_offers_the_bench() -> void:
 	_look_at(Vector3(0.0, SEAT_TOP, 3.4))
 	await wait_physics_frames(2)
 	await wait_process_frames(4)
-	assert_false(map_hint.visible, "the map's hint covers the bench's")
+	assert_false(map_hint.get_global_rect().intersects((_crosshair().get_node("Use") as Control).get_global_rect()), "the map's hint covers the bench's")
 	assert_true((_crosshair().get_node("Use") as Control).is_visible_in_tree(), "nothing says the bench can be sat on")
 
 

@@ -42,9 +42,10 @@ const ID_PATTERN := "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
 ## encounter at the door, before the visitor leaves it.
 const ENCOUNTER_FACTS: Array[StringName] = [FactTypes.INVESTIGATED, FactTypes.QUESTION_ASKED]
 
-## The interface a map is drawn on (docs/arquitetura.md, section 9): a point
-## outside it would never show.
-const MAP_AREA := Vector2i(480, 270)
+## The sheet a map is drawn on, and how many drawings of places it has
+## (game/map/map_paper.gd): what lies outside it would never show.
+const MAP_AREA := Vector2i(640, 400)
+const MAP_DRAWINGS := 5
 
 var errors := PackedStringArray()
 var _by_id: Dictionary[StringName, Resource] = {}
@@ -418,7 +419,11 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		var node := def as MapNodeDef
 		problems.append_array(_check_key(node.id, node.name_key, translation))
 		if not Rect2i(Vector2i.ZERO, MAP_AREA).has_point(node.position):
-			problems.append("%s: drawn at %s, outside the 480×270 interface" % [node.id, node.position])
+			problems.append("%s: drawn at %s, outside the 640×400 sheet" % [node.id, node.position])
+		if not Rect2i(Vector2i.ZERO, MAP_AREA).has_point(node.note_position):
+			problems.append("%s: its slip is at %s, outside the 640×400 sheet" % [node.id, node.note_position])
+		if node.drawing < -1 or node.drawing >= MAP_DRAWINGS:
+			problems.append("%s: the sheet has no drawing %d" % [node.id, node.drawing])
 		var maps: int = _maps_by_node.get(node.id, 0)
 		if maps == 0:
 			problems.append("%s: it is on no map" % node.id)
@@ -438,6 +443,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		var road_def := def as RoadDef
 		if _maps_by_road.get(road_def.id, 0) == 0:
 			problems.append("%s: it is on no map" % road_def.id)
+		if not Rect2i(Vector2i.ZERO, MAP_AREA).has_point(road_def.bend):
+			problems.append("%s: it bends at %s, outside the 640×400 sheet" % [road_def.id, road_def.bend])
 		if road_def.length < 1:
 			problems.append("%s: length below one" % road_def.id)
 		if road_def.from == null or road_def.to == null:
@@ -625,8 +632,12 @@ func _check_map(map: MapDef) -> PackedStringArray:
 	problems.append_array(_check_refs(map.id, map.nodes))
 	problems.append_array(_check_refs(map.id, map.roads))
 	var on_map := {}
+	var drawn := {}
 	for node: MapNodeDef in _distinct(map.nodes):
 		on_map[node.id] = true
+		if node.drawing >= 0 and drawn.has(node.drawing):
+			problems.append("%s: two of its points are drawing %d" % [map.id, node.drawing])
+		drawn[node.drawing] = true
 	var links := {}
 	var pairs := {}
 	for road: RoadDef in _distinct(map.roads):
