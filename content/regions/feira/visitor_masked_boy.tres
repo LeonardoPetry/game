@@ -13,6 +13,10 @@
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/masked_boy.wav" id="21_murmur"]
 [ext_resource type="AudioStream" path="res://assets/audio/door/knock_boy.wav" id="22_knock"]
+[ext_resource type="Script" path="res://content/defs/body_def.gd" id="22_body"]
+[ext_resource type="PackedScene" path="res://assets/graphics/visitors/masked_boy.glb" id="23_model"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/masked_boy_albedo.png" id="24_albedo"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/masked_boy_eyes_closed.png" id="25_eyes_closed"]
 
 [sub_resource type="Resource" id="Resource_c0"]
 script = ExtResource("3_fact_count")
@@ -140,6 +144,12 @@ script = ExtResource("20_voice")
 murmur = ExtResource("21_murmur")
 volume_db = 2.5
 
+[sub_resource type="Resource" id="Resource_body"]
+script = ExtResource("22_body")
+model = ExtResource("23_model")
+albedo = ExtResource("24_albedo")
+eyes_closed = ExtResource("25_eyes_closed")
+
 [resource]
 script = ExtResource("1_visitor")
 id = &"visitor.masked_boy"
@@ -154,6 +164,8 @@ quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
 knock = ExtResource("22_knock")
+body = SubResource("Resource_body")
+fire_lines = Array[String](["line.masked_boy.fire.1", "line.masked_boy.fire.2", "line.masked_boy.fire.3", "line.masked_boy.fire.4", "line.masked_boy.fire.5"])
 morning_key = "line.masked_boy.morning"
 quirk_rumor_key = "rumor.masked_boy.quirk"
 sore_rumor_key = "rumor.masked_boy.sore"

@@ -285,6 +285,16 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 - responde ao que não foi perguntado: "A máscara não sai.";
 - repete "Sou pequeno. Não ocupo nada."
 
+**Na fogueira** (**Proposta**, card #148): no molde das do acendedor. Uma fala de cada vez, nesta ordem, iguais para o humano e o impostor, sem contar sinal nem rumor.
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Aqui não tem pano. Então ainda não pode acabar." | O segredo: o espetáculo que nunca terminou |
+| "Não precisa chegar pra lá. Eu caibo em qualquer canto." | O menino que pede pouco para não ser mandado embora |
+| "Perto do fogo a máscara esquenta. Eu aguento." | A máscara que ele não tira |
+| "Meu pai sabia todas as falas. Eu só sei a minha." | O pai ator, e o papel que sobrou para ele |
+| "Se ele perguntar, eu não saí do lugar." | A última instrução do pai: esperar |
+
 **Se entra:** ouve tudo atrás das portas. Os rumores dele são o que escutou dos outros.
 
 **Se fica de fora:** na parada do teatro da Feira, uma figura pequena e parada no palco, ao longe, com a máscara virada para a carruagem. A máscara é um objeto, então se mantém igual entre imagens mais fácil que um rosto.

@@ -799,6 +799,26 @@ msgstr "No, nobody else holds him. He gets fretful."
 msgid "line.mother.fire.5"
 msgstr "He had another little coat. It got left behind."
 
+#. The masked boy, recruited, by the refuge's fire: line 1 of 5.
+msgid "line.masked_boy.fire.1"
+msgstr "There's no curtain here. So it can't be over yet."
+
+#. The masked boy, recruited, by the refuge's fire: line 2 of 5.
+msgid "line.masked_boy.fire.2"
+msgstr "No need to move over. I fit in any corner."
+
+#. The masked boy, recruited, by the refuge's fire: line 3 of 5.
+msgid "line.masked_boy.fire.3"
+msgstr "The mask gets hot by the fire. I can take it."
+
+#. The masked boy, recruited, by the refuge's fire: line 4 of 5.
+msgid "line.masked_boy.fire.4"
+msgstr "My father knew every line. I only know mine."
+
+#. The masked boy, recruited, by the refuge's fire: line 5 of 5.
+msgid "line.masked_boy.fire.5"
+msgstr "If he asks, I never left my spot."
+
 #. Before leaving the refuge: the title of the list of who goes on the expedition (card #133).
 msgid "ui.who_goes.title"
 msgstr "Who goes?"

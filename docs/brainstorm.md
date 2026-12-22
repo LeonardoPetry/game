@@ -356,7 +356,7 @@ No código desde o card #89, com estes ajustes à Proposta acima (Proposta tamb�
 - **Sobre o quê:** o primeiro rumor de cada recrutado é sobre a mania, o da volta seguinte é sobre o ponto sensível, e assim por diante. O assunto vai pelas voltas desde que ele entrou, nunca pela natureza. O impostor mente só quando o assunto é a mania; do ponto sensível, ele também diz a verdade. Descartado: só os humanos falarem do ponto sensível, como a tabela das fichas sugeria, porque ouvir um desses rumores provaria que a pessoa é humana.
 - **Sem sorteio:** quem fala de quem sai da volta e do lugar na roda, sem gerador nem campo no save. Descartado: sortear, que pediria um gerador novo e uma versão nova do save, para quatro visitantes e três expedições.
 - **Sem aviso na tela** de que aquilo é um rumor ou de que pode ser mentira.
-- Só quem já tem modelo 3D aparece no fogo, então por enquanto contam o acendedor, a noiva e a mãe (o menino da máscara espera as imagens dele, card #135).
+- Só quem tem modelo 3D aparece no fogo. Desde o card #148, os quatro visitantes têm.
 
 ### Investigar custa caro (decidido)
 
@@ -462,7 +462,7 @@ O resto está no código como **Proposta**, até o playtest:
 | Os lugares | Primeiro as pontas, nunca o lugar em que o jogador está sentado, e sempre sobra um para ele | Lugar fixo por visitante: brigaria com o jogador |
 | O que faz | Respira, pisca e, de tempos em tempos, vira a cabeça para o jogador por alguns segundos | Encarar o jogador o tempo todo: cansa e perde o susto |
 | Humano e impostor | Fazem exatamente o mesmo, e a mania de piscar também não aparece ali | Mostrar sinais no banco: daria de graça o que a porta cobra em paciência |
-| Quem ainda não tem modelo | Viaja sem ser visto e não ocupa lugar. Por enquanto só o menino da máscara não tem (card #135) | Um vulto provisório |
+| Quem ainda não tem modelo | Viaja sem ser visto e não ocupa lugar. Desde o card #148, os quatro visitantes têm | Um vulto provisório |
 
 ### O relâmpago vira clima
 
