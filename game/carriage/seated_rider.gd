@@ -37,6 +37,9 @@ const WALLS := 1
 ## Where the player's eyes are, in world space.
 var player_eyes := Vector3.ZERO
 var looks_at_player := false
+## What the head follows instead of all else, in world space, or Vector3.INF for
+## nothing (card #150).
+var watched := Vector3.INF
 var eyes_shut := false
 ## The head's yaw (x, to their left positive) and pitch (y), as turned now.
 var facing := Vector2.ZERO
@@ -76,7 +79,11 @@ func advance(delta: float) -> void:
 	_until_change -= delta
 	if _until_change <= 0.0:
 		_change_mind()
-	var wanted := toward(global_transform.affine_inverse() * player_eyes - _head_rest.origin) if looks_at_player else _rest_facing
+	var wanted := _rest_facing
+	if watched.is_finite():
+		wanted = toward(to_local(watched) - _head_rest.origin)
+	elif looks_at_player:
+		wanted = toward(to_local(player_eyes) - _head_rest.origin)
 	var share := 1.0 - exp(-TURN_RATE * delta)
 	_easing = _easing.lerp(wanted, share)
 	facing = facing.lerp(_easing, share)

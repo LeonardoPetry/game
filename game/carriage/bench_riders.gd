@@ -7,6 +7,8 @@
 # (game/door/portrait.gd): they take the seat at once, and appear on it when
 # that is over and nobody is looking at it, so they do not pop into view. Whom
 # the fogueira sends inside (card #97) waits only for that look.
+# One being taken (card #150, game/carriage/taken_scene.gd) is held on the bench
+# after the core no longer lists them, until the dark in which they go.
 # The seat is only this screen's: no rule asks who sits where, and it is not in
 # the save.
 # Left out on purpose: whoever has no model yet (VisitorDef.body) is not shown
@@ -41,6 +43,8 @@ var _coming: Dictionary[StringName, float] = {}
 # Who boarded with this screen watching and has no seat yet, and whether by the
 # door: a run loaded has nobody on the way in.
 var _boarded: Dictionary[StringName, bool] = {}
+# Who stays in sight whatever the core says, or none.
+var _held := &""
 
 
 func _ready() -> void:
@@ -82,6 +86,17 @@ func seat_of(visitor_id: StringName) -> Area3D:
 	return _seats.get(visitor_id)
 
 
+## Keeps this rider on the bench until let_go, also once they no longer travel.
+func hold(visitor_id: StringName) -> void:
+	_held = visitor_id
+
+
+## Whoever was held follows the core again: gone, if they no longer travel.
+func let_go() -> void:
+	_held = &""
+	_refresh()
+
+
 # The facts of a step come before its state_changed.
 func _on_fact(fact: Fact) -> void:
 	if RunRules.WENT_IN.has(fact.type) or fact.type == FactTypes.TRAVELLER_CHOSEN:
@@ -93,7 +108,7 @@ func _refresh() -> void:
 	if Game.rules != null:
 		riding = Game.rules.travellers(VisitorInstance.INSIDE)
 	for visitor_id: StringName in _seats.keys():
-		if not riding.has(visitor_id):
+		if not riding.has(visitor_id) and visitor_id != _held:
 			_leave(visitor_id)
 	for visitor_id: StringName in _boarded.keys():
 		if not riding.has(visitor_id):

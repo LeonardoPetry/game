@@ -27,6 +27,7 @@
 [ext_resource type="PackedScene" path="res://game/carriage/carriage_exterior.tscn" id="53_exterior"]
 [ext_resource type="PackedScene" path="res://game/refuge/camp.tscn" id="54_camp"]
 [ext_resource type="Script" path="res://game/sound/game_sounds.gd" id="138_sounds"]
+[ext_resource type="Script" path="res://game/carriage/taken_scene.gd" id="150_taken_scene"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -570,6 +571,12 @@ script = ExtResource("15_step_riders")
 script = ExtResource("126_bench_riders")
 seats = NodePath("../Cabin/Seats")
 walker = NodePath("../Walker")
+
+[node name="TakenScene" type="Node3D" parent="." node_paths=PackedStringArray("walker", "riders", "sounds")]
+script = ExtResource("150_taken_scene")
+walker = NodePath("../Walker")
+riders = NodePath("../BenchRiders")
+sounds = NodePath("../Sounds")
 
 [node name="WindowCrowd" type="Node3D" parent="."]
 script = ExtResource("49_window_crowd")
