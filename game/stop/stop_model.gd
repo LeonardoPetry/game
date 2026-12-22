@@ -114,7 +114,7 @@ static func find_model(find: StringName) -> Node3D:
 		meshes.append(model)
 	for mesh: MeshInstance3D in meshes:
 		mesh.layers = RefugeCamp.LAYERS
-		_dress(mesh)
+		dress(mesh)
 		WorldView.cover_accent(mesh)
 	return model
 
@@ -189,7 +189,7 @@ func _build(def: Dictionary) -> void:
 					_window = glass
 				WorldView.mark_accent(mesh)
 			else:
-				_dress(mesh)
+				dress(mesh)
 				WorldView.cover_accent(mesh)
 	for entry: Array in def["lights"]:
 		var light := OmniLight3D.new()
@@ -221,7 +221,7 @@ func _build(def: Dictionary) -> void:
 
 # A model generated in Tripo (tools/blender/tripo.py) wears a texture of its own,
 # with hard pixels, named by its node: "tripo_horse_pale_3" wears tripo_horse_pale.
-static func _dress(mesh: MeshInstance3D) -> void:
+static func dress(mesh: MeshInstance3D) -> void:
 	if not mesh.name.begins_with("tripo_"):
 		return
 	var coat := String(mesh.name).left(String(mesh.name).rfind("_"))
