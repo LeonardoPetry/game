@@ -7,7 +7,7 @@
 # Which log is whose is only this screen's: no rule asks, and it is not saved.
 # Left out on purpose: whoever has no model yet (VisitorDef.body) is not shown
 # and leaves the log free, and choosing here who goes on the next expedition,
-# whose rule waits in the core (ChooseTraveller).
+# which the map asks as the carriage sets out (game/map/who_goes.gd).
 class_name FireCircle
 extends Node3D
 

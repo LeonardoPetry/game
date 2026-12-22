@@ -12,6 +12,8 @@
 # Since card #103 (docs/hud.md, section 3) the lower right corner says the keys:
 # "[M] Fechar", and the key of interact beside the planks while one of them has
 # the focus: interact presses the focused button, which may be a road's point.
+# Setting out with somebody at the refuge's fire asks who goes first (card #133,
+# game/map/who_goes.gd): the second press of the same plank leaves.
 # Left out on purpose: the oil each road burns, which only the cabin's flame
 # shows (#57); and a choice among regions, since the prototype has one (docs/prototipo.md): at the refuge
 # the map shows the first region in id order.
@@ -22,6 +24,8 @@ const PARCHMENT := Color("#a5815f")
 const INK := Color("#1a0d09")
 const NOTE_WIDTH := 80.0
 const NOTE_MARGIN := 5.0
+## How much of what is written on the sheet shows under the list of who goes.
+const DIMMED := 0.3
 
 ## The map in the player's hands, which this screen writes over. The main scene
 ## gives it; without one (the tests of this screen alone) the names stand where
@@ -49,6 +53,7 @@ var _refresh_queued := false
 @onready var _set_out: Button = %SetOutButton
 @onready var _set_out_why: Label = %SetOutWhy
 @onready var _return: Button = %ReturnButton
+@onready var _who_goes: WhoGoes = %WhoGoes
 @onready var _plank_key: KeyCap = $Actions/Planks/Key
 
 
@@ -64,14 +69,19 @@ func _ready() -> void:
 		plank.focus_exited.connect(_on_focus_changed)
 	_on_focus_changed()
 	Game.state_changed.connect(_queue_refresh)
-	visibility_changed.connect(_queue_refresh)
+	visibility_changed.connect(_on_visibility_changed)
+	_who_goes.visibility_changed.connect(func() -> void: _places.modulate.a = DIMMED if _who_goes.visible else 1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"map_toggle"):
 		visible = not visible
 	elif visible and event.is_action_pressed(&"ui_cancel"):
-		hide()
+		if _who_goes.visible:
+			_who_goes.hide()
+			_set_out.grab_focus()
+		else:
+			hide()
 	elif visible and event.is_action_pressed(&"interact"):
 		# The project's ui_accept has no controller button, so interact (A on a
 		# controller) takes the focused point (review of #54).
@@ -95,6 +105,13 @@ func _process(_delta: float) -> void:
 	if sheet != null:
 		sheet.raised = visible
 		modulate.a = sheet.held_share()
+
+
+# Closed with the question open, the map does not come back up asking it.
+func _on_visibility_changed() -> void:
+	if not visible:
+		_who_goes.hide()
+	_queue_refresh()
 
 
 # Whether the player sees what they would pick: the sheet takes a moment to come
@@ -281,8 +298,12 @@ func _why_not_set_out() -> String:
 
 
 func _on_set_out() -> void:
-	if Game.rules != null and _region != &"" and _why_not_set_out() == "":
-		_move(EnterRegion.new(_region))
+	if Game.rules == null or _region == &"" or _why_not_set_out() != "" or not _in_sight():
+		return
+	if WhoGoes.needed() and not _who_goes.visible:
+		_who_goes.open()
+		return
+	_move(EnterRegion.new(_region))
 
 
 func _on_return() -> void:

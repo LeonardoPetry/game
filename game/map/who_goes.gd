@@ -1,0 +1,120 @@
+# Who goes on the next expedition (card #133; docs/brainstorm.md, "O acampamento
+# em 3D"): the step between Set out and the road, when somebody sits at the
+# refuge's fire. One row for each recruit with where they ride (inside, on the
+# step, or staying), and pressing it moves them on to the next place that has
+# room. It shows what the core answers and hands it ChooseTraveller; Set out
+# itself stays the map's (game/map/map.gd).
+# It is here and not at the logs of the fire because interact there is the talk,
+# and whoever has no model yet is not seen there (game/refuge/fire_circle.gd).
+# The rows stay while the choices change, so the focus of a controller does too.
+# Left out on purpose: what riding on the step risks, which the player learns on
+# the road, and what each one does there, which has no rule yet (card #129).
+class_name WhoGoes
+extends PanelContainer
+
+const PLACE_KEYS: Dictionary[StringName, String] = {
+	VisitorInstance.INSIDE: "ui.who_goes.inside",
+	VisitorInstance.ON_STEP: "ui.who_goes.on_step",
+	ChooseTraveller.STAYS: "ui.who_goes.stays",
+}
+const ROOM_KEYS: Dictionary[StringName, String] = {
+	VisitorInstance.INSIDE: "ui.who_goes.room_inside",
+	VisitorInstance.ON_STEP: "ui.who_goes.room_on_step",
+}
+## The order a press goes through.
+const PLACES: Array[StringName] = [ChooseTraveller.STAYS, VisitorInstance.INSIDE, VisitorInstance.ON_STEP]
+
+var _buttons: Dictionary[StringName, Button] = {}
+
+@onready var _rows: VBoxContainer = %Rows
+@onready var _rooms: Dictionary[StringName, Label] = {VisitorInstance.INSIDE: %RoomInside, VisitorInstance.ON_STEP: %RoomOnStep}
+
+
+func _ready() -> void:
+	hide()
+	Game.state_changed.connect(_refresh)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh()
+
+
+## Whether there is anybody to choose for.
+static func needed() -> bool:
+	return Game.rules != null and not Game.rules.at_fire().is_empty()
+
+
+## Comes up with the focus on the first who can be moved.
+func open() -> void:
+	show()
+	_refresh()
+	for button: Button in _buttons.values():
+		if not button.disabled:
+			button.grab_focus()
+			return
+
+
+## Where a press takes this one: the next place with room, or &"" with none.
+static func next_place(visitor_id: StringName) -> StringName:
+	var at := PLACES.find(Game.rules.travel_place(visitor_id))
+	for step: int in range(1, PLACES.size()):
+		var place := PLACES[(at + step) % PLACES.size()]
+		if Game.rules.can_choose_traveller(visitor_id, place):
+			return place
+	return &""
+
+
+func _refresh() -> void:
+	if not visible:
+		return
+	# Set out, another run, or the last of them gone: nothing left to choose.
+	if not needed():
+		hide()
+		return
+	var sitting := Game.rules.at_fire()
+	for visitor_id: StringName in _buttons.keys():
+		if not sitting.has(visitor_id):
+			var row := _buttons[visitor_id].get_parent()
+			_rows.remove_child(row)
+			row.queue_free()
+			_buttons.erase(visitor_id)
+	for visitor_id: StringName in sitting:
+		if not _buttons.has(visitor_id):
+			_add_row(visitor_id)
+		var button := _buttons[visitor_id]
+		button.text = PLACE_KEYS[Game.rules.travel_place(visitor_id)]
+		# Off with both places full: there is nowhere to send them.
+		button.disabled = next_place(visitor_id) == &""
+		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+	for place: StringName in _rooms:
+		_rooms[place].text = tr(ROOM_KEYS[place]).format({
+			"taken": Game.rules.travellers(place).size(), "room": Game.rules.room(place),
+		})
+
+
+func _add_row(visitor_id: StringName) -> void:
+	var row := HBoxContainer.new()
+	row.name = String(visitor_id).replace(".", "_")
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	# The pointing hand stands by the whole row (game/ui/plaque_pointer.gd).
+	row.set_meta(&"plaque_row", true)
+	var who := Label.new()
+	who.text = Game.content.visitor(visitor_id).name_key
+	who.size_flags_horizontal = SIZE_EXPAND_FILL
+	who.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(who)
+	var button := Button.new()
+	button.name = "Place"
+	button.custom_minimum_size.x = 80.0
+	button.pressed.connect(_on_pressed.bind(visitor_id))
+	row.add_child(button)
+	_rows.add_child(row)
+	_buttons[visitor_id] = button
+
+
+# Asked at the press, not kept from the refresh: the core may have moved on.
+func _on_pressed(visitor_id: StringName) -> void:
+	var place := next_place(visitor_id) if Game.rules != null else &""
+	if place != &"":
+		Game.submit(ChooseTraveller.new(visitor_id, place))
