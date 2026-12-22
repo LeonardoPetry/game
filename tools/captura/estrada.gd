@@ -1,7 +1,8 @@
 # PROTOTYPE (card #184), not for main: pictures of the road and of the stops as
 # the game draws them, to judge a change by eye, side by side with today's look.
 # Opens a window (without one Godot does not render). Run by its full path:
-#   Godot --path <repo> -s <repo>/tools/captura/estrada.gd -- <pasta> <visual> <parada>
+#   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/estrada.gd -- <pasta> <visual> <parada>
+# Always with the Dummy audio: five games at once add up their wind into a roar.
 # visual: 0 hoje, 1 noite e névoa, 2 em 3D. parada: estrada, mask_theater,
 # carousel, ferris_wheel (com a seed 5, em cerco) ou camp. Um processo leva uns 20 s, e
 # vários podem rodar ao mesmo tempo.
@@ -82,4 +83,15 @@ func _run() -> void:
 	var scope: Camera3D = world.get_node("Carriage/StopView/Mount/Periscope")
 	_camera.cull_mask = scope.cull_mask
 	await _shot("3_periscopio", scope.global_position, -45.0, -8.0, 50.0)
+	# What is not in sight without a search is shown too: these are for the look.
+	var painting: RefCounted = world.get_node("Carriage/StopView")._here
+	for id: StringName in painting.stop.finds.map(func(entry: StopFindDef) -> StringName: return entry.find.id):
+		if not painting._finds.has(id):
+			painting.add_finds([id] as Array[StringName], &"")
+		else:
+			painting._shown_by[id].append(&"")
+		var at: Vector3 = painting.root.global_transform * painting.spot_of(id)
+		var back := (scope.global_position - at).normalized()
+		var from := at + back * 1.9
+		await _shot("4_" + String(id).get_slice(".", 1), from, rad_to_deg(atan2(back.x, back.z)), -rad_to_deg(asin(back.y)), 45.0)
 	quit(0)

@@ -25,9 +25,16 @@ const FACING := Vector3(1.0, 1.2, 0.42)
 ## Nearly black, against the night outside.
 const SHADE := Color(0.08, 0.08, 0.09)
 const SWAY := 0.03
+## PROTOTYPE (#184): with the road in 3D they are the visitors' bodies, held up
+## against the wall so the window cuts them at the chest: where each one's eyes
+## are, in the cabin's space, and how much of their paint the dark leaves.
+const EYES: Array[Vector3] = [Vector3(1.62, 1.02, -0.32), Vector3(1.7, 0.98, 0.74)]
+const BODY_TINT := Color(0.4, 0.38, 0.38)
+const EYES_SHARE := 0.92
 const SWAY_RATE := 0.9
 
 var _time := 0.0
+var _solid := false
 
 
 func _ready() -> void:
@@ -40,6 +47,9 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time += delta
+	if _solid != (Stage.look == Stage.Look.ROAD):
+		_empty()
+		_fill()
 	for index: int in get_child_count():
 		var figure := get_child(index) as Node3D
 		figure.position.z = figure.get_meta(&"rest_z", figure.position.z) + sin(_time * SWAY_RATE * TAU + index * 2.1) * SWAY
@@ -52,7 +62,16 @@ func _refresh() -> void:
 	visible = besieged
 
 
+func _empty() -> void:
+	for figure: Node in get_children():
+		remove_child(figure)
+		figure.queue_free()
+
+
 func _fill() -> void:
+	_solid = Stage.look == Stage.Look.ROAD
+	if _solid and _fill_bodies():
+		return
 	var textures := Crowd.portraits()
 	if textures.is_empty():
 		return
@@ -71,3 +90,24 @@ func _fill() -> void:
 		var toward := FACING - SPOTS[index]
 		figure.rotation.y = atan2(toward.x, toward.z)
 		add_child(figure)
+
+
+func _fill_bodies() -> bool:
+	var ids := Game.content.visitors().filter(func(def: VisitorDef) -> bool: return BenchRiders.body_of(def.id) != null)
+	for index: int in EYES.size() if not ids.is_empty() else 0:
+		var def: VisitorDef = ids[(index + 2) % ids.size()]
+		var body := Crowd.body_in(def.body, StandardMaterial3D.new(), BODY_TINT)
+		Crowd.pose_arms(body, index, false, true)
+		var tall := 0.0
+		for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+			# Only the cabin's own lantern: the road's, five times it, burns them white.
+			mesh.layers = 1
+			tall = maxf(tall, mesh.get_aabb().end.y)
+		body.name = "Face%d" % index
+		body.position = EYES[index] - Vector3(0.0, tall * EYES_SHARE, 0.0)
+		body.set_meta(&"rest_z", body.position.z)
+		var toward := FACING - EYES[index]
+		# The models face -Z.
+		body.rotation.y = atan2(-toward.x, -toward.z)
+		add_child(body)
+	return not ids.is_empty()

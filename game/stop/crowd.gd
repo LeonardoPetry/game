@@ -122,16 +122,10 @@ func _embody() -> void:
 		var def: VisitorDef = ids[index % ids.size()] if index >= 0 else Game.content.visitor(named)
 		if def.body == null:
 			continue
-		var body := def.body.model.instantiate() as Node3D
 		var material := StandardMaterial3D.new()
-		material.albedo_texture = def.body.albedo
-		material.albedo_color = Color(0.1, 0.1, 0.1) if index >= 0 else Color.WHITE
-		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material.roughness = 0.9
-		for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-			mesh.material_override = material
-			mesh.layers = RefugeCamp.LAYERS
+		var body := body_in(def.body, material, Color(0.1, 0.1, 0.1) if index >= 0 else Color.WHITE)
+		# A few of the dark ones reach for the carriage; the rest let their arms hang.
+		pose_arms(body, index if index >= 0 else 1, index >= 0 and index % 4 == 2)
 		# The dark ones stand about the named, some nearer the carriage.
 		var nearer := 0.35 + 1.5 * absf(sin(index * 2.4)) if index >= 0 else 0.0
 		# Never before the named ones, whom the player has to see and aim at.
@@ -143,6 +137,60 @@ func _embody() -> void:
 		add_child(body)
 		_bodies.append([body, figure, material])
 	light(_light)
+
+
+## A visitor's body dressed in this material, tinted.
+static func body_in(def: BodyDef, material: StandardMaterial3D, tint: Color) -> Node3D:
+	var body := def.model.instantiate() as Node3D
+	material.albedo_texture = def.albedo
+	material.albedo_color = tint
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.roughness = 0.9
+	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = material
+		mesh.layers = RefugeCamp.LAYERS
+	return body
+
+
+## The models stand with their arms half open, to be painted: brings them down,
+## holds them out ahead, or up with the hands against a glass. `variant` makes no two hang alike.
+static func pose_arms(body: Node3D, variant: int, reaching := false, pressing := false) -> void:
+	var found := body.find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return
+	var bones := found[0] as Skeleton3D
+	# Out of the tree a skeleton answers with its old pose, and drops the new one.
+	if not bones.is_inside_tree():
+		bones.tree_entered.connect(pose_arms.bind(body, variant, reaching, pressing), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+		return
+	for side: String in ["L", "R"]:
+		var out := -1.0 if side == "L" else 1.0
+		var loose := 0.08 * sin(variant * 2.3 + out)
+		var upper := Vector3(out * 0.12, -1.0, -0.05 - loose)
+		var lower := Vector3(out * -0.02, -1.0, -0.2 - loose)
+		if reaching:
+			upper = Vector3(out * 0.2, -0.35 + loose, -1.0)
+			lower = Vector3(out * -0.05, 0.12 + loose * 2.0, -1.0)
+		if pressing:
+			upper = Vector3(out * 0.45, 0.05 + loose, -1.0)
+			lower = Vector3(out * 0.12, 1.0, -0.3 + loose)
+		_aim_bone(bones, "upperarm." + side, "forearm." + side, upper)
+		_aim_bone(bones, "forearm." + side, "hand." + side, lower)
+
+
+# Turns a bone so its next one lies that way, in the model's space (it faces -Z).
+static func _aim_bone(bones: Skeleton3D, bone: String, next: String, way: Vector3) -> void:
+	var at := bones.find_bone(bone)
+	var end := bones.find_bone(next)
+	if at < 0 or end < 0:
+		return
+	var here := bones.get_bone_global_pose(at)
+	var now := (bones.get_bone_global_pose(end).origin - here.origin).normalized()
+	var turned := Basis(Quaternion(now, way.normalized())) * here.basis
+	var parent := bones.get_bone_parent(at)
+	var above := bones.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
+	bones.set_bone_pose_rotation(at, (above.inverse() * turned).get_rotation_quaternion())
 
 
 ## Shows these named visitors among the crowd, in this order, and only them.
