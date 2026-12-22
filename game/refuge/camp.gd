@@ -151,7 +151,7 @@ func _ready() -> void:
 	_build()
 	_dress_environment()
 	for part: Node3D in cabin_walls:
-		for node: Node in _meshes(part):
+		for node: Node in meshes_of(part):
 			_covers.append(WorldView.cover_accent(node as MeshInstance3D))
 	Game.state_changed.connect(_refresh)
 	if stage != null:
@@ -558,7 +558,7 @@ func _tree(at: Vector3, size: float, near: bool) -> void:
 # Dead grass, thick along the fence and past it, thin where people walk.
 func _grass() -> void:
 	var scene := GRASS.instantiate()
-	var tuft := _meshes(scene)[0] as MeshInstance3D
+	var tuft := meshes_of(scene)[0] as MeshInstance3D
 	var spots: Array[Transform3D] = []
 	while spots.size() < GRASS_TUFTS:
 		var angle := _rng.randf_range(0.0, TAU)
@@ -744,13 +744,13 @@ func _model(scene: PackedScene, at: Vector3, turn: float = 0.0, parent: Node3D =
 	var placed: Node3D = scene.instantiate()
 	placed.position = at
 	placed.rotation.y = turn
-	for node: Node in _meshes(placed):
+	for node: Node in meshes_of(placed):
 		var mesh := node as MeshInstance3D
 		mesh.layers = LAYERS
 		if mesh.name.begins_with("red_"):
 			mesh.material_override = _glow(RED_LIVE) if scene == LAMP_POST else _red_cloth
 	(parent if parent != null else self).add_child(placed)
-	for node: Node in _meshes(placed):
+	for node: Node in meshes_of(placed):
 		if node.name.begins_with("red_"):
 			WorldView.mark_accent(node)
 		else:
@@ -766,7 +766,8 @@ func _solid(scene: PackedScene, at: Vector3, turn: float, size: Vector3) -> void
 	_block(size, at + Vector3(0.0, size.y * 0.5, 0.0), Vector3(0.0, turn, 0.0))
 
 
-func _meshes(of: Node) -> Array[Node]:
+## Every mesh of a model, itself included when it is one.
+static func meshes_of(of: Node) -> Array[Node]:
 	var found := of.find_children("*", "MeshInstance3D", true, false)
 	if of is MeshInstance3D:
 		found.append(of)
@@ -774,7 +775,7 @@ func _meshes(of: Node) -> Array[Node]:
 
 
 func _no_shadow(of: Node3D) -> void:
-	for node: Node in _meshes(of):
+	for node: Node in meshes_of(of):
 		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

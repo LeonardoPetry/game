@@ -1,6 +1,6 @@
 # The faces pressed on the right window's glass during the Feira's siege (card
-# #49; docs/brainstorm.md, "A Feira: o cerco"): dark figures cut from the
-# portraits the visitors already have, just outside the window, swaying as the
+# #49; docs/brainstorm.md, "A Feira: o cerco"): the visitors' bodies on a road in
+# 3D (card #184), or dark figures cut from their portraits on a painted one, just outside the window, swaying as the
 # crowd pushes. The cloth (game/carriage/window_cloth.gd) hides them simply by
 # standing in front of them, as it hides the stop.
 # It reconciles with the core on every state change (RunRules.siege_active),
@@ -26,9 +26,10 @@ const FACING := Vector3(1.0, 1.2, 0.42)
 const SHADE := Color(0.08, 0.08, 0.09)
 const SWAY := 0.03
 ## On a road in 3D (card #184) they are the visitors' bodies, held up
-## against the wall so the window cuts them at the chest: where each one's eyes
+## against the wall so the window cuts them at the chest, one at each side: between
+## them the player picks a named visitor of the crowd. Where each one's eyes
 ## are, in the cabin's space, and how much of their paint the dark leaves.
-const EYES: Array[Vector3] = [Vector3(1.62, 1.02, -0.32), Vector3(1.7, 0.98, 0.74)]
+const EYES: Array[Vector3] = [Vector3(1.87, 1.1, 0.17), Vector3(1.45, 0.98, -0.86)]
 const BODY_TINT := Color(0.4, 0.38, 0.38)
 const EYES_SHARE := 0.92
 const SWAY_RATE := 0.9
@@ -90,6 +91,8 @@ func _fill_bodies() -> bool:
 		Crowd.pose_arms(body, index, false, true)
 		var tall := 0.0
 		for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+			if mesh.layers == WorldView.ACCENT_LAYER:
+				continue
 			# Only the cabin's own lantern: the road's, five times it, burns them white.
 			mesh.layers = 1
 			tall = maxf(tall, mesh.get_aabb().end.y)

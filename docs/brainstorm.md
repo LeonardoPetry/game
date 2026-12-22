@@ -19,7 +19,7 @@ O jeito mais fácil de opinar é comentar no PR, direto na linha do trecho.
 
 ## Direção gráfica
 
-**Decidido: o jogo segue um caminho híbrido.** O interior da carruagem é 3D, o mundo lá fora é 2D pintado e quem bate na porta é um retrato 2D. O alvo é ficar fiel às pranchas.
+**Decidido: o jogo segue um caminho híbrido.** O interior da carruagem é 3D, o mundo lá fora é 2D pintado (na Feira, 3D desde o card #184: ver "A estrada em 3D") e quem bate na porta é um retrato 2D. O alvo é ficar fiel às pranchas.
 
 **Por que não seguir o "low poly PS1" do esboço:** as pranchas não são PS1. São ilustrações densas em pixel art pintada, e boa parte desse detalhe vem da pintura, não da geometria. Em 3D com câmera livre o clima fica certo, mas a fidelidade fica por volta de 70%. Como o jogador vive confinado na carruagem e só vê o mundo por janela, periscópio e fresta, o 2D pintado entra exatamente onde ele olha de perto.
 
@@ -167,7 +167,7 @@ O desenho tem cinco peças, todas decididas na forma, com os detalhes propostos:
 
 ### Paradas (proposta)
 
-- Chegar a um ponto para a carruagem diante de uma **vista fixa**: um painel de 3 ou 4 camadas visto pela janela, pelo periscópio e pela fresta. A câmera continua dentro da cabine.
+- Chegar a um ponto para a carruagem diante de uma **vista fixa**: um painel de 3 ou 4 camadas (na Feira, em 3D desde o card #184) visto pela janela, pelo periscópio e pela fresta. A câmera continua dentro da cabine.
 - **Procurar:** o periscópio aproxima, a lanterna revela, o relâmpago mostra por um instante o que a escuridão escondia. Coisas que dá para pegar aparecem como detalhes na pintura, não como ícones brilhando. O relâmpago deixa de ser busca e vira clima (card #85, ver "O relâmpago vira clima").
 - **Coletar sem sair, pela escotilha:** a ferramenta base é um gancho preso a uma corda, num minijogo curto (de 5 a 15 segundos) de mirar e puxar. O risco: algo segura do outro lado. Soltar perde o item; insistir pode trazer o item, um ferimento, perda de sanidade ou algo pior.
 - **Enxertos mudam a coleta:** por exemplo, um braço da própria carruagem alcança mais longe, mas ela fica com parte do que pega. É o que o brainstorm já pede dos equipamentos: abrir mecânicas, não só somar números.

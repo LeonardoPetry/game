@@ -22,7 +22,8 @@
 #
 # Each panel draws its own fog (stage_panel.gdshader) instead of the
 # environment's: the cabin shares the environment, and its fog would fall on
-# the walls a metre away too.
+# the walls a metre away too. On a road in 3D the environment has a fog of its
+# own, which begins past the cabin (RoadView.FOG_BEGIN).
 #
 # The view of a stop (game/stop/stop_view.gd, #55) stands among these panels: it
 # listens to `moved`, follows the same ride, asks for the near layers to make

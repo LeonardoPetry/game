@@ -18,6 +18,9 @@ const ORBIT_SECONDS := 18.0
 # The materials of the generated models, by the name of their texture.
 static var _coats: Dictionary[String, StandardMaterial3D] = {}
 
+## How much of it is there, from 0 to 1, as it comes in (StopView.Painting).
+var presence := 1.0
+
 var _lights: Array[OmniLight3D] = []
 var _energies: Array[float] = []
 var _burns: Array[StopLightDef.Burn] = []
@@ -41,20 +44,21 @@ func _init(def: StopModelDef) -> void:
 static func find_model(find: FindDef) -> Node3D:
 	var model := find.model.instantiate() as Node3D
 	model.name = "Solid"
-	for mesh: MeshInstance3D in _meshes(model):
+	for mesh: MeshInstance3D in RefugeCamp.meshes_of(model):
 		mesh.layers = RefugeCamp.LAYERS
 		dress(mesh)
 		WorldView.cover_accent(mesh)
 	return model
 
 
-## Stands every piece on the road's relief; `along` is where the carriage will
+## Stands every piece on the road's hills (the ground is level under a stop, see
+## RoadView.keep_clear); `along` is where the carriage will
 ## stand on the loop, and `view` turns the painting's space into the carriage's.
 func settle(view: Transform3D, along: float) -> void:
 	for piece: Node in get_children():
 		if piece.has_meta(&"piece"):
 			var at := view * (piece as Node3D).position
-			(piece as Node3D).position.y = Stage.GROUND_HEIGHT + RoadView.height_at(at.x, at.z + along) - 0.03
+			(piece as Node3D).position.y = Stage.GROUND_HEIGHT + RoadView.hill_at(at.x, at.z + along) - 0.03
 
 
 func _process(delta: float) -> void:
@@ -74,7 +78,7 @@ func _process(delta: float) -> void:
 				strength *= 1.0 - 0.8 * passing(_time)
 				if _window != null:
 					_window.albedo_color = RefugeCamp.RED_LIVE.darkened(0.65 * passing(_time))
-		_lights[index].light_energy = _energies[index] * strength
+		_lights[index].light_energy = _energies[index] * strength * presence
 
 
 ## How much of a dying lamp is left now. Never out: a find may lie by it.
@@ -97,7 +101,7 @@ func _stand(def: StopPieceDef) -> void:
 	piece.scale = Vector3.ONE * def.size
 	piece.set_meta(&"piece", true)
 	add_child(piece)
-	for mesh: MeshInstance3D in _meshes(piece):
+	for mesh: MeshInstance3D in RefugeCamp.meshes_of(piece):
 		mesh.layers = RefugeCamp.LAYERS
 		if mesh.name.begins_with("red_"):
 			var red := _curtain() if def.red == StopPieceDef.Red.CLOTH else _shining(RefugeCamp.RED_LIVE)
@@ -138,13 +142,6 @@ func _burn(at: Vector3) -> void:
 	flame.position = at + Vector3(0.0, Stage.GROUND_HEIGHT, 0.0)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flame)
-
-
-static func _meshes(model: Node3D) -> Array[Node]:
-	var meshes := model.find_children("*", "MeshInstance3D", true, false)
-	if model is MeshInstance3D:
-		meshes.append(model)
-	return meshes
 
 
 # A model generated in Tripo (tools/blender/tripo.py) wears a texture of its own,

@@ -9,11 +9,23 @@ uniform float earth_mean = 0.2;
 uniform float repeat_size = 6.0;
 uniform float loop = 72.0;
 uniform float traveled = 0.0;
+// Where the stops stand: x, z, radius and how much of the stop is there. No bump
+// under them (road_view.gd, keep_clear).
+uniform vec4 levels[16];
+uniform int level_count = 0;
 uniform vec3 mud : source_color = vec3(0.42, 0.31, 0.25);
 uniform vec3 grown : source_color = vec3(0.24, 0.17, 0.13);
 uniform vec3 water : source_color = vec3(0.04, 0.025, 0.02);
 
 varying vec3 place;
+
+float bumpy(vec2 at) {
+	float left = 1.0;
+	for (int i = 0; i < level_count; i++) {
+		left = min(left, 1.0 - levels[i].w * (1.0 - smoothstep(levels[i].z, levels[i].z + 1.5, distance(at, levels[i].xy))));
+	}
+	return left;
+}
 
 float height(vec2 at) {
 	float k = TAU / loop;
@@ -22,7 +34,7 @@ float height(vec2 at) {
 	// The bumps end before the hills: on them the low moon drew each as a stripe.
 	float bump = 0.11 * sin(k * 11.0 * at.y + at.x * 1.3) * sin(k * 7.0 * at.y - at.x * 0.9) * smoothstep(2.2, 4.5, away) * (1.0 - smoothstep(9.0, 15.0, away));
 	float bank = smoothstep(11.0, 34.0, away) * (2.2 + 1.3 * sin(k * 3.0 * at.y + side * 1.7) + 0.7 * sin(k * 5.0 * at.y + at.x * 0.2));
-	return bump + bank;
+	return bump * bumpy(vec2(at.x, at.y - traveled)) + bank;
 }
 
 float lum(vec2 at) {

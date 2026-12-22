@@ -606,7 +606,7 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 			if region_def.stage.in_3d and stop_def.model == null:
 				problems.append("%s: the road is in 3D, and it has no model" % stop_def.id)
 	if stop_def.model != null:
-		problems.append_array(_check_stop_model(stop_def))
+		problems.append_array(check_stop_model(stop_def))
 	if stop_def.earth_height < 0.0:
 		problems.append("%s: its earth stands under the ground" % stop_def.id)
 	elif not stop_def.layers.is_empty() and stop_def.layers[0] != null and stop_def.earth_height > stop_def.layers[0].height:
@@ -636,9 +636,10 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 	return problems
 
 
-# In 3D (card #184) a missing piece is a hole in the stop, and a find with no
-# place or no model a flat picture hanging in the air.
-static func _check_stop_model(stop_def: StopDef) -> PackedStringArray:
+## In 3D (card #184) a missing piece is a hole in the stop, and a find with no
+## place or no model a flat picture hanging in the air. Public because the scene
+## asks it too, and shows the painting instead: the game only logs catalog errors.
+static func check_stop_model(stop_def: StopDef) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var model := stop_def.model
 	if model.pieces.is_empty():

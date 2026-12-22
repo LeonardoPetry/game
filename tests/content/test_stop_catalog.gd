@@ -164,7 +164,6 @@ func test_a_light_of_a_stop_that_reaches_nothing_is_an_error() -> void:
 # The Feira's road is in 3D, so a stop of it left painted would stand flat there.
 func test_every_stop_of_a_road_in_3d_has_its_model() -> void:
 	var defs := _in_3d()
-	(ContentFixture.find(defs, ContentFixture.REGION) as RegionDef).stage.in_3d = true
 	assert_eq(ContentFixture.db(defs).errors, PackedStringArray())
 	_stop(defs).model = null
 	_assert_error(defs, "%s: the road is in 3D, and it has no model" % STOP)
@@ -216,16 +215,7 @@ func _assert_error(defs: Array[Resource], expected: String) -> void:
 	assert_has(errors, expected, "errors were: %s" % [errors])
 
 
-# The fixture's stop, with a model and a place on it for each find.
 func _in_3d() -> Array[Resource]:
 	var defs := ContentFixture.region_with_stop()
-	var scene := load("res://assets/graphics/finds/page.glb") as PackedScene
-	var piece := StopPieceDef.new()
-	piece.model = scene
-	var stop := _stop(defs)
-	stop.model = StopModelDef.new()
-	stop.model.pieces = [piece]
-	for entry: StopFindDef in stop.finds:
-		entry.model_at = Vector2.ZERO
-		entry.find.model = scene
+	ContentFixture.stand_in_3d(defs)
 	return defs

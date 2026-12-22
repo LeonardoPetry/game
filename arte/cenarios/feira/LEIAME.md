@@ -23,7 +23,7 @@ Mesmo método da segunda tabela do `arte/retratos/LEIAME.md`.
   - **o palco desloca as camadas** (card #48): sobe a de longe até a vila aparecer por cima das barracas. Não custa prompt novo, mas o vão entre as barracas pode mostrar o chão da camada de longe;
   - **Proposta para o guia:** cada camada ganha a própria linha de chão. Os elementos de longe ficam mais altos e pequenos, perto do horizonte, e os do meio não passam de uma altura fixa. Pede um novo lote só de camadas para conferir.
 - **O resto do palco funciona:** céu, meio e perto juntos já leem como a Feira, com a máscara sorrindo no chão e as lanternas acesas.
-- **Em uso provisório no jogo (card #48):** as quatro camadas pintadas formam o palco da Feira, em `assets/graphics/stage/feira/`, como arte de teste. A aprovação continua com os dois (#65).
+- **Em uso provisório no jogo (card #48):** as quatro camadas pintadas formam o palco da Feira, em `assets/graphics/stage/feira/`, como arte de teste. A aprovação continua com os dois (#65). Desde o card #184 a estrada e as paradas da Feira são 3D, e só o céu e a camada de longe aparecem no jogo.
 
 # Paradas da Feira (card #59)
 

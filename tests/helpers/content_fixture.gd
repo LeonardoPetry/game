@@ -388,3 +388,21 @@ static func db(defs: Array[Resource]) -> ContentDB:
 		elif def is RumorDef:
 			translation.add_message((def as RumorDef).note_key, "rumor")
 	return ContentDB.from_defs(all, translation)
+
+
+## Puts these defs' road in 3D (card #184): the stop gets a model, and every find a
+## place on it.
+static func stand_in_3d(defs: Array[Resource]) -> void:
+	var scene := load("res://assets/graphics/finds/page.glb") as PackedScene
+	var piece := StopPieceDef.new()
+	piece.model = scene
+	var stop := find(defs, STOP) as StopDef
+	# As near as the Feira's: farther off, the lens finds the ground by itself.
+	stop.layers[0].distance = 8.0
+	stop.layers[0].height = 7.0
+	stop.model = StopModelDef.new()
+	stop.model.pieces = [piece]
+	for entry: StopFindDef in stop.finds:
+		entry.model_at = Vector2.ZERO
+		entry.find.model = scene
+	(find(defs, REGION) as RegionDef).stage.in_3d = true

@@ -22,6 +22,10 @@ const SPILL_GAIN := 3.3
 const SPILL_RANGE := 14.0
 const MOON_ENERGY := 1.6
 const LAMP_ENERGY := 6.0
+## How many clearings the ground's shader takes, and how long what stands in one
+## takes to go, in seconds.
+const LEVELS := 16
+const FADE_SECONDS := 2.0
 const LOST_MASK := preload("res://assets/graphics/stop/models/lost_mask.glb")
 const BANNER_POLE := preload("res://assets/graphics/stop/models/banner_pole.glb")
 ## Between which distances two stalls get a string of flags.
@@ -38,7 +42,8 @@ const FIGURE_SEEN := 0.6
 var earth: Texture2D
 var lantern: OmniLight3D
 
-# What slides: [node, place along the loop, distance from the road (signed), its meshes].
+# What slides: [node, place along the loop, distance from the road (signed),
+# whether it stands now].
 var _things: Array[Array] = []
 var _rng := RandomNumberGenerator.new()
 var _ground: ShaderMaterial
@@ -47,13 +52,16 @@ var _moon: DirectionalLight3D
 var _lamps: Array[OmniLight3D] = []
 var _red_cloth := RefugeCamp.dyed()
 var _red_glass := StandardMaterial3D.new()
-# The ground the stops keep clear, in the carriage's space: [middle, radius].
+# The ground the stops keep clear, in the carriage's space: [middle, radius, where
+# it is looked at from, how much of the stop is there].
 var _clear: Array[Array] = []
 # The strings of flags, which the wind swings: [node, its rest].
 var _strings: Array[Array] = []
 # Who stands far off: [node, place, side, laps, seconds seen, the lap it left].
 var _figures: Array[Array] = []
 var _mist: ShaderMaterial
+# What a stop's clearing takes away or gives back: how much of it is there.
+var _shares: Dictionary[Node3D, float] = {}
 var _time := 0.0
 var _traveled := 0.0
 
@@ -81,10 +89,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	for index: int in _lamps.size():
-		_lamps[index].light_energy = LAMP_ENERGY * (1.0 + 0.12 * sin(_time * 8.3 + index * 2.1) + 0.08 * sin(_time * 14.9 + index))
+		_lamps[index].light_energy = _shares.get(_lamps[index].get_parent(), 1.0) * LAMP_ENERGY * (1.0 + 0.12 * sin(_time * 8.3 + index * 2.1) + 0.08 * sin(_time * 14.9 + index))
 	for index: int in _strings.size():
 		var rest: Basis = _strings[index][1]
 		(_strings[index][0] as Node3D).basis = rest * Basis(Vector3.RIGHT, 0.16 + 0.2 * sin(_time * 1.9 + index * 1.3) * (0.6 + 0.4 * sin(_time * 0.5 + index)))
+	_fade_things(delta)
 	_watch_figures(delta)
 	if lantern != null:
 		_spill.global_position = lantern.global_position
@@ -98,11 +107,14 @@ func slide(traveled: float) -> void:
 		var node: Node3D = thing[0]
 		var z := fposmod(float(thing[1]) - traveled + LOOP * 0.5, LOOP) - LOOP * 0.5
 		node.position.z = z
-		node.visible = float(thing[2]) <= 0.0 or not _in_a_clearing(Vector2(float(thing[2]), z))
+		var stands := float(thing[2]) <= 0.0 or not _in_a_clearing(Vector2(float(thing[2]), z))
 		# A string of flags hangs only while both its ends stand.
-		if thing.size() > 4 and node.visible and float(thing[2]) > 0.0:
+		if thing.size() > 4 and stands and float(thing[2]) > 0.0:
 			var end: Vector2 = thing[4]
-			node.visible = not _in_a_clearing(Vector2(float(thing[2]), z) + end) and not _in_a_clearing(Vector2(float(thing[2]), z) + end * 0.5)
+			stands = not _in_a_clearing(Vector2(float(thing[2]), z) + end) and not _in_a_clearing(Vector2(float(thing[2]), z) + end * 0.5)
+		thing[3] = stands
+		if not stands and not _shares.has(node):
+			_shares[node] = 1.0
 	if _mist != null:
 		_mist.set_shader_parameter(&"traveled", fposmod(traveled, LOOP))
 	for figure: Array in _figures:
@@ -110,11 +122,46 @@ func slide(traveled: float) -> void:
 
 
 ## Nothing of the road stands in these circles, nor between them and the carriage
-## beside them. The circles move with their stop, so nothing pops while it is seen.
+## beside them, and the ground in them is level, so what a stop holds stays on it.
+## The circles move with their stop, and what they take away goes as the stop comes
+## in, so nothing pops while it is seen.
 func keep_clear(circles: Array[Array]) -> void:
 	if circles != _clear:
 		_clear = circles
+		var level := PackedVector4Array()
+		for circle: Array in circles.slice(0, LEVELS):
+			var middle: Vector2 = circle[0]
+			level.append(Vector4(middle.x, middle.y, circle[1], circle[3]))
+		_ground.set_shader_parameter(&"level_count", level.size())
+		level.resize(LEVELS)
+		_ground.set_shader_parameter(&"levels", level)
 		slide(_traveled)
+
+
+## Shows this much of everything under `root`, from 0 to 1, but the covers of the
+## accent, which are not seen.
+static func fade(root: Node3D, share: float) -> void:
+	for node: Node in root.find_children("*", "GeometryInstance3D", true, false) + ([root] if root is GeometryInstance3D else []):
+		var part := node as GeometryInstance3D
+		if part.layers != WorldView.ACCENT_LAYER:
+			part.transparency = 1.0 - share
+
+
+func _fade_things(delta: float) -> void:
+	if _shares.is_empty():
+		return
+	for thing: Array in _things:
+		var node: Node3D = thing[0]
+		if not _shares.has(node):
+			continue
+		var share := move_toward(_shares[node], 1.0 if thing[3] else 0.0, delta / FADE_SECONDS)
+		if share == _shares[node]:
+			continue
+		_shares[node] = share
+		node.visible = share > 0.0
+		fade(node, share)
+		if share == 1.0:
+			_shares.erase(node)
 
 
 func _in_a_clearing(at: Vector2) -> bool:
@@ -136,10 +183,15 @@ func light_up(flash: float) -> void:
 static func height_at(x: float, z: float) -> float:
 	var k := TAU / LOOP
 	var away := absf(x)
-	var side := -1.0 if x < 0.0 else 1.0
 	var bump := 0.11 * sin(k * 11.0 * z + x * 1.3) * sin(k * 7.0 * z - x * 0.9) * smoothstep(2.2, 4.5, away) * (1.0 - smoothstep(9.0, 15.0, away))
-	var bank := smoothstep(11.0, 34.0, away) * (2.2 + 1.3 * sin(k * 3.0 * z + side * 1.7) + 0.7 * sin(k * 5.0 * z + x * 0.2))
-	return bump + bank
+	return bump + hill_at(x, z)
+
+
+## The hills alone, without the bumps by the road: what is left under a stop.
+static func hill_at(x: float, z: float) -> float:
+	var k := TAU / LOOP
+	var side := -1.0 if x < 0.0 else 1.0
+	return smoothstep(11.0, 34.0, absf(x)) * (2.2 + 1.3 * sin(k * 3.0 * z + side * 1.7) + 0.7 * sin(k * 5.0 * z + x * 0.2))
 
 
 func _build_ground() -> void:
@@ -167,11 +219,8 @@ func _put(scene: PackedScene, x: float, z: float, turn: float, size := Vector3.O
 	placed.position = Vector3(x, height_at(x, z) + lift, z)
 	placed.basis = Basis(Vector3.UP, turn).scaled_local(size)
 	add_child(placed)
-	var meshes := placed.find_children("*", "MeshInstance3D", true, false)
-	if placed is MeshInstance3D:
-		meshes.append(placed)
-	for node: Node in meshes:
-		var mesh := node as MeshInstance3D
+	var meshes := RefugeCamp.meshes_of(placed)
+	for mesh: MeshInstance3D in meshes:
 		mesh.layers = RefugeCamp.LAYERS
 		if mesh.name.begins_with("red_"):
 			mesh.material_override = _red_glass if scene == RefugeCamp.LAMP_POST else _red_cloth
@@ -179,7 +228,7 @@ func _put(scene: PackedScene, x: float, z: float, turn: float, size := Vector3.O
 		else:
 			StopModel.dress(mesh)
 			WorldView.cover_accent(mesh)
-	_things.append([placed, z, x, meshes])
+	_things.append([placed, z, x, true])
 	return placed
 
 
@@ -249,6 +298,8 @@ func _banners(side: float) -> void:
 		if index == 3:
 			material.set_shader_parameter(&"tone", RefugeCamp.RED)
 			WorldView.mark_accent(cloth)
+		else:
+			WorldView.cover_accent(cloth)
 		cloth.material_override = material
 		pole.add_child(cloth)
 
@@ -394,7 +445,7 @@ func _grass(side: float) -> void:
 		cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cover.material_override = WorldView.cover_material()
 		holder.add_child(cover)
-		_things.append([holder, middle, 0.0, [holder]])
+		_things.append([holder, middle, 0.0, true])
 	scene.free()
 
 

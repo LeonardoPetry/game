@@ -1,5 +1,6 @@
-# The siege's crowd on the stop's painting (card #49; docs/brainstorm.md, "A
-# Feira: o cerco"): dark figures cut from the portraits the visitors already
+# The siege's crowd at a stop (card #49; docs/brainstorm.md, "A Feira: o cerco"):
+# at a stop in 3D (card #184), the visitors' own bodies on the ground, dark but for
+# the named ones; on a painting, dark figures cut from the portraits they already
 # have, swaying in front of the painting, and the named visitors the core says
 # are waiting (RunRules.crowd) standing among them, lit like the step's riders,
 # where the player aims to call one to the door. No new art: the brainstorm's
@@ -8,7 +9,7 @@
 # away with the painting: riding off, the crowd stays behind.
 # Decoration (docs/arquitetura.md, section 6): where each figure stands and how
 # it sways come from a generator of the screen's own, never the run's.
-# Left out on purpose: hands, which need art of their own, and the crowd
+# Left out on purpose: the hands of the painted ones, and the crowd
 # pressing on the carriage's sides, which the window's faces stand for
 # (game/carriage/window_crowd.gd).
 class_name Crowd
@@ -105,6 +106,7 @@ func _embody(figure: MeshInstance3D) -> void:
 	figure.layers = 0
 	(figure.mesh as QuadMesh).size = BODY_AIM
 	_rest[figure].y = Stage.GROUND_HEIGHT + BODY_AIM.y * 0.5
+	figure.position = _rest[figure]
 	var index := _dark.find(figure)
 	var def: VisitorDef = null
 	if index >= 0:
@@ -125,7 +127,8 @@ func _embody(figure: MeshInstance3D) -> void:
 		nearer = -0.35
 	body.position = Vector3(_rest[figure].x, Stage.GROUND_HEIGHT, _rest[figure].z + nearer)
 	body.rotation.y = PI + 0.35 * sin(index * 3.7)
-	body.scale = Vector3.ONE * BODY_SCALE * (1.0 + 0.12 * sin(index * 5.1))
+	# The named ones all as tall as the aim (BODY_AIM).
+	body.scale = Vector3.ONE * BODY_SCALE * (1.0 + 0.12 * sin(index * 5.1) if index >= 0 else 1.0)
 	add_child(body)
 	_bodies.append([body, figure, material])
 
@@ -141,6 +144,11 @@ static func body_in(def: BodyDef, material: StandardMaterial3D, tint: Color) -> 
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = material
 		mesh.layers = RefugeCamp.LAYERS
+		# Keeps the red of what stands behind off them, in the pose they have.
+		var cover := WorldView.cover_accent(mesh)
+		cover.skin = mesh.skin
+		if mesh.skin != null:
+			cover.skeleton = cover.get_path_to(mesh.get_node(mesh.skeleton))
 	return body
 
 
@@ -182,6 +190,12 @@ static func _aim_bone(bones: Skeleton3D, bone: String, next: String, way: Vector
 	var parent := bones.get_bone_parent(at)
 	var above := bones.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
 	bones.set_bone_pose_rotation(at, (above.inverse() * turned).get_rotation_quaternion())
+
+
+## How tall the named ones stand on the ground, for the periscope to look down to,
+## or 0 on a painting, where they stand in its first look.
+func tall() -> float:
+	return BODY_AIM.y if _solid else 0.0
 
 
 ## Shows these named visitors among the crowd, in this order, and only them.
