@@ -118,9 +118,12 @@ const HAND_ROOM := Vector3(0.86, 1.57, 0.86)
 ## as it is still pulled: at the height of the eyes the fist would stand in the
 ## middle of the view. Up to here the flame, where the oil is read, is in sight.
 const PULLED_LEVEL := 0.17
-## How much farther in the shoulder is then: with the two at the same wall and
-## close together, the glove's cuff slanted out through it.
-const SHOULDER_IN := 0.03
+## Pushed sideways by a wall beside the player, the fist slides toward the middle
+## of the view: it goes down as much, up to this, which keeps the lantern in the picture.
+const SIDE_DROP := 0.1
+## How far back from the bail the glove's cuff also needs that room: its 0.18 m
+## (tools/blender/hand.py) less what the room already leaves for the fist.
+const CUFF_REACH := 0.13
 ## How far below its place at the door the right hand waits, in metres: out of
 ## the picture (the scene's transform is where it reaches the door).
 const HAND_DROP := 0.32
@@ -451,23 +454,27 @@ static func _set_muffle(cutoff_hz: float) -> void:
 
 
 # Where the hand holds the lantern when the walls or the roof are in the way of
-# where it would be.
+# where it would be. The glove's cuff, reaching back to the shoulder, has to be
+# inside too.
 func _pulled_back(at: Vector3) -> Vector3:
-	var inside := _inside(at)
-	var pulled := Vector2(at.x - inside.x, at.z - inside.z).length()
+	var grip := at + Vector3.UP * _lantern_grip.position.y
+	var cuff := (_shoulder.global_position - grip).normalized() * CUFF_REACH
+	# In the cabin as it stands: the siege jolts it.
+	var least := Vector3(-HAND_ROOM.x - minf(cuff.x, 0.0), 0.0, -HAND_ROOM.z - minf(cuff.z, 0.0))
+	var most := Vector3(HAND_ROOM.x - maxf(cuff.x, 0.0), HAND_ROOM.y, HAND_ROOM.z - maxf(cuff.z, 0.0))
+	var inside := _cabin.to_global(_cabin.to_local(at).clamp(least, most))
+	var push := Vector3(inside.x - at.x, 0.0, inside.z - at.z)
+	var pulled := push.length()
 	# Looking up, it hangs over the head, and pulled back it would cross the sight:
 	# it comes down to where it is carried looking ahead.
 	var level := (_lantern_in_hand.get_parent() as Node3D).global_position.y + _lantern_in_hand.position.y
 	if inside.y > level:
 		inside.y = lerpf(inside.y, level, minf(pulled / PULLED_LEVEL, 1.0))
-	return inside + Vector3.DOWN * maxf(pulled - PULLED_LEVEL, 0.0)
-
-
-# The nearest point to this one that has room for the lantern, this much farther
-# from the walls, in the cabin as it stands: the siege jolts it.
-func _inside(at: Vector3, farther_in: float = 0.0) -> Vector3:
-	var room := HAND_ROOM - Vector3(farther_in, 0.0, farther_in)
-	return _cabin.to_global(_cabin.to_local(at).clamp(Vector3(-room.x, 0.0, -room.z), room))
+	var sideways := clampf(push.dot(_shoulder.global_basis.x), 0.0, SIDE_DROP)
+	# Out of the sight's way: down, and looking down, back toward the body.
+	var away := -_shoulder.global_basis.y if _shoulder.global_basis.z.y > 0.0 else Vector3.DOWN
+	inside += away * (maxf(pulled - PULLED_LEVEL, 0.0) + sideways)
+	return _cabin.to_global(_cabin.to_local(inside).clamp(least, most))
 
 
 # In hand the lantern follows the eyes at once: settling, it would trail behind
@@ -504,8 +511,9 @@ func _settle(weight: float) -> void:
 	var goal := target.global_position
 	if target == _lantern_in_hand:
 		goal = _pulled_back(goal)
-		# Beside a wall the shoulder is past it too, and the cuff would follow.
-		shoulder = _inside(shoulder, SHOULDER_IN)
+		# The shoulder goes along: moved apart, the forearm between them turned, and
+		# the fist could spin half a turn (review of #122).
+		shoulder += goal - target.global_position
 	lantern.origin = lantern.origin.lerp(goal, lantern_weight)
 	_fist.visible = held
 	if held:
