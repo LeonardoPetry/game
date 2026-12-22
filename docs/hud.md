@@ -91,7 +91,7 @@ Os problemas que o card quer resolver:
 
 **Nada das decisões entra na abertura da porta** (card #141, **Proposta**). Na fresta, o rosto do visitante vai até a borda direita da abertura, em x 336 na grade, e é nele que se procuram os sinais. A tecla "Espaço" ao lado de "Segurar a porta" cobria metade dele. Por isso a placa diz só "Segurar", a tecla dela é a barra de espaço desenhada (⎵, card #144) em vez da palavra, que fica na disputa e na pausa, as quatro têm no mínimo 80 px, e o motivo de um lugar cheio cabe em uma linha. Uma tecla ou um texto novo aqui precisa caber nos 131 px (`tests/game/test_door_scene.gd`, `test_the_choices_keep_clear_of_the_door_s_opening`). Alternativa descartada: passar as placas para baixo ou para a esquerda, onde ficam a fala e as investigações.
 
-**A mãozinha ☞ fica ao lado do que a linha mostra** (card #144, **Proposta**), e não na borda da coluna, e também não entra na abertura. A investigação já feita some e o lugar dela fica vazio: se as outras subissem, a lanterna pararia embaixo do cursor, e um clique duplo na fresta gastaria paciência.
+**A mãozinha ☞ fica ao lado do que a linha mostra** (card #144, **Proposta**), e não na borda da coluna, e também não entra na abertura. A investigação já feita some e o lugar dela fica vazio (Esperar não some, porque pode ser repetido): se as outras subissem, a lanterna pararia embaixo do cursor, e um clique duplo na fresta gastaria paciência.
 
 **A caixa da tecla** é desenhada pelo código na grade, como a mira: um retângulo de cantos levemente arredondados, com borda clara de 1 px e fundo escuro. No controle, os botões de uma letra (A, B, X, Y) ficam num círculo. As cores são as da paleta: borda `#B68F75` e fundo `#110B08`.
 

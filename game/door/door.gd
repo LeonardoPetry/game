@@ -606,8 +606,10 @@ func _refresh() -> void:
 		button.disabled = def == null or not _offers(button.action_id)
 		# What was already done goes (rule 2 of docs/hud.md), but keeps its place:
 		# moved up under the cursor, the next one would take a double click and
-		# cost patience (card #144).
-		(button.get_parent() as Control).modulate.a = 0.0 if def != null and _showing(button.action_id) else 1.0
+		# cost patience (card #144). Waiting is never done with: it stays.
+		var done := def != null and button.action_id != WAIT and _showing(button.action_id)
+		(button.get_parent() as Control).modulate.a = 0.0 if done else 1.0
+		button.focus_mode = FOCUS_NONE if done else FOCUS_ALL
 	_show_dialogue()
 	if _contest.running() and def != null:
 		_mood.text = PUSH_BACK_KEY

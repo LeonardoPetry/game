@@ -587,7 +587,7 @@ msgstr "Close"
 msgid "ui.door.cabin_full"
 msgstr "The cabin is full ({taken} of {room})."
 
-#. Door: why Let them climb is off. {taken} is how many ride the step, {room} how many fit.
+#. Door: why Let them up is off. {taken} is how many ride the step, {room} how many fit.
 msgid "ui.door.step_full"
 msgstr "The step is full ({taken} of {room})."
 

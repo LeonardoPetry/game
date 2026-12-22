@@ -6,7 +6,7 @@
 # It stands on the side that faces the middle of the screen, so a column of
 # plaques at the window's edge keeps it inside the window, pointing at them.
 # A plaque with its key beside it (card #103) sits in a row marked "plaque_row":
-# the hand points at the row, beyond the key, as in the sketch of docs/hud.md.
+# the hand points at what the row shows, beyond the key, as in the sketch of docs/hud.md.
 # The talk's options (the TalkOption type of the theme) are a list in the lower
 # left, indented for the hand: it points at them from their left.
 # Left out on purpose: moving the focus with the cursor, which the keyboard and

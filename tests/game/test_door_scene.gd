@@ -370,7 +370,7 @@ func test_a_full_carriage_still_gives_a_controller_a_button() -> void:
 
 
 # Card #103 (docs/hud.md, section 5): every choice has an action of its own,
-# Ignore too (G, LT), and Let them climb has the controller's RT. The door
+# Ignore too (G, LT), and Let them up has the controller's RT. The door
 # answers them itself (_shortcut_input), so a trigger is one press: none of the
 # choices keeps a button shortcut, which a trigger would press at each step of
 # its travel. The presses themselves are in test_buttons_by_real_input.gd.
@@ -486,7 +486,7 @@ func test_the_choices_keep_clear_of_the_door_s_opening() -> void:
 	balance.step_room = rooms[1]
 
 
-# Card #144: the hand by the choice in focus stood over the edge of the face in
+# REGRESSÃO — card #144: the hand by the choice in focus stood over the edge of the face in
 # the gap, beside "Espaço".
 func test_the_hand_by_a_choice_keeps_clear_of_the_opening() -> void:
 	var opening := await _opening_right()
@@ -526,6 +526,23 @@ func test_the_other_investigations_keep_their_place_when_one_is_used() -> void:
 	_investigation(DOOR_GAP).pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(_row_of(LANTERN).global_position, before)
+
+
+# REGRESSÃO — review of #144: a controller going up from the talk stopped on the
+# plaque that no longer shows, with no hand to tell where the focus was.
+func test_the_focus_never_stops_on_an_investigation_already_done() -> void:
+	_investigation(DOOR_GAP).grab_focus()
+	_investigation(DOOR_GAP).pressed.emit()
+	await wait_process_frames(2)
+	assert_false(_investigation(DOOR_GAP).has_focus())
+	for side: Side in [SIDE_TOP, SIDE_BOTTOM, SIDE_LEFT, SIDE_RIGHT]:
+		for button: Button in _door.find_children("*", "Button", true, false):
+			if button.is_visible_in_tree() and button != _investigation(DOOR_GAP):
+				assert_ne(button.find_valid_focus_neighbor(side), _investigation(DOOR_GAP), "from %s" % button.name)
+	Game.start_run(20261225)
+	ContentFixture.start_game_at_the_door(20261225)
+	await wait_process_frames(2)
+	assert_eq(_investigation(DOOR_GAP).focus_mode, Control.FOCUS_ALL, "the next visitor's gap cannot be reached")
 
 
 func _row_of(action_id: StringName) -> Control:
@@ -1752,6 +1769,7 @@ func test_waiting_keeps_the_plaques_off_for_a_while_then_offers_it_again() -> vo
 	_door.call(&"_process", DoorScreen.WAIT_SECONDS * 0.2)
 	assert_false(_button("OpenButton").disabled, "the silence never ended")
 	assert_false(_investigation(WAIT).disabled, "waiting is taken once an encounter")
+	assert_eq(_row_of(WAIT).modulate.a, 1.0, "waiting is offered unseen (review of #144)")
 	_investigation(WAIT).pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": WAIT}), 2)
 

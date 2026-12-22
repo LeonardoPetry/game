@@ -47,7 +47,7 @@ func test_beside_a_talk_option_it_stands_left_and_points_right() -> void:
 	assert_false(_pointer.flip_h, "the hand points away from the option")
 
 
-# Card #144: a row as wide as its column, with what it shows held to the right:
+# REGRESSÃO — card #144: a row as wide as its column, with what it shows held to the right:
 # the hand stood at the column's edge, away from the key and over the face at the
 # door.
 func test_beside_a_wide_row_it_points_at_what_the_row_shows() -> void:
