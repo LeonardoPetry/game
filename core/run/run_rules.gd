@@ -164,6 +164,9 @@ static func nature_for(roll: float, impostor_chance: float) -> StringName:
 ## Applies the command and returns true, or returns false and changes nothing
 ## when the command does not fit the state (a visitor who is not at the door).
 func submit(command: Command) -> bool:
+	# An ended run is only read (card #50): not even the time passes in it.
+	if run_ended():
+		return false
 	var applied := false
 	_perceived = false
 	if command is OpenDoor:
@@ -219,6 +222,8 @@ func submit(command: Command) -> bool:
 		applied = _call_stowaway((command as CallStowaway).visitor_id)
 	elif command is ChooseTraveller:
 		applied = _choose_traveller((command as ChooseTraveller).visitor_id, (command as ChooseTraveller).place)
+	elif command is SpendLastNight:
+		applied = _spend_last_night()
 	else:
 		push_error("RunRules has no rule for command %s" % command)
 	# Time passes ten times a second, and every screen repaints on
@@ -382,6 +387,42 @@ func expeditions_left() -> int:
 ## of the map alone sets out freely.
 func can_set_out() -> bool:
 	return state.region == &"" and (_content.balance() == null or expeditions_left() > 0)
+
+
+## Whether the last night can come (card #50): the carriage is at the refuge and
+## the run has no expedition left. A catalog without a balance counts none, so
+## its run never ends.
+func can_spend_last_night() -> bool:
+	return state.region == &"" and _content.balance() != null and expeditions_left() == 0 and not run_ended()
+
+
+## Whether the last night has passed: the run takes no command any more.
+func run_ended() -> bool:
+	# Always the last fact, and asked at every command: no walk through the log.
+	var last := state.facts.last()
+	return last != null and last.type == FactTypes.RUN_ENDED
+
+
+## What the morning after the last night shows (card #50), or [] before it: for
+## each one the carriage took in, [id, fate], where the fate is the type of the
+## fact that took them, or &"" for one still at the fire. First the impostors who
+## were at the fire, each followed by whom they took; then who stayed; then who
+## was lost on the roads. It is the first time a nature is told, and only of who
+## slept at the refuge: whether one turned away was human stays unknown.
+func morning() -> Array[Array]:
+	var fates: Array[Array] = []
+	if not run_ended():
+		return fates
+	var lost: Array[Array] = []
+	for fact: Fact in state.facts.entries():
+		if fact.type == FactTypes.IMPOSTOR_REVEALED or fact.type == FactTypes.VISITOR_TAKEN:
+			fates.append([StringName(fact.args["visitor"]), fact.type])
+		elif fact.type == FactTypes.VISITOR_FELL or fact.type == FactTypes.VISITOR_FLED:
+			lost.append([StringName(fact.args["visitor"]), fact.type])
+	for id: StringName in at_fire():
+		fates.append([id, &""])
+	fates.append_array(lost)
+	return fates
 
 
 ## How the visitor's last encounter at the door ended, as the type of the fact
@@ -1515,6 +1556,29 @@ func _choose_traveller(visitor_id: StringName, place: StringName) -> bool:
 	if place != ChooseTraveller.STAYS:
 		state.visitors[visitor_id].place = place
 	_record(FactTypes.TRAVELLER_CHOSEN, {"visitor": visitor_id, "place": place})
+	return true
+
+
+# Each impostor at the fire, in id order, goes and takes one of the humans still
+# there, drawn; with no human left, they go alone.
+func _spend_last_night() -> bool:
+	if not can_spend_last_night():
+		return false
+	var humans: Array[StringName] = []
+	var impostors: Array[StringName] = []
+	for id: StringName in at_fire():
+		(impostors if state.visitors[id].nature == VisitorInstance.IMPOSTOR else humans).append(id)
+	var rng := state.rngs.get_rng(RunRngs.NIGHT)
+	for id: StringName in impostors:
+		state.visitors[id].place = VisitorInstance.LOST
+		_record(FactTypes.IMPOSTOR_REVEALED, {"visitor": id})
+		if humans.is_empty():
+			continue
+		var taken := humans[rng.randi_range(0, humans.size() - 1)]
+		humans.erase(taken)
+		state.visitors[taken].place = VisitorInstance.LOST
+		_record(FactTypes.VISITOR_TAKEN, {"visitor": taken, "by": id})
+	_record(FactTypes.RUN_ENDED)
 	return true
 
 

@@ -21,7 +21,8 @@ const ON_STEP := &"on_step"
 ## expedition (card #94).
 const AWAY := &"away"
 ## Lost from the step on a road (card #96): a human who fell, an impostor who
-## let go. Gone for the run: they never knock again, and the fogueira (#97)
+## let go. Or gone on the last night (card #50): an impostor, and whom they took.
+## Gone for the run: they never knock again, and the fogueira (#97)
 ## keeps their place empty. Coming back later, hostile, dead or saved by
 ## someone, is left for a card of its own.
 const LOST := &"lost"
