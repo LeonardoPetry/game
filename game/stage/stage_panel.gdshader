@@ -1,5 +1,6 @@
-// A panel of the stage outside the carriage (card #48): a painted layer, the
-// sky or the fog dome; the ground has its own, stage_ground.gdshader. Unshaded, since the night outside gets no
+// A panel of the stage outside the carriage (card #48): a painted layer or
+// the fog dome; the ground and the sky have their own, stage_ground.gdshader and
+// stage_sky.gdshader. Unshaded, since the night outside gets no
 // light the cabin's lantern could give it, and with its own fog by distance from
 // the eye: the cabin shares the environment, and the environment's fog would
 // fall on the walls too. The cut-out's empty part is discarded, not blended, so

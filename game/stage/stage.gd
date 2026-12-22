@@ -3,9 +3,8 @@
 # layers stand as flat panels beside the road, on both sides, each at its
 # distance, and the fog hides where they begin and end. The door is at the back
 # of the carriage and it rides away from it (decided by Leonardo on 16/12): the
-# side windows show the layers passing, the gap shows the road left behind, with
-# the same sky at its end (card #141: over the road there was only the fog's
-# flat colour).
+# side windows show the layers passing, the gap shows the road left behind.
+# The sky is one ring round it all (stage_sky.gdshader, cards #131 and #141).
 #
 # It only shows what the core decided: the stage of the region the carriage is
 # in, or the refuge's (card #127), where the run begins and the carriage only
@@ -39,6 +38,7 @@ extends Node3D
 signal moved
 
 const PanelShader := preload("res://game/stage/stage_panel.gdshader")
+const SkyShader := preload("res://game/stage/stage_sky.gdshader")
 const GroundShader := preload("res://game/stage/stage_ground.gdshader")
 ## How long the carriage rides each time it moves, in seconds.
 const RIDE_SECONDS := 8.0
@@ -219,10 +219,7 @@ func _show(stage: StageDef) -> void:
 	var sky_distance := stage.fog_end * SKY_PAST_FOG
 	_add(_dome(sky_distance * 2.0, _material(null, stage.fog_color, null)), "FogDome")
 	_add(_ground(stage, sky_distance), "Ground")
-	var sky_material := _material(stage.sky, Color.WHITE, null)
-	_add(_sky(stage.sky, sky_material, sky_distance, -1.0), "SkyLeft")
-	_add(_sky(stage.sky, sky_material, sky_distance, 1.0), "SkyRight")
-	_add(_sky_behind(stage.sky, sky_material, sky_distance), "SkyBehind")
+	_add(_sky(stage, sky_distance), "Sky")
 	for index: int in stage.layers.size():
 		var layer := stage.layers[index]
 		var material := _material(layer.texture, Color.WHITE, stage)
@@ -274,28 +271,25 @@ func _slide() -> void:
 			(row.get_child(index) as Node3D).position.x = along * side
 
 
-func _sky(image: Texture2D, material: ShaderMaterial, distance: float, side: float) -> MeshInstance3D:
-	var sky := _sky_panel(image, material, distance)
-	sky.position.x = side * distance
-	sky.rotation.y = -side * PI * 0.5
-	return sky
-
-
-# The sky at the end of the road, which the door looks at. It is slid to the
-# right as far as it still reaches the left sky: the Feira's moon, painted just
-# right of the middle, goes behind the right one, or it would hang once more,
-# over whoever stands at the door.
-func _sky_behind(image: Texture2D, material: ShaderMaterial, distance: float) -> MeshInstance3D:
-	var sky := _sky_panel(image, material, distance)
-	sky.position.x = (sky.mesh as QuadMesh).size.x * 0.5 - distance
-	sky.position.z = -distance
-	return sky
-
-
-func _sky_panel(image: Texture2D, material: ShaderMaterial, distance: float) -> MeshInstance3D:
-	var mesh := QuadMesh.new()
+# The painting keeps the size it had as a flat panel at this distance; the
+# shader carries it round the rest of the ring.
+func _sky(stage: StageDef, distance: float) -> MeshInstance3D:
 	var height := 2.0 * distance * tan(SKY_HALF_ANGLE)
-	mesh.size = Vector2(height * image.get_width() / float(image.get_height()), height)
+	var width := height * stage.sky.get_width() / float(stage.sky.get_height())
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = distance
+	mesh.bottom_radius = distance
+	mesh.height = height
+	mesh.cap_top = false
+	mesh.cap_bottom = false
+	var material := ShaderMaterial.new()
+	material.shader = SkyShader
+	material.set_shader_parameter(&"image", stage.sky)
+	material.set_shader_parameter(&"tint", Color.WHITE)
+	material.set_shader_parameter(&"fog_color", stage.fog_color)
+	material.set_shader_parameter(&"height", height)
+	material.set_shader_parameter(&"share", minf(width / (TAU * distance), 1.0))
+	_tints.append([material, Color.WHITE])
 	var sky := MeshInstance3D.new()
 	sky.mesh = mesh
 	sky.material_override = material
@@ -334,7 +328,7 @@ func _material(image: Texture2D, tint: Color, fog: StageDef) -> ShaderMaterial:
 
 
 ## The material of a panel outside. Without a stage to take the fog from, nothing
-## is fogged: the sky and the dome.
+## is fogged: the dome.
 static func panel_material(image: Texture2D, tint: Color, fog: StageDef) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = PanelShader

@@ -138,61 +138,12 @@ func test_the_sky_and_the_ground_reach_past_a_long_fog() -> void:
 	var def := Game.content.region(ContentFixture.REGION).stage
 	def.fog_end = 120.0
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	var skies := _stage.find_children("Sky*", "MeshInstance3D", true, false)
-	assert_eq(skies.size(), 3, "a sky on each side and one down the road")
-	for sky: Node3D in skies:
-		# Its own plane's distance: the one down the road is slid sideways.
-		assert_gt(absf(sky.global_position.dot(sky.global_basis.z)), def.fog_end, "the sky stands inside the fog")
+	var sky := (_stage.get_node("Sky") as MeshInstance3D).mesh as CylinderMesh
+	assert_gt(sky.bottom_radius, def.fog_end, "the sky stands inside the fog")
 	var ground := (_stage.get_node("Ground") as MeshInstance3D).mesh as PlaneMesh
 	assert_gt(ground.size.x * 0.5, def.fog_end, "the ground ends inside the fog")
 	var dome := (_stage.get_node("FogDome") as MeshInstance3D).mesh as SphereMesh
-	assert_gt(dome.radius, absf((skies[0] as Node3D).global_position.x) * 1.2, "the dome cuts the sky")
-
-
-# REGRESSÃO — card #141: the sky stood only on the two sides, and the open door
-# looks down the road, so over it there was nothing but the fog's flat colour.
-# Rays from the door's post, with the Feira's own painting, whose size decides
-# how far the sky goes.
-func test_the_sky_goes_on_behind_the_open_door() -> void:
-	_open_in_the_feira()
-	var eye := Vector3(0.0, 1.2, -0.3)
-	for yaw: int in range(-60, 61, 5):
-		for pitch: int in range(1, 44, 7):
-			var ray := Vector3.FORWARD.rotated(Vector3.RIGHT, deg_to_rad(pitch)).rotated(Vector3.UP, deg_to_rad(yaw))
-			assert_true(_meets_a_sky(eye, ray), "no sky at yaw %d, pitch %d" % [yaw, pitch])
-
-
-# The Feira's moon stays behind the sky of the side: one down the road would be
-# one more, right over the visitor. It is painted from 340 of the 630 px on.
-func test_the_sky_down_the_road_hides_its_moon() -> void:
-	_open_in_the_feira()
-	var side := (_stage.get_node("SkyRight") as Node3D).position.x
-	var behind := _stage.get_node("SkyBehind") as MeshInstance3D
-	var moon_left := behind.position.x + (behind.mesh as QuadMesh).size.x * (340.0 / 630.0 - 0.5)
-	assert_gt(moon_left, side)
-
-
-func _open_in_the_feira() -> void:
-	_stage.free()
-	Game.content = _saved_content
-	ContentFixture.start_game_at_the_door(SEED)
-	Game.submit(EnterRegion.new(&"region.feira"))
-	_stage = (load(STAGE_SCENE) as PackedScene).instantiate()
-	add_child_autofree(_stage)
-
-
-func _meets_a_sky(from: Vector3, ray: Vector3) -> bool:
-	for sky: MeshInstance3D in _stage.find_children("Sky*", "MeshInstance3D", true, false):
-		var into := sky.global_transform.affine_inverse()
-		var eye := into * from
-		var ahead := into.basis * ray
-		if is_zero_approx(ahead.z) or -eye.z / ahead.z <= 0.0:
-			continue
-		var at := eye - ahead * (eye.z / ahead.z)
-		var half := (sky.mesh as QuadMesh).size * 0.5
-		if absf(at.x) <= half.x and absf(at.y) <= half.y:
-			return true
-	return false
+	assert_gt(dome.radius, sky.bottom_radius * 1.2, "the dome cuts the sky")
 
 
 # The first panel of each row stands half a panel from the carriage, so a
@@ -245,7 +196,7 @@ func _open_with_refuge() -> void:
 
 # The refuge of the fixture has the region's nearer layer alone, on both sides.
 func _assert_shows_refuge() -> void:
-	assert_eq(_stage.find_children("Sky*", "MeshInstance3D", true, false).size(), 3, "the refuge has no sky")
+	assert_not_null(_stage.get_node_or_null("Sky"), "the refuge has no sky")
 	assert_not_null(_stage.get_node_or_null("Ground"), "the refuge has no ground")
 	assert_gt(_panels_at(-4.0).size(), 0, "nothing on the left of the refuge")
 	assert_gt(_panels_at(4.0).size(), 0, "nothing on the right of the refuge")
