@@ -33,6 +33,10 @@ const CROUCHED_AT: Array[Vector2] = [
 	Vector2(-0.6, 0.79), Vector2(-0.34, 1.9), Vector2(0.42, 1.38), Vector2(0.48, 2.2), Vector2(0.0, 1.9),
 ]
 
+## Everyone who may ride there: what one holds before them reaches further than
+## another's chest (card #135).
+const BODIES: Array[StringName] = [&"lamplighter", &"bride", &"mother"]
+
 var _carriage: Node3D
 var _walker: CabinWalker
 var _saved_rules: RunRules
@@ -119,37 +123,37 @@ func test_on_the_way_to_the_seat_and_up_it_goes_through_nothing() -> void:
 
 # REGRESSÃO — review of #126: the lantern knew the bench but not who sat on it,
 # and beside them it went into their chest.
-func test_beside_a_rider_the_lantern_stays_out_of_them() -> void:
+func test_beside_a_rider_the_lantern_stays_out_of_them(who: StringName = use_parameters(BODIES)) -> void:
 	for pair: Array in [["Middle", "Right"], ["Middle", "Left"], ["Left", "Middle"], ["Right", "Middle"]]:
-		_ride_on(pair[1])
+		_ride_on(pair[1], who)
 		_walker.sit_on(_seat(pair[0]))
 		_walker.place_eyes(10.0)
 		for pitch: float in [-CabinWalker.SEAT_DOWN, -0.3, 0.0, 0.4]:
-			_sweep("%s seat, rider %s" % pair, pitch, CabinWalker.SEAT_YAW)
+			_sweep("%s seat, rider %s, %s" % (pair + [who]), pitch, CabinWalker.SEAT_YAW)
 		_leave()
 	_report()
 
 
 # The common case of a full bench: the ends taken, and the player in the middle.
-func test_between_two_riders_the_lantern_stays_out_of_both() -> void:
-	_ride_on("Right")
-	_ride_on("Left", &"visitor.other")
+func test_between_two_riders_the_lantern_stays_out_of_both(who: StringName = use_parameters(BODIES)) -> void:
+	_ride_on("Right", who)
+	_ride_on("Left", who, &"visitor.other")
 	_walker.sit_on(_seat("Middle"))
 	_walker.place_eyes(10.0)
 	for pitch: float in [-CabinWalker.SEAT_DOWN, 0.0, 0.4]:
-		_sweep("between two", pitch, CabinWalker.SEAT_YAW)
+		_sweep("between two of %s" % who, pitch, CabinWalker.SEAT_YAW)
 	_report()
 
 
-func test_in_front_of_a_rider_the_lantern_stays_out_of_them() -> void:
-	_ride_on("Right")
+func test_in_front_of_a_rider_the_lantern_stays_out_of_them(who: StringName = use_parameters(BODIES)) -> void:
+	_ride_on("Right", who)
 	for crouched: bool in [false, true]:
 		_walker.crouched = crouched
 		_walker.place_eyes(10.0)
 		for at: Vector2 in [Vector2(0.5, 2.7), Vector2(0.3, 2.7), Vector2(0.12, 3.06), Vector2(0.0, 2.9), Vector2(-0.3, 3.06)]:
 			_walker.global_position = Vector3(at.x, 0.0, at.y)
 			for pitch: float in [-0.9, -0.5, -0.2, 0.0, 0.4]:
-				_sweep("%s at %s, rider Right" % ["crouched" if crouched else "on foot", at], pitch, PI)
+				_sweep("%s at %s, rider Right, %s" % ["crouched" if crouched else "on foot", at, who], pitch, PI)
 	# On foot right against the bench the lantern touches its back, with a rider
 	# or without: not this test's.
 	_faults["bench"].clear()
@@ -255,10 +259,10 @@ func _rider_inside(model: Node3D) -> Vector3:
 	return Vector3.INF
 
 
-# The lamplighter on this seat, still, and points all over him, some 3 cm apart:
+# This body on this seat, still, and points all over it, some 3 cm apart:
 # the lantern is five times that.
-func _ride_on(side: String, id: StringName = &"visitor.lamplighter") -> void:
-	var body := (load("res://content/regions/feira/visitor_lamplighter.tres") as VisitorDef).body
+func _ride_on(side: String, who: StringName, id: StringName = &"visitor.rider") -> void:
+	var body := (load("res://content/regions/feira/visitor_%s.tres" % who) as VisitorDef).body
 	var riders := _carriage.get_node("BenchRiders") as BenchRiders
 	riders._seats[id] = _seat(side)
 	var rider := SeatedRider.of(body)
@@ -339,7 +343,7 @@ func _over_the_sight() -> bool:
 
 
 func _leave() -> void:
-	(_carriage.get_node("BenchRiders") as BenchRiders)._leave(&"visitor.lamplighter")
+	(_carriage.get_node("BenchRiders") as BenchRiders)._leave(&"visitor.rider")
 	_rider_points.clear()
 
 

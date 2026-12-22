@@ -759,6 +759,46 @@ msgstr "One night I'll leave one unlit. Just to see. No. Better not."
 msgid "line.lamplighter.fire.5"
 msgstr "Sit down. But don't be long. It's nearly lighting time."
 
+#. The bride, recruited, by the refuge's fire: line 1 of 5.
+msgid "line.bride.fire.1"
+msgstr "You can see the road from here. I'll keep to this side."
+
+#. The bride, recruited, by the refuge's fire: line 2 of 5.
+msgid "line.bride.fire.2"
+msgstr "The flowers dried up. I kept them. They're the ones he knows."
+
+#. The bride, recruited, by the refuge's fire: line 3 of 5.
+msgid "line.bride.fire.3"
+msgstr "Today is the day. So was yesterday."
+
+#. The bride, recruited, by the refuge's fire: line 4 of 5.
+msgid "line.bride.fire.4"
+msgstr "I remember what he said. Not his face."
+
+#. The bride, recruited, by the refuge's fire: line 5 of 5.
+msgid "line.bride.fire.5"
+msgstr "Leave this place empty. Beside me. Just for today."
+
+#. The mother, recruited, by the refuge's fire: line 1 of 5.
+msgid "line.mother.fire.1"
+msgstr "Keep your voice down. He's fallen asleep."
+
+#. The mother, recruited, by the refuge's fire: line 2 of 5.
+msgid "line.mother.fire.2"
+msgstr "He likes the fire. But not too close."
+
+#. The mother, recruited, by the refuge's fire: line 3 of 5.
+msgid "line.mother.fire.3"
+msgstr "You can sleep. I'll watch the door tonight."
+
+#. The mother, recruited, by the refuge's fire: line 4 of 5.
+msgid "line.mother.fire.4"
+msgstr "No, nobody else holds him. He gets fretful."
+
+#. The mother, recruited, by the refuge's fire: line 5 of 5.
+msgid "line.mother.fire.5"
+msgstr "He had another little coat. It got left behind."
+
 #. Before leaving the refuge: the title of the list of who goes on the expedition (card #133).
 msgid "ui.who_goes.title"
 msgstr "Who goes?"

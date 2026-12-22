@@ -758,6 +758,46 @@ msgstr "Uma noite eu deixo um sem acender. Só pra ver. Não. Melhor não."
 msgid "line.lamplighter.fire.5"
 msgstr "Senta. Mas não demora. Daqui a pouco é hora de acender."
 
+#. A noiva, já recrutada, sentada no fogo do refúgio: fala 1 de 5.
+msgid "line.bride.fire.1"
+msgstr "Daqui dá pra ver a estrada. Vou ficar deste lado."
+
+#. A noiva, já recrutada, sentada no fogo do refúgio: fala 2 de 5.
+msgid "line.bride.fire.2"
+msgstr "As flores secaram. Não troquei. São as que ele conhece."
+
+#. A noiva, já recrutada, sentada no fogo do refúgio: fala 3 de 5.
+msgid "line.bride.fire.3"
+msgstr "Hoje é o dia. Ontem também era."
+
+#. A noiva, já recrutada, sentada no fogo do refúgio: fala 4 de 5.
+msgid "line.bride.fire.4"
+msgstr "Lembro do que ele disse. Do rosto, não."
+
+#. A noiva, já recrutada, sentada no fogo do refúgio: fala 5 de 5.
+msgid "line.bride.fire.5"
+msgstr "Deixa este lugar vazio. Do meu lado. Só por hoje."
+
+#. A mãe, já recrutada, sentada no fogo do refúgio: fala 1 de 5.
+msgid "line.mother.fire.1"
+msgstr "Fala baixo. Ele pegou no sono."
+
+#. A mãe, já recrutada, sentada no fogo do refúgio: fala 2 de 5.
+msgid "line.mother.fire.2"
+msgstr "Ele gosta do fogo. Mas não muito perto."
+
+#. A mãe, já recrutada, sentada no fogo do refúgio: fala 3 de 5.
+msgid "line.mother.fire.3"
+msgstr "Pode dormir. Esta noite eu olho a porta."
+
+#. A mãe, já recrutada, sentada no fogo do refúgio: fala 4 de 5.
+msgid "line.mother.fire.4"
+msgstr "Não, no colo de mais ninguém. Ele estranha."
+
+#. A mãe, já recrutada, sentada no fogo do refúgio: fala 5 de 5.
+msgid "line.mother.fire.5"
+msgstr "Ele tinha outro casaquinho. Ficou pra trás."
+
 #. Antes de partir do refúgio: o título da lista de quem vai na expedição (card #133).
 msgid "ui.who_goes.title"
 msgstr "Quem vai?"

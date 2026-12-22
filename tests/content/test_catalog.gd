@@ -101,6 +101,40 @@ func test_a_missing_held_line_is_an_error() -> void:
 	_assert_has_error(ContentDB.from_defs([visitor], translation), "visitor.a.held_not_translated")
 
 
+# Without a body, whoever went in is seen neither on the bench nor at the fire
+# (cards #126 and #135). The masked boy waits for his pictures.
+func test_the_visitors_with_a_model_have_their_body() -> void:
+	var db := ContentDB.load_dir()
+	for id: StringName in [&"visitor.lamplighter", &"visitor.bride", &"visitor.mother"]:
+		var body := db.visitor(id).body
+		assert_not_null(body, id)
+		if body != null:
+			assert_eq(ContentDB.check_body(id, body), PackedStringArray())
+			assert_string_contains(body.model.resource_path, String(id).trim_prefix("visitor."), "someone else's body")
+
+
+# REGRESSÃO — review of #135: the bride's and the mother's closed lids were
+# lighter than their eyes, and each blink flashed two blank ovals, which reads as
+# an impostor's sign.
+func test_a_blink_never_lights_the_eyes_up() -> void:
+	for visitor: VisitorDef in ContentDB.load_dir().visitors():
+		if visitor.body == null:
+			continue
+		var open := visitor.body.albedo.get_image()
+		var shut := visitor.body.eyes_closed.get_image()
+		var changed := 0
+		var lighter := 0.0
+		for y: int in open.get_height():
+			for x: int in open.get_width():
+				var before := open.get_pixel(x, y)
+				var after := shut.get_pixel(x, y)
+				if before != after:
+					changed += 1
+					lighter += after.get_luminance() - before.get_luminance()
+		assert_gt(changed, 0, "%s never blinks" % visitor.id)
+		assert_lt(lighter / maxi(changed, 1), 0.0, "the closed lids of %s" % visitor.id)
+
+
 # Whoever sits at the refuge's fire has something to say there (card #133).
 func test_every_visitor_with_a_body_has_lines_for_the_fire() -> void:
 	for visitor: VisitorDef in ContentDB.load_dir().visitors():

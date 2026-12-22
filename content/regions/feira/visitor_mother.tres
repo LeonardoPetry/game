@@ -12,6 +12,10 @@
 [ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/mother.wav" id="21_murmur"]
+[ext_resource type="Script" path="res://content/defs/body_def.gd" id="22_body"]
+[ext_resource type="PackedScene" path="res://assets/graphics/visitors/mother.glb" id="23_model"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/mother_albedo.png" id="24_albedo"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/mother_eyes_closed.png" id="25_eyes_closed"]
 
 [sub_resource type="Resource" id="Resource_c0"]
 script = ExtResource("3_fact_count")
@@ -142,6 +146,12 @@ script = ExtResource("20_voice")
 murmur = ExtResource("21_murmur")
 volume_db = -1.0
 
+[sub_resource type="Resource" id="Resource_body"]
+script = ExtResource("22_body")
+model = ExtResource("23_model")
+albedo = ExtResource("24_albedo")
+eyes_closed = ExtResource("25_eyes_closed")
+
 [resource]
 script = ExtResource("1_visitor")
 id = &"visitor.mother"
@@ -155,6 +165,8 @@ sore_point = ExtResource("7_sore_point")
 quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
+body = SubResource("Resource_body")
+fire_lines = Array[String](["line.mother.fire.1", "line.mother.fire.2", "line.mother.fire.3", "line.mother.fire.4", "line.mother.fire.5"])
 morning_key = "line.mother.morning"
 quirk_rumor_key = "rumor.mother.quirk"
 sore_rumor_key = "rumor.mother.sore"
