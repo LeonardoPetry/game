@@ -1,15 +1,21 @@
 # The carousel's horses, going round its column in the dark (card #153): cut out of
 # the stop's painting (game/trial/cut_carousel.py), which stays whole around them.
 # They are flat, so each narrows as it turns its side away, and they pass behind
-# the column where the painting is open. The mask is tied to the white one's pole,
-# at the height of a rider's face; StopView shows it, as any find.
+# the column where the painting is open. The mask is a model (tools/blender/mask.py)
+# tied to the white one's pole at the height of a rider's face: it goes round facing
+# outward and rises with the horse. StopView shows it, as any find; the rope that
+# holds it is here, and what is wound on the pole stays when the hook takes it.
 class_name TrialCarousel
 extends Node3D
 
+const Stage := preload("res://game/stage/stage.gd")
 const BARE := preload("res://assets/graphics/trial/carousel_bare.png")
 const WHITE := preload("res://assets/graphics/trial/horse_white.png")
 const BROWN := preload("res://assets/graphics/trial/horse_brown.png")
 const POLE := preload("res://assets/graphics/trial/pole.png")
+const MASK := preload("res://assets/graphics/trial/mask.glb")
+const MASK_PAINT := preload("res://assets/graphics/trial/mask_albedo.png")
+const MaskShader := preload("res://game/trial/carousel_mask.gdshader")
 const CREAK := preload("res://assets/audio/ambience/creak.wav")
 const HORSES := 7
 ## In pixels of the painting: its middle, how far to each side a horse goes, where
@@ -24,17 +30,26 @@ const NARROW := 0.42
 const FAR_SIZE := 0.8
 ## In front of the painting and behind it, in metres.
 const APART := 0.06
+## How much of its depth the mask keeps there: whole, it would go through the painting.
+const PRESSED := 0.1
+## How high over the floor the mask is tied, in pixels.
+const TIED_HEIGHT := 74.0
+## Where the mask hangs from the hook that took it, in metres.
+const FROM_HOOK := Vector3(0.0, -0.27, -0.06)
 
 var _metres: float
 var _size: Vector2
 var _horses: Array[MeshInstance3D] = []
 var _poles: Array[MeshInstance3D] = []
+var _straps: MeshInstance3D
+var _knots: MeshInstance3D
 var _creak := AudioStreamPlayer3D.new()
 
 
 ## panel makes one from a picture and a size, lit with the painting; metres is a
-## pixel of it, and size is the painting's in pixels.
-func _init(panel: Callable, metres: float, size: Vector2) -> void:
+## pixel of it, and size is the painting's in pixels. rope is the paint of the mask's
+## rope, lit with the painting too.
+func _init(panel: Callable, rope: Material, metres: float, size: Vector2) -> void:
 	_metres = metres
 	_size = size
 	for index: int in HORSES:
@@ -45,6 +60,10 @@ func _init(panel: Callable, metres: float, size: Vector2) -> void:
 		add_child(horse)
 		_poles.append(pole)
 		_horses.append(horse)
+	_straps = piece("Straps", rope)
+	_knots = piece("Knots", rope)
+	add_child(_straps)
+	add_child(_knots)
 	_creak.stream = CREAK
 	_creak.bus = &"Exterior"
 	_creak.pitch_scale = 0.62
@@ -67,18 +86,59 @@ func turn(angle: float, speed: float) -> void:
 		_poles[index].scale = Vector3(size, pole_height / POLE.get_height(), 1.0)
 		var picture := _horses[index]
 		var height := (picture.mesh as QuadMesh).size.y / _metres * size
-		var bob := 3.0 * sin(at * 3.0 + index * 2.1)
+		var bob := _bob(at, index)
 		picture.position = _point(MIDDLE.x + RADIUS * sin(at), foot - HOOVES - height * 0.5 + bob, z + 0.005)
 		picture.scale = Vector3(size * signf(ahead + 0.0001) * maxf(absf(ahead), NARROW), size, 1.0)
+	for rope: MeshInstance3D in [_straps, _knots]:
+		tie(rope, angle)
 	_creak.volume_db = linear_to_db(maxf(speed, 0.001)) - 4.0
 	if _creak.is_inside_tree() and _creak.playing != (speed > 0.02):
 		_creak.playing = speed > 0.02
 
 
-## Where a thing tied to the white horse's pole is, this many pixels over the floor.
-func tied_at(angle: float, over: float) -> Vector3:
-	var z := (APART + 0.02) * (1.0 if cos(angle) > 0.0 else -1.0)
-	return _point(MIDDLE.x + RADIUS * sin(angle), foot_of(angle) - over * near_size(angle), z)
+## Where the mask is tied to the white horse's pole.
+func tied_at(angle: float) -> Vector3:
+	return _point(MIDDLE.x + RADIUS * sin(angle), foot_of(angle) - TIED_HEIGHT * near_size(angle) + _bob(angle, 0), _poles[0].position.z)
+
+
+## Puts a piece of the mask on the pole, facing out of the carousel.
+func tie(mesh: MeshInstance3D, angle: float) -> void:
+	face(mesh, angle, near_size(angle), PRESSED)
+	mesh.position = tied_at(angle)
+
+
+## Whether the mask is there, and the straps with it.
+func hold(held: bool) -> void:
+	_straps.visible = held
+
+
+## Turns a piece of the mask this far from the carriage.
+static func face(mesh: MeshInstance3D, angle: float, size := 1.0, depth := 1.0) -> void:
+	mesh.basis = Basis.from_scale(Vector3(size, size, size * depth)) * Basis(Vector3.UP, angle)
+	(mesh.material_override as ShaderMaterial).set_shader_parameter(&"turn", angle)
+
+
+## One piece of the model: "Mask", "Straps" or "Knots".
+static func piece(part: String, paint: Material) -> MeshInstance3D:
+	var model := MASK.instantiate()
+	var mesh := MeshInstance3D.new()
+	mesh.name = part
+	mesh.mesh = (model.find_child(part, true, false) as MeshInstance3D).mesh
+	mesh.material_override = paint
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.free()
+	return mesh
+
+
+static func mask_paint(tint: Color, fog: StageDef) -> ShaderMaterial:
+	var material := Stage.panel_material(MASK_PAINT, tint, fog)
+	material.shader = MaskShader
+	return material
+
+
+# How much lower than its middle a horse is, in pixels.
+static func _bob(angle: float, index: int) -> float:
+	return 3.0 * sin(angle * 3.0 + index * 2.1)
 
 
 static func foot_of(angle: float) -> float:

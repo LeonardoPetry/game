@@ -423,6 +423,8 @@ func _draw() -> void:
 			slack = 0.3
 	if _catch != null:
 		_catch.global_position = point
+		if _model != null:
+			_catch.global_position += _view.swing(_catch, winch.progress if phase == Phase.WIND else 0.0, _clock)
 	var tied := point
 	if _model != null:
 		_model.turn(winch.angle(), winch.noise() * 0.4 + winch.strain)

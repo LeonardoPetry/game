@@ -107,6 +107,40 @@ func test_the_mask_rides_the_white_horse_and_a_throw_near_it_is_ready() -> void:
 	assert_true(await _until(func() -> bool: return _trial._said.has("ui.trial.says_mask")))
 
 
+func test_the_mask_is_tied_to_the_pole_and_turns_with_the_carousel() -> void:
+	await _to_the_stop()
+	assert_true(Game.submit(PutOutLantern.new()))
+	await wait_process_frames(2)
+	var here := _trial._view._here
+	var mask := here._finds[TrialScene.MASK]
+	_trial._view.set_process(false)
+	for step: int in 12:
+		here.turned = wrapf(TAU * step / 12.0 + 0.1, -PI, PI)
+		here.rides.turn(here.turned, 0.0)
+		_trial._view._process(0.0)
+		var pole := here.rides.position + here.rides._poles[0].position
+		assert_almost_eq(mask.position.x, pole.x, 0.001, "on the pole")
+		assert_almost_eq(mask.position.z, pole.z, 0.001, "on the pole")
+		assert_almost_eq(mask.position, here.rides.position + here.rides._straps.position, Vector3.ONE * 0.001, "in its straps")
+		assert_gt(Vector2(mask.basis.z.x, mask.basis.z.z / TrialCarousel.PRESSED).normalized().dot(Vector2(sin(here.turned), cos(here.turned))), 0.99, "facing out")
+		# Pressed as it is, no part of it goes through the painting.
+		var box := mask.transform * mask.get_aabb()
+		var plane := here.rides.position.z
+		assert_true(box.position.z > plane or box.end.z < plane, "at %.1f it crosses the painting" % here.turned)
+
+
+func test_with_the_mask_taken_its_straps_go_and_the_knots_stay() -> void:
+	await _to_the_stop()
+	assert_true(Game.submit(PutOutLantern.new()))
+	await wait_process_frames(2)
+	var rides := _trial._view._here.rides
+	assert_true(rides._straps.visible)
+	_trial._view.find_on_hook(TrialScene.MASK)
+	await wait_process_frames(2)
+	assert_false(rides._straps.visible)
+	assert_true(rides._knots.visible)
+
+
 func test_letting_the_rope_go_leaves_the_mask_where_it_was() -> void:
 	await _to_the_stop()
 	assert_true(Game.submit(PutOutLantern.new()))

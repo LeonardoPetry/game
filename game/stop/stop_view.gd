@@ -74,11 +74,9 @@ const BANK_STEP := 0.1
 const BANK_ROUGH := 0.05
 const PERISCOPE_TURN_SPEED := 0.45
 ## What goes round with the stop in the dark (card #153, on trial): where it rests
-## with the light on, behind the column, how quickly it gathers speed and stops, and
-## how high over the floor what is tied to it hangs, in pixels of the painting.
+## with the light on, behind the column, and how quickly it gathers speed and stops.
 const TURN_REST := PI
 const SPIN_RATE := 1.2
-const TIED_HEIGHT := 74.0
 ## Where a find behind the stop is, for the hook: a throw at it is an honest miss.
 const OUT_OF_REACH := Vector3(0.0, -1000.0, 0.0)
 ## The radius of the periscope's eyepiece (drawn by stop.gd), as a share of the
@@ -245,6 +243,19 @@ func find_on_hook(id: StringName) -> MeshInstance3D:
 	_here.root.add_child(panel)
 	_here.hooked = id
 	return panel
+
+
+## What the hook took off the carousel swings round on the rope, from how it was tied
+## to facing the carriage; share is how far in it is, from 0 to 1. Answers how far it
+## is from the hook: off the pole, it slips down until the claws hold it by the brow.
+func swing(copy: MeshInstance3D, share: float, clock: float) -> Vector3:
+	if _here == null or _here.rides == null or copy.mesh is QuadMesh:
+		return Vector3.ZERO
+	if not copy.has_meta(&"tied"):
+		copy.set_meta(&"tied", _here.turned)
+	var tied: float = copy.get_meta(&"tied")
+	TrialCarousel.face(copy, lerp_angle(tied, 0.5 * sin(clock * 1.7), smoothstep(0.0, 0.3, share)))
+	return TrialCarousel.FROM_HOOK * smoothstep(0.0, 0.08, share)
 
 
 ## The hook carries nothing: what it did not take is in its place again, and
@@ -462,7 +473,7 @@ class Painting:
 		var layer := stop.layers[0]
 		var there := root.get_node("Layer0") as MeshInstance3D
 		(there.material_override as ShaderMaterial).set_shader_parameter(&"image", TrialCarousel.BARE)
-		rides = TrialCarousel.new(_panel, layer.height / layer.texture.get_height(), layer.texture.get_size())
+		rides = TrialCarousel.new(_panel, _mask_paint(), layer.height / layer.texture.get_height(), layer.texture.get_size())
 		rides.position = there.position
 		root.add_child(rides)
 		rides.turn(turned, 0.0)
@@ -505,7 +516,7 @@ class Painting:
 		var share := Vector2(_entry_of(id).at) / layer.texture.get_size() - Vector2.ONE * 0.5
 		var foot := Stage.GROUND_HEIGHT + layer.rise + size.y * 0.5
 		if rides != null and _entry_of(id).turns_in_the_dark:
-			return rides.position + rides.tied_at(turned, TIED_HEIGHT)
+			return rides.position + rides.tied_at(turned)
 		return Vector3(share.x * size.x, foot - share.y * size.y, plane())
 
 	# Behind the stop the hook does not reach it either.
@@ -572,9 +583,11 @@ class Painting:
 	func show_finds(active: Dictionary) -> void:
 		for id: StringName in _finds:
 			if _entry_of(id).turns_in_the_dark:
-				_finds[id].position = spot_of(id)
-				_finds[id].scale = Vector3.ONE * TrialCarousel.near_size(turned)
+				rides.tie(_finds[id], turned)
+				_finds[id].position += rides.position
 			_finds[id].visible = id != hooked and _shown_by[id].any(func(action: StringName) -> bool: return action == &"" or active[action])
+		if rides != null:
+			rides.hold(_finds.keys().any(func(id: StringName) -> bool: return _entry_of(id).turns_in_the_dark and _finds[id].visible))
 
 	func free_panels() -> void:
 		root.queue_free()
@@ -611,7 +624,17 @@ class Painting:
 		panel.material_override = _bank
 		return panel
 
+	func _mask_paint() -> ShaderMaterial:
+		var material := TrialCarousel.mask_paint(NIGHT, _fog)
+		_materials.append(material)
+		return material
+
 	func _find_panel(id: StringName) -> MeshInstance3D:
+		if rides != null and _entry_of(id).turns_in_the_dark:
+			var mask := TrialCarousel.piece("Mask", _mask_paint())
+			TrialCarousel.face(mask, turned)
+			mask.position = spot_of(id)
+			return mask
 		var find := _entry_of(id).find
 		var image := find.texture
 		var height := find.height
