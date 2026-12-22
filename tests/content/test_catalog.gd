@@ -319,6 +319,17 @@ func test_a_murmur_that_does_not_repeat_is_an_error() -> void:
 	_assert_error([visitor], "visitor.a: the voice's murmur does not repeat")
 
 
+# The bench seats only a whole body (card #126), and the blink swaps its paints.
+func test_a_body_missing_a_part_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.body = BodyDef.new()
+	_assert_error([visitor], "visitor.a: the body has no model")
+	_assert_error([visitor], "visitor.a: the body needs its paint with the eyes open and closed")
+	visitor.body.albedo = ContentFixture.image_texture(8, 8)
+	visitor.body.eyes_closed = ContentFixture.image_texture(8, 4)
+	_assert_error([visitor], "visitor.a: the body's two paints differ in size")
+
+
 func test_a_valid_portrait_has_no_errors() -> void:
 	var visitor := _visitor()
 	visitor.portrait = ContentFixture.portrait()

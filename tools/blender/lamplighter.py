@@ -1,4 +1,4 @@
-# The lamplighter, seated on the cabin's bench (card #126, Proposta): whoever is let
+# The lamplighter, seated on the cabin's bench (card #126): whoever is let
 # in travels inside, and the door's flat portrait would show as a cut-out from close
 # and from the side. No generator of models: the shape comes from the outlines of
 # three pictures of him at the same height (arte/visitantes/originais/), and their
@@ -21,9 +21,9 @@
 # looks to smaller depths). In the game he looks at -Z, his left is -X, and the
 # origin is on the floor, under his hips.
 #
-# Left out on purpose: the pole (a model of its own, not made yet), the closed
-# eyes, the breath and the turn of the head (the game moves the bones), and the hair
-# as strands.
+# Left out on purpose: the pole (a model of its own, not made yet), the breath and
+# the turn of the head (game/carriage/seated_rider.gd moves the bones), and the
+# hair as strands.
 #
 # Usage, from the repo's root:
 #   "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/lamplighter.py [-- <output folder>]
@@ -165,7 +165,7 @@ def skin(u, v, tufts=1.0):
     # Tufts, so the hair's outline is not a helmet's. Low: deeper, they striped
     # the head with their own shadows under a lantern held close.
     tuft = 1 + tufts * (0.07 * np.sin(y * 0.16 + depth * 0.05) + 0.05 * np.sin(y * 0.29 - depth * 0.04 + side))
-    x = x + side * along(HAIR, y) * tuft * smooth(-3, 9, depth - along(HAIRLINE, y)) * np.abs(np.sin(angle)) ** 0.7
+    x = x + side * along(HAIR, y) * tuft * smooth(-12, 20, depth - along(HAIRLINE, y)) * np.abs(np.sin(angle)) ** 0.7
     facing = np.clip(np.cos(angle) * 2.5, 0, 1)
     return np.stack([x, y, depth - features(x, y) * facing], axis=-1)
 
@@ -314,10 +314,23 @@ def smaller(p):
     return HEAD_BASE + (p - HEAD_BASE) * HEAD_SIZE
 
 
+def lids(p, front):
+    """How much of the closed lid each point of the face takes, and its paint: the
+    skin over the eye drawn down across it, and the lashes at its foot."""
+    a, y = np.abs(p[..., 0]), p[..., 1]
+    t = (a - 41) / 23
+    top, foot = 332 + 13 * t ** 2, 352 - 6 * t ** 2
+    share = smooth(1.0, 0.92, np.abs(t)) * smooth(-1.5, 0.5, y - top) * smooth(1.5, 0.0, y - foot) * (p[..., 2] < 790)
+    down = np.clip((y - top) / np.maximum(foot - top, 1), 0, 1)
+    skin_over = front.paint(MIDDLE + p[..., 0], top + 0.5 - 1.5 * down)
+    lash = smooth(0.74, 0.88, down)[..., None]
+    return share[..., None], skin_over * (1 - 0.18 * down[..., None]) * (1 - 0.8 * lash)
+
+
 def add_head(fig, front, profile, back):
     # Closed under the jaw toward the neck.
     u, v = np.meshgrid(np.linspace(0, 1, COLUMNS + 1), np.linspace(0, 1, RINGS + 1))
-    head = skin(u, v)
+    head = skin(u, v, 0.25)
     under = []
     for k in (0.93, 0.75, 0.45):
         ring = head[-1].copy()
@@ -331,7 +344,10 @@ def add_head(fig, front, profile, back):
     middle = np.array([0.0, 340.0, 830.0])
     fig.skin(smaller(grid), gu, gv, HEAD_RECT, {"head": 1.0}, smaller(middle))
     p = skin(*texels(HEAD_RECT), 0.0)
-    fig.paint(HEAD_RECT, paint_of(p, normals(p), front, profile, back), SKIN_EXPOSURE)
+    face = paint_of(p, normals(p), front, profile, back)
+    fig.paint(HEAD_RECT, face, SKIN_EXPOSURE)
+    share, lid = lids(p, front)
+    fig.shut = (face + (lid - face) * share) * SKIN_EXPOSURE
 
     # The neck: skin, and at its foot the shirt's collar and the neckcloth.
     def neck(u, v):
@@ -702,6 +718,16 @@ def sit(rig):
         pose.keyframe_insert("rotation_quaternion", frame=1)
 
 
+def save(canvas, folder, name):
+    out = bpy.data.images.new(name, TEXTURE, TEXTURE)
+    rgba = np.concatenate([canvas[::-1] / 255, np.ones((TEXTURE, TEXTURE, 1))], axis=-1).astype(np.float32)
+    out.pixels.foreach_set(rgba.ravel())
+    out.filepath_raw = os.path.join(folder, f"{name}.png")
+    out.file_format = "PNG"
+    out.save()
+    return out
+
+
 def main():
     c.reset_scene()
     front, profile, back = (Picture(f"acendedor_{v}.jpg") for v in ("frente", "perfil", "costas"))
@@ -713,12 +739,10 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     folder = os.path.abspath(args[0]) if args else os.path.join(c.ROOT, "assets", "graphics", "visitors")
     os.makedirs(folder, exist_ok=True)
-    out = bpy.data.images.new("lamplighter_albedo", TEXTURE, TEXTURE)
-    rgba = np.concatenate([fig.canvas[::-1] / 255, np.ones((TEXTURE, TEXTURE, 1))], axis=-1).astype(np.float32)
-    out.pixels.foreach_set(rgba.ravel())
-    out.filepath_raw = os.path.join(folder, "lamplighter_albedo.png")
-    out.file_format = "PNG"
-    out.save()
+    out = save(fig.canvas, folder, "lamplighter_albedo")
+    # The same paint with the eyelids down, for the blink.
+    fig.paint(HEAD_RECT, fig.shut)
+    save(fig.canvas, folder, "lamplighter_eyes_closed")
 
     mesh = bpy.data.meshes.new("Body")
     mesh.from_pydata([tuple(game(q)) for q in fig.verts], [], fig.faces)

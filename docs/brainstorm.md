@@ -436,6 +436,20 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 
 **O que muda no jogo:** do banco até a porta são uns três segundos de caminhada, quando antes era um passo. Isso pesa a favor de ficar perto da porta e contra descansar. Do banco, as janelas só aparecem de lado, e a mão não alcança mais a lanterna no gancho nem o pano da janela. As regras e o save não mudam.
 
+### Quem viaja dentro (card #126)
+
+**Decidido pelos dois em 22/12: quem viaja dentro é um modelo 3D sentado no banco.** O retrato 2D continua na porta. Do banco o jogador vê a pessoa de perto e de lado, e um retrato apareceria como recorte. Isso amplia o caminho híbrido da seção de arte: as pessoas são 2D na porta e no estribo, e 3D dentro da cabine.
+
+O resto está no código como **Proposta**, até o playtest:
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Quando aparece | Depois que o retrato terminou de entrar pela porta, e só quando o jogador não está olhando para o banco | Aparecer na hora: a mesma pessoa estaria na porta e no banco, ou surgiria do nada |
+| Os lugares | Primeiro as pontas, nunca o lugar em que o jogador está sentado, e sempre sobra um para ele | Lugar fixo por visitante: brigaria com o jogador |
+| O que faz | Respira, pisca e, de tempos em tempos, vira a cabeça para o jogador por alguns segundos | Encarar o jogador o tempo todo: cansa e perde o susto |
+| Humano e impostor | Fazem exatamente o mesmo, e a mania de piscar também não aparece ali | Mostrar sinais no banco: daria de graça o que a porta cobra em paciência |
+| Quem ainda não tem modelo | Viaja sem ser visto e não ocupa lugar. Por enquanto só o acendedor de lampiões tem | Um vulto provisório |
+
 ### O relâmpago vira clima
 
 | Ponto | Escolha | Alternativa descartada |
