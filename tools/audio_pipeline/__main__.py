@@ -9,6 +9,8 @@
 #   python tools/audio_pipeline murmur <pasta> <saida.wav> --pitch HZ --formant R
 #                                      --melody SEMITONS --drift VEZES --breath 0..1
 #                                      [--slow R] [--seconds S] [--seed N]
+#   python tools/audio_pipeline voice <quem> <saida.wav> [--originais PASTA]
+#                                     [--slow R] [--seconds S]
 #
 # loop: cuts the original from --start to --end (seconds), brings it down to
 #       --rate (48000 by default) and folds the end over the start with a
@@ -26,8 +28,12 @@
 #       list: any count, named whisper_<n> from --first-take on. Refuses to
 #       write over a file already in the folder.
 # murmur: joins the soft syllables of a folder into the voice of a character, one
-#       sound without pauses that the game repeats (card #111, murmur.py).
+#       sound without pauses, made to repeat (card #111, murmur.py; out of the
+#       game since card #149).
 #       Refuses to write over a file.
+# voice: makes the voice of a character (lamplighter, mother, bride, masked_boy)
+#       from a bank recording of som/vozes, by the recipe in bank_voice.py
+#       (card #149). --slow tries another pace. Refuses to write over a file.
 #
 # Left out on purpose: writing into assets/audio/ by itself. Which original
 # becomes a game sound is a decision of the two (som/registro.csv, "situacao"),
@@ -36,6 +42,7 @@ import argparse
 import os
 import sys
 
+import bank_voice
 import clip
 import loop
 import murmur
@@ -79,6 +86,12 @@ def main(argv):
     cmd.add_argument("--slow", type=float, default=1.3)
     cmd.add_argument("--seconds", type=float, default=16.0)
     cmd.add_argument("--seed", type=int, default=1)
+    cmd = sub.add_parser("voice", help="make a character's voice from a bank recording")
+    cmd.add_argument("quem", choices=sorted(bank_voice.VOICES))
+    cmd.add_argument("saida")
+    cmd.add_argument("--originais", default=os.path.join("som", "vozes"))
+    cmd.add_argument("--slow", type=float)
+    cmd.add_argument("--seconds", type=float, default=16.0)
     args = parser.parse_args(argv)
     if args.command == "clip":
         whole = args.start is not None and args.end is not None
@@ -90,6 +103,8 @@ def main(argv):
         return _syllables(args)
     if args.command == "murmur":
         return _murmur(args)
+    if args.command == "voice":
+        return _voice(args)
 
     try:
         samples, rate = loop.read_audio(args.original)
@@ -179,6 +194,27 @@ def _murmur(args):
         os.makedirs(folder, exist_ok=True)
     loop.write_wav(args.saida, samples[:, None], rate)
     print("%s: %.1f s, tom médio %.0f Hz" % (args.saida, len(samples) / rate, murmur.middle_pitch(samples, rate)))
+    return 0
+
+
+def _voice(args):
+    if os.path.exists(args.saida):
+        print("erro: %s já existe: apague antes de gerar de novo" % args.saida, file=sys.stderr)
+        return 1
+    voice = bank_voice.VOICES[args.quem]
+    if args.slow is not None:
+        voice = voice._replace(slow=args.slow)
+    try:
+        samples, rate = loop.read_audio(os.path.join(args.originais, voice.original))
+        out = bank_voice.make(samples.mean(axis=1), rate, voice, args.seconds)
+    except (OSError, ValueError) as err:
+        print("erro: %s" % err, file=sys.stderr)
+        return 1
+    folder = os.path.dirname(args.saida)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    loop.write_wav(args.saida, out[:, None], bank_voice.RATE)
+    print("%s: %.1f s, %.1f vezes mais lenta" % (args.saida, len(out) / bank_voice.RATE, voice.slow))
     return 0
 
 

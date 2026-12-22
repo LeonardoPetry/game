@@ -102,7 +102,7 @@ A boneca e o "meu filho" não são sinal de nada. Quem recusa a mãe por ela ser
 | Humano | "Não aponta luz pra mulher da boneca. Ela vai embora." | Verdade (o ponto sensível; é a dica da abertura) |
 | Impostor | "A mulher da boneca respira normal. Se não respirar, não abre." | Mentira sobre a mania, para levar o jogador a recusar a humana |
 
-**Voz:** sussurrada e baixa, mais lenta que as outras.
+**Voz:** sussurrada, baixa e lenta (card #149).
 
 **Decidido (17/12, Matheus):** o olho de vidro da boneca não brilha com a lanterna. A máscara de olhos do retrato cobre só os olhos da mãe. Um brilho na boneca fica guardado para um possível twist futuro.
 
@@ -173,7 +173,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Humano | "Não faz o velho dos lampiões esperar no escuro." | Verdade (o ponto sensível) |
 | Impostor | "O velho dos lampiões nunca pisca. Fica de olho aberto o tempo todo." | Mentira sobre a mania |
 
-**Voz:** grave, rouca e rápida.
+**Voz:** sussurrada, grave e lenta (card #149).
 
 ---
 
@@ -240,7 +240,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Humano | "Não abre a fresta pra noiva. Ela some." | Verdade (o ponto sensível) |
 | Impostor | "A noiva nunca repete nada. Se repetir, não é ela." | Mentira sobre a mania |
 
-**Voz:** aguda e lenta, quase cantada.
+**Voz:** sussurrada e lenta, mais aguda que a da mãe (card #149).
 
 ---
 
@@ -299,7 +299,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Humano | "Não olha de cima pro menino do teatro. Ele foge." | Verdade (o ponto sensível) |
 | Impostor | "A voz do menino do teatro é firme. Se falhar, não abre." | Mentira sobre a mania |
 
-**Voz:** aguda e rápida, com quebras de tom.
+**Voz:** sussurrada, mais aguda e entrecortada; as quebras de tom ficam para depois do playtest (card #149).
 
 ---
 
@@ -466,7 +466,7 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 
 **Produção:**
 - imagens: 4 retratos-base, 4 de olhos fechados, 4 reencontros e 3 objetos;
-- som: 4 vozes, um murmúrio para cada um (card #111);
+- som: 4 vozes, um murmúrio para cada um (card #149);
 - dados: 4 `VisitorDef`, que dependem do card #79 para as perguntas e a abertura.
 
 **Escopo:** a porta, os rumores e o erro com atraso cabem no protótipo. A boneca como comida da carruagem fica de fora dele.

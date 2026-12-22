@@ -7,6 +7,7 @@ import unittest
 
 import numpy as np
 
+import bank_voice
 import loop
 import murmur
 from test_murmur import vowel
@@ -147,6 +148,31 @@ class SyllablesCliTest(unittest.TestCase):
         os.makedirs(empty)
         result = run("murmur", empty, os.path.join(self.dir.name, "voz.wav"), "--pitch", "205", "--formant", "1",
                      "--melody", "2", "--drift", "1", "--breath", "0")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("erro:", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    # The original is synthetic, under the name in the recipe: no test reads som/.
+    def test_voice_writes_the_character_and_never_over_another(self):
+        bank = os.path.join(self.dir.name, "vozes")
+        os.makedirs(bank)
+        rng = np.random.default_rng(4)
+        original = os.path.join(bank, bank_voice.VOICES["bride"].original)
+        loop.write_wav(original, rng.normal(0, 0.1, (24000 * 6, 1)), 24000)
+        out = os.path.join(self.dir.name, "voz.wav")
+        args = ("voice", "bride", out, "--originais", bank, "--seconds", "3")
+        result = run(*args)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual((72000, 1), loop.read_wav(out)[0].shape)
+        slower = os.path.join(self.dir.name, "lenta.wav")
+        self.assertEqual(0, run("voice", "bride", slower, *args[3:], "--slow", "2.5").returncode)
+        self.assertFalse(np.array_equal(loop.read_wav(out)[0], loop.read_wav(slower)[0]))
+        again = run(*args)
+        self.assertNotEqual(0, again.returncode)
+        self.assertIn("já existe", again.stderr)
+
+    def test_voice_without_its_original_exits_with_a_message(self):
+        result = run("voice", "bride", os.path.join(self.dir.name, "voz.wav"), "--originais", self.dir.name)
         self.assertNotEqual(0, result.returncode)
         self.assertIn("erro:", result.stderr)
         self.assertNotIn("Traceback", result.stderr)

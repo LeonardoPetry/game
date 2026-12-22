@@ -1,6 +1,6 @@
-# Pipeline de som (cards #38, #46, #111 e #138)
+# Pipeline de som (cards #38, #46, #111, #138 e #149)
 
-Tem três trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138) e as sílabas das vozes (`syllables` e `murmur`, cards #46 e #111).
+Tem quatro trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138), as vozes dos visitantes (`voice`, card #149) e as sílabas gravadas (`syllables` e `murmur`, cards #46 e #111, fora do jogo desde o #149).
 
 ## Ambiente em loop
 
@@ -46,6 +46,18 @@ python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
 - Com `--at`, acha a primeira batida depois de cada início, tira dali uma tomada de `--length` segundos e grava `<saida>_1.wav`, `<saida>_2.wav`...: é como uma caminhada vira passos soltos. Se uma tomada não couber no som, nenhuma é gravada.
 - O comando de cada som do jogo está na coluna `alteracoes` do `creditos/sons.csv`.
 
+## Vozes dos visitantes
+
+```
+python tools/audio_pipeline voice <quem> <saida.wav> [--originais PASTA] [--slow R] [--seconds S]
+```
+
+- `<quem>` é `lamplighter`, `mother`, `bride` ou `masked_boy`. A receita de cada um (original, garganta, tamanho dos pedaços) está em `bank_voice.py`, em `VOICES`.
+- Estica a gravação sem mudar o tom, corta onde há som, embaralha os pedaços, inverte parte deles e emenda sem pausa. É para não se entender nenhuma palavra: os pedaços têm até uns 0,4 s da gravação. Nivela pelo que passa na porta fechada, corta os agudos (1,8 kHz) e segura os picos.
+- `--slow` experimenta outro ritmo (o da receita é 1,7; um número maior é mais lento). Para valer no jogo, mude o `slow` na receita.
+- Os originais ficam em `som/vozes/`. A mesma receita dá sempre o mesmo arquivo. Se a saída já existir, nada é gravado.
+- O `.import` precisa de `edit/loop_mode=2`, como o do ambiente.
+
 ## Sílabas das vozes
 
 Cada gravação bruta de `som/silabas/` (card #37) tem as 30 sílabas do roteiro, 3 vezes cada, com silêncio entre elas. O `syllables` acha cada sílaba pela energia (o silêncio das gravações é zero digital), corta com uma margem e fades curtos, deixa todas no mesmo nível (-20 dBFS RMS, pico até -1 dBFS) e grava um WAV mono por sílaba:
@@ -63,7 +75,7 @@ python tools/audio_pipeline syllables <bruto.wav|bruto.m4a> <pasta> [--start S] 
 
 ## Murmúrio das vozes
 
-O `murmur` junta as sílabas suaves de uma pasta cortada (m, n, l e h) num som só, sem pausas, que o jogo repete enquanto a fala aparece. Os sussurros da mesma pasta entram por baixo, como sopro:
+O `murmur` junta as sílabas suaves de uma pasta cortada (m, n, l e h) num som só, sem pausas, feito para se repetir enquanto a fala aparece. Desde o #149 o jogo não toca nenhum. Os sussurros da mesma pasta entram por baixo, como sopro:
 
 ```
 python tools/audio_pipeline murmur <pasta> <saida.wav> --pitch HZ --formant R --melody SEMITONS --drift VEZES --breath 0..1 [--slow R] [--seconds S] [--seed N]

@@ -1,10 +1,10 @@
-# The voice of the visitor at the door (cards #46 and #111; docs/brainstorm.md,
+# The voice of the visitor at the door (cards #46, #111 and #149; docs/brainstorm.md,
 # "Som e vozes"): not words, a murmur. The door spells each line letter by
 # letter, and the voice sounds from the first letter to the last, without a
 # pause: it does not follow the words. The first version did, a syllable per
 # word, and the syllables cut one another dry (Leonardo, card #111).
-# Each character's murmur is one sound that repeats, made of recorded syllables
-# by python tools/audio_pipeline murmur, its glide and its breath already in it.
+# Each character's murmur is one sound that repeats, made of bank recordings of
+# whispers by python tools/audio_pipeline voice, cut so no word is understood.
 # Here it only starts somewhere in the middle, so two lines are not alike, falls
 # a little along the line and fades at both ends. The Voices bus adds a room
 # around it before the door's low-pass (docs/arquitetura.md, section 12).

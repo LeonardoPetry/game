@@ -743,21 +743,21 @@ O fim da run do protótipo (card #50). O Matheus aprovou em 22/12 que o impostor
 
 - Cada personagem tem um timbre de fala, que soa enquanto o texto aparece letra a letra. Para horror, puxa mais para o murmúrio de Papers, Please do que para o blip de Undertale.
 - **A porta abafa a voz:** com a porta fechada, tudo passa por um filtro abafado, que abre com a fresta. Ouvir melhor tem o custo de se expor, e o abafamento disfarça a falta de voz real.
-- **Sugestão barata e única:** Matheus e Leonardo gravam umas 30 sílabas cada no celular. Com tom e velocidade alterados, isso rende uma dúzia de vozes, sem licença para checar.
+- **Feito e trocado:** Matheus e Leonardo gravaram umas 30 sílabas cada (card #37), que foram as vozes até o #149. Ficam guardadas em `som/silabas/`.
 - Com sanidade baixa: sussurros no mesmo formato e batidas que não existem.
-- **A voz é um murmúrio contínuo (Leonardo, 21/12, card #111; vale para o playtest #53, falta o Matheus ouvir).** Ela não imita palavras nem faz pausas: soa do começo ao fim da fala e só então se cala. Substitui a sílaba por palavra do #46, em que as sílabas se cortavam a seco.
-- **Os quatro da Feira (Proposta, card #111).** Cada um tem o próprio murmúrio, feito das sílabas gravadas:
+- **A voz é um murmúrio contínuo (Leonardo, 21/12, card #111; vale para o playtest #53).** Ela não imita palavras nem faz pausas: soa do começo ao fim da fala e só então se cala. Substitui a sílaba por palavra do #46, em que as sílabas se cortavam a seco.
+- **Os quatro da Feira (Proposta, card #149; o Matheus escolheu de ouvido em 22/12, falta o Leonardo ouvir).** Gente sussurrando baixinho, entrecortada, sem monstro: a primeira versão, com rosnado e sopro de fantasma, ficou demoníaca demais (Matheus). O acendedor tem a garganta de um homem grande. As vozes saem de duas gravações CC0 do Freesound, esticadas no tempo, picadas, embaralhadas e em parte invertidas: a intenção é que nenhuma palavra se entenda, em língua nenhuma, então continua não havendo dublagem. Substituem as do #111, feitas das sílabas gravadas, que não combinavam com o jogo:
 
-| Quem | Tom médio | Caráter |
-| --- | --- | --- |
-| A mãe | 147 Hz | mais sopro que voz, tom quase parado |
-| A noiva | 201 Hz | o tom passeia devagar, quase cantado |
-| O menino | 220 Hz | o mais agudo, com o tom instável e rápido |
-| O acendedor | 85 Hz | o único com voz de homem, grave |
+| Quem | Caráter |
+| --- | --- |
+| A mãe | um sussurro de mulher, baixo e entrecortado |
+| A noiva | a mesma mulher da mãe, mais aguda e em pedaços mais curtos |
+| O menino | um sussurro baixinho e entrecortado, mais agudo que o das mulheres |
+| O acendedor | a mesma pessoa do menino, bem mais grave |
 
-Por enquanto os quatro têm o mesmo ritmo, e a voz do menino não quebra: as diferenças de velocidade e as "quebras de tom" descritas em `docs/visitantes.md` ficam para depois do playtest.
+Os quatro são lentos (1,7 vez a duração da gravação, no mesmo tom) e têm o mesmo ritmo: os primeiros candidatos soaram rápidos demais (Matheus, 22/12). A voz do menino não quebra; as "quebras de tom" de `docs/visitantes.md` ficam para depois do playtest. Os sussurros foram escurecidos, porque a porta fechada corta em 800 Hz e um sussurro vive acima disso, e perdem quase tudo acima de 1,8 kHz, porque os "s" e os estalos de boca estouravam.
 
-Descartado: tocar as gravações mais rápido (voz de desenho animado) e subir só o tom das sílabas (soou robotizado). Guardado: gravar uma voz feminina, se estas não convencerem.
+Descartado: tocar as gravações mais rápido (voz de desenho animado) e subir só o tom das sílabas (soou robotizado). Guardado: as sílabas gravadas e a ferramenta que faz murmúrios delas (`som/silabas/`), para os sussurros da sanidade baixa.
 
 ### Ambiente (proposta)
 

@@ -1,6 +1,8 @@
 # Sílabas das vozes (card #37)
 
-Gravações brutas das sílabas que viram as vozes dos visitantes. A ferramenta de som muda o tom e a ressonância delas para tirar uma dúzia de vozes de duas pessoas, sem licença para checar (`docs/brainstorm.md`, "Som e vozes"). O card #46 cortou as sílabas em arquivos separados ("Corte") e o #111 as juntou num murmúrio por personagem ("Vozes"). O registro de cada arquivo está em `som/registro.csv`.
+**Fora do jogo desde o card #149:** as vozes de hoje vêm de `som/vozes/`, e estas ficam guardadas para os sussurros da sanidade baixa. O texto abaixo conta como eram usadas.
+
+Gravações brutas das sílabas que viraram as primeiras vozes dos visitantes. A ferramenta de som muda o tom e a ressonância delas para tirar uma dúzia de vozes de duas pessoas, sem licença para checar (`docs/brainstorm.md`, "Som e vozes"). O card #46 cortou as sílabas em arquivos separados ("Corte") e o #111 as juntou num murmúrio por personagem ("Vozes"). O registro de cada arquivo está em `som/registro.csv`.
 
 ## Roteiro (Proposta, 15/12; os dois gravam igual)
 
@@ -43,11 +45,11 @@ python tools/audio_pipeline syllables som/silabas/matheus_bruto_2.m4a som/silaba
 - As três acharam as 90 sílabas do roteiro, nos inícios marcados acima. O `--end` da tomada 2 do Matheus para antes do som a mais em 95,1 s.
 - Os nomes seguem o roteiro: `ma_1` a `ma_3` são a trinca do "ma". Na pasta do Matheus, `ma_4` a `ma_6` vêm da segunda tomada.
 - Os sussurros também foram cortados, como `whisper_<n>`, sem contar sílaba por sílaba: o volume separou 32 do Leonardo, 91 da tomada 1 do Matheus e 27 da tomada 2. O primeiro timbre, sem eles, soou como brinquedo (card #46), e os sussurros entram nas vozes da porta como sopro. Algum sopro forte (o "t" e o "f" do Leonardo) ficou junto do sussurro.
-- Cada sílaba saiu no mesmo nível (-20 dBFS RMS), a 24 kHz, mono. O jogo não toca estes arquivos: toca os murmúrios feitos deles.
+- Cada sílaba saiu no mesmo nível (-20 dBFS RMS), a 24 kHz, mono. O jogo nunca tocou estes arquivos, só os murmúrios feitos deles, até o #149.
 
-## Vozes (card #111)
+## Vozes (card #111, fora do jogo desde o #149)
 
-Cada visitante tem um murmúrio de 16 s, que o jogo repete enquanto ele fala:
+O jogo toca hoje as vozes de `som/vozes/`. Estas ficam guardadas: cada visitante tinha um murmúrio de 16 s, feito assim (escolha outra saída, para não gravar sobre as de hoje):
 
 ```
 python tools/audio_pipeline murmur som/silabas/cortes/matheus assets/audio/voices/mother.wav --pitch 165 --formant 1.12 --melody 2 --drift 0.92 --breath 0.55 --seed 20
