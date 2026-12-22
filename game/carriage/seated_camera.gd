@@ -10,7 +10,7 @@
 # Both periscopes look freely since card #109: the captured mouse turns them, as
 # on foot, and so do W A S D and the left stick, since nobody walks at a post.
 # The edges of the window were hard to aim with (Leonardo's test of 19/12). The
-# hook's lens keeps the cursor, which its throw is made with.
+# hook's lens looks freely too since card #153, on trial.
 # Left out on purpose: the carriage's sway on the road.
 class_name SeatedCamera
 extends Camera3D

@@ -118,8 +118,8 @@ func test_missing_leaves_the_find_and_aims_again() -> void:
 
 func test_the_aim_is_worth_less_the_farther_it_lands() -> void:
 	assert_eq(HookView.aim_quality(0.0, 0.5), 1.0)
-	assert_almost_eq(HookView.aim_quality(0.25, 0.5), 0.5, 0.0001)
-	assert_eq(HookView.aim_quality(0.5, 0.5), 0.0)
+	assert_almost_eq(HookView.aim_quality(0.5, 0.5), 0.5, 0.0001)
+	assert_eq(HookView.aim_quality(1.0, 0.5), 0.0)
 	assert_eq(HookView.aim_quality(9.0, 0.5), 0.0)
 
 

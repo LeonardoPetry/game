@@ -1018,3 +1018,7 @@ msgstr "Hold on until the end of the road."
 #. Trial stretch, at the top: taken.
 msgid "ui.trial.goal_taken"
 msgstr "He has taken someone: {who}."
+
+#. Trial stretch, at the top: hook in hand.
+msgid "ui.trial.goal_throw"
+msgstr "The mask goes round with the white horse. When the hook lights up, throw."

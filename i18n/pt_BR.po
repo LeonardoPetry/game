@@ -1017,3 +1017,7 @@ msgstr "Aguente até o fim da estrada."
 #. Trecho de teste, no alto: depois que ele leva alguém; {who} é o nome.
 msgid "ui.trial.goal_taken"
 msgstr "Ele levou alguém: {who}."
+
+#. Trecho de teste, no alto: com o gancho na mão.
+msgid "ui.trial.goal_throw"
+msgstr "A máscara gira com o cavalo branco. Quando o gancho acender, lance."

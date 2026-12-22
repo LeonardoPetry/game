@@ -73,12 +73,12 @@ const BANK_SLOPE := 1.6
 const BANK_STEP := 0.1
 const BANK_ROUGH := 0.05
 const PERISCOPE_TURN_SPEED := 0.45
-## What goes round with the stop in the dark (card #153, on trial): how far to each
-## side it goes, in metres, where it rests with the light on, almost edge on at the
-## side, and how fast it goes back there.
-const TURN_RADIUS := 2.6
-const TURN_REST := 0.95
-const TURN_BACK_RATE := 2.5
+## What goes round with the stop in the dark (card #153, on trial): where it rests
+## with the light on, behind the column, how quickly it gathers speed and stops, and
+## how high over the floor what is tied to it hangs, in pixels of the painting.
+const TURN_REST := PI
+const SPIN_RATE := 1.2
+const TIED_HEIGHT := 74.0
 ## Where a find behind the stop is, for the hook: a throw at it is an honest miss.
 const OUT_OF_REACH := Vector3(0.0, -1000.0, 0.0)
 ## The radius of the periscope's eyepiece (drawn by stop.gd), as a share of the
@@ -94,12 +94,13 @@ var periscope_up := false
 var flash := 0.0
 
 ## Seconds of a whole turn.
-var turn_seconds := 7.0
+var turn_seconds := 12.0
 
 var _here: Painting
 var _leaving: Array[Painting] = []
 var _since_strike := INF
 var _lantern := 0.0
+var _spin := 0.0
 
 @onready var _periscope: SeatedCamera = $Mount/Periscope
 @onready var _hook: HookView = $Mount/Hook
@@ -131,12 +132,18 @@ func _process(delta: float) -> void:
 	_place_all()
 
 
-# In the dark it goes round and round; with light it goes back to its rest.
+# In the dark it goes round and round; with light it goes on only until what it
+# carries is behind the column again.
 func _turn(delta: float) -> void:
-	if Game.rules != null and not Game.rules.lantern_burns():
-		_here.turned = wrapf(_here.turned + TAU * delta / turn_seconds, -PI, PI)
-	else:
-		_here.turned = lerp_angle(_here.turned, TURN_REST, 1.0 - exp(-TURN_BACK_RATE * delta))
+	if _here.rides == null:
+		return
+	var dark := Game.rules != null and not Game.rules.lantern_burns()
+	var step := TAU * delta / turn_seconds
+	var left := wrapf(TURN_REST - _here.turned, 0.0, TAU)
+	var resting := not dark and (left <= step or left >= TAU - 0.001)
+	_spin = 0.0 if resting else lerpf(_spin, 1.0, 1.0 - exp(-SPIN_RATE * delta))
+	_here.turned = TURN_REST if resting else wrapf(_here.turned + step * _spin, -PI, PI)
+	_here.rides.turn(_here.turned, _spin)
 
 
 func hook() -> HookView:
@@ -414,6 +421,8 @@ class Painting:
 	var hooked: StringName = &""
 	## How far round the stop is, from facing the carriage (0) to its back (PI).
 	var turned := TURN_REST
+	## What turns there, or null.
+	var rides: TrialCarousel
 	## The siege's crowd in front of it (card #49), or null.
 	var crowd: Crowd
 
@@ -445,6 +454,18 @@ class Painting:
 			reach = maxf(reach, side * cos(BEARING) - layer.distance * sin(BEARING))
 		if stop.earth_height > 0.0:
 			root.add_child(_bank_panel())
+		if stop.finds.any(func(entry: StopFindDef) -> bool: return entry != null and entry.turns_in_the_dark):
+			_set_turning()
+
+	# The first layer without its horses, and the horses going round in its place.
+	func _set_turning() -> void:
+		var layer := stop.layers[0]
+		var there := root.get_node("Layer0") as MeshInstance3D
+		(there.material_override as ShaderMaterial).set_shader_parameter(&"image", TrialCarousel.BARE)
+		rides = TrialCarousel.new(_panel, layer.height / layer.texture.get_height(), layer.texture.get_size())
+		rides.position = there.position
+		root.add_child(rides)
+		rides.turn(turned, 0.0)
 
 	static func size_of(layer: StageLayerDef) -> Vector2:
 		return Vector2(layer.height * layer.texture.get_width() / float(layer.texture.get_height()), layer.height)
@@ -483,8 +504,9 @@ class Painting:
 		var size := size_of(layer)
 		var share := Vector2(_entry_of(id).at) / layer.texture.get_size() - Vector2.ONE * 0.5
 		var foot := Stage.GROUND_HEIGHT + layer.rise + size.y * 0.5
-		var round_it := sin(turned) * TURN_RADIUS if _entry_of(id).turns_in_the_dark else 0.0
-		return Vector3(share.x * size.x + round_it, foot - share.y * size.y, plane())
+		if rides != null and _entry_of(id).turns_in_the_dark:
+			return rides.position + rides.tied_at(turned, TIED_HEIGHT)
+		return Vector3(share.x * size.x, foot - share.y * size.y, plane())
 
 	# Behind the stop the hook does not reach it either.
 	func in_front(id: StringName) -> bool:
@@ -551,8 +573,8 @@ class Painting:
 		for id: StringName in _finds:
 			if _entry_of(id).turns_in_the_dark:
 				_finds[id].position = spot_of(id)
-				_finds[id].scale.x = maxf(cos(turned), 0.05)
-			_finds[id].visible = id != hooked and in_front(id) and _shown_by[id].any(func(action: StringName) -> bool: return action == &"" or active[action])
+				_finds[id].scale = Vector3.ONE * TrialCarousel.near_size(turned)
+			_finds[id].visible = id != hooked and _shown_by[id].any(func(action: StringName) -> bool: return action == &"" or active[action])
 
 	func free_panels() -> void:
 		root.queue_free()

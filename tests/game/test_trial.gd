@@ -84,6 +84,22 @@ func test_the_mask_is_in_the_hooks_reach_only_in_the_dark() -> void:
 	assert_true(await _until(func() -> bool: return _trial._view.find_spot(TrialScene.MASK) != StopView.OUT_OF_REACH), "and comes round")
 
 
+func test_the_mask_rides_the_white_horse_and_a_throw_near_it_is_ready() -> void:
+	await _to_the_stop()
+	assert_true(Game.submit(PutOutLantern.new()))
+	assert_true(_trial._posts.enter(RunState.POST_HATCH))
+	var hook := _trial._view.hook()
+	assert_true(await _until(func() -> bool: return hook.phase == HookView.Phase.AIM))
+	assert_true(await _until(func() -> bool: return _trial._view.find_spot(TrialScene.MASK) != StopView.OUT_OF_REACH))
+	var spot := _trial._view.find_spot(TrialScene.MASK)
+	var white: MeshInstance3D = _trial._view._here.rides._horses[0]
+	assert_almost_eq(spot.x, (_trial._view._here.rides.position + white.position).x, 0.05)
+	hook._lens.angles = _trial._view.angles_to(spot) + Vector2(0.04, 0.0)
+	assert_true(await _until(func() -> bool: return hook.ready_to_catch()))
+	hook.pull()
+	assert_true(await _until(func() -> bool: return Game.rules.state.facts.count(FactTypes.FIND_COLLECTED) == 1))
+
+
 func test_leaving_with_the_mask_ends_the_stretch() -> void:
 	await _to_the_stop()
 	assert_true(Game.submit(PutOutLantern.new()))

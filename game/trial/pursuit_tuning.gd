@@ -30,4 +30,4 @@ extends Resource
 ## Seconds at the carousel before someone knocks.
 @export var knock_after := 18.0
 ## Seconds the carousel takes to turn once, in the dark.
-@export var turn_seconds := 7.0
+@export var turn_seconds := 12.0

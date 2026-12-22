@@ -74,6 +74,8 @@ var _waited := 0.0
 var _taken_time := 0.0
 var _was_flame := true
 var _taking := false
+# The chance and the step of something holding the rope, to give back.
+var _hold_was := Vector2.ZERO
 var _dark_left := 0.0
 var _told_left := 0.0
 var _taken_name := ""
@@ -121,6 +123,8 @@ func _exit_tree() -> void:
 	var stop := Game.content.stop(CAROUSEL)
 	if stop != null:
 		stop.finds = stop.finds.filter(func(entry: StopFindDef) -> bool: return not entry.turns_in_the_dark)
+	Game.content.balance().hook_hold_chance = _hold_was.x
+	Game.content.balance().hook_hold_step = _hold_was.y
 	_mute(false)
 
 
@@ -268,6 +272,11 @@ func _lay_the_run() -> void:
 	entry.at = MASK_AT
 	entry.turns_in_the_dark = true
 	Game.content.stop(CAROUSEL).finds.append(entry)
+	# The tug of the rope is one more thing to learn, and it is not what is on trial.
+	var balance := Game.content.balance()
+	_hold_was = Vector2(balance.hook_hold_chance, balance.hook_hold_step)
+	balance.hook_hold_chance = 0.0
+	balance.hook_hold_step = 0.0
 	Game.start_run(Game.new_seed())
 	Game.submit(EnterRegion.new(REGION))
 	var state := Game.rules.state
@@ -320,6 +329,8 @@ func _on_fact(fact: Fact) -> void:
 			_note("bateram na porta")
 		FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED, FactTypes.VISITOR_CLIMBED, FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED:
 			_note("quem bateu: %s" % fact.type)
+		FactTypes.HOOK_THROWN:
+			_note("lançou o gancho")
 		FactTypes.FIND_COLLECTED:
 			_note("pescou %s" % fact.args["find"])
 		FactTypes.FIND_LOST:
@@ -512,7 +523,8 @@ func _show_words() -> void:
 	_set_off.position = Vector2(13.0, room.y - _set_off.get_combined_minimum_size().y - 13.0)
 	_goal.visible = not _taking and not _map.visible
 	_goal.text = goal()
-	_goal.position = Vector2(60.0, 8.0)
+	# At a post of the stop its name has the first line.
+	_goal.position = Vector2(60.0, 8.0 if _posts.post() == RunState.WALKING else 24.0)
 	_goal.size = Vector2(room.x - 120.0, 0.0)
 	if _numbers.visible:
 		_numbers.text = "%s  %.0f s\nele a %.1f s%s\nreverências %d de %d" % [
@@ -537,6 +549,8 @@ func goal() -> String:
 		return tr("ui.trial.goal_leave")
 	if not Game.rules.has_hook():
 		return tr("ui.trial.goal_leave_without")
+	if _view.hook().is_out():
+		return tr("ui.trial.goal_throw")
 	if Game.rules.lantern_burns():
 		return tr("ui.trial.goal_put_out").format({"key": _lantern_key.key_name()})
 	return tr("ui.trial.goal_fish")
