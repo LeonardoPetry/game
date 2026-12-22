@@ -8,6 +8,8 @@ Este documento junta o primeiro brainstorm sobre como **A Carruagem** seria cons
 
 **Nada foi construído ainda.** O brainstorm foi pausado de propósito para o Leonardo ler e opinar. As próximas decisões só serão tomadas depois dessa leitura.
 
+**A run do protótipo mudou em 22/12** (card #151): o objetivo, o mapa, o cerco, a fome da carruagem e os finais do protótipo estão em `docs/run.md`, que vale sobre este documento onde os dois divergem. Os trechos que mudaram apontam para lá.
+
 Como ler:
 
 - **Decidido:** escolhido pelo Matheus durante o brainstorm. Ainda pode ser revisto pelo Leonardo.
@@ -133,6 +135,8 @@ O desenho tem cinco peças, todas decididas na forma, com os detalhes propostos:
 
 ### Mapa (proposta)
 
+**No protótipo, um mapa de ramos por expedição substitui este** (**Decidido**, Leonardo, 22/12, card #151; ver `docs/run.md`, seção 3). O texto abaixo é o que está no código e a ideia para o jogo completo.
+
 - **8 pontos por região** na primeira versão, ligados por estradas. O desenho do mapa é fixo; o que existe em cada ponto e quais rumores são verdadeiros são sorteados a cada run.
 - **Névoa sobre o que não foi visto:** o protagonista desenha o mapa no diário conforme avança. Um ponto só aparece quando alguém fala dele ou quando a carruagem passa perto.
 - **O mapa é uma folha nas mãos do jogador** (pedido do Matheus, 22/12, card #137). Ela sobe com a tecla do mapa, em 3D, com a luz do lugar, e a cabine ou o acampamento continua em volta. Quem a desenhou foi o protagonista, e ele desenha bem:
@@ -226,6 +230,8 @@ O card #85 revê esta tabela, e o #92 a pôs no código: a estrada continua gast
 - Se o volume apertar, o primeiro corte é ter 6 pontos por região em vez de 8.
 
 ### No primeiro protótipo (proposta)
+
+**Substituído em 22/12** por `docs/run.md` (card #151): mapa de ramos no lugar dos 4 pontos, e dois enxertos.
 
 Uma região com 4 pontos, o gancho sem enxertos, o óleo e o porão. Isso basta para testar se "volto ou arrisco mais um ponto" gera tensão antes de produzir arte para as outras regiões.
 
@@ -407,7 +413,7 @@ Descartado: construir em duas etapas, com o relógio, a lanterna por tempo e a l
 | Como se anda (**Decidido**) | W A S D andam, o mouse olha, e uma mira no centro da tela aponta o que dá para usar | A câmera sentada que gira pela borda (#42), que não funcionou no teste |
 | A porta (**Decidido**) | Mirar na porta e clicar leva a câmera a um ângulo fixo, escolhido para ficar bonito, e solta o cursor, como em No, I'm Not a Human. Dali se responde, pergunta, espera, ergue a lanterna, segura, abre e deixa subir. Uma tecla volta a andar | Mirar em cada placa com a mira: lento para uma conversa |
 | Os outros postos (**Decidido**) | O mesmo padrão vale para tudo que se usa parado: a janela da parada, o periscópio e a escotilha do gancho. O posto em que o jogador está é estado do núcleo, porque as regras precisam saber se ele estava olhando quando o relâmpago caiu | Uma placa 2D por posto, como a da parada hoje |
-| O mapa (**Decidido**) | Uma tecla (**M**), de qualquer lugar, e não um posto. Ele não para o relógio: só a pausa para | Mapa como posto e como tecla ao mesmo tempo: ninguém iria ao posto, e o M pararia a porta para o jogador pensar |
+| O mapa (**Decidido** em 18/12; **muda**, Leonardo, 22/12, card #151: deixa de abrir de qualquer lugar, ver `docs/run.md`, seção 3. Até o card #170, o código segue como aqui) | Uma tecla (**M**), de qualquer lugar, e não um posto. Ele não para o relógio: só a pausa para | Mapa como posto e como tecla ao mesmo tempo: ninguém iria ao posto, e o M pararia a porta para o jogador pensar |
 | Investigar exige ir até o objeto (**Decidido**) | A lanterna se pega e se carrega; o periscópio fica no lugar dele. Enquanto o jogador vai, o visitante espera e se irrita | Escolher tudo no posto da porta: andar não teria sentido |
 | A lanterna na porta (**Decidido**) | Erguê-la para o visitante continua sendo uma ação do posto da porta. Chegar com ela acesa na mão ilumina a cabine, mas não conta como erguê-la | Contar a luz da mão como erguer: a mãe se ofenderia e o olho brilharia sem o jogador escolher nada |
 | O diálogo na porta (**Decidido**) | À la No, I'm Not a Human: as perguntas como falas escritas e a resposta em legenda perto da fresta. As placas Abrir / Deixar subir / Segurar / Ignorar podem usar a arte de madeira do #83. Desde 18/12, a conversa é uma árvore de falas e opções (ver "O diálogo com os visitantes") | A placa única de hoje |
@@ -589,7 +595,7 @@ REFÚGIO (fogueira) ─► EXPEDIÇÃO ─────────────�
 | O risco de cair (**Decidido**, Leonardo, 18/12, card #96) | A cada estrada, todo mundo no estribo tem a mesma chance de se perder, que cresce com o comprimento da estrada, a medida da expedição e o escuro. A natureza só decide como: o humano cai e grita, o impostor larga calado. Quem se perde sai da run e nunca mais bate. Reaparecer depois, "hostil, morto ou salvo por outra pessoa", como no esboço, fica para um card próprio | Queda e fuga com chances separadas: o ritmo das perdas também entregaria a natureza. Quem se perde voltar a bater numa expedição seguinte |
 | O ofício e o lugar (**Proposta**) | Alguns ofícios dependem de onde a pessoa está. A mãe só trata a mão ferida dentro; um vigia só enxerga a estrada à frente fora. Assim "fora" não é só castigo | Ofícios que valem em qualquer lugar |
 | O impostor no escuro (**Decidido**, card #96) | Age mais no escuro, como "O custo do escuro" já previa. No #96, as maldades são duas: um pouco de óleo some, e a lanterna apaga sozinha até a próxima estrada (Leonardo, 18/12). O achado que some do porão espera o #58, e a porta destrancada, uma definição do que ela causa | Só o óleo: a lanterna apagando esperaria o #92 |
-| Para depois (**Proposta**) | A carruagem com fome devorar quem está dentro: entra junto com alimentá-la, que está fora do protótipo | |
+| Para depois (**Proposta**) | A carruagem com fome devorar quem está dentro: entra junto com alimentá-la, que entrou no protótipo em 22/12 (`docs/run.md`, seção 5) | |
 
 ### O que o jogador fica sabendo
 
@@ -651,7 +657,7 @@ Responde à pergunta P3 do card #70: Segurar e Ignorar deixam de dar no mesmo.
 | A multidão (**Proposta**) | Sorridentes anônimos, só silhuetas e mãos, e os visitantes com nome batem no meio deles. O cerco usa a janela coberta ou descoberta e quem viaja fora, que fica no meio deles, e não pede retrato novo | Um retrato para cada pessoa da multidão |
 | Quantas vezes (**Proposta**) | Um momento único da região, numa parada só | O cerco como a regra da região |
 | Como se escolhe no meio de todos (**Decidido**, Matheus, 19/12, card #49) | Pela janela descoberta ou pelo periscópio: os visitantes com nome aparecem no meio das silhuetas, e o jogador mira num deles e o chama à porta. O encontro é o de sempre, um visitante por vez, com as mesmas placas. Com o pano descido, só o periscópio serve | Um bater logo depois do outro: é a fila na porta descartada acima. Vários rostos na fresta ao mesmo tempo, com o jogador alternando: refaz o núcleo e a tela da porta, que atendem um por vez em todas as regras |
-| Onde e quando (**Proposta**, Matheus e Claude, 19/12, card #49) | A parada do cerco é sorteada a cada run entre as da Feira, no sorteio do mundo, ao entrar na região. O cerco começa na primeira chegada a ela e não se repete: voltando lá depois, a parada é a de sempre | Uma parada fixa: o jogador aprenderia a evitá-la. Disparar pela medida da expedição: o cerco viraria castigo de quem arrisca, e não um momento da região |
+| Onde e quando (**Proposta**, Matheus e Claude, 19/12, card #49; **muda**, Leonardo, 22/12, card #151: só a partir da segunda expedição, ver `docs/run.md`, seção 3) | A parada do cerco é sorteada a cada run entre as da Feira, no sorteio do mundo, ao entrar na região. O cerco começa na primeira chegada a ela e não se repete: voltando lá depois, a parada é a de sempre | Uma parada fixa: o jogador aprenderia a evitá-la. Disparar pela medida da expedição: o cerco viraria castigo de quem arrisca, e não um momento da região |
 | Quem está na multidão (**Proposta**, Matheus e Claude, 19/12, card #49) | Todo visitante com nome que ainda anda pelo mundo e não foi recusado nesta expedição, os mesmos que uma estrada poderia trazer. O cerco toma o lugar da batida que a estrada até ali sorteou, e nenhuma outra batida chega enquanto ele dura | Só alguns, sorteados: a lotação já obriga a escolher |
 | O que o cerco faz com a parada (**Proposta**, Matheus e Claude, 19/12, card #49) | A multidão tapa a parada: a janela e o periscópio mostram as silhuetas no lugar dos achados, não se busca, o gancho não tem o que pescar e o relâmpago não mostra achado. A carruagem balança, e as batidas nas paredes aparecem na legenda da cabine e, desde o card #138, se ouvem de cada parede, com o murmúrio da multidão. Quem viaja no estribo aparece no meio da multidão | Buscar durante o cerco: tira a pressão de decidir |
 | A paciência no cerco (**Proposta**, Matheus e Claude, 19/12, card #49, números até o playtest #53) | Gasta mais rápido, para quem está na porta e para quem espera na multidão (`BalanceDef.siege_wear_factor`). Quem espera na multidão segue o piso de quem está longe da porta: o tempo nunca leva a paciência que as ações de N ainda pedem, para a espera não denunciar o impostor | A espera sem custo: chamar um por um, com calma, mataria o cerco |
@@ -669,7 +675,7 @@ Responde à pergunta P3 do card #70: Segurar e Ignorar deixam de dar no mesmo.
 | Comprar (**Decidido**) | Troca com os ofícios de quem o jogador recrutou: o que ele trouxe no porão vale um serviço. O que dá para conseguir depende de quem entrou. A moeda com um mercador fixo fica para o futuro | Moeda e mercador agora: desliga a compra do recrutamento e pede uma economia a mais. Sem compra |
 | Quem está na fogueira (**Proposta**) | Cada recrutado ocupa um lugar em volta do fogo, com o retrato da porta. Quem foi recusado ou perdido deixa um lugar vazio. Clicar em alguém abre o diálogo da porta (#89), com rumores e troca. O impostor mente no rumor e pode enganar na troca. Quem vai na próxima saída se escolhe ao partir (ver "O acampamento em 3D", card #133). A região se escolhe pelo mapa, no M; no protótipo, que só tem a Feira, o mapa escolhe a rota | |
 | Construção (**Proposta**) | Nenhuma, para o refúgio não virar um jogo de gestão | |
-| A troca no protótipo (**Proposta**) | Como os enxertos estão fora do protótipo, a troca só dá o que já existe: óleo, cura da mão ferida, conserto do gancho, um rumor a mais | |
+| A troca no protótipo (**Proposta**) | Os enxertos vêm da fome da carruagem, e não da troca (`docs/run.md`, seção 5). A troca só dá o que já existe: óleo, cura da mão ferida, conserto do gancho, um rumor a mais | |
 
 Nos documentos, "run" é o jogo inteiro, até um final. O refúgio fica entre as **expedições** de uma mesma run.
 
@@ -698,6 +704,8 @@ Conversa do Matheus com o Leonardo e o Claude em 21/12 (card #97). O que os dois
 
 ### A última noite
 
+**Em aberto desde 22/12:** a run ganhou finais e pode acabar no meio (`docs/run.md`, seção 7). Falta escolher se o final em que o impostor toma o lugar do jogador substitui esta noite (card #180).
+
 O fim da run do protótipo (card #50). O Matheus aprovou em 22/12 que o impostor leva alguém junto; o Leonardo ainda não viu, então tudo aqui é **Proposta**.
 
 | Ponto | Escolha | Alternativa descartada |
@@ -705,15 +713,15 @@ O fim da run do protótipo (card #50). O Matheus aprovou em 22/12 que o impostor
 | Quando (**Proposta**) | De volta da última expedição, a placa Partir do mapa vira "Passar a noite", e o primeiro aperto só a troca por "Terminar a viagem": o segundo confirma. O jogador escolhe a hora, e pode antes conversar com todos no fogo | A noite cair sozinha na volta: tira a última conversa, quando o jogador já sabe que vai perder alguém |
 | O que o impostor faz (**Proposta**) | Cada impostor que dormiu no refúgio some e leva junto um humano que também estava lá, sorteado. Sem humano, some sozinho | Só ir embora: o erro na porta não custaria nada. Destruir o refúgio: um erro só apagaria todos os acertos |
 | O que ele deixa (**Proposta**) | A cena do "Erro com atraso" da ficha dele (`docs/visitantes.md`), contada em texto na tela de fechamento | As cenas montadas em 3D no acampamento: pedem a boneca, o véu e a máscara modelados. Ficam para um card próprio |
-| A tela de fechamento (**Proposta**) | "De manhã": uma linha para cada um que entrou na carruagem, com o que foi dele (era um impostor, sumiu nesta noite, continua aqui, caiu ou sumiu na estrada), e a placa para começar outra viagem | Uma página de diário: finais e diário estão fora do protótipo (`docs/prototipo.md`). Esta tela não é guardada em lugar nenhum |
+| A tela de fechamento (**Proposta**) | "De manhã": uma linha para cada um que entrou na carruagem, com o que foi dele (era um impostor, sumiu nesta noite, continua aqui, caiu ou sumiu na estrada), e a placa para começar outra viagem | Uma página de diário: o diário está fora do protótipo (`docs/prototipo.md`). Esta tela não é guardada em lugar nenhum |
 | Quem ficou de fora (**Proposta**) | A tela não fala de quem o jogador recusou: ele não descobre se acertou | Contar a natureza de todos: responde a dúvida, e a run seguinte perde o peso |
 
 ### No protótipo e a ordem de construção
 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
-| O que entra (**Decidido**) | Tudo o que esta seção decide, menos o que ela deixa para depois: a janela como entrada, a moeda e a carruagem que devora (ver `docs/prototipo.md`) | Só a espinha, deixando o clandestino e o cerco para depois do playtest. Ou só o conserto do teste, sem provar o ciclo |
-| A run do protótipo (**Decidido**) | 3 expedições pela Feira, com paradas e visitantes diferentes. Quem foi recusado pode bater de novo numa expedição seguinte. O impostor que entrou se revela no fim, e o protótipo acaba ali. Como só existe a Feira, o mapa escolhe a rota, não a região | 2 expedições: a troca na fogueira aconteceria uma vez só. Sem limite, até o jogador parar: difícil de equilibrar para o playtest |
+| O que entra (**Decidido**) | Tudo o que esta seção decide, menos o que ela deixa para depois: a janela como entrada e a moeda (ver `docs/prototipo.md`). A fome da carruagem entrou em 22/12 (`docs/run.md`) | Só a espinha, deixando o clandestino e o cerco para depois do playtest. Ou só o conserto do teste, sem provar o ciclo |
+| A run do protótipo (**Decidido** em 18/12; o objetivo, a rota e o fim **mudam**, Leonardo, 22/12, card #151, ver `docs/run.md`) | 3 expedições pela Feira, com paradas e visitantes diferentes. Quem foi recusado pode bater de novo numa expedição seguinte. O impostor que entrou se revela no fim, e o protótipo acaba ali. Como só existe a Feira, o mapa escolhe a rota, não a região | 2 expedições: a troca na fogueira aconteceria uma vez só. Sem limite, até o jogador parar: difícil de equilibrar para o playtest |
 | Como se constrói (**Decidido**) | Em fatias pela ordem da jornada, cada uma jogável sozinha (lista abaixo) | Um visitante de ponta a ponta primeiro: a porta seguiria quebrada para os outros. Por camada, primeiro todas as regras e depois todas as telas: semanas sem nada novo para jogar |
 
 1. **A porta:** Abrir e Deixar subir com retorno, a cena do Segurar com a disputa contra quem força, e o ritmo novo das batidas. É o card #94.

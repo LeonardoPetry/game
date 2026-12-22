@@ -96,6 +96,7 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 - `docs/guia-prompts-arte.md`: como montar os prompts da arte gerada por IA, com a paleta medida nas pranchas. É a fonte da verdade do estilo.
 - `docs/stack-tecnica.md`: a stack do primeiro protótipo (renderizador, regras e dados, som, pipeline de arte) e os pontos que eram abertos, decididos em 14/12.
 - `docs/prototipo.md`: o escopo decidido do primeiro protótipo (região, exploração, o que ele precisa provar, o que fica de fora) e onde está o plano.
+- `docs/run.md`: a run do protótipo depois da reforma [Pano]: o objetivo (encerrar o espetáculo da Feira), as três peças, o mapa de ramos, o Apresentador, a fome da carruagem, os finais e a ordem de construção. Vale sobre o brainstorm e o escopo do protótipo onde eles divergem.
 - `docs/arquitetura.md`: os contratos da fundação que todo código segue (regra separada da tela, estado da run, fatos, dados, sorteio, fluxo, save, imagem, tradução, entrada, áudio, pastas, qualidade). Vale sobre a stack onde os dois divergem.
 - `docs/visitantes.md`: os visitantes da porta (segredo, personalidade, perguntas e abertura, falas, rumores) e os prompts dos retratos deles.
 - `docs/lore.md`: a fundação da lore (o mundo que esqueceu como terminar as coisas, vestígios e essência, a carruagem e sua fome, os impostores, o ciclo entre as runs) e as perguntas que seguem em aberto para os autores.

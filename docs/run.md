@@ -1,0 +1,195 @@
+# A Carruagem — a run do protótipo
+
+22 de dez. de 2026 · Leonardo, com o Claude
+
+## Status deste documento
+
+Este documento diz o que o jogador tenta fazer numa run do protótipo, do refúgio ao teatro. É a reforma da run, dos cards marcados **[Pano]** no Trello. Onde ele diverge de `docs/brainstorm.md` ou de `docs/prototipo.md`, vale este, porque é o mais recente.
+
+- **Decidido:** as respostas do Leonardo no [card #151](https://trello.com/c/4JO8r8d6), em 22/12.
+- **Proposta:** o detalhe que veio dos cards, citado pelo número. Pode ser trocado sem custo.
+
+**Nada disto está no jogo ainda.** Na `main` só existem o som do aplauso (#154) e a cena de quem é levado (#150), e nada os dispara. O código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
+
+## 1. A run em uma página
+
+**Decidido:** o objetivo da run é **encerrar o espetáculo da Feira**. O jogador junta três peças, leva-as ao teatro e faz o pano descer.
+
+```
+ EXPEDIÇÃO 1              EXPEDIÇÃO 2                EXPEDIÇÃO 3
+ a última página          a corda do pano            a máscara
+ (acampamento)            (roda-gigante)             (carrossel)
+      │                        │                         │
+      └─► refúgio ─────────────┴─► refúgio               └─► TEATRO: o pano desce
+          a carruagem come         a carruagem cobra
+```
+
+Três forças apertam o jogador:
+
+- **O Apresentador** vem atrás da carruagem e leva gente.
+- **A carruagem** cobra comida a cada volta, e o que ela aceita é o que foi de alguém, ou alguém.
+- **A porta** continua a mesma: quem entra pode ser um impostor.
+
+Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/lore.md`), a Feira é um espetáculo que nunca acaba, e o jogador é quem o termina.
+
+## 2. As peças e o cartaz
+
+| Ponto | Escolha |
+| --- | --- |
+| As três peças (**Decidido**) | A última página, a corda do pano e a máscara |
+| Onde ficam (**Proposta**, #171) | A página no acampamento, a corda na roda-gigante e a máscara no carrossel. Hoje a máscara está no teatro: ela muda de lugar |
+| Como o jogador sabe o objetivo (**Proposta**, #171) | Um **cartaz do espetáculo** pregado na cabine, com três espaços vazios na forma das peças. Cada peça achada é pendurada ali. Não há tela de objetivo nem menu |
+| Perder uma peça (**Proposta**, #167 e #171) | Ela volta no ramo perigoso da expedição seguinte. A página nunca se perde: fica no acampamento, ao alcance do gancho |
+| Quando o teatro abre (**Proposta**, #171) | Só com as três peças. Nenhum caminho pode deixar a run sem saída, e um teste prova isso |
+
+## 3. O mapa de ramos
+
+**Decidido:** um mapa de ramos entra no lugar do anel de cinco pontos, e o jogador escolhe o lado **na bifurcação**. O mapa deixa de abrir de qualquer lugar com a tecla M.
+
+**Proposta** (#166, #167): três mapas feitos à mão, um por expedição. Eles ainda passam por um teste de papel antes do código.
+
+| Expedição | Caminho |
+| --- | --- |
+| 1 | Refúgio → **Achados** ou **Gente na estrada** → Acampamento → Refúgio |
+| 2 | Refúgio → **Achados** ou **Gente na estrada** → **Volta cedo**, **Estrada calma** ou **Cerco** → Roda-gigante → Refúgio |
+| 3 | Refúgio → **Estrada calma** ou **Estrada escura** → Carrossel → Teatro |
+
+- Só se anda para a frente, e o caminho deixado para trás é riscado.
+- A volta cedo da expedição 2 leva ao refúgio sem a corda.
+- No máximo um ícone por mapa mente. A pista da janela nunca mente.
+
+**A conferir no teste de papel:** o #167 diz que toda bifurcação tem dois lados, mas o mapa 2 mostra três opções no segundo passo. Ou são duas bifurcações seguidas, ou uma opção sai.
+
+### A bifurcação (**Proposta**, #168)
+
+1. Ao sair de uma parada, a carruagem anda alguns segundos e para.
+2. Cada janela lateral mostra uma estrada, com pistas do que há nela: luz, som, marcas no chão. Todo som tem um sinal visual junto.
+3. O jogador puxa a corda ao lado da janela, e a carruagem vira para aquele lado.
+4. A carruagem espera e nunca escolhe sozinha, mas o Apresentador continua vindo.
+
+### O mapa como item (**Proposta**, #170)
+
+- Fica num prego ao lado da porta. Ocupa as duas mãos, precisa de luz e não para o tempo.
+- Mostra o caminho, os ícones e os rumores, mas não leva a carruagem a lugar nenhum: quem escolhe a estrada é a bifurcação.
+- Pode falhar pela história: um impostor risca uma estrada falsa, ou a carruagem o come. A run segue pelas janelas.
+- **Volta atrás se**, no teste, a pessoa pega e devolve sem pensar. Aí ele abre de novo de qualquer lugar, e só a bifurcação fica.
+
+### O cerco e a estrada bloqueada
+
+- **Decidido:** o cerco só acontece a partir da segunda expedição.
+- **Proposta** (#176): ele sai do sorteio e mora no ramo perigoso da expedição 2. Enquanto dura, o aplauso some e o Apresentador não avança.
+- **Proposta** (#176): uma estrada bloqueada se abre com o gancho, mandando alguém descer ou pegando o caminho mais longo. Toda barreira tem pelo menos duas saídas.
+
+## 4. O Apresentador
+
+**Decidido:** ele persegue a carruagem, e o aplauso lento é o som dele. Os números e as regras finas seguem em teste no trecho do [card #153](https://trello.com/c/yoL6qogo).
+
+| Regra | Proposta (#157, #159) |
+| --- | --- |
+| A distância | Contada em segundos até a carruagem. Cai com o tempo, e nenhuma tela mostra o número |
+| Olhar o segura | Visto pela fresta, ele para e faz uma reverência, mais curta a cada olhada na mesma parada: 14, 10, 6 e 2 s. Ela acaba mesmo se ele estiver sendo visto. Partir zera a conta e o deixa para trás |
+| Saber onde ele está | O aplauso muda de volume, brilho e ritmo com a distância, e a poeira da porta treme no mesmo ritmo, para quem joga sem som. Ele nunca surge do nada |
+| Quando alcança | Leva alguém de dentro ou do estribo. Sem ninguém, leva o jogador |
+| Folga | Depois de um pico, de 30 a 45 s sem ameaça nova |
+| Por expedição | Na 1, aparece longe, na volta, e não alcança ninguém. Na 2, começa com o dobro da distância. Na 3, já está na estrada na partida |
+
+**O que o trecho de teste mudou em relação ao card, e falta escolher:**
+
+- No #157, a reverência dura mesmo sem ninguém olhar. No trecho, ele só para **enquanto é visto**.
+- No trecho, a corda do gancho vem numa manivela. Se for para o jogo, pede card próprio.
+
+**Falta resolver:** quando ele leva outra pessoa, precisa ficar claro que não foi o jogador. Em 22/12, o Leonardo viu a noiva ser levada da porta, a luz apagou e ele achou que tinha morrido.
+
+**Vigiar a estrada:**
+
+- **Proposta** (#158): a fresta abre sem ninguém batendo. Quem bate tapa a vista.
+- **Proposta** (#162): dá para pedir a quem está no banco que vigie. A pessoa só avisa, não provoca a reverência, e pode errar. O impostor erra mais, mas nenhum erro sozinho entrega ninguém.
+
+## 5. A fome da carruagem
+
+**Decidido:** a fome e dois enxertos entram no protótipo, depois que o trecho de teste passar (#155). Dá para alimentar a carruagem com uma pessoa.
+
+**Proposta** (#163):
+
+- Ela cobra uma vez a cada volta ao refúgio. Não há medidor.
+- Na expedição 1, come sozinha um achado que foi de alguém. A partir da 2, o jogador escolhe um objeto ou uma pessoa. Se não escolher, ela escolhe.
+- Dar uma pessoa é a acusação do jogador, e ele pode errar. O jogo nunca diz se ela era humana.
+- Na tela, a porta não fecha, a madeira do chão se abre, e um recrutado diz: "Ela quer uma coisa que foi de alguém".
+
+**Os dois enxertos (Proposta, #164):**
+
+| Enxerto | Vem de | O que faz | O preço |
+| --- | --- | --- | --- |
+| O olho, na parede de trás | Um lampião de alguém | Provoca uma reverência por estrada, sem o jogador olhar | Às vezes, ele olha para o jogador |
+| O braço, na escotilha | Uma luva ou ferramenta | Alcança o que o gancho não alcança | Fica com parte do que pega |
+
+O ouvido no teto, o enxerto de uma pessoa e o limite de enxertos ficam para o jogo completo.
+
+## 6. As três expedições
+
+Tudo aqui é **Proposta**, fora o que as seções acima decidem.
+
+### Expedição 1: aprender (#173, #181)
+
+- A cabine começa escura, e a luz cai primeiro no cartaz.
+- A primeira batida vem na primeira estrada. A primeira bifurcação não castiga nenhum lado.
+- **A última página está com quem bate no acampamento.** A pessoa a mostra pela fresta. Se entra, entrega. Se não, troca por óleo ou por um achado. Recusada ou perdida, a página fica ao alcance do gancho.
+- Cada mecânica aparece três vezes: ver sem risco, usar com calma e usar sob pressão.
+- Quem trava recebe ajuda em três passos: um som, depois uma fala ou um rangido, e só então uma linha de texto.
+
+### Expedição 2: escolher (#174, #176)
+
+- **A corda do pano está presa no alto da roda-gigante.** Um relâmpago a mostra de graça; a lanterna mostra na hora, mas gasta óleo. O primeiro relâmpago é garantido.
+- Depois, o jogador a fisga de memória, com o Apresentador chegando.
+- O cerco mora aqui, no ramo perigoso, e traz de volta uma peça perdida.
+
+### Expedição 3: a virada (#175, #179)
+
+- **A máscara do carrossel só passa no escuro.** Com a lanterna na janela, o carrossel para longe dela. É a única cena que contraria o que o jogo ensinou: até ali, luz e olhar protegem.
+- **O teatro:**
+  1. As peças saem do cartaz, uma por vez, e os espaços delas aparecem no palco.
+  2. O jogador veste a máscara, lê a última fala e puxa a corda, na mesma disputa do gancho, de costas para a porta.
+  3. O pano desce aos poucos, e o aplauso chega mais perto.
+  4. Se o Apresentador chega antes, leva alguém, e o jogador ainda pode puxar. Sem ninguém, leva o jogador.
+
+## 7. Como a run acaba
+
+**Decidido:** a run pode acabar em derrota no meio, antes do teatro.
+
+**Proposta** (#180): quatro finais, de até 30 s cada, em tempo real. Cada um começa por algo que o jogador fez.
+
+1. O pano desce. O Apresentador faz a última reverência, e o aplauso para.
+2. A carruagem come você.
+3. O Apresentador leva você.
+4. O impostor toma o seu lugar. É a verdade que `docs/lore.md` guarda em "O ciclo entre as runs".
+
+**As cutscenes (Decidido):** entram no jogo, mas depois; não se faz nenhuma agora. **Proposta:** até lá, a única que toma a câmera é a cena já pronta do #150, só na primeira vez que o Apresentador leva alguém (#160).
+
+## 8. A porta e os achados
+
+- **Os sinais do impostor** (**Proposta**, #178): espalhá-los entre as ações da porta, para as duas ações grátis não bastarem. Depende da saída escolhida no [#70](https://trello.com/c/Sdo9YYon). Todo impostor continua mostrando o mínimo de sinais.
+- **Os achados** (**Proposta**, #177): cada um cura a mão, serve de troca, alimenta a carruagem ou é uma peça. O mesmo pode servir a mais de um fim.
+
+## 9. A ordem de construção
+
+**Decidido:** as etapas 2 e 3 só começam se o trecho de teste passar (#155).
+
+| Etapa | O que entra | Cards |
+| --- | --- | --- |
+| 0. Decidir | As respostas e estes documentos | #151, #152 |
+| 1. Tensão | O trecho de teste. Depois dele, o tempo de verdade na estrada, o Apresentador, a fresta e o vigia | #150, #153 a #162 |
+| 2. Carruagem | A fome, os dois enxertos e a trilha que acelera | #163 a #165, #182, #185 |
+| 3. A run inteira | Mapas, bifurcação, cartaz, as três expedições, o teatro e os finais | #166 a #183 |
+
+**Congelado até o teste passar (Decidido):** as cenas da manhã, o uso dos móveis e a tela de título. A estrada e as paradas em 3D (#184) **não** congelam.
+
+**Duração:** de 35 a 45 minutos por run é um orçamento de tempo, ainda não medido. Quem mede é o playtest da run inteira (#183).
+
+## 10. Em aberto
+
+- **A última noite ou o final 4?** A última noite (#50) já fecha a run de hoje, e nela o impostor leva outro humano. O final 4 a substitui ou só acontece quando não sobra ninguém? (#180)
+- **Porão em grade (#58) ou poucos espaços sem grade (#177)?**
+- **A reverência dura sem ninguém olhar?** (seção 4)
+- **As três opções do mapa 2** (seção 3)
+- **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. Até ser escolhido, vale o Decidido de hoje.
+- **O playtest da run inteira (#183) substitui o #53?**

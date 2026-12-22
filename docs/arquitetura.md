@@ -295,7 +295,11 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | palco / camada / céu / chão / névoa | `stage` / `layer` / `sky` / `ground` / `fog` |
 | viagem (a carruagem andando na tela) | `ride` |
 | cena de quem é levado (do banco, pela porta) | `taken_scene` |
+| Apresentador / perseguição / reverência | `ringmaster` / `pursuit` / `bow` |
 | aplauso do Apresentador / uma palma | `applause` / `clap` |
+| espetáculo / peça (do espetáculo) / cartaz | `show` / `show_piece` / `playbill` |
+| bifurcação / ramo (do mapa) | `fork` / `branch` |
+| fome (da carruagem) / alimentar | `hunger` / `feed` |
 | parada | `stop` |
 | procurar (na parada) / relâmpago | `search` / `lightning` |
 | clima / seco / chuva / tempestade | `weather` / `dry` / `rain` / `storm` |
