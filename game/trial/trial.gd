@@ -4,7 +4,7 @@
 # built.
 #   "$G" --path . res://game/trial/trial.tscn
 # A throwaway prototype on a branch that does not reach main. It plays the real
-# game (game/main.tscn, a child) and breaks the contracts on purpose where a
+# game (game/main.tscn, brought in as a child) and breaks the contracts on purpose where a
 # proper version would take weeks: the pursuit is not in the core nor in the
 # save, and the run's state is set by hand here. None of it is to be merged.
 # What the player has: the door opens a gap with nobody there, to watch the road.
@@ -21,6 +21,7 @@ extends Node
 enum Part { ROAD_IN, STOP, ROAD_OUT, TAKEN, OVER }
 
 const Stage := preload("res://game/stage/stage.gd")
+const MAIN := preload("res://game/main.tscn")
 const LOG_FILE := "user://trecho_153.log"
 const REGION := &"region.feira"
 const ROAD_THERE := &"road.feira.gate_mask_theater"
@@ -67,7 +68,8 @@ var _numbers := Label.new()
 var _corner := KeyPrompt.make(&"leave_post", "ui.trial.stop_peeking")
 var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 
-@onready var _main: Node = $Main
+# First of all of them: the others are found inside it.
+@onready var _main: Node = _open_the_game()
 @onready var _carriage: Node3D = $Main/WorldView/World/Carriage
 @onready var _stage: Stage = $Main/WorldView/World/Carriage/Stage
 @onready var _view: StopView = $Main/WorldView/World/Carriage/StopView
@@ -83,11 +85,16 @@ var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 @onready var _again: KeyPrompt = $Curtain/End/Lines/Again
 
 
-# Before the game's own scenes are ready: they meet a run already on its way, with
-# the passenger on the bench.
-func _enter_tree() -> void:
+# The game's scenes come in only now, to a run already on its way with the passenger
+# on the bench. Not in _enter_tree: opened straight from the command line, this
+# scene enters the tree before the Game autoload has its catalog.
+func _open_the_game() -> Node:
 	Stage.ride_seconds = tuning.road_seconds
 	_lay_the_run()
+	var main := MAIN.instantiate()
+	add_child(main)
+	move_child(main, 0)
+	return main
 
 
 func _exit_tree() -> void:

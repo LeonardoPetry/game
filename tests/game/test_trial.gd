@@ -23,9 +23,9 @@ func before_each() -> void:
 	_trial.tuning = _trial.tuning.duplicate() as PursuitTuning
 	_trial.tuning.road_seconds = 6.0
 	_trial.tuning.knock_after = 1000.0
-	(_trial.get_node("Main/Posts") as CabinPosts).drives_mouse = false
 	Engine.time_scale = FAST
 	add_child(_trial)
+	_trial._posts.drives_mouse = false
 
 
 func after_each() -> void:
@@ -135,3 +135,14 @@ func _until(done: Callable) -> bool:
 		if left <= 0.0:
 			return false
 	return true
+
+
+# Matheus's first game on 22/12: opened as he opens it, the run was laid before the
+# catalog was loaded, and the tests, which open it late, saw nothing.
+func test_it_opens_straight_from_the_command_line() -> void:
+	var said: Array = []
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--quit-after", "20", TRIAL], said, true)
+	var text := "".join(said)
+	# Up to the accent: Windows reads the output in another encoding.
+	assert_string_contains(text, "0.0  come")
+	assert_false(text.contains("SCRIPT ERROR"), text)

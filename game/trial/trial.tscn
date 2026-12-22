@@ -1,7 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/trial/trial.gd" id="1_trial"]
-[ext_resource type="PackedScene" path="res://game/main.tscn" id="2_main"]
 [ext_resource type="Resource" path="res://game/trial/pursuit_tuning.tres" id="3_tuning"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="4_theme"]
 [ext_resource type="Script" path="res://game/ui/key_prompt.gd" id="5_prompt"]
@@ -9,8 +8,6 @@
 [node name="Trial" type="Node"]
 script = ExtResource("1_trial")
 tuning = ExtResource("3_tuning")
-
-[node name="Main" parent="." instance=ExtResource("2_main")]
 
 [node name="Curtain" type="CanvasLayer" parent="."]
 layer = 5
