@@ -125,7 +125,8 @@ func test_the_periscope_hangs_from_the_roof_with_its_eyepiece_at_the_eyes() -> v
 	var shape := _part("%PeriscopePick").get_node("Shape") as CollisionShape3D
 	var size := (shape.shape as BoxShape3D).size
 	var pick := AABB(shape.global_position - size / 2.0, size)
-	# The top 5 cm are the flange, against the roof
+	# The top 5 cm are the flange and its socket, against the roof; the grips go
+	# past the sight's box by a centimetre
 	for point: Vector3 in faces:
 		if point.y < 1.85 and not pick.grow(0.02).has_point(point):
 			fail_test("the sight does not find the periscope at %s, where it is seen" % point)

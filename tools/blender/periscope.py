@@ -10,8 +10,9 @@
 #
 # Changed from the reference on purpose: the tube is shorter for its width,
 # because the cabin has only 0.48 m between the roof and the eyepiece; the grips
-# are shorter, to stay where the sight finds the periscope; and of the four knobs one
-# is left, since the others would be about a pixel wide.
+# are shorter, so that only their last centimetre is past where the sight finds
+# the periscope; and of the four knobs one is left, since the others would be
+# about a pixel wide.
 # Left out: the collision. The player walks under it (the scene has none).
 #
 # Run: see tools/blender/LEIAME.md.
