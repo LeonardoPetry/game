@@ -17,6 +17,7 @@ extends Node
 ## A phrase began on the road. The tests, which cannot hear, listen to this.
 signal phrase_began(phrase: AudioStream)
 
+const Portrait := preload("res://game/door/portrait.gd")
 const CAMP: AudioStreamWAV = preload("res://assets/audio/music/refuge.wav")
 const PHRASES: Array[AudioStreamWAV] = [
 	preload("res://assets/audio/music/road_1.wav"),
@@ -29,8 +30,8 @@ const MUSIC := &"Music"
 const ROAD_DB := -6.0
 const CAMP_DB := -9.0
 const SILENT_DB := -60.0
-## Seconds of silence, at the least and most: as the road begins or the door is
-## left alone, and between two phrases.
+## Seconds of silence, at the least and most: as the road begins or once a visitor
+## is out of sight, and between two phrases.
 const AFTER := Vector2(2.0, 4.0)
 const BETWEEN := Vector2(15.0, 35.0)
 ## Seconds a phrase takes to leave when someone knocks, and the refuge's piece to
@@ -44,6 +45,8 @@ var _last: AudioStream
 var _wait := 0.0
 # Whether a phrase may play now, as of the last advance.
 var _free := false
+# Who was last at the door: gone for the core, they stay in view for a while yet.
+var _visitor := &""
 # How much of the phrase and of the refuge's piece is heard, from 0 to 1.
 var _road_share := 0.0
 var _camp_share := 0.0
@@ -73,8 +76,9 @@ func advance(seconds: float) -> void:
 
 	var free := Game.rules != null and not at_refuge and _nobody_near()
 	if free and not _free:
-		_wait = _rng.randf_range(AFTER.x, AFTER.y)
+		_wait = _rng.randf_range(AFTER.x, AFTER.y) + Portrait.departure_seconds(Game.rules, _visitor)
 	_free = free
+	_visitor = Game.rules.visitor_at_door() if Game.rules != null else &""
 	if _road.playing:
 		# One that began to leave goes on leaving, though the door is free again.
 		if not free or _road_share < 1.0:
@@ -82,11 +86,13 @@ func advance(seconds: float) -> void:
 		_hear(_road, ROAD_DB, _road_share)
 		if _road_share <= 0.0:
 			_road.stop()
-	elif free:
-		if _road_share > 0.0:
-			# The last phrase ended by itself.
-			_road_share = 0.0
-			_wait = _rng.randf_range(BETWEEN.x, BETWEEN.y)
+		return
+	# It reached its own end. One that was already leaving for a visitor has the
+	# silence of the visit instead, whether or not they are still there.
+	if _road_share >= 1.0:
+		_wait = _rng.randf_range(BETWEEN.x, BETWEEN.y)
+	_road_share = 0.0
+	if free:
 		_wait -= seconds
 		if _wait <= 0.0:
 			_begin_phrase()

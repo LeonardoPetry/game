@@ -5,6 +5,7 @@
 # Left out on purpose: how loud and how good it sounds, chosen by ear.
 extends GutTest
 
+const Portrait := preload("res://game/door/portrait.gd")
 const SEED := 20261222
 const FRAME := 1.0 / 30.0
 const A := &"visitor.a"
@@ -107,8 +108,8 @@ func test_nothing_plays_with_someone_at_the_door_and_it_waits_after_they_go() ->
 	Knocks.first(Game.rules)
 	_step(Piano.BETWEEN.y + 1.0)
 	assert_eq(_begun, [] as Array[AudioStream])
-	_send_away()
-	_step(Piano.AFTER.x - 0.5)
+	var goodbye := _send_away()
+	_step(goodbye + Piano.AFTER.x - 0.5)
 	assert_eq(_begun, [] as Array[AudioStream], "the piano came back on their heels")
 	_step(Piano.AFTER.y - Piano.AFTER.x + 1.0)
 	assert_eq(_begun.size(), 1)
@@ -133,6 +134,45 @@ func test_a_phrase_that_began_to_go_does_not_come_back() -> void:
 	_send_away()
 	_step(Piano.HUSH * 0.5 + 0.1)
 	assert_false(_road().playing)
+
+
+# The core lets a visitor go at once, but the door holds them while what they say
+# is read (Portrait.departure_seconds).
+func test_the_piano_waits_for_the_goodbye_to_be_read() -> void:
+	_set_out()
+	Knocks.first(Game.rules)
+	_step(1.0)
+	assert_true(Game.submit(IgnoreVisitor.new(A)))
+	var goodbye := Portrait.departure_seconds(Game.rules, A)
+	assert_gt(goodbye, 0.0, "nothing is said, so this proves nothing")
+	_step(goodbye + Piano.AFTER.x - 0.2)
+	assert_eq(_begun, [] as Array[AudioStream], "the piano played over the goodbye")
+	_step(Piano.AFTER.y - Piano.AFTER.x + 0.5)
+	assert_eq(_begun.size(), 1)
+
+
+# A phrase in its last seconds when someone knocks, or left alone to its end by the
+# pause: that is not one that ended by itself, and the long silence is not its due.
+func test_a_phrase_that_ends_while_it_leaves_does_not_ask_for_the_long_silence() -> void:
+	_reach_a_phrase()
+	Knocks.first(Game.rules)
+	_step(Piano.HUSH * 0.5)
+	_road().stop()
+	_step(1.0)
+	_step(_send_away() + Piano.AFTER.y + 0.5)
+	assert_eq(_begun.size(), 2)
+
+
+# The door is free again before the phrase has gone, and it ends on its own there.
+func test_a_phrase_that_ends_leaving_after_a_short_visit_keeps_the_short_silence() -> void:
+	_reach_a_phrase()
+	Knocks.first(Game.rules)
+	_step(Piano.HUSH * 0.25)
+	var goodbye := _send_away()
+	_step(Piano.HUSH * 0.25)
+	_road().stop()
+	_step(goodbye + Piano.AFTER.y + 0.5)
+	assert_eq(_begun.size(), 2)
 
 
 # The rule of the card: the piano is the same whoever knocks.
@@ -174,10 +214,12 @@ func _reach_a_phrase() -> void:
 	assert_eq(_begun.size(), 1)
 
 
-func _send_away() -> void:
+## Answers how long the door still shows them.
+func _send_away() -> float:
 	var visitor: VisitorInstance = Game.rules.state.visitors[A]
 	visitor.place = VisitorInstance.AWAY
 	assert_eq(Game.rules.visitor_at_door(), &"")
+	return Portrait.departure_seconds(Game.rules, A)
 
 
 # Frames of a tenth are enough: nothing here turns on less.
