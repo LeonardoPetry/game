@@ -126,24 +126,33 @@ func make_room(reach: float, presence: float) -> void:
 		(entry[1] as ShaderMaterial).set_shader_parameter(&"presence", presence if entry[0] < reach else 1.0)
 
 
-## Gives the ground the tone of a stop's earth along its painting, which stands
-## from one point to the other. 0 is the region's own ground.
-func earth_of_stop(from: Vector3, to: Vector3, tone: Color, presence: float) -> void:
+## Gives the ground the tone of the stops' earth along their paintings, two at
+## most: the ends of each (x and z of one, then of the other), its tone in linear
+## light and how much of it stands there. None is the region's own ground.
+func earth_of_stops(ends: PackedVector4Array, tones: PackedVector3Array, presences: PackedFloat32Array) -> void:
 	if _ground_material != null:
-		tone_earth(_ground_material, from, to, tone, presence)
+		tone_earth(_ground_material, ends, tones, presences)
 
 
-static func tone_earth(material: ShaderMaterial, from: Vector3, to: Vector3, tone: Color, presence: float) -> void:
-	material.set_shader_parameter(&"stop_from", Vector2(from.x, from.z))
-	material.set_shader_parameter(&"stop_to", Vector2(to.x, to.z))
-	material.set_shader_parameter(&"stop_tint", tone)
-	material.set_shader_parameter(&"stop_presence", presence)
+static func tone_earth(material: ShaderMaterial, ends: PackedVector4Array, tones: PackedVector3Array, presences: PackedFloat32Array) -> void:
+	# The arrays are copies here, filled up to the shader's two.
+	ends.resize(2)
+	tones.resize(2)
+	presences.resize(2)
+	material.set_shader_parameter(&"stop_ends", ends)
+	material.set_shader_parameter(&"stop_tones", tones)
+	material.set_shader_parameter(&"stop_presences", presences)
 
 
 ## Lights everything outside with this much lightning, from 0 to 1.
 func light_up(flash: float) -> void:
 	for entry: Array in _tints:
-		(entry[0] as ShaderMaterial).set_shader_parameter(&"tint", (entry[1] as Color) * (1.0 + FLASH_GAIN * flash))
+		(entry[0] as ShaderMaterial).set_shader_parameter(&"tint", flashed(entry[1], flash))
+
+
+## A colour outside with this much lightning on it, from 0 to 1.
+static func flashed(color: Color, flash: float) -> Color:
+	return color * (1.0 + FLASH_GAIN * flash)
 
 
 ## How fast the carriage rides `elapsed` seconds into a ride: it eases in, keeps

@@ -25,12 +25,13 @@ uniform float fog_begin = 6.0;
 uniform float fog_end = 60.0;
 // How far the carriage has ridden: the earth slides past it with the panels.
 uniform float traveled = 0.0;
-// The stop's painting on the ground, from one end to the other (x and z), the
-// tone of its earth as it is lit now, and how much of the painting stands there.
-uniform vec2 stop_from = vec2(0.0);
-uniform vec2 stop_to = vec2(0.0);
-uniform vec3 stop_tint : source_color = vec3(0.0);
-uniform float stop_presence : hint_range(0.0, 1.0) = 0.0;
+// The stops' paintings on the ground: two, since one leaves while the next
+// comes when another road is taken mid-ride. Each has its ends (x and z of one,
+// then of the other), the tone of its earth as it is lit now, in linear light,
+// and how much of the painting stands there.
+uniform vec4 stop_ends[2];
+uniform vec3 stop_tones[2];
+uniform float stop_presences[2];
 // How far from the painting the ground has all of its tone, and none of it.
 uniform vec2 stop_range = vec2(1.0, 7.0);
 
@@ -52,12 +53,22 @@ void fragment() {
 	if ((float(DITHER[cell.y * 4 + cell.x]) + 0.5) / 16.0 > presence) {
 		discard;
 	}
-	vec2 along = stop_to - stop_from;
-	float at = clamp(dot(place.xz - stop_from, along) / max(dot(along, along), 0.0001), 0.0, 1.0);
-	float away = distance(place.xz, stop_from + along * at);
-	float near_stop = stop_presence * (1.0 - smoothstep(stop_range.x, stop_range.y, away));
+	vec3 tones = vec3(0.0);
+	float weights = 0.0;
+	float bare = 1.0;
+	for (int i = 0; i < 2; i++) {
+		vec2 from = stop_ends[i].xy;
+		vec2 along = stop_ends[i].zw - from;
+		float at = clamp(dot(place.xz - from, along) / max(dot(along, along), 0.0001), 0.0, 1.0);
+		float away = distance(place.xz, from + along * at);
+		float weight = stop_presences[i] * (1.0 - smoothstep(stop_range.x, stop_range.y, away));
+		tones += stop_tones[i] * weight;
+		weights += weight;
+		bare *= 1.0 - weight;
+	}
+	vec3 tone = mix(tones / max(weights, 0.0001), tint, bare);
 	float detail = texture(earth, (standing ? UV : vec2(place.x + repeat_size * 0.5, place.z + traveled)) / repeat_size).r / earth_mean;
 	detail = mix(detail, 1.0, smoothstep(detail_range.x, detail_range.y, length(VERTEX)));
-	vec3 color = mix(tint, stop_tint, near_stop) * detail;
+	vec3 color = tone * detail;
 	ALBEDO = mix(color, fog_color, smoothstep(fog_begin, fog_end, length(VERTEX)));
 }

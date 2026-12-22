@@ -86,17 +86,17 @@ func test_the_painting_s_edges_thin_out_and_its_finds_do_not() -> void:
 func test_the_ground_takes_the_stop_s_earth_only_while_the_painting_stands_there() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	assert_eq(_ground(&"stop_presence"), 0.0, "the gate has the earth of a stop")
+	assert_eq(_earth_there(), 0.0, "the gate has the earth of a stop")
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	_step(FRAME)
-	assert_eq(_ground(&"stop_presence"), 0.0, "the earth came before the painting")
+	assert_eq(_earth_there(), 0.0, "the earth came before the painting")
 	assert_eq(_bank().get_shader_parameter(&"presence"), 0.0)
 	_ride_out()
-	assert_eq(_ground(&"stop_presence"), 1.0)
+	assert_eq(_earth_there(), 1.0)
 	assert_eq(_bank().get_shader_parameter(&"presence"), 1.0)
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	_ride_out()
-	assert_eq(_ground(&"stop_presence"), 0.0, "the earth of the stop left behind stayed")
+	assert_eq(_earth_there(), 0.0, "the earth of the stop left behind stayed")
 
 
 # The painting's shader multiplies its image by its light in linear light: the
@@ -105,11 +105,44 @@ func test_the_ground_beside_the_painting_has_its_light() -> void:
 	_go_to_stop()
 	var stop := Game.content.stop(ContentFixture.STOP)
 	var night := StopView.NIGHT.srgb_to_linear()
-	var want := (stop.ground_color.srgb_to_linear() * night).linear_to_srgb()
-	var tone: Color = _ground(&"stop_tint")
-	assert_almost_eq(tone.r, want.r, 0.001)
-	assert_almost_eq(tone.b, want.b, 0.001)
-	assert_eq(_bank().get_shader_parameter(&"stop_tint"), tone, "the bank and the ground differ")
+	var want := stop.ground_color.srgb_to_linear() * night
+	var tone: Vector3 = _ground(&"stop_tones")[0]
+	assert_almost_eq(tone.x, want.r, 0.001)
+	assert_almost_eq(tone.z, want.b, 0.001)
+	assert_eq(_bank().get_shader_parameter(&"stop_tones")[0], tone, "the bank and the ground differ")
+
+
+# REGRESSÃO — review of #119: the bank kept the night's tone in the flash, and
+# the dark cut came back for as long as it lasted.
+func test_the_bank_flashes_with_the_ground() -> void:
+	_go_to_stop()
+	var night: Color = _bank().get_shader_parameter(&"tint")
+	assert_eq(night, _ground(&"tint"))
+	_view._since_strike = 0.0
+	_step(FRAME)
+	assert_gt(_view.flash, 0.0, "no flash to look at")
+	assert_gt((_ground(&"tint") as Color).r, night.r)
+	assert_eq(_bank().get_shader_parameter(&"tint"), _ground(&"tint"))
+
+
+# REGRESSÃO — review of #119: with two paintings near their place, the ground
+# took the tone of the nearest alone, and jumped from one to the other.
+func test_two_paintings_on_the_way_both_tone_the_ground() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_ride_out()
+	var both := 0
+	var left := _view._here
+	_view._here = StopView.Painting.new(left.stop, left.fog())
+	_view.add_child(_view._here.root)
+	left.leave(_stage)
+	left._left_at = -2.5
+	_view._leaving.append(left)
+	_step(FRAME)
+	for presence: float in _ground(&"stop_presences"):
+		both += int(presence > 0.5)
+	assert_eq(both, 2)
 
 
 func test_the_bank_goes_from_the_painting_s_faded_side_down_to_the_ground() -> void:
@@ -753,6 +786,14 @@ func _layer() -> MeshInstance3D:
 
 func _ground(parameter: StringName) -> Variant:
 	return ((_stage.get_node("Ground") as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter(parameter)
+
+
+# How much of the stops' earth the ground has.
+func _earth_there() -> float:
+	var most := 0.0
+	for presence: float in _ground(&"stop_presences"):
+		most = maxf(most, presence)
+	return most
 
 
 func _bank() -> ShaderMaterial:

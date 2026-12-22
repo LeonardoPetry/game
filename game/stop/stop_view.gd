@@ -318,13 +318,13 @@ func _place_all() -> void:
 			_leaving.remove_at(index)
 			continue
 		old.place(offset)
-		old.light(NIGHT + FLASH_LIGHT * flash)
+		old.light(NIGHT + FLASH_LIGHT * flash, flash)
 		reach = maxf(reach, old.reach)
 		room = minf(room, 1.0 - presence_at(offset))
 	if _here != null:
 		var offset := _here.offset(stage)
 		_here.place(offset)
-		_here.light(NIGHT + LANTERN_LIGHT * _lantern + FLASH_LIGHT * flash)
+		_here.light(NIGHT + LANTERN_LIGHT * _lantern + FLASH_LIGHT * flash, flash)
 		_here.show_finds({
 			PERISCOPE: periscope_up,
 			LANTERN: _lantern_raised(),
@@ -338,18 +338,24 @@ func _place_all() -> void:
 		stage.light_up(flash)
 
 
-# The ground takes the earth of the painting that stands there the most: while
-# one leaves and the next comes, only one is ever near its place.
+# The ground takes the earth of the paintings that stand there. Another road
+# taken mid-ride leaves two of them near their place at once, so both count: only
+# the nearest made the ground jump from one to the other in a frame.
 func _tone_ground() -> void:
-	var nearest := _here
-	for old: Painting in _leaving:
-		if nearest == null or absf(old.offset(stage)) < absf(nearest.offset(stage)):
-			nearest = old
-	if nearest == null:
-		stage.earth_of_stop(Vector3.ZERO, Vector3.ZERO, Color.BLACK, 0.0)
-		return
-	var ends := nearest.ends()
-	stage.earth_of_stop(ends[0], ends[1], nearest.earth(), presence_at(nearest.offset(stage)))
+	var there: Array[Painting] = []
+	there.assign(_leaving)
+	if _here != null:
+		there.append(_here)
+	there = there.filter(func(p: Painting) -> bool: return presence_at(p.offset(stage)) > 0.0)
+	there.sort_custom(func(a: Painting, b: Painting) -> bool: return absf(a.offset(stage)) < absf(b.offset(stage)))
+	var ends := PackedVector4Array()
+	var tones := PackedVector3Array()
+	var presences := PackedFloat32Array()
+	for painting: Painting in there.slice(0, 2):
+		ends.append(painting.ends())
+		tones.append(painting.earth())
+		presences.append(presence_at(painting.offset(stage)))
+	stage.earth_of_stops(ends, tones, presences)
 
 
 # A stop's painting on the stage: its layers and the finds shown on them.
@@ -459,24 +465,30 @@ class Painting:
 		if crowd != null:
 			crowd.presence(StopView.presence_at(at))
 
-	## The two ends of the painting's foot, in the world.
-	func ends() -> Array[Vector3]:
+	## The two ends of the painting's foot in the world: x and z of each.
+	func ends() -> Vector4:
 		var layer := stop.layers[0]
-		var side := size_of(layer).x * 0.5
-		return [root.global_transform * Vector3(-side, 0.0, -layer.distance), root.global_transform * Vector3(side, 0.0, -layer.distance)]
+		var side := Vector3(size_of(layer).x * 0.5, 0.0, 0.0)
+		var middle := Vector3(0.0, 0.0, -layer.distance)
+		var left := root.global_transform * (middle - side)
+		var right := root.global_transform * (middle + side)
+		return Vector4(left.x, left.z, right.x, right.z)
 
-	## The tone of its earth in the light it has now, as the panel's shader
-	## makes it: the two colours multiply in linear light.
-	func earth() -> Color:
-		return (stop.ground_color.srgb_to_linear() * _light.srgb_to_linear()).linear_to_srgb()
+	## The tone of its earth in the light it has now, in linear light, where the
+	## panel's shader multiplies the two.
+	func earth() -> Vector3:
+		var tone := stop.ground_color.srgb_to_linear() * _light.srgb_to_linear()
+		return Vector3(tone.r, tone.g, tone.b)
 
-	func light(color: Color) -> void:
+	## `strike` is the lightning's part of it, from 0 to 1.
+	func light(color: Color, strike: float) -> void:
 		_light = color
 		for material: ShaderMaterial in _materials:
 			material.set_shader_parameter(&"tint", color)
 		if _bank != null:
-			var foot := ends()
-			Stage.tone_earth(_bank, foot[0], foot[1], earth(), 1.0)
+			# Away from the painting it is the region's ground, and flashes with it.
+			_bank.set_shader_parameter(&"tint", Stage.flashed(_fog.ground_color, strike))
+			Stage.tone_earth(_bank, PackedVector4Array([ends()]), PackedVector3Array([earth()]), PackedFloat32Array([1.0]))
 		if crowd != null:
 			crowd.light(color)
 
