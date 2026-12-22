@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import common as c  # noqa: E402
 import lamplighter as man  # noqa: E402
 from art_pipeline import retexture  # noqa: E402
-from lamplighter import HEAD_RECT, HEAD_SIZE, HIPS, LEG, MIDDLE, SCALE, SOLE, Figure, Picture, bump, smooth, texels, tube  # noqa: E402
+from lamplighter import HEAD_RECT, HEAD_SIZE, HIPS, LEG, MIDDLE, SCALE, SOLE, Figure, Picture, along, bump, smooth, texels, tube  # noqa: E402
 
 PORTRAITS = os.path.join(c.ROOT, "arte", "retratos", "originais")
 # Where each part is in the texture: x, y, width, height, in texels, y down. The
@@ -109,10 +109,6 @@ MOTHER = {
     "sleeve_from": 845, "hand_size": 1.02, "hand_seen": (822, 1140, 76, 100),
     "shoe": (712, 264, 2132),
 }
-
-
-def along(table, at):
-    return man.along(table, at)
 
 
 def crown(table, at, top):
@@ -210,12 +206,6 @@ def head(w, u, v):
     return np.stack([x + side * lift, y, depth - (w["relief"] * relief + nose) * facing], axis=-1)
 
 
-def outward_normals(p, middle):
-    n = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0))
-    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
-    return n * (-1.0 if np.sum(n * (p - middle)) < 0 else 1.0)
-
-
 def hair_and_face(w, p, n, views):
     front, profile, back = views
     x, y, depth = p[..., 0], p[..., 1], p[..., 2]
@@ -246,7 +236,7 @@ def add_head(fig, w, views):
     fig.skin(smaller(w, grid), np.concatenate([u, u[:3]]), np.concatenate([v, np.ones((3, u.shape[1]))]), HEAD_RECT,
              {"head": 1.0}, smaller(w, middle))
     p = head(w, *texels(HEAD_RECT))
-    face = hair_and_face(w, p, outward_normals(p, middle), views)
+    face = hair_and_face(w, p, man.normals(p, middle), views)
     fig.paint(HEAD_RECT, face, w["skin"])
     # The lid drawn down across the eye, the lashes at its foot.
     x, y = p[..., 0], p[..., 1]
@@ -363,8 +353,8 @@ def add_dress(fig, w, views):
     clear = 1375
     flank = profile.paint(850 + np.clip((p[..., 2] - 850) * 1.5, -200, 200), np.where(row < clear, clear + (clear - row) * 0.6, row))
     # The mother's shawl hangs over the top of her skirt, in front and behind.
-    high = 1190 if w is MOTHER else 940
-    row = np.where(row < high, high + (high - row) * 0.6, row) if w is MOTHER else row
+    if w is MOTHER:
+        row = np.where(row < 1190, 1190 + (1190 - row) * 0.6, row)
     fig.paint(SKIRT_RECT, front.paint(MIDDLE + seen, row) * w_front[..., None] + back.paint(MIDDLE - seen, row) * w_back[..., None]
               + flank * (1 - w_front - w_back)[..., None], w["cloth"])
 

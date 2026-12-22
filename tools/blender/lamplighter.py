@@ -170,13 +170,13 @@ def skin(u, v, tufts=1.0):
     return np.stack([x, y, depth - features(x, y) * facing], axis=-1)
 
 
-def normals(p):
+def normals(p, middle=np.array([0.0, 340.0, 830.0])):
     du = np.gradient(p, axis=1)
     dv = np.gradient(p, axis=0)
     n = np.cross(du, dv)
     n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
-    # Outward: away from the middle of the head.
-    out = p - np.array([0.0, 340.0, 830.0])
+    # Outward: away from the middle, which is his head's when none is given.
+    out = p - middle
     return n * np.where(np.sum(n * out, axis=(0, 1, 2)) < 0, -1.0, 1.0)
 
 
@@ -576,7 +576,7 @@ def add_limbs(fig, front, back, profile):
     fig.paint(GLOVE_RECT, profile.paint(885 + 70 * u, 1195 + 90 * v), CLOTH_EXPOSURE)
 
 
-def add_shoe(fig, side, name, ankle=ANKLE, sole=SOLE):
+def add_shoe(fig, side, name):
     """A boot along the foot, its toe turned a little out: round toe and heel, the
     waist drawn in between them, an instep that falls to the toe, a flat sole."""
     # Closer together at the two ends, which are round.
@@ -593,8 +593,8 @@ def add_shoe(fig, side, name, ankle=ANKLE, sole=SOLE):
     x = half * np.sin(angle)
     ahead = 180 - 262 * u
     turn = np.radians(14)
-    p = np.stack([side * (ankle[0] + x * np.cos(turn) + ahead * np.sin(turn)), sole - up,
-                  ankle[2] - ahead * np.cos(turn) + x * np.sin(turn)], axis=-1)
+    p = np.stack([side * (ANKLE[0] + x * np.cos(turn) + ahead * np.sin(turn)), SOLE - up,
+                  ANKLE[2] - ahead * np.cos(turn) + x * np.sin(turn)], axis=-1)
     fig.skin(p, u, 1 - up / top, SHOE_RECT, {f"foot.{name}": 1.0}, p.mean(axis=1, keepdims=True))
 
 
