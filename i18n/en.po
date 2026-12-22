@@ -39,9 +39,6 @@ msgid "ui.door.open"
 msgstr "Open"
 
 #. Door: hold the door shut against whoever knocks.
-msgid "ui.door.hold"
-msgstr "Hold the door"
-
 #. Door: take the visitor to travel outside, on the step (card #94).
 msgid "ui.door.let_climb"
 msgstr "Let them climb"

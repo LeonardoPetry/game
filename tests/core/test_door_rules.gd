@@ -508,7 +508,7 @@ func test_the_step_refuses_a_third() -> void:
 	assert_true(rules.has_room(VisitorInstance.INSIDE))
 
 
-# Card #103: the door's screen says how many fit ("A cabine está cheia (2 de
+# Card #103: the door's screen says how many fit ("Cabine cheia (2 de
 # 2)."), so the core says it, from the same place has_room reads it.
 func test_each_place_tells_how_many_fit() -> void:
 	var content := _three_visitors()

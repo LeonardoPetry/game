@@ -38,7 +38,7 @@ Os problemas que o card quer resolver:
 **Proposta.** Elas saíram da pesquisa de práticas consolidadas feita para o card (jogos de terror em primeira pessoa e jogos de conversa) e valem para toda tela nova:
 
 1. **A tela fica vazia por padrão.** Andando, só a mira. Quando ela aponta para algo usável, acende e mostra a tecla e o verbo: "[E] Atender a porta".
-2. **Só aparece o que dá para fazer agora.** O que não serve agora some (a lanterna fora da mão, a investigação já feita). O que existe mas está bloqueado aparece apagado e com o motivo: Abrir com a cabine cheia diz "A cabine está cheia (2 de 2)".
+2. **Só aparece o que dá para fazer agora.** O que não serve agora some (a lanterna fora da mão, a investigação já feita). O que existe mas está bloqueado aparece apagado e com o motivo: Abrir com a cabine cheia diz "Cabine cheia (2 de 2)".
 3. **Cada tipo de coisa tem um lugar fixo:** as falas embaixo à esquerda, as decisões à direita, o que se investiga no alto à esquerda, a reação do visitante no alto ao centro, e levantar no canto de baixo à direita.
 4. **As falas aparecem inteiras, numa lista.** A roda de diálogo ficou de fora: ela serve a um conjunto fixo de ações, não a falas. A paráfrase curta foi o erro que mais se repetiu em Mass Effect, Dragon Age 2 e Fallout 4, e o Starfield voltou à lista. Aqui pesa mais, porque um impostor se reconhece pelo detalhe da fala.
 5. **Uma decisão sem volta nunca fica na lista das falas.** Ela tem outra forma (a placa de madeira), outro lugar (a direita) e a própria tecla.
@@ -56,9 +56,9 @@ Os problemas que o card quer resolver:
 | Andando (prancha 5) | Só a mira. Sobre algo usável, a cruz e, ao lado, a tecla e o verbo do que ela aponta ("[E] Atender a porta", "[E] Pegar a lanterna"). Com nada a usar na cabine, embaixo à esquerda, "[M] Abrir o mapa", só até o jogador abrir o mapa pela primeira vez: no lugar da mira, a cada estrada, ela ficava na cara do jogador (Matheus, 22/12, card #137). Depois disso, a tecla está na pausa. Com a lanterna na mão, embaixo à direita, "[Q] Apagar a lanterna" ou "Acender"; a que não acende fica apagada, com "O pavio não pega." (card #92). A legenda da jornada continua baixa no meio | A dica do mapa, depois da primeira vez |
 | Sentado no banco ou agachado (card #125) | O mesmo de andando e, embaixo à direita, "[R] Levantar". Com a lanterna na mão, a dica dela vai para o lado, na mesma linha, abaixo da legenda da jornada. De pé, a mira no banco diz "[E] Sentar no banco"; a tecla de agachar só aparece na pausa (regra 1) | — |
 | No acampamento do refúgio (card #97) | O mesmo de andando, sem o "[M] Abrir o mapa": há uma clareira inteira para andar. A mira num tronco diz "[E] Sentar no tronco", e sentado aparece "[R] Levantar". Em quem está sentado no fogo, "[E] Conversar": o nome e uma fala dele, letra a letra, embaixo no meio; apertar de novo completa a fala e depois traz a próxima (card #133, **Proposta**) | — |
-| Porta, chegada (prancha 2) | À direita, as quatro decisões, sempre na mesma ordem, cada uma com a tecla ao lado: Abrir, Deixar subir, Segurar a porta, Ignorar. No alto à esquerda, as investigações (a fresta; Erguer a lanterna, com Q, só com ela na mão). Embaixo à esquerda, o nome, a fala e Falar com a tecla de usar. Embaixo à direita, "[R] Levantar" | Voltar ao refúgio |
+| Porta, chegada (prancha 2) | À direita, as quatro decisões, sempre na mesma ordem, cada uma com a tecla ao lado: Abrir, Deixar subir, Segurar, Ignorar. No alto à esquerda, as investigações (a fresta; Erguer a lanterna, com Q, só com ela na mão). Embaixo à esquerda, o nome, a fala e Falar com a tecla de usar. Embaixo à direita, "[R] Levantar" | Voltar ao refúgio |
 | Porta, conversa (prancha 1) | A lista das opções inteiras sob a fala, a ☞ na que tem o foco. O "…" e o encerrar ficam no fim da lista. A reação no alto ao centro | — |
-| Porta, cabine cheia (prancha 3) | Abrir apagado, com o motivo embaixo: "A cabine está cheia (2 de 2)". O mesmo para Deixar subir com o estribo cheio | O botão apagado sem motivo |
+| Porta, cabine cheia (prancha 3) | Abrir apagado, com o motivo embaixo: "Cabine cheia (2 de 2)". O mesmo para Deixar subir com o estribo cheio | O botão apagado sem motivo |
 | Porta, segurar (prancha 4) | Tudo sai, menos a fala do visitante e, no meio, a tecla de segurar grande, batendo, com "Segurar" embaixo e "A porta cede. Aperte sem parar!" no alto. Não aparece nenhum medidor de apertos (o preço nunca aparece) | — |
 | Janela (prancha 6) | O nome do lugar no alto à esquerda, "[Q] Erguer a lanterna" (só com ela na mão; a que não acende, uma vez por visita) e "[R] Levantar" | A placa do canto |
 | Periscópio | O anel da ocular, o nome do lugar e, embaixo à direita, "[Mouse] Olhar" (card #109) sobre "[R] Levantar". O esboço não tem prancha própria: segue a da janela | — |
@@ -81,13 +81,15 @@ Os problemas que o card quer resolver:
 | --- | --- | --- |
 | Investigações | Alto à esquerda, a 13 px da borda | Placa de madeira do #83 (`assets/graphics/ui/plaque.png`) |
 | Reação do visitante | Alto ao centro, a 9 px do topo | Texto com contorno escuro |
-| Decisões | Direita, a 13 px da borda, a partir de 96 px do topo | Placa de madeira, com a tecla do lado de dentro |
+| Decisões | Direita, a 13 px da borda, a partir de 96 px do topo, sem passar de 131 px de largura com a tecla (card #141) | Placa de madeira, com a tecla do lado de dentro |
 | Fala e opções | Embaixo à esquerda, numa caixa de 240 px de largura com fundo escuro a 80% | Nome, fala, um traço, a lista das opções |
 | Levantar | Canto de baixo à direita | A tecla e o verbo, sem placa |
 | Mira e o que ela usa | Centro | O ponto ou a cruz; a tecla e o verbo logo abaixo |
 | Nome do lugar (parada) | Alto à esquerda | Texto com contorno escuro |
 
 **No código (19/12):** a fonte de 11 px (seção 7) é mais larga que a do esboço, então três números mudaram. As decisões começam a 96 px, não a 77; a reação tem 180 px de largura, no meio; e a caixa da fala tem 240 px, não 213. Assim, as três reações juntas, cada uma em duas linhas, cabem acima das decisões e da caixa da fala (`tests/game/test_door_scene.gd`, `test_the_reactions_stand_apart_from_the_dialogue`).
+
+**Nada das decisões entra na abertura da porta** (card #141, **Proposta**). Na fresta, o rosto do visitante vai até a borda direita da abertura, em x 336 na grade, e é nele que se procuram os sinais. A tecla "Espaço" ao lado de "Segurar a porta" cobria metade dele. Por isso a placa diz só "Segurar", as quatro têm no mínimo 80 px, e o motivo de um lugar cheio cabe em uma linha. Uma tecla ou um texto novo aqui precisa caber nos 131 px (`tests/game/test_door_scene.gd`, `test_the_choices_keep_clear_of_the_door_s_opening`). Alternativa descartada: passar as placas para baixo ou para a esquerda, onde ficam a fala e as investigações.
 
 **A caixa da tecla** é desenhada pelo código na grade, como a mira: um retângulo de cantos levemente arredondados, com borda clara de 1 px e fundo escuro. No controle, os botões de uma letra (A, B, X, Y) ficam num círculo. As cores são as da paleta: borda `#B68F75` e fundo `#110B08`.
 

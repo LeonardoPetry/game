@@ -3,7 +3,9 @@
 # layers stand as flat panels beside the road, on both sides, each at its
 # distance, and the fog hides where they begin and end. The door is at the back
 # of the carriage and it rides away from it (decided by Leonardo on 16/12): the
-# side windows show the layers passing, the gap shows the road left behind.
+# side windows show the layers passing, the gap shows the road left behind, with
+# the same sky at its end (card #141: over the road there was only the fog's
+# flat colour).
 #
 # It only shows what the core decided: the stage of the region the carriage is
 # in, or the refuge's (card #127), where the run begins and the carriage only
@@ -218,8 +220,9 @@ func _show(stage: StageDef) -> void:
 	_add(_dome(sky_distance * 2.0, _material(null, stage.fog_color, null)), "FogDome")
 	_add(_ground(stage, sky_distance), "Ground")
 	var sky_material := _material(stage.sky, Color.WHITE, null)
-	for side: float in [-1.0, 1.0]:
-		_add(_sky(stage.sky, sky_material, sky_distance, side), "Sky")
+	_add(_sky(stage.sky, sky_material, sky_distance, -1.0), "SkyLeft")
+	_add(_sky(stage.sky, sky_material, sky_distance, 1.0), "SkyRight")
+	_add(_sky_behind(stage.sky, sky_material, sky_distance), "SkyBehind")
 	for index: int in stage.layers.size():
 		var layer := stage.layers[index]
 		var material := _material(layer.texture, Color.WHITE, stage)
@@ -272,14 +275,31 @@ func _slide() -> void:
 
 
 func _sky(image: Texture2D, material: ShaderMaterial, distance: float, side: float) -> MeshInstance3D:
+	var sky := _sky_panel(image, material, distance)
+	sky.position.x = side * distance
+	sky.rotation.y = -side * PI * 0.5
+	return sky
+
+
+# The sky at the end of the road, which the door looks at. It is slid to the
+# right as far as it still reaches the left sky: its middle, where the Feira's
+# moon is painted, goes behind the right one, or the moon would hang once more,
+# over whoever stands at the door. One too narrow for both stays in the middle.
+func _sky_behind(image: Texture2D, material: ShaderMaterial, distance: float) -> MeshInstance3D:
+	var sky := _sky_panel(image, material, distance)
+	sky.position.x = maxf((sky.mesh as QuadMesh).size.x * 0.5 - distance, 0.0)
+	sky.position.z = -distance
+	return sky
+
+
+func _sky_panel(image: Texture2D, material: ShaderMaterial, distance: float) -> MeshInstance3D:
 	var mesh := QuadMesh.new()
 	var height := 2.0 * distance * tan(SKY_HALF_ANGLE)
 	mesh.size = Vector2(height * image.get_width() / float(image.get_height()), height)
 	var sky := MeshInstance3D.new()
 	sky.mesh = mesh
 	sky.material_override = material
-	sky.position = Vector3(side * distance, GROUND_HEIGHT + height * 0.5, 0.0)
-	sky.rotation.y = -side * PI * 0.5
+	sky.position.y = GROUND_HEIGHT + height * 0.5
 	return sky
 
 
