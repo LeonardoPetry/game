@@ -35,6 +35,14 @@ func test_the_refuge_s_stage_needs_no_region() -> void:
 	assert_eq(ContentFixture.db(ContentFixture.with_refuge_stage()).errors, PackedStringArray())
 
 
+# A region with the refuge's stage would ride through the place it left.
+func test_a_region_with_the_refuge_s_stage_is_an_error() -> void:
+	var defs := ContentFixture.with_refuge_stage()
+	defs.erase(_stage(defs))
+	_find(defs, REGION).set(&"stage", _find(defs, ContentDB.REFUGE_STAGE))
+	_assert_error(defs, "%s: its stage is the refuge's" % REGION)
+
+
 func test_a_region_without_a_stage_is_an_error() -> void:
 	var defs := ContentFixture.region()
 	_find(defs, REGION).set(&"stage", null)

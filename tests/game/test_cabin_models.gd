@@ -1,8 +1,8 @@
 # The cabin's models of card #117 (tools/blender/): the walls, the door, the
 # bench, the hatch, the lantern and the periscope (card #124) made in Blender
 # replace the boxes and the sprite of cards #42 and #76. Their relief must stay clear of what moves or is
-# seen through: the door's opening, the windows, the cloth that unrolls over the
-# right window (card #98), the back wall behind the bench; and the lantern's
+# seen through: the door's opening, the windows, the cloths that unroll over the
+# windows (cards #98 and #127), the back wall behind the bench; and the lantern's
 # body must not shadow the light that burns inside it.
 #
 # Each test reads the triangles of the models as the scene places them.

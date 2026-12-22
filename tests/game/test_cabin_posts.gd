@@ -262,6 +262,21 @@ func test_the_left_cloth_comes_down_and_goes_back_up_alone() -> void:
 	assert_false(Game.rules.window_covered())
 
 
+# A run loaded with the left cloth down opens with it down, at once, and a run
+# swapped in rolls it to where that run has it.
+func test_the_left_cloth_follows_a_run_loaded_or_swapped_in() -> void:
+	Game.submit(CoverWindow.new(true))
+	var carriage := (load("res://game/carriage/carriage.tscn") as PackedScene).instantiate()
+	add_child_autofree(carriage)
+	var left := carriage.get_node("Cabin/LeftWindowCloth") as Node3D
+	assert_eq(left.get(&"shown"), 1.0, "the cloth of a loaded run is not down")
+	assert_true((left.get_node("Sheet") as MeshInstance3D).visible)
+	assert_eq(carriage.get_node("Cabin/WindowCloth").get(&"shown"), 0.0, "the right cloth is down too")
+	Game.start_run(SEED)
+	left.call(&"_process", 1.0)
+	assert_eq(left.get(&"shown"), 0.0, "the cloth of the run before stayed down")
+
+
 func _play_with_the_cloth(path: String, is_covered: Callable) -> void:
 	var cloth := _carriage().get_node(path) as Node3D
 	var sheet := cloth.get_node("Sheet") as MeshInstance3D

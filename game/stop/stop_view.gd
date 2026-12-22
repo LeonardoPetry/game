@@ -258,7 +258,8 @@ func _refresh() -> void:
 
 
 # The painting of the point the carriage is at now comes in; the one that was
-# here goes away behind it, or vanishes with the stage at the refuge.
+# here goes away behind it, or vanishes at the refuge, which
+# has a stage of its own and no stop.
 func _arrive() -> void:
 	var rules := Game.rules
 	var region := Game.content.region(rules.current_region()) if rules != null and rules.current_region() != &"" else null

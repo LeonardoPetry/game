@@ -402,6 +402,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: it has no stage" % region_def.id)
 		else:
 			problems.append_array(_check_refs(region_def.id, [region_def.stage]))
+			if region_def.stage.id == REFUGE_STAGE:
+				problems.append("%s: its stage is the refuge's" % region_def.id)
 	elif def is StageDef:
 		problems.append_array(_check_stage(def as StageDef))
 		if (def as StageDef).id != REFUGE_STAGE and _regions_by_stage.get((def as StageDef).id, 0) == 0:

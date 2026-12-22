@@ -55,8 +55,8 @@ const SKY_PAST_FOG := 1.5
 const EARTH_MEAN := 0.2
 ## What stands outside when the catalog has no stage for the place: the night of
 ## the cabin's blockout.
-const REFUGE_NIGHT := Color(0.13, 0.13, 0.15)
-const REFUGE_DOME_RADIUS := 30.0
+const BARE_NIGHT := Color(0.13, 0.13, 0.15)
+const BARE_DOME_RADIUS := 30.0
 ## How tall the sky is: twice the tangent of this angle times its distance,
 ## from the ground up, so its top ends near 60° above the eye. A side window
 ## shows about 20° above it (its top edge 0.35 m over the eye, 1 m away), so the
@@ -212,7 +212,7 @@ func _show(stage: StageDef) -> void:
 		remove_child(child)
 		child.queue_free()
 	if stage == null:
-		_add(_dome(REFUGE_DOME_RADIUS, _material(null, REFUGE_NIGHT, null)), "FogDome")
+		_add(_dome(BARE_DOME_RADIUS, _material(null, BARE_NIGHT, null)), "FogDome")
 		return
 	var sky_distance := stage.fog_end * SKY_PAST_FOG
 	_add(_dome(sky_distance * 2.0, _material(null, stage.fog_color, null)), "FogDome")
