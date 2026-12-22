@@ -15,24 +15,42 @@ const CAMP := "res://assets/graphics/refuge/%s.glb"
 const FINDS := "res://assets/graphics/finds/%s.glb"
 const CANDLE := Color(1.0, 0.62, 0.34)
 const LAMP := Color(1.0, 0.42, 0.28)
+## How a light burns, which gives each stop a mood of its own. FLICKER: a flame.
+## ORBIT: carried slowly round the middle of the stop, so what stands about it
+## sweeps the ground with its shadow. DYING: a lamp at its last oil, which fails
+## and comes back. EMBER: breathes. PASSED: someone crosses before it now and then.
+enum Burn { FLICKER, ORBIT, DYING, EMBER, PASSED }
+const ORBIT_REACH := 1.9
+const ORBIT_SECONDS := 18.0
 ## Of each stop: its pieces [model, x, z, turn, size], its lights [colour, energy,
-## range, where] and flames [where], and the clear ground it needs [x, z, radius].
+## range, where, how it burns (Burn)] and flames [where], and the clear ground it needs [x, z, radius].
 const STOPS := {
 	&"stop.feira.mask_theater": {
 		"pieces": [["mask_theater", 0.0, -9.25, 0.0, 1.0]],
-		"lights": [[CANDLE, 3.5, 5.5, Vector3(0.55, 2.3, -7.9)], [LAMP, 0.8, 3.0, Vector3(0.0, 2.6, -9.0)]],
+		"lights": [
+			# Footlights: the masks are lit from under the chin.
+			[CANDLE, 3.8, 5.4, Vector3(-0.5, 0.42, -7.0), Burn.FLICKER],
+			[CANDLE, 1.6, 4.0, Vector3(0.55, 2.3, -7.9), Burn.FLICKER], [LAMP, 1.4, 3.0, Vector3(0.0, 2.4, -9.0), Burn.EMBER],
+		],
 		"flames": [Vector3(0.55, 2.03, -8.25)],
 		"clear": [[0.0, -8.5, 4.8]],
 	},
 	&"stop.feira.carousel": {
 		"pieces": [["carousel", 0.0, -12.8, 0.0, 1.0]],
-		"lights": [[LAMP, 5.0, 6.0, Vector3(-2.1, 2.8, -9.8)], [LAMP, 5.0, 6.0, Vector3(2.1, 2.8, -9.8)]],
+		"lights": [
+			[CANDLE, 9.0, 10.0, Vector3(0.0, 2.5, -12.8), Burn.ORBIT],
+			[LAMP, 2.2, 5.0, Vector3(-2.1, 2.8, -9.8), Burn.FLICKER], [LAMP, 2.2, 5.0, Vector3(2.1, 2.8, -9.8), Burn.FLICKER],
+		],
 		"flames": [],
 		"clear": [[0.0, -12.0, 6.6]],
 	},
 	&"stop.feira.ferris_wheel": {
 		"pieces": [["ferris_wheel", 1.9, -14.0, -0.35, 1.0], ["booth", -2.6, -9.4, 0.3, 1.0]],
-		"lights": [[LAMP, 5.0, 5.0, Vector3(-2.4, 1.5, -8.2)], [LAMP, 2.0, 2.5, Vector3(-2.6, 1.7, -9.3)], [LAMP, 9.0, 11.0, Vector3(2.6, 1.0, -10.6)]],
+		"lights": [
+			# From behind the wheel: it and whoever stands before it are shapes.
+			[LAMP, 16.0, 15.0, Vector3(2.4, 1.6, -17.2), Burn.EMBER],
+			[LAMP, 7.0, 6.0, Vector3(-2.4, 1.5, -8.0), Burn.DYING], [LAMP, 2.0, 2.5, Vector3(-2.6, 1.7, -9.3), Burn.DYING],
+		],
 		"flames": [],
 		"clear": [[1.9, -14.0, 6.4], [-2.6, -9.0, 2.4]],
 	},
@@ -43,7 +61,7 @@ const STOPS := {
 			[CAMP % "fire_pit", 0.1, -10.3, 0.3, 1.0], [CAMP % "log_seat_0", 1.5, -11.2, 0.9, 1.0], [CAMP % "log_seat_1", -1.4, -11.3, -0.8, 1.0],
 			[CAMP % "crate", 2.3, -8.9, 0.4, 1.0], [CAMP % "sacks", -2.2, -9.3, 1.9, 1.0], [CAMP % "barrel", 5.9, -8.6, 0.0, 1.0],
 		],
-		"lights": [[LAMP, 5.0, 7.0, Vector3(2.6, 2.4, -14.7)], [CANDLE, 1.2, 3.5, Vector3(0.1, 0.35, -10.3)]],
+		"lights": [[LAMP, 5.0, 7.0, Vector3(2.6, 2.4, -14.7), Burn.PASSED], [CANDLE, 2.6, 4.5, Vector3(0.1, 0.4, -10.3), Burn.EMBER]],
 		"flames": [],
 		"clear": [[1.0, -13.0, 8.0], [4.4, -10.2, 3.2], [-3.6, -12.6, 3.2]],
 	},
@@ -58,6 +76,10 @@ const SPOTS := {
 
 var _lights: Array[OmniLight3D] = []
 var _energies: Array[float] = []
+var _burns: Array[Burn] = []
+var _middles: Array[Vector3] = []
+# The glass of the window someone passes behind, or null.
+var _window: StandardMaterial3D
 var _time := 0.0
 
 
@@ -110,7 +132,34 @@ func settle(view: Transform3D, along: float) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	for index: int in _lights.size():
-		_lights[index].light_energy = _energies[index] * (1.0 + 0.14 * sin(_time * 9.3 + index * 1.7) + 0.09 * sin(_time * 16.1 + index))
+		var strength := 1.0 + 0.14 * sin(_time * 9.3 + index * 1.7) + 0.09 * sin(_time * 16.1 + index)
+		match _burns[index]:
+			Burn.ORBIT:
+				strength = 1.0 + 0.06 * sin(_time * 7.1)
+				var turn := _time / ORBIT_SECONDS * TAU
+				_lights[index].position = _middles[index] + Vector3(cos(turn), 0.0, sin(turn)) * ORBIT_REACH
+			Burn.DYING:
+				strength *= failing(_time)
+			Burn.EMBER:
+				strength = 1.0 + 0.22 * sin(_time * 0.9 + index) + 0.05 * sin(_time * 6.7)
+			Burn.PASSED:
+				strength *= 1.0 - 0.8 * passing(_time)
+				if _window != null:
+					_window.albedo_color = RefugeCamp.RED_LIVE.darkened(0.65 * passing(_time))
+		_lights[index].light_energy = _energies[index] * strength
+
+
+## How much of a dying lamp is left now. Never out: a find may lie by it.
+static func failing(time: float) -> float:
+	var weak := smoothstep(0.35, 0.9, sin(time * 0.53) * sin(time * 0.29 + 1.0) + 0.35 * sin(time * 1.7))
+	var sputter := 0.5 + 0.5 * signf(sin(time * 23.0) + sin(time * 37.0) - 0.3)
+	return lerpf(1.0, 0.18 + 0.3 * sputter, weak)
+
+
+## How much whoever is in the lit wagon stands before its window now.
+static func passing(time: float) -> float:
+	var at := fposmod(time, 13.0)
+	return smoothstep(7.0, 7.5, at) * (1.0 - smoothstep(8.6, 9.3, at))
 
 
 func _build(def: Dictionary) -> void:
@@ -130,7 +179,10 @@ func _build(def: Dictionary) -> void:
 			mesh.layers = RefugeCamp.LAYERS
 			if mesh.name.begins_with("red_"):
 				# The theatre's red is a curtain; every other stop's is a lamp's glass.
-				mesh.material_override = _curtain() if path == "mask_theater" else _shining(RefugeCamp.RED_LIVE)
+				var glass := _curtain() if path == "mask_theater" else _shining(RefugeCamp.RED_LIVE)
+				mesh.material_override = glass
+				if path == "wagon_lit":
+					_window = glass
 				WorldView.mark_accent(mesh)
 			else:
 				WorldView.cover_accent(mesh)
@@ -141,11 +193,15 @@ func _build(def: Dictionary) -> void:
 		light.omni_range = entry[2]
 		light.position = (entry[3] as Vector3) + Vector3(0.0, Stage.GROUND_HEIGHT, 0.0)
 		light.omni_attenuation = 1.2
+		# The mist by the lights would hide the stop from the window.
+		light.light_volumetric_fog_energy = 0.6
 		light.light_cull_mask = RefugeCamp.CAMP_LAYER
 		light.shadow_enabled = _lights.is_empty()
 		add_child(light)
 		_lights.append(light)
 		_energies.append(light.light_energy)
+		_burns.append(entry[4])
+		_middles.append(light.position)
 	for at: Vector3 in def["flames"]:
 		var flame := MeshInstance3D.new()
 		var drop := SphereMesh.new()

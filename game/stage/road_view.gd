@@ -15,7 +15,7 @@ const FOG := Color("#241914")
 const FOG_BEGIN := 5.0
 const FOG_END := 55.0
 ## The lantern's light outside: how much stronger than in the cabin, and how far.
-const SPILL_GAIN := 5.0
+const SPILL_GAIN := 3.3
 const SPILL_RANGE := 14.0
 const MOON_ENERGY := 1.6
 const LAMP_ENERGY := 6.0
@@ -131,7 +131,7 @@ static func height_at(x: float, z: float) -> float:
 	var k := TAU / LOOP
 	var away := absf(x)
 	var side := -1.0 if x < 0.0 else 1.0
-	var bump := 0.11 * sin(k * 11.0 * z + x * 1.3) * sin(k * 7.0 * z - x * 0.9) * smoothstep(2.2, 4.5, away)
+	var bump := 0.11 * sin(k * 11.0 * z + x * 1.3) * sin(k * 7.0 * z - x * 0.9) * smoothstep(2.2, 4.5, away) * (1.0 - smoothstep(9.0, 15.0, away))
 	var bank := smoothstep(11.0, 34.0, away) * (2.2 + 1.3 * sin(k * 3.0 * z + side * 1.7) + 0.7 * sin(k * 5.0 * z + x * 0.2))
 	return bump + bank
 
@@ -151,7 +151,7 @@ func _build_ground() -> void:
 	ground.material_override = _ground
 	ground.layers = RefugeCamp.LAYERS
 	ground.extra_cull_margin = 8.0
-	# The low moon drew the mesh's own cells on the hills, as stripes.
+	# Nothing of it casts on anything but itself.
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
 
@@ -361,6 +361,9 @@ func _grass(side: float) -> void:
 	var scene := RefugeCamp.GRASS.instantiate()
 	var tuft: Mesh = ((scene if scene is MeshInstance3D else scene.find_children("*", "MeshInstance3D", true, false)[0]) as MeshInstance3D).mesh
 	var length := 6.0
+	# The camp's straw, darker: by the lantern it shone brighter than the masks.
+	var straw := tuft.surface_get_material(0).duplicate() as StandardMaterial3D
+	straw.albedo_color = straw.albedo_color.darkened(0.45)
 	for stretch: int in int(LOOP / length):
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
@@ -374,6 +377,7 @@ func _grass(side: float) -> void:
 			many.set_instance_transform(index, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(x, height_at(x, middle + z), z)))
 		var holder := MultiMeshInstance3D.new()
 		holder.multimesh = many
+		holder.material_override = straw
 		holder.layers = RefugeCamp.LAYERS
 		holder.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(holder)
@@ -392,7 +396,10 @@ func _lights() -> void:
 	_spill.name = "LanternSpill"
 	_spill.light_color = Color(1.0, 0.72, 0.45)
 	_spill.omni_range = SPILL_RANGE
-	_spill.omni_attenuation = 0.9
+	# Nearly even: with the natural fall-off, the ground under the window burned
+	# white before the light reached the fence.
+	_spill.omni_attenuation = 0.45
+	_spill.light_volumetric_fog_energy = 0.5
 	_spill.shadow_enabled = true
 	_spill.light_cull_mask = LAYER
 	add_child(_spill)
