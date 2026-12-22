@@ -798,6 +798,26 @@ msgstr "Não, no colo de mais ninguém. Ele estranha."
 msgid "line.mother.fire.5"
 msgstr "Ele tinha outro casaquinho. Ficou pra trás."
 
+#. O menino da máscara, já recrutado, sentado no fogo do refúgio: fala 1 de 5.
+msgid "line.masked_boy.fire.1"
+msgstr "Aqui não tem pano. Então ainda não pode acabar."
+
+#. O menino da máscara, já recrutado, sentado no fogo do refúgio: fala 2 de 5.
+msgid "line.masked_boy.fire.2"
+msgstr "Não precisa chegar pra lá. Eu caibo em qualquer canto."
+
+#. O menino da máscara, já recrutado, sentado no fogo do refúgio: fala 3 de 5.
+msgid "line.masked_boy.fire.3"
+msgstr "Perto do fogo a máscara esquenta. Eu aguento."
+
+#. O menino da máscara, já recrutado, sentado no fogo do refúgio: fala 4 de 5.
+msgid "line.masked_boy.fire.4"
+msgstr "Meu pai sabia todas as falas. Eu só sei a minha."
+
+#. O menino da máscara, já recrutado, sentado no fogo do refúgio: fala 5 de 5.
+msgid "line.masked_boy.fire.5"
+msgstr "Se ele perguntar, eu não saí do lugar."
+
 #. Antes de partir do refúgio: o título da lista de quem vai na expedição (card #133).
 msgid "ui.who_goes.title"
 msgstr "Quem vai?"

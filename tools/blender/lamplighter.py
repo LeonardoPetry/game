@@ -576,7 +576,7 @@ def add_limbs(fig, front, back, profile):
     fig.paint(GLOVE_RECT, profile.paint(885 + 70 * u, 1195 + 90 * v), CLOTH_EXPOSURE)
 
 
-def add_shoe(fig, side, name):
+def add_shoe(fig, side, name, ankle=ANKLE, sole=SOLE, size=1.0):
     """A boot along the foot, its toe turned a little out: round toe and heel, the
     waist drawn in between them, an instep that falls to the toe, a flat sole."""
     # Closer together at the two ends, which are round.
@@ -590,11 +590,11 @@ def add_shoe(fig, side, name):
     widest = 0.3 * top
     under = 9 * bump(u, 0, (0.62, 0), (0.12, 1)) + 7 * (1 - smooth(0, 0.12, u))
     up = np.where(high > 0, widest + (top - widest) * high, under + (widest - under) * (1 - np.abs(high) ** 0.45))
-    x = half * np.sin(angle)
-    ahead = 180 - 262 * u
+    x = size * half * np.sin(angle)
+    ahead = size * (180 - 262 * u)
     turn = np.radians(14)
-    p = np.stack([side * (ANKLE[0] + x * np.cos(turn) + ahead * np.sin(turn)), SOLE - up,
-                  ANKLE[2] - ahead * np.cos(turn) + x * np.sin(turn)], axis=-1)
+    p = np.stack([side * (ankle[0] + x * np.cos(turn) + ahead * np.sin(turn)), sole - size * up,
+                  ankle[2] - ahead * np.cos(turn) + x * np.sin(turn)], axis=-1)
     fig.skin(p, u, 1 - up / top, SHOE_RECT, {f"foot.{name}": 1.0}, p.mean(axis=1, keepdims=True))
 
 
