@@ -14,21 +14,25 @@ func after_each() -> void:
 
 # The water that stays in the low ground is black beside the dry earth.
 func test_the_low_ground_holds_dark_water() -> void:
-	var dry := await _mean(1.0, false)
-	var wet := await _mean(0.0, false)
+	var dry := await _mean(1.0)
+	var wet := await _mean(0.0)
 	assert_gt(dry, 0.02, "the ground is not lit: the test proves nothing")
 	assert_lt(wet, dry * 0.6)
 
 
-# The painting's light and dark is relief: a light from the side draws it.
-func test_the_painting_stands_out_under_a_light_from_the_side() -> void:
-	var plain := await _spread(false)
-	var painted := await _spread(true)
-	assert_gt(painted, plain + 0.02)
+# The painting's light and dark is relief: its ridges catch the light on the side
+# it comes from. On flat ground both sides would give the same picture.
+func test_the_painting_s_ridges_catch_the_light_from_its_side() -> void:
+	var from_left := await _render(1.0, true, 1.0)
+	var from_right := await _render(1.0, true, -1.0)
+	var most := 0.0
+	for x: int in range(8, SIZE.x - 8):
+		most = maxf(most, absf(from_left.get_pixel(x, 32).get_luminance() - from_right.get_pixel(x, 32).get_luminance()))
+	assert_gt(most, 0.05)
 
 
-func _mean(low: float, striped: bool) -> float:
-	var image := await _render(low, striped)
+func _mean(low: float) -> float:
+	var image := await _render(low, false)
 	var sum := 0.0
 	for y: int in SIZE.y:
 		for x: int in SIZE.x:
@@ -36,18 +40,7 @@ func _mean(low: float, striped: bool) -> float:
 	return sum / (SIZE.x * SIZE.y)
 
 
-func _spread(striped: bool) -> float:
-	var image := await _render(1.0, striped)
-	var least := 1.0
-	var most := 0.0
-	for x: int in range(8, SIZE.x - 8):
-		var light := image.get_pixel(x, SIZE.y / 2).get_luminance()
-		least = minf(least, light)
-		most = maxf(most, light)
-	return most - least
-
-
-func _render(low: float, striped: bool) -> Image:
+func _render(low: float, striped: bool, toward: float = 1.0) -> Image:
 	if is_instance_valid(_screen):
 		_screen.queue_free()
 	_screen = SubViewport.new()
@@ -62,7 +55,7 @@ func _render(low: float, striped: bool) -> Image:
 	camera.position = Vector3(5.0, 3.0, 0.0)
 	camera.rotation.x = -PI / 2.0
 	var sun := DirectionalLight3D.new()
-	sun.basis = Basis.looking_at(Vector3(1.0, -0.5, 0.0))
+	sun.basis = Basis.looking_at(Vector3(toward, -0.5, 0.0))
 	_screen.add_child(sun)
 	var earth := Image.create_empty(64, 64, false, Image.FORMAT_RGB8)
 	for x: int in 64:

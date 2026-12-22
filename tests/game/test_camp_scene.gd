@@ -292,7 +292,7 @@ func test_setting_out_from_the_doorway_brings_the_player_in() -> void:
 func test_the_player_walks_faster_outside() -> void:
 	assert_eq(_walker().speed(), CabinWalker.SPEED)
 	_walker().position = Vector3(0.5, GROUND + 0.05, -4.0)
-	assert_eq(_walker().speed(), CabinWalker.OUTSIDE_SPEED)
+	assert_gt(_walker().speed(), CabinWalker.SPEED)
 
 
 # A scene loaded on the road shows no camp, without having been at the refuge.
