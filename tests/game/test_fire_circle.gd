@@ -103,6 +103,18 @@ func test_the_fire_lights_whoever_sits_by_it() -> void:
 	assert_gt(lit, 0)
 
 
+# REGRESSÃO — Matheus, 22/12: the model was lowered to the log and its boots went
+# into the ground.
+func test_their_feet_are_on_the_ground() -> void:
+	for id: StringName in [A, B]:
+		_place(id, VisitorInstance.INSIDE)
+		var rider := _circle().rider_of(id)
+		for side: float in [-0.12, 0.12]:
+			var foot := _camp().to_local(rider.to_global(Vector3(side, 0.0, -0.5)))
+			var ground := _camp().height_at(foot.x, foot.z)
+			assert_between(foot.y - ground, -0.01, 0.02, "%s at %.2f" % [id, side])
+
+
 # --- Talking to them ---
 
 
@@ -122,6 +134,23 @@ func test_the_sight_finds_who_sits_there_and_talks_instead_of_sitting() -> void:
 	assert_true(_posts().use(seat))
 	assert_false(walker.seated, "sat on their lap")
 	assert_true(_talk().visible)
+
+
+# REGRESSÃO — review of #133: the lap's own body stood in front of the pick, so
+# the sight on the hands or the legs found nobody.
+func test_the_sight_finds_them_by_the_lap_and_the_legs_too() -> void:
+	_place(A, VisitorInstance.INSIDE)
+	await wait_physics_frames(2)
+	var seat := _circle().seat_of(A)
+	var walker := _posts().walker
+	for ahead: float in [0.8, 1.0]:
+		for height: float in [0.4, 0.6, 0.75, 0.9, 1.1]:
+			walker.global_position = seat.global_position - seat.global_basis.z * ahead
+			walker.place_eyes(1.0)
+			var way := seat.global_transform * Vector3(0.0, height, -0.3) - walker.eyes.global_position
+			walker.angles = Vector2(atan2(way.y, Vector2(way.x, way.z).length()), atan2(-way.x, -way.z))
+			walker.place_eyes(1.0)
+			assert_eq(walker.aimed(), seat, "from %.1f m, at %.2f m high" % [ahead, height])
 
 
 func test_the_log_is_a_seat_again_once_they_leave() -> void:
@@ -176,6 +205,20 @@ func test_the_line_does_not_ride_off_with_the_carriage() -> void:
 	Game.rules.state.region = ContentFixture.REGION
 	Game.state_changed.emit()
 	assert_false(_talk().visible)
+
+
+# REGRESSÃO — review of #133: the line was drawn over the open map, still
+# murmuring.
+func test_the_line_does_not_stay_over_the_map() -> void:
+	_place(A, VisitorInstance.INSIDE)
+	_say(A)
+	_posts().covered = true
+	_talk().advance(0.1)
+	assert_false(_talk().visible)
+	var voice := _talk().find_children("*", "AudioStreamPlayer", true, false)[0] as FireTalk.Voice
+	# The murmur goes in a short fade (visitor_voice.gd, hush).
+	voice.advance(0.5)
+	assert_false(voice.playing)
 
 
 # Looking away at the first word, they would seem to talk to the fire.

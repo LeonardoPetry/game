@@ -11,19 +11,21 @@
 class_name FireCircle
 extends Node3D
 
-## Where the hips go, from the log's place on the ground: the model is seated
-## for the cabin's bench, a little higher than a log.
-const HIPS := Vector3(0.0, -0.05, 0.02)
-## What the sight finds of someone seated, from the ground to over the head.
-const PICK := Vector3(0.75, 1.3, 0.65)
+## Where the hips go, from the log's place on the ground. Never lower than it:
+## the model's boots stand at its own zero.
+const HIPS := Vector3(0.0, 0.0, 0.02)
+## What the sight finds of someone seated, over the log's place: from the ground
+## to over the head, and ahead past the lap (SeatedRider.LAP), whose body would
+## stop the sight first.
+const PICK := AABB(Vector3(-0.375, 0.0, -0.6), Vector3(0.75, 1.3, 0.925))
 
 ## The logs in the order they are taken.
 var seats: Array[Area3D] = []
 
 var _riders: Dictionary[StringName, SeatedRider] = {}
 var _seats: Dictionary[StringName, Area3D] = {}
-# The box of a free log, to put back.
-var _free_box: Dictionary[Area3D, Vector3] = {}
+# What the sight finds of a free log, to put back.
+var _free_pick: Dictionary[Area3D, AABB] = {}
 
 
 func _ready() -> void:
@@ -82,24 +84,27 @@ func _sit(visitor_id: StringName, body: BodyDef, seat: Area3D) -> void:
 	rider.transform = seat.transform.translated_local(HIPS)
 	seat.set_meta(&"use", CabinPosts.TALK)
 	seat.set_meta(&"visitor", visitor_id)
-	_free_box[seat] = _box(seat).size
-	_resize(seat, PICK)
+	_free_pick[seat] = _pick(seat)
+	_set_pick(seat, PICK)
 
 
 func _leave(visitor_id: StringName) -> void:
 	var seat := _seats[visitor_id]
 	seat.set_meta(&"use", CabinPosts.LOG_SEAT)
 	seat.remove_meta(&"visitor")
-	_resize(seat, _free_box[seat])
+	_set_pick(seat, _free_pick[seat])
 	_riders[visitor_id].queue_free()
 	_riders.erase(visitor_id)
 	_seats.erase(visitor_id)
 
 
-func _box(seat: Area3D) -> BoxShape3D:
-	return (seat.get_node("Pick") as CollisionShape3D).shape as BoxShape3D
+func _pick(seat: Area3D) -> AABB:
+	var shape := seat.get_node("Pick") as CollisionShape3D
+	var size := (shape.shape as BoxShape3D).size
+	return AABB(shape.position - size * 0.5, size)
 
 
-func _resize(seat: Area3D, size: Vector3) -> void:
-	_box(seat).size = size
-	(seat.get_node("Pick") as CollisionShape3D).position.y = size.y * 0.5
+func _set_pick(seat: Area3D, to: AABB) -> void:
+	var shape := seat.get_node("Pick") as CollisionShape3D
+	(shape.shape as BoxShape3D).size = to.size
+	shape.position = to.get_center()

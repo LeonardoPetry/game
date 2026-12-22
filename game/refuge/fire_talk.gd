@@ -60,6 +60,10 @@ func _process(delta: float) -> void:
 func advance(seconds: float) -> void:
 	if not visible:
 		return
+	# Nobody is heard over the open map.
+	if posts.covered:
+		_hush()
+		return
 	_elapsed += seconds
 	var spelling := _spelling_seconds()
 	_line.visible_ratio = clampf(_elapsed / spelling, 0.0, 1.0)
