@@ -411,6 +411,15 @@ func test_the_real_catalog_gives_every_visitor_a_voice() -> void:
 		assert_not_null(visitor.voice, "%s has no voice" % visitor.id)
 
 
+# The player tells who knocks before going to the door (card #138).
+func test_every_visitor_of_the_game_has_a_knock_of_their_own() -> void:
+	var heard: Array[AudioStream] = []
+	for visitor: VisitorDef in ContentDB.load_dir().visitors():
+		assert_not_null(visitor.knock, "%s has no knock" % visitor.id)
+		assert_does_not_have(heard, visitor.knock, "%s has another's knock" % visitor.id)
+		heard.append(visitor.knock)
+
+
 # REGRESSÃO — card #111: the four sounded alike. Each has a murmur of its own.
 func test_no_two_visitors_share_a_voice() -> void:
 	var heard: Array[AudioStream] = []

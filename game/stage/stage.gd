@@ -159,6 +159,11 @@ static func flashed(color: Color, flash: float) -> Color:
 	return color * (1.0 + FLASH_GAIN * flash)
 
 
+## How fast the carriage rides now, from 0 (halted) to 1 (TOP_SPEED).
+func pace() -> float:
+	return ride_speed(_ride_elapsed) / TOP_SPEED
+
+
 ## How fast the carriage rides `elapsed` seconds into a ride: it eases in, keeps
 ## TOP_SPEED and eases out, so the stage never jerks.
 static func ride_speed(elapsed: float) -> float:

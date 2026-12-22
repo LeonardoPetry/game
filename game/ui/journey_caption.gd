@@ -12,8 +12,8 @@
 # Since card #99 it says the noise a stowaway makes (stowaway_heard), and never
 # who: that somebody climbed (stowaway_climbed) shows nowhere.
 # Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
-# since noticing the silence is the clue, and the sound itself, which card #38
-# brings; the caption stays for who plays without sound.
+# since noticing the silence is the clue, and the sound itself
+# (game/sound/game_sounds.gd); the caption stays for who plays without sound.
 class_name JourneyCaption
 extends Label
 

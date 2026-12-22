@@ -1,7 +1,9 @@
 # Command line of the audio pipeline (card #38). Run from the repo root:
 #
-#   python tools/audio_pipeline loop <original.wav> <saida.wav>
+#   python tools/audio_pipeline loop <original> <saida.wav>
 #                                    [--start S] [--end S] [--crossfade S] [--rate HZ]
+#   python tools/audio_pipeline clip <original> <saida.wav> --start S --end S
+#   python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
 #   python tools/audio_pipeline syllables <bruto> <pasta> [--start S] [--end S]
 #                                         [--first-take N] [--rate HZ] [--whisper]
 #   python tools/audio_pipeline murmur <pasta> <saida.wav> --pitch HZ --formant R
@@ -12,6 +14,10 @@
 #       --rate (48000 by default) and folds the end over the start with a
 #       crossfade of --crossfade seconds (2 by default), so Godot can repeat
 #       it without a click. Writes 16-bit WAV and prints its length.
+# clip: cuts a sound that plays once (card #138, clip.py), mono and at one level.
+#       With --at, one take of --length seconds from the first hit after each
+#       start, written as
+#       <saida>_1.wav, <saida>_2.wav...; if one is refused, none is written.
 # syllables: cuts the spoken syllables of a raw take of som/silabas (card #46)
 #       between --start and --end, one mono WAV per syllable at --rate (24000
 #       by default: the voice goes through the door's low-pass), named
@@ -30,6 +36,7 @@ import argparse
 import os
 import sys
 
+import clip
 import loop
 import murmur
 import syllables
@@ -49,6 +56,13 @@ def main(argv):
     cmd.add_argument("--end", type=float, default=None)
     cmd.add_argument("--crossfade", type=float, default=2.0)
     cmd.add_argument("--rate", type=int, default=48000)
+    cmd = sub.add_parser("clip", help="cut a sound that plays once")
+    cmd.add_argument("original")
+    cmd.add_argument("saida")
+    cmd.add_argument("--start", type=float)
+    cmd.add_argument("--end", type=float)
+    cmd.add_argument("--at", type=lambda text: [float(s) for s in text.split(",")])
+    cmd.add_argument("--length", type=float)
     cmd = sub.add_parser("syllables", help="cut a raw take into one file per syllable")
     cmd.add_argument("original")
     cmd.add_argument("pasta")
@@ -66,13 +80,19 @@ def main(argv):
     cmd.add_argument("--seconds", type=float, default=16.0)
     cmd.add_argument("--seed", type=int, default=1)
     args = parser.parse_args(argv)
+    if args.command == "clip":
+        whole = args.start is not None and args.end is not None
+        takes = args.at is not None and args.length is not None
+        if whole == takes:
+            parser.error("clip pede --start e --end, ou --at e --length")
+        return _clip(args)
     if args.command == "syllables":
         return _syllables(args)
     if args.command == "murmur":
         return _murmur(args)
 
     try:
-        samples, rate = loop.read_wav(args.original)
+        samples, rate = loop.read_audio(args.original)
         samples = loop.trim(samples, rate, args.start, args.end)
         samples, rate = loop.decimate(samples, rate, args.rate)
         samples = loop.make_loop(samples, rate, args.crossfade)
@@ -84,6 +104,30 @@ def main(argv):
         os.makedirs(folder, exist_ok=True)
     loop.write_wav(args.saida, samples, rate)
     print("%s: %.2f s, %d Hz, %d canais" % (args.saida, len(samples) / rate, rate, samples.shape[1]))
+    return 0
+
+
+def _clip(args):
+    if args.at is None:
+        cuts = {args.saida: (args.start, args.end)}
+    else:
+        stem, extension = os.path.splitext(args.saida)
+        cuts = {"%s_%d%s" % (stem, n, extension): at for n, at in enumerate(args.at, 1)}
+    try:
+        samples, rate = loop.read_audio(args.original)
+        if args.at is not None:
+            starts = {path: clip.attack(samples, rate, at, args.length) for path, at in cuts.items()}
+            cuts = {path: (start, start + args.length) for path, start in starts.items()}
+        made = {path: clip.make(samples, rate, start, end) for path, (start, end) in cuts.items()}
+    except ValueError as err:
+        print("erro: %s" % err, file=sys.stderr)
+        return 1
+    folder = os.path.dirname(args.saida)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    for path, piece in made.items():
+        loop.write_wav(path, piece, rate)
+        print("%s: %.2f s, %d Hz" % (path, len(piece) / rate, rate))
     return 0
 
 

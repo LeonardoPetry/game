@@ -21,7 +21,8 @@
 # #97): the body falls onto whatever floor is under it, the cabin's or the
 # camp's ground, and walks faster outside, where the camp is twenty metres
 # across and not two.
-# Left out on purpose: the carriage's sway on the road, steps and their sound,
+# Left out on purpose: the carriage's sway on the road, the sound of the
+# steps (game/sound/game_sounds.gd),
 # and an adjustable field of view (docs/brainstorm.md, "Em aberto").
 class_name CabinWalker
 extends CharacterBody3D

@@ -12,7 +12,7 @@
 # It stays closed while the door or the road takes the player away, and waits
 # where it was under the map.
 # Left out on purpose: the art of the hook and the rope, drawn here by script
-# until it is generated; the sounds (#38); the grafts that change the gathering,
+# until it is generated; the sounds (game/sound/game_sounds.gd); the grafts that change the gathering,
 # which the prototype does not have.
 class_name HookView
 extends Node3D
