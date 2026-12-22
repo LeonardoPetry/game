@@ -666,6 +666,18 @@ func _fog() -> void:
 # The carriage itself is the cabin's (game/carriage/carriage_exterior.gd, card
 # #128); here is only what stops the player at its wheels and its shafts.
 func _carriage_body() -> void:
+	# What the lit ground gives back to the carriage: alone, the fire's own light
+	# leaves the largest thing in the camp as dark as the trees.
+	for at: Vector3 in [Vector3(-2.6, 1.6, -2.6), Vector3(3.6, 1.6, 0.6)]:
+		var bounce := OmniLight3D.new()
+		bounce.light_color = FIRE_COLOR
+		bounce.light_energy = 1.5
+		bounce.omni_range = 7.0
+		bounce.light_specular = 0.0
+		bounce.light_volumetric_fog_energy = 0.0
+		bounce.light_cull_mask = Exterior.SHELL_LAYER
+		bounce.position = at
+		add_child(bounce)
 	# Behind the sill and under the floor: past either, it is a kerb at the top
 	# of the steps, and the player could go down but never back up.
 	_block(Vector3(3.5, 0.8, 5.9), Vector3(0.0, 0.4, 3.02))
