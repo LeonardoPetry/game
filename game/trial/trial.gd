@@ -154,6 +154,7 @@ func _ready() -> void:
 	_figure.stamped.connect(_heard.stamp)
 	_figure.dragged.connect(_heard.drag)
 	_figure.cracked.connect(_heard.crack)
+	_figure.dropped.connect(_on_dropped)
 	add_child(_voice)
 	_numbers.position = Vector2(8.0, 8.0)
 	_numbers.visible = false
@@ -379,6 +380,11 @@ func _click(delta: float) -> void:
 	elif _until_click <= 0.0:
 		_until_click = 1.0
 		_heard.ratchet(_winch.speed)
+
+
+func _on_dropped() -> void:
+	_heard.slam()
+	_carriage.call(&"tremble", 1.0, false)
 
 
 func _on_yanked() -> void:

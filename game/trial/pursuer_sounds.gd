@@ -36,6 +36,7 @@ const RATCHETS: Array[AudioStream] = [
 	preload("res://assets/audio/trial/ratchet_3.wav"),
 	preload("res://assets/audio/trial/ratchet_4.wav"),
 ]
+const SLAM := preload("res://assets/audio/door/forced.wav")
 const YANK := preload("res://assets/audio/hook/snap.wav")
 const CRACK := preload("res://assets/audio/trial/crack.wav")
 const BREATH := preload("res://assets/audio/trial/breath.wav")
@@ -56,6 +57,9 @@ const SILENT := -80.0
 ## The winch: the ratchet when slowest and fastest, and the rope pulled back.
 const RATCHET_DB := Vector2(-20.0, -5.0)
 const YANK_DB := -2.0
+## His drop onto the road is heard from anywhere he can be seen.
+const SLAM_FROM := 90.0
+const SLAM_DB := 4.0
 ## Near the camera the engine raises a placed sound by itself, up to this: at its
 ## own 6 dB his claps clipped with the door open.
 const LOUDEST := -3.0
@@ -79,6 +83,7 @@ var _drone := AudioStreamPlayer.new()
 # The winch is by the player's hands, not on the road.
 var _ratchet := AudioStreamPlayer.new()
 var _pulled := AudioStreamPlayer.new()
+var _slam := AudioStreamPlayer.new()
 
 
 func _init(tuning: PursuitTuning) -> void:
@@ -95,6 +100,9 @@ func _ready() -> void:
 	for near: AudioStreamPlayer in [_ratchet, _pulled]:
 		near.bus = &"Interior"
 		add_child(near)
+	_slam.bus = &"Door"
+	_slam.stream = SLAM
+	add_child(_slam)
 	_ratchet.max_polyphony = 4
 	_pulled.stream = YANK
 	_pulled.volume_db = YANK_DB
@@ -134,6 +142,15 @@ func ratchet(speed: float) -> void:
 
 func yank() -> void:
 	_pulled.play()
+
+
+## Bones and weight at once: the crack low and loud, the blow under it.
+func slam() -> void:
+	_slam.volume_db = _level(SLAM_FROM, SLAM_DB)
+	_slam.pitch_scale = 0.62
+	_slam.play()
+	_bones.volume_db = _level(SLAM_FROM, 6.0)
+	_play(_bones, CRACK, 0.6)
 
 
 func crack() -> void:

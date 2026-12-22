@@ -23,6 +23,8 @@ extends Node3D
 signal stamped
 signal dragged
 signal cracked
+## He is down on his hands and feet, all at once.
+signal dropped
 
 const Stage := preload("res://game/stage/stage.gd")
 const MODEL := preload("res://assets/graphics/visitors/presenter.glb")
@@ -53,8 +55,13 @@ const LEFT_NEAR := 1.2
 const CATCH_UP := 1.5
 const STRIDE_RATE_RUNNING := 8.0
 const POSES_RUNNING := 14.0
-## Seconds he takes to turn over, and to stand up again.
-const TURN_SECONDS := 0.9
+## The drop: he shakes for so many seconds, is down in TURN_SECONDS (slowly turning
+## over, he showed how it was done; Matheus, 22/12), sinks this share of his height
+## under his own weight and stays stock still, staring, before he comes.
+const SHAKE_SECONDS := 0.45
+const TURN_SECONDS := 0.13
+const SINK := 0.55
+const STILL_SECONDS := 0.6
 ## On his hands and feet: how high his hips are, how far out and along the road from
 ## the hips or the shoulders each hand and foot comes down, how far it goes in a step
 ## and how high it is lifted.
@@ -105,6 +112,9 @@ var _still := 0.0
 var _stride := 0.0
 var _left := 0.0
 var _running := false
+# Since he was down; negative while he shakes before it.
+var _down_for := 0.0
+var _shaking := false
 # The middle of his face, beside him.
 var _face := Vector3.ZERO
 var _run := 0.0
@@ -141,10 +151,12 @@ func show_at(seconds: float, bowing: bool, delta: float) -> void:
 	_run = move_toward(_run, 1.0 if _running else 0.0, delta / TURN_SECONDS)
 	clap = maxf(clap - delta * 1.8, 0.0)
 	_still = _still + delta if bowing else 0.0
-	if not standing:
+	if not standing and not (_running and _down_for < STILL_SECONDS):
 		_step_on(delta)
 	_since_pose += delta
-	if _since_pose < 1.0 / (POSES_RUNNING if _running else POSES * haste):
+	var turning := _run > 0.0 and _run < 1.0
+	var landing := _running and _down_for < STILL_SECONDS
+	if not (turning or landing or _shaking) and _since_pose < 1.0 / (POSES_RUNNING if _running else POSES * haste):
 		return
 	_since_pose = 0.0
 	if not bowing:
@@ -168,23 +180,28 @@ func below() -> float:
 
 
 func _place(seconds: float) -> Vector3:
-	return Vector3(BESIDE, Stage.GROUND_HEIGHT, -AT_DOOR - seconds * METRES_PER_SECOND - _left - CRAWL_BACK * smoothstep(0.0, 1.0, _run))
+	return Vector3(BESIDE, Stage.GROUND_HEIGHT, -AT_DOOR - seconds * METRES_PER_SECOND - _left - CRAWL_BACK * smoothstep(12.0, 4.0, seconds) * _run)
 
 
 # The road runs smoothly, so he goes with it at every frame, not by poses.
 func _be_left(seconds: float, bowing: bool, delta: float) -> void:
 	if bowing and not _running:
 		_left += ground_speed * delta
-		_running = _left > lerpf(LEFT_FAR, LEFT_NEAR, clampf(1.0 - seconds / 30.0, 0.0, 1.0))
-		if _running:
-			cracked.emit()
-	elif _left > 0.0 and _running and _run < 0.95:
-		# Turning over, he is still on the road that takes him.
+		var far := lerpf(LEFT_FAR, LEFT_NEAR, clampf(1.0 - seconds / 30.0, 0.0, 1.0))
+		_running = _left > far + SHAKE_SECONDS * ground_speed
+		_shaking = watched and _left > far
+	elif _running and _down_for < STILL_SECONDS:
+		# Until he comes, the road takes him still.
 		_left += ground_speed * delta
 	else:
 		_left = move_toward(_left, 0.0, CATCH_UP * delta)
 	# His bows spent, he comes on his hands and feet from the first.
 	_running = watched and (_running or not bowing)
+	_shaking = _shaking and not _running and watched
+	if _running and _run == 0.0:
+		_down_for = 0.0
+		dropped.emit()
+	_down_for += delta
 	if bowing or _running:
 		position = _place(seconds)
 
@@ -206,6 +223,11 @@ func _step_on(delta: float) -> void:
 # A twitch lasts one pose, and comes sooner the nearer he is.
 func _jerk(reach: float) -> void:
 	_twitch = Vector3.ZERO
+	if _shaking:
+		_twitch = Vector3(randf_range(-55.0, 55.0), randf_range(-40.0, 40.0), randf_range(-14.0, 14.0))
+		return
+	if _running and _down_for < STILL_SECONDS:
+		return
 	_next_twitch -= 1.0 / POSES
 	if _next_twitch > 0.0:
 		return
@@ -254,7 +276,7 @@ func _crawl() -> void:
 	var neck_turn: Basis = _turns[&"hips"] * _turns[&"spine"] * _turns[&"chest"] * _turns[&"neck"]
 	_turns[&"head"] = neck_turn.inverse() * TURNED_OVER * _tilt(90.0 - rad_to_deg(atan2(eyes.y - _face.y, maxf(eyes.z - _face.z, 0.4)))) * _lean(CRAWL_ROLL * sin(_stride * 0.23) + _twitch.x)
 	var hips := _joint(&"hips")
-	var ground := hips.y - CRAWL_HEIGHT
+	var ground := hips.y - CRAWL_HEIGHT * (1.0 - _sunk())
 	var chest_at := hips + _turns[&"hips"] * (_joint(&"spine") - hips)
 	var spine_turn: Basis = _turns[&"hips"] * _turns[&"spine"]
 	chest_at += spine_turn * (_joint(&"chest") - _joint(&"spine"))
@@ -279,6 +301,11 @@ func _crawl() -> void:
 			palm = -palm
 		var arm_turn: Basis = chest_turn * _turns[StringName("upperarm." + name_)] * _turns[StringName("forearm." + name_)]
 		_turns[hand] = arm_turn.inverse() * _turn_to(fore, palm, Vector3(-side * 0.35, -0.1, -1.0), Vector3.DOWN)
+
+
+# How much of his height his weight takes as he lands: down at once, up slowly.
+func _sunk() -> float:
+	return SINK * exp(-7.0 * maxf(_down_for - TURN_SECONDS, 0.0))
 
 
 # Where in its step a hand or a foot is: back along the ground, and ahead in the air.
@@ -431,7 +458,7 @@ func _pose() -> void:
 	var size := lerpf(SIZE, CRAWL_SIZE, turned)
 	_skeleton.set_bone_pose_scale(_bone(&"head"), Vector3.ONE * lerpf(1.0, CRAWL_HEAD, turned))
 	_model.scale = Vector3.ONE * size
-	_model.position.y = lerpf(-low, CRAWL_HEIGHT - _joint(&"hips").y + 0.05 * absf(sin(_stride)), turned) * size
+	_model.position.y = lerpf(-low, CRAWL_HEIGHT * (1.0 - _sunk()) - _joint(&"hips").y + 0.05 * absf(sin(_stride)), turned) * size
 	var head := _skeleton.get_bone_global_pose(_bone(&"head"))
 	var up := head.basis * _skeleton.get_bone_global_rest(_bone(&"head")).basis.inverse() * Vector3.UP
 	var face := _skeleton.global_transform * (head.origin + up * FACE_UP)

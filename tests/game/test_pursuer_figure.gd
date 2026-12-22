@@ -73,6 +73,24 @@ func test_bowing_with_the_carriage_standing_he_stays_and_is_never_gone() -> void
 	assert_eq(_figure.position, there)
 
 
+func test_he_drops_at_once_and_stares_before_he_comes() -> void:
+	watch_signals(_figure)
+	_figure.ground_speed = 3.0
+	_figure.watched = true
+	var falling := 0
+	var still := 0
+	for frame: int in 600:
+		var stride := _figure._stride
+		_figure.show_at(20.0, true, 1.0 / 60.0)
+		if _figure._run > 0.0 and _figure._run < 1.0:
+			falling += 1
+		elif _figure._run == 1.0 and _figure._stride == stride:
+			still += 1
+	assert_signal_emit_count(_figure, "dropped", 1)
+	assert_between(falling, 4, 10)
+	assert_between(still / 60.0, 0.4, 0.6)
+
+
 func test_running_he_is_on_his_hands_and_feet_upside_down() -> void:
 	_figure.watched = true
 	_figure.ground_speed = 3.0
@@ -82,7 +100,7 @@ func test_running_he_is_on_his_hands_and_feet_upside_down() -> void:
 		_figure._next_twitch = 9.0
 		_figure._since_pose = 1.0
 		_figure.show_at(25.0, true, 1.0 / 60.0)
-		if _figure._run < 1.0:
+		if _figure._run < 1.0 or _figure._down_for < 1.2:
 			continue
 		seen += 1
 		least_up = minf(least_up, _upright())
