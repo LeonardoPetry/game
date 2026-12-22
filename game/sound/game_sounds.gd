@@ -40,6 +40,11 @@ const THUNDER_FAR := &"thunder_far"
 const ROPE := &"rope"
 const CATCH := &"catch"
 const SIEGE_HAND := &"siege_hand"
+const LANTERN_TAKEN := &"lantern_taken"
+const MAP := &"map"
+const SCREAM := &"scream"
+const THROW := &"throw"
+const SNAP := &"snap"
 
 const WHEELS := preload("res://assets/audio/road/wheels.wav")
 const CROWD := preload("res://assets/audio/siege/siege_crowd.wav")
@@ -88,6 +93,11 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 	THUNDER_FAR: {"bus": EXTERIOR, "db": -10.0, "takes": [preload("res://assets/audio/road/thunder_far.wav")]},
 	ROPE: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/hook/rope.wav")]},
 	CATCH: {"bus": EXTERIOR, "db": -10.0, "takes": [preload("res://assets/audio/hook/catch.wav")]},
+	LANTERN_TAKEN: {"bus": INTERIOR, "db": -16.0, "takes": [preload("res://assets/audio/cabin/lantern_taken.wav")]},
+	MAP: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/map.wav")]},
+	SCREAM: {"bus": EXTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/road/scream.wav")]},
+	THROW: {"bus": EXTERIOR, "db": -12.0, "takes": [preload("res://assets/audio/hook/throw.wav")]},
+	SNAP: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hook/snap.wav")]},
 	SIEGE_HAND: {"bus": EXTERIOR, "db": -10.0, "takes": [
 		preload("res://assets/audio/siege/siege_hand_1.wav"),
 		preload("res://assets/audio/siege/siege_hand_2.wav"),
@@ -106,8 +116,10 @@ const NOISES: Dictionary[StringName, StringName] = {
 }
 ## A calm knock's volume; a harder one is louder by as much as it shakes more.
 const KNOCK_DB := -8.0
-## The loops at their loudest: the crowd's original is very faint.
-const WHEELS_DB := -6.0
+## The loops at their loudest. The wheels stay well under the rest: the recording
+## is harsh, and Matheus wants it only as ambience (22/12). The crowd's original
+## is very faint.
+const WHEELS_DB := -16.0
 const CROWD_DB := 8.0
 const SILENT_DB := -50.0
 ## Seconds the crowd takes to come up around the carriage, or to stay behind.
@@ -130,9 +142,11 @@ const PITCH_SPREAD := 0.05
 ## Within how many metres a placed sound is whole: the cabin is five long, so
 ## the side it comes from tells more than how far.
 const NEAR := 3.0
-## In the cabin's space: over the middle of the roof, and the walls the crowd
-## beats on.
+## In the cabin's space: over the middle of the roof.
 const ROOF := Vector3(0.0, 2.3, 1.4)
+## Where the one who falls from the step screams, already behind the carriage.
+const BEHIND := Vector3(0.0, 0.5, -5.0)
+## The walls the siege's crowd beats on.
 const WALLS: Array[Vector3] = [Vector3(-1.3, 0.9, 0.6), Vector3(1.3, 0.9, 0.6), Vector3(-1.3, 0.9, 2.6), Vector3(1.3, 0.9, 2.6), Vector3(0.0, 0.9, 3.9)]
 
 const Carriage := preload("res://game/carriage/carriage.gd")
@@ -148,6 +162,8 @@ var _door_was := 0.0
 var _forced := false
 var _flame_out := false
 var _clothed: Array[bool] = []
+var _lantern_in_hand := false
+var _map_up := false
 var _way := 0.0
 var _hands_in := 0.0
 # The run whose facts are heard, and the frame it came in: what it records in
@@ -221,6 +237,8 @@ func _on_fact(fact: Fact) -> void:
 	match fact.type:
 		FactTypes.DOOR_FORCED:
 			_forced = true
+		FactTypes.VISITOR_FELL:
+			play(SCREAM, BEHIND)
 		FactTypes.VISITOR_CLIMBED:
 			play(STEP_CLIMB, _door.position)
 		FactTypes.STOWAWAY_HEARD:
@@ -233,6 +251,8 @@ func _on_fact(fact: Fact) -> void:
 				play(PENCIL)
 		FactTypes.HOOK_HELD, FactTypes.FIND_COLLECTED:
 			play(CATCH, _hatch.position)
+		FactTypes.HOOK_LOST:
+			play(SNAP, _hatch.position)
 
 
 # A new run is met as it is: what it opens with does not sound.
@@ -262,6 +282,8 @@ func _on_knocked(by: StringName, strength: float) -> void:
 
 # The rope creaks while something holds it, and no longer.
 func _on_hook_changed() -> void:
+	if _hook.phase == HookView.Phase.FLY:
+		play(THROW, _hatch.position)
 	var held := _hook.phase == HookView.Phase.HELD
 	if held and _rope == null:
 		_rope = play(ROPE, _hatch.position)
@@ -292,6 +314,15 @@ func _watch_cabin() -> void:
 		if clothed[i] != _clothed[i]:
 			play(CLOTH, _cloths[i].position)
 	_clothed = clothed
+	# Taken from its hook or hung back: the same handle.
+	var in_hand: bool = _carriage.get(&"lantern_in_hand")
+	if in_hand != _lantern_in_hand:
+		play(LANTERN_TAKEN)
+	_lantern_in_hand = in_hand
+	var map_up: bool = _carriage.get(&"hands_on_map")
+	if map_up and not _map_up:
+		play(MAP)
+	_map_up = map_up
 
 
 func _besiege(seconds: float) -> void:

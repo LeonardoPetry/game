@@ -185,6 +185,38 @@ func test_the_cloth_and_the_lantern_going_out_are_heard() -> void:
 	assert_eq(_heard.count(GameSounds.LANTERN_OUT), 1)
 
 
+func test_the_lantern_sounds_taken_and_hung_back() -> void:
+	_step(FRAME)
+	for in_hand: bool in [true, false]:
+		_carriage.set(&"lantern_in_hand", in_hand)
+		_step(1.0)
+	assert_eq(_heard.count(GameSounds.LANTERN_TAKEN), 2)
+
+
+func test_the_map_sounds_as_it_opens_only() -> void:
+	_step(FRAME)
+	_carriage.set(&"hands_on_map", true)
+	_step(1.0)
+	_carriage.set(&"hands_on_map", false)
+	_step(1.0)
+	assert_eq(_heard.count(GameSounds.MAP), 1)
+
+
+func test_who_falls_from_the_step_screams_behind_the_carriage() -> void:
+	_tell(FactTypes.VISITOR_FELL, {"visitor": A})
+	assert_eq(_heard, [GameSounds.SCREAM] as Array[StringName])
+	assert_lt((_last_player() as Node3D).position.z, (_carriage.get_node("%DoorPick") as Node3D).position.z)
+
+
+func test_the_hook_flies_and_its_rope_snaps() -> void:
+	var hook := (_carriage.get_node("StopView") as StopView).hook()
+	hook.phase = HookView.Phase.FLY
+	hook.changed.emit()
+	assert_eq(_heard, [GameSounds.THROW] as Array[StringName])
+	_tell(FactTypes.HOOK_LOST, {"stop": "stop.a"})
+	assert_eq(_heard, [GameSounds.THROW, GameSounds.SNAP] as Array[StringName])
+
+
 func test_the_wheels_turn_only_on_the_road() -> void:
 	_step(FRAME)
 	assert_false(_wheels().playing)
