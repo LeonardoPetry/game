@@ -5,12 +5,16 @@ extends GutTest
 const STEP := 0.1
 
 var _pursuer: Pursuer
+var _tuning: PursuitTuning
 
 
 func before_each() -> void:
 	var tuning := PursuitTuning.new()
 	tuning.start_seconds = 75.0
 	tuning.bow_seconds = PackedFloat32Array([14.0, 10.0, 6.0, 2.0])
+	tuning.bow_only_while_watched = false
+	tuning.lead_on_leaving = 25.0
+	_tuning = tuning
 	_pursuer = Pursuer.new(tuning)
 
 
@@ -39,6 +43,14 @@ func test_the_bow_ends_even_while_he_is_watched() -> void:
 	assert_false(_pursuer.bowing())
 
 
+func test_shutting_the_door_sets_him_walking_again() -> void:
+	_tuning.bow_only_while_watched = true
+	_elapse(10.0, true)
+	assert_almost_eq(_pursuer.distance, 75.0, 0.001, "watched, he waits")
+	_elapse(10.0)
+	assert_almost_eq(_pursuer.distance, 65.0, 0.001)
+
+
 func test_looking_again_during_a_bow_spends_nothing() -> void:
 	_look()
 	_elapse(5.0)
@@ -53,11 +65,12 @@ func test_leaving_gives_the_bows_back_and_leaves_him_behind() -> void:
 	for look: int in 4:
 		_look()
 		_elapse(14.0)
+	_pursuer.distance = 20.0
 	_pursuer.left_behind()
-	assert_eq(_pursuer.distance, 75.0)
+	assert_eq(_pursuer.distance, 45.0, "the road gains some seconds, not all of them")
 	_look()
 	_elapse(13.0)
-	assert_eq(_pursuer.distance, 75.0, "the first bow is the long one again")
+	assert_eq(_pursuer.distance, 45.0, "the first bow is the long one again")
 
 
 func test_taking_someone_sends_him_back_but_keeps_the_bows_spent() -> void:

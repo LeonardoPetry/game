@@ -5,10 +5,15 @@ class_name PursuitTuning
 extends Resource
 
 ## How far behind he starts, in the seconds he takes to reach the carriage, and
-## how far he falls back when it leaves or he has taken someone.
+## where he is again once he has taken someone.
 @export var start_seconds := 75.0
 ## How long each look holds him, one after the other until the carriage leaves.
 @export var bow_seconds := PackedFloat32Array([14.0, 10.0, 6.0, 2.0])
+## Whether the bow ends as the door shuts. Off, one second's look buys all of it
+## (the first version, which made looking back a chore).
+@export var bow_only_while_watched := true
+## How many seconds the carriage gains on him by setting off, up to start_seconds.
+@export var lead_on_leaving := 25.0
 ## Seconds between two claps with him at start_seconds and at the door.
 @export var clap_far := 2.4
 @export var clap_near := 0.5

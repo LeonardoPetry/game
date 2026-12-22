@@ -973,3 +973,47 @@ msgstr "Não havia mais ninguém. Ele levou você."
 #. Trecho de teste, tela final, com a tecla.
 msgid "ui.trial.again"
 msgstr "Jogar de novo"
+
+#. Trecho de teste, no alto: na estrada, antes da primeira espiada.
+msgid "ui.trial.goal_look"
+msgstr "Alguém segue a carruagem. Vá até a porta e olhe para trás."
+
+#. Trecho de teste, no alto: na estrada, depois de espiar.
+msgid "ui.trial.goal_road"
+msgstr "Ele vem aí. Só para enquanto você olha, e cada vez por menos tempo."
+
+#. Trecho de teste, no alto: com a porta aberta e ele parado.
+msgid "ui.trial.goal_bowing"
+msgstr "Ele parou. Não vai ficar parado por muito tempo."
+
+#. Trecho de teste, no alto: com a porta aberta e ele andando.
+msgid "ui.trial.goal_not_bowing"
+msgstr "Ele não para mais. Feche a porta."
+
+#. Trecho de teste, no alto: alguém bate na porta.
+msgid "ui.trial.goal_knock"
+msgstr "Alguém bate. Quem ficar lá fora, ele leva primeiro."
+
+#. Trecho de teste, no alto: na parada, com a lanterna acesa; {key} é a tecla.
+msgid "ui.trial.goal_put_out"
+msgstr "Há uma máscara no carrossel, e ela só aparece no escuro. Apague a lanterna [{key}]."
+
+#. Trecho de teste, no alto: na parada, no escuro.
+msgid "ui.trial.goal_fish"
+msgstr "Abra a escotilha no teto e pesque a máscara quando ela passar."
+
+#. Trecho de teste, no alto: com a máscara.
+msgid "ui.trial.goal_leave"
+msgstr "A máscara é sua. Abra o mapa e parta antes que ele chegue."
+
+#. Trecho de teste, no alto: sem gancho para pescar.
+msgid "ui.trial.goal_leave_without"
+msgstr "O gancho se foi. Abra o mapa e parta antes que ele chegue."
+
+#. Trecho de teste, no alto: na estrada de saída.
+msgid "ui.trial.goal_road_out"
+msgstr "Aguente até o fim da estrada."
+
+#. Trecho de teste, no alto: depois que ele leva alguém; {who} é o nome.
+msgid "ui.trial.goal_taken"
+msgstr "Ele levou alguém: {who}."

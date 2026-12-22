@@ -974,3 +974,47 @@ msgstr "There was no one left. He took you."
 #. Trial stretch, last screen, with the key.
 msgid "ui.trial.again"
 msgstr "Play again"
+
+#. Trial stretch, at the top: look.
+msgid "ui.trial.goal_look"
+msgstr "Someone is following the carriage. Go to the door and look back."
+
+#. Trial stretch, at the top: road.
+msgid "ui.trial.goal_road"
+msgstr "He is coming. He stops only while you watch, for less each time."
+
+#. Trial stretch, at the top: bowing.
+msgid "ui.trial.goal_bowing"
+msgstr "He has stopped. He will not stand still for long."
+
+#. Trial stretch, at the top: not bowing.
+msgid "ui.trial.goal_not_bowing"
+msgstr "He no longer stops. Shut the door."
+
+#. Trial stretch, at the top: knock.
+msgid "ui.trial.goal_knock"
+msgstr "Someone knocks. Whoever stays outside, he takes first."
+
+#. Trial stretch, at the top: put out.
+msgid "ui.trial.goal_put_out"
+msgstr "There is a mask on the carousel, and it shows only in the dark. Put out the lantern [{key}]."
+
+#. Trial stretch, at the top: fish.
+msgid "ui.trial.goal_fish"
+msgstr "Open the hatch in the roof and hook the mask as it comes round."
+
+#. Trial stretch, at the top: leave.
+msgid "ui.trial.goal_leave"
+msgstr "The mask is yours. Open the map and leave before he arrives."
+
+#. Trial stretch, at the top: leave without.
+msgid "ui.trial.goal_leave_without"
+msgstr "The hook is gone. Open the map and leave before he arrives."
+
+#. Trial stretch, at the top: road out.
+msgid "ui.trial.goal_road_out"
+msgstr "Hold on until the end of the road."
+
+#. Trial stretch, at the top: taken.
+msgid "ui.trial.goal_taken"
+msgstr "He has taken someone: {who}."

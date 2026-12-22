@@ -27,6 +27,8 @@ func advance(delta: float, looking: bool) -> void:
 	if looking and not _was_looking and not bowing() and bows_given < _tuning.bow_seconds.size():
 		_bow_left = _tuning.bow_seconds[bows_given]
 		bows_given += 1
+	elif not looking and _tuning.bow_only_while_watched:
+		_bow_left = 0.0
 	_was_looking = looking
 	var walked := maxf(delta - _bow_left, 0.0)
 	_bow_left = maxf(_bow_left - delta, 0.0)
@@ -52,9 +54,9 @@ func seconds_between_claps() -> float:
 	return INF if bowing() else lerpf(_tuning.clap_far, _tuning.clap_near, nearness())
 
 
-## The carriage rode on: he is far again and may bow anew.
+## The carriage rode on: it gains some road on him, and he may bow anew.
 func left_behind() -> void:
-	distance = _tuning.start_seconds
+	distance = minf(distance + _tuning.lead_on_leaving, _tuning.start_seconds)
 	bows_given = 0
 	_bow_left = 0.0
 

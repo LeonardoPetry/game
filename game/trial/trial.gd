@@ -7,8 +7,9 @@
 # game (game/main.tscn, brought in as a child) and breaks the contracts on purpose where a
 # proper version would take weeks: the pursuit is not in the core nor in the
 # save, and the run's state is set by hand here. None of it is to be merged.
-# What the player has: the door opens a gap with nobody there, to watch the road.
-# Each new look holds him for less (game/trial/pursuer.gd). His applause tells how
+# What the player has: the door opens with nobody there, to watch the road.
+# A line at the top says what there is to do now, since nothing else teaches it.
+# He stops while he is seen, for less at each look (game/trial/pursuer.gd). His applause tells how
 # far he is and the door's dust falls with it. When he arrives he takes whoever is
 # nearest his hand: who knocks, then who rides on the step, then who sits on the
 # bench (card #150's scene), and with nobody left, the player.
@@ -32,12 +33,24 @@ const MASK := &"find.mask"
 const MASK_AT := Vector2i(315, 146)
 const PASSENGER := &"visitor.lamplighter"
 const KNOCKER := &"visitor.bride"
-## Seconds the gap takes to open enough for the road to be seen.
+## Seconds the door takes to open enough for the road to be seen.
 const LOOK_AFTER := 0.35
-## Where the eyes go to watch the road: leaning on the frame, beside the leaf, which
-## from the door's own post covers the middle of the road. And how narrow they see.
-const PEEK_FROM := Vector3(0.33, 1.25, -0.62)
-const PEEK_FOV := 48.0
+## Where the eyes go to watch the road, in the open doorway, and how narrow they see.
+const PEEK_FROM := Vector3(0.0, 1.45, -0.55)
+const PEEK_FOV := 50.0
+## Nearer than this (from 0, far, to 1, at the door), his claps bring dust down.
+const DUST_FROM := 0.65
+## When he takes someone unseen: how long there is no light, and how long the words
+## that say who it was stay.
+const DARK := 1.4
+const TOLD := 6.0
+const CLAPS: Array[AudioStream] = [
+	preload("res://assets/audio/trial/clap_1.wav"),
+	preload("res://assets/audio/trial/clap_2.wav"),
+	preload("res://assets/audio/trial/clap_3.wav"),
+	preload("res://assets/audio/trial/clap_4.wav"),
+	preload("res://assets/audio/trial/clap_5.wav"),
+]
 ## Seconds the stretch waits for a moment in which the scene can play (the player
 ## on the way to a seat, a rider not yet on theirs) before taking them unseen.
 const PATIENCE := 4.0
@@ -61,6 +74,12 @@ var _waited := 0.0
 var _taken_time := 0.0
 var _was_flame := true
 var _taking := false
+var _dark_left := 0.0
+var _told_left := 0.0
+var _taken_name := ""
+var _goal := Label.new()
+# Only for the name of its key, which the goal says.
+var _lantern_key := KeyPrompt.make(&"lantern", "")
 var _peek_spot := Marker3D.new()
 var _figure := PursuerFigure.new()
 var _clapper := AudioStreamPlayer3D.new()
@@ -127,6 +146,18 @@ func _ready() -> void:
 		prompt.theme = _again.theme
 		prompt.visible = false
 		_interface.add_child(prompt)
+	_goal.theme = _again.theme
+	_goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goal.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_goal.add_theme_constant_override(&"outline_size", 4)
+	_interface.add_child(_goal)
+	_lantern_key.modulate.a = 0.0
+	_interface.add_child(_lantern_key)
+	# Hung, it had to be found and picked up before its key did anything, which
+	# nothing on the screen said.
+	_posts.call(&"_set_lantern_in_hand", true)
 	# The corner says it at the stop; the game's own hint would say it on the road,
 	# where the map does nothing here.
 	_interface.get_node("MapHint").process_mode = Node.PROCESS_MODE_DISABLED
@@ -145,6 +176,7 @@ func _process(delta: float) -> void:
 		_end_the_player(delta)
 		return
 	_watch_the_road()
+	_bring_the_light_back(delta)
 	if peeking:
 		_peeked += delta
 		if Game.rules.visitor_at_door() != &"" or _map.visible:
@@ -202,8 +234,9 @@ func peek() -> void:
 	peeking = true
 	_peeked = 0.0
 	_walker.lock_to(_peek_spot)
-	_carriage.set(&"staged_gap", true)
-	_carriage.call(&"approach_door", true)
+	_carriage.set(&"staged_look", true)
+	# Lowered as for the map: held up, the lantern hides a third of the road.
+	_carriage.set(&"hands_on_map", true)
 	_note("olhou para trás, ele a %.0f s" % pursuer.distance)
 
 
@@ -212,8 +245,8 @@ func stop_peeking() -> void:
 		return
 	peeking = false
 	_walker.unlock()
-	_carriage.set(&"staged_gap", false)
-	_carriage.call(&"approach_door", false)
+	_carriage.set(&"staged_look", false)
+	_carriage.set(&"hands_on_map", _map.visible)
 	_note("fechou a porta depois de %.1f s" % _peeked)
 
 
@@ -300,13 +333,11 @@ func _applaud(delta: float) -> void:
 	_until_clap = every
 	var near := pursuer.nearness()
 	_figure.clap = 1.0
-	# The siege's hands until there is a take of the applause (card #154).
-	var takes: Array = GameSounds.SOUNDS[GameSounds.SIEGE_HAND]["takes"]
-	_clapper.stream = takes.pick_random()
+	_clapper.stream = CLAPS.pick_random()
 	_clapper.volume_db = lerpf(tuning.clap_far_db, tuning.clap_near_db, near)
 	_clapper.attenuation_filter_cutoff_hz = lerpf(tuning.clap_far_hz, tuning.clap_near_hz, near)
 	_clapper.play()
-	_carriage.call(&"tremble", lerpf(tuning.tremble_far, tuning.tremble_near, near), not peeking)
+	_carriage.call(&"tremble", lerpf(tuning.tremble_far, tuning.tremble_near, near), not peeking and near > DUST_FROM)
 
 
 # He has arrived: whoever is nearest his hand goes.
@@ -314,13 +345,13 @@ func _take_someone(delta: float) -> void:
 	var at_door := Game.rules.visitor_at_door()
 	if at_door != &"":
 		_note("levou quem batia: %s" % at_door)
-		_sounds.play(GameSounds.SCREAM, GameSounds.BEHIND)
+		_go_dark()
 		_lose(at_door)
 		return
 	var on_step := Game.rules.travellers(VisitorInstance.ON_STEP)
 	if not on_step.is_empty():
 		_note("levou do estribo: %s" % on_step[0])
-		_sounds.play(GameSounds.SCREAM, GameSounds.BEHIND)
+		_go_dark()
 		_lose(on_step[0])
 		return
 	var inside := Game.rules.travellers(VisitorInstance.INSIDE)
@@ -346,7 +377,25 @@ func _take_someone(delta: float) -> void:
 		_give_back_the_screen()
 
 
+# The one outside is out of the player's sight: the light goes, and there is a scream.
+func _go_dark() -> void:
+	_dark_left = DARK
+	_carriage.set(&"blackout", true)
+	_sounds.play(GameSounds.SCREAM, GameSounds.BEHIND)
+
+
+func _bring_the_light_back(delta: float) -> void:
+	_told_left = maxf(_told_left - delta, 0.0)
+	if _dark_left <= 0.0:
+		return
+	_dark_left -= delta
+	if _dark_left <= 0.0:
+		_carriage.set(&"blackout", false)
+
+
 func _lose(visitor_id: StringName) -> void:
+	_taken_name = Game.content.visitor(visitor_id).name_key
+	_told_left = TOLD
 	Game.rules.state.visitors[visitor_id].place = VisitorInstance.LOST
 	Game.state_changed.emit()
 	pursuer.took_someone()
@@ -407,6 +456,7 @@ func _finish(text: String) -> void:
 	_walker.walking = false
 	_figure.hide()
 	_corner.hide()
+	_goal.hide()
 	_set_off.hide()
 	_end_text.text = text
 	_end.show()
@@ -437,12 +487,40 @@ func _show_words() -> void:
 	_set_off.visible = part == Part.STOP and not peeking and not _taking and not _map.visible and _posts.post() == RunState.WALKING and _nobody_at_door()
 	var room := (_corner.get_parent() as CanvasLayer).get_viewport().get_visible_rect().size
 	_corner.position = room - _corner.get_combined_minimum_size() - Vector2(13.0, 13.0)
+	if _posts.shows_lantern_key():
+		# The lantern's own hint has the corner.
+		_corner.position.y -= _corner.size.y + 4.0
 	_set_off.position = Vector2(13.0, room.y - _set_off.get_combined_minimum_size().y - 13.0)
+	_goal.visible = not _taking and not _map.visible
+	_goal.text = goal()
+	_goal.position = Vector2(60.0, 8.0)
+	_goal.size = Vector2(room.x - 120.0, 0.0)
 	if _numbers.visible:
 		_numbers.text = "%s  %.0f s\nele a %.1f s%s\nreverências %d de %d" % [
 			Part.keys()[part], _time, pursuer.distance, "  (reverência)" if pursuer.bowing() else "",
 			pursuer.bows_given, tuning.bow_seconds.size(),
 		]
+
+
+## What there is to do now, already in the player's language.
+func goal() -> String:
+	if _told_left > 0.0:
+		return tr("ui.trial.goal_taken").format({"who": tr(_taken_name)})
+	if not _nobody_at_door():
+		return tr("ui.trial.goal_knock")
+	if peeking:
+		return tr("ui.trial.goal_bowing" if pursuer.bowing() else "ui.trial.goal_not_bowing")
+	if part == Part.ROAD_IN:
+		return tr("ui.trial.goal_look" if pursuer.bows_given == 0 else "ui.trial.goal_road")
+	if part == Part.ROAD_OUT:
+		return tr("ui.trial.goal_road_out")
+	if Game.rules.state.facts.count(FactTypes.FIND_COLLECTED, {"find": MASK}) > 0:
+		return tr("ui.trial.goal_leave")
+	if not Game.rules.has_hook():
+		return tr("ui.trial.goal_leave_without")
+	if Game.rules.lantern_burns():
+		return tr("ui.trial.goal_put_out").format({"key": _lantern_key.key_name()})
+	return tr("ui.trial.goal_fish")
 
 
 func _watch_the_lantern() -> void:

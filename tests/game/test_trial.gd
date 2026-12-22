@@ -92,9 +92,26 @@ func test_leaving_with_the_mask_ends_the_stretch() -> void:
 	_trial.pursuer.distance = 20.0
 	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
 	assert_eq(_trial.part, Part.ROAD_OUT)
-	assert_eq(_trial.pursuer.distance, _trial.tuning.start_seconds, "leaving leaves him behind")
+	assert_almost_eq(_trial.pursuer.distance, 20.0 + _trial.tuning.lead_on_leaving, 1.0, "leaving gains some road on him")
 	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
 	assert_eq(_trial._end_text.text, "ui.trial.end_with_mask")
+
+
+func test_the_goal_goes_from_the_look_to_the_way_out() -> void:
+	assert_eq(_trial.goal(), tr("ui.trial.goal_look"))
+	_trial.pursuer.bows_given = 1
+	assert_eq(_trial.goal(), tr("ui.trial.goal_road"))
+	await _to_the_stop()
+	assert_eq(_trial.goal(), tr("ui.trial.goal_put_out").format({"key": _trial._lantern_key.key_name()}))
+	assert_true(_trial._posts.shows_lantern_key(), "the key it tells works at once")
+	_press(&"lantern")
+	assert_eq(_trial.goal(), tr("ui.trial.goal_fish"))
+
+
+func test_the_light_goes_and_comes_back_when_he_takes_whoever_is_outside() -> void:
+	_trial._go_dark()
+	assert_true(_trial._carriage.get(&"blackout"))
+	assert_true(await _until(func() -> bool: return not _trial._carriage.get(&"blackout")))
 
 
 func test_the_map_is_shut_on_the_road_and_open_at_the_stop() -> void:
