@@ -8,6 +8,7 @@
 #                                      [--saida build/prancha-fresta] [--so-pagina]
 #   python tools/art_pipeline ground   <original> <saida.png>
 #   python tools/art_pipeline ground-end <pintura.png> [--altura 7]
+#   python tools/art_pipeline surface  <original> <saida.png> [--contraste 0.35]
 #
 # process: chroma key, mold of the kind (moldes.toml), reduction to the game size.
 # report:  the same processing in memory, then one line per image with its
@@ -28,6 +29,8 @@
 #          picture seen from above.
 # ground-end: prints the ground_color and the earth_height of a StopDef, from
 #          its painting in assets/graphics/stop/.
+# surface: the colourless texture of a material (card #123, surface.py) that the
+#          cabin's Blender models wear over their tones.
 #
 # Left out on purpose: writing into assets/graphics/ by itself. Which original
 # becomes a game asset is a decision of the two (arte/registro.csv, "situacao"),
@@ -47,6 +50,7 @@ import molds
 import palette
 import portrait
 import prancha
+import surface
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -158,6 +162,10 @@ def main(argv):
     r.add_argument("sources", nargs="+")
     t = sub.add_parser("lut", help="gera as texturas da paleta a partir do guia")
     t.add_argument("--out", default=lut.OUT_DIR)
+    s = sub.add_parser("surface", help="textura de material (madeira, ferro, couro) para os modelos da cabine")
+    s.add_argument("source")
+    s.add_argument("output")
+    s.add_argument("--contraste", type=float, default=surface.CONTRAST, help="quanto a textura clareia e escurece o tom (padrão: %(default)s)")
     f = sub.add_parser("portrait", help="retrato da porta: base, olhos fechados, relevo e olhos")
     f.add_argument("source")
     f.add_argument("eyes_closed")
@@ -195,6 +203,13 @@ def main(argv):
     if args.command == "lut":
         for path in lut.write_lut(*lut.build_lut(*palette.load_palette(GUIDE)), args.out):
             print(path)
+        return 0
+
+    if args.command == "surface":
+        out = surface.multiplier(np.asarray(Image.open(args.source).convert("RGB")), args.contraste)
+        os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
+        Image.fromarray(out).convert("RGB").save(args.output)
+        print(f"{args.output}: {out.shape[1]}×{out.shape[0]}")
         return 0
 
     config = molds.load_molds(MOLDS)

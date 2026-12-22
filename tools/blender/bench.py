@@ -11,7 +11,7 @@
 # faces the game's -Z, as the bench stands against the back wall.
 #
 # Left out on purpose: the collision (the scene keeps its box) and a texture on
-# the leather or the wood.
+# the buttons and the tacks, which are about a pixel wide.
 #
 # Run: see tools/blender/LEIAME.md.
 import math
@@ -26,10 +26,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import common as c  # noqa: E402
 
 c.reset_scene()
-LEATHER = c.material("leather", "#362720", rough=0.5, coat=0.25)
+LEATHER = c.material("leather", "#362720", rough=0.5, coat=0.25, surface="leather")
 BUTTON = c.material("button", "#211511", rough=0.45)
-WOOD = c.material("wood", "#211511", rough=0.75)
-WORN_WOOD = c.material("worn_wood", "#46322A", rough=0.7)
+WOOD = c.material("chest", "#211511", rough=0.75, surface="wood")
+WORN_WOOD = c.material("worn", "#46322A", rough=0.7, surface="wood")
 BRASS = c.material("brass", "#8C6954", metallic=0.85, rough=0.45)
 parts = []
 

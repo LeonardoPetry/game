@@ -19,6 +19,20 @@ def run(*args):
 
 
 class CliTest(unittest.TestCase):
+    def test_surface_writes_the_material_s_texture_with_the_asked_contrast(self):
+        rng = np.random.default_rng(1)
+        source = os.path.join(self.dir.name, "madeira.png")
+        Image.fromarray(rng.integers(40, 160, (300, 300, 3), dtype=np.uint8)).save(source)
+        spreads = []
+        for contrast in ("0.1", "0.3"):
+            out = os.path.join(self.dir.name, f"surface_{contrast}.png")
+            r = run("surface", source, out, "--contraste", contrast)
+            self.assertEqual(0, r.returncode, r.stderr)
+            img = np.asarray(Image.open(out))
+            self.assertEqual((128, 128, 3), img.shape)
+            spreads.append(img.std())
+        self.assertLess(spreads[0] * 2, spreads[1])
+
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
