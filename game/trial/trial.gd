@@ -93,6 +93,9 @@ var _numbers := Label.new()
 var _voice: Voice = Voice.new()
 var _said: Dictionary[String, bool] = {}
 var _silence := 0.0
+var _music := ChaseMusic.new()
+# Straight to the chase (-- --perto): he starts near and is heard at once.
+var _near_from := 45.0 if "--perto" in OS.get_cmdline_user_args() else 0.0
 var _until_click := 0.0
 var _wound_for := 0.0
 var _corner := KeyPrompt.make(&"leave_post", "ui.trial.stop_peeking")
@@ -143,6 +146,11 @@ func _ready() -> void:
 	# After the posts, which write the sight's words every frame.
 	process_priority = 10
 	pursuer = Pursuer.new(tuning)
+	if _near_from > 0.0:
+		tuning = tuning.duplicate()
+		tuning.claps_after = 1.0
+		pursuer.distance = _near_from
+	add_child(_music)
 	_view.turn_seconds = tuning.turn_seconds
 	_view.hook().give_winch(_winch)
 	_winch.yanked.connect(_on_yanked)
@@ -217,6 +225,7 @@ func _process(delta: float) -> void:
 	_figure.visible = not _taking
 	_heard.seconds = pursuer.distance
 	_heard.hushed = _taking or _silence > 0.0 or _time < tuning.claps_after
+	_music.follow(pursuer.nearness(), pursuer.bowing(), _heard.hushed or pursuer.distance < 0.5, delta)
 	_figure.eyes = PEEK_FROM
 	_figure.watched = looking()
 	if peeking:
@@ -464,6 +473,7 @@ func _take_someone(delta: float) -> void:
 		# Nothing between the player and him.
 		_carriage.set(&"hands_on_map", true)
 		part = Part.TAKEN
+		_music.stop()
 		_taken_time = 0.0
 		return
 	_clear_the_screen()
@@ -565,6 +575,7 @@ func _end_the_player(delta: float) -> void:
 
 func _finish(text: String) -> void:
 	part = Part.OVER
+	_music.stop()
 	stop_peeking()
 	_clear_the_screen()
 	_walker.walking = false
