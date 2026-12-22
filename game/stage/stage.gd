@@ -4,7 +4,8 @@
 # distance, and the fog hides where they begin and end. The door is at the back
 # of the carriage and it rides away from it (decided by Leonardo on 16/12): the
 # side windows show the layers passing, the gap shows the road left behind.
-# The sky is one ring round it all (stage_sky.gdshader, cards #131 and #141).
+# The sky is one dome over it all (stage_sky.gdshader, cards #131, #141 and #188),
+# which the refuge's camp hangs too.
 #
 # It only shows what the core decided: the stage of the region the carriage is
 # in, or the refuge's (card #127), where the run begins and the carriage only
@@ -50,7 +51,7 @@ const EASE_SECONDS := 2.0
 const GROUND_HEIGHT := -0.9
 ## How far from the road the sky hangs, as a share of the fog's end: past
 ## every layer, which the catalog keeps inside the fog. The ground reaches the
-## sky, and the fog dome is twice as far.
+## sky.
 const SKY_PAST_FOG := 1.5
 ## The mean of every ground texture, in linear light: the art pipeline evens them
 ## out to it (tools/art_pipeline/ground.py).
@@ -59,10 +60,9 @@ const EARTH_MEAN := 0.2
 ## the cabin's blockout.
 const BARE_NIGHT := Color(0.13, 0.13, 0.15)
 const BARE_DOME_RADIUS := 30.0
-## How tall the sky is: twice the tangent of this angle times its distance,
-## from the ground up, so its top ends near 60° above the eye. A side window
-## shows about 20° above it (its top edge 0.35 m over the eye, 1 m away), so the
-## sky's edge never shows, with room left for a taller window.
+## How tall the sky's painting stands: twice the tangent of this angle times its
+## distance, from the ground up, so its top is near 60° above the eye. Over it the
+## shader goes on with the same clouds.
 const SKY_HALF_ANGLE := deg_to_rad(40.0)
 ## How much brighter the lightning makes the stage at its strongest.
 const FLASH_GAIN := 1.2
@@ -222,9 +222,11 @@ func _show(stage: StageDef) -> void:
 		_add(_dome(BARE_DOME_RADIUS, _material(null, BARE_NIGHT, null)), "FogDome")
 		return
 	var sky_distance := stage.fog_end * SKY_PAST_FOG
-	_add(_dome(sky_distance * 2.0, _material(null, stage.fog_color, null)), "FogDome")
 	_add(_ground(stage, sky_distance), "Ground")
-	_add(_sky(stage, sky_distance), "Sky")
+	var sky := sky_dome(stage, sky_distance, stage.fog_color)
+	sky.position.y = GROUND_HEIGHT
+	_tints.append([sky.material_override, Color.WHITE])
+	_add(sky, "Sky")
 	for index: int in stage.layers.size():
 		var layer := stage.layers[index]
 		var material := _material(layer.texture, Color.WHITE, stage)
@@ -276,29 +278,23 @@ func _slide() -> void:
 			(row.get_child(index) as Node3D).position.x = along * side
 
 
-# The painting keeps the size it had as a flat panel at this distance; the
-# shader carries it round the rest of the ring.
-func _sky(stage: StageDef, distance: float) -> MeshInstance3D:
-	var height := 2.0 * distance * tan(SKY_HALF_ANGLE)
-	var width := height * stage.sky.get_width() / float(stage.sky.get_height())
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = distance
-	mesh.bottom_radius = distance
-	mesh.height = height
-	mesh.cap_top = false
-	mesh.cap_bottom = false
+## The stage's sky, this far away all round, its painting's middle at the dome's
+## +x and its horizon at the dome's middle. The foot goes into this colour.
+static func sky_dome(stage: StageDef, distance: float, foot: Color) -> MeshInstance3D:
+	var reach := 2.0 * tan(SKY_HALF_ANGLE)
 	var material := ShaderMaterial.new()
 	material.shader = SkyShader
 	material.set_shader_parameter(&"image", stage.sky)
 	material.set_shader_parameter(&"tint", Color.WHITE)
-	material.set_shader_parameter(&"fog_color", stage.fog_color)
-	material.set_shader_parameter(&"height", height)
-	material.set_shader_parameter(&"share", minf(width / (TAU * distance), 1.0))
-	_tints.append([material, Color.WHITE])
+	material.set_shader_parameter(&"fog_color", foot)
+	material.set_shader_parameter(&"reach", reach)
+	material.set_shader_parameter(&"share", minf(reach * stage.sky.get_width() / stage.sky.get_height() / TAU, 1.0))
+	var mesh := SphereMesh.new()
+	mesh.radius = distance
+	mesh.height = distance * 2.0
 	var sky := MeshInstance3D.new()
 	sky.mesh = mesh
 	sky.material_override = material
-	sky.position.y = GROUND_HEIGHT + height * 0.5
 	return sky
 
 
@@ -314,8 +310,7 @@ func _ground(stage: StageDef, reach: float) -> MeshInstance3D:
 	return ground
 
 
-# Where nothing stands, the fog (or the night, with no stage): behind the sky,
-# past the end of the road.
+# The night all round when there is no stage.
 func _dome(radius: float, material: ShaderMaterial) -> MeshInstance3D:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius

@@ -131,19 +131,17 @@ func test_a_road_taken_mid_ride_keeps_its_speed() -> void:
 		assert_true(_stage.riding)
 
 
-# REGRESSÃO — review of #48, block 2: the sky, the ground and the dome stood at
+# REGRESSÃO — review of #48, block 2: the sky and the ground stood at
 # fixed distances, so a longer fog put the layers behind the sky and showed the
 # ground's edge. They follow the stage's fog.
 func test_the_sky_and_the_ground_reach_past_a_long_fog() -> void:
 	var def := Game.content.region(ContentFixture.REGION).stage
 	def.fog_end = 120.0
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	var sky := (_stage.get_node("Sky") as MeshInstance3D).mesh as CylinderMesh
-	assert_gt(sky.bottom_radius, def.fog_end, "the sky stands inside the fog")
+	var sky := (_stage.get_node("Sky") as MeshInstance3D).mesh as SphereMesh
+	assert_gt(sky.radius, def.fog_end, "the sky stands inside the fog")
 	var ground := (_stage.get_node("Ground") as MeshInstance3D).mesh as PlaneMesh
 	assert_gt(ground.size.x * 0.5, def.fog_end, "the ground ends inside the fog")
-	var dome := (_stage.get_node("FogDome") as MeshInstance3D).mesh as SphereMesh
-	assert_gt(dome.radius, sky.bottom_radius * 1.2, "the dome cuts the sky")
 
 
 # The first panel of each row stands half a panel from the carriage, so a
