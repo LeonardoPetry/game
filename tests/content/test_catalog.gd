@@ -105,8 +105,10 @@ func test_a_missing_held_line_is_an_error() -> void:
 # (cards #126, #135 and #148).
 func test_every_visitor_has_their_own_body() -> void:
 	var db := ContentDB.load_dir()
-	for id: StringName in [&"visitor.lamplighter", &"visitor.bride", &"visitor.mother", &"visitor.masked_boy"]:
-		var body := db.visitor(id).body
+	assert_eq(db.visitors().size(), 4)
+	for visitor: VisitorDef in db.visitors():
+		var id := visitor.id
+		var body := visitor.body
 		assert_not_null(body, id)
 		if body != null:
 			assert_eq(ContentDB.check_body(id, body), PackedStringArray())

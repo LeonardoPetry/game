@@ -13,7 +13,7 @@
 # half to the viewer, so the coat's depths are set by hand, and its sides are
 # painted from the front and the back.
 #
-# He holds the coat closed with both hands, as at the door.
+# His hands are at the coat's edges, as at the door.
 #
 # Left out on purpose: the mask as a piece that comes off (nobody takes it off),
 # the loose strands of hair, and the cord as a piece: it is in the paint.
@@ -267,12 +267,15 @@ def add_scarf(fig, front, profile, back):
     p, angle = scarf(*texels(SCARF_RECT))
     x, y, depth = p[..., 0], p[..., 1], p[..., 2]
     w_front, w_back = smooth(0.1, 0.5, np.cos(angle)), smooth(0.1, 0.5, -np.cos(angle))
+    # Ahead of this stretch, or higher, the profile has his bare neck: the same wool,
+    # folded over, goes all the way.
+    flank = profile.paint(464 + np.abs((depth - 430) % 68 - 34), 279 + np.abs((y - 255) % 48 - 24))
     # In front the chin hides its upper turns: what shows of it, over the whole height.
     seen = np.clip((y - 276) / 66, 0, 1)
     high = 290 - np.minimum(np.abs(x), 70) * 0.55
     fig.paint(SCARF_RECT, front.paint(MIDDLE + x, high + (328 - high) * seen) * w_front[..., None]
               + back.paint(MIDDLE - x * 0.8, np.clip(y, 242, 292)) * w_back[..., None]
-              + profile.paint(np.clip(depth, 430, 480), np.clip(y, 265, 300)) * (1 - w_front - w_back)[..., None], CLOTH)
+              + flank * (1 - w_front - w_back)[..., None], CLOTH)
 
     # The end that hangs on his left.
     def end(u, v):
@@ -330,11 +333,11 @@ def collar(u, v):
     angle = 0.5 + (2 * np.pi - 1.0) * u
     ahead = (1 + np.cos(angle)) / 2
     top = np.stack([-(62 + 6 * ahead) * np.sin(angle), 282 + 22 * ahead, 446 - np.where(np.cos(angle) > 0, 66, 52) * np.cos(angle)], axis=-1)
-    low = np.stack([-(98 + 16 * ahead) * np.sin(angle), 318 + 62 * ahead ** 2, 446 - np.where(np.cos(angle) > 0, 82, 82) * np.cos(angle)], axis=-1)
+    low = np.stack([-(98 + 16 * ahead) * np.sin(angle), 318 + 62 * ahead ** 2, 446 - 82 * np.cos(angle)], axis=-1)
     return top + (low - top) * v[..., None] - np.sin(np.pi * v)[..., None] * np.array([0.0, 4.0, 0.0])
 
 
-def add_coat(fig, front, profile, back):
+def add_coat(fig, front, back):
     u, v = np.meshgrid(np.linspace(0, 1, 65), np.linspace(0, 1, 41))
     p = torso(u, v)
     y = p[..., 1]
@@ -425,9 +428,10 @@ def add_limbs(fig, front, profile, back):
 
 
 def arms(name, s, at, turns, head):
-    """Both hands before him, holding the coat closed, as at the door."""
-    wrist = Vector((s * 0.108, 0.15, 0.668))
-    return wrist, Vector((s * 0.9, -0.3, -0.35)), (-s * 0.1, 0.3, 0.95), (Vector((-s * 0.93, 0.02, -0.3)), (0.0, 0.35, 0.93))
+    """Both hands against the coat, at its edges, as at the door. Any further ahead
+    they float before it: seen from the side, the gap shows."""
+    wrist = Vector((s * 0.112, 0.084, 0.668))
+    return wrist, Vector((s * 0.9, -0.3, -0.35)), (-s * 0.1, 0.3, 0.95), (Vector((-s * 0.95, -0.02, -0.3)), (0.0, 0.2, 0.97))
 
 
 def joints():
@@ -442,7 +446,7 @@ def main():
     fig = Figure()
     add_head(fig, front, profile, back)
     add_scarf(fig, front, profile, back)
-    add_coat(fig, front, profile, back)
+    add_coat(fig, front, back)
     add_limbs(fig, front, profile, back)
     return man.export_figure(fig, "masked_boy", joints(), units([0.0, TOP, 0.0])[1], arms, None, 7)
 
