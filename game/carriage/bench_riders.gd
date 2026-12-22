@@ -99,7 +99,7 @@ func _refresh() -> void:
 		if not riding.has(visitor_id):
 			_boarded.erase(visitor_id)
 	for visitor_id: StringName in riding:
-		if _seats.has(visitor_id) or _body_of(visitor_id) == null:
+		if _seats.has(visitor_id) or body_of(visitor_id) == null:
 			continue
 		var seat := _free_seat()
 		if seat == null:
@@ -126,7 +126,7 @@ func _free_seat() -> Area3D:
 
 func _seat(visitor_id: StringName) -> void:
 	_coming.erase(visitor_id)
-	var rider := SeatedRider.of(_body_of(visitor_id))
+	var rider := SeatedRider.of(body_of(visitor_id))
 	rider.name = String(visitor_id).replace(".", "_")
 	_riders[visitor_id] = rider
 	add_child(rider)
@@ -143,9 +143,9 @@ func _leave(visitor_id: StringName) -> void:
 		_riders.erase(visitor_id)
 
 
-# The game logs catalog errors and carries on: a body the catalog rejected is
-# as none.
-func _body_of(visitor_id: StringName) -> BodyDef:
+## The body of a visitor who has one. The game logs catalog errors and carries
+## on: a body the catalog rejected is as none.
+static func body_of(visitor_id: StringName) -> BodyDef:
 	var def := Game.content.visitor(visitor_id) if Game.content != null else null
 	if def == null or def.body == null or not ContentDB.check_body(visitor_id, def.body).is_empty():
 		return null

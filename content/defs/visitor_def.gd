@@ -55,6 +55,10 @@ const MOST_PATIENCE := 20
 ## The whole figure, seen on the bench when they ride inside (card #126).
 ## Optional: whoever has none yet rides unseen.
 @export var body: BodyDef
+## What they say at the refuge's fire once recruited (card #133), as translation
+## keys, one at a time in this order, then again from the first. The same for a human
+## and an impostor. Optional: whoever has none only sits there.
+@export var fire_lines: Array[String] = []
 ## What they say when the player turns to talk with them (card #89): the first
 ## line of the conversation, and through its choices all the others. Optional
 ## for the catalog, as the portrait is, so the core tests may knock with no

@@ -21,8 +21,8 @@
 # them and gives them their collisions. Decoration only (docs/arquitetura.md,
 # section 6): the scenery draws from its own fixed seed and touches no rule.
 # Every log is a seat (game/carriage/posts.gd), used as the cabin's bench is.
-# Left out on purpose: the recruits at the fire and the choice of who goes on
-# this screen, which wait for their new art (Matheus, 22/12; the core has the
+# Whoever was recruited sits on theirs (card #133, game/refuge/fire_circle.gd).
+# Left out on purpose: the choice of who goes on this screen (the core has the
 # rule, ChooseTraveller), the fire's sound, which needs a recording the two
 # approve, and the lightning on the camp.
 class_name RefugeCamp
@@ -128,6 +128,9 @@ var _time := 0.0
 var _covers: Array[MeshInstance3D] = []
 var _red_cloth := _dyed()
 var _at_refuge := false
+
+## Who sits round the fire.
+var circle := FireCircle.new()
 
 
 func _ready() -> void:
@@ -368,6 +371,12 @@ func _seats() -> void:
 	for index: int in count:
 		_seat_log(lerpf(deg_to_rad(-165.0), deg_to_rad(-15.0), (index + 0.5) / count), index)
 	_seat_log(deg_to_rad(125.0), count)
+	# The log at 125 degrees stays the player's. The others go from the one that
+	# faces the door out to the sides, so whoever is alone is seen from it.
+	circle.name = "FireCircle"
+	circle.seats.assign(find_children("LogSeat*", "Area3D", true, false).slice(0, count))
+	circle.seats.sort_custom(func(a: Area3D, b: Area3D) -> bool: return a.position.z < b.position.z)
+	add_child(circle)
 
 
 func _seat_log(angle: float, index: int) -> void:
@@ -388,6 +397,7 @@ func _seat_log(angle: float, index: int) -> void:
 	# Over the log all round: the sight meets the seat before the log's body.
 	box.size = Vector3(1.36, 0.5, 0.5)
 	var pick := CollisionShape3D.new()
+	pick.name = "Pick"
 	pick.shape = box
 	pick.position.y = 0.25
 	seat.add_child(pick)

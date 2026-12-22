@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://game/ui/crosshair.gd" id="9_crosshair"]
 [ext_resource type="Script" path="res://game/ui/eyepiece.gd" id="10_eyepiece"]
 [ext_resource type="Script" path="res://game/ui/journey_caption.gd" id="11_caption"]
+[ext_resource type="Script" path="res://game/refuge/fire_talk.gd" id="90_fire_talk"]
 [ext_resource type="Script" path="res://game/ui/map_hint.gd" id="14_map_hint"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="12_theme"]
 [ext_resource type="PackedScene" path="res://game/ui/pause.tscn" id="13_pause"]
@@ -78,6 +79,24 @@ theme = ExtResource("12_theme")
 horizontal_alignment = 1
 autowrap_mode = 3
 script = ExtResource("11_caption")
+
+[node name="FireTalk" type="VBoxContainer" parent="Interface" node_paths=PackedStringArray("posts")]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -130.0
+offset_top = -66.0
+offset_right = 130.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("12_theme")
+script = ExtResource("90_fire_talk")
+posts = NodePath("../../Posts")
 
 [node name="MapHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "map", "door", "crosshair")]
 visible = false

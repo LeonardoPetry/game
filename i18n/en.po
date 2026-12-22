@@ -730,3 +730,27 @@ msgstr "Go back to the carriage"
 #. Map, at the refuge: why Set out is greyed out after the last expedition.
 msgid "ui.map.no_more_expeditions"
 msgstr "The carriage leaves no more"
+
+#. Under the sight, at the refuge's camp: talk to whoever sits by the fire.
+msgid "ui.use.talk"
+msgstr "Talk"
+
+#. The lamplighter, recruited, by the refuge's fire: line 1 of 5.
+msgid "line.lamplighter.fire.1"
+msgstr "No roof that I can see. But there's a fire. It'll do."
+
+#. The lamplighter, recruited, by the refuge's fire: line 2 of 5.
+msgid "line.lamplighter.fire.2"
+msgstr "The lamps here are mine now. Nobody else touches them."
+
+#. The lamplighter, recruited, by the refuge's fire: line 3 of 5.
+msgid "line.lamplighter.fire.3"
+msgstr "The road is dark. You can see it from here."
+
+#. The lamplighter, recruited, by the refuge's fire: line 4 of 5.
+msgid "line.lamplighter.fire.4"
+msgstr "One night I'll leave one unlit. Just to see. No. Better not."
+
+#. The lamplighter, recruited, by the refuge's fire: line 5 of 5.
+msgid "line.lamplighter.fire.5"
+msgstr "Sit down. But don't be long. It's nearly lighting time."

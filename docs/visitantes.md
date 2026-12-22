@@ -138,6 +138,16 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 - responde ao que não foi perguntado: "Não vou acender nada aí dentro.";
 - o tom escorrega no meio da frase.
 
+**Na fogueira** (**Proposta**, card #133): sentado num tronco, depois de recrutado. Fala uma de cada vez, nesta ordem, e recomeça. São as mesmas para o humano e o impostor, e nenhuma conta um sinal nem um rumor.
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Teto eu não vi. Mas tem fogo. Serve." | O teto que ele pediu na porta |
+| "Os lampiões daqui agora são comigo. Ninguém mais mexe." | Ele cuida das luzes do refúgio |
+| "A estrada está escura. Daqui dá pra ver." | A estrada que escurece sem ele |
+| "Uma noite eu deixo um sem acender. Só pra ver. Não. Melhor não." | O segredo: os lampiões da estrada nunca apagam |
+| "Senta. Mas não demora. Daqui a pouco é hora de acender." | A pressa, e a função que ele não larga |
+
 **Se entra:** traz uma lata de óleo pela metade, que entra no refúgio como suprimento. Ele cuida das luzes do refúgio. Os rumores dele são sobre quem anda de noite pelas estradas.
 
 **Se fica de fora:** numa estrada depois, uma luzinha avança sozinha ao longe, à altura de uma vara. Não pede retrato: é um ponto de luz no palco.

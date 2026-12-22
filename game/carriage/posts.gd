@@ -69,6 +69,8 @@ const LEFT_WINDOW_CLOTH := &"left_window_cloth"
 const BENCH := &"bench"
 ## A log by the refuge's fire (card #97), sat on as the bench is.
 const LOG_SEAT := &"log_seat"
+## Whoever sits on that log (card #133): their "visitor" meta says who.
+const TALK := &"talk"
 ## What the sight says using each thing does (card #103).
 const USE_VERBS := {
 	RunState.POST_DOOR: "ui.use.door",
@@ -79,9 +81,13 @@ const USE_VERBS := {
 	HANG_LANTERN: "ui.use.hang_lantern",
 	BENCH: "ui.use.sit",
 	LOG_SEAT: "ui.use.sit_log",
+	TALK: "ui.use.talk",
 }
 const COVER_WINDOW_KEY := "ui.use.cover_window"
 const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
+
+## The player talks to this one at the refuge's fire (game/refuge/fire_talk.gd).
+signal talked(visitor_id: StringName)
 
 @export var carriage: Node3D
 @export var walker: CabinWalker
@@ -205,6 +211,9 @@ func use(pick: Area3D) -> bool:
 		BENCH, LOG_SEAT:
 			walker.sit_on(pick)
 			return true
+		TALK:
+			talked.emit(StringName(pick.get_meta(&"visitor")))
+			return true
 	return enter(_use_of(pick))
 
 
@@ -232,6 +241,8 @@ func can_use(pick: Area3D) -> bool:
 			return Game.rules != null
 		BENCH, LOG_SEAT:
 			return not walker.seated
+		TALK:
+			return true
 	return not walker.seated and usable(_use_of(pick))
 
 
