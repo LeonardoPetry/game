@@ -3,7 +3,7 @@
 # language, since config/name is the project name and is not translated, and
 # starts a run for the raw door of card #34. Starting and switching stages
 # belongs to the flow controller (section 7), which takes this over in its card.
-# Until the refuge (#50) tells them, the run starts with every rumor of every
+# Until the refuge tells them, the run starts with every rumor of every
 # region heard, so the map (#54) has its notes. While the map is open it covers
 # the door and the view, so both rest under it: the door is hidden, which also
 # turns off its shortcuts (Space would hold the door, F open it, unseen), and
@@ -11,6 +11,8 @@
 # (review of #54; card #88). The stop's plaque (#55) is hidden with the door,
 # and lowers its periscope. The overlays to come (hold, journal) share this
 # rule when the flow controller takes it.
+# When the run ends, the morning's page (card #50, game/refuge/morning.gd) covers
+# all of it and asks for the next one, which starts these scenes over.
 # The door's screen raises and lowers the cabin's hand (card #83); the posts
 # (card #88, game/carriage/posts.gd) take the player to the door.
 extends Node
@@ -34,11 +36,25 @@ func _ready() -> void:
 	_door.approach_changed.connect(_carriage.approach_door)
 	_door.contest_changed.connect(_carriage.push_against_door)
 	_update_title()
+	($Morning as MorningScreen).again.connect(_on_another_run)
 	if Game.rules == null:
-		Game.start_run(Game.new_seed())
-		for region: RegionDef in Game.content.regions():
-			for rumor: RumorDef in Game.content.rumors_of(region.id):
-				Game.submit(HearRumor.new(rumor.id))
+		_start_run()
+
+
+func _start_run() -> void:
+	Game.start_run(Game.new_seed())
+	for region: RegionDef in Game.content.regions():
+		for rumor: RumorDef in Game.content.rumors_of(region.id):
+			Game.submit(HearRumor.new(rumor.id))
+
+
+# The scenes start over with the run, so nothing they remember of the last one
+# (where the player stands, what the fire told) leaks into it. The tests hold
+# this scene inside another, which must not be the one to reload.
+func _on_another_run() -> void:
+	_start_run()
+	if get_tree().current_scene == self:
+		get_tree().reload_current_scene()
 
 
 func _notification(what: int) -> void:

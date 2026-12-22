@@ -357,5 +357,12 @@ func test_after_the_last_expedition_the_map_does_not_set_out() -> void:
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
 	assert_true(Game.submit(ReturnToRefuge.new()))
 	await _open()
-	assert_true(_button("SetOutButton").disabled)
-	assert_eq(_label("SetOutWhy").text, "ui.map.no_more_expeditions")
+	# The same plank spends the last night (card #50), with no reason beside it:
+	# it pushed the closing key over a place's name.
+	assert_false(_label("SetOutWhy").visible)
+	assert_eq(_button("SetOutButton").text, "ui.map.last_night")
+	assert_false(_button("SetOutButton").disabled)
+	_button("SetOutButton").pressed.emit()
+	assert_true(Game.rules.run_ended())
+	assert_eq(Game.rules.state.facts.count(FactTypes.REGION_ENTERED), 1)
+	assert_false(_map.visible)

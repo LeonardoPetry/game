@@ -59,6 +59,10 @@ const MOST_PATIENCE := 20
 ## keys, one at a time in this order, then again from the first. The same for a human
 ## and an impostor. Optional: whoever has none only sits there.
 @export var fire_lines: Array[String] = []
+## What an impostor of this one leaves behind on the last night (card #50), as
+## the translation key of the scene the morning shows. Optional: with none, the
+## morning only says what they were.
+@export var morning_key: String
 ## What the others tell of this one at the refuge's fire (card #130), as
 ## translation keys: the mania and the sore point as they are, and the lie about
 ## the mania, which only an impostor tells. All three or none.

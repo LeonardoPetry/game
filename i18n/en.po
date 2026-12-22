@@ -735,10 +735,6 @@ msgstr "Sit on the log"
 msgid "ui.map.go_inside"
 msgstr "Go back to the carriage"
 
-#. Map, at the refuge: why Set out is greyed out after the last expedition.
-msgid "ui.map.no_more_expeditions"
-msgstr "The carriage leaves no more"
-
 #. Under the sight, at the refuge's camp: talk to whoever sits by the fire.
 msgid "ui.use.talk"
 msgstr "Talk"
@@ -834,3 +830,55 @@ msgstr "Don't look at the boy from the theatre from above. He'll run."
 #. Rumor a recruit tells by the refuge's fire about: The masked boy (the impostor's lie about the mania).
 msgid "rumor.masked_boy.lie"
 msgstr "The boy from the theatre has a steady voice. If it cracks, don't open."
+
+#. Map, at the refuge, after the last expedition, in place of Set out: spends the last night, and the run ends.
+msgid "ui.map.last_night"
+msgstr "Spend the night"
+
+#. Title of the screen that ends the run, the morning after the last night.
+msgid "ui.morning.title"
+msgstr "In the morning"
+
+#. End of the run, beside the name: who slept at the refuge was an impostor.
+msgid "ui.morning.impostor"
+msgstr "Was an impostor"
+
+#. End of the run, beside the name: a human the impostor took on the last night.
+msgid "ui.morning.taken"
+msgstr "Gone in the night"
+
+#. End of the run, beside the name: a human who is still at the refuge.
+msgid "ui.morning.stayed"
+msgstr "Still here"
+
+#. End of the run, beside the name: fell from the step on a road.
+msgid "ui.morning.fell"
+msgstr "Fell on the road"
+
+#. End of the run, beside the name: gone from the step on a road, without a sound.
+msgid "ui.morning.fled"
+msgstr "Vanished on the road"
+
+#. End of the run, when nobody was let into the carriage.
+msgid "ui.morning.nobody"
+msgstr "You slept at the refuge alone."
+
+#. Button of the screen that ends the run: starts another.
+msgid "ui.morning.again"
+msgstr "Start another journey"
+
+#. What the mother's impostor leaves on the last night.
+msgid "line.mother.morning"
+msgstr "The doll sits alone by the door, facing in."
+
+#. What the lamplighter's impostor leaves on the last night.
+msgid "line.lamplighter.morning"
+msgstr "The refuge's lights are out. The oil can is full."
+
+#. What the bride's impostor leaves on the last night.
+msgid "line.bride.morning"
+msgstr "The veil hangs at the window."
+
+#. What the masked boy's impostor leaves on the last night.
+msgid "line.masked_boy.morning"
+msgstr "The mask lies on the ground, face up, smiling."

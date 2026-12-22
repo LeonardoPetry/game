@@ -734,10 +734,6 @@ msgstr "Sentar no tronco"
 msgid "ui.map.go_inside"
 msgstr "Volte para a carruagem"
 
-#. Mapa, no refúgio: por que Partir está apagado depois da última expedição.
-msgid "ui.map.no_more_expeditions"
-msgstr "A carruagem não parte mais"
-
 #. Sob a mira, no acampamento do refúgio: falar com quem está sentado no fogo.
 msgid "ui.use.talk"
 msgstr "Conversar"
@@ -833,3 +829,55 @@ msgstr "Não olha de cima pro menino do teatro. Ele foge."
 #. Rumor que um recrutado conta no fogo do refúgio sobre: O menino da máscara (a mentira do impostor sobre a mania).
 msgid "rumor.masked_boy.lie"
 msgstr "A voz do menino do teatro é firme. Se falhar, não abre."
+
+#. Mapa, no refúgio, depois da última expedição, no lugar de Partir: passa a última noite, e a run termina.
+msgid "ui.map.last_night"
+msgstr "Passar a noite"
+
+#. Título da tela que fecha a run, na manhã depois da última noite.
+msgid "ui.morning.title"
+msgstr "De manhã"
+
+#. Fim da run, ao lado do nome: quem dormiu no refúgio era um impostor.
+msgid "ui.morning.impostor"
+msgstr "Era um impostor"
+
+#. Fim da run, ao lado do nome: um humano que o impostor levou na última noite.
+msgid "ui.morning.taken"
+msgstr "Sumiu nesta noite"
+
+#. Fim da run, ao lado do nome: um humano que continua no refúgio.
+msgid "ui.morning.stayed"
+msgstr "Continua aqui"
+
+#. Fim da run, ao lado do nome: caiu do estribo numa estrada.
+msgid "ui.morning.fell"
+msgstr "Caiu na estrada"
+
+#. Fim da run, ao lado do nome: sumiu do estribo numa estrada, sem barulho.
+msgid "ui.morning.fled"
+msgstr "Sumiu na estrada"
+
+#. Fim da run, quando ninguém entrou na carruagem.
+msgid "ui.morning.nobody"
+msgstr "Só você dormiu no refúgio."
+
+#. Botão da tela que fecha a run: começa outra.
+msgid "ui.morning.again"
+msgstr "Começar outra viagem"
+
+#. O que o impostor da mãe deixa na última noite.
+msgid "line.mother.morning"
+msgstr "A boneca está sentada sozinha perto da porta, virada para dentro."
+
+#. O que o impostor do acendedor deixa na última noite.
+msgid "line.lamplighter.morning"
+msgstr "As luzes do refúgio estão apagadas. A lata de óleo está cheia."
+
+#. O que o impostor da noiva deixa na última noite.
+msgid "line.bride.morning"
+msgstr "O véu está pendurado na janela."
+
+#. O que o impostor do menino da máscara deixa na última noite.
+msgid "line.masked_boy.morning"
+msgstr "A máscara está no chão, virada para cima, sorrindo."

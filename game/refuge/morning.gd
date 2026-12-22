@@ -1,0 +1,120 @@
+# The morning after the last night (card #50; docs/brainstorm.md, "A última
+# noite"): the screen the run ends on. The dark closes, and then one row for each
+# one the carriage took in says what became of them, with the scene an impostor
+# left behind under theirs. It shows what the core answers (RunRules.morning) and
+# keeps nothing; the main scene starts the next run when asked.
+# It stops the tree as the pause does, since nothing of the run is left to play,
+# and takes every key while it is up, so neither the pause nor the map opens over
+# it.
+# Left out on purpose: the endings and the journal, which the prototype leaves out
+# (docs/prototipo.md): this page is not kept. And the natures of whoever was
+# never let in: the player is not told whether they were right.
+class_name MorningScreen
+extends CanvasLayer
+
+## The player asked for another run.
+signal again
+
+const FATE_KEYS: Dictionary[StringName, String] = {
+	&"": "ui.morning.stayed",
+	FactTypes.IMPOSTOR_REVEALED: "ui.morning.impostor",
+	FactTypes.VISITOR_TAKEN: "ui.morning.taken",
+	FactTypes.VISITOR_FELL: "ui.morning.fell",
+	FactTypes.VISITOR_FLED: "ui.morning.fled",
+}
+## How long the dark takes to close, and what is written to come up after it.
+const DARK_SECONDS := 1.5
+const WORDS_SECONDS := 0.8
+## The tones of the talk box (game/map/map.tscn, WhoGoes): names in the lighter.
+const NAME_TONE := Color("#dab491")
+const TEXT_TONE := Color("#b68f75")
+
+var _tween: Tween
+
+@onready var _dark: ColorRect = %Dark
+@onready var _page: Control = %Page
+@onready var _rows: VBoxContainer = %Rows
+@onready var _again: Button = %AgainButton
+@onready var _key: KeyCap = %Key
+
+
+func _ready() -> void:
+	hide()
+	_again.pressed.connect(func() -> void: again.emit())
+	_page.add_child(PlaquePointer.new())
+	Game.state_changed.connect(_refresh)
+	# A run loaded after its end opens on this page.
+	_refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	# ui_accept has no controller button, so interact presses it, as in the map.
+	if event.is_action_pressed(&"interact") and _again.has_focus():
+		_again.pressed.emit()
+	get_viewport().set_input_as_handled()
+
+
+func _refresh() -> void:
+	var ended := Game.rules != null and Game.rules.run_ended()
+	if ended == visible:
+		return
+	visible = ended
+	get_tree().paused = ended
+	if _tween != null:
+		_tween.kill()
+	if not ended:
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_write()
+	# Off until it can be read, so the press that spent the night does not leave it.
+	_again.disabled = true
+	_key.wanted = false
+	_dark.modulate.a = 0.0
+	_page.modulate.a = 0.0
+	_tween = create_tween()
+	_tween.tween_property(_dark, ^"modulate:a", 1.0, DARK_SECONDS)
+	_tween.tween_property(_page, ^"modulate:a", 1.0, WORDS_SECONDS)
+	_tween.tween_callback(_let_leave)
+
+
+func _let_leave() -> void:
+	_again.disabled = false
+	_key.wanted = true
+	_again.grab_focus()
+
+
+func _write() -> void:
+	for row: Node in _rows.get_children():
+		_rows.remove_child(row)
+		row.queue_free()
+	var fates := Game.rules.morning()
+	if fates.is_empty():
+		_rows.add_child(_label("ui.morning.nobody", TEXT_TONE))
+	for entry: Array in fates:
+		var def := Game.content.visitor(entry[0])
+		if def == null:
+			continue
+		# The scene stands closer to its own name than to the next one's.
+		var person := VBoxContainer.new()
+		person.name = String(def.id).replace(".", "_")
+		person.add_theme_constant_override(&"separation", 0)
+		var row := HBoxContainer.new()
+		var who := _label(def.name_key, NAME_TONE)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(who)
+		row.add_child(_label(FATE_KEYS[entry[1]], TEXT_TONE))
+		person.add_child(row)
+		_rows.add_child(person)
+		if entry[1] == FactTypes.IMPOSTOR_REVEALED and def.morning_key != "":
+			var scene := _label(def.morning_key, TEXT_TONE)
+			scene.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			person.add_child(scene)
+
+
+func _label(key: String, tone: Color) -> Label:
+	var label := Label.new()
+	label.text = key
+	label.add_theme_color_override(&"font_color", tone)
+	return label
