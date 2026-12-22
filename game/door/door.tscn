@@ -113,6 +113,7 @@ metadata/plaque_row = true
 layout_mode = 2
 script = ExtResource("21_key_cap")
 action = &"door_hold"
+short = true
 
 [node name="HoldButton" type="Button" parent="Plaque/Choices/HoldRow"]
 unique_name_in_owner = true

@@ -100,6 +100,8 @@ func test_an_investigation_already_showing_is_not_offered_again() -> void:
 	_investigation(DOOR_GAP).pressed.emit()
 	assert_true(_investigation(DOOR_GAP).disabled, "the open gap is offered again")
 	assert_false(_investigation(LANTERN).disabled)
+	assert_eq(_row_of(DOOR_GAP).modulate.a, 0.0, "the open gap still shows, off")
+	assert_eq(_row_of(LANTERN).modulate.a, 1.0)
 	_investigation(DOOR_GAP).pressed.emit()
 	var gap := {"visitor": TEST_VISITOR, "action": &"investigation.door_gap"}
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, gap), 1)
@@ -482,6 +484,52 @@ func test_the_choices_keep_clear_of_the_door_s_opening() -> void:
 	TranslationServer.set_locale(previous)
 	balance.inside_room = rooms[0]
 	balance.step_room = rooms[1]
+
+
+# Card #144: the hand by the choice in focus stood over the edge of the face in
+# the gap, beside "Espaço".
+func test_the_hand_by_a_choice_keeps_clear_of_the_opening() -> void:
+	var opening := await _opening_right()
+	var previous := TranslationServer.get_locale()
+	_door.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_door.size = Vector2(WorldView.WORLD_SIZE)
+	var hand := _door.find_children("*", "PlaquePointer", true, false)[0] as PlaquePointer
+	for language: String in ["pt_BR", "en"]:
+		for device: InputPrompts.Device in [InputPrompts.Device.KEYBOARD, InputPrompts.Device.PAD]:
+			TranslationServer.set_locale(language)
+			InputPrompts.device = device
+			_door.propagate_notification(NOTIFICATION_TRANSLATION_CHANGED)
+			for choice: String in ["OpenButton", "ClimbButton", "HoldButton", "IgnoreButton"]:
+				_button(choice).grab_focus()
+				await wait_process_frames(2)
+				var row := PlaquePointer.shown_rect(_button(choice))
+				var at := PlaquePointer.placed_at(row, Vector2(WorldView.WORLD_SIZE), hand.size)
+				assert_gte(at.x, opening, "%s, device %d: the hand by %s" % [language, device, choice])
+	TranslationServer.set_locale(previous)
+
+
+# Only beside its plaque: the key of the contest has room, and asks to be read
+# at once.
+func test_the_contest_s_key_is_still_a_word() -> void:
+	var caps := _door.find_children("*", "KeyCap", true, false).filter(func(cap: KeyCap) -> bool: return cap.action == &"door_hold")
+	assert_eq(caps.size(), 2)
+	for cap: KeyCap in caps:
+		assert_eq(cap.draws_the_bar(), not cap.big)
+
+
+# The plaque used goes and the others stay where they are: moved up under the
+# cursor, the lantern would take the second click of a double click on the gap,
+# and cost patience.
+func test_the_other_investigations_keep_their_place_when_one_is_used() -> void:
+	await wait_process_frames(2)
+	var before := _row_of(LANTERN).global_position
+	_investigation(DOOR_GAP).pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(_row_of(LANTERN).global_position, before)
+
+
+func _row_of(action_id: StringName) -> Control:
+	return _investigation(action_id).get_parent() as Control
 
 
 # Where the right side of the door's opening (tools/blender/cabin.py: x 0.35 in

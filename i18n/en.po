@@ -40,7 +40,7 @@ msgstr "Open"
 
 #. Door: take the visitor to travel outside, on the step (card #94).
 msgid "ui.door.let_climb"
-msgstr "Let them climb"
+msgstr "Let them up"
 
 #. Door: what is read when the player opens and the visitor goes in (card #94).
 msgid "ui.door.went_in"
@@ -625,7 +625,7 @@ msgstr "Open the door"
 
 #. Pause, list of controls: let whoever knocks climb the step.
 msgid "ui.control.door_climb"
-msgstr "Let them climb"
+msgstr "Let them up"
 
 #. Pause, list of controls: hold the door.
 msgid "ui.control.door_hold"

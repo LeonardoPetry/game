@@ -74,8 +74,9 @@
 # stays, and the key of door_hold, big and beating, in the middle.
 # The choices keep right of the door's opening, where the face in the gap shows
 # the tells: 131 px fit there, and "Espaço" beside a longer "Segurar a porta"
-# covered half of the face (card #141). So that plaque says only "Segurar", and
-# the reasons out of room fit one line.
+# covered half of the face (card #141). So that plaque says only "Segurar", its
+# key is the drawn space bar, which leaves the pointing hand out of the opening
+# too (card #144), and the reasons out of room fit one line.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
 # The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
 # in the editor's binary, so an exported build never reveals facts. Shown from
@@ -603,6 +604,10 @@ func _refresh() -> void:
 		button.visible = (button.action_id != LANTERN or lantern_in_hand) and not _by_choice(button.action_id)
 		button.get_parent().visible = button.visible
 		button.disabled = def == null or not _offers(button.action_id)
+		# What was already done goes (rule 2 of docs/hud.md), but keeps its place:
+		# moved up under the cursor, the next one would take a double click and
+		# cost patience (card #144).
+		(button.get_parent() as Control).modulate.a = 0.0 if def != null and _showing(button.action_id) else 1.0
 	_show_dialogue()
 	if _contest.running() and def != null:
 		_mood.text = PUSH_BACK_KEY
