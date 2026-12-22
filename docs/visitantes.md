@@ -78,6 +78,16 @@ Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam s
 
 A boneca e o "meu filho" não são sinal de nada. Quem recusa a mãe por ela ser estranha recusa uma humana.
 
+**Na fogueira** (**Proposta**, card #135): no molde das do acendedor. Uma fala de cada vez, nesta ordem, iguais para a humana e a impostora, sem contar sinal nem rumor.
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Fala baixo. Ele pegou no sono." | Ela trata a boneca como o filho dormindo |
+| "Ele gosta do fogo. Mas não muito perto." | A porcelana trincada, que ela protege |
+| "Pode dormir. Esta noite eu olho a porta." | Ela vigia a porta do refúgio |
+| "Não, no colo de mais ninguém. Ele estranha." | Sem a boneca, ela começa a se apagar |
+| "Ele tinha outro casaquinho. Ficou pra trás." | O segredo: o que havia antes do pulso |
+
 **Se entra:** vigia a porta do refúgio à noite, porque o vestígio de proteger continua funcionando. Os rumores dela são sobre quem não dorme: "O homem de chapéu não fecha os olhos quando deita."
 
 **Se fica de fora:** numa parada depois, uma figura de costas se afasta com os braços curvados na frente do corpo. Ou, mais adiante, a boneca aparece sozinha no chão de uma parada e pode ser pescada com o gancho, como pista. Na versão completa, a boneca também serve de comida para a carruagem, e isso vira uma escolha pesada.
@@ -205,6 +215,16 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 - sabe o seu nome, e o põe no lugar do noivo: "É você, [nome].";
 - responde ao que não foi perguntado: "Ele não vai se importar.";
 - o tom escorrega no meio da frase.
+
+**Na fogueira** (**Proposta**, card #135): no molde das do acendedor. Uma fala de cada vez, nesta ordem, iguais para a humana e a impostora, sem contar sinal nem rumor.
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Daqui dá pra ver a estrada. Vou ficar deste lado." | Ela fica olhando a estrada |
+| "As flores secaram. Não troquei. São as que ele conhece." | O buquê, e a espera longa |
+| "Hoje é o dia. Ontem também era." | A cerimônia que nunca terminou |
+| "Lembro do que ele disse. Do rosto, não." | O segredo: ela já não lembra o rosto dele |
+| "Deixa este lugar vazio. Do meu lado. Só por hoje." | O lugar do noivo |
 
 **Se entra:** fica na janela do refúgio, olhando a estrada. Os rumores dela são sobre quem ela viu passar: "Vi um menino de máscara na estrada. A voz dele falha."
 

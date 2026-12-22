@@ -101,6 +101,18 @@ func test_a_missing_held_line_is_an_error() -> void:
 	_assert_has_error(ContentDB.from_defs([visitor], translation), "visitor.a.held_not_translated")
 
 
+# Without a body, whoever went in is seen neither on the bench nor at the fire
+# (cards #126 and #135). The masked boy waits for his pictures.
+func test_the_visitors_with_a_model_have_their_body() -> void:
+	var db := ContentDB.load_dir()
+	for id: StringName in [&"visitor.lamplighter", &"visitor.bride", &"visitor.mother"]:
+		var body := db.visitor(id).body
+		assert_not_null(body, id)
+		if body != null:
+			assert_eq(ContentDB.check_body(id, body), PackedStringArray())
+			assert_string_contains(body.model.resource_path, String(id).trim_prefix("visitor."), "someone else's body")
+
+
 # Whoever sits at the refuge's fire has something to say there (card #133).
 func test_every_visitor_with_a_body_has_lines_for_the_fire() -> void:
 	for visitor: VisitorDef in ContentDB.load_dir().visitors():
