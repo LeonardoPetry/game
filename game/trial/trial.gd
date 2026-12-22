@@ -1,0 +1,459 @@
+# The trial stretch with the Apresentador (card #153): a long road, the carousel, a
+# knock, and him behind the whole time. Is it frightening? Three friends who never
+# saw the game answer that (card #155) before anything else of the run's reform is
+# built.
+#   "$G" --path . res://game/trial/trial.tscn
+# A throwaway prototype on a branch that does not reach main. It plays the real
+# game (game/main.tscn, a child) and breaks the contracts on purpose where a
+# proper version would take weeks: the pursuit is not in the core nor in the
+# save, and the run's state is set by hand here. None of it is to be merged.
+# What the player has: the door opens a gap with nobody there, to watch the road.
+# Each new look holds him for less (game/trial/pursuer.gd). His applause tells how
+# far he is and the door's dust falls with it. When he arrives he takes whoever is
+# nearest his hand: who knocks, then who rides on the step, then who sits on the
+# bench (card #150's scene), and with nobody left, the player.
+# The mask of the carousel goes round only in the dark (StopFindDef.turns_in_the_dark).
+# The stretch ends with the road that leaves the carousel, by whichever way.
+# F3 shows the numbers to whoever tunes them (game/trial/pursuit_tuning.tres), and
+# what happened, with the time of each thing, goes to user://trecho_153.log.
+extends Node
+
+enum Part { ROAD_IN, STOP, ROAD_OUT, TAKEN, OVER }
+
+const Stage := preload("res://game/stage/stage.gd")
+const LOG_FILE := "user://trecho_153.log"
+const REGION := &"region.feira"
+const ROAD_THERE := &"road.feira.gate_mask_theater"
+const ROAD_IN := &"road.feira.mask_theater_carousel"
+const CAROUSEL := &"stop.feira.carousel"
+const MASK := &"find.mask"
+## The middle of the carousel, in pixels of its painting.
+const MASK_AT := Vector2i(315, 146)
+const PASSENGER := &"visitor.lamplighter"
+const KNOCKER := &"visitor.bride"
+## Seconds the gap takes to open enough for the road to be seen.
+const LOOK_AFTER := 0.35
+## Where the eyes go to watch the road: leaning on the frame, beside the leaf, which
+## from the door's own post covers the middle of the road. And how narrow they see.
+const PEEK_FROM := Vector3(0.33, 1.25, -0.62)
+const PEEK_FOV := 48.0
+## Seconds the stretch waits for a moment in which the scene can play (the player
+## on the way to a seat, a rider not yet on theirs) before taking them unseen.
+const PATIENCE := 4.0
+## How long the player's own end takes: the door opens, the dark, the words.
+const TAKEN_DARK := 2.6
+const TAKEN_END := 4.2
+const CLAPS_FROM := Vector3(0.0, 1.0, 0.0)
+
+@export var tuning: PursuitTuning
+
+var part := Part.ROAD_IN
+var pursuer: Pursuer
+var peeking := false
+
+var _peeked := 0.0
+var _until_clap := 1.0
+var _time := 0.0
+var _at_stop := 0.0
+var _knocked := false
+var _waited := 0.0
+var _taken_time := 0.0
+var _was_flame := true
+var _taking := false
+var _peek_spot := Marker3D.new()
+var _figure := PursuerFigure.new()
+var _clapper := AudioStreamPlayer3D.new()
+var _numbers := Label.new()
+var _corner := KeyPrompt.make(&"leave_post", "ui.trial.stop_peeking")
+var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
+
+@onready var _main: Node = $Main
+@onready var _carriage: Node3D = $Main/WorldView/World/Carriage
+@onready var _stage: Stage = $Main/WorldView/World/Carriage/Stage
+@onready var _view: StopView = $Main/WorldView/World/Carriage/StopView
+@onready var _taken_scene: TakenScene = $Main/WorldView/World/Carriage/TakenScene
+@onready var _riders: BenchRiders = $Main/WorldView/World/Carriage/BenchRiders
+@onready var _sounds: GameSounds = $Main/WorldView/World/Carriage/Sounds
+@onready var _walker: CabinWalker = $Main/WorldView/World/Carriage/Walker
+@onready var _posts: CabinPosts = $Main/Posts
+@onready var _interface: CanvasLayer = $Main/Interface
+@onready var _map: Control = $Main/Interface/Map
+@onready var _end: Control = $Curtain/End
+@onready var _end_text: Label = $Curtain/End/Lines/Text
+@onready var _again: KeyPrompt = $Curtain/End/Lines/Again
+
+
+# Before the game's own scenes are ready: they meet a run already on its way, with
+# the passenger on the bench.
+func _enter_tree() -> void:
+	Stage.ride_seconds = tuning.road_seconds
+	_lay_the_run()
+
+
+func _exit_tree() -> void:
+	Stage.ride_seconds = Stage.RIDE_SECONDS
+	var stop := Game.content.stop(CAROUSEL)
+	if stop != null:
+		stop.finds = stop.finds.filter(func(entry: StopFindDef) -> bool: return not entry.turns_in_the_dark)
+	_mute(false)
+
+
+func _ready() -> void:
+	# After the posts, which write the sight's words every frame.
+	process_priority = 10
+	pursuer = Pursuer.new(tuning)
+	_view.turn_seconds = tuning.turn_seconds
+	_peek_spot.position = PEEK_FROM
+	_peek_spot.set_meta(&"fov", PEEK_FOV)
+	_carriage.add_child(_peek_spot)
+	_carriage.add_child(_figure)
+	_figure.add_child(_clapper)
+	_clapper.position = CLAPS_FROM
+	_clapper.bus = &"Door"
+	_clapper.unit_size = 12.0
+	_clapper.max_polyphony = 3
+	_numbers.position = Vector2(8.0, 8.0)
+	_numbers.visible = false
+	$Curtain.add_child(_numbers)
+	$Curtain.move_child(_numbers, 0)
+	for prompt: KeyPrompt in [_corner, _set_off]:
+		prompt.theme = _again.theme
+		prompt.visible = false
+		_interface.add_child(prompt)
+	# The corner says it at the stop; the game's own hint would say it on the road,
+	# where the map does nothing here.
+	_interface.get_node("MapHint").process_mode = Node.PROCESS_MODE_DISABLED
+	_taken_scene.ended.connect(_on_scene_ended)
+	Game.fact_recorded.connect(_on_fact)
+	Game.submit(TravelRoad.new(ROAD_IN))
+	_hold_back_the_road()
+	_note("começo")
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if part == Part.OVER:
+		return
+	if part == Part.TAKEN:
+		_end_the_player(delta)
+		return
+	_watch_the_road()
+	if peeking:
+		_peeked += delta
+		if Game.rules.visitor_at_door() != &"" or _map.visible:
+			stop_peeking()
+	if not _taking:
+		pursuer.advance(delta, looking())
+		_applaud(delta)
+		if part == Part.STOP:
+			_be_at_the_stop(delta)
+		if pursuer.arrived():
+			_take_someone(delta)
+	_figure.visible = not _taking
+	_figure.show_at(pursuer.distance, pursuer.bowing(), delta)
+	_show_words()
+	_watch_the_lantern()
+
+
+# Before the game hears it: the posts would use the door the sight is on.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F3:
+		_numbers.visible = not _numbers.visible
+	elif part == Part.OVER:
+		if event.is_action_pressed(&"interact"):
+			get_viewport().set_input_as_handled()
+			_play_again()
+		elif not event.is_action_pressed(&"pause") and not event is InputEventMouse:
+			get_viewport().set_input_as_handled()
+	elif _taking or part == Part.TAKEN:
+		if event.is_action_pressed(&"map_toggle") or event.is_action_pressed(&"lantern"):
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"map_toggle") and part != Part.STOP and not _map.visible:
+		get_viewport().set_input_as_handled()
+	elif peeking and (event.is_action_pressed(&"interact") or event.is_action_pressed(&"leave_post")):
+		get_viewport().set_input_as_handled()
+		stop_peeking()
+	elif event.is_action_pressed(&"interact") and can_peek():
+		get_viewport().set_input_as_handled()
+		peek()
+
+
+## Whether the player sees the road now, so that he knows he is seen.
+func looking() -> bool:
+	return peeking and _peeked >= LOOK_AFTER
+
+
+## Whether the sight is on the door with nobody there to answer.
+func can_peek() -> bool:
+	if peeking or _taking or _posts.covered or _posts.post() != RunState.WALKING or not _walker.settled() or _walker.seated:
+		return false
+	var aimed := _walker.aimed()
+	return aimed != null and aimed.get_meta(&"use", &"") == RunState.POST_DOOR and not _posts.can_use(aimed) and _nobody_at_door()
+
+
+func peek() -> void:
+	peeking = true
+	_peeked = 0.0
+	_walker.lock_to(_peek_spot)
+	_carriage.set(&"staged_gap", true)
+	_carriage.call(&"approach_door", true)
+	_note("olhou para trás, ele a %.0f s" % pursuer.distance)
+
+
+func stop_peeking() -> void:
+	if not peeking:
+		return
+	peeking = false
+	_walker.unlock()
+	_carriage.set(&"staged_gap", false)
+	_carriage.call(&"approach_door", false)
+	_note("fechou a porta depois de %.1f s" % _peeked)
+
+
+func _nobody_at_door() -> bool:
+	return Game.rules.visitor_at_door() == &"" and not _interface.get_node("Door").call(&"shows_visitor")
+
+
+# The run by hand: the Feira without its siege, dry so the applause is heard, the
+# passenger on the bench, one more in the world to knock, and the mask to win.
+func _lay_the_run() -> void:
+	# In the catalog in memory only, and out of it as the stretch goes.
+	var entry := StopFindDef.new()
+	entry.find = Game.content.find(MASK)
+	entry.at = MASK_AT
+	entry.turns_in_the_dark = true
+	Game.content.stop(CAROUSEL).finds.append(entry)
+	Game.start_run(Game.new_seed())
+	Game.submit(EnterRegion.new(REGION))
+	var state := Game.rules.state
+	state.weather = RunState.WEATHER_DRY
+	state.next_lightning = RunState.NO_LIGHTNING
+	state.regions[REGION].siege_stop = &""
+	state.regions[REGION].finds[CAROUSEL][MASK] = true
+	for visitor: VisitorInstance in state.visitors.values():
+		visitor.place = VisitorInstance.LOST
+	state.visitors[PASSENGER].nature = VisitorInstance.HUMAN
+	state.visitors[PASSENGER].tells.clear()
+	# In by the door, as in any run: only so the core counts them as travelling.
+	state.visitors[PASSENGER].knock_again()
+	Game.submit(OpenDoor.new(PASSENGER))
+	state.visitors[KNOCKER].place = VisitorInstance.AWAY
+	Game.submit(TravelRoad.new(ROAD_THERE))
+	_hold_back_the_road()
+
+
+# The stretch says when someone knocks, not the road.
+func _hold_back_the_road() -> void:
+	Game.rules.state.next_knock = RunState.NO_KNOCK
+
+
+func _watch_the_road() -> void:
+	if part == Part.ROAD_IN and _view.halted():
+		part = Part.STOP
+		_note("chegou ao carrossel, ele a %.0f s" % pursuer.distance)
+	elif part == Part.ROAD_OUT and not _stage.riding:
+		var with_mask := Game.rules.state.facts.count(FactTypes.FIND_COLLECTED, {"find": MASK}) > 0
+		_finish("ui.trial.end_with_mask" if with_mask else "ui.trial.end_without_mask")
+
+
+func _be_at_the_stop(delta: float) -> void:
+	_at_stop += delta
+	if not _knocked and _at_stop >= tuning.knock_after:
+		_knocked = true
+		Game.rules.state.next_knock = Game.rules.state.time_of_day + 1
+
+
+func _on_fact(fact: Fact) -> void:
+	match fact.type:
+		FactTypes.ROAD_TRAVELLED:
+			if part == Part.STOP:
+				part = Part.ROAD_OUT
+				_note("partiu, ele a %.0f s, depois de %.0f s na parada" % [pursuer.distance, _at_stop])
+				pursuer.left_behind()
+				_hold_back_the_road.call_deferred()
+		FactTypes.VISITOR_KNOCKED:
+			_note("bateram na porta")
+		FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED, FactTypes.VISITOR_CLIMBED, FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED:
+			_note("quem bateu: %s" % fact.type)
+		FactTypes.FIND_COLLECTED:
+			_note("pescou %s" % fact.args["find"])
+		FactTypes.FIND_LOST:
+			_note("perdeu %s" % fact.args["find"])
+
+
+func _applaud(delta: float) -> void:
+	_until_clap -= delta
+	var every := pursuer.seconds_between_claps()
+	if every == INF:
+		_until_clap = 0.6
+		return
+	if _until_clap > 0.0:
+		_until_clap = minf(_until_clap, every)
+		return
+	_until_clap = every
+	var near := pursuer.nearness()
+	_figure.clap = 1.0
+	# The siege's hands until there is a take of the applause (card #154).
+	var takes: Array = GameSounds.SOUNDS[GameSounds.SIEGE_HAND]["takes"]
+	_clapper.stream = takes.pick_random()
+	_clapper.volume_db = lerpf(tuning.clap_far_db, tuning.clap_near_db, near)
+	_clapper.attenuation_filter_cutoff_hz = lerpf(tuning.clap_far_hz, tuning.clap_near_hz, near)
+	_clapper.play()
+	_carriage.call(&"tremble", lerpf(tuning.tremble_far, tuning.tremble_near, near), not peeking)
+
+
+# He has arrived: whoever is nearest his hand goes.
+func _take_someone(delta: float) -> void:
+	var at_door := Game.rules.visitor_at_door()
+	if at_door != &"":
+		_note("levou quem batia: %s" % at_door)
+		_sounds.play(GameSounds.SCREAM, GameSounds.BEHIND)
+		_lose(at_door)
+		return
+	var on_step := Game.rules.travellers(VisitorInstance.ON_STEP)
+	if not on_step.is_empty():
+		_note("levou do estribo: %s" % on_step[0])
+		_sounds.play(GameSounds.SCREAM, GameSounds.BEHIND)
+		_lose(on_step[0])
+		return
+	var inside := Game.rules.travellers(VisitorInstance.INSIDE)
+	if inside.is_empty():
+		_note("levou o jogador")
+		_clear_the_screen()
+		part = Part.TAKEN
+		_taken_time = 0.0
+		return
+	_clear_the_screen()
+	_waited += delta
+	for visitor_id: StringName in inside:
+		if _taken_scene.play(visitor_id):
+			_note("levou do banco: %s" % visitor_id)
+			_taking = true
+			_waited = 0.0
+			_lose(visitor_id)
+			return
+	if _waited >= PATIENCE:
+		_waited = 0.0
+		_note("levou sem cena: %s" % inside[0])
+		_lose(inside[0])
+		_give_back_the_screen()
+
+
+func _lose(visitor_id: StringName) -> void:
+	Game.rules.state.visitors[visitor_id].place = VisitorInstance.LOST
+	Game.state_changed.emit()
+	pursuer.took_someone()
+
+
+# What the player had open goes: the map, the gap, the hook, the post.
+func _clear_the_screen() -> void:
+	stop_peeking()
+	_map.hide()
+	_view.hook().leave()
+	_posts.leave(true)
+	if _walker.seated or _walker.crouched:
+		_walker.get_up()
+	_posts.crosshair.hide()
+	for name_: String in ["Door", "Stop"]:
+		(_interface.get_node(name_) as Control).hide()
+	_posts.set_process(false)
+	_posts.set_process_unhandled_input(false)
+
+
+func _give_back_the_screen() -> void:
+	for name_: String in ["Door", "Stop"]:
+		(_interface.get_node(name_) as Control).show()
+	_posts.set_process(true)
+	_posts.set_process_unhandled_input(true)
+
+
+func _on_scene_ended() -> void:
+	_taking = false
+	_give_back_the_screen()
+
+
+# Nobody left: the eyes go to the door, it opens on him, and the light goes.
+func _end_the_player(delta: float) -> void:
+	_taken_time += delta
+	_walker.walking = false
+	_carriage.set(&"staged_door", true)
+	_carriage.set(&"staged_flame", true)
+	_figure.show_at(0.0, false, delta)
+	_figure.visible = true
+	var way := _figure.global_position + Vector3.UP * 1.9 - _walker.eyes.global_position
+	var share := 1.0 - exp(-4.0 * delta)
+	_walker.angles = Vector2(
+		lerpf(_walker.angles.x, atan2(way.y, Vector2(way.x, way.z).length()), share),
+		lerp_angle(_walker.angles.y, atan2(-way.x, -way.z), share)
+	)
+	if _taken_time >= TAKEN_DARK and not _carriage.get(&"blackout"):
+		_carriage.set(&"blackout", true)
+		_sounds.play(GameSounds.LANTERN_OUT)
+	if _taken_time >= TAKEN_END:
+		_finish("ui.trial.end_taken")
+
+
+func _finish(text: String) -> void:
+	part = Part.OVER
+	stop_peeking()
+	_clear_the_screen()
+	_walker.walking = false
+	_figure.hide()
+	_corner.hide()
+	_set_off.hide()
+	_end_text.text = text
+	_end.show()
+	_mute(true)
+	# The clock is under the game and would go on.
+	_main.process_mode = Node.PROCESS_MODE_DISABLED
+	_note("fim: %s" % text)
+
+
+func _mute(silent: bool) -> void:
+	for bus: StringName in [&"Exterior", &"Interior", &"Door"]:
+		AudioServer.set_bus_mute(AudioServer.get_bus_index(bus), silent)
+
+
+func _play_again() -> void:
+	if get_tree().current_scene == self:
+		get_tree().reload_current_scene()
+
+
+func _show_words() -> void:
+	var peekable := can_peek()
+	if peekable:
+		_posts.crosshair.lit = true
+		_posts.crosshair.verb_key = "ui.trial.peek"
+	if peeking:
+		_posts.crosshair.hide()
+	_corner.visible = peeking
+	_set_off.visible = part == Part.STOP and not peeking and not _taking and not _map.visible and _posts.post() == RunState.WALKING and _nobody_at_door()
+	var room := (_corner.get_parent() as CanvasLayer).get_viewport().get_visible_rect().size
+	_corner.position = room - _corner.get_combined_minimum_size() - Vector2(13.0, 13.0)
+	_set_off.position = Vector2(13.0, room.y - _set_off.get_combined_minimum_size().y - 13.0)
+	if _numbers.visible:
+		_numbers.text = "%s  %.0f s\nele a %.1f s%s\nreverências %d de %d" % [
+			Part.keys()[part], _time, pursuer.distance, "  (reverência)" if pursuer.bowing() else "",
+			pursuer.bows_given, tuning.bow_seconds.size(),
+		]
+
+
+func _watch_the_lantern() -> void:
+	var burns := Game.rules.lantern_burns()
+	if burns != _was_flame:
+		_note("acendeu a lanterna" if burns else "apagou a lanterna")
+	_was_flame = burns
+
+
+# For card #155: when they looked back, whether they put the lantern out, how long
+# each part really took.
+func _note(what: String) -> void:
+	var line := "%6.1f  %s" % [_time, what]
+	print(line)
+	var file := FileAccess.open(LOG_FILE, FileAccess.READ_WRITE if FileAccess.file_exists(LOG_FILE) else FileAccess.WRITE)
+	if file == null:
+		return
+	file.seek_end()
+	if what == "começo":
+		file.store_line("---- %s" % Time.get_datetime_string_from_system(false, true))
+	file.store_line(line)

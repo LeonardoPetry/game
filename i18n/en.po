@@ -946,3 +946,31 @@ msgstr "The mask lies on the ground, face up, smiling."
 #. Map, at the refuge, after pressing Spend the night: the second press ends the run.
 msgid "ui.map.end_journey"
 msgstr "End the journey"
+
+#. Trial stretch (#153), under the sight, at the door with nobody knocking.
+msgid "ui.trial.peek"
+msgstr "Watch the road"
+
+#. Trial stretch, in the corner, with the gap open.
+msgid "ui.trial.stop_peeking"
+msgstr "Shut the door"
+
+#. Trial stretch, in the corner, at the stop: the map is how the carriage leaves.
+msgid "ui.trial.set_off"
+msgstr "Set off by the map"
+
+#. Trial stretch, last screen: left with the mask.
+msgid "ui.trial.end_with_mask"
+msgstr "The mask came with you. The applause has stopped."
+
+#. Trial stretch, last screen: left without the mask.
+msgid "ui.trial.end_without_mask"
+msgstr "The mask stayed behind. The applause has stopped."
+
+#. Trial stretch, last screen: the Apresentador took the player.
+msgid "ui.trial.end_taken"
+msgstr "There was no one left. He took you."
+
+#. Trial stretch, last screen, with the key.
+msgid "ui.trial.again"
+msgstr "Play again"

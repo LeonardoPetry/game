@@ -1,0 +1,45 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/trial/trial.gd" id="1_trial"]
+[ext_resource type="PackedScene" path="res://game/main.tscn" id="2_main"]
+[ext_resource type="Resource" path="res://game/trial/pursuit_tuning.tres" id="3_tuning"]
+[ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="4_theme"]
+[ext_resource type="Script" path="res://game/ui/key_prompt.gd" id="5_prompt"]
+
+[node name="Trial" type="Node"]
+script = ExtResource("1_trial")
+tuning = ExtResource("3_tuning")
+
+[node name="Main" parent="." instance=ExtResource("2_main")]
+
+[node name="Curtain" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="End" type="ColorRect" parent="Curtain"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="Lines" type="VBoxContainer" parent="Curtain/End"]
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_theme")
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Text" type="Label" parent="Curtain/End/Lines"]
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Again" type="HBoxContainer" parent="Curtain/End/Lines"]
+size_flags_horizontal = 4
+theme = ExtResource("4_theme")
+script = ExtResource("5_prompt")
+action = &"interact"
+verb_key = "ui.trial.again"

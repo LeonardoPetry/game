@@ -233,6 +233,8 @@ var hands_on_map := false
 ## the flame burns as one dying, and the cabin has no light at all. Put back, the
 ## door and the flame are again what the core says.
 var staged_door := false
+## The player holds the gap open to watch the road, with nobody there (card #153).
+var staged_gap := false
 var staged_flame := false
 var blackout := false
 
@@ -423,12 +425,24 @@ func _raised_beside_door() -> bool:
 
 ## How far open the door is going, in radians: 0 shut, more ajar, most wide open.
 func door_swing() -> float:
-	return OPEN_ANGLE if _door_open or _refuge_open or staged_door else (GAP_ANGLE if _gap_open else 0.0)
+	return OPEN_ANGLE if _door_open or _refuge_open or staged_door else (GAP_ANGLE if _gap_open or staged_gap else 0.0)
 
 
 ## Whether a knock is shaking the door now.
 func knock_shaking() -> bool:
 	return _shaking > 0.0
+
+
+## The door trembles and drops dust with no one knocking (card #153): the
+## Apresentador's applause, for who plays without sound.
+func tremble(strength: float, with_dust := true) -> void:
+	if knock_shaking() and _knock_strength > strength:
+		return
+	_knock_strength = strength
+	_siege_bang = false
+	_shaking = KNOCK_SECONDS
+	if with_dust:
+		_dust.restart()
 
 
 ## How hard the last knock shook the door, 1 for a calm visitor's.

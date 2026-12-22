@@ -1,0 +1,137 @@
+# The trial stretch with the Apresentador (card #153) from the road to each of its
+# ends, with the real catalog and scenes, played fast.
+# Left out on purpose: how it looks and sounds, and whether it frightens, which is
+# what card #155 asks of people.
+extends GutTest
+
+const TRIAL := "res://game/trial/trial.tscn"
+const TrialScene := preload("res://game/trial/trial.gd")
+const Part := TrialScene.Part
+const FAST := 10.0
+const WAIT := 30.0
+
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+var _trial: TrialScene
+
+
+func before_each() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+	Game.content = ContentDB.load_dir()
+	_trial = (load(TRIAL) as PackedScene).instantiate() as TrialScene
+	_trial.tuning = _trial.tuning.duplicate() as PursuitTuning
+	_trial.tuning.road_seconds = 6.0
+	_trial.tuning.knock_after = 1000.0
+	(_trial.get_node("Main/Posts") as CabinPosts).drives_mouse = false
+	Engine.time_scale = FAST
+	add_child(_trial)
+
+
+func after_each() -> void:
+	Engine.time_scale = 1.0
+	_trial.free()
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+
+
+func test_he_takes_the_passenger_first_and_then_the_player() -> void:
+	assert_eq(_trial._riders.shown(), [TrialScene.PASSENGER])
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial._taking), "the scene of the one taken plays")
+	assert_true(await _until(func() -> bool: return not _trial._taking))
+	assert_eq(_trial._riders.shown(), [], "the bench is empty")
+	assert_eq(_trial.part, Part.STOP if _trial._view.halted() else Part.ROAD_IN)
+	assert_true(_trial._posts.is_processing(), "the player has the cabin back")
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
+	assert_eq(_trial._end_text.text, "ui.trial.end_taken")
+
+
+func test_whoever_knocks_goes_before_whoever_is_inside() -> void:
+	await _to_the_stop()
+	_trial._at_stop = 2000.0
+	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == TrialScene.KNOCKER))
+	assert_false(_trial.can_peek(), "whoever knocks hides the road")
+	assert_true(_trial._posts.enter(RunState.POST_DOOR))
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == &""))
+	assert_eq(_trial._riders.shown(), [TrialScene.PASSENGER])
+	assert_true(await _until(func() -> bool: return _trial._posts.post() == RunState.WALKING), "the door lets the player go")
+	assert_gt(_trial.pursuer.distance, 1.0)
+
+
+func test_a_knock_shuts_the_gap_the_player_watches_by() -> void:
+	await _to_the_stop()
+	_trial.peek()
+	assert_true(await _until(func() -> bool: return _trial.pursuer.bowing()), "he bows at a look")
+	_trial._at_stop = 2000.0
+	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() != &""))
+	await wait_process_frames(2)
+	assert_false(_trial.peeking)
+	assert_eq(_trial._carriage.call(&"door_swing"), 0.0, "nobody is seen for free")
+
+
+func test_the_mask_is_in_the_hooks_reach_only_in_the_dark() -> void:
+	await _to_the_stop()
+	assert_false(Game.rules.finds_to_hook().has(TrialScene.MASK))
+	assert_true(Game.submit(PutOutLantern.new()))
+	assert_true(Game.rules.finds_to_hook().has(TrialScene.MASK))
+	assert_true(_trial._posts.usable(RunState.POST_HATCH))
+	assert_true(await _until(func() -> bool: return _trial._view.find_spot(TrialScene.MASK) == StopView.OUT_OF_REACH), "it goes behind")
+	assert_true(await _until(func() -> bool: return _trial._view.find_spot(TrialScene.MASK) != StopView.OUT_OF_REACH), "and comes round")
+
+
+func test_leaving_with_the_mask_ends_the_stretch() -> void:
+	await _to_the_stop()
+	assert_true(Game.submit(PutOutLantern.new()))
+	while Game.rules.state.facts.count(FactTypes.FIND_COLLECTED) == 0 and Game.rules.has_hook():
+		assert_true(Game.submit(PullHook.new(TrialScene.MASK, 1.0)))
+		if Game.rules.held_by() != &"":
+			assert_true(Game.submit(InsistHook.new(1.0)))
+	_trial.pursuer.distance = 20.0
+	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	assert_eq(_trial.part, Part.ROAD_OUT)
+	assert_eq(_trial.pursuer.distance, _trial.tuning.start_seconds, "leaving leaves him behind")
+	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
+	assert_eq(_trial._end_text.text, "ui.trial.end_with_mask")
+
+
+func test_the_map_is_shut_on_the_road_and_open_at_the_stop() -> void:
+	_press(&"map_toggle")
+	assert_false(_trial._map.visible)
+	await _to_the_stop()
+	_press(&"map_toggle")
+	assert_true(_trial._map.visible)
+	var roads := Game.rules.known_roads(TrialScene.REGION)
+	assert_true(roads.has(&"road.feira.carousel_ferris_wheel"), "there is a road on: %s" % [roads])
+
+
+func test_it_gives_back_what_it_borrowed() -> void:
+	assert_eq(TrialScene.Stage.ride_seconds, 6.0)
+	_trial._exit_tree()
+	assert_eq(TrialScene.Stage.ride_seconds, TrialScene.Stage.RIDE_SECONDS)
+	var stop := Game.content.stop(TrialScene.CAROUSEL)
+	assert_false(stop.finds.any(func(entry: StopFindDef) -> bool: return entry.turns_in_the_dark))
+
+
+func _to_the_stop() -> void:
+	assert_true(await _until(func() -> bool: return _trial.part == Part.STOP), "the carriage reaches the carousel")
+
+
+func _press(action: StringName) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	_trial.get_viewport().push_input(event)
+
+
+# Up to WAIT seconds of the game, not of the clock.
+func _until(done: Callable) -> bool:
+	var left := WAIT
+	while not done.call():
+		await get_tree().process_frame
+		left -= get_process_delta_time()
+		if left <= 0.0:
+			return false
+	return true

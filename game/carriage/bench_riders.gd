@@ -146,7 +146,9 @@ func _seat(visitor_id: StringName) -> void:
 	_riders[visitor_id] = rider
 	add_child(rider)
 	rider.global_transform = _seats[visitor_id].global_transform.translated_local(HIPS)
-	rider.player_eyes = walker.eyes.global_position
+	# A scene that opens with someone aboard seats them before the walker is ready.
+	if walker.is_node_ready():
+		rider.player_eyes = walker.eyes.global_position
 
 
 func _leave(visitor_id: StringName) -> void:

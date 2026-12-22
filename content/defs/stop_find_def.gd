@@ -22,3 +22,7 @@ extends Resource
 ## window: the periscope only brings it close. Off, it stays in the dark until
 ## one of the searches shows it.
 @export var in_plain_sight: bool = false
+## It goes round with the stop, which turns only with the lantern out: seen from
+## the arrival, but the hook reaches it only in the dark (card #153, the mask of the
+## carousel, on trial).
+@export var turns_in_the_dark: bool = false

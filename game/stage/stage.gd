@@ -67,15 +67,19 @@ const SKY_HALF_ANGLE := deg_to_rad(40.0)
 ## How much brighter the lightning makes the stage at its strongest.
 const FLASH_GAIN := 1.2
 
+## How long a ride takes now: the trial stretch (card #153) makes the road longer and
+## puts this back as it goes.
+static var ride_seconds := RIDE_SECONDS
+
 ## How far the carriage has ridden since the stage was set up, in metres.
 var traveled := 0.0
 var riding: bool:
 	get:
-		return _ride_elapsed < RIDE_SECONDS
+		return _ride_elapsed < ride_seconds
 
 var _stage: StageDef
 var _place := [&"", &""]
-var _ride_elapsed := RIDE_SECONDS
+var _ride_elapsed := ride_seconds
 # Each row of panels and what it needs to slide: [row, panel width, shift, side].
 var _rows: Array[Array] = []
 # Every material outside and its colour with no lightning: [material, tint].
@@ -111,16 +115,16 @@ static func panel_offset(index: int, count: int, width: float, traveled: float) 
 ## How far a ride has gone `elapsed` seconds into it, in metres: the area under
 ## ride_speed.
 static func ridden(elapsed: float) -> float:
-	var at := clampf(elapsed, 0.0, RIDE_SECONDS)
-	if at > RIDE_SECONDS * 0.5:
-		return TOP_SPEED * (RIDE_SECONDS - EASE_SECONDS) - ridden(RIDE_SECONDS - at)
+	var at := clampf(elapsed, 0.0, ride_seconds)
+	if at > ride_seconds * 0.5:
+		return TOP_SPEED * (ride_seconds - EASE_SECONDS) - ridden(ride_seconds - at)
 	var eased := minf(at / EASE_SECONDS, 1.0)
 	return TOP_SPEED * (EASE_SECONDS * (pow(eased, 3.0) - pow(eased, 4.0) * 0.5) + maxf(at - EASE_SECONDS, 0.0))
 
 
 ## How far the ride under way still goes, in metres; 0 when the carriage stands.
 func ride_left() -> float:
-	return ridden(RIDE_SECONDS) - ridden(_ride_elapsed)
+	return ridden(ride_seconds) - ridden(_ride_elapsed)
 
 
 ## Thins out the layers that stand nearer than `reach` metres on the right of
@@ -167,10 +171,10 @@ func pace() -> float:
 ## How fast the carriage rides `elapsed` seconds into a ride: it eases in, keeps
 ## TOP_SPEED and eases out, so the stage never jerks.
 static func ride_speed(elapsed: float) -> float:
-	if elapsed <= 0.0 or elapsed >= RIDE_SECONDS:
+	if elapsed <= 0.0 or elapsed >= ride_seconds:
 		return 0.0
 	var ease_in := smoothstep(0.0, EASE_SECONDS, elapsed)
-	var ease_out := smoothstep(0.0, EASE_SECONDS, RIDE_SECONDS - elapsed)
+	var ease_out := smoothstep(0.0, EASE_SECONDS, ride_seconds - elapsed)
 	return TOP_SPEED * minf(ease_in, ease_out)
 
 
@@ -183,11 +187,11 @@ func _refresh() -> void:
 	if region_changed:
 		_show(_stage_of(place[0]))
 	if _stage == null or place[0] == &"":
-		_ride_elapsed = RIDE_SECONDS
+		_ride_elapsed = ride_seconds
 	elif riding:
 		# The point of a fresh ride with the speed of this one: cruising, or the
 		# mirror of the easing out on the easing in.
-		_ride_elapsed = minf(minf(_ride_elapsed, RIDE_SECONDS - _ride_elapsed), EASE_SECONDS)
+		_ride_elapsed = minf(minf(_ride_elapsed, ride_seconds - _ride_elapsed), EASE_SECONDS)
 	else:
 		_ride_elapsed = 0.0
 	moved.emit()

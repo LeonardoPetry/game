@@ -945,3 +945,31 @@ msgstr "A máscara está no chão, virada para cima, sorrindo."
 #. Mapa, no refúgio, depois de apertar Passar a noite: o segundo aperto termina a run.
 msgid "ui.map.end_journey"
 msgstr "Terminar a viagem"
+
+#. Trecho de teste (#153), sob a mira, na porta sem ninguém batendo.
+msgid "ui.trial.peek"
+msgstr "Espiar a estrada"
+
+#. Trecho de teste, no canto, com a fresta aberta.
+msgid "ui.trial.stop_peeking"
+msgstr "Fechar a porta"
+
+#. Trecho de teste, no canto, na parada: o mapa é como a carruagem parte.
+msgid "ui.trial.set_off"
+msgstr "Partir pelo mapa"
+
+#. Trecho de teste, tela final: partiu com a máscara.
+msgid "ui.trial.end_with_mask"
+msgstr "A máscara veio com você. O aplauso parou."
+
+#. Trecho de teste, tela final: partiu sem a máscara.
+msgid "ui.trial.end_without_mask"
+msgstr "A máscara ficou para trás. O aplauso parou."
+
+#. Trecho de teste, tela final: o Apresentador levou o jogador.
+msgid "ui.trial.end_taken"
+msgstr "Não havia mais ninguém. Ele levou você."
+
+#. Trecho de teste, tela final, com a tecla.
+msgid "ui.trial.again"
+msgstr "Jogar de novo"

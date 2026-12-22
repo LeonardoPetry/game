@@ -1023,6 +1023,12 @@ func finds_in_plain_sight() -> Array[StringName]:
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return entry.in_plain_sight))
 
 
+## The finds of this stop that go round with it in the dark, in id order (card
+## #153, on trial).
+func finds_that_turn() -> Array[StringName]:
+	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return entry.turns_in_the_dark))
+
+
 ## Whether searching the stop this way still serves in this visit (docs/hud.md,
 ## rule 2): each search once, and one made blind again when there is light (card
 ## #92). The lantern hangs at the window instead, and may be taken down and
@@ -1084,6 +1090,8 @@ func finds_to_hook() -> Array[StringName]:
 			shown.append_array(finds_shown_by(action.id) + finds_in_plain_sight())
 	if lightning_lit_this_visit():
 		shown.append_array(finds_shown_by_lightning() + finds_in_plain_sight())
+	if not lantern_burns():
+		shown.append_array(finds_that_turn())
 	for id: StringName in shown:
 		if not ids.has(id):
 			ids.append(id)

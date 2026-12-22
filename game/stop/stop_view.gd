@@ -73,6 +73,14 @@ const BANK_SLOPE := 1.6
 const BANK_STEP := 0.1
 const BANK_ROUGH := 0.05
 const PERISCOPE_TURN_SPEED := 0.45
+## What goes round with the stop in the dark (card #153, on trial): how far to each
+## side it goes, in metres, where it rests with the light on, almost edge on at the
+## side, and how fast it goes back there.
+const TURN_RADIUS := 2.6
+const TURN_REST := 0.95
+const TURN_BACK_RATE := 2.5
+## Where a find behind the stop is, for the hook: a throw at it is an honest miss.
+const OUT_OF_REACH := Vector3(0.0, -1000.0, 0.0)
 ## The radius of the periscope's eyepiece (drawn by stop.gd), as a share of the
 ## window's height.
 const EYEPIECE_RADIUS := 0.46
@@ -84,6 +92,9 @@ const EYEPIECE_RADIUS := 0.46
 var periscope_up := false
 ## The lightning's light now, from 0 to 1.
 var flash := 0.0
+
+## Seconds of a whole turn.
+var turn_seconds := 7.0
 
 var _here: Painting
 var _leaving: Array[Painting] = []
@@ -115,7 +126,17 @@ func _process(delta: float) -> void:
 	_since_strike += delta
 	flash = Portrait.flash_at(_since_strike)
 	_lantern = lerpf(_lantern, 1.0 if _lantern_raised() else 0.0, 1.0 - exp(-LIGHT_RATE * delta))
+	if _here != null and halted():
+		_turn(delta)
 	_place_all()
+
+
+# In the dark it goes round and round; with light it goes back to its rest.
+func _turn(delta: float) -> void:
+	if Game.rules != null and not Game.rules.lantern_burns():
+		_here.turned = wrapf(_here.turned + TAU * delta / turn_seconds, -PI, PI)
+	else:
+		_here.turned = lerp_angle(_here.turned, TURN_REST, 1.0 - exp(-TURN_BACK_RATE * delta))
 
 
 func hook() -> HookView:
@@ -159,6 +180,8 @@ func look_from_seat(camera: Camera3D) -> void:
 
 ## Where a find of this stop hangs.
 func find_spot(id: StringName) -> Vector3:
+	if not _here.in_front(id):
+		return OUT_OF_REACH
 	return _here.spot_of(id)
 
 
@@ -294,6 +317,7 @@ func _arrive() -> void:
 	_here = Painting.new(stop, fog)
 	add_child(_here.root, true)
 	_here.add_finds(rules.finds_in_plain_sight(), &"")
+	_here.add_finds(rules.finds_that_turn(), &"")
 	_besiege(_here)
 	_aim_periscope(stop.layers[0])
 
@@ -388,6 +412,8 @@ class Painting:
 
 	## The find on the hook, which shows there and not in its place.
 	var hooked: StringName = &""
+	## How far round the stop is, from facing the carriage (0) to its back (PI).
+	var turned := TURN_REST
 	## The siege's crowd in front of it (card #49), or null.
 	var crowd: Crowd
 
@@ -457,7 +483,12 @@ class Painting:
 		var size := size_of(layer)
 		var share := Vector2(_entry_of(id).at) / layer.texture.get_size() - Vector2.ONE * 0.5
 		var foot := Stage.GROUND_HEIGHT + layer.rise + size.y * 0.5
-		return Vector3(share.x * size.x, foot - share.y * size.y, plane())
+		var round_it := sin(turned) * TURN_RADIUS if _entry_of(id).turns_in_the_dark else 0.0
+		return Vector3(share.x * size.x + round_it, foot - share.y * size.y, plane())
+
+	# Behind the stop the hook does not reach it either.
+	func in_front(id: StringName) -> bool:
+		return not _entry_of(id).turns_in_the_dark or cos(turned) > 0.0
 
 	## Metres along the road from its place: ahead while the carriage rides to
 	## it, behind once it has left.
@@ -518,7 +549,10 @@ class Painting:
 
 	func show_finds(active: Dictionary) -> void:
 		for id: StringName in _finds:
-			_finds[id].visible = id != hooked and _shown_by[id].any(func(action: StringName) -> bool: return action == &"" or active[action])
+			if _entry_of(id).turns_in_the_dark:
+				_finds[id].position = spot_of(id)
+				_finds[id].scale.x = maxf(cos(turned), 0.05)
+			_finds[id].visible = id != hooked and in_front(id) and _shown_by[id].any(func(action: StringName) -> bool: return action == &"" or active[action])
 
 	func free_panels() -> void:
 		root.queue_free()
