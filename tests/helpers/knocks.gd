@@ -1,10 +1,18 @@
 # Puts visitors at the door for the tests about what happens there, now that the
-# knocks come from the roads (card #94): only the first visitor knocks at the
-# start of a run. Each helper brings back how the door was before, so those
+# knocks come from the roads (card #94) and nobody knocks at the start of a run
+# (card #134). Each helper brings back how the door was before, so those
 # tests keep the state they were written for.
 # Not a test script: GUT only runs files that start with test_.
 class_name Knocks
 extends RefCounted
+
+
+## The first visitor, in id order, knocks, as they did at the start of a run
+## before #134.
+static func first(rules: RunRules) -> void:
+	for visitor: VisitorInstance in rules.state.visitors.values():
+		visitor.knock_again()
+		return
 
 
 ## Every visitor out in the world knocks, as all did at the start of a run

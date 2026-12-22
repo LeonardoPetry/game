@@ -33,7 +33,7 @@ func test_the_generators_continue_where_they_stopped() -> void:
 
 func test_a_loaded_run_keeps_playing_by_the_same_rules() -> void:
 	var content := _content()
-	var played := RunRules.start(content, BIG_SEED)
+	var played := ContentFixture.start_at_the_door(content, BIG_SEED)
 	played.submit(OpenDoor.new(&"visitor.knocker"))
 	var loaded := RunRules.new(content, RunSave.from_text(RunSave.to_text(played.state)))
 	assert_false(loaded.submit(OpenDoor.new(&"visitor.knocker")), "the visitor is already inside")
@@ -159,7 +159,7 @@ func test_values_outside_the_vocabulary_are_rejected() -> void:
 func test_writing_again_replaces_the_file_and_leaves_no_temporary() -> void:
 	var first := _played_run().state
 	assert_eq(RunSave.write(first, PATH), OK)
-	var second := RunRules.start(_content(), 7).state
+	var second := ContentFixture.start_at_the_door(_content(), 7).state
 	assert_eq(RunSave.write(second, PATH), OK)
 	assert_eq(RunSave.read(PATH).to_dict(), second.to_dict())
 	assert_false(FileAccess.file_exists(PATH + ".tmp"))
@@ -197,7 +197,7 @@ func test_a_version_1_run_is_brought_up_to_date() -> void:
 # from the tells generator, so the draw on load is the one start() makes.
 func test_a_version_1_impostor_gets_the_tells_a_new_run_would_draw() -> void:
 	var content := ContentFixture.db([ContentFixture.visitor(&"visitor.other", 1.0)])
-	var fresh := RunRules.start(content, BIG_SEED)
+	var fresh := ContentFixture.start_at_the_door(content, BIG_SEED)
 	var v1 := {
 		"save_version": 1,
 		"run": {
@@ -227,9 +227,9 @@ func _content() -> ContentDB:
 # The other visitor is always an impostor, so the run carries drawn tells, an
 # encounter under way and the facts of the investigation.
 func _played_run() -> RunRules:
-	var rules := RunRules.start(_content(), BIG_SEED)
-	# Only the first visitor knocks at the start (#94): the other comes as a road
-	# would bring them.
+	var rules := ContentFixture.start_at_the_door(_content(), BIG_SEED)
+	# The helper brings only the first visitor to the door: the other comes as a
+	# road would bring them.
 	rules.state.visitors[&"visitor.other"].knock_again()
 	rules.submit(Investigate.new(&"visitor.other", ContentFixture.ASK))
 	rules.submit(OpenDoor.new(&"visitor.knocker"))
@@ -328,7 +328,7 @@ func _map_content() -> ContentDB:
 # On the near point, a road past the entry, with a rumor heard and the world
 # drawn: every map field of the RunState holds something.
 func _run_on_the_map(content: ContentDB) -> RunRules:
-	var rules := RunRules.start(content, BIG_SEED)
+	var rules := ContentFixture.start_at_the_door(content, BIG_SEED)
 	rules.submit(HearRumor.new(ContentFixture.RUMOR_FAR))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
@@ -394,7 +394,7 @@ func test_stop_values_outside_their_shape_are_rejected() -> void:
 
 
 func _run_at_a_stop(content: ContentDB) -> RunRules:
-	var rules := RunRules.start(content, 20261217)
+	var rules := ContentFixture.start_at_the_door(content, 20261217)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	rules.submit(SearchStop.new(ContentFixture.LANTERN))

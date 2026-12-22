@@ -38,7 +38,7 @@ func before_each() -> void:
 	(ContentFixture.find(defs, LANTERN) as InvestigationDef).input_action = &"lantern"
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	# Held off before the screen opens: a visitor still going would keep the
 	# window's searches away.
 	Knocks.everyone(Game.rules)

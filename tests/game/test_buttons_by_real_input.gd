@@ -409,7 +409,7 @@ func _open(extra: Array[Resource], impostor_chance := 0.5, patience := 5) -> voi
 	defs.append_array(extra)
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	# The device is a static shared by the test files: each opens on the keyboard.
 	InputPrompts.device = InputPrompts.Device.KEYBOARD
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()

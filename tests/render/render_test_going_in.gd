@@ -74,7 +74,7 @@ func test_whoever_goes_in_is_never_cut_by_the_wall() -> void:
 # Lets this visitor in, seen from the door's post or from the middle of the
 # cabin, up to the start of their departure.
 func _enter(visitor_id: StringName, walking: bool) -> void:
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	Knocks.everyone(Game.rules)
 	for other: VisitorInstance in Game.rules.state.visitors.values():
 		if other.visitor_id != visitor_id:

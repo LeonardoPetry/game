@@ -33,6 +33,21 @@ const RUMOR_NEAR := &"rumor.test.near"
 const RUMOR_NEAR_LIE := &"rumor.test.near_lie"
 
 
+## A run with the first visitor, in id order, already knocking: what the tests of
+## the door begin from. A run of the game begins with nobody at it (card #134).
+static func start_at_the_door(content: ContentDB, run_seed: int) -> RunRules:
+	var rules := RunRules.start(content, run_seed)
+	Knocks.first(rules)
+	return rules
+
+
+## The same for the run the scenes read.
+static func start_game_at_the_door(run_seed: int) -> void:
+	Game.start_run(run_seed)
+	Knocks.first(Game.rules)
+	Game.state_changed.emit()
+
+
 static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:
 	var def := VisitorDef.new()
 	def.id = id

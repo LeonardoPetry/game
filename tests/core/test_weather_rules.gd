@@ -14,21 +14,21 @@ const RAIN_DOES_NOT_WET := &"tell.rain_does_not_wet"
 
 
 func test_a_new_run_draws_the_weather_of_its_first_day() -> void:
-	var rules := RunRules.start(_db(), SEED)
+	var rules := ContentFixture.start_at_the_door(_db(), SEED)
 	assert_has(RunState.WEATHERS, rules.state.weather)
 	assert_gt(rules.state.next_lightning, 0, "the first lightning falls after the day begins")
 
 
 func test_the_same_seed_brings_the_same_weather_and_lightning() -> void:
-	var first := RunRules.start(_db(), SEED)
-	var second := RunRules.start(_db(), SEED)
+	var first := ContentFixture.start_at_the_door(_db(), SEED)
+	var second := ContentFixture.start_at_the_door(_db(), SEED)
 	assert_eq(first.state.weather, second.state.weather)
 	assert_eq(first.state.next_lightning, second.state.next_lightning)
 
 
 # Section 6: a new draw in one system never shifts the others.
 func test_the_weather_draws_from_its_own_generator() -> void:
-	var rules := RunRules.start(_db(), SEED)
+	var rules := ContentFixture.start_at_the_door(_db(), SEED)
 	var fresh := RunRngs.from_seed(SEED)
 	assert_ne(rules.state.rngs.to_dict()[String(RunRngs.WEATHER)], fresh.to_dict()[String(RunRngs.WEATHER)])
 	for system: StringName in [RunRngs.WORLD, RunRngs.DOOR, RunRngs.HOOK]:
@@ -36,16 +36,16 @@ func test_the_weather_draws_from_its_own_generator() -> void:
 
 
 func test_the_chances_of_the_balance_choose_the_weather() -> void:
-	assert_eq(RunRules.start(_db(1.0, 0.0), SEED).state.weather, RunState.WEATHER_DRY)
-	assert_eq(RunRules.start(_db(0.0, 1.0), SEED).state.weather, RunState.WEATHER_RAIN)
-	assert_eq(RunRules.start(_db(0.0, 0.0), SEED).state.weather, RunState.WEATHER_STORM)
+	assert_eq(ContentFixture.start_at_the_door(_db(1.0, 0.0), SEED).state.weather, RunState.WEATHER_DRY)
+	assert_eq(ContentFixture.start_at_the_door(_db(0.0, 1.0), SEED).state.weather, RunState.WEATHER_RAIN)
+	assert_eq(ContentFixture.start_at_the_door(_db(0.0, 0.0), SEED).state.weather, RunState.WEATHER_STORM)
 
 
 # The rule decides nothing at the door by the nature (docs/brainstorm.md, "A
 # espera"): no lightning comes sooner or later for an impostor.
 func test_the_weather_and_its_lightning_are_the_same_for_a_human_and_an_impostor() -> void:
-	var human := RunRules.start(_db(0.0, 0.0, 0.0), SEED)
-	var impostor := RunRules.start(_db(0.0, 0.0, 1.0), SEED)
+	var human := ContentFixture.start_at_the_door(_db(0.0, 0.0, 0.0), SEED)
+	var impostor := ContentFixture.start_at_the_door(_db(0.0, 0.0, 1.0), SEED)
 	assert_eq(human.state.visitors[KNOCKER].nature, VisitorInstance.HUMAN)
 	assert_eq(impostor.state.visitors[KNOCKER].nature, VisitorInstance.IMPOSTOR)
 	for rules: RunRules in [human, impostor]:
@@ -55,7 +55,7 @@ func test_the_weather_and_its_lightning_are_the_same_for_a_human_and_an_impostor
 
 
 func test_no_lightning_falls_before_its_time() -> void:
-	var rules := RunRules.start(_db(), SEED)
+	var rules := ContentFixture.start_at_the_door(_db(), SEED)
 	rules.submit(PassTime.new(rules.state.next_lightning - 1))
 	assert_eq(_strikes(rules).size(), 0)
 	rules.submit(PassTime.new(1))
@@ -63,7 +63,7 @@ func test_no_lightning_falls_before_its_time() -> void:
 
 
 func test_after_a_lightning_the_next_one_is_drawn_later() -> void:
-	var rules := RunRules.start(_db(), SEED)
+	var rules := ContentFixture.start_at_the_door(_db(), SEED)
 	var first := rules.state.next_lightning
 	rules.submit(PassTime.new(first))
 	assert_gt(rules.state.next_lightning, first)
@@ -75,7 +75,7 @@ func test_the_weather_sets_how_often_lightning_falls() -> void:
 	var every := {RunState.WEATHER_DRY: 120.0, RunState.WEATHER_RAIN: 40.0, RunState.WEATHER_STORM: 15.0}
 	var chances := {RunState.WEATHER_DRY: [1.0, 0.0], RunState.WEATHER_RAIN: [0.0, 1.0], RunState.WEATHER_STORM: [0.0, 0.0]}
 	for weather: StringName in every:
-		var rules := RunRules.start(_db(chances[weather][0], chances[weather][1]), SEED)
+		var rules := ContentFixture.start_at_the_door(_db(chances[weather][0], chances[weather][1]), SEED)
 		var steps := float(every[weather]) * PassTime.STEPS_PER_SECOND
 		var last := 0
 		for i: int in 20:
@@ -88,7 +88,7 @@ func test_the_weather_sets_how_often_lightning_falls() -> void:
 func test_a_weather_with_no_lightning_never_flashes() -> void:
 	var db := _db(1.0, 0.0)
 	db.balance().lightning_every_dry = 0.0
-	var rules := RunRules.start(db, SEED)
+	var rules := ContentFixture.start_at_the_door(db, SEED)
 	assert_eq(rules.state.next_lightning, RunState.NO_LIGHTNING)
 	rules.submit(PassTime.new(100000))
 	assert_eq(_strikes(rules).size(), 0)
@@ -97,8 +97,8 @@ func test_a_weather_with_no_lightning_never_flashes() -> void:
 # Steps are whole, so the same time brings the same lightning in one long step
 # or in many short ones: at any frame rate.
 func test_the_lightning_falls_the_same_whatever_the_frame_rate() -> void:
-	var once := RunRules.start(_db(), SEED)
-	var often := RunRules.start(_db(), SEED)
+	var once := ContentFixture.start_at_the_door(_db(), SEED)
+	var often := ContentFixture.start_at_the_door(_db(), SEED)
 	once.submit(PassTime.new(4000))
 	for i: int in 4000:
 		often.submit(PassTime.new(1))
@@ -111,7 +111,7 @@ func test_the_lightning_falls_the_same_whatever_the_frame_rate() -> void:
 # The screens repaint on state_changed, which time does not send ten times a
 # second; a lightning changes what the player perceives, so it does.
 func test_a_lightning_asks_the_screens_to_repaint() -> void:
-	var rules := RunRules.start(_db(), SEED)
+	var rules := ContentFixture.start_at_the_door(_db(), SEED)
 	watch_signals(rules)
 	rules.submit(PassTime.new(rules.state.next_lightning - 1))
 	assert_signal_not_emitted(rules, "state_changed")
@@ -120,14 +120,14 @@ func test_a_lightning_asks_the_screens_to_repaint() -> void:
 
 
 func test_a_lightning_records_where_the_player_stood() -> void:
-	var rules := RunRules.start(_db(), SEED)
+	var rules := ContentFixture.start_at_the_door(_db(), SEED)
 	rules.submit(EnterPost.new(RunState.POST_HATCH))
 	_strike(rules)
 	assert_eq(_strikes(rules)[0].args, {"post": RunState.POST_HATCH, "stop": &"", "visitor": &""})
 
 
 func test_a_new_day_draws_its_own_weather_from_its_beginning() -> void:
-	var rules := RunRules.start(_db(), SEED)
+	var rules := ContentFixture.start_at_the_door(_db(), SEED)
 	var generator := rules.state.rngs.get_rng(RunRngs.WEATHER).state
 	rules.submit(PassTime.new(500))
 	rules.submit(StartNextDay.new())
@@ -224,7 +224,7 @@ func test_a_run_without_weather_draws_it_as_the_rules_take_it() -> void:
 
 
 func test_a_run_with_its_weather_keeps_it() -> void:
-	var state := RunRules.start(_db(), SEED).state
+	var state := ContentFixture.start_at_the_door(_db(), SEED).state
 	state.weather = RunState.WEATHER_RAIN
 	state.next_lightning = 42
 	var rules := RunRules.new(_db(), state)
@@ -260,7 +260,7 @@ func _weather_door() -> Array[Resource]:
 func _impostor_with_the_weather_tells() -> RunRules:
 	var defs := _weather_door()
 	defs.append(ContentFixture.visitor(KNOCKER, 1.0))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.state.visitors[KNOCKER].tells.assign([NO_SHADOW, RAIN_DOES_NOT_WET, ContentFixture.NO_BREATH])
 	return rules
 

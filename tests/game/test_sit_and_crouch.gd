@@ -46,7 +46,7 @@ func before_each() -> void:
 	var defs := ContentFixture.region_with_stop()
 	defs.append(ContentFixture.visitor(KNOCKER))
 	Game.content = ContentFixture.db(defs)
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	Knocks.everyone(Game.rules)
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_main)

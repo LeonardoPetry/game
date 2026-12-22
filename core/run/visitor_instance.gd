@@ -16,9 +16,9 @@ const INSIDE := &"inside"
 ## Let climb onto the step: travels outside the carriage, holding on, where
 ## the carriage does not keep them safe (card #94).
 const ON_STEP := &"on_step"
-## Held off, ignored, gone out of patience, or not come yet: every visitor but
-## the first starts here. A road's knock brings one back in a later expedition
-## (card #94).
+## Held off, ignored, gone out of patience, or not come yet: every visitor
+## starts here. A road's knock brings them, and one turned away only in a later
+## expedition (card #94).
 const AWAY := &"away"
 ## Lost from the step on a road (card #96): a human who fell, an impostor who
 ## let go. Gone for the run: they never knock again, and the fogueira (#97)

@@ -75,7 +75,7 @@ func _lose_from_the_step(impostor_chance: float) -> void:
 	var defs := ContentFixture.region()
 	defs.append(ContentFixture.visitor(A, impostor_chance))
 	Game.content = ContentFixture.db(defs)
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	var balance := Game.content.balance()
 	balance.step_loss_chance = 1.0
 	balance.step_loss_most = 1.0

@@ -35,7 +35,7 @@ var _saved_rules: RunRules
 
 func before_each() -> void:
 	_saved_rules = Game.rules
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	var window := SubViewport.new()
 	window.size = WorldView.WORLD_SIZE
 	add_child_autofree(window)

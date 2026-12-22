@@ -53,7 +53,7 @@ func test_entering_a_region_outside_the_catalog_is_refused() -> void:
 func test_entering_checks_the_region_enter_rules() -> void:
 	var defs := ContentFixture.region()
 	defs.append(ContentFixture.rule(ENTERED_RULE, Checkpoints.REGION_ENTER, ContentFixture.fact_count(FactTypes.REGION_ENTERED)))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(EnterRegion.new(REGION))
 	assert_eq(rules.state.facts.count(FactTypes.RULE_FIRED, {"rule": ENTERED_RULE}), 1)
 
@@ -174,8 +174,8 @@ func test_the_world_is_drawn_only_when_the_carriage_first_enters() -> void:
 func test_the_same_seed_draws_the_same_world() -> void:
 	var content := _content_with_chance(0.5)
 	for run_seed: int in range(10):
-		var first := RunRules.start(content, run_seed)
-		var second := RunRules.start(content, run_seed)
+		var first := ContentFixture.start_at_the_door(content, run_seed)
+		var second := ContentFixture.start_at_the_door(content, run_seed)
 		first.submit(EnterRegion.new(REGION))
 		second.submit(EnterRegion.new(REGION))
 		assert_eq(first.state.regions[REGION].rumor_truths, second.state.regions[REGION].rumor_truths)
@@ -185,7 +185,7 @@ func test_both_truths_come_up_across_runs() -> void:
 	var content := _content_with_chance(0.5)
 	var truths := {}
 	for run_seed: int in range(40):
-		var rules := RunRules.start(content, run_seed)
+		var rules := ContentFixture.start_at_the_door(content, run_seed)
 		rules.submit(EnterRegion.new(REGION))
 		truths[rules.state.regions[REGION].rumor_truths[RUMOR_FAR]] = true
 	assert_eq(truths.size(), 2, "a 50% rumor was always the same in 40 runs")
@@ -194,10 +194,10 @@ func test_both_truths_come_up_across_runs() -> void:
 func test_what_was_heard_before_entering_does_not_change_the_world() -> void:
 	var content := _content_with_chance(0.5)
 	for run_seed: int in range(10):
-		var heard_first := RunRules.start(content, run_seed)
+		var heard_first := ContentFixture.start_at_the_door(content, run_seed)
 		heard_first.submit(HearRumor.new(RUMOR_SIDE))
 		heard_first.submit(EnterRegion.new(REGION))
-		var entered_first := RunRules.start(content, run_seed)
+		var entered_first := ContentFixture.start_at_the_door(content, run_seed)
 		entered_first.submit(EnterRegion.new(REGION))
 		assert_eq(heard_first.state.regions[REGION].rumor_truths, entered_first.state.regions[REGION].rumor_truths)
 
@@ -217,11 +217,11 @@ func test_drawing_a_world_moves_no_generator_of_the_run() -> void:
 func test_a_regions_world_does_not_depend_on_the_regions_entered_before() -> void:
 	var content := ContentFixture.db(_content_with_chance_defs(0.5) + _second_region())
 	for run_seed: int in range(10):
-		var other_first := RunRules.start(content, run_seed)
+		var other_first := ContentFixture.start_at_the_door(content, run_seed)
 		other_first.submit(EnterRegion.new(REGION))
 		other_first.submit(ReturnToRefuge.new())
 		other_first.submit(EnterRegion.new(OTHER_REGION))
-		var straight := RunRules.start(content, run_seed)
+		var straight := ContentFixture.start_at_the_door(content, run_seed)
 		straight.submit(EnterRegion.new(OTHER_REGION))
 		assert_eq(other_first.state.regions[OTHER_REGION].rumor_truths, straight.state.regions[OTHER_REGION].rumor_truths)
 
@@ -236,7 +236,7 @@ func test_a_rumor_added_after_the_draw_gets_its_truth_and_the_others_keep_theirs
 	defs.append(ContentFixture.rumor(&"rumor.test.later", ContentFixture.find(defs, NEAR), 1.0))
 	var later_content := ContentFixture.db(defs)
 	for run_seed: int in range(20):
-		var played := RunRules.start(played_content, run_seed)
+		var played := ContentFixture.start_at_the_door(played_content, run_seed)
 		played.submit(EnterRegion.new(REGION))
 		var drawn: Dictionary = played.state.regions[REGION].rumor_truths.duplicate()
 		# Forged as if the first draw had come out the other way, so a second
@@ -258,8 +258,8 @@ func test_the_world_follows_the_ids_not_the_order_of_the_files() -> void:
 	var forward := ContentFixture.db(defs)
 	var backward := ContentFixture.db(reversed)
 	for run_seed: int in range(20):
-		var a := RunRules.start(forward, run_seed)
-		var b := RunRules.start(backward, run_seed)
+		var a := ContentFixture.start_at_the_door(forward, run_seed)
+		var b := ContentFixture.start_at_the_door(backward, run_seed)
 		a.submit(EnterRegion.new(REGION))
 		b.submit(EnterRegion.new(REGION))
 		assert_eq(a.state.regions[REGION].rumor_truths, b.state.regions[REGION].rumor_truths)
@@ -268,7 +268,7 @@ func test_the_world_follows_the_ids_not_the_order_of_the_files() -> void:
 # Two regions keep their maps apart: a rumor, a road taken or a road offered in
 # one never shows in the other (review of #54, block 2).
 func test_a_region_shows_only_its_own_rumors_and_roads() -> void:
-	var rules := RunRules.start(ContentFixture.db(ContentFixture.region() + _second_region()), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(ContentFixture.region() + _second_region()), SEED)
 	rules.submit(HearRumor.new(RUMOR_FAR))
 	rules.submit(EnterRegion.new(OTHER_REGION))
 	assert_eq(rules.heard_rumors(OTHER_REGION), [])
@@ -297,7 +297,7 @@ func test_where_the_carriage_stands_counts_as_reached_without_the_road_it_came_b
 
 
 func test_entering_again_keeps_the_world_of_the_run() -> void:
-	var rules := RunRules.start(_content_with_chance(0.5), SEED)
+	var rules := ContentFixture.start_at_the_door(_content_with_chance(0.5), SEED)
 	rules.submit(EnterRegion.new(REGION))
 	var truths: Dictionary = rules.state.regions[REGION].rumor_truths.duplicate()
 	var world_rng: int = rules.state.rngs.to_dict()[String(RunRngs.WORLD)]
@@ -337,7 +337,7 @@ func test_no_road_is_offered_once_back_at_the_refuge() -> void:
 
 
 func _start() -> RunRules:
-	return RunRules.start(ContentFixture.db(ContentFixture.region()), SEED)
+	return ContentFixture.start_at_the_door(ContentFixture.db(ContentFixture.region()), SEED)
 
 
 func _entered() -> RunRules:

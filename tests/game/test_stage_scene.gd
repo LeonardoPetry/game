@@ -39,7 +39,7 @@ func after_all() -> void:
 func before_each() -> void:
 	Game.content = ContentFixture.db(ContentFixture.region())
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	_stage = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_stage)
 
@@ -191,7 +191,7 @@ func test_setting_out_and_coming_back_trades_the_stages() -> void:
 func _open_with_refuge() -> void:
 	Game.content = ContentFixture.db(ContentFixture.with_refuge_stage())
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	_stage = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_stage)
 

@@ -27,7 +27,7 @@ func test_a_region_with_a_siege_draws_its_stop() -> void:
 
 
 func test_a_region_without_a_siege_draws_none() -> void:
-	var rules := RunRules.start(ContentFixture.db(ContentFixture.region_with_stop()), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(ContentFixture.region_with_stop()), SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	assert_eq(rules.state.regions[ContentFixture.REGION].siege_stop, &"")
 
@@ -35,7 +35,7 @@ func test_a_region_without_a_siege_draws_none() -> void:
 # The siege is drawn after everything else of the world, so the seeds of the
 # runs before it draw the same finds and rumors.
 func test_the_siege_draws_nothing_else_differently() -> void:
-	var plain := RunRules.start(ContentFixture.db(ContentFixture.region_with_stop()), SEED)
+	var plain := ContentFixture.start_at_the_door(ContentFixture.db(ContentFixture.region_with_stop()), SEED)
 	var besieged := _rules([])
 	for rules: RunRules in [plain, besieged]:
 		rules.submit(EnterRegion.new(ContentFixture.REGION))
@@ -52,6 +52,28 @@ func test_entering_again_keeps_the_siege_stop() -> void:
 	rules.submit(ReturnToRefuge.new())
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	assert_eq(rules.state.regions[ContentFixture.REGION].siege_stop, &"stop.kept")
+
+
+# The siege takes the place of the run's first knock, and whoever waited in it is
+# abandoned, which is no visit to the door: the next expedition's road is still
+# sure to bring someone (card #134).
+func test_a_siege_on_the_first_road_does_not_spend_the_first_knock() -> void:
+	var db := _db([_visitor(KNOCKER), _visitor(SECOND)])
+	db.balance().knock_chance = 0.0
+	db.balance().knock_chance_per_strain = 0.0
+	var rules := RunRules.start(db, SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	assert_true(rules.siege_active())
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_ABANDONED), 2)
+	rules.submit(PassTime.new(100000))
+	assert_eq(rules.visitor_at_door(), &"", "one abandoned came back in the same expedition")
+	assert_true(rules.submit(ReturnToRefuge.new()))
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
 
 
 func test_arriving_at_the_siege_stop_begins_the_siege() -> void:
@@ -217,13 +239,13 @@ func test_the_one_at_the_door_wears_faster_and_goes_at_half_the_time() -> void:
 	assert_eq(rules.state.facts.count(FactTypes.WAITED_OUT, {"visitor": SECOND}), 1)
 
 
-# Every named visitor still in the world is in the crowd: the first knocks at the
-# start of the run and is ignored before the expedition, so neither was turned
+# Every named visitor still in the world is in the crowd: the first knocks
+# before the expedition and is ignored before the expedition, so neither was turned
 # away in it.
 func _besieged(wear_factor := 2.0) -> RunRules:
 	var db := _db([_visitor(KNOCKER), _visitor(SECOND)])
 	db.balance().siege_wear_factor = wear_factor
-	var rules := RunRules.start(db, SEED)
+	var rules := ContentFixture.start_at_the_door(db, SEED)
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
@@ -231,7 +253,7 @@ func _besieged(wear_factor := 2.0) -> RunRules:
 
 
 func _rules(visitors: Array[VisitorDef]) -> RunRules:
-	return RunRules.start(_db(visitors), SEED)
+	return ContentFixture.start_at_the_door(_db(visitors), SEED)
 
 
 # The region with its stop, besieged.
@@ -293,7 +315,7 @@ func test_the_refuge_ends_a_siege_at_the_entry_for_good() -> void:
 	var map := db.region(ContentFixture.REGION).map
 	map.entry.stop = map.nodes[1].stop
 	map.nodes[1].stop = null
-	var rules := RunRules.start(db, SEED)
+	var rules := ContentFixture.start_at_the_door(db, SEED)
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	assert_true(rules.siege_active())

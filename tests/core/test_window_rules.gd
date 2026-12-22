@@ -311,7 +311,7 @@ func test_the_grudge_never_takes_what_n_needs() -> void:
 
 func test_a_visitor_the_time_never_wears_bears_no_grudge() -> void:
 	var visitor := ContentFixture.visitor(KNOCKER, 0.0)
-	var rules := RunRules.start(_db([visitor], RunState.IGNORED_LATER), SEED)
+	var rules := ContentFixture.start_at_the_door(_db([visitor], RunState.IGNORED_LATER), SEED)
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	assert_eq(_worn(rules), 0)
 	assert_eq(rules.state.visitors[KNOCKER].patience_spent, 0)
@@ -429,7 +429,7 @@ func test_at_the_refuge_whoever_was_ignored_only_leaves() -> void:
 
 # Every ignored visitor does what `plan` says.
 func _rules(plan: StringName = RunState.IGNORED_LEAVE, impostor_chance: float = 0.0) -> RunRules:
-	var rules := RunRules.start(_db([_visitor(KNOCKER, impostor_chance)], plan), SEED)
+	var rules := ContentFixture.start_at_the_door(_db([_visitor(KNOCKER, impostor_chance)], plan), SEED)
 	# An impostor shows the tell the gap reveals, and a human has it as a quirk.
 	rules.state.visitors[KNOCKER].tells.assign([SEEN_THROUGH_GAP] if impostor_chance >= 1.0 else [])
 	return rules
@@ -455,11 +455,11 @@ func _rules_weighted(leave: int, wait: int, window: int, later: int) -> RunRules
 	balance.ignored_wait_weight = wait
 	balance.ignored_window_weight = window
 	balance.ignored_later_weight = later
-	return RunRules.start(db, SEED)
+	return ContentFixture.start_at_the_door(db, SEED)
 
 
 func _two_visitors(plan: StringName) -> RunRules:
-	return RunRules.start(_db([_visitor(KNOCKER, 0.0), _visitor(SECOND, 0.0)], plan), SEED)
+	return ContentFixture.start_at_the_door(_db([_visitor(KNOCKER, 0.0), _visitor(SECOND, 0.0)], plan), SEED)
 
 
 func _at_stop() -> RunRules:

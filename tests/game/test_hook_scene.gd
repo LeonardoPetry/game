@@ -305,7 +305,7 @@ func test_a_new_run_puts_the_hook_away() -> void:
 			_enter_hatch()
 		var defs := ContentFixture.region_with_stop()
 		Game.content = ContentFixture.db(defs)
-		Game.start_run(SEED + 1)
+		ContentFixture.start_game_at_the_door(SEED + 1)
 		assert_eq(Game.rules.visitor_at_door(), &"")
 		_step(FRAME)
 		assert_false(_hook.is_out(), "held: %s" % held)
@@ -371,7 +371,7 @@ func test_a_rope_the_core_let_go_is_put_away() -> void:
 func test_a_held_run_swapped_in_on_the_road_takes_the_rope_up_on_arrival() -> void:
 	_held({})
 	var state := RunSave.from_text(RunSave.to_text(Game.rules.state))
-	Game.start_run(SEED + 1)
+	ContentFixture.start_game_at_the_door(SEED + 1)
 	Game.submit(HoldDoor.new(KNOCKER))
 	# The door holds whoever it answered for a while (card #94), and _step does
 	# not run it.
@@ -495,7 +495,7 @@ func _at_stop(numbers: Dictionary, searched: bool = true, answer: Command = null
 		balance.set(number, numbers[number])
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	Game.submit(answer if answer != null else HoldDoor.new(KNOCKER))
 	_open()
 	Game.submit(EnterRegion.new(ContentFixture.REGION))

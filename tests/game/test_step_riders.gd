@@ -34,7 +34,7 @@ func before_each() -> void:
 		visitor.portrait = ContentFixture.portrait(StringName("portrait.%s" % id))
 		defs.append_array([visitor, visitor.portrait])
 	Game.content = ContentFixture.db(defs)
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	_riders = StepRiders.new()
 	add_child_autofree(_riders)
 
@@ -75,7 +75,7 @@ func test_nobody_holds_the_step_at_the_refuge() -> void:
 func test_a_run_loaded_with_someone_on_the_step_shows_them() -> void:
 	assert_true(Game.submit(LetClimb.new(A)))
 	var loaded := RunSave.from_text(RunSave.to_text(Game.rules.state))
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	assert_eq(_riders.shown(), [])
 	Game.rules.state = loaded
 	Game.state_changed.emit()

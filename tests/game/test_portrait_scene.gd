@@ -53,7 +53,7 @@ func before_each() -> void:
 	defs.append_array([impostor, human, impostor.portrait, human.portrait])
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(1)
+	ContentFixture.start_game_at_the_door(1)
 	Knocks.everyone(Game.rules)
 	# Those of the weather too, which the draw leaves to luck.
 	var every: Array[StringName] = []
@@ -331,7 +331,7 @@ func test_who_climbs_goes_up_onto_the_step() -> void:
 
 func test_who_is_turned_away_walks_out_of_the_gap() -> void:
 	for command: Command in [HoldDoor.new(IMPOSTOR), IgnoreVisitor.new(IMPOSTOR)]:
-		Game.start_run(1)
+		ContentFixture.start_game_at_the_door(1)
 		Knocks.everyone(Game.rules)
 		Game.state_changed.emit()
 		Game.submit(command)
@@ -354,7 +354,7 @@ func test_who_answers_as_the_patience_ends_stands_until_it_is_read() -> void:
 	var defs: Array[Resource] = [visitor, visitor.portrait]
 	defs.append_array(ContentFixture.door())
 	Game.content = ContentFixture.db(defs)
-	Game.start_run(1)
+	ContentFixture.start_game_at_the_door(1)
 	Knocks.everyone(Game.rules)
 	_portrait.free()
 	_portrait = (load(PORTRAIT_SCENE) as PackedScene).instantiate()

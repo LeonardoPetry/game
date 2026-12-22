@@ -37,7 +37,7 @@ func after_all() -> void:
 func before_each() -> void:
 	Game.content = ContentFixture.db(ContentFixture.region())
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	_map = (load(MAP_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_map)
 
@@ -216,7 +216,7 @@ func test_the_open_map_puts_the_door_and_the_view_to_rest_until_it_closes() -> v
 	var defs := ContentFixture.region()
 	defs.append(ContentFixture.visitor(&"visitor.knocker"))
 	Game.content = ContentFixture.db(defs)
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(main)
 	var map: Control = main.get_node("Interface/Map")
@@ -331,7 +331,7 @@ func test_after_the_last_expedition_the_map_does_not_set_out() -> void:
 	var defs := ContentFixture.region()
 	Game.content = ContentFixture.db(defs)
 	Game.content.balance().expeditions = 1
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
 	assert_true(Game.submit(ReturnToRefuge.new()))
 	await _open()
