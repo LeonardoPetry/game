@@ -781,11 +781,11 @@ msgstr "The woman with the doll holds her breath when she listens. Ever since he
 
 #. Rumor a recruit tells by the refuge's fire about: The mother (the sore point, true).
 msgid "rumor.mother.sore"
-msgstr "Don't point a light at her. She'll leave."
+msgstr "Don't point a light at the woman with the doll. She'll leave."
 
 #. Rumor a recruit tells by the refuge's fire about: The mother (the impostor's lie about the mania).
 msgid "rumor.mother.lie"
-msgstr "She breathes like anyone. If she doesn't breathe, don't open."
+msgstr "The woman with the doll breathes like anyone. If she doesn't, don't open."
 
 #. Rumor a recruit tells by the refuge's fire about: The lamplighter (the mania, true).
 msgid "rumor.lamplighter.quirk"
@@ -793,11 +793,11 @@ msgstr "The old man with the lamps never stops blinking. Years of staring at the
 
 #. Rumor a recruit tells by the refuge's fire about: The lamplighter (the sore point, true).
 msgid "rumor.lamplighter.sore"
-msgstr "Don't make him wait in the dark."
+msgstr "Don't make the old man with the lamps wait in the dark."
 
 #. Rumor a recruit tells by the refuge's fire about: The lamplighter (the impostor's lie about the mania).
 msgid "rumor.lamplighter.lie"
-msgstr "He never blinks. Keeps his eyes open the whole time."
+msgstr "The old man with the lamps never blinks. Keeps his eyes open the whole time."
 
 #. Rumor a recruit tells by the refuge's fire about: The bride (the mania, true).
 msgid "rumor.bride.quirk"
@@ -805,7 +805,7 @@ msgstr "The bride repeats things. That's just her."
 
 #. Rumor a recruit tells by the refuge's fire about: The bride (the sore point, true).
 msgid "rumor.bride.sore"
-msgstr "Don't open the gap for her. She vanishes."
+msgstr "Don't open the gap for the bride. She vanishes."
 
 #. Rumor a recruit tells by the refuge's fire about: The bride (the impostor's lie about the mania).
 msgid "rumor.bride.lie"
@@ -817,8 +817,8 @@ msgstr "The boy from the theatre, his voice is changing. It cracks all the time.
 
 #. Rumor a recruit tells by the refuge's fire about: The masked boy (the sore point, true).
 msgid "rumor.masked_boy.sore"
-msgstr "Don't look at him from above. He'll run."
+msgstr "Don't look at the boy from the theatre from above. He'll run."
 
 #. Rumor a recruit tells by the refuge's fire about: The masked boy (the impostor's lie about the mania).
 msgid "rumor.masked_boy.lie"
-msgstr "His voice is steady. If it cracks, don't open."
+msgstr "The boy from the theatre has a steady voice. If it cracks, don't open."

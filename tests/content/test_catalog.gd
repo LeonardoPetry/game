@@ -104,6 +104,21 @@ func test_every_visitor_has_the_three_rumors() -> void:
 		assert_not_null(visitor.sore_point, visitor.id)
 
 
+# On the screen a rumor has only the name of who tells it, so it says whom it is
+# about; and if only the true one did, the missing name would give the lie away
+# (review of #130).
+func test_every_rumor_says_whom_it_is_about() -> void:
+	var known_as := {
+		"pt_BR": {&"visitor.mother": "boneca", &"visitor.lamplighter": "lampiões", &"visitor.bride": "noiva", &"visitor.masked_boy": "menino"},
+		"en": {&"visitor.mother": "doll", &"visitor.lamplighter": "lamps", &"visitor.bride": "bride", &"visitor.masked_boy": "boy"},
+	}
+	for language: String in known_as:
+		var translation := load("res://i18n/%s.po" % language) as Translation
+		for visitor: VisitorDef in ContentDB.load_dir().visitors():
+			for key: String in [visitor.quirk_rumor_key, visitor.sore_rumor_key, visitor.lie_rumor_key]:
+				assert_string_contains(String(translation.get_message(key)), known_as[language][visitor.id])
+
+
 func test_a_rumor_without_its_text_is_an_error() -> void:
 	for missing: String in ["quirk", "sore", "lie"]:
 		var visitor := ContentFixture.with_rumors(_visitor())

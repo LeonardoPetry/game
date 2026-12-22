@@ -31,6 +31,7 @@ Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam s
 
 - **Segredo:** a verdade que só os autores sabem. O jogo nunca a explica; ela orienta as falas e as pistas.
 - **Perguntas:** as opções da conversa com o visitante, com o tom escondido de cada uma. A pergunta destravada aparece entre as outras quando a condição da abertura é cumprida, sem nenhum indicativo. Desde 18/12 a conversa é uma árvore de falas e opções (`docs/brainstorm.md`, "O diálogo com os visitantes"). As perguntas abaixo estão espalhadas por ela, cada uma no ramo que faz sentido, e a árvore inteira, escrita pelo Claude no card #89 como Proposta, está em "A conversa na porta", depois das fichas.
+- **Rumores:** o que quem está no fogo do refúgio conta sobre ele (`docs/brainstorm.md`, "Rumores do refúgio"). Cada um diz de quem fala, porque na tela só aparece o nome de quem conta, e porque um nome só na versão verdadeira denunciaria a mentira. Quem conta o quê vai pela volta ao refúgio; os temas próprios de cada um, em "Se entra", ainda não estão no jogo.
 - **Impostor:** só distorções que já estão na tabela de sinais. Nenhum sinal novo.
 - **Erro com atraso:** como o impostor que entrou se revela no refúgio. É sugestão para o card #50, que decide como o refúgio mostra isso.
 
@@ -88,8 +89,8 @@ A boneca e o "meu filho" não são sinal de nada. Quem recusa a mãe por ela ser
 | Quem conta | Rumor | Verdade |
 | --- | --- | --- |
 | Humano | "A mulher da boneca prende o fôlego quando escuta. Desde que ele parou de chorar." | Verdade (a mania) |
-| Humano | "Não aponta luz pra ela. Ela vai embora." | Verdade (o ponto sensível; é a dica da abertura) |
-| Impostor | "Ela respira normal. Se não respirar, não abre." | Mentira sobre a mania, para levar o jogador a recusar a humana |
+| Humano | "Não aponta luz pra mulher da boneca. Ela vai embora." | Verdade (o ponto sensível; é a dica da abertura) |
+| Impostor | "A mulher da boneca respira normal. Se não respirar, não abre." | Mentira sobre a mania, para levar o jogador a recusar a humana |
 
 **Voz:** sussurrada e baixa, mais lenta que as outras.
 
@@ -138,7 +139,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 - responde ao que não foi perguntado: "Não vou acender nada aí dentro.";
 - o tom escorrega no meio da frase.
 
-**Na fogueira** (**Proposta**, card #133): sentado num tronco, depois de recrutado. Fala uma de cada vez, nesta ordem, e recomeça. São as mesmas para o humano e o impostor, e nenhuma conta um sinal nem um rumor.
+**Na fogueira** (**Proposta**, card #133): sentado num tronco, depois de recrutado. Fala uma de cada vez, nesta ordem, e recomeça. São as mesmas para o humano e o impostor, e nenhuma conta um sinal nem um rumor. O rumor sobre outro visitante é uma fala à parte, que vem antes destas a cada volta ao refúgio (card #130).
 
 | Fala | O que ela puxa |
 | --- | --- |
@@ -159,8 +160,8 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Quem conta | Rumor | Verdade |
 | --- | --- | --- |
 | Humano | "O velho dos lampiões pisca sem parar. Anos olhando pra chama." | Verdade (a mania) |
-| Humano | "Não faz ele esperar no escuro." | Verdade (o ponto sensível) |
-| Impostor | "Ele nunca pisca. Fica de olho aberto o tempo todo." | Mentira sobre a mania |
+| Humano | "Não faz o velho dos lampiões esperar no escuro." | Verdade (o ponto sensível) |
+| Impostor | "O velho dos lampiões nunca pisca. Fica de olho aberto o tempo todo." | Mentira sobre a mania |
 
 **Voz:** grave, rouca e rápida.
 
@@ -216,7 +217,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Quem conta | Rumor | Verdade |
 | --- | --- | --- |
 | Humano | "A noiva repete as coisas. É só ela." | Verdade (a mania) |
-| Humano | "Não abre a fresta pra ela. Ela some." | Verdade (o ponto sensível) |
+| Humano | "Não abre a fresta pra noiva. Ela some." | Verdade (o ponto sensível) |
 | Impostor | "A noiva nunca repete nada. Se repetir, não é ela." | Mentira sobre a mania |
 
 **Voz:** aguda e lenta, quase cantada.
@@ -275,8 +276,8 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Quem conta | Rumor | Verdade |
 | --- | --- | --- |
 | Humano | "O menino do teatro está mudando de voz. Falha toda hora." | Verdade (a mania) |
-| Humano | "Não olha ele de cima. Ele foge." | Verdade (o ponto sensível) |
-| Impostor | "A voz dele é firme. Se falhar, não abre." | Mentira sobre a mania |
+| Humano | "Não olha de cima pro menino do teatro. Ele foge." | Verdade (o ponto sensível) |
+| Impostor | "A voz do menino do teatro é firme. Se falhar, não abre." | Mentira sobre a mania |
 
 **Voz:** aguda e rápida, com quebras de tom.
 

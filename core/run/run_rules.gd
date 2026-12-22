@@ -310,9 +310,11 @@ func at_fire() -> Array[StringName]:
 ## What one at the fogueira tells of somebody who may still knock (card #130;
 ## docs/brainstorm.md, "Rumores do refúgio"), as a translation key; "" with
 ## nobody to speak of. One rumor for each return to the refuge: whom it is about
-## and whether it is about the mania or the sore point go by the expeditions so
-## far, never by the nature of who tells it. An impostor bends only the mania:
-## if they never spoke of a sore point, hearing of one would prove a human.
+## goes by the returns of the run, and whether it is about the mania or the sore
+## point by the returns since they came in, never by the nature of who tells it.
+## The first of each one is about the mania, so whoever comes in late still has a
+## lie to tell. An impostor bends only the mania: if they never spoke of a sore
+## point, hearing of one would prove a human.
 ## Nothing is drawn, so nothing is saved and asking again changes nothing.
 func fire_rumor(teller: StringName) -> String:
 	var seat := at_fire().find(teller)
@@ -325,10 +327,18 @@ func fire_rumor(teller: StringName) -> String:
 			coming.append(def)
 	if coming.is_empty():
 		return ""
-	# The first return is turn 0; a save may sit at the fire before any.
-	var turn := maxi(0, state.facts.count(FactTypes.REGION_ENTERED) - 1)
-	var about := coming[(turn + seat) % coming.size()]
-	if turn % 2 == 1:
+	var returns := 0
+	var returns_since_in := 0
+	for fact: Fact in state.facts.entries():
+		if fact.type == FactTypes.REFUGE_RETURNED:
+			returns += 1
+			returns_since_in += 1
+		elif (WENT_IN.has(fact.type) or fact.type == FactTypes.VISITOR_CLIMBED) and fact.args.get("visitor") == teller:
+			returns_since_in = 0
+	var about := coming[(maxi(0, returns - 1) + seat) % coming.size()]
+	# The first return is odd. One let in at the refuge itself, which only an old
+	# save has, waits with none, and starts with the mania all the same.
+	if returns_since_in > 0 and returns_since_in % 2 == 0:
 		return about.sore_rumor_key
 	return about.lie_rumor_key if state.visitors[teller].nature == VisitorInstance.IMPOSTOR else about.quirk_rumor_key
 

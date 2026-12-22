@@ -32,8 +32,9 @@ var _speaker := &""
 var _elapsed := 0.0
 # The next line of each one, in the run it was counted in.
 var _next: Dictionary[StringName, int] = {}
-# The last rumor each one told in that run, and the lines said since.
-var _rumor: Dictionary[StringName, String] = {}
+# The expeditions left when each one last told a rumor, which is a new one at
+# each return, and the lines said since.
+var _rumor_at: Dictionary[StringName, int] = {}
 var _since_rumor: Dictionary[StringName, int] = {}
 var _run: RunRules
 
@@ -91,7 +92,7 @@ func _on_talked(visitor_id: StringName) -> void:
 	if _run != Game.rules:
 		_run = Game.rules
 		_next.clear()
-		_rumor.clear()
+		_rumor_at.clear()
 		_since_rumor.clear()
 	_speaker = visitor_id
 	_elapsed = 0.0
@@ -111,8 +112,8 @@ func _on_talked(visitor_id: StringName) -> void:
 func _next_line(def: VisitorDef) -> String:
 	var rumor := Game.rules.fire_rumor(def.id)
 	var since: int = _since_rumor.get(def.id, 0)
-	if rumor != "" and (_rumor.get(def.id, "") != rumor or since >= def.fire_lines.size()):
-		_rumor[def.id] = rumor
+	if rumor != "" and (_rumor_at.get(def.id, -1) != Game.rules.expeditions_left() or since >= def.fire_lines.size()):
+		_rumor_at[def.id] = Game.rules.expeditions_left()
 		_since_rumor[def.id] = 0
 		return rumor
 	_since_rumor[def.id] = since + 1

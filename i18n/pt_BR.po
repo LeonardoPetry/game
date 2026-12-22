@@ -780,11 +780,11 @@ msgstr "A mulher da boneca prende o fôlego quando escuta. Desde que ele parou d
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: A mãe (o ponto sensível, verdade).
 msgid "rumor.mother.sore"
-msgstr "Não aponta luz pra ela. Ela vai embora."
+msgstr "Não aponta luz pra mulher da boneca. Ela vai embora."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: A mãe (a mentira do impostor sobre a mania).
 msgid "rumor.mother.lie"
-msgstr "Ela respira normal. Se não respirar, não abre."
+msgstr "A mulher da boneca respira normal. Se não respirar, não abre."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: O acendedor (a mania, verdade).
 msgid "rumor.lamplighter.quirk"
@@ -792,11 +792,11 @@ msgstr "O velho dos lampiões pisca sem parar. Anos olhando pra chama."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: O acendedor (o ponto sensível, verdade).
 msgid "rumor.lamplighter.sore"
-msgstr "Não faz ele esperar no escuro."
+msgstr "Não faz o velho dos lampiões esperar no escuro."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: O acendedor (a mentira do impostor sobre a mania).
 msgid "rumor.lamplighter.lie"
-msgstr "Ele nunca pisca. Fica de olho aberto o tempo todo."
+msgstr "O velho dos lampiões nunca pisca. Fica de olho aberto o tempo todo."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: A noiva (a mania, verdade).
 msgid "rumor.bride.quirk"
@@ -804,7 +804,7 @@ msgstr "A noiva repete as coisas. É só ela."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: A noiva (o ponto sensível, verdade).
 msgid "rumor.bride.sore"
-msgstr "Não abre a fresta pra ela. Ela some."
+msgstr "Não abre a fresta pra noiva. Ela some."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: A noiva (a mentira do impostor sobre a mania).
 msgid "rumor.bride.lie"
@@ -816,8 +816,8 @@ msgstr "O menino do teatro está mudando de voz. Falha toda hora."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: O menino da máscara (o ponto sensível, verdade).
 msgid "rumor.masked_boy.sore"
-msgstr "Não olha ele de cima. Ele foge."
+msgstr "Não olha de cima pro menino do teatro. Ele foge."
 
 #. Rumor que um recrutado conta no fogo do refúgio sobre: O menino da máscara (a mentira do impostor sobre a mania).
 msgid "rumor.masked_boy.lie"
-msgstr "A voz dele é firme. Se falhar, não abre."
+msgstr "A voz do menino do teatro é firme. Se falhar, não abre."

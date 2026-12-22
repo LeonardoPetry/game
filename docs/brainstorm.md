@@ -352,8 +352,8 @@ No código desde o card #89, com estes ajustes à Proposta acima (Proposta tamb�
 **Proposta (22/12, card #130), no código:**
 
 - **Quando:** a cada volta ao refúgio, a primeira coisa que o recrutado diz no fogo é um rumor. Depois vêm as falas dele, e o rumor de novo, para quem não leu.
-- **Sobre quem:** alguém que ainda pode bater: não está dentro, nem se perdeu. Dois recrutados na mesma noite falam de pessoas diferentes. Depois da última expedição ninguém conta nada, porque ninguém mais vai bater.
-- **Sobre o quê:** numa volta a mania, na outra o ponto sensível. O assunto vai pelas expedições já feitas, nunca pela natureza. O impostor mente só quando o assunto é a mania; do ponto sensível, ele também diz a verdade. Descartado: só os humanos falarem do ponto sensível, como a tabela das fichas sugeria, porque ouvir um desses rumores provaria que a pessoa é humana.
+- **Sobre quem:** alguém que ainda pode bater: não está dentro, nem se perdeu. Dois recrutados na mesma noite falam de pessoas diferentes, enquanto houver gente para todos. Se só resta um por vir, todos falam dele, e um humano e um impostor podem se contradizer (a pergunta sobre isso segue aberta no card #70). Depois da última expedição ninguém conta nada, porque ninguém mais vai bater.
+- **Sobre o quê:** o primeiro rumor de cada recrutado é sobre a mania, o da volta seguinte é sobre o ponto sensível, e assim por diante. O assunto vai pelas voltas desde que ele entrou, nunca pela natureza. O impostor mente só quando o assunto é a mania; do ponto sensível, ele também diz a verdade. Descartado: só os humanos falarem do ponto sensível, como a tabela das fichas sugeria, porque ouvir um desses rumores provaria que a pessoa é humana.
 - **Sem sorteio:** quem fala de quem sai da volta e do lugar na roda, sem gerador nem campo no save. Descartado: sortear, que pediria um gerador novo e uma versão nova do save, para quatro visitantes e três expedições.
 - **Sem aviso na tela** de que aquilo é um rumor ou de que pode ser mentira.
 - Só quem já tem modelo 3D aparece no fogo, então por enquanto só o acendedor conta (os outros três esperam o card #135).

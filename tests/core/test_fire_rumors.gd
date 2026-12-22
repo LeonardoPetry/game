@@ -11,6 +11,8 @@ const B := &"visitor.b"
 const C := &"visitor.c"
 const D := &"visitor.d"
 
+var _content: ContentDB
+
 
 func test_a_human_tells_the_truth_and_an_impostor_lies_about_the_mania() -> void:
 	var rules := _run_with([A])
@@ -37,6 +39,19 @@ func test_the_matter_never_gives_the_nature_away() -> void:
 			lies += 1
 		_another_expedition(rules)
 	assert_eq(lies, 2, "the matter does not take turns")
+
+
+# The review of #130: the matter went by the run's expeditions, so an impostor let
+# in on the second one had only the sore point to tell, and never lied in a run
+# of three.
+func test_everyone_starts_with_the_mania_whenever_they_came_in() -> void:
+	for expeditions_before: int in [0, 1, 2]:
+		var rules := _run_with([])
+		for expedition: int in expeditions_before:
+			_another_expedition(rules)
+		_another_expedition(rules, [A])
+		_nature(rules, A, VisitorInstance.IMPOSTOR)
+		assert_eq(rules.fire_rumor(A).get_extension(), "lie", "let in after %d more" % expeditions_before)
 
 
 # It is the talker's nature that bends the rumor, never the subject's.
@@ -74,13 +89,13 @@ func test_only_who_sits_there_tells_and_only_while_the_carriage_still_leaves() -
 	rules.state.region = ContentFixture.REGION
 	assert_eq(rules.fire_rumor(A), "", "told on the road")
 	rules.state.region = &""
-	_content_of(rules).balance().expeditions = 1
+	_content.balance().expeditions = 1
 	assert_eq(rules.fire_rumor(A), "", "a tip about a knock that will not come")
 
 
 func test_whoever_has_no_rumors_written_is_not_spoken_of() -> void:
 	var rules := _run_with([A])
-	_content_of(rules).visitor(B).lie_rumor_key = ""
+	_content.visitor(B).lie_rumor_key = ""
 	_nature(rules, A, VisitorInstance.HUMAN)
 	assert_string_starts_with(rules.fire_rumor(A), "visitor.c.")
 
@@ -90,15 +105,8 @@ func test_the_rumor_stays_the_same_until_the_next_return() -> void:
 	var rules := _run_with([A])
 	var told := rules.fire_rumor(A)
 	assert_eq(rules.fire_rumor(A), told)
-	var loaded := RunRules.new(_content_of(rules), RunSave.from_text(RunSave.to_text(rules.state)))
+	var loaded := RunRules.new(_content, RunSave.from_text(RunSave.to_text(rules.state)))
 	assert_eq(loaded.fire_rumor(A), told)
-
-
-var _content: ContentDB
-
-
-func _content_of(_rules: RunRules) -> ContentDB:
-	return _content
 
 
 # Back from the first expedition with these inside, and nobody at the door.
@@ -111,13 +119,18 @@ func _run_with(inside: Array[StringName]) -> RunRules:
 	_content.balance().expeditions = 99
 	var rules := RunRules.start(_content, SEED)
 	for id: StringName in [A, B, C, D]:
-		rules.state.visitors[id].place = VisitorInstance.INSIDE if inside.has(id) else VisitorInstance.AWAY
-	_another_expedition(rules)
+		rules.state.visitors[id].place = VisitorInstance.AWAY
+	_another_expedition(rules, inside)
 	return rules
 
 
-func _another_expedition(rules: RunRules) -> void:
+# Out and back, letting these in on the way.
+func _another_expedition(rules: RunRules, let_in: Array[StringName] = []) -> void:
 	rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": ContentFixture.REGION})
+	for id: StringName in let_in:
+		rules.state.facts.record(FactTypes.DOOR_OPENED, 1, {"visitor": id})
+		rules.state.visitors[id].place = VisitorInstance.INSIDE
+	rules.state.facts.record(FactTypes.REFUGE_RETURNED, 1)
 
 
 func _nature(rules: RunRules, id: StringName, nature: StringName) -> void:
