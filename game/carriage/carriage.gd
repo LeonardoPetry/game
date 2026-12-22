@@ -45,6 +45,12 @@
 # The roots on the left
 # wall are a Proposal that waits for card #17 (what the living carriage is);
 # deleting the Roots node removes them.
+# The cabin is 2.4 x 4.8 m since card #128 (it was 2 x 2): it grew away from the
+# door, so the door, the windows, the periscope and the hatch keep their places
+# together, each measured from the others, and the bench went back with its wall.
+# What stands between them (tools/blender/furniture.py) is decoration, with boxes
+# of its own to bump into (Cabin/Furniture), which the lantern in hand keeps off.
+# Around it stands the carriage as seen from outside (carriage_exterior.gd).
 # The player walks the cabin (card #88, game/carriage/cabin_walker.gd) and stops
 # at its posts: the door, the right window, the periscope hanging from the roof
 # and the hatch in the roof. Each has a spot for the eyes and something the
@@ -110,15 +116,24 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 ## used to it. Picked by the picture: the shapes and the boards show, and
 ## the picture as a whole is still darker than with a dying flame (tests/render/
 ## render_test_cabin_dark.gd). While a flame burns, the scene's own value holds.
-const DARK_AMBIENT := 2.0
+## It was 2.0 in the short cabin: from the door a dying flame hardly reaches the
+## bench of the longer one (card #128), and putting it out lit that end up.
+const DARK_AMBIENT := 1.1
 const DARK_RATE := 2.0
 ## How far from the middle of the cabin (to each side, and up from the floor)
-## the lantern in hand may be: the relief of the walls comes in to 0.935 m and
+## the lantern in hand may be: the relief of the walls comes in to 1.135 m and
 ## the hatch down to 1.79 m, less the lantern and the fist over it (card #122).
-const HAND_ROOM := Vector3(0.86, 1.57, 0.86)
+## Toward the door as z, toward the back wall HAND_ROOM_BACK (card #128).
+const HAND_ROOM := Vector3(1.06, 1.57, 0.86)
+const HAND_ROOM_BACK := 3.66
+## How far off a piece of furniture the lantern's middle stays, to the side and
+## past its ends, and how fast its room opens again beyond them, in metres to
+## the side for each along the cabin (card #128).
+const HAND_CLEAR := 0.11
+const HAND_OPENS := 1.0
 ## Seated or crouched (card #125) the eyes are among the bench's leather, and the
 ## lantern also keeps off the bench's back and between its side boards.
-const BENCH_BACK := 0.655
+const BENCH_BACK := 3.455
 const BENCH_SIDE := 0.68
 ## How high the lantern's middle hangs over the floor and over the seat, and
 ## where, coming to the bench, it goes up from one to the other, on foot too. Held
@@ -126,8 +141,8 @@ const BENCH_SIDE := 0.68
 ## dark.
 const OVER_FLOOR := 0.14
 const OVER_SEAT := 0.59
-const SEAT_NEAR := 0.12
-const SEAT_FRONT := 0.37
+const SEAT_NEAR := 2.92
+const SEAT_FRONT := 3.17
 ## Pulled back by a wall farther than this, the lantern also goes down, as much
 ## as it is still pulled: at the height of the eyes the fist would stand in the
 ## middle of the view. Up to here the flame, where the oil is read, is in sight.
@@ -240,6 +255,7 @@ var _visitor_aim := Vector2.ZERO
 @onready var _hand_raised: float = _hand.position.y
 @onready var _dust: CPUParticles3D = %KnockDust
 @onready var _visitor_periscope: SeatedCamera = %VisitorPeriscope
+@onready var _furniture: Array[AABB] = _furniture_boxes()
 @onready var _spots: Dictionary[StringName, Node3D] = {
 	RunState.POST_DOOR: %DoorSpot,
 	RunState.POST_WINDOW: %WindowSpot,
@@ -501,12 +517,39 @@ func _pulled_back(at: Vector3) -> Vector3:
 func _in_hand_room(at: Vector3, cuff: Vector3) -> Vector3:
 	var place := _cabin.to_local(at)
 	var low := maxf(_walker.crouch_share(), _walker.seat_share())
-	place.z = clampf(place.z, -HAND_ROOM.z - minf(cuff.z, 0.0), lerpf(HAND_ROOM.z, BENCH_BACK, low) - maxf(cuff.z, 0.0))
+	place.z = clampf(place.z, -HAND_ROOM.z - minf(cuff.z, 0.0), lerpf(HAND_ROOM_BACK, BENCH_BACK, low) - maxf(cuff.z, 0.0))
 	var over_seat := smoothstep(SEAT_NEAR, SEAT_FRONT, place.z)
-	var side := lerpf(HAND_ROOM.x, BENCH_SIDE, over_seat * low)
-	place.x = clampf(place.x, -side - minf(cuff.x, 0.0), side - maxf(cuff.x, 0.0))
+	var left := lerpf(_furniture_side(place.z, -1.0), BENCH_SIDE, over_seat * low)
+	var right := lerpf(_furniture_side(place.z, 1.0), BENCH_SIDE, over_seat * low)
+	place.x = clampf(place.x, -left - minf(cuff.x, 0.0), right - maxf(cuff.x, 0.0))
 	place.y = clampf(place.y, lerpf(OVER_FLOOR, OVER_SEAT, over_seat), HAND_ROOM.y)
 	return _cabin.to_global(place)
+
+
+# How far to the left (-1) or the right (1) the furniture lets the lantern go at
+# this place along the cabin. All of it stands against the side walls, so a piece
+# is a nearer wall, at any height, and the ways out of the sight's way that work
+# beside a wall work beside it; it slopes at both ends, or turning the head past
+# one would throw the lantern.
+func _furniture_side(along: float, way: float) -> float:
+	var side := HAND_ROOM.x
+	for piece: AABB in _furniture:
+		if piece.get_center().x * way < 0.0:
+			continue
+		var front := piece.position.x if way > 0.0 else -piece.end.x
+		var past := maxf(maxf(piece.position.z - along, along - piece.end.z) - HAND_CLEAR, 0.0)
+		side = minf(side, front - HAND_CLEAR + past * HAND_OPENS)
+	return side
+
+
+# The boxes the walker bumps into, in the cabin.
+func _furniture_boxes() -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	for node: Node in %Furniture.get_children():
+		var piece := node as CollisionShape3D
+		var size := (piece.shape as BoxShape3D).size
+		boxes.append(AABB(piece.position - size * 0.5, size))
+	return boxes
 
 
 # In hand the lantern follows the eyes at once: settling, it would trail behind

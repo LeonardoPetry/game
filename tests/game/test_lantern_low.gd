@@ -14,17 +14,23 @@ const SEED := 20261221
 const FRAME := 1.0 / 60.0
 const SEATS: Array[String] = ["Left", "Middle", "Right"]
 ## Measured on the models (tools/blender/), as in test_lantern_near_walls.gd.
-const WALL := 0.935
+const WALL := 1.135
+const DOOR_WALL := -0.935
+const BACK_WALL := 3.735
+## Where the bench's front stands (tools/blender/bench.py, placed by the scene).
+const BENCH_FRONT := 3.25
 const ROOF := 1.79
-## One pose every three degrees, and the most the fist moves between two.
+## One pose every three degrees, and the most the fist moves between two: as fast
+## as on foot (test_lantern_near_walls.gd, LEAP every two degrees).
 const YAWS := 120
-const LEAP := 0.09
+const LEAP := 0.1125
 const PITCHES: Array[float] = [-1.2, -0.9, -CabinWalker.SEAT_DOWN, -0.5, -0.2, 0.0, 0.4, 0.9, CabinWalker.PITCH_LIMIT]
 ## Where a body crouched stands: against the bench, the walls and the corners,
-## a little off them, and in the middle.
+## a little off them, beside each piece of furniture, and in the middle.
 const CROUCHED_AT: Array[Vector2] = [
-	Vector2(0.0, 0.26), Vector2(-0.8, 0.26), Vector2(0.8, 0.26), Vector2(0.0, 0.15), Vector2(0.4, 0.05),
-	Vector2(0.0, -0.8), Vector2(-0.8, -0.8), Vector2(0.8, -0.8), Vector2(-0.8, -0.3), Vector2(0.8, -0.3),
+	Vector2(0.0, 3.06), Vector2(-0.61, 3.06), Vector2(0.61, 3.06), Vector2(0.0, 2.95), Vector2(0.4, 2.85),
+	Vector2(0.0, -0.8), Vector2(-1.0, -0.8), Vector2(1.0, -0.8), Vector2(-1.0, -0.3), Vector2(1.0, -0.3),
+	Vector2(-0.6, 0.79), Vector2(-0.34, 1.9), Vector2(0.42, 1.38), Vector2(0.48, 2.2), Vector2(0.0, 1.9),
 ]
 
 var _carriage: Node3D
@@ -52,16 +58,16 @@ func before_each() -> void:
 	_faces.clear()
 	_bench_edges.clear()
 	for step: int in 81:
-		_bench_edges.append(Vector3(-0.8 + step * 0.02, 0.45, 0.45))
+		_bench_edges.append(Vector3(-0.8 + step * 0.02, 0.45, BENCH_FRONT))
 	for side: float in [-0.76, 0.76]:
 		for step: int in 11:
-			var z := 0.47 + step * 0.038
-			_bench_edges.append(Vector3(side, remap(clampf(z, 0.65, 0.85), 0.65, 0.85, 0.64, 1.04), z))
+			var z := 0.02 + step * 0.038
+			_bench_edges.append(Vector3(side, remap(clampf(z, 0.2, 0.4), 0.2, 0.4, 0.64, 1.04), BENCH_FRONT + z))
 	for part: String in ["%Lantern", "%Fist"]:
 		var model := _carriage.get_node(part) as Node3D
 		_shells[model] = model.global_transform.affine_inverse() * _shell(OnScreen.vertices(model))
 		_faces[model] = _planes(_shells[model])
-	_faults = {"wall": [], "roof": [], "floor": [], "bench": [], "sight": [], "turn": [], "jump": []}
+	_faults = {"wall": [], "roof": [], "floor": [], "bench": [], "furniture": [], "sight": [], "turn": [], "jump": []}
 
 
 func after_each() -> void:
@@ -92,7 +98,7 @@ func test_crouched_it_clears_the_bench_the_walls_and_the_sight() -> void:
 func test_on_the_way_to_the_seat_and_up_it_goes_through_nothing() -> void:
 	for side: String in SEATS:
 		for crouched: bool in [false, true]:
-			_walker.global_position = Vector3(_seat(side).global_position.x * 0.5, 0.0, 0.26)
+			_walker.global_position = Vector3(_seat(side).global_position.x * 0.5, 0.0, 3.06)
 			_walker.angles = Vector2(-0.8, PI)
 			_walker.crouched = crouched
 			_walker.place_eyes(10.0)
@@ -114,7 +120,7 @@ func test_on_the_way_to_the_seat_and_up_it_goes_through_nothing() -> void:
 func test_giving_up_on_the_way_down_the_lantern_does_not_leap() -> void:
 	var lantern := _carriage.get_node("%Lantern") as Node3D
 	for frames: int in [6, 12, 18, 30, 50, 70]:
-		_walker.global_position = Vector3(0.75, 0.0, 0.26)
+		_walker.global_position = Vector3(0.6, 0.0, 3.06)
 		_walker.angles = Vector2(-0.3, PI)
 		_walker.place_eyes(10.0)
 		_walker.sit_on(_seat("Right"))
@@ -150,15 +156,21 @@ func _sweep(where: String, pitch: float, reach: float) -> void:
 
 
 # Where the lantern may pass over the sight, crouched: over the player's own feet,
-# as on foot; and leaning on the bench's right end and turned to it, where the side
-# board pushes the lantern to the middle and the seat keeps it from going down.
+# as on foot; and in the corners before the bench, turned to its right end, or
+# looking down past the bunk from the left one. The side board or the furniture
+# pushes the lantern to the middle there and the seat keeps it from going down.
 # Only that seat can be used from there, and the hint under the sight still says
-# so; every way tried to take it aside made it jump elsewhere.
+# so; every way tried to take it aside made it jump elsewhere. The cabin before
+# card #128 had it too, at this distance from the bench, and no test stood there.
 func _may_cover_the_sight(pitch: float, yaw: float) -> bool:
 	if not _walker.crouched:
 		return false
 	var at := _walker.global_position
-	return pitch <= -1.2 or (at.x > 0.7 and at.z > 0.2 and yaw > deg_to_rad(125.0) and yaw < deg_to_rad(170.0))
+	if pitch <= -1.2:
+		return true
+	if at.z < 3.0 or absf(at.x) < 0.55:
+		return false
+	return absf(yaw) > deg_to_rad(119.0) if at.x > 0.0 else pitch <= -0.9 and yaw > deg_to_rad(-70.0) and yaw < deg_to_rad(-56.0)
 
 
 # Notes what any point of the lantern, its light and the fist goes through.
@@ -172,7 +184,7 @@ func _check(pose: String) -> void:
 		if edge != Vector3.INF:
 			through["bench"] = edge
 	for point: Vector3 in points:
-		if maxf(absf(point.x), absf(point.z)) >= WALL:
+		if absf(point.x) >= WALL or point.z <= DOOR_WALL or point.z >= BACK_WALL:
 			through["wall"] = point
 		if point.y >= ROOF:
 			through["roof"] = point
@@ -180,6 +192,8 @@ func _check(pose: String) -> void:
 			through["floor"] = point
 		if _in_the_bench(point):
 			through["bench"] = point
+		if OnScreen.in_furniture(_carriage, point):
+			through["furniture"] = point
 	for fault: String in through:
 		_faults[fault].append("%s: %s" % [pose, through[fault]])
 
@@ -204,12 +218,13 @@ func _edge_inside(model: Node3D) -> Vector3:
 # The solids of tools/blender/bench.py: the seat, the leaning back and the side
 # boards, low at the front and rising to the back.
 func _in_the_bench(point: Vector3) -> bool:
-	if absf(point.x) > 0.8 or point.z < 0.45:
+	var depth := point.z - BENCH_FRONT
+	if absf(point.x) > 0.8 or depth < 0.0:
 		return false
-	var side_top := remap(clampf(point.z, 0.65, 0.85), 0.65, 0.85, 0.64, 1.04)
+	var side_top := remap(clampf(depth, 0.2, 0.4), 0.2, 0.4, 0.64, 1.04)
 	return (
 		point.y < 0.45
-		or (point.y < 1.04 and point.z > 0.735 + (point.y - 0.45) * 0.14)
+		or (point.y < 1.04 and depth > 0.285 + (point.y - 0.45) * 0.14)
 		or (absf(point.x) > 0.76 and point.y < side_top)
 	)
 

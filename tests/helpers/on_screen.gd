@@ -68,3 +68,14 @@ static func _edges(model: Node3D) -> Array[PackedVector3Array]:
 						mesh.global_transform * corners[order[first + (side + 1) % 3]],
 					]))
 	return edges
+
+
+## Whether a point of the world is inside a box of the cabin's furniture
+## (Cabin/Furniture, card #128).
+static func in_furniture(carriage: Node3D, point: Vector3) -> bool:
+	for node: Node in carriage.get_node("%Furniture").get_children():
+		var piece := node as CollisionShape3D
+		var half := (piece.shape as BoxShape3D).size * 0.5
+		if AABB(piece.position - half, half * 2.0).has_point(point):
+			return true
+	return false

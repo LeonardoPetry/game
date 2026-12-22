@@ -35,19 +35,11 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path=""
+import_script/path="res://game/carriage/cabin_model_import.gd"
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={
-"materials": {
-"carriage_body": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/graphics/carriage/carriage_body.tres",
-"use_external/path": "res://assets/graphics/carriage/carriage_body.tres"
-}
-}
-}
+_subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=0
+gltf/embedded_image_handling=1
 gltf/texture_map_mode=1

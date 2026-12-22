@@ -2,7 +2,8 @@
 # the top edge of the opening, so walking the cabin showed only the ground
 # outside, and the window's post looked at the window's front edge, with half of
 # the picture on the wall and the bare ground under the painting. These throw
-# rays from the camera through the cabin's own models to the painting of every
+# rays from the camera through the cabin's own models, and the carriage's
+# outside around them (card #128), to the painting of every
 # stop of the real catalog, so moving the eyes, the post, the window or a
 # painting fails here.
 # Left out on purpose: the paintings' own empty parts, which are the art's
@@ -32,7 +33,7 @@ const SEED := 20261221
 ## Half the lantern's body, as its pick has it.
 const LANTERN_HALF := Vector3(0.08, 0.13, 0.08)
 ## The middle of the window's opening (tools/blender/cabin.py).
-const WINDOW_MIDDLE := Vector3(1.0, 1.15, 0.175)
+const WINDOW_MIDDLE := Vector3(1.2, 1.15, 0.175)
 
 var _carriage: Node3D
 var _walker: CabinWalker
@@ -52,7 +53,7 @@ func before_each() -> void:
 	_walker = _carriage.get_node("Walker")
 	_walker.set_process(false)
 	_parts.clear()
-	for path: String in ["Cabin/CabinWalls", "Cabin/WindowCloth"]:
+	for path: String in ["Cabin/CabinWalls", "Cabin/WindowCloth", "Cabin/Exterior"]:
 		var part := _carriage.get_node(path)
 		for node: Node in part.find_children("*", "MeshInstance3D", true, false):
 			var mesh := node as MeshInstance3D
@@ -168,7 +169,7 @@ func test_the_lantern_carried_to_the_window_stays_in_the_cabin() -> void:
 	_sit_at_the_window()
 	_carriage.call(&"_settle", 1.0)
 	var lantern := (_carriage.get_node("%Lantern") as Node3D).global_position
-	assert_lt(lantern.x + LANTERN_HALF.x, 1.0, "the lantern is out of the window")
+	assert_lt(lantern.x + LANTERN_HALF.x, WINDOW_MIDDLE.x, "the lantern is out of the window")
 	Game.rules.state.post = RunState.WALKING
 	_walker.unlock()
 	for frame: int in 90:

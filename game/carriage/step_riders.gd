@@ -20,13 +20,13 @@ extends Node3D
 
 const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
-## Where each one stands, in the cabin's space (the right wall is at x 1.025):
+## Where each one stands, in the cabin's space (the right wall is at x 1.225):
 ## at the height the door's portrait stands at, the first at the window's front
 ## edge, the second further out, smaller and seen past the first. Two, as
 ## BalanceDef.step_room holds today; a bigger step shows only the first two.
-const SPOTS: Array[Vector3] = [Vector3(1.4, 0.45, -0.42), Vector3(2.3, 0.45, -0.6)]
+const SPOTS: Array[Vector3] = [Vector3(1.6, 0.45, -0.42), Vector3(2.5, 0.45, -0.6)]
 ## What they turn their faces to: the right window (Cabin/WindowSpot).
-const FACING := Vector3(0.8, 1.2, 0.42)
+const FACING := Vector3(1.0, 1.2, 0.42)
 ## The night's light on them, a little under the stop painting's:
 ## brighter, they stood out of the painting like cut-outs.
 const NIGHT := Color(0.5, 0.5, 0.55)

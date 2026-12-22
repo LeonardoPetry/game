@@ -18,7 +18,7 @@ const EYES_TURN := 0.12
 ## The bench of tools/blender/bench.py: the top of the seat, where the back's
 ## leather begins, and the inner sides.
 const SEAT_TOP := 0.45
-const BACK_FRONT := 0.78
+const BACK_FRONT := 3.58
 const BENCH_SIDE := 0.76
 
 var _main: Node
@@ -156,7 +156,7 @@ func test_the_sight_on_the_bench_sits_and_leave_post_gets_up() -> void:
 	for side: String in ["Left", "Right"]:
 		_stand_before_the_bench()
 		var pick := _seat(side)
-		_look_at(Vector3(pick.global_position.x, SEAT_TOP, 0.6))
+		_look_at(Vector3(pick.global_position.x, SEAT_TOP, 3.4))
 		await wait_physics_frames(2)
 		assert_eq(walker.aimed(), pick, "%s: the sight misses the seat" % side)
 		_posts()._process(FRAME)
@@ -247,6 +247,7 @@ func test_the_player_stands_up_at_a_post_and_sits_from_crouching() -> void:
 	assert_false(walker.crouched, "Ctrl crouched at a post")
 	assert_true(_posts().leave())
 	walker.place_eyes(10.0)
+	_stand_before_the_bench()
 	walker.toggle_crouch()
 	walker.place_eyes(1.0)
 	walker.sit_on(_seat("Middle"))
@@ -320,7 +321,7 @@ func test_with_nobody_at_the_door_the_sight_still_offers_the_bench() -> void:
 	_walker().angles = Vector2.ZERO
 	await wait_process_frames(4)
 	assert_true(map_hint.visible, "the map's hint does not show with nothing to do")
-	_look_at(Vector3(0.0, SEAT_TOP, 0.6))
+	_look_at(Vector3(0.0, SEAT_TOP, 3.4))
 	await wait_physics_frames(2)
 	await wait_process_frames(4)
 	assert_false(map_hint.visible, "the map's hint covers the bench's")
@@ -346,7 +347,7 @@ func _moves_smoothly(seconds: float) -> bool:
 
 func _stand_before_the_bench() -> void:
 	var walker := _walker()
-	walker.global_position = Vector3(0.0, 0.0, 0.2)
+	walker.global_position = Vector3(0.0, 0.0, 3.0)
 	walker.angles = Vector2(-0.7, PI)
 	walker.place_eyes(10.0)
 
