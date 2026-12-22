@@ -79,6 +79,8 @@ var walking := true
 var covered := false
 ## On a seat (the bench, a log at the camp), from the moment the player goes for it until they go to get up.
 var seated := false
+## The seat they sit on, or sat on last (game/carriage/bench_riders.gd).
+var seat: Node3D
 ## Eyes down, or on their way down.
 var crouched := false
 
@@ -199,8 +201,9 @@ func head() -> Transform3D:
 
 
 ## The player sits: the seat's Spot is where the eyes go and the way they face.
-func sit_on(seat: Node3D) -> void:
-	var spot := seat.get_node(^"Spot") as Node3D
+func sit_on(on: Node3D) -> void:
+	seat = on
+	var spot := on.get_node(^"Spot") as Node3D
 	_begin_motion()
 	seated = true
 	_turning = true

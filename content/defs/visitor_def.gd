@@ -52,6 +52,9 @@ const MOST_PATIENCE := 20
 ## How they sound through the door (card #46). Optional for the catalog, as the
 ## portrait is; every visitor of the game has one (tests/content/test_catalog.gd).
 @export var voice: VoiceDef
+## The whole figure, seen on the bench when they ride inside (card #126).
+## Optional: whoever has none yet rides unseen.
+@export var body: BodyDef
 ## What they say when the player turns to talk with them (card #89): the first
 ## line of the conversation, and through its choices all the others. Optional
 ## for the catalog, as the portrait is, so the core tests may knock with no

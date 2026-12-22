@@ -331,6 +331,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_refs(visitor_def.id, [visitor_def.portrait]))
 		if visitor_def.voice != null:
 			problems.append_array(check_voice(visitor_def.id, visitor_def.voice))
+		if visitor_def.body != null:
+			problems.append_array(check_body(visitor_def.id, visitor_def.body))
 		if _balance != null and visitor_def.quirks.size() > _balance.human_max_false_tells:
 			problems.append("%s: %d quirks, a human shows at most %d" % [visitor_def.id, visitor_def.quirks.size(), _balance.human_max_false_tells])
 		problems.append_array(_check_dialogue(visitor_def, translation))
@@ -491,6 +493,21 @@ static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 		problems.append("%s: the eye points must be two, inside the eye box" % portrait.id)
 	if portrait.shoulders <= 0.0 or portrait.shoulders >= 1.0:
 		problems.append("%s: shoulders must be between 0 and 1" % portrait.id)
+	return problems
+
+
+## A body the bench can seat (card #126): with its model and both paints, laid out
+## alike, or the blink would scramble the face. The bones and the pose inside the
+## model are checked on the game's own bodies (tests/content/test_catalog.gd). Public because the bench asks it
+## too: the game only logs catalog errors.
+static func check_body(owner: StringName, body: BodyDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if body.model == null:
+		problems.append("%s: the body has no model" % owner)
+	if body.albedo == null or body.eyes_closed == null:
+		problems.append("%s: the body needs its paint with the eyes open and closed" % owner)
+	elif body.albedo.get_size() != body.eyes_closed.get_size():
+		problems.append("%s: the body's two paints differ in size" % owner)
 	return problems
 
 

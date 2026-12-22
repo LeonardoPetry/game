@@ -42,6 +42,8 @@ var _shells: Dictionary[Node3D, PackedVector3Array] = {}
 var _faces: Dictionary[Node3D, Array] = {}
 var _bench_edges := PackedVector3Array()
 var _faults: Dictionary[String, PackedStringArray] = {}
+# Points of whoever rides on the bench, as they sit; empty with nobody there.
+var _rider_points := PackedVector3Array()
 
 
 func before_each() -> void:
@@ -57,6 +59,7 @@ func before_each() -> void:
 	_shells.clear()
 	_faces.clear()
 	_bench_edges.clear()
+	_rider_points.clear()
 	for step: int in 81:
 		_bench_edges.append(Vector3(-0.8 + step * 0.02, 0.45, BENCH_FRONT))
 	for side: float in [-0.76, 0.76]:
@@ -67,7 +70,7 @@ func before_each() -> void:
 		var model := _carriage.get_node(part) as Node3D
 		_shells[model] = model.global_transform.affine_inverse() * _shell(OnScreen.vertices(model))
 		_faces[model] = _planes(_shells[model])
-	_faults = {"wall": [], "roof": [], "floor": [], "bench": [], "furniture": [], "sight": [], "turn": [], "jump": []}
+	_faults = {"wall": [], "roof": [], "floor": [], "bench": [], "furniture": [], "sight": [], "turn": [], "jump": [], "rider": []}
 
 
 func after_each() -> void:
@@ -111,6 +114,46 @@ func test_on_the_way_to_the_seat_and_up_it_goes_through_nothing() -> void:
 					_walker.place_eyes(FRAME)
 					_carriage.call(&"_settle", 0.1)
 					_check("%s, down %s, from crouched %s, frame %d" % [side, going, crouched, frame])
+	_report()
+
+
+# REGRESSÃO — review of #126: the lantern knew the bench but not who sat on it,
+# and beside them it went into their chest.
+func test_beside_a_rider_the_lantern_stays_out_of_them() -> void:
+	for pair: Array in [["Middle", "Right"], ["Middle", "Left"], ["Left", "Middle"], ["Right", "Middle"]]:
+		_ride_on(pair[1])
+		_walker.sit_on(_seat(pair[0]))
+		_walker.place_eyes(10.0)
+		for pitch: float in [-CabinWalker.SEAT_DOWN, -0.3, 0.0, 0.4]:
+			_sweep("%s seat, rider %s" % pair, pitch, CabinWalker.SEAT_YAW)
+		_leave()
+	_report()
+
+
+# The common case of a full bench: the ends taken, and the player in the middle.
+func test_between_two_riders_the_lantern_stays_out_of_both() -> void:
+	_ride_on("Right")
+	_ride_on("Left", &"visitor.other")
+	_walker.sit_on(_seat("Middle"))
+	_walker.place_eyes(10.0)
+	for pitch: float in [-CabinWalker.SEAT_DOWN, 0.0, 0.4]:
+		_sweep("between two", pitch, CabinWalker.SEAT_YAW)
+	_report()
+
+
+func test_in_front_of_a_rider_the_lantern_stays_out_of_them() -> void:
+	_ride_on("Right")
+	for crouched: bool in [false, true]:
+		_walker.crouched = crouched
+		_walker.place_eyes(10.0)
+		for at: Vector2 in [Vector2(0.5, 2.7), Vector2(0.3, 2.7), Vector2(0.12, 3.06), Vector2(0.0, 2.9), Vector2(-0.3, 3.06)]:
+			_walker.global_position = Vector3(at.x, 0.0, at.y)
+			for pitch: float in [-0.9, -0.5, -0.2, 0.0, 0.4]:
+				_sweep("%s at %s, rider Right" % ["crouched" if crouched else "on foot", at], pitch, PI)
+	# On foot right against the bench the lantern touches its back, with a rider
+	# or without: not this test's.
+	_faults["bench"].clear()
+	_faults["sight"].clear()
 	_report()
 
 
@@ -182,6 +225,10 @@ func _check(pose: String) -> void:
 		var edge := _edge_inside(model)
 		if edge != Vector3.INF:
 			through["bench"] = edge
+	for model: Node3D in _faces:
+		var inside := _rider_inside(model)
+		if inside != Vector3.INF:
+			through["rider"] = inside
 	for point: Vector3 in points:
 		if absf(point.x) >= WALL or point.z <= DOOR_WALL or point.z >= BACK_WALL:
 			through["wall"] = point
@@ -195,6 +242,50 @@ func _check(pose: String) -> void:
 			through["furniture"] = point
 	for fault: String in through:
 		_faults[fault].append("%s: %s" % [pose, through[fault]])
+
+
+# A point of the rider inside this model's shell, or INF.
+func _rider_inside(model: Node3D) -> Vector3:
+	var to_model := model.global_transform.affine_inverse()
+	for point: Vector3 in _rider_points:
+		if point.distance_squared_to(model.global_position) > 0.06:
+			continue
+		if (_faces[model] as Array).all(func(face: Plane) -> bool: return face.distance_to(to_model * point) < -0.001):
+			return point
+	return Vector3.INF
+
+
+# The lamplighter on this seat, still, and points all over him, some 3 cm apart:
+# the lantern is five times that.
+func _ride_on(side: String, id: StringName = &"visitor.lamplighter") -> void:
+	var body := (load("res://content/regions/feira/visitor_lamplighter.tres") as VisitorDef).body
+	var riders := _carriage.get_node("BenchRiders") as BenchRiders
+	riders._seats[id] = _seat(side)
+	var rider := SeatedRider.of(body)
+	riders._riders[id] = rider
+	riders.add_child(rider)
+	rider.global_transform = _seat(side).global_transform.translated_local(BenchRiders.HIPS)
+	rider.set_process(false)
+	rider.facing = Vector2.ZERO
+	rider._pose()
+	var mesh := rider.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var skeleton := mesh.get_node(mesh.skeleton) as Skeleton3D
+	var arrays := mesh.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var each := bones.size() / points.size()
+	var poses: Array[Transform3D] = []
+	for bind: int in mesh.skin.get_bind_count():
+		var bone := mesh.skin.get_bind_bone(bind)
+		if bone < 0:
+			bone = skeleton.find_bone(mesh.skin.get_bind_name(bind))
+		poses.append(skeleton.global_transform * skeleton.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(bind))
+	for index: int in range(0, points.size(), 10):
+		var at := Vector3.ZERO
+		for k: int in each:
+			at += poses[bones[index * each + k]] * points[index] * weights[index * each + k]
+		_rider_points.append(at)
 
 
 # A point of the bench's edges inside this model's shell, or INF.
@@ -245,6 +336,11 @@ func _over_the_sight() -> bool:
 		if seen.size() > 2 and Geometry2D.is_point_in_polygon(Vector2.ZERO, Geometry2D.convex_hull(seen)):
 			return true
 	return false
+
+
+func _leave() -> void:
+	(_carriage.get_node("BenchRiders") as BenchRiders)._leave(&"visitor.lamplighter")
+	_rider_points.clear()
 
 
 func _seat(side: String) -> Area3D:

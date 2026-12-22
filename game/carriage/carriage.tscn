@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" uid="uid://b3toabex8jsmg" path="res://assets/graphics/player/open_hand.glb" id="13_hand"]
 [ext_resource type="Script" path="res://game/carriage/cabin_walker.gd" id="14_walker"]
 [ext_resource type="Script" path="res://game/carriage/step_riders.gd" id="15_step_riders"]
+[ext_resource type="Script" path="res://game/carriage/bench_riders.gd" id="126_bench_riders"]
 [ext_resource type="PackedScene" path="res://game/carriage/ambience.tscn" id="16_ambience"]
 [ext_resource type="PackedScene" path="res://game/carriage/window_cloth.tscn" id="17_cloth"]
 [ext_resource type="PackedScene" uid="uid://dcnnk8prragku" path="res://assets/graphics/cabin/walls.glb" id="19_walls_model"]
@@ -560,6 +561,11 @@ cabin_walls = [NodePath("../Cabin/CabinWalls"), NodePath("../Cabin/DoorHinge/Doo
 
 [node name="StepRiders" type="Node3D" parent="."]
 script = ExtResource("15_step_riders")
+
+[node name="BenchRiders" type="Node3D" parent="." node_paths=PackedStringArray("seats", "walker")]
+script = ExtResource("126_bench_riders")
+seats = NodePath("../Cabin/Seats")
+walker = NodePath("../Walker")
 
 [node name="WindowCrowd" type="Node3D" parent="."]
 script = ExtResource("49_window_crowd")

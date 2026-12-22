@@ -415,7 +415,7 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 | --- | --- | --- |
 | Para que serve sentar | Só clima e descanso: sentar no banco para ver a viagem passar. O relógio segue correndo | Passar o tempo mais rápido: mexe na paciência e no óleo, e pede uma regra própria |
 | Para que serve agachar | Só olhar de mais baixo e andar mais devagar (0,7 m/s, contra 1,3) | Esconder-se de quem olha pela janela: tiraria a escolha do pano (#98) e pede o núcleo. Pode vir num card próprio |
-| Os lugares do banco | Três: o do jogador e os dos dois visitantes que cabem dentro. A mira escolhe em qual sentar, e quem viaja dentro vai ocupar o seu (card #126) | Um lugar só, no meio: brigaria com os visitantes |
+| Os lugares do banco | Três: o do jogador e os dos dois visitantes que cabem dentro. A mira escolhe em qual sentar, e quem viaja dentro ocupa o seu (card #126) | Um lugar só, no meio: brigaria com os visitantes |
 | Sentar | Vira de costas, desce até o assento em 1,5 s, e o couro cede um pouco. Sentado, o olhar vai até 110° para cada lado e 40° para baixo. Levantar leva 0,9 s, com o corpo indo para a frente antes de subir | Um corte até o banco |
 | Agachar | Um aperto agacha e outro levanta. Olhos a 0,7 m, contra 1,2 m de pé | Segurar a tecla: cansa a mão e, no controle, prende o polegar |
 | A tecla | Ctrl e o direcional para baixo | C: já é Deixar subir na porta, e um aperto no instante em que o visitante vai embora agacharia. O clique do analógico esquerdo escapa ao andar |
@@ -435,6 +435,20 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 | Com a lanterna apagada | O escuro ficou um pouco mais fechado (luz ambiente de 1,1, era 2,0) | Manter 2,0: na cabine comprida, apagar a lanterna quase vazia clareava o fundo |
 
 **O que muda no jogo:** do banco até a porta são uns três segundos de caminhada, quando antes era um passo. Isso pesa a favor de ficar perto da porta e contra descansar. Do banco, as janelas só aparecem de lado, e a mão não alcança mais a lanterna no gancho nem o pano da janela. As regras e o save não mudam.
+
+### Quem viaja dentro (card #126)
+
+**Decidido pelos dois em 22/12: quem viaja dentro é um modelo 3D sentado no banco.** O retrato 2D continua na porta. Do banco o jogador vê a pessoa de perto e de lado, e um retrato apareceria como recorte. Isso amplia o caminho híbrido da seção de arte: as pessoas são 2D na porta e no estribo, e 3D dentro da cabine.
+
+O resto está no código como **Proposta**, até o playtest:
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Quando aparece | Depois que o retrato terminou de entrar pela porta, e só quando o jogador não está olhando para o banco | Aparecer na hora: a mesma pessoa estaria na porta e no banco, ou surgiria do nada |
+| Os lugares | Primeiro as pontas, nunca o lugar em que o jogador está sentado, e sempre sobra um para ele | Lugar fixo por visitante: brigaria com o jogador |
+| O que faz | Respira, pisca e, de tempos em tempos, vira a cabeça para o jogador por alguns segundos | Encarar o jogador o tempo todo: cansa e perde o susto |
+| Humano e impostor | Fazem exatamente o mesmo, e a mania de piscar também não aparece ali | Mostrar sinais no banco: daria de graça o que a porta cobra em paciência |
+| Quem ainda não tem modelo | Viaja sem ser visto e não ocupa lugar. Por enquanto só o acendedor de lampiões tem | Um vulto provisório |
 
 ### O relâmpago vira clima
 
