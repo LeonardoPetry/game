@@ -3,7 +3,7 @@
 #   python tools/audio_pipeline loop <original> <saida.wav>
 #                                    [--start S] [--end S] [--crossfade S] [--rate HZ]
 #   python tools/audio_pipeline clip <original> <saida.wav> --start S --end S
-#   python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
+#   python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S [--dull HZ]
 #   python tools/audio_pipeline syllables <bruto> <pasta> [--start S] [--end S]
 #                                         [--first-take N] [--rate HZ] [--whisper]
 #   python tools/audio_pipeline murmur <pasta> <saida.wav> --pitch HZ --formant R
@@ -70,6 +70,7 @@ def main(argv):
     cmd.add_argument("--end", type=float)
     cmd.add_argument("--at", type=lambda text: [float(s) for s in text.split(",")])
     cmd.add_argument("--length", type=float)
+    cmd.add_argument("--dull", type=float)
     cmd = sub.add_parser("syllables", help="cut a raw take into one file per syllable")
     cmd.add_argument("original")
     cmd.add_argument("pasta")
@@ -130,6 +131,8 @@ def _clip(args):
         cuts = {"%s_%d%s" % (stem, n, extension): at for n, at in enumerate(args.at, 1)}
     try:
         samples, rate = loop.read_audio(args.original)
+        if args.dull is not None:
+            samples = clip.dull(samples, rate, args.dull)
         if args.at is not None:
             starts = {path: clip.attack(samples, rate, at, args.length) for path, at in cuts.items()}
             cuts = {path: (start, start + args.length) for path, start in starts.items()}

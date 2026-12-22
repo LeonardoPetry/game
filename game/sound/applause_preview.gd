@@ -13,11 +13,17 @@ const SECONDS_EACH := 8.0
 const SILENCE := 2.0
 const SEED := 20261222
 
-@onready var _sounds: GameSounds = $WorldView/World/Carriage/Sounds
+@onready var _carriage: Node3D = $WorldView/World/Carriage
+@onready var _sounds: GameSounds = _carriage.get_node("Sounds")
 
 
 func _ready() -> void:
 	Game.start_run(SEED)
+	Game.submit(EnterRegion.new(Game.content.regions()[0].id))
+	# At the refuge, where a run begins, it stands open.
+	while _carriage.call(&"door_swing") > 0.0:
+		await get_tree().process_frame
+	print("corte da porta (Hz): ", (AudioServer.get_bus_effect(AudioServer.get_bus_index(&"Door"), 0) as AudioEffectLowPassFilter).cutoff_hz)
 	var once := OS.get_cmdline_user_args().has("--once")
 	while is_inside_tree():
 		var names := PLACES.keys()

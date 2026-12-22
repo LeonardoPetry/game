@@ -98,7 +98,7 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 	SCREAM: {"bus": EXTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/road/scream.wav")]},
 	THROW: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hook/throw.wav")]},
 	SNAP: {"bus": EXTERIOR, "db": 0.0, "takes": [preload("res://assets/audio/hook/snap.wav")]},
-	CLAP: {"bus": DOOR, "db": -3.0, "takes": [
+	CLAP: {"bus": DOOR, "db": 1.0, "takes": [
 		preload("res://assets/audio/applause/clap_1.wav"),
 		preload("res://assets/audio/applause/clap_2.wav"),
 		preload("res://assets/audio/applause/clap_3.wav"),
@@ -162,11 +162,14 @@ const BEHIND := Vector3(0.0, 0.5, -5.0)
 ## The Apresentador's applause (card #154, a Proposta until the two hear it): it
 ## is how far he is, told by three things at once, each given with him at his
 ## farthest and at the door. How far that is in seconds is the pursuit's to say.
+## Behind the shut door the rhythm tells the most: between midway and near the
+## door leaves little of the brightness. Far, it has to pass over the rain
+## (Leonardo, 22/12). Opening the door raises every clap, as it does the voices.
 const CLAP_EVERY := Vector2(2.4, 0.5)
-const CLAP_DB := Vector2(-7.0, 0.0)
-const CLAP_HZ := Vector2(1300.0, 6000.0)
-## The hands are gloved and heavier than the ones recorded: lower, which also
-## leaves more of the clap under what the shut door lets through.
+const CLAP_DB := Vector2(-5.0, 0.0)
+const CLAP_HZ := Vector2(1100.0, 4000.0)
+## His hands are heavier than the ones recorded: lower. The glove is in the takes
+## (tools/audio_pipeline, clip --dull).
 const CLAP_PITCH := 0.8
 ## From his hands, on the road past the door, and whole all over the cabin: where
 ## the player stands must not pass for how far he is.
@@ -249,7 +252,7 @@ func clap(near: float) -> Node:
 	var player := play(CLAP, CLAP_AT, lerpf(CLAP_DB.x, CLAP_DB.y, near)) as AudioStreamPlayer3D
 	player.pitch_scale *= CLAP_PITCH
 	player.unit_size = CLAP_WHOLE
-	# The engine dulls a sound by as much as it is below 0 dB: far, nearly all.
+	# The engine dulls a sound the more it is below 0 dB, so the far one is.
 	player.attenuation_filter_cutoff_hz = CLAP_HZ.x * pow(CLAP_HZ.y / CLAP_HZ.x, near)
 	return player
 
