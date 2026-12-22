@@ -22,8 +22,8 @@
 # section 6): the scenery draws from its own fixed seed and touches no rule.
 # A free log is a seat (game/carriage/posts.gd), used as the cabin's bench is.
 # Whoever was recruited sits on another (card #133, game/refuge/fire_circle.gd).
-# Left out on purpose: the choice of who goes on this screen (the core has the
-# rule, ChooseTraveller), the fire's sound, which needs a recording the two
+# Left out on purpose: the choice of who goes, which the map asks as the carriage
+# sets out (game/map/who_goes.gd), the fire's sound, which needs a recording the two
 # approve, and the lightning on the camp.
 class_name RefugeCamp
 extends Node3D

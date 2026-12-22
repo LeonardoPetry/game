@@ -749,3 +749,27 @@ msgstr "Uma noite eu deixo um sem acender. Só pra ver. Não. Melhor não."
 #. O acendedor, já recrutado, sentado no fogo do refúgio: fala 5 de 5.
 msgid "line.lamplighter.fire.5"
 msgstr "Senta. Mas não demora. Daqui a pouco é hora de acender."
+
+#. Antes de partir do refúgio: o título da lista de quem vai na expedição (card #133).
+msgid "ui.who_goes.title"
+msgstr "Quem vai?"
+
+#. Quem vai: quantos vão dentro da carruagem. {taken} é quantos vão, {room} quantos cabem.
+msgid "ui.who_goes.room_inside"
+msgstr "Dentro: {taken} de {room}"
+
+#. Quem vai: quantos vão do lado de fora, no estribo. {taken} é quantos vão, {room} quantos cabem.
+msgid "ui.who_goes.room_on_step"
+msgstr "No estribo: {taken} de {room}"
+
+#. Quem vai, ao lado do nome de um recrutado: ele viaja dentro da carruagem.
+msgid "ui.who_goes.inside"
+msgstr "Dentro"
+
+#. Quem vai, ao lado do nome de um recrutado: ele viaja do lado de fora, no estribo.
+msgid "ui.who_goes.on_step"
+msgstr "No estribo"
+
+#. Quem vai, ao lado do nome de um recrutado: ele não vai, fica no refúgio.
+msgid "ui.who_goes.stays"
+msgstr "Fica"

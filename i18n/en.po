@@ -750,3 +750,27 @@ msgstr "One night I'll leave one unlit. Just to see. No. Better not."
 #. The lamplighter, recruited, by the refuge's fire: line 5 of 5.
 msgid "line.lamplighter.fire.5"
 msgstr "Sit down. But don't be long. It's nearly lighting time."
+
+#. Before leaving the refuge: the title of the list of who goes on the expedition (card #133).
+msgid "ui.who_goes.title"
+msgstr "Who goes?"
+
+#. Who goes: how many ride inside the carriage. {taken} is how many go, {room} how many fit.
+msgid "ui.who_goes.room_inside"
+msgstr "Inside: {taken} of {room}"
+
+#. Who goes: how many ride outside, on the step. {taken} is how many go, {room} how many fit.
+msgid "ui.who_goes.room_on_step"
+msgstr "On the step: {taken} of {room}"
+
+#. Who goes, beside a recruit's name: they ride inside the carriage.
+msgid "ui.who_goes.inside"
+msgstr "Inside"
+
+#. Who goes, beside a recruit's name: they ride outside, on the step.
+msgid "ui.who_goes.on_step"
+msgstr "On the step"
+
+#. Who goes, beside a recruit's name: they do not go, and stay at the refuge.
+msgid "ui.who_goes.stays"
+msgstr "Stays"
