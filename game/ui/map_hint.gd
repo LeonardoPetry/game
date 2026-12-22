@@ -7,6 +7,9 @@
 # Since card #103 (docs/hud.md, section 3) it stands where the sight is, which
 # steps aside, and names the key of map_toggle for the device in use
 # (game/ui/input_prompts.gd): "[M] Abrir o mapa", or View on a controller.
+# Something usable in the sight comes first: the lantern, the cloth, and the
+# bench above all, made for the time with nothing to do (card #125), said nothing
+# while this hint stood there.
 class_name MapHint
 extends KeyPrompt
 
@@ -26,7 +29,7 @@ func _init() -> void:
 
 
 func _process(_delta: float) -> void:
-	var shown := _nothing_to_do() and key_name() != ""
+	var shown := not crosshair.lit and _nothing_to_do() and key_name() != ""
 	visible = shown
 	crosshair.replaced = shown
 	if shown:

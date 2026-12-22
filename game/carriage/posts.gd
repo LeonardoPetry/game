@@ -37,6 +37,13 @@
 # or rolls it back up. It is the core's (CoverWindow, UncoverWindow), since
 # who is outside sees the player only through an uncovered window.
 #
+# The bench (card #125) is used from walking too, and is no post: sitting on it
+# and crouching are only the walker's, since no rule asks for them. leave_post
+# gets up from both, as from a post. On the bench the hands reach what hangs near
+# (the lantern, the cloth), and a post asks to get up first, as from another.
+# Each of the three seats is its own Area3D, so whoever rides inside will take
+# theirs away (card #126).
+#
 # Under the map (#54) nothing here answers and the cursor is the map's; the map
 # is a key, not a post, so the post is kept (docs/arquitetura.md, section 7):
 # the periscope, lowered under it, comes up again when it closes, if the stop
@@ -56,6 +63,7 @@ const PERISCOPE := &"investigation.periscope"
 const TAKE_LANTERN := &"lantern"
 const HANG_LANTERN := &"lantern_hook"
 const WINDOW_CLOTH := &"window_cloth"
+const BENCH := &"bench"
 ## What the sight says using each thing does (card #103).
 const USE_VERBS := {
 	RunState.POST_DOOR: "ui.use.door",
@@ -64,6 +72,7 @@ const USE_VERBS := {
 	RunState.POST_HATCH: "ui.use.hatch",
 	TAKE_LANTERN: "ui.use.take_lantern",
 	HANG_LANTERN: "ui.use.hang_lantern",
+	BENCH: "ui.use.sit",
 }
 const COVER_WINDOW_KEY := "ui.use.cover_window"
 const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
@@ -137,6 +146,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	elif shows_lantern_key() and event.is_action_pressed(&"lantern"):
 		Game.submit(PutOutLantern.new() if Game.rules.lantern_burns() else LightLantern.new())
+	elif shows_stand_up_key() and event.is_action_pressed(&"leave_post"):
+		walker.get_up()
+	elif post() == RunState.WALKING and event.is_action_pressed(&"crouch"):
+		walker.toggle_crouch()
 	elif post() != RunState.WALKING and event.is_action_pressed(&"leave_post"):
 		leave()
 	else:
@@ -159,6 +172,11 @@ func shows_lantern_key() -> bool:
 	return Game.rules != null and not covered and post() == RunState.WALKING and lantern_in_hand()
 
 
+## Whether leave_post gets the player up from the bench or from crouching now.
+func shows_stand_up_key() -> bool:
+	return Game.rules != null and not covered and post() == RunState.WALKING and (walker.seated or walker.crouched)
+
+
 ## Uses what the sight found: takes or hangs the lantern, or goes to a post.
 ## Answers whether anything happened.
 func use(pick: Area3D) -> bool:
@@ -177,6 +195,9 @@ func use(pick: Area3D) -> bool:
 			return true
 		WINDOW_CLOTH:
 			return Game.submit(UncoverWindow.new() if Game.rules.window_covered() else CoverWindow.new())
+		BENCH:
+			walker.sit_on(pick)
+			return true
 	return enter(_use_of(pick))
 
 
@@ -188,8 +209,11 @@ func verb_of(pick: Area3D) -> String:
 	return USE_VERBS.get(use_of, "")
 
 
-## Whether using what the sight found would do anything now.
+## Whether using what the sight found would do anything now: nothing on the way
+## to the bench or from it, when the hands are busy with the body.
 func can_use(pick: Area3D) -> bool:
+	if not walker.settled():
+		return false
 	match _use_of(pick):
 		&"":
 			return false
@@ -199,7 +223,9 @@ func can_use(pick: Area3D) -> bool:
 			return lantern_in_hand()
 		WINDOW_CLOTH:
 			return Game.rules != null
-	return usable(_use_of(pick))
+		BENCH:
+			return not walker.seated
+	return not walker.seated and usable(_use_of(pick))
 
 
 ## Whether this post has a use now, for a player walking to it.

@@ -7,7 +7,8 @@
 # does, just under it: the key of interact and the verb, "[E] Atender a porta".
 # The posts (game/carriage/posts.gd) know what is aimed at, and give the verb.
 # While nothing in the cabin has a use, the map's hint takes the sight's place
-# (game/ui/map_hint.gd), and the sight steps aside.
+# (game/ui/map_hint.gd), and the sight steps aside, unless it is on something
+# usable (card #125).
 class_name Crosshair
 extends Control
 

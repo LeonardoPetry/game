@@ -409,6 +409,19 @@ O #83 levou a câmera do banco à porta, com a mão e as placas, e o #88 (18/12)
 | A altura dos olhos (**Decidido** baixar, Matheus, 21/12, card #108; o número é **Proposta** até o playtest #53) | 1,2 m, a mesma dos postos da porta e da janela. A 1,45 m os olhos ficavam na borda de cima da janela, feita para o olhar do banco, e em pé só se via o chão lá fora | Subir ou aumentar a janela no modelo da cabine |
 | O enquadramento da janela (**Proposta**, card #108) | No posto, a cabeça chega perto do vão e a lente fecha de 70° para 42°: a parada enche a tela, sem a parede nem o chão vazio embaixo da pintura, e tudo que se busca dali (lanterna e relâmpago) cabe na vista. A lanterna erguida fica do lado de fora do vão, no canto, com a chama à vista. A pintura da parada se desfaz em pontilhado nas pontas e no pé, onde a terra pintada acabava numa borda reta sobre o chão liso; o chão que falta é arte do #106 | O posto de viés do #88, com metade da tela na parede |
 
+Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a mecânica com animação; as escolhas abaixo são **Proposta** do Claude, no código e à espera do playtest e do OK dos dois:
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Para que serve sentar | Só clima e descanso: sentar no banco para ver a viagem passar. O relógio segue correndo | Passar o tempo mais rápido: mexe na paciência e no óleo, e pede uma regra própria |
+| Para que serve agachar | Só olhar de mais baixo e andar mais devagar (0,7 m/s, contra 1,3) | Esconder-se de quem olha pela janela: tiraria a escolha do pano (#98) e pede o núcleo. Pode vir num card próprio |
+| Os lugares do banco | Três: o do jogador e os dos dois visitantes que cabem dentro. A mira escolhe em qual sentar, e quem viaja dentro vai ocupar o seu (card #126) | Um lugar só, no meio: brigaria com os visitantes |
+| Sentar | Vira de costas, desce até o assento em 1,5 s, e o couro cede um pouco. Sentado, o olhar vai até 110° para cada lado e 40° para baixo. Levantar leva 0,9 s, com o corpo indo para a frente antes de subir | Um corte até o banco |
+| Agachar | Um aperto agacha e outro levanta. Olhos a 0,7 m, contra 1,2 m de pé | Segurar a tecla: cansa a mão e, no controle, prende o polegar |
+| A tecla | Ctrl e o direcional para baixo | C: já é Deixar subir na porta, e um aperto no instante em que o visitante vai embora agacharia. O clique do analógico esquerdo escapa ao andar |
+| Alguém bate | Nada levanta o jogador: ele se levanta e vai até a porta, como já era. Na porta e nos outros postos, ele fica de pé | A batida levantá-lo: tira dele a escolha de deixar esperando |
+| O corpo | Não aparece: só a luva com a lanterna, como de pé | Pernas em 3D: arte nova, num card de arte |
+
 ### O relâmpago vira clima
 
 | Ponto | Escolha | Alternativa descartada |

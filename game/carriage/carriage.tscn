@@ -35,6 +35,12 @@ size = Vector3(2.1, 1.9, 0.05)
 [sub_resource type="BoxShape3D" id="BoxShape3D_bench"]
 size = Vector3(1.6, 0.45, 0.5)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_seat_pick"]
+size = Vector3(0.5, 0.48, 0.52)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_seat_back_pick"]
+size = Vector3(0.5, 0.58, 0.16)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_window_pick"]
 size = Vector3(0.1, 0.6, 0.55)
 
@@ -162,6 +168,65 @@ surface_material_override/0 = SubResource("StandardMaterial3D_ceiling")
 
 [node name="Bench" parent="Cabin" instance=ExtResource("20_bench_model")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.7)
+
+[node name="Seats" type="Node3D" parent="Cabin"]
+
+[node name="Left" type="Area3D" parent="Cabin/Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 0)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+monitorable = false
+metadata/use = &"bench"
+
+[node name="Seat" type="CollisionShape3D" parent="Cabin/Seats/Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.69)
+shape = SubResource("BoxShape3D_seat_pick")
+
+[node name="Back" type="CollisionShape3D" parent="Cabin/Seats/Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0.87)
+shape = SubResource("BoxShape3D_seat_back_pick")
+
+[node name="Spot" type="Marker3D" parent="Cabin/Seats/Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0.62)
+
+[node name="Middle" type="Area3D" parent="Cabin/Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+monitorable = false
+metadata/use = &"bench"
+
+[node name="Seat" type="CollisionShape3D" parent="Cabin/Seats/Middle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.69)
+shape = SubResource("BoxShape3D_seat_pick")
+
+[node name="Back" type="CollisionShape3D" parent="Cabin/Seats/Middle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0.87)
+shape = SubResource("BoxShape3D_seat_back_pick")
+
+[node name="Spot" type="Marker3D" parent="Cabin/Seats/Middle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0.62)
+
+[node name="Right" type="Area3D" parent="Cabin/Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+monitorable = false
+metadata/use = &"bench"
+
+[node name="Seat" type="CollisionShape3D" parent="Cabin/Seats/Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.69)
+shape = SubResource("BoxShape3D_seat_pick")
+
+[node name="Back" type="CollisionShape3D" parent="Cabin/Seats/Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0.87)
+shape = SubResource("BoxShape3D_seat_back_pick")
+
+[node name="Spot" type="Marker3D" parent="Cabin/Seats/Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0.62)
 
 [node name="Roots" type="Decal" parent="Cabin"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.9, 1.45, -0.55)

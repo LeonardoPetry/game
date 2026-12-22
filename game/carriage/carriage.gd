@@ -38,7 +38,8 @@
 # the fist, whichever way the head turns. The fist floats, without the arm: the
 # sleeve did not meet the glove and looked crude (Matheus, 21/12). Got up from the door with it raised, the player carries it
 # again, and raises it again back at the door: nobody held it beside the door.
-# In hand it is pulled back near a wall or the roof (card #122): 0.45 m ahead of
+# In hand it is pulled back near a wall or the roof (card #122), and off the
+# bench and the floor where the player sits or crouches (card #125): 0.45 m ahead of
 # eyes that stop 0.18 m from a wall, it stood outside with its light, and the
 # cabin went dark.
 # The roots on the left
@@ -115,6 +116,18 @@ const DARK_RATE := 2.0
 ## the lantern in hand may be: the relief of the walls comes in to 0.935 m and
 ## the hatch down to 1.79 m, less the lantern and the fist over it (card #122).
 const HAND_ROOM := Vector3(0.86, 1.57, 0.86)
+## Seated or crouched (card #125) the eyes are among the bench's leather, and the
+## lantern also keeps off the bench's back and between its side boards.
+const BENCH_BACK := 0.655
+const BENCH_SIDE := 0.68
+## How high the lantern's middle hangs over the floor and over the seat, and
+## where, coming to the bench, it goes up from one to the other, on foot too. Held
+## low in front of the seat instead, it left the leather, half the picture, in the
+## dark.
+const OVER_FLOOR := 0.14
+const OVER_SEAT := 0.59
+const SEAT_NEAR := 0.12
+const SEAT_FRONT := 0.37
 ## Pulled back by a wall farther than this, the lantern also goes down, as much
 ## as it is still pulled: at the height of the eyes the fist would stand in the
 ## middle of the view. Up to here the flame, where the oil is read, is in sight.
@@ -201,6 +214,7 @@ var _visitor_aim := Vector2.ZERO
 
 @onready var _door_hinge: Node3D = %DoorHinge
 @onready var _cabin: Node3D = $Cabin
+@onready var _walker: CabinWalker = $Walker
 @onready var _cabin_rest: Vector3 = _cabin.position
 @onready var _lantern: Node3D = %Lantern
 @onready var _lantern_light: OmniLight3D = %LanternLight
@@ -467,10 +481,7 @@ static func _set_muffle(cutoff_hz: float) -> void:
 func _pulled_back(at: Vector3) -> Vector3:
 	var grip := at + Vector3.UP * _lantern_grip.position.y
 	var cuff := (_shoulder.global_position - grip).normalized() * CUFF_REACH
-	# In the cabin as it stands: the siege jolts it.
-	var least := Vector3(-HAND_ROOM.x - minf(cuff.x, 0.0), 0.0, -HAND_ROOM.z - minf(cuff.z, 0.0))
-	var most := Vector3(HAND_ROOM.x - maxf(cuff.x, 0.0), HAND_ROOM.y, HAND_ROOM.z - maxf(cuff.z, 0.0))
-	var inside := _cabin.to_global(_cabin.to_local(at).clamp(least, most))
+	var inside := _in_hand_room(at, cuff)
 	var push := Vector3(inside.x - at.x, 0.0, inside.z - at.z)
 	var pulled := push.length()
 	# Looking up, it hangs over the head, and pulled back it would cross the sight:
@@ -482,7 +493,20 @@ func _pulled_back(at: Vector3) -> Vector3:
 	# Out of the sight's way: down, and looking down, back toward the body.
 	var away := -_shoulder.global_basis.y if _shoulder.global_basis.z.y > 0.0 else Vector3.DOWN
 	inside += away * (maxf(pulled - PULLED_LEVEL, 0.0) + sideways)
-	return _cabin.to_global(_cabin.to_local(inside).clamp(least, most))
+	return _in_hand_room(inside, cuff)
+
+
+# The nearest place to this one with room for the lantern, the fist and its cuff,
+# in the cabin as it stands: the siege jolts it.
+func _in_hand_room(at: Vector3, cuff: Vector3) -> Vector3:
+	var place := _cabin.to_local(at)
+	var low := maxf(_walker.crouch_share(), _walker.seat_share())
+	place.z = clampf(place.z, -HAND_ROOM.z - minf(cuff.z, 0.0), lerpf(HAND_ROOM.z, BENCH_BACK, low) - maxf(cuff.z, 0.0))
+	var over_seat := smoothstep(SEAT_NEAR, SEAT_FRONT, place.z)
+	var side := lerpf(HAND_ROOM.x, BENCH_SIDE, over_seat * low)
+	place.x = clampf(place.x, -side - minf(cuff.x, 0.0), side - maxf(cuff.x, 0.0))
+	place.y = clampf(place.y, lerpf(OVER_FLOOR, OVER_SEAT, over_seat), HAND_ROOM.y)
+	return _cabin.to_global(place)
 
 
 # In hand the lantern follows the eyes at once: settling, it would trail behind

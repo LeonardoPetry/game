@@ -551,6 +551,10 @@ msgstr "Acender a lanterna"
 msgid "ui.use.lantern_will_not_light"
 msgstr "O pavio não pega."
 
+#. Sob a mira, andando: sentar no lugar do banco para onde a mira aponta.
+msgid "ui.use.sit"
+msgstr "Sentar no banco"
+
 #. Sob a mira, andando: baixar o pano remendado sobre a janela.
 msgid "ui.use.cover_window"
 msgstr "Baixar o pano"
@@ -613,6 +617,10 @@ msgstr "Usar"
 #. Pausa, lista dos controles: sair do posto.
 msgid "ui.control.leave_post"
 msgstr "Levantar"
+
+#. Pausa, lista dos controles: agachar e ficar de pé.
+msgid "ui.control.crouch"
+msgstr "Agachar"
 
 #. Pausa, lista dos controles: abrir a porta para quem bate.
 msgid "ui.control.door_open"
