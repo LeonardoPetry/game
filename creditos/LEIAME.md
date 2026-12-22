@@ -2,7 +2,7 @@
 
 Origem e licença de cada recurso de terceiros, registradas no momento em que ele entra no projeto (`docs/brainstorm.md`, "Ferramentas"). Só entram licenças CC0, CC BY ou OFL: uma licença não comercial (NC) bloquearia vender a versão completa.
 
-- `sons.csv`: os sons de banco (cards #38 e #138). Cada linha liga o arquivo que o jogo toca (`assets/audio/`) ao original guardado em `som/`, com o autor, o link, a licença e o que foi alterado.
+- `sons.csv`: os sons de banco (cards #38, #138 e #149). Cada linha liga o arquivo que o jogo toca (`assets/audio/`) ao original guardado em `som/`, com o autor, o link, a licença e o que foi alterado.
 - `fontes.csv`: as fontes (card #103). A Pixelify Sans é OFL: a licença viaja junto do arquivo (`assets/fonts/OFL.txt`) e, como o jogo exportado leva a fonte embutida, o aviso de licença vai também na tela de créditos (texto abaixo).
 
 ## Pendente: as mãos do jogador (cards #120 e #121)

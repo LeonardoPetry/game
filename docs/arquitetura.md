@@ -240,7 +240,7 @@ tests/                GUT: project/ (configurações da fundação), core/, cont
 simulation/           o simulador (roda sem janela, usa o core/)
 tools/                scripts fora do jogo: pipeline de arte, LUT, padronização de som, modelos do Blender (.gdignore)
 arte/                 originais gerados, pranchas (referencia/), Krita, registro.csv     (.gdignore)
-som/                  gravações brutas (as sílabas) e originais de banco                 (.gdignore)
+som/                  gravações brutas (as sílabas) e originais de banco (vozes, sons)   (.gdignore)
 creditos/             origem e licença de cada recurso de terceiros                      (.gdignore)
 docs/                 design e planejamento                                              (.gdignore)
 ```

@@ -1,6 +1,6 @@
-# Pipeline de som (cards #38, #46, #111 e #138)
+# Pipeline de som (cards #38, #46, #111, #138 e #149)
 
-Tem três trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138) e as sílabas das vozes (`syllables` e `murmur`, cards #46 e #111).
+Tem quatro trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138), as vozes dos visitantes (`voice`, card #149) e as sílabas gravadas (`syllables` e `murmur`, cards #46 e #111, fora do jogo desde o #149).
 
 ## Ambiente em loop
 
@@ -45,6 +45,18 @@ python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
 - Corta o trecho, junta os canais num só, faz fades curtos nas pontas e deixa todos no mesmo nível (os 50 ms mais altos em -14 dBFS, pico até -1 dBFS). Assim o volume em `game/sound/game_sounds.gd` diz quão alto é o som no jogo, e não como ele foi gravado.
 - Com `--at`, acha a primeira batida depois de cada início, tira dali uma tomada de `--length` segundos e grava `<saida>_1.wav`, `<saida>_2.wav`...: é como uma caminhada vira passos soltos. Se uma tomada não couber no som, nenhuma é gravada.
 - O comando de cada som do jogo está na coluna `alteracoes` do `creditos/sons.csv`.
+
+## Vozes dos visitantes
+
+```
+python tools/audio_pipeline voice <quem> <saida.wav> [--originais PASTA] [--slow R] [--seconds S]
+```
+
+- `<quem>` é `lamplighter`, `mother`, `bride` ou `masked_boy`. A receita de cada um (originais, velocidade, aspereza, quanto toca ao contrário) está em `bank_voice.py`, em `VOICES`.
+- Estica a gravação sem mudar o tom, corta onde há som, embaralha os pedaços, inverte parte deles e emenda sem pausa. Nenhuma palavra sobra.
+- `--slow` experimenta outro ritmo (o da receita é 1,7; um número maior é mais lento). Para valer no jogo, mude o `slow` na receita.
+- Os originais ficam em `som/vozes/`. A mesma receita dá sempre o mesmo arquivo. Se a saída já existir, nada é gravado.
+- O `.import` precisa de `edit/loop_mode=2`, como o do ambiente.
 
 ## Sílabas das vozes
 
