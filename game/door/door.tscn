@@ -64,13 +64,14 @@ action = &"door_open"
 
 [node name="OpenButton" type="Button" parent="Plaque/Choices/OpenRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "ui.door.open"
 
 [node name="OpenFull" type="Label" parent="Plaque/Choices"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(129, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
 horizontal_alignment = 1
@@ -89,13 +90,14 @@ action = &"door_climb"
 
 [node name="ClimbButton" type="Button" parent="Plaque/Choices/ClimbRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "ui.door.let_climb"
 
 [node name="ClimbFull" type="Label" parent="Plaque/Choices"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(129, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
 horizontal_alignment = 1
@@ -114,9 +116,9 @@ action = &"door_hold"
 
 [node name="HoldButton" type="Button" parent="Plaque/Choices/HoldRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
-text = "ui.door.hold"
+text = "ui.door.hold_short"
 
 [node name="IgnoreRow" type="HBoxContainer" parent="Plaque/Choices"]
 layout_mode = 2
@@ -131,7 +133,7 @@ action = &"door_ignore"
 
 [node name="IgnoreButton" type="Button" parent="Plaque/Choices/IgnoreRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "ui.door.ignore"
 

@@ -357,14 +357,14 @@ func _seen(stop: StopDef, stage: StageDef) -> Vector2:
 	return Vector2(painted / float(GRID.x * GRID.y), painted / float(maxi(open, 1)))
 
 
+# The sky is a ring round the carriage (cards #131 and #141): a ray meets it on
+# any side, below its top.
 func _shows_sky(from: Vector3, ray: Vector3, stage: StageDef) -> bool:
-	if ray.x <= 0.0:
-		return false
 	var distance := stage.fog_end * StopView.Stage.SKY_PAST_FOG
 	var height := 2.0 * distance * tan(StopView.Stage.SKY_HALF_ANGLE)
-	var width := height * stage.sky.get_width() / float(stage.sky.get_height())
-	var at := from + ray * ((distance - from.x) / ray.x)
-	return absf(at.z) < width * 0.5 and at.y < StopView.Stage.GROUND_HEIGHT + height and at.length() < distance * 2.0
+	var across := Vector2(ray.x, ray.z).length()
+	var rise := from.y + ray.y * distance / maxf(across, 0.001) - StopView.Stage.GROUND_HEIGHT
+	return rise < height
 
 
 # The triangles of these parts of the scene, as _parts holds the cabin's.

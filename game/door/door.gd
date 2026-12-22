@@ -40,8 +40,8 @@
 # key beside it (game/ui/key_cap.gd), the investigations in the upper left with
 # theirs, the visitor's line and the talk's options as a list in a dark box in
 # the lower left, the reaction at the top, and "[R] Levantar" in the lower
-# right corner. A choice out of room says why under it ("A cabine está cheia (2
-# de 2)"), never a price. Every choice has its own action, so a controller
+# right corner. A choice out of room says why under it ("Cabine cheia (2 de
+# 2)"), never a price. Every choice has its own action, so a controller
 # reaches it with no focus (door_climb on RT, door_ignore on LT): the choices
 # answer in _shortcut_input (an axis never reaches it: the triggers come to
 # _unhandled_input), and a trigger is one press however far it goes.
@@ -72,6 +72,10 @@
 # interact (the left click among them) or ui_accept counts. Leaving the door
 # ends it with the presses so far; the core decides. Only the visitor's line
 # stays, and the key of door_hold, big and beating, in the middle.
+# The choices keep right of the door's opening, where the face in the gap shows
+# the tells: 131 px fit there, and "Espaço" beside a longer "Segurar a porta"
+# covered half of the face (card #141). So that plaque says only "Segurar", and
+# the reasons out of room fit one line.
 # Left out on purpose: voice and sound, which carry the reaction in card #46.
 # The fact list is a debug aid: hidden until F3 (debug_facts) shows it, and only
 # in the editor's binary, so an exported build never reveals facts. Shown from

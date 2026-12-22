@@ -38,10 +38,6 @@ msgstr "Nobody is knocking."
 msgid "ui.door.open"
 msgstr "Open"
 
-#. Door: hold the door shut against whoever knocks.
-msgid "ui.door.hold"
-msgstr "Hold the door"
-
 #. Door: take the visitor to travel outside, on the step (card #94).
 msgid "ui.door.let_climb"
 msgstr "Let them climb"
@@ -595,7 +591,7 @@ msgstr "The cabin is full ({taken} of {room})."
 msgid "ui.door.step_full"
 msgstr "The step is full ({taken} of {room})."
 
-#. Door, in the contest: under the big key to hold.
+#. Door: hold the door shut against whoever knocks. On the plaque (62 px at most, card #141) and, in the contest, under the big key.
 msgid "ui.door.hold_short"
 msgstr "Hold"
 

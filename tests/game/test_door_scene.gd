@@ -451,6 +451,55 @@ func test_a_choice_out_of_room_says_why() -> void:
 	assert_string_contains(inside_text, "0")
 
 
+# REGRESSÃO — card #141: "Espaço" beside "Segurar a porta" ran into the door's
+# opening and covered half of the face in the gap, right where the player looks
+# for the tells. No key, plaque or reason reaches the opening, in any language
+# or device, and with both places full the column still ends above the way up.
+func test_the_choices_keep_clear_of_the_door_s_opening() -> void:
+	var opening := await _opening_right()
+	assert_between(opening, 300.0, 400.0, "the opening is not where the door's post looks")
+	var previous := TranslationServer.get_locale()
+	_door.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_door.size = Vector2(WorldView.WORLD_SIZE)
+	var balance := Game.content.balance()
+	var rooms := [balance.inside_room, balance.step_room]
+	balance.inside_room = 0
+	balance.step_room = 0
+	for language: String in ["pt_BR", "en"]:
+		for device: InputPrompts.Device in [InputPrompts.Device.KEYBOARD, InputPrompts.Device.PAD]:
+			TranslationServer.set_locale(language)
+			InputPrompts.device = device
+			_door.propagate_notification(NOTIFICATION_TRANSLATION_CHANGED)
+			Game.state_changed.emit()
+			await wait_process_frames(2)
+			var what := "%s, device %d" % [language, device]
+			var choices := _label_or_box("Choices").get_global_rect()
+			assert_gte(choices.position.x, opening, "%s: the choices run into the opening" % what)
+			assert_lte(choices.end.y, _label_or_box("Leave").get_global_rect().position.y, "%s: the choices run onto the way up" % what)
+			for reason: String in ["OpenFull", "ClimbFull"]:
+				assert_true(_label(reason).visible, "%s: no %s" % [what, reason])
+				assert_eq(_label(reason).get_line_count(), 1, "%s: %s breaks" % [what, reason])
+	TranslationServer.set_locale(previous)
+	balance.inside_room = rooms[0]
+	balance.step_room = rooms[1]
+
+
+# Where the right side of the door's opening (tools/blender/cabin.py: x 0.35 in
+# the wall at z -1) stands on the picture seen from the door's post.
+func _opening_right() -> float:
+	var window := SubViewport.new()
+	window.size = WorldView.WORLD_SIZE
+	add_child_autofree(window)
+	var carriage := (load("res://game/carriage/carriage.tscn") as PackedScene).instantiate() as Node3D
+	window.add_child(carriage)
+	var walker := carriage.get_node("Walker") as CabinWalker
+	walker.set_process(false)
+	walker.lock_to(carriage.get_node("%DoorSpot"))
+	walker.place_eyes(1.0)
+	await wait_process_frames(1)
+	return walker.eyes.unproject_position(Vector3(0.35, walker.eyes.global_position.y, -1.0)).x
+
+
 # REGRESSÃO — review of #103: "[E]" stood by Talk whatever had the focus, and
 # interact presses the focused button: with an investigation in focus, E took it.
 func test_the_key_by_talk_shows_only_while_talk_has_the_focus() -> void:

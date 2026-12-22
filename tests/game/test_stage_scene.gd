@@ -138,14 +138,12 @@ func test_the_sky_and_the_ground_reach_past_a_long_fog() -> void:
 	var def := Game.content.region(ContentFixture.REGION).stage
 	def.fog_end = 120.0
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	var skies := _stage.find_children("Sky*", "MeshInstance3D", true, false)
-	assert_eq(skies.size(), 2)
-	for sky: Node in skies:
-		assert_gt(absf((sky as Node3D).global_position.x), def.fog_end, "the sky stands inside the fog")
+	var sky := (_stage.get_node("Sky") as MeshInstance3D).mesh as CylinderMesh
+	assert_gt(sky.bottom_radius, def.fog_end, "the sky stands inside the fog")
 	var ground := (_stage.get_node("Ground") as MeshInstance3D).mesh as PlaneMesh
 	assert_gt(ground.size.x * 0.5, def.fog_end, "the ground ends inside the fog")
 	var dome := (_stage.get_node("FogDome") as MeshInstance3D).mesh as SphereMesh
-	assert_gt(dome.radius, absf((skies[0] as Node3D).global_position.x) * 1.2, "the dome cuts the sky")
+	assert_gt(dome.radius, sky.bottom_radius * 1.2, "the dome cuts the sky")
 
 
 # The first panel of each row stands half a panel from the carriage, so a
@@ -198,7 +196,7 @@ func _open_with_refuge() -> void:
 
 # The refuge of the fixture has the region's nearer layer alone, on both sides.
 func _assert_shows_refuge() -> void:
-	assert_eq(_stage.find_children("Sky*", "MeshInstance3D", true, false).size(), 2, "the refuge has no sky")
+	assert_not_null(_stage.get_node_or_null("Sky"), "the refuge has no sky")
 	assert_not_null(_stage.get_node_or_null("Ground"), "the refuge has no ground")
 	assert_gt(_panels_at(-4.0).size(), 0, "nothing on the left of the refuge")
 	assert_gt(_panels_at(4.0).size(), 0, "nothing on the right of the refuge")

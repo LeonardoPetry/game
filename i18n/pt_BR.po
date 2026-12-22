@@ -38,10 +38,6 @@ msgstr "Ninguém bate à porta."
 msgid "ui.door.open"
 msgstr "Abrir"
 
-#. Porta: segurar a porta fechada contra quem bate.
-msgid "ui.door.hold"
-msgstr "Segurar a porta"
-
 #. Porta: aceitar o visitante para viajar fora, no estribo (card #94).
 msgid "ui.door.let_climb"
 msgstr "Deixar subir"
@@ -588,13 +584,13 @@ msgstr "Fechar"
 
 #. Porta: por que Abrir está apagado. {taken} é quantos viajam dentro, {room} quantos cabem.
 msgid "ui.door.cabin_full"
-msgstr "A cabine está cheia ({taken} de {room})."
+msgstr "Cabine cheia ({taken} de {room})."
 
 #. Porta: por que Deixar subir está apagado. {taken} é quantos vão no estribo, {room} quantos cabem.
 msgid "ui.door.step_full"
-msgstr "O estribo está cheio ({taken} de {room})."
+msgstr "Estribo cheio ({taken} de {room})."
 
-#. Porta, na disputa: embaixo da tecla grande de segurar.
+#. Porta: segurar a porta fechada contra quem bate. Na placa (até 62 px, card #141) e, na disputa, embaixo da tecla grande.
 msgid "ui.door.hold_short"
 msgstr "Segurar"
 
