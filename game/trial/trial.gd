@@ -94,6 +94,7 @@ var _voice: Voice = Voice.new()
 var _said: Dictionary[String, bool] = {}
 var _silence := 0.0
 var _music := ChaseMusic.new()
+var _nerves := Nerves.new()
 # Straight to the chase (-- --perto): he starts near and is heard at once.
 var _near_from := 45.0 if "--perto" in OS.get_cmdline_user_args() else 0.0
 var _until_click := 0.0
@@ -151,6 +152,7 @@ func _ready() -> void:
 		tuning.claps_after = 1.0
 		pursuer.distance = _near_from
 	add_child(_music)
+	add_child(_nerves)
 	_view.turn_seconds = tuning.turn_seconds
 	_view.hook().give_winch(_winch)
 	_winch.yanked.connect(_on_yanked)
@@ -200,6 +202,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if part == Part.OVER:
 		return
+	_be_nervous(delta)
 	if part == Part.TAKEN:
 		_end_the_player(delta)
 		return
@@ -240,10 +243,23 @@ func _process(delta: float) -> void:
 	_click(delta)
 
 
+# Before he is first heard the player knows of nothing to fear.
+func _be_nervous(delta: float) -> void:
+	var fear := 0.0
+	if _time >= tuning.claps_after:
+		var strain := _winch.strain if _view.hook().phase == HookView.Phase.WIND else 0.0
+		fear = Nerves.wanted(pursuer.nearness(), pursuer.bowing(), not Game.rules.lantern_burns(), strain, _taking or _dark_left > 0.0 or part == Part.TAKEN)
+	_nerves.follow(fear, not _nobody_at_door(), delta)
+	_nerves.shake(_walker.eyes)
+
+
 # Before the game hears it: the posts would use the door the sight is on.
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F3:
 		_numbers.visible = not _numbers.visible
+	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F4:
+		_nerves.on = not _nerves.on
+		_note("nervosismo %s" % ("ligado" if _nerves.on else "desligado"))
 	elif part == Part.OVER:
 		if event.is_action_pressed(&"interact"):
 			get_viewport().set_input_as_handled()
@@ -576,6 +592,7 @@ func _end_the_player(delta: float) -> void:
 func _finish(text: String) -> void:
 	part = Part.OVER
 	_music.stop()
+	_nerves.quiet()
 	stop_peeking()
 	_clear_the_screen()
 	_walker.walking = false
@@ -622,9 +639,9 @@ func _show_words() -> void:
 	_goal.position = Vector2(60.0, 8.0 if _posts.post() == RunState.WALKING else 24.0)
 	_goal.size = Vector2(room.x - 120.0, 0.0)
 	if _numbers.visible:
-		_numbers.text = "%s  %.0f s\nele a %.1f s%s\nreverências %d de %d" % [
+		_numbers.text = "%s  %.0f s\nele a %.1f s%s\nreverências %d de %d\nnervosismo %.2f" % [
 			Part.keys()[part], _time, pursuer.distance, "  (reverência)" if pursuer.bowing() else "",
-			pursuer.bows_given, tuning.bow_seconds.size(),
+			pursuer.bows_given, tuning.bow_seconds.size(), _nerves.level,
 		]
 
 
