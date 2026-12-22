@@ -78,7 +78,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var focused := get_viewport().gui_get_focus_owner()
 		if not (focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled):
 			return
-		(focused as Button).pressed.emit()
+		if _in_sight():
+			(focused as Button).pressed.emit()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -94,6 +95,12 @@ func _process(_delta: float) -> void:
 	if sheet != null:
 		sheet.raised = visible
 		modulate.a = sheet.held_share()
+
+
+# Whether the player sees what they would pick: the sheet takes a moment to come
+# up, and a press in it took a road nobody had seen (review of #137).
+func _in_sight() -> bool:
+	return sheet == null or sheet.held_share() >= 0.5
 
 
 # How many pixels of the screen one of the sheet's units takes around a point.
@@ -153,7 +160,9 @@ func _show_map(rules: RunRules, map: MapDef) -> void:
 	for node: MapNodeDef in map.nodes:
 		if node == null or not revealed.has(node.id):
 			continue
-		if node.drawing >= 0:
+		# The game only logs what the catalog refuses: a drawing the sheet does not
+		# have still gets here.
+		if node.drawing >= 0 and node.drawing < known.size():
 			known[node.drawing] = 2.0 if reached.has(node.id) else 1.0
 		names.append(_add_place_button(rules, node))
 		if node.id == rules.carriage_node():
@@ -198,6 +207,9 @@ func _add_place_button(rules: RunRules, node: MapNodeDef) -> Rect2:
 	# A disabled button still takes the focus by arrows or d-pad (review of #54).
 	button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
 	button.pressed.connect(_on_travel.bind(node.id))
+	# The frame round the focus is all that shows a name can be picked.
+	if not button.disabled:
+		button.mouse_entered.connect(button.grab_focus)
 	_places.add_child(button)
 	button.reset_size()
 	var at := Vector2(node.position)
@@ -269,7 +281,7 @@ func _on_return() -> void:
 
 
 func _move(command: Command) -> void:
-	if Game.submit(command):
+	if _in_sight() and Game.submit(command):
 		hide()
 
 

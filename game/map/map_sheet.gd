@@ -1,7 +1,11 @@
 # The map held in both hands before the eyes (card #137): a sheet of parchment
 # with its folds, lit by whatever lights the cabin or the camp, with a gloved
-# hand on each side, the thumb over the paper and the fingers behind it. It goes up and down with the map's screen
-# (game/map/map.gd), which writes the names over it where to_screen says.
+# hand on each side, the thumb over the paper and the fingers behind it. It goes
+# up and down with the map's screen (game/map/map.gd), which writes the names
+# over it where to_screen says.
+# It is a child of the player's eyes, and looks the same wherever they are: a
+# narrower lens (the window's) shrinks it as much as it magnifies, and what
+# stands nearer than the arms' reach (a wall, the door) does not cut it.
 class_name MapSheet
 extends Node3D
 
@@ -11,6 +15,11 @@ const HELD := Vector3(0.0, 0.0, -0.335)
 const LOWERED := Vector3(0.0, -0.42, -0.22)
 const TILT := deg_to_rad(-7.0)
 const RAISE_SECONDS := 0.45
+## The lens the sizes above were chosen in: the walking player's.
+const LENS := deg_to_rad(70.0)
+## How near the sheet, the ring and the hands are drawn, against where they are:
+## the same for all, or one would show through the other.
+const DRAWN_NEAR := 0.02
 const PIXELS := Vector2i(960, 600)
 const HAND := preload("res://assets/graphics/player/open_hand.glb")
 const GLOVE := preload("res://assets/graphics/player/open_glove.tres")
@@ -31,7 +40,6 @@ var carriage := Vector2.INF:
 			_mark.mesh = _ring(value) if value != Vector2.INF else null
 
 var _share := 0.0
-var _time := 0.0
 var _hands: Array[Node3D] = []
 var _screen := SubViewport.new()
 var _sheet := MeshInstance3D.new()
@@ -58,14 +66,15 @@ func _init() -> void:
 	red.albedo_color = RED
 	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	red.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_draw_near(red)
 	_mark.material_override = red
 	_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	WorldView.mark_accent(_mark)
 	add_child(_mark)
-	# Not drawn over everything, as the hand at the door is: the paper must hide
-	# the fingers. And lit a little more, being so near and under no lantern.
+	# Lit a little more than the hand at the door, being so near and under no
+	# lantern.
 	var glove := GLOVE.duplicate() as StandardMaterial3D
-	glove.use_z_clip_scale = false
+	_draw_near(glove)
 	glove.albedo_color = Color(1.0, 1.0, 1.0)
 	glove.emission_energy_multiplier = 0.4
 	for side: float in [-1.0, 1.0]:
@@ -76,7 +85,7 @@ func _init() -> void:
 			mesh.material_override = glove
 			mesh.layers = RefugeCamp.LAYERS
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			WorldView.cover_accent(mesh)
+			WorldView.cover_accent(mesh, DRAWN_NEAR)
 		_hands.append(hand)
 
 
@@ -91,18 +100,17 @@ func _ready() -> void:
 	material.emission_enabled = true
 	material.emission_texture = _screen.get_texture()
 	material.emission_energy_multiplier = 0.32
+	_draw_near(material)
 	_sheet.material_override = material
-	WorldView.cover_accent(_sheet)
+	WorldView.cover_accent(_sheet, DRAWN_NEAR)
 
 
 func _process(delta: float) -> void:
-	_time += delta
 	_share = move_toward(_share, 1.0 if raised else 0.0, delta / RAISE_SECONDS)
 	visible = _share > 0.0
 	_screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	var eased := smoothstep(0.0, 1.0, _share)
-	position = LOWERED.lerp(HELD, eased)
-	rotation = Vector3(lerpf(deg_to_rad(-70.0), TILT, eased), 0.0, 0.0)
+	transform = _before_eyes(LOWERED.lerp(HELD, eased), lerpf(deg_to_rad(-70.0), TILT, eased))
 
 
 ## How far up it is, for what is written over it: none until almost there.
@@ -113,11 +121,24 @@ func held_share() -> float:
 ## Where a point of the sheet (MapPaper.SHEET units) is on the screen, once the
 ## map is held up.
 func to_screen(at: Vector2) -> Vector2:
-	var eyes := get_viewport().get_camera_3d()
+	var eyes := get_parent() as Camera3D
 	if eyes == null:
 		return at
-	var place := Transform3D(Basis.from_euler(Vector3(TILT, 0.0, 0.0)), HELD) * _bend(at / MapPaper.SHEET - Vector2(0.5, 0.5))
-	return eyes.unproject_position((get_parent() as Node3D).global_transform * place)
+	var place := _before_eyes(HELD, TILT) * _bend(at / MapPaper.SHEET - Vector2(0.5, 0.5))
+	return eyes.unproject_position(eyes.global_transform * place)
+
+
+# This place and tilt before the eyes, narrowed as much as their lens magnifies,
+# so the picture is the same in every lens, also while one turns into another.
+func _before_eyes(at: Vector3, tilt: float) -> Transform3D:
+	var eyes := get_parent() as Camera3D
+	var narrowed := tan(deg_to_rad(eyes.fov) * 0.5) / tan(LENS * 0.5) if eyes != null else 1.0
+	return Transform3D(Basis.from_scale(Vector3(narrowed, narrowed, 1.0))) * Transform3D(Basis.from_euler(Vector3(tilt, 0.0, 0.0)), at)
+
+
+static func _draw_near(material: BaseMaterial3D) -> void:
+	material.use_z_clip_scale = true
+	material.z_clip_scale = DRAWN_NEAR
 
 
 # A point of the sheet, from -0.5 to 0.5 each way, on the bent paper: it bows
@@ -133,18 +154,19 @@ func _bend(at: Vector2) -> Vector3:
 # hold a side of the sheet: the palm to the eyes, the fingers inward along the
 # paper's own bend, and tipped so that all four stay just behind it: measured on
 # this glove, 4 mm at the nearest.
-func _hold(side: float, rise := 20.0, tip := -22.0, at := Vector2(0.470, 0.06), deep := 0.0) -> Transform3D:
+func _hold(side: float) -> Transform3D:
+	var at := Vector2(0.470, 0.06)
 	var lean := deg_to_rad(24.0)
 	var fingers := Vector3(0.0, cos(lean), -sin(lean))
 	var palm := Vector3(0.0, -sin(lean), -cos(lean))
 	var from := Basis(fingers, palm, fingers.cross(palm))
 	var inward := (_bend(at - Vector2(0.06, 0.0)) - _bend(at)).normalized()
 	var facing := inward.cross(Vector3.DOWN).normalized()
-	var fingers_to := inward.rotated(facing, -deg_to_rad(rise))
-	var palm_to := facing.rotated(fingers_to, deg_to_rad(tip))
+	var fingers_to := inward.rotated(facing, deg_to_rad(-20.0))
+	var palm_to := facing.rotated(fingers_to, deg_to_rad(-22.0))
 	var to := Basis(fingers_to, palm_to, fingers_to.cross(palm_to))
 	var turn := to * from.inverse()
-	var held := Transform3D(turn, _bend(at) + facing * deep - turn * GRIP)
+	var held := Transform3D(turn, _bend(at) - turn * GRIP)
 	return held if side > 0.0 else Transform3D(Basis.from_scale(Vector3(-1.0, 1.0, 1.0))) * held
 
 

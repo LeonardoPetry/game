@@ -71,6 +71,23 @@ func test_at_the_refuge_it_shows_the_entry_and_offers_to_set_out() -> void:
 	assert_false(_button("ReturnButton").visible)
 
 
+# REGRESSÃO — review of #137: a place with no road to it looked like the ones
+# that can be picked, and the mouse over one of these showed nothing.
+func test_a_place_that_can_be_picked_looks_it_and_answers_the_mouse() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	await _open()
+	var gate := _place(ContentFixture.GATE)
+	var ink := gate.get_theme_color(&"font_color")
+	var faded := gate.get_theme_color(&"font_disabled_color")
+	assert_gt(faded.get_luminance() - ink.get_luminance(), 0.08, "a place out of reach is as dark")
+	var side := _place(ContentFixture.SIDE)
+	assert_false(side.has_focus())
+	side.mouse_entered.emit()
+	assert_true(side.has_focus(), "the mouse over a place shows nothing")
+	gate.mouse_entered.emit()
+	assert_true(side.has_focus(), "a place that cannot be picked took the focus")
+
+
 func test_setting_out_enters_the_region_and_offers_the_roads_from_the_entry() -> void:
 	await _open()
 	_button("SetOutButton").pressed.emit()

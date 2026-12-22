@@ -75,6 +75,76 @@ func test_the_lantern_in_hand_goes_down_while_both_hands_hold_the_map() -> void:
 	assert_false(fist.visible, "a third hand holds the lantern")
 
 
+# REGRESSÃO — review of #137: at the door and the window the lantern has places
+# of its own, where it stayed up through the sheet with the fist round it; and
+# the right hand stayed at the door, a third one.
+func test_no_third_hand_stays_up_at_a_post_with_the_map_open() -> void:
+	for post: StringName in [RunState.POST_DOOR, RunState.POST_WINDOW]:
+		var main := await _main_with_map()
+		var carriage := main.get_node("WorldView/World/Carriage")
+		main.get_node("Interface/Map").hide()
+		carriage.set(&"lantern_in_hand", true)
+		Game.rules.state.post = post
+		carriage.call(&"approach_door", post == RunState.POST_DOOR)
+		carriage.set(&"_lantern_raised", true)
+		carriage.set(&"_lantern_at_window", post == RunState.POST_WINDOW)
+		carriage.call(&"_settle", 1.0)
+		assert_true((carriage.get_node("%Fist") as Node3D).visible, "nothing is held at %s: the test proves nothing" % post)
+		carriage.set(&"hands_on_map", true)
+		carriage.call(&"_settle", 1.0)
+		assert_false((carriage.get_node("%Fist") as Node3D).visible, "a fist at %s" % post)
+		assert_false((carriage.get(&"_hand") as Node3D).visible, "the right hand at %s" % post)
+		var eyes := carriage.get_node("Walker/Eyes") as Camera3D
+		var lantern := carriage.get_node("%Lantern") as Node3D
+		if post == RunState.POST_DOOR:
+			assert_lt(eyes.to_local(lantern.global_position).y, -0.3, "the lantern is still raised at the door")
+		carriage.set(&"hands_on_map", false)
+		carriage.call(&"_settle", 1.0)
+		assert_true((carriage.get_node("%Fist") as Node3D).visible, "the lantern did not come back at %s" % post)
+		main.free()
+
+
+# REGRESSÃO — review of #137: crouched, the lowered lantern went under the floor.
+func test_the_lowered_lantern_stays_over_the_floor() -> void:
+	var main := await _main_with_map()
+	var carriage := main.get_node("WorldView/World/Carriage")
+	var walker := carriage.get_node("Walker") as CabinWalker
+	carriage.set(&"lantern_in_hand", true)
+	walker.toggle_crouch()
+	walker.place_eyes(2.0)
+	for pitch: float in [0.0, -0.8]:
+		walker.angles.x = pitch
+		walker.place_eyes(0.0)
+		carriage.call(&"_settle", 1.0)
+		var over := (carriage.get_node("%Lantern") as Node3D).global_position.y - walker.global_position.y
+		assert_gt(over, 0.13, "looking %s, the lantern is in the floor" % pitch)
+
+
+# REGRESSÃO — review of #137: the window's lens is narrower (42°), and the sheet
+# did not fit in it; and the names, placed once, were off while the lens changed.
+func test_the_sheet_and_its_names_stay_put_in_any_lens() -> void:
+	var eyes := Camera3D.new()
+	add_child_autofree(eyes)
+	eyes.current = true
+	var sheet := MapSheet.new()
+	eyes.add_child(sheet)
+	sheet.raised = true
+	sheet._process(MapSheet.RAISE_SECONDS)
+	var spots: Array[Vector2] = [Vector2.ZERO, MapPaper.SHEET, Vector2(100, 300)]
+	eyes.fov = 70.0
+	var at := spots.map(sheet.to_screen)
+	var screen := Rect2(Vector2.ZERO, eyes.get_viewport().get_visible_rect().size)
+	for fov: float in [70.0, 55.0, 42.0]:
+		eyes.fov = fov
+		sheet._process(0.0)
+		for i: int in spots.size():
+			var place := sheet.global_transform * sheet._bend(spots[i] / MapPaper.SHEET - Vector2(0.5, 0.5))
+			var drawn := eyes.unproject_position(place)
+			assert_almost_eq(drawn, at[i], Vector2(0.5, 0.5), "drawn elsewhere at %s°" % fov)
+			assert_almost_eq(sheet.to_screen(spots[i]), at[i], Vector2(0.5, 0.5), "written elsewhere at %s°" % fov)
+			assert_true(screen.has_point(drawn), "off the screen at %s°" % fov)
+
+
 # REGRESSÃO — card #137, seen by Matheus: a finger came through the parchment. Past the reach of the thumb, nothing of a
 # hand is before the sheet.
 func test_no_finger_comes_through_the_sheet() -> void:
@@ -138,6 +208,27 @@ func test_the_caption_is_read_above_the_open_map() -> void:
 	main.get_node("Interface/Map").hide()
 	await wait_process_frames(2)
 	assert_gt(caption.get_global_rect().position.y, 200.0)
+
+
+# REGRESSÃO — review of #137: M and at once E took a road before the map showed.
+func test_nothing_is_picked_before_the_map_can_be_read() -> void:
+	var main := await _main_with_map()
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	var map := main.get_node("Interface/Map") as Control
+	map.hide()
+	await wait_seconds(MapSheet.RAISE_SECONDS + 0.2)
+	await _open(main)
+	var focused := map.get_viewport().gui_get_focus_owner() as Button
+	assert_not_null(focused, "nothing has the focus: the test proves nothing")
+	var interact := InputEventAction.new()
+	interact.action = &"interact"
+	interact.pressed = true
+	map._unhandled_input(interact)
+	focused.pressed.emit()
+	assert_eq(Game.rules.carriage_node(), ContentFixture.GATE, "a road was taken unseen")
+	await wait_seconds(MapSheet.RAISE_SECONDS + 0.2)
+	map._unhandled_input(interact)
+	assert_ne(Game.rules.carriage_node(), ContentFixture.GATE, "the map in sight does not answer")
 
 
 func _main_with_map() -> Node:
