@@ -71,6 +71,20 @@ func test_two_things_heard_at_once_are_read_one_after_the_other() -> void:
 	assert_false(_caption.visible)
 
 
+# Card #99: the noise is heard, and nothing says somebody climbed or who.
+func test_a_stowaway_is_heard_and_never_named() -> void:
+	Game.fact_recorded.emit(Fact.new(FactTypes.STOWAWAY_CLIMBED, 1, {"visitor": A}))
+	assert_false(_caption.visible, "the climbing shows")
+	var read := {}
+	for noise: StringName in RunState.NOISES:
+		Game.fact_recorded.emit(Fact.new(FactTypes.STOWAWAY_HEARD, 1, {"visitor": A, "noise": noise}))
+		assert_true(_caption.visible)
+		assert_ne(tr(_caption.text), _caption.text, "%s has no text" % noise)
+		read[_caption.text] = true
+		_caption.wear(JourneyCaption.SHOWN_SECONDS + JourneyCaption.FADE_SECONDS + 0.1)
+	assert_eq(read.size(), RunState.NOISES.size())
+
+
 func _lose_from_the_step(impostor_chance: float) -> void:
 	var defs := ContentFixture.region()
 	defs.append(ContentFixture.visitor(A, impostor_chance))

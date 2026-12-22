@@ -446,6 +446,33 @@ func _caption() -> Label:
 	return _main.get_node("Interface/JourneyCaption") as Label
 
 
+# REGRESSÃO — review of #99: a stowaway is heard while the player talks at the
+# door, and the caption fell on the visitor's lines.
+func test_the_caption_keeps_clear_of_the_door_s_words() -> void:
+	var previous := TranslationServer.get_locale()
+	assert_true(_posts().enter(RunState.POST_DOOR))
+	var caption := _caption() as JourneyCaption
+	for language: String in ["pt_BR", "en"]:
+		TranslationServer.set_locale(language)
+		for noise: StringName in RunState.NOISES:
+			Game.fact_recorded.emit(Fact.new(FactTypes.STOWAWAY_HEARD, 1, {"visitor": KNOCKER, "noise": noise}))
+			await wait_process_frames(3)
+			assert_true(caption.is_visible_in_tree())
+			var box := caption.get_global_rect()
+			assert_lte(caption.get_line_count() * caption.get_line_height(), roundi(box.size.y), "%s, %s: cut" % [language, noise])
+			assert_true(Rect2(Vector2.ZERO, caption.get_parent_area_size()).encloses(box), "off the screen")
+			for part: String in ["%Subtitle", "Choices", "%Leave", "%Reaction", "%Contest"]:
+				var words := _door_plaque().get_node_or_null(part.trim_prefix("%")) as Control
+				assert_not_null(words, part)
+				if words != null:
+					assert_false(words.get_global_rect().intersects(box), "%s, %s: over %s" % [language, noise, part])
+			caption.wear(JourneyCaption.SHOWN_SECONDS + JourneyCaption.FADE_SECONDS + 0.1)
+	TranslationServer.set_locale(previous)
+	_posts().leave()
+	await wait_process_frames(2)
+	assert_eq(caption.offset_left, JourneyCaption.LOW.position.x, "it stayed beside the door")
+
+
 # Stands the player in the middle of the cabin, looking at this point.
 func _aim_at(point: Vector3, from_x := 0.2) -> void:
 	var walker := _walker()

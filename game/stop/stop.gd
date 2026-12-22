@@ -34,6 +34,8 @@
 # interact answers with CallFromCrowd. The aim is the cursor at the window, and
 # the middle of the view at the periscope, whose lens the mouse turns (card
 # #109), and on a controller.
+# Whoever clings to the roof (card #99) is called the same way, from the
+# periscope alone, which is where they are seen.
 # It shows only while the carriage stands at a stop with nobody at the door; a
 # knock lowers the periscope, and posts.gd gets the player up.
 # The periscope sees by the lantern's light (card #57): once the lantern is out
@@ -58,7 +60,8 @@ var _buttons: Array[InvestigationButton] = []
 var _can_search := false
 var _can_watch := false
 var _can_throw := false
-# The named visitor of the siege's crowd the aim rests on, or &"".
+# The visitor the aim rests on and may call: of the siege's crowd, or the one on
+# the roof (card #99). &"" for none.
 var _target: StringName = &""
 var _periscope_sees := true
 # The hand hurts or the hook is gone: the note says so.
@@ -117,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _takes_the_hook_out() and event.is_action_pressed(&"hook_pull"):
 		_hook.take_out()
 	elif _target != &"" and event.is_action_pressed(&"interact"):
-		Game.submit(CallFromCrowd.new(_target))
+		Game.submit(CallStowaway.new(_target) if _target == Game.rules.stowaway() else CallFromCrowd.new(_target))
 	elif _hook.phase == HookView.Phase.AIM and event.is_action_pressed(&"ui_cancel"):
 		# Esc puts the aim away and keeps the player at the hatch; the
 		# controller's B is leave_post too, which the posts hear first, so it
@@ -147,10 +150,11 @@ func look_through_periscope() -> void:
 	view.raise_periscope()
 
 
-## The named visitor of the siege's crowd at this point of the view in use, as
-## a share of it, while the player can call one; &"" otherwise.
+## The visitor the player can call at this point of the view in use, as a share
+## of it: a named one of the siege's crowd, or whoever clings to the roof (card
+## #99); &"" otherwise.
 func call_target_at(share: Vector2) -> StringName:
-	if Game.rules == null or not Game.rules.can_call_from_crowd():
+	if Game.rules == null or not (Game.rules.can_call_from_crowd() or Game.rules.can_call_stowaway()):
 		return &""
 	return view.named_at(view.get_viewport().get_camera_3d(), share)
 
@@ -190,7 +194,7 @@ func _update() -> void:
 	var besieged := _can_watch and not _can_search and not at_hatch
 	var shown := (at_window or at_hatch or at_periscope) and (_can_search or besieged or _hook.is_out()) and view.halted() and not door_taken
 	_searches.visible = at_window and not _hook.is_out() and _can_search
-	_target = call_target_at(_aim_share()) if shown and besieged else &""
+	_target = call_target_at(_aim_share()) if shown and (besieged or at_periscope) else &""
 	_call.visible = _target != &""
 	var crowd := view.crowd()
 	if crowd != null:

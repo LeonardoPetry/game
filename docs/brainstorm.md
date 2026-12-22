@@ -630,10 +630,10 @@ Responde à pergunta P3 do card #70: Segurar e Ignorar deixam de dar no mesmo.
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
 | Quem sobe escondido (**Decidido**) | Um impostor ou um humano pode subir na carruagem sem o jogador saber. Descobre-se investigando, ou porque de tempos em tempos um sorteio o faz soltar um barulho sem querer | |
-| De onde ele vem (**Proposta**) | É a outra saída de quem foi segurado ou ignorado: em vez de ir embora, ele subiu. Fecha o "procura outra entrada" sem criar um personagem a mais | Um personagem só para isso |
-| Como se acha (**Proposta**) | O periscópio já olha de cima, pelo teto (#88), e quem está agarrado lá fora aparece nele. A janela pode pegar alguém passando | |
-| O barulho (**Proposta**) | Passos no teto, a carruagem pendendo para um lado, uma respiração do lado de fora. O núcleo sorteia e a tela só mostra, como no relâmpago. É um gerador novo, então passa pelo contrato do sorteio em `docs/arquitetura.md` | |
-| Descoberto (**Proposta**) | Vira um encontro como os outros, com as mesmas placas, e também a opção de deixar como está | |
+| De onde ele vem (**Proposta**) | É a outra saída de quem foi segurado ou ignorado: em vez de ir embora, ele subiu. Fecha o "procura outra entrada" sem criar um personagem a mais. No jogo desde o card #99: 25% de chance (`BalanceDef.stowaway_chance`, até o playtest #53) para quem foi segurado, ou foi ignorado e iria embora. Só na estrada, um por vez, e quem já subiu não sobe de novo na mesma expedição. Na chegada ao refúgio, que é zona segura, ele já não está lá | Um personagem só para isso |
+| Como se acha (**Proposta**) | O periscópio já olha de cima, pelo teto (#88), e quem está agarrado lá fora aparece nele. No jogo desde o card #99: numa parada, com a lanterna acesa, ele está no fim da lente à esquerda, fora do primeiro olhar e longe dos achados. A janela pegar alguém passando ainda não existe | Aparecer no meio da lente: achá-lo não pediria procurar, e ele taparia os achados |
+| O barulho (**Proposta**) | Passos no teto, a carruagem pendendo para um lado, uma respiração do lado de fora. O núcleo sorteia e a tela só mostra, como no relâmpago. É um gerador novo, então passa pelo contrato do sorteio em `docs/arquitetura.md`. No jogo desde o card #99, a cada 25 a 60 s, como legenda na cabine até existir som (#38). A legenda diz o barulho, e nunca que há alguém nem quem é | |
+| Descoberto (**Proposta**) | Vira um encontro como os outros, com as mesmas placas, e também a opção de deixar como está. No jogo desde o card #99: mirando nele, "[E] Chamar à porta", como no cerco. Não chamar é deixar como está. Como ele está do lado de fora, recusá-lo na porta basta; expulsar alguém de dentro segue em aberto | |
 
 ### O que o recrutado vale
 
@@ -716,10 +716,11 @@ Conversa do Matheus com o Leonardo e o Claude em 21/12 (card #97). O que os dois
 ### Em aberto
 
 - A dedução no refúgio (#50): como o jogador aponta quem foi.
-- Os números: o risco de cair, a chance de fuga, o ritmo do barulho do clandestino e o intervalo entre as batidas.
+- Os números: o risco de cair, a chance de fuga, a chance de alguém subir escondido, o ritmo do barulho do clandestino e o intervalo entre as batidas.
+- Se o clandestino agarrado no teto pode cair numa estrada, como quem viaja no estribo, e o que ele faz se ninguém o achar. Hoje não cai e não faz mal nenhum (card #99).
 - O ofício e a reação ao segurar de cada um dos 4 visitantes (`docs/visitantes.md`).
 - Se a reação ao segurar conta como sinal no N/M e no simulador. O rosto na janela não conta (card #98).
-- Como se expulsa um impostor ou um clandestino descoberto dentro.
+- Como se expulsa um impostor descoberto dentro.
 - Se um recrutado pode deixar o refúgio ou morrer lá, e quantos cabem na fogueira.
 
 ## Som e vozes

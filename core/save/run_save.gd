@@ -25,7 +25,8 @@ extends RefCounted
 ## 13: the oil, the lantern's light and place, and the time out and in the dark;
 ## each road says whether it was lit (#92).
 ## 14: the left window's cloth (#127).
-const SAVE_VERSION := 14
+## 15: the stowaway generator, a visitor on the roof and their next noise (#99).
+const SAVE_VERSION := 15
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -126,6 +127,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_12_to_13(run)
 	if version < 14:
 		run = _from_13_to_14(run)
+	if version < 15:
+		run = _from_14_to_15(run)
 	return run
 
 
@@ -312,6 +315,17 @@ static func _from_13_to_14(run: Variant) -> Variant:
 	return run
 
 
+# Version 14 came before the stowaway (card #99): nobody was on the roof, and
+# their generator starts as a new run of the same seed would have it.
+static func _from_14_to_15(run: Variant) -> Variant:
+	if not run is Dictionary:
+		return run
+	run["next_noise"] = RunState.NO_NOISE
+	if run.get("rngs") is Dictionary and run.get("run_seed") is int:
+		run["rngs"][String(RunRngs.STOWAWAY)] = RunRngs.fresh_state(run["run_seed"], RunRngs.STOWAWAY)
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -396,6 +410,8 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if not (data.get("window_covered") is bool and data.get("left_window_covered") is bool and _is_ignored_plan(data)):
 		return false
+	if not (data.get("next_noise") is int and _is_stowaway(data)):
+		return false
 	if not _is_lantern(data):
 		return false
 	var facts: Variant = data.get("facts")
@@ -441,6 +457,17 @@ static func _is_ignored_plan(data: Dictionary) -> bool:
 	if data.get("window_covered") == true and data["ignored_plan"] == String(RunState.IGNORED_AT_WINDOW):
 		return false
 	return RunState.IGNORED_PENDING.has(StringName(data["ignored_plan"])) and data["ignored_due"] > data["time_of_day"]
+
+
+# At most one visitor on the roof, out in a region, with a noise ahead of the
+# clock; and with nobody up there, no noise.
+static func _is_stowaway(data: Dictionary) -> bool:
+	var aboard := 0
+	for visitor: Variant in (data["visitors"] as Dictionary).values():
+		aboard += int(visitor["place"] == String(VisitorInstance.ON_ROOF))
+	if aboard == 0:
+		return data["next_noise"] == RunState.NO_NOISE
+	return aboard == 1 and data["region"] != "" and data["next_noise"] > data["time_of_day"]
 
 
 # The oil not counted yet is a new run's or one from before it, which the rules

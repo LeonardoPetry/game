@@ -102,6 +102,18 @@ msgstr "A scream, outside."
 msgid "ui.journey.siege"
 msgstr "The crowd closes in on the carriage. Hands bang on the walls."
 
+#. Caption of the noise of whoever climbed onto the roof unseen (card #99), until there is sound (#38). Does not say somebody is there.
+msgid "ui.journey.noise_steps"
+msgstr "Steps on the roof."
+
+#. Caption of the noise of whoever climbed onto the roof unseen (card #99).
+msgid "ui.journey.noise_lean"
+msgstr "The carriage leans to one side and rights itself."
+
+#. Caption of the noise of whoever climbed onto the roof unseen (card #99).
+msgid "ui.journey.noise_breath"
+msgstr "A breath, outside."
+
 #. Test visitor of the foundation thread (card #34); used only by the tests (tests/fixtures/), out of the game since card #82.
 msgid "visitor.test_knocker.name"
 msgstr "Test visitor"

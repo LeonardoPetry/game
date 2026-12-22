@@ -112,21 +112,24 @@ func named_at(origin: Vector3, direction: Vector3) -> StringName:
 	var nearest := INF
 	var hit: StringName = &""
 	for id: StringName in _figures:
-		var figure := _figures[id]
-		var into := figure.global_transform.affine_inverse()
-		var from := into * origin
-		var along := into.basis * direction
-		if absf(along.z) < 0.000001:
-			continue
-		var distance := -from.z / along.z
-		if distance <= 0.0 or distance >= nearest:
-			continue
-		var point := from + along * distance
-		var size := (figure.mesh as QuadMesh).size * 0.5
-		if absf(point.x) <= size.x and absf(point.y) <= size.y:
+		var distance := distance_to(_figures[id], origin, direction)
+		if distance < nearest:
 			nearest = distance
 			hit = id
 	return hit
+
+
+## How far along this ray a figure stands, or INF when the ray misses it.
+static func distance_to(figure: MeshInstance3D, origin: Vector3, direction: Vector3) -> float:
+	var into := figure.global_transform.affine_inverse()
+	var from := into * origin
+	var along := into.basis * direction
+	if absf(along.z) < 0.000001:
+		return INF
+	var distance := -from.z / along.z
+	var point := from + along * distance
+	var size := (figure.mesh as QuadMesh).size * 0.5
+	return distance if distance > 0.0 and absf(point.x) <= size.x and absf(point.y) <= size.y else INF
 
 
 ## The one the player aims at, lit brighter; &"" for none.
