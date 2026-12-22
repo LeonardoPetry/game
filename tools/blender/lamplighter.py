@@ -185,9 +185,12 @@ class Picture:
     figure's edge gives the paint just inside it, clear of the black outline."""
     INSET = 7
 
-    def __init__(self, name):
+    def __init__(self, name, mend=None):
+        """mend: changes the picture's pixels (rows from the top) before they are read."""
         image = bpy.data.images.load(os.path.join(SOURCES, name))
         self.rgb = c.pixels(image)[::-1].astype(np.float64)
+        if mend is not None:
+            self.rgb = mend(self.rgb)
         self.k = self.rgb.shape[1] / PICTURE_WIDTH
         r, g, b = self.rgb[..., 0], self.rgb[..., 1], self.rgb[..., 2]
         figure = ~((g > r + 40) & (g > b + 40))
@@ -573,7 +576,7 @@ def add_limbs(fig, front, back, profile):
     fig.paint(GLOVE_RECT, profile.paint(885 + 70 * u, 1195 + 90 * v), CLOTH_EXPOSURE)
 
 
-def add_shoe(fig, side, name):
+def add_shoe(fig, side, name, ankle=ANKLE, sole=SOLE):
     """A boot along the foot, its toe turned a little out: round toe and heel, the
     waist drawn in between them, an instep that falls to the toe, a flat sole."""
     # Closer together at the two ends, which are round.
@@ -590,25 +593,25 @@ def add_shoe(fig, side, name):
     x = half * np.sin(angle)
     ahead = 180 - 262 * u
     turn = np.radians(14)
-    p = np.stack([side * (ANKLE[0] + x * np.cos(turn) + ahead * np.sin(turn)), SOLE - up,
-                  ANKLE[2] - ahead * np.cos(turn) + x * np.sin(turn)], axis=-1)
+    p = np.stack([side * (ankle[0] + x * np.cos(turn) + ahead * np.sin(turn)), sole - up,
+                  ankle[2] - ahead * np.cos(turn) + x * np.sin(turn)], axis=-1)
     fig.skin(p, u, 1 - up / top, SHOE_RECT, {f"foot.{name}": 1.0}, p.mean(axis=1, keepdims=True))
 
 
-def add_glove(fig, side, name):
+def add_glove(fig, side, name, elbow=ELBOW, wrist=WRIST, size=HAND_SIZE):
     """A gloved hand going on from the forearm: thumb ahead, palm to the leg,
     fingers together and a little bent."""
     m = np.array([side, 1, 1])
-    along_arm = (WRIST - ELBOW) / np.linalg.norm(WRIST - ELBOW)
+    along_arm = (wrist - elbow) / np.linalg.norm(wrist - elbow)
     thumb = np.array([0, 0, -1.0])
     palm = np.cross(along_arm, thumb)
     palm *= -np.sign(palm[0])
 
     def bone(points, radii, flat, rows=9, sides=11):
-        points = [WRIST + (along_arm * q[0] + thumb * q[1] + palm * q[2]) * HAND_SIZE for q in points]
+        points = [wrist + (along_arm * q[0] + thumb * q[1] + palm * q[2]) * size for q in points]
         t = np.linspace(0, 1, rows)
         path = np.stack([np.interp(t, np.linspace(0, 1, len(points)), np.array(points)[:, k]) for k in range(3)], axis=-1)
-        r = np.interp(t, np.linspace(0, 1, len(radii)), radii) * HAND_SIZE
+        r = np.interp(t, np.linspace(0, 1, len(radii)), radii) * size
         # Round ends.
         r = r * np.sqrt(np.clip(1 - np.clip((t - 0.86) / 0.15, 0, 1) ** 2, 0.02, 1))
         a = np.linspace(0, 2 * np.pi, sides)
@@ -624,24 +627,29 @@ def add_glove(fig, side, name):
     bone([(18, 30, 4), (58, 58, 14), (100, 62, 24)], [17, 15, 12], 1.0, 7, 9)
 
 
-def game(p):
+def game(p, sole=SOLE):
     """A point in units to Blender's coordinates, in metres, the floor at the soles."""
     p = np.asarray(p, dtype=float)
-    return c.G(*(np.array([-p[0], SOLE - p[1], p[2] - HIPS[2]]) * SCALE))
+    return c.G(*(np.array([-p[0], sole - p[1], p[2] - HIPS[2]]) * SCALE))
 
 
-def bones():
+# What a body's skeleton is made from; another figure's script gives its own.
+JOINTS = {"hips": HIPS, "spine": SPINE, "chest": CHEST, "neck": NECK, "pivot": np.array(PIVOT), "shoulder": SHOULDER,
+          "elbow": ELBOW, "wrist": WRIST, "thigh": THIGH, "knee": KNEE, "ankle": ANKLE, "sole": SOLE}
+
+
+def bones(j):
     """Name -> parent, joint, end."""
-    out = {"hips": (None, HIPS, SPINE), "spine": ("hips", SPINE, CHEST), "chest": ("spine", CHEST, NECK),
-           "neck": ("chest", NECK, np.array(PIVOT)), "head": ("neck", np.array(PIVOT), np.array([0, 190, 832.0]))}
+    out = {"hips": (None, j["hips"], j["spine"]), "spine": ("hips", j["spine"], j["chest"]), "chest": ("spine", j["chest"], j["neck"]),
+           "neck": ("chest", j["neck"], j["pivot"]), "head": ("neck", j["pivot"], np.array([0, 190, 832.0]))}
     for side, name in ((1, "L"), (-1, "R")):
         m = np.array([side, 1, 1])
-        out[f"upperarm.{name}"] = ("chest", SHOULDER * m, ELBOW * m)
-        out[f"forearm.{name}"] = (f"upperarm.{name}", ELBOW * m, WRIST * m)
-        out[f"hand.{name}"] = (f"forearm.{name}", WRIST * m, (WRIST + (WRIST - ELBOW) * 0.4) * m)
-        out[f"thigh.{name}"] = ("hips", THIGH * m, KNEE * m)
-        out[f"shin.{name}"] = (f"thigh.{name}", KNEE * m, ANKLE * m)
-        out[f"foot.{name}"] = (f"shin.{name}", ANKLE * m, (ANKLE + [0, 60, -120]) * m)
+        out[f"upperarm.{name}"] = ("chest", j["shoulder"] * m, j["elbow"] * m)
+        out[f"forearm.{name}"] = (f"upperarm.{name}", j["elbow"] * m, j["wrist"] * m)
+        out[f"hand.{name}"] = (f"forearm.{name}", j["wrist"] * m, (j["wrist"] + (j["wrist"] - j["elbow"]) * 0.4) * m)
+        out[f"thigh.{name}"] = ("hips", j["thigh"] * m, j["knee"] * m)
+        out[f"shin.{name}"] = (f"thigh.{name}", j["knee"] * m, j["ankle"] * m)
+        out[f"foot.{name}"] = (f"shin.{name}", j["ankle"] * m, (j["ankle"] + [0, 60, -120]) * m)
     return out
 
 
@@ -655,10 +663,15 @@ def turn_to(rest, wanted):
     return frame(*wanted) @ frame(*rest).transposed()
 
 
-def sit(rig):
+def sit(rig, arm=None, held=None, apart=9):
     """The seated pose, as the action "sit": hips on a bench of SEAT metres, feet on
     the floor, a little bent over himself, the hands on his thighs. Directions are
-    Blender's: +Y ahead of him, Z up, his left on -X."""
+    Blender's: +Y ahead of him, Z up, his left on -X.
+    arm: where another figure's hands go instead: for a side (L or R, and its sign)
+    and where its joints are, the wrist, the way the elbow points, and the turn of
+    the forearm and of the hand, each as the two directions of turn_to().
+    held: the bone, if any, of a thing modelled as it is held, already seated.
+    apart: how far each thigh turns out, in degrees."""
     bpy.context.view_layer.objects.active = rig
     X = Vector((1, 0, 0))
     lean = {"hips": 6, "spine": -4, "chest": -13, "neck": -9, "head": -1}
@@ -680,7 +693,7 @@ def sit(rig):
         knee_height = head[shin].z
         drop = at[thigh].z - knee_height
         flat = math.sqrt(max(rest.length ** 2 - drop ** 2, 0))
-        splay = math.radians(9)
+        splay = math.radians(apart)
         turns[thigh] = turn_to((rest, (1, 0, 0)), ((s * math.sin(splay) * flat, math.cos(splay) * flat, -drop), (1, 0, 0)))
         follow(shin)
         turns[shin] = Matrix.Rotation(-s * splay, 3, "Z")
@@ -691,20 +704,28 @@ def sit(rig):
         follow(upper)
         a, b = (head[fore] - head[upper]).length, (head[hand] - head[fore]).length
         along_thigh = (at[shin] - at[thigh]).normalized()
-        # The wrist over the thigh, resting on the coat.
-        wrist = at[thigh] + along_thigh * 175 * SCALE + Vector((s * 6 * SCALE, 0, 152 * SCALE))
+        if arm is None:
+            # The wrist over the thigh, resting on the coat.
+            wrist = at[thigh] + along_thigh * 175 * SCALE + Vector((s * 6 * SCALE, 0, 152 * SCALE))
+            out = Vector((s * 0.75, -0.65, -0.1))
+            fore_across = (-s * 0.6, 0.4, 0.8)
+            hand_way = (along_thigh + Vector((-s * 0.25, 0, -0.06)), (-s, 0.25, 0))
+        else:
+            wrist, out, fore_across, hand_way = arm(name, s, at, turns, head)
         reach = wrist - at[upper]
         d = min(reach.length, (a + b) * 0.995)
         way = reach.normalized()
-        out = Vector((s * 0.75, -0.65, -0.1))
         out = (out - way * out.dot(way)).normalized()
         k = (a * a - b * b + d * d) / (2 * d)
         elbow = at[upper] + way * k + out * math.sqrt(max(a * a - k * k, 0))
         turns[upper] = turn_to((head[fore] - head[upper], (0, 1, 0)), (elbow - at[upper], (0, 1, 0.4)))
         follow(fore)
-        turns[fore] = turn_to((head[hand] - head[fore], (0, 1, 0)), (wrist - at[fore], (-s * 0.6, 0.4, 0.8)))
+        turns[fore] = turn_to((head[hand] - head[fore], (0, 1, 0)), (wrist - at[fore], fore_across))
         follow(hand)
-        turns[hand] = turn_to((head[hand] - head[fore], (0, 1, 0)), (along_thigh + Vector((-s * 0.25, 0, -0.06)), (-s, 0.25, 0)))
+        turns[hand] = turn_to((head[hand] - head[fore], (0, 1, 0)), hand_way)
+
+    if held is not None:
+        at[held], turns[held] = head[held], Matrix.Identity(3)
 
     action = bpy.data.actions.new("sit")
     rig.animation_data_create()
@@ -728,24 +749,19 @@ def save(canvas, folder, name):
     return out
 
 
-def main():
-    c.reset_scene()
-    front, profile, back = (Picture(f"acendedor_{v}.jpg") for v in ("frente", "perfil", "costas"))
-    fig = Figure()
-    add_head(fig, front, profile, back)
-    add_coat(fig, front, profile, back)
-    add_limbs(fig, front, back, profile)
-
+def export_figure(fig, name, joints, top, arm=None, held=None, apart=9):
+    """Writes the figure's model and its two paints (eyes open and shut), with its
+    skeleton and seated. held: a bone more, and the one that carries it (see sit())."""
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     folder = os.path.abspath(args[0]) if args else os.path.join(c.ROOT, "assets", "graphics", "visitors")
     os.makedirs(folder, exist_ok=True)
-    out = save(fig.canvas, folder, "lamplighter_albedo")
+    out = save(fig.canvas, folder, f"{name}_albedo")
     # The same paint with the eyelids down, for the blink.
     fig.paint(HEAD_RECT, fig.shut)
-    save(fig.canvas, folder, "lamplighter_eyes_closed")
+    save(fig.canvas, folder, f"{name}_eyes_closed")
 
     mesh = bpy.data.meshes.new("Body")
-    mesh.from_pydata([tuple(game(q)) for q in fig.verts], [], fig.faces)
+    mesh.from_pydata([tuple(game(q, joints["sole"])) for q in fig.verts], [], fig.faces)
     layer = mesh.uv_layers.new(name="UVMap").data
     for loop in mesh.loops:
         layer[loop.index].uv = fig.uvs[loop.vertex_index]
@@ -754,7 +770,7 @@ def main():
     mesh.update()
     body = bpy.data.objects.new("Body", mesh)
     bpy.context.scene.collection.objects.link(body)
-    mat = bpy.data.materials.new("lamplighter")
+    mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     # The coat's skirt is a sheet, seen from inside where it opens.
     mat.use_backface_culling = False
@@ -770,28 +786,41 @@ def main():
     bpy.context.scene.collection.objects.link(rig)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode="EDIT")
-    for name, (parent, start, end) in bones().items():
-        bone = rig.data.edit_bones.new(name)
-        bone.head, bone.tail = game(start), game(end)
+    skeleton = bones(joints)
+    if held is not None:
+        skeleton[held[0]] = (held[1], np.array([0.0, joints["sole"], HIPS[2]]), np.array([0.0, joints["sole"] - 100, HIPS[2]]))
+    for bone_name, (parent, start, end) in skeleton.items():
+        bone = rig.data.edit_bones.new(bone_name)
+        bone.head, bone.tail = game(start, joints["sole"]), game(end, joints["sole"])
         if parent:
             bone.parent = rig.data.edit_bones[parent]
     bpy.ops.object.mode_set(mode="OBJECT")
-    groups = {name: body.vertex_groups.new(name=name) for name in rig.data.bones.keys()}
+    groups = {key: body.vertex_groups.new(name=key) for key in rig.data.bones.keys()}
     for index, weights in enumerate(fig.weights):
-        for name, weight in weights.items():
+        for key, weight in weights.items():
             if weight > 0.001:
-                groups[name].add([index], weight, "REPLACE")
+                groups[key].add([index], weight, "REPLACE")
     body.parent = rig
     body.modifiers.new("rig", "ARMATURE").object = rig
-    sit(rig)
+    sit(rig, arm, held[0] if held is not None else None, apart)
 
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     body.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(folder, "lamplighter.glb"), export_format="GLB",
+    bpy.ops.export_scene.gltf(filepath=os.path.join(folder, f"{name}.glb"), export_format="GLB",
                               use_selection=True, export_image_format="NONE", export_animations=True)
-    print(f"MODEL lamplighter.glb tris={sum(len(q.vertices) - 2 for q in mesh.polygons)} height={SOLE * SCALE - TOP * SCALE:.3f}")
+    print(f"MODEL {name}.glb tris={sum(len(q.vertices) - 2 for q in mesh.polygons)} height={(joints["sole"] - top) * SCALE:.3f}")
     return rig, body
+
+
+def main():
+    c.reset_scene()
+    front, profile, back = (Picture(f"acendedor_{v}.jpg") for v in ("frente", "perfil", "costas"))
+    fig = Figure()
+    add_head(fig, front, profile, back)
+    add_coat(fig, front, profile, back)
+    add_limbs(fig, front, back, profile)
+    return export_figure(fig, "lamplighter", JOINTS, TOP)
 
 
 if __name__ == "__main__":
