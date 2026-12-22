@@ -112,6 +112,28 @@ func test_a_carriage_that_leaves_muffles_the_door_again() -> void:
 	assert_almost_eq(_door_cutoff(), Carriage.MUFFLE_SHUT_HZ, 1.0)
 
 
+# The rain, the wind and whatever else sounds outside reach the cabin through the
+# same door (card #189), dulled less than the voice: the steps on the roof and the
+# hook are heard with it shut.
+func test_the_outside_is_muffled_until_the_door_opens() -> void:
+	_settle()
+	assert_almost_eq(_cutoff(&"Exterior"), Carriage.OUTSIDE_SHUT_HZ, 1.0)
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	assert_gt(_cutoff(&"Exterior"), Carriage.MUFFLE_GAP_HZ * 0.9, "the gap did not let the outside in")
+	Game.submit(HoldDoor.new(TEST_VISITOR))
+	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME), FRAME)
+	_settle()
+	assert_almost_eq(_cutoff(&"Exterior"), Carriage.OUTSIDE_SHUT_HZ, 1.0)
+
+
+func test_a_carriage_that_leaves_muffles_the_outside_again() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	_carriage.free()
+	assert_almost_eq(_cutoff(&"Exterior"), Carriage.OUTSIDE_SHUT_HZ, 1.0)
+
+
 func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
 	_settle()
@@ -606,8 +628,11 @@ func _flame_base(flame: MeshInstance3D) -> float:
 
 
 func _door_cutoff() -> float:
-	var bus := AudioServer.get_bus_index(&"Door")
-	return (AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter).cutoff_hz
+	return _cutoff(&"Door")
+
+
+func _cutoff(bus: StringName) -> float:
+	return (AudioServer.get_bus_effect(AudioServer.get_bus_index(bus), 0) as AudioEffectLowPassFilter).cutoff_hz
 
 
 func _door_angle() -> float:

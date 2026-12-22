@@ -75,7 +75,8 @@
 # playing without sound (docs/brainstorm.md, "Andar pela cabine e os postos").
 # The door also muffles the voice of whoever is beyond it (card #46): the Door
 # bus's low-pass, which the Voices bus goes through (docs/arquitetura.md,
-# section 12), opens as the door swings, so the gap lets the voice in.
+# section 12), opens as the door swings, so the gap lets the voice in. What sounds
+# outside, on the Exterior bus, opens with it too (card #189).
 # In the Feira's siege (card #49) the crowd's hands bang on the door, quicker
 # and harder than a knock, while nobody is at it, and each bang jolts the cabin
 # around the player: the carriage rocks with the crowd.
@@ -84,8 +85,8 @@
 # and for a moment there is no light at all, not even the eyes' used to the dark.
 # Decoration (section 6): it touches no rule and draws from no generator.
 # Left out on purpose: the red accent mark on the flame (the shader card, #40),
-# the door's and the flame's sound, which come with their cards, and muffling
-# the rain and the wind with the door: the Exterior bus has no filter yet.
+# the door's and the flame's sound, which come with their cards, and letting the
+# outside in by the windows: only the door does.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
@@ -113,6 +114,10 @@ const OPEN_ANGLE := deg_to_rad(120.0)
 const MUFFLE_SHUT_HZ := 800.0
 const MUFFLE_GAP_HZ := 6000.0
 const MUFFLE_OPEN_HZ := 20500.0
+## The same for the Exterior bus with the door shut (card #189, Proposta): the rain
+## loses its hiss, some 3 dB. Dulled as much as the voice, the scream and the hook's
+## sounds would lose 10 to 15 dB, and they tell the player what happened.
+const OUTSIDE_SHUT_HZ := 1200.0
 ## How quickly the door and the lantern reach where the core put them.
 const SETTLE_RATE := 6.0
 ## How each flame of the core burns in the cabin, against a full lantern: the
@@ -529,25 +534,31 @@ func _refresh() -> void:
 	_update_lantern_pick()
 
 
-## The Door bus's cutoff for a door swung to angle: from shut to the gap, then
-## from the gap to open, each stretch even in octaves, as the ear hears pitch.
-static func muffle_cutoff(angle: float) -> float:
+## A bus's cutoff for a door swung to angle: from shut, the voice's unless told, to
+## the gap, then from the gap to open, each stretch even in octaves, as the ear
+## hears pitch.
+static func muffle_cutoff(angle: float, shut_hz := MUFFLE_SHUT_HZ) -> float:
 	if angle <= GAP_ANGLE:
-		return MUFFLE_SHUT_HZ * pow(MUFFLE_GAP_HZ / MUFFLE_SHUT_HZ, clampf(angle / GAP_ANGLE, 0.0, 1.0))
+		return shut_hz * pow(MUFFLE_GAP_HZ / shut_hz, clampf(angle / GAP_ANGLE, 0.0, 1.0))
 	var past_gap := clampf((angle - GAP_ANGLE) / (OPEN_ANGLE - GAP_ANGLE), 0.0, 1.0)
 	return MUFFLE_GAP_HZ * pow(MUFFLE_OPEN_HZ / MUFFLE_GAP_HZ, past_gap)
 
 
-# The bus outlives the cabin: leaving it, the door is shut again for the ear,
+# The buses outlive the cabin: leaving it, the door is shut again for the ear,
 # or the next voices would be heard as through an open gap.
 func _exit_tree() -> void:
-	_set_muffle(MUFFLE_SHUT_HZ)
+	_muffle_for(0.0)
+
+
+static func _muffle_for(angle: float) -> void:
+	_set_muffle(&"Door", muffle_cutoff(angle))
+	_set_muffle(&"Exterior", muffle_cutoff(angle, OUTSIDE_SHUT_HZ))
 
 
 # The filter is the bus layout's own resource, read by the mixer as it plays,
 # so changing it changes what is heard at once.
-static func _set_muffle(cutoff_hz: float) -> void:
-	var bus := AudioServer.get_bus_index(&"Door")
+static func _set_muffle(bus_name: StringName, cutoff_hz: float) -> void:
+	var bus := AudioServer.get_bus_index(bus_name)
 	if bus < 0:
 		return
 	var filter := AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter
@@ -677,7 +688,7 @@ func _settle(weight: float) -> void:
 	_door_hinge.rotation.y = _door_angle + shake
 	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0
 	_cabin.position = _cabin_rest + Vector3(0.0, 0.0, jolt)
-	_set_muffle(muffle_cutoff(_door_angle))
+	_muffle_for(_door_angle)
 	var at_window := Game.rules != null and Game.rules.state.post == RunState.POST_WINDOW and not hands_on_map
 	var target := _lantern_rest
 	var held := true

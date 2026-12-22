@@ -153,13 +153,19 @@ func test_voices_have_a_room_around_them() -> void:
 
 # REGRESSÃO — review of #33, finding 2: running the setup twice stacked a second
 # low-pass on the Door bus.
-func test_door_bus_has_exactly_one_low_pass() -> void:
-	# One filter only: the door gap animates its cutoff, and a second filter
-	# would keep voices muffled with the door open.
-	var door := AudioServer.get_bus_index(&"Door")
-	assert_eq(AudioServer.get_bus_effect_count(door), 1, "Door bus must have one effect")
-	if AudioServer.get_bus_effect_count(door) > 0:
-		assert_is(AudioServer.get_bus_effect(door, 0), AudioEffectLowPassFilter)
+func test_the_buses_the_door_muffles_have_exactly_one_low_pass() -> void:
+	# One filter only: the door animates its cutoff, and a second filter would
+	# keep what is outside muffled with the door open. Each bus has its own: shut,
+	# the voice is dulled more than the rain (card #189).
+	var filters: Array[AudioEffect] = []
+	for bus_name: StringName in [&"Door", &"Exterior"]:
+		var bus := AudioServer.get_bus_index(bus_name)
+		assert_eq(AudioServer.get_bus_effect_count(bus), 1, "%s bus must have one effect" % bus_name)
+		if AudioServer.get_bus_effect_count(bus) > 0:
+			filters.append(AudioServer.get_bus_effect(bus, 0))
+			assert_is(filters.back(), AudioEffectLowPassFilter)
+	if filters.size() == 2:
+		assert_ne(filters[0], filters[1], "the two buses share one filter")
 
 
 func test_main_scene_draws_the_world_in_a_480x270_subviewport() -> void:

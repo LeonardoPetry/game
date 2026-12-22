@@ -55,6 +55,13 @@ func test_at_the_refuge_the_door_stands_open_to_the_camp() -> void:
 	assert_false((_carriage.get_node("Stage") as Node3D).visible, "the painted stage shows with the camp")
 
 
+# The player walks out among the fire and the talk, which sound on the Exterior bus.
+func test_at_the_refuge_nothing_muffles_the_outside() -> void:
+	simulate(_carriage, 60, FRAME)
+	var filter := AudioServer.get_bus_effect(AudioServer.get_bus_index(&"Exterior"), 0) as AudioEffectLowPassFilter
+	assert_gt(filter.cutoff_hz, Carriage.MUFFLE_OPEN_HZ * 0.95)
+
+
 func test_the_player_walks_out_of_the_door_and_down_to_the_ground() -> void:
 	await _walk(&"move_forward", 150)
 	assert_true(_walker().outside(), "never left the cabin")
