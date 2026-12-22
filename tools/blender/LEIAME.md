@@ -7,6 +7,7 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 | `lantern.py` | `lantern.glb` | o meio da chama, onde fica o `LanternFlame`; o meio da barra da alça fica 0,1763 m acima dela (o script imprime `GRIP`), onde a cena põe o `LanternGrip` |
 | `bench.py` | `bench.glb` | o chão, no meio da pegada do banco |
 | `cabin.py` | `walls.glb`, `door.glb`, `hatch.glb` | o centro do chão da cabine; a dobradiça da porta (`DoorHinge`); o meio da escotilha (`Hatch`) |
+| `periscope.py` | `periscope.glb` | o meio da flange, no teto; o eixo da ocular fica 0,44 m abaixo, na altura do `PeriscopeSpot`, virado para +Z (card #124) |
 | `exterior.py` | `exterior.glb` e `exterior_albedo.png`, em `assets/graphics/carriage/` | o centro do chão da cabine, com a parede da porta na porta da cabine (card #118; ver "A carruagem por fora") |
 | `hand.py` | `hand.glb` e `hand_albedo.png`, em `assets/graphics/player/` | o meio da barra da alça da lanterna, dentro do punho (card #120; ver "A mão que segura a lanterna") |
 | `open_hand.py` | `open_hand.glb` e `open_hand_albedo.png`, em `assets/graphics/player/` | o meio da mão (card #121; ver "A mão que alcança a porta") |
@@ -27,16 +28,16 @@ Os `.glb` vão para `assets/graphics/cabin/` (no Git LFS). Para gerar um só, ou
 "$BLENDER" --background --factory-startup --python tools/blender/bench.py -- /c/temp/modelos
 ```
 
-Depois de gerar, o Godot reimporta os `.glb` ao abrir o projeto (ou com `--import`). Rode `tests/game/test_cabin_models.gd`: ele confere que o relevo não fecha o vão da porta nem as janelas, que o pano da janela desce sem atravessar o marco, que o banco não entra na parede, que a porta gira na dobradiça, que a lanterna não faz sombra na própria luz, e que as superfícies chegam ao modelo com o tom da paleta, os pixels do tamanho dos do piso e o veio no comprimento da peça.
+Depois de gerar, o Godot reimporta os `.glb` ao abrir o projeto (ou com `--import`). Rode `tests/game/test_cabin_models.gd`: ele confere que o relevo não fecha o vão da porta nem as janelas, que o pano da janela desce sem atravessar o marco, que o banco não entra na parede, que a porta gira na dobradiça, que a lanterna não faz sombra na própria luz, que o periscópio fica na altura dos olhos de quem o usa e acima dos de quem passa por baixo, e que as superfícies chegam ao modelo com o tom da paleta, os pixels do tamanho dos do piso e o veio no comprimento da peça.
 
 ## Regras
 
 - **Cores só da paleta.** Cada material pede um tom pelo hexadecimal, e `common.py` confere o tom na tabela "Paleta medida nas pranchas" de `docs/guia-prompts-arte.md`, pelo mesmo leitor do pipeline de arte. Um tom fora da paleta para o script com erro.
-- **Superfície por cima do tom (card #123, Proposta, à espera do OK do Matheus; substitui o "Sem textura" do #117).** Um material pode pedir uma superfície (`surface="wood"`, `"iron"` ou `"leather"`): uma textura sem cor que só clareia e escurece o tom dele, então cada tábua mantém a cor que tem. A textura mostra só o material: tábua, fresta, prego e ferragem são relevo.
+- **Superfície por cima do tom (card #123, Proposta, à espera do OK do Matheus; substitui o "Sem textura" do #117).** Um material pode pedir uma superfície (`surface="wood"`, `"iron"`, `"leather"` ou `"brass"`): uma textura sem cor que só clareia e escurece o tom dele, então cada tábua mantém a cor que tem. A textura mostra só o material: tábua, fresta, prego e ferragem são relevo.
   - **De onde vem:** `python tools/art_pipeline surface <original> assets/graphics/cabin/surface_<nome>.png` (ver `tools/art_pipeline/LEIAME.md`). Os originais estão em `arte/cabine/originais/`.
-  - **Como chega ao modelo:** o `.glb` leva o tom e as UVs, sem imagem, e o nome do material diz a superfície (`wood__frame`). O `game/carriage/cabin_model_import.gd`, posto como `import_script` no `.import` dos quatro modelos, põe a textura na importação. Um modelo novo com superfície precisa dessa linha no `.import`.
+  - **Como chega ao modelo:** o `.glb` leva o tom e as UVs, sem imagem, e o nome do material diz a superfície (`wood__frame`). O `game/carriage/cabin_model_import.gd`, posto como `import_script` no `.import` dos cinco modelos, põe a textura na importação. Um modelo novo com superfície precisa dessa linha no `.import`.
   - **O pixel é do tamanho dos do piso e do teto** (128 px a cada 2 m), e **o veio segue o lado mais comprido de cada peça** (`lay_surface`). Uma peça partida em pedaços curtos teria o veio atravessado.
-  - **Ficam sem superfície** os pregos, os rebites, os botões e as tachas, que têm cerca de um pixel, o fundo preto atrás das tábuas e a lanterna.
+  - **Ficam sem superfície** os pregos, os rebites, os botões e as tachas, que têm cerca de um pixel, as peças miúdas do periscópio (até dois pixels), o fundo preto atrás das tábuas e a lanterna.
 - **Coordenadas do jogo.** `common.G(x, y, z)` recebe um ponto do Godot (Y para cima) e devolve o do Blender (Z para cima). A exportação para glTF desfaz a troca, e o modelo cai onde a cena espera.
 - **Sem chama nem luz na lanterna.** A chama e a luz são do jogo (card #57: a chama mostra o óleo, e só ela tem a marca de vermelho). A cena desliga a sombra das peças da lanterna, senão o vidro e a cúpula prenderiam a luz.
 - **A colisão é da cena.** Os modelos são só imagem; as caixas de colisão continuam em `Walls`, no `game/carriage/carriage.tscn`.
@@ -84,6 +85,7 @@ Rode `tests/game/test_reaching_hand.gd`: ele confere que a mão só aparece na p
 ## Fora de propósito
 
 - Piso e teto, que seguem como caixas com a arte do card #76.
+- No periscópio, três dos quatro botões da referência (`arte/cabine/referencia/periscopio.jpg`), que teriam cerca de um pixel, e o tubo comprido dela: a cabine só tem 0,48 m entre o teto e a base da ocular.
 - Texturas com desenho próprio (tábua, prego, ferragem) sobre o relevo, e a face de fora da porta.
 - Modelos orgânicos complexos (a carruagem com raízes, `docs/brainstorm.md`, "Limitações"): saem toscos por script. A carruagem por fora veio do Tripo (ver acima).
 - O Blender no gate: os testes leem os `.glb` já gerados, e nem todo PC tem o Blender.

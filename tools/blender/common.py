@@ -9,7 +9,7 @@
 # by the art pipeline's own reader: a tone that is not in the guide stops the
 # build instead of drifting from it.
 #
-# A material may name a surface (wood, iron, leather; card #123): a colourless
+# A material may name a surface (wood, iron, leather, brass; card #123): a colourless
 # texture that makes its tone lighter and darker (tools/art_pipeline/surface.py).
 # The .glb carries the UVs and the tone; game/carriage/cabin_model_import.gd
 # gives it the texture, by the material's name, when Godot imports it. The

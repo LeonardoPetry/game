@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" path="res://game/door/portrait.tscn" id="3_portrait"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/floor.png" id="5_floor"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/ceiling.png" id="6_ceiling"]
-[ext_resource type="Texture2D" path="res://assets/graphics/cabin/door.png" id="8_door"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/roots.png" id="10_roots"]
 [ext_resource type="PackedScene" path="res://game/stage/stage.tscn" id="11_stage"]
 [ext_resource type="PackedScene" path="res://game/stop/stop_view.tscn" id="12_stop_view"]
@@ -20,6 +19,7 @@
 [ext_resource type="PackedScene" uid="uid://d0gsxcbnlvcdv" path="res://assets/graphics/cabin/door.glb" id="21_door_model"]
 [ext_resource type="PackedScene" uid="uid://b751rpxkqlhga" path="res://assets/graphics/cabin/lantern.glb" id="22_lantern_model"]
 [ext_resource type="PackedScene" uid="uid://b1x070dsm8xeh" path="res://assets/graphics/cabin/hatch.glb" id="23_hatch_model"]
+[ext_resource type="PackedScene" uid="uid://n6b24xrds2yh" path="res://assets/graphics/cabin/periscope.glb" id="24_periscope_model"]
 [ext_resource type="Script" path="res://game/carriage/window_crowd.gd" id="49_window_crowd"]
 [ext_resource type="PackedScene" uid="uid://b85vn3418xar2" path="res://assets/graphics/player/hand.glb" id="50_hand_model"]
 
@@ -77,14 +77,6 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_door"]
-albedo_texture = ExtResource("8_door")
-roughness = 1.0
-uv1_scale = Vector3(1.4286, 0.625, 1)
-uv1_offset = Vector3(0.5, -0.5, 0)
-uv1_triplanar = true
-texture_filter = 0
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cloth"]
 albedo_texture = ExtResource("17_cloth")
 roughness = 1.0
@@ -131,14 +123,6 @@ emission_energy_multiplier = 2.0
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 material = SubResource("StandardMaterial3D_floor")
 size = Vector3(2, 0.05, 2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_periscope_tube"]
-material = SubResource("StandardMaterial3D_door")
-size = Vector3(0.07, 0.42, 0.07)
-
-[sub_resource type="BoxMesh" id="BoxMesh_periscope_eyepiece"]
-material = SubResource("StandardMaterial3D_door")
-size = Vector3(0.14, 0.08, 0.1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dust"]
 shading_mode = 0
@@ -344,13 +328,8 @@ metadata/fov = 42.0
 [node name="Periscope" type="Node3D" parent="Cabin"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, -0.25)
 
-[node name="Tube" type="MeshInstance3D" parent="Cabin/Periscope"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.69, 0)
-mesh = SubResource("BoxMesh_periscope_tube")
-
-[node name="Eyepiece" type="MeshInstance3D" parent="Cabin/Periscope"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.46, 0.02)
-mesh = SubResource("BoxMesh_periscope_eyepiece")
+[node name="Body" parent="Cabin/Periscope" instance=ExtResource("24_periscope_model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
 
 [node name="PeriscopePick" type="Area3D" parent="Cabin/Periscope"]
 unique_name_in_owner = true

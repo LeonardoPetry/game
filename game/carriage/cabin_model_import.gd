@@ -1,13 +1,13 @@
 # Gives the cabin's Blender models their surface textures at import (card #123).
 # A material named "wood__frame" (tools/blender/common.py) keeps the tone the
 # .glb gives it and wears assets/graphics/cabin/surface_wood.png over it, with
-# hard pixels like the floor's. Set as the import script of walls, door, hatch
-# and bench .glb.
+# hard pixels like the floor's. Set as the import script of walls, door, hatch,
+# bench and periscope .glb.
 #
 # Why not the texture inside the .glb: Godot extracts it to a file whose import
 # settings it owns, with mipmaps that blur the grain, once for each model (see
 # tools/blender/LEIAME.md, the carriage outside). And not a .tres for each
-# material: they are ten, and the tone would leave the Blender script.
+# material: they are fourteen, and the tone would leave the Blender script.
 @tool
 extends EditorScenePostImport
 

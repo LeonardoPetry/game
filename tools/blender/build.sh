@@ -10,7 +10,7 @@ set -euo pipefail
 BLENDER="${BLENDER:?set BLENDER to the path of blender.exe}"
 cd "$(dirname "$0")/../.."
 
-for script in lantern bench cabin; do
+for script in lantern bench cabin periscope; do
 	# --factory-startup: the user's own Blender settings and add-ons stay out.
 	# --python-exit-code: an error in the script fails the build, not only prints.
 	if ! log=$("$BLENDER" --background --factory-startup --python-exit-code 1 \
