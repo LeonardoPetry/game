@@ -496,8 +496,9 @@ static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 	return problems
 
 
-## A body the bench can seat (card #126): complete, and with both paints laid out
-## alike, or the blink would scramble the face. Public because the bench asks it
+## A body the bench can seat (card #126): with its model and both paints, laid out
+## alike, or the blink would scramble the face. The bones and the pose inside the
+## model are checked on the game's own bodies (tests/content/test_catalog.gd). Public because the bench asks it
 ## too: the game only logs catalog errors.
 static func check_body(owner: StringName, body: BodyDef) -> PackedStringArray:
 	var problems := PackedStringArray()

@@ -12,7 +12,7 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 | `exterior.py` | `exterior.glb`, em `assets/graphics/carriage/` | o mesmo ponto, com a parede da porta atrás da porta da cabine (card #128; ver "A carruagem por fora") |
 | `hand.py` | `hand.glb` e `hand_albedo.png`, em `assets/graphics/player/` | o meio da barra da alça da lanterna, dentro do punho (card #120; ver "A mão que segura a lanterna") |
 | `open_hand.py` | `open_hand.glb` e `open_hand_albedo.png`, em `assets/graphics/player/` | o meio da mão (card #121; ver "A mão que alcança a porta") |
-| `lamplighter.py` | `lamplighter.glb`, `lamplighter_albedo.png` e `lamplighter_eyes_closed.png` (a mesma pintura com as pálpebras fechadas, para piscar), em `assets/graphics/visitors/` | o chão, embaixo do quadril; a pose sentada vai no `.glb` como a animação `sit` (card #126). Fica fora do `build.sh`: a forma e a pintura saem das três imagens de `arte/visitantes/originais/`, e não dos tons da paleta |
+| `lamplighter.py` | `lamplighter.glb`, `lamplighter_albedo.png` e `lamplighter_eyes_closed.png` (a mesma pintura com as pálpebras fechadas, para piscar), em `assets/graphics/visitors/` | o chão, embaixo do quadril; a pose sentada vai no `.glb` como a animação `sit` (card #126). A forma e a pintura saem das três imagens de `arte/visitantes/originais/`: é a exceção à regra das cores da paleta, e o shader do jogo leva a pintura aos tons. Roda à parte do `build.sh`, porque só muda quando as imagens mudam: `"$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/lamplighter.py` |
 
 O `camp.py` gera os 28 modelos do acampamento do refúgio (card #97), em `assets/graphics/refuge/`; ver "O acampamento do refúgio".
 

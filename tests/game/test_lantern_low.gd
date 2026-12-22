@@ -130,6 +130,17 @@ func test_beside_a_rider_the_lantern_stays_out_of_them() -> void:
 	_report()
 
 
+# The common case of a full bench: the ends taken, and the player in the middle.
+func test_between_two_riders_the_lantern_stays_out_of_both() -> void:
+	_ride_on("Right")
+	_ride_on("Left", &"visitor.other")
+	_walker.sit_on(_seat("Middle"))
+	_walker.place_eyes(10.0)
+	for pitch: float in [-CabinWalker.SEAT_DOWN, 0.0, 0.4]:
+		_sweep("between two", pitch, CabinWalker.SEAT_YAW)
+	_report()
+
+
 func test_in_front_of_a_rider_the_lantern_stays_out_of_them() -> void:
 	_ride_on("Right")
 	for crouched: bool in [false, true]:
@@ -139,9 +150,11 @@ func test_in_front_of_a_rider_the_lantern_stays_out_of_them() -> void:
 			_walker.global_position = Vector3(at.x, 0.0, at.y)
 			for pitch: float in [-0.9, -0.5, -0.2, 0.0, 0.4]:
 				_sweep("%s at %s, rider Right" % ["crouched" if crouched else "on foot", at], pitch, PI)
-	assert_eq(_faults["rider"].size(), 0, "first at %s" % " | ".join(_faults["rider"].slice(0, 5)))
-	assert_eq(_faults["turn"].size(), 0, "first at %s" % " | ".join(_faults["turn"].slice(0, 5)))
-	assert_eq(_faults["jump"].size(), 0, "first at %s" % " | ".join(_faults["jump"].slice(0, 5)))
+	# On foot right against the bench the lantern touches its back, with a rider
+	# or without: not this test's.
+	_faults["bench"].clear()
+	_faults["sight"].clear()
+	_report()
 
 
 # REGRESSÃO — review of #125: getting up in the middle of the way down, the room
@@ -242,15 +255,17 @@ func _rider_inside(model: Node3D) -> Vector3:
 	return Vector3.INF
 
 
-# The lamplighter on this seat, still, and the points the lantern must not reach.
-func _ride_on(side: String) -> void:
+# The lamplighter on this seat, still, and points all over him, some 3 cm apart:
+# the lantern is five times that.
+func _ride_on(side: String, id: StringName = &"visitor.lamplighter") -> void:
 	var body := (load("res://content/regions/feira/visitor_lamplighter.tres") as VisitorDef).body
 	var riders := _carriage.get_node("BenchRiders") as BenchRiders
-	riders._seats[&"visitor.lamplighter"] = _seat(side)
-	riders._seat(&"visitor.lamplighter")
-	var rider := riders.rider_of(&"visitor.lamplighter")
+	riders._seats[id] = _seat(side)
+	var rider := SeatedRider.of(body)
+	riders._riders[id] = rider
+	riders.add_child(rider)
+	rider.global_transform = _seat(side).global_transform.translated_local(BenchRiders.HIPS)
 	rider.set_process(false)
-	assert_not_null(body)
 	rider.facing = Vector2.ZERO
 	rider._pose()
 	var mesh := rider.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
@@ -266,7 +281,6 @@ func _ride_on(side: String) -> void:
 		if bone < 0:
 			bone = skeleton.find_bone(mesh.skin.get_bind_name(bind))
 		poses.append(skeleton.global_transform * skeleton.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(bind))
-	_rider_points.clear()
 	for index: int in range(0, points.size(), 10):
 		var at := Vector3.ZERO
 		for k: int in each:
@@ -326,6 +340,7 @@ func _over_the_sight() -> bool:
 
 func _leave() -> void:
 	(_carriage.get_node("BenchRiders") as BenchRiders)._leave(&"visitor.lamplighter")
+	_rider_points.clear()
 
 
 func _seat(side: String) -> Area3D:

@@ -126,7 +126,8 @@ func test_back_at_the_refuge_the_bench_is_free() -> void:
 	assert_eq(seat.collision_layer, CabinWalker.USABLE, "the seat stays taken")
 
 
-# The fogueira chooses who travels too (card #97), with the player in the cabin or out.
+# REGRESSÃO — card #126 met the fogueira (card #97): whom it chose appeared at
+# once on the bench, also over a player standing there. It chooses with the player in the cabin or out.
 func test_whoever_the_fogueira_sends_inside_does_not_pop_onto_the_bench() -> void:
 	_let_in(A)
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
@@ -182,6 +183,22 @@ func test_a_third_never_takes_the_players_seat() -> void:
 	_wait()
 	assert_eq(_riders.shown().size(), 2)
 	assert_eq(_free_seats(), 1)
+
+
+# REGRESSÃO — checklist of #126: the third, with no seat until another left it,
+# had been forgotten as someone just come in, and appeared in full view.
+func test_the_third_does_not_pop_onto_the_seat_another_leaves() -> void:
+	Game.content.balance().inside_room = 3
+	for id: StringName in [A, B, C]:
+		_let_in(id)
+	_wait()
+	_walker.angles = Vector2(-0.2, PI)
+	_walker.place_eyes(0.0)
+	assert_true(Game.submit(ChooseTraveller.new(A, ChooseTraveller.STAYS)))
+	assert_eq(_riders.shown(), [B], "popped into view")
+	_look_at_the_door()
+	_wait()
+	assert_eq(_riders.shown(), [B, C])
 
 
 func test_nobody_takes_the_seat_the_player_is_on() -> void:
@@ -287,6 +304,10 @@ func test_the_head_looks_where_the_player_is() -> void:
 	assert_lt(SeatedRider.toward(Vector3(1.0, 0.0, -1.0)).x, -0.5)
 	assert_gt(SeatedRider.toward(Vector3(0.0, 0.3, -1.0)).y, 0.2, "up")
 	assert_lt(SeatedRider.toward(Vector3(0.0, -0.3, -1.0)).y, -0.2, "down")
+	# As far as a neck goes: to someone beside them, over them, at their feet.
+	assert_almost_eq(rad_to_deg(SeatedRider.toward(Vector3(-1.0, 0.0, 0.0)).x), 70.0, 0.1)
+	assert_almost_eq(rad_to_deg(SeatedRider.toward(Vector3(0.0, 1.0, -0.1)).y), 22.0, 0.1)
+	assert_almost_eq(rad_to_deg(SeatedRider.toward(Vector3(0.0, -1.0, -0.1)).y), -28.0, 0.1)
 
 
 func test_it_blinks_with_the_other_paint() -> void:
@@ -319,7 +340,7 @@ func test_it_breathes() -> void:
 	assert_almost_eq(high - low, SeatedRider.BREATH_RISE, 0.001)
 
 
-# The red of the refuge's fire showed through whoever stood in front of it
+# REGRESSÃO — card #126 met the fogueira too: the red of the refuge's fire showed through whoever stood in front of it
 # (card #97): the cover has to sit and turn with them, not stand at rest.
 func test_the_figure_covers_the_red_behind_it_as_it_sits() -> void:
 	var rider := _rider()

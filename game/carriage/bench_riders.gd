@@ -5,7 +5,7 @@
 # loaded or started anew shows what its state says.
 # Whoever has just come in is still seen going through the door
 # (game/door/portrait.gd): they take the seat at once, and appear on it when
-# that is over and nobody is looking at it, so they never pop into view. Whom
+# that is over and nobody is looking at it, so they do not pop into view. Whom
 # the fogueira sends inside (card #97) waits only for that look.
 # The seat is only this screen's: no rule asks who sits where, and it is not in
 # the save.
@@ -38,8 +38,8 @@ const KNEES := Vector3(0.0, 0.0, -0.4)
 var _seats: Dictionary[StringName, Area3D] = {}
 var _riders: Dictionary[StringName, SeatedRider] = {}
 var _coming: Dictionary[StringName, float] = {}
-# Who boarded since the last state change, and whether by the door: a run loaded
-# has nobody on the way in.
+# Who boarded with this screen watching and has no seat yet, and whether by the
+# door: a run loaded has nobody on the way in.
 var _boarded: Dictionary[StringName, bool] = {}
 
 
@@ -95,6 +95,9 @@ func _refresh() -> void:
 	for visitor_id: StringName in _seats.keys():
 		if not riding.has(visitor_id):
 			_leave(visitor_id)
+	for visitor_id: StringName in _boarded.keys():
+		if not riding.has(visitor_id):
+			_boarded.erase(visitor_id)
 	for visitor_id: StringName in riding:
 		if _seats.has(visitor_id) or _body_of(visitor_id) == null:
 			continue
@@ -105,9 +108,9 @@ func _refresh() -> void:
 		seat.collision_layer = 0
 		if _boarded.has(visitor_id):
 			_coming[visitor_id] = Portrait.departure_seconds(Game.rules, visitor_id) if _boarded[visitor_id] else 0.0
+			_boarded.erase(visitor_id)
 		else:
 			_seat(visitor_id)
-	_boarded.clear()
 
 
 # One is always left for the player: the one they sit on, or the last.

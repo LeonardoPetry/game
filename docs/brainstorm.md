@@ -415,7 +415,7 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 | --- | --- | --- |
 | Para que serve sentar | Só clima e descanso: sentar no banco para ver a viagem passar. O relógio segue correndo | Passar o tempo mais rápido: mexe na paciência e no óleo, e pede uma regra própria |
 | Para que serve agachar | Só olhar de mais baixo e andar mais devagar (0,7 m/s, contra 1,3) | Esconder-se de quem olha pela janela: tiraria a escolha do pano (#98) e pede o núcleo. Pode vir num card próprio |
-| Os lugares do banco | Três: o do jogador e os dos dois visitantes que cabem dentro. A mira escolhe em qual sentar, e quem viaja dentro vai ocupar o seu (card #126) | Um lugar só, no meio: brigaria com os visitantes |
+| Os lugares do banco | Três: o do jogador e os dos dois visitantes que cabem dentro. A mira escolhe em qual sentar, e quem viaja dentro ocupa o seu (card #126) | Um lugar só, no meio: brigaria com os visitantes |
 | Sentar | Vira de costas, desce até o assento em 1,5 s, e o couro cede um pouco. Sentado, o olhar vai até 110° para cada lado e 40° para baixo. Levantar leva 0,9 s, com o corpo indo para a frente antes de subir | Um corte até o banco |
 | Agachar | Um aperto agacha e outro levanta. Olhos a 0,7 m, contra 1,2 m de pé | Segurar a tecla: cansa a mão e, no controle, prende o polegar |
 | A tecla | Ctrl e o direcional para baixo | C: já é Deixar subir na porta, e um aperto no instante em que o visitante vai embora agacharia. O clique do analógico esquerdo escapa ao andar |
