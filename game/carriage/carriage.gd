@@ -52,7 +52,8 @@
 # of its own to bump into (Cabin/Furniture), which the lantern in hand keeps off.
 # Around it stands the carriage as seen from outside (carriage_exterior.gd).
 # The player walks the cabin (card #88, game/carriage/cabin_walker.gd) and stops
-# at its posts: the door, the right window, the periscope hanging from the roof
+# at its posts (at the refuge the door stands open, with nobody knocking, and
+# the player walks out to the camp, card #97, game/refuge/camp.gd): the door, the right window, the periscope hanging from the roof
 # and the hatch in the roof. Each has a spot for the eyes and something the
 # sight finds (an Area3D on the usable layer, its use in the "use" meta);
 # the window's spot leans into the opening and narrows the view (its "fov"
@@ -195,6 +196,9 @@ var lantern_in_hand := false:
 
 var _gap_open := false
 var _door_open := false
+# At the refuge, with nobody at the door, it stands wide open and the doorway
+# lets the player out to the camp (card #97).
+var _refuge_open := false
 # The visitor the gap and the lantern answer, and the seconds left of their
 # departure when an action sent them away: the portrait still shows them.
 var _shown_visitor := &""
@@ -228,6 +232,7 @@ var _pushed := false
 var _visitor_aim := Vector2.ZERO
 
 @onready var _door_hinge: Node3D = %DoorHinge
+@onready var _doorway: CollisionShape3D = %Doorway
 @onready var _cabin: Node3D = $Cabin
 @onready var _walker: CabinWalker = $Walker
 @onready var _cabin_rest: Vector3 = _cabin.position
@@ -458,6 +463,10 @@ func _refresh() -> void:
 		return
 	_shown_visitor = visitor
 	_door_open = false
+	_refuge_open = Game.rules != null and visitor == &"" and Game.rules.current_region() == &""
+	_doorway.set_deferred(&"disabled", _refuge_open)
+	if not _refuge_open:
+		_walker.come_in()
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
 	_raise_carried_off = _raise_carried_off and _lantern_raised
@@ -557,7 +566,7 @@ func _furniture_boxes() -> Array[AABB]:
 # there nobody would hold it.
 func _settle(weight: float) -> void:
 	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _knock_strength * _shaking / KNOCK_SECONDS
-	var swing := OPEN_ANGLE if _door_open else (GAP_ANGLE if _gap_open else 0.0)
+	var swing := OPEN_ANGLE if _door_open or _refuge_open else (GAP_ANGLE if _gap_open else 0.0)
 	_door_angle = lerpf(_door_angle, swing, weight)
 	_door_hinge.rotation.y = _door_angle + shake
 	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0

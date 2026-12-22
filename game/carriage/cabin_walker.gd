@@ -17,6 +17,10 @@
 # behind; the body waits in front of that seat, where they get up. Crouched, the
 # eyes come down and the player walks slower; the body keeps its shape, since
 # nothing in the cabin is there to go under.
+# At the refuge the player walks out of the door and down into the camp (card
+# #97): the body falls onto whatever floor is under it, the cabin's or the
+# camp's ground, and walks faster outside, where the camp is twenty metres
+# across and not two.
 # Left out on purpose: the carriage's sway on the road, steps and their sound,
 # and an adjustable field of view (docs/brainstorm.md, "Em aberto").
 class_name CabinWalker
@@ -24,6 +28,16 @@ extends CharacterBody3D
 
 ## Metres per second: from the door to the bench is under three seconds.
 const SPEED := 1.3
+## Metres per second outside the cabin, at the refuge's camp (card #97).
+const OUTSIDE_SPEED := 2.2
+## How far the cabin's walls are from its middle: past them the player is
+## outside, at the camp.
+const CABIN_HALF := 1.025
+## How near the walls' line the body is only in the doorway: the walls stop it
+## before that.
+const DOORWAY := 0.2
+## Metres per second per second the body falls when no floor holds it.
+const GRAVITY := 9.8
 ## Height of the eyes over the floor (card #108: Matheus lowered them on 21/12,
 ## the number is a Proposta until the playtest):
 ## at 1.45 m they were at the top edge of the windows, made for a seated player,
@@ -71,6 +85,8 @@ var crouched := false
 # Where the eyes go at a post, and how far they are from the head to it (0 is
 # the head, 1 the post). The last spot stays while the eyes come back from it.
 var _spot: Transform3D
+# Where the scene puts the body, in the cabin.
+var _home := Vector3.ZERO
 var _at_post := false
 var _blend := 0.0
 # The view's angle at the post, which its spot may narrow (the "fov" meta).
@@ -94,6 +110,7 @@ var _crouch := 0.0
 
 
 func _ready() -> void:
+	_home = position
 	eyes.top_level = true
 	# Before the cabin, its parent, which places the lantern in hand on the eyes:
 	# after it, the lantern trailed the head by a frame (review of #88).
@@ -101,14 +118,31 @@ func _ready() -> void:
 	place_eyes(0.0)
 
 
-# Floating (set in the scene): the cabin floor is flat, so the body slides along
-# the walls and never needs gravity or a floor to stand on.
-func _physics_process(_delta: float) -> void:
+# Grounded since card #97: the cabin's floor is flat, but the camp's ground has
+# relief and the steps under the door go down to it.
+func _physics_process(delta: float) -> void:
 	var push := Vector2.ZERO
 	if walking and not covered and not seated and settled():
 		push = Input.get_vector(MOVE_ACTIONS[0], MOVE_ACTIONS[1], MOVE_ACTIONS[2], MOVE_ACTIONS[3])
+	var fall := velocity.y
 	velocity = step_velocity(push, angles.y, speed())
+	velocity.y = 0.0 if is_on_floor() else fall - GRAVITY * delta
 	move_and_slide()
+
+
+## Whether the body stands outside the cabin's walls, at the camp (card #97),
+## or within margin metres of leaving them.
+func outside(margin := 0.0) -> bool:
+	return maxf(absf(position.x), absf(position.z)) > CABIN_HALF - margin
+
+
+## Brings the body back to where it starts in the cabin when the way out shuts
+## with it outside or in the doorway: the camp's ground goes with the camp, and
+## whoever stood on it would fall for ever.
+func come_in() -> void:
+	if outside(DOORWAY):
+		position = _home
+		velocity = Vector3.ZERO
 
 
 func _process(delta: float) -> void:
@@ -206,7 +240,9 @@ func seat_share() -> float:
 
 ## Metres per second now.
 func speed() -> float:
-	return CROUCHED_SPEED if crouched else SPEED
+	if crouched:
+		return CROUCHED_SPEED
+	return OUTSIDE_SPEED if outside() else SPEED
 
 
 func _begin_motion() -> void:

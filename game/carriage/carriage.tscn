@@ -24,6 +24,7 @@
 [ext_resource type="PackedScene" path="res://assets/graphics/cabin/furniture.glb" id="51_furniture_model"]
 [ext_resource type="Script" path="res://game/carriage/hanging_things.gd" id="52_hanging_things"]
 [ext_resource type="PackedScene" path="res://game/carriage/carriage_exterior.tscn" id="53_exterior"]
+[ext_resource type="PackedScene" path="res://game/refuge/camp.tscn" id="54_camp"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -33,6 +34,18 @@ size = Vector3(0.05, 1.9, 4.9)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_end_wall"]
 size = Vector3(2.5, 1.9, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_side"]
+size = Vector3(0.9, 1.9, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_lintel"]
+size = Vector3(0.7, 0.25, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doorway"]
+size = Vector3(0.7, 1.65, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(2.5, 0.1, 4.9)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bench"]
 size = Vector3(1.6, 0.45, 0.5)
@@ -339,9 +352,26 @@ shape = SubResource("BoxShape3D_side_wall")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 3.825)
 shape = SubResource("BoxShape3D_end_wall")
 
-[node name="Front" type="CollisionShape3D" parent="Cabin/Walls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -1.025)
-shape = SubResource("BoxShape3D_end_wall")
+[node name="FrontLeft" type="CollisionShape3D" parent="Cabin/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.95, -1.025)
+shape = SubResource("BoxShape3D_door_side")
+
+[node name="FrontRight" type="CollisionShape3D" parent="Cabin/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.95, -1.025)
+shape = SubResource("BoxShape3D_door_side")
+
+[node name="Lintel" type="CollisionShape3D" parent="Cabin/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.775, -1.025)
+shape = SubResource("BoxShape3D_door_lintel")
+
+[node name="Doorway" type="CollisionShape3D" parent="Cabin/Walls"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.825, -1.025)
+shape = SubResource("BoxShape3D_doorway")
+
+[node name="FloorBody" type="CollisionShape3D" parent="Cabin/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 1.4)
+shape = SubResource("BoxShape3D_floor")
 
 [node name="Bench" type="CollisionShape3D" parent="Cabin/Walls"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 3.5)
@@ -522,6 +552,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.55, 0.6, 0.1)
 at_window = true
 
+[node name="Camp" parent="." node_paths=PackedStringArray("stage", "environment") instance=ExtResource("54_camp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, -1.025)
+stage = NodePath("../Stage")
+environment = NodePath("../WorldEnvironment")
+
 [node name="StepRiders" type="Node3D" parent="."]
 script = ExtResource("15_step_riders")
 
@@ -531,11 +566,11 @@ script = ExtResource("49_window_crowd")
 [node name="Walker" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.25)
 collision_layer = 0
-motion_mode = 1
+floor_snap_length = 0.3
 script = ExtResource("14_walker")
 
 [node name="Body" type="CollisionShape3D" parent="Walker"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("CapsuleShape3D_walker")
 
 [node name="Eyes" type="Camera3D" parent="Walker"]
