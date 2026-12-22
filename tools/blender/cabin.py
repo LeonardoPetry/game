@@ -1,14 +1,16 @@
 # The cabin's walls, door and hatch with relief (card #117), in the measures of
-# game/carriage/carriage.tscn: a 2 × 2 m cabin, 1.9 m tall, the walls' inner
-# faces at x = ±1 and z = ±1, a window in each side wall (y 0.85 to 1.45,
+# game/carriage/carriage.tscn: a 2.4 × 4.8 m cabin, 1.9 m tall (card #128; it was
+# 2 × 2 m), the walls' inner faces at x = ±1.2, z = -1 (the door's) and z = 3.8,
+# a window in each side wall, near the door (y 0.85 to 1.45,
 # z -0.1 to 0.45) and the door's opening in the wall at z = -1 (x -0.35 to 0.35,
 # up to y 1.6), after the planks and the iron straps of card #76's art.
 #
 # Writes three models, each with the origin the scene places it by:
 # - walls.glb: the cabin's middle on the floor. Planks with gaps, each its own
 #   tone and thickness, some cut short; rails at the sill (0.85 m) and over the
-#   windows (1.47 m); skirting, cornice, posts in the corners and two ribs on the
-#   back wall; frames and sills on the windows; a casing round the door.
+#   windows (1.47 m); skirting, cornice, posts in the corners; ribs on
+#   the side walls and beams across the roof between them; frames and sills on
+#   the windows; a casing round the door.
 # - door.glb: the hinge, as the DoorHinge node (the leaf runs to +x and the inside
 #   face is +z). Six planks, three straps, hinge knuckles, ring pull and bolt.
 # - hatch.glb: its middle, as the Hatch node. A frame dropping from the roof, a
@@ -41,6 +43,8 @@ from common import G  # noqa: E402
 WALL_RNG, DOOR_RNG, HATCH_RNG = random.Random(7), random.Random(11), random.Random(13)
 
 c.reset_scene()
+# Half the cabin's width, and where its back wall stands (the door's is at -1).
+HALF, BACK = 1.2, 3.8
 PLANKS = [c.material("plank_a", "#2D1914", surface="wood"), c.material("plank_b", "#362720", surface="wood"),
           c.material("plank_c", "#211511", surface="wood"), c.material("plank_d", "#46322A", surface="wood")]
 FRAME = c.material("frame", "#46322A", rough=0.7, surface="wood")
@@ -56,18 +60,20 @@ NAIL = c.material("nail", "#362720", metallic=0.8, rough=0.45)
 # Each wall in its own terms: u runs along it, v is the height and d goes into
 # the cabin from its inner face. NORMAL is the Blender axis the face looks along.
 WALLS = {
-    "left": lambda u, v, d: (-1 + d, v, u),
-    "right": lambda u, v, d: (1 - d, v, u),
-    "back": lambda u, v, d: (u, v, 1 - d),
+    "left": lambda u, v, d: (-HALF + d, v, u),
+    "right": lambda u, v, d: (HALF - d, v, u),
+    "back": lambda u, v, d: (u, v, BACK - d),
     "door": lambda u, v, d: (u, v, -1 + d),
 }
+# Where the ribs stand: clear of the windows and the hatch
+RIBS = (0.95, 1.85, 2.8)
 NORMAL = {"left": 0, "right": 0, "back": 1, "door": 1}
 walls = []
 
 
-def wbox(wall, u0, u1, v0, v1, d0, d1, mat, bevel=0.0):
+def wbox(wall, u0, u1, v0, v1, d0, d1, mat, bevel=0.0, segments=2):
     a, b = WALLS[wall](u0, v0, d0), WALLS[wall](u1, v1, d1)
-    return c.gbox(walls, a[0], b[0], a[1], b[1], a[2], b[2], mat, bevel)
+    return c.gbox(walls, a[0], b[0], a[1], b[1], a[2], b[2], mat, bevel, segments)
 
 
 def nail(wall, u, v, d):
@@ -90,7 +96,7 @@ def planks(wall, u0, u1, v0, v1):
             w = u1 - u
         top = v1 - (WALL_RNG.uniform(0.02, 0.06) if WALL_RNG.random() < 0.12 else 0)
         depth = 0.016 + WALL_RNG.uniform(-0.003, 0.003)
-        wbox(wall, u + 0.0025, u + w - 0.0025, v0, top, 0, depth, WALL_RNG.choice(PLANKS), bevel=0.0025)
+        wbox(wall, u + 0.0025, u + w - 0.0025, v0, top, 0, depth, WALL_RNG.choice(PLANKS), bevel=0.0025, segments=1)
         if top - v0 > 0.15:
             for v in (v0 + 0.05, top - 0.05):
                 nail(wall, u + w / 2, v, depth)
@@ -106,14 +112,14 @@ def rail(wall, u0, u1, v):
 # Side walls: planks round the window, rails at the sill and over the window
 WIN_U0, WIN_U1, WIN_V0, WIN_V1 = -0.1, 0.45, 0.85, 1.45
 for side in ("left", "right"):
-    backing(side, -1, 1, 0, WIN_V0)
-    backing(side, -1, 1, WIN_V1, 1.9)
+    backing(side, -1, BACK, 0, WIN_V0)
+    backing(side, -1, BACK, WIN_V1, 1.9)
     backing(side, -1, WIN_U0, WIN_V0, WIN_V1)
-    backing(side, WIN_U1, 1, WIN_V0, WIN_V1)
-    planks(side, -1, 1, 0.12, WIN_V0)
-    planks(side, -1, 1, WIN_V1, 1.82)
+    backing(side, WIN_U1, BACK, WIN_V0, WIN_V1)
+    planks(side, -1, BACK, 0.12, WIN_V0)
+    planks(side, -1, BACK, WIN_V1, 1.82)
     planks(side, -1, WIN_U0, WIN_V0, WIN_V1)
-    planks(side, WIN_U1, 1, WIN_V0, WIN_V1)
+    planks(side, WIN_U1, BACK, WIN_V0, WIN_V1)
     # The window: lining inside the opening, a frame round it and a sill. Both
     # stay within 4.5 cm of the wall, behind the cloth of the right window.
     wbox(side, WIN_U0, WIN_U1, WIN_V0, WIN_V0 + 0.02, -0.05, 0.02, FRAME)
@@ -126,27 +132,33 @@ for side in ("left", "right"):
     wbox(side, WIN_U0 - 0.1, WIN_U1 + 0.1, WIN_V0 - 0.04, WIN_V0 + 0.02, 0, 0.045, FRAME, bevel=0.006)
     for v in (0.85, 1.47):
         rail(side, -1, WIN_U0 - 0.1, v)
-        rail(side, WIN_U1 + 0.1, 1, v)
+        rail(side, WIN_U1 + 0.1, BACK, v)
+
+# Ribs up the side walls, each pair joined by a beam under the roof
+for z in RIBS:
+    for side in ("left", "right"):
+        wbox(side, z - 0.035, z + 0.035, 0.12, 1.84, 0, 0.045, BEAM, bevel=0.007)
+    c.gbox(walls, -HALF, HALF, 1.84, 1.9, z - 0.045, z + 0.045, BEAM, bevel=0.008)
 
 # Back wall, behind the bench
-backing("back", -1, 1, 0, 1.9)
+backing("back", -HALF, HALF, 0, 1.9)
 for v0, v1 in ((0.12, 0.85), (0.85, 1.45), (1.45, 1.82)):
-    planks("back", -1, 1, v0, v1)
-rail("back", -1, 1, 0.85)
-rail("back", -1, 1, 1.47)
+    planks("back", -HALF, HALF, v0, v1)
+rail("back", -HALF, HALF, 0.85)
+rail("back", -HALF, HALF, 1.47)
 for u in (-0.5, 0.5):
     wbox("back", u - 0.035, u + 0.035, 0.12, 1.8, 0, 0.045, BEAM, bevel=0.007)
 
 # The door's wall: planks on both sides and over the opening, a casing round it
 DOOR_U, DOOR_V = 0.35, 1.6
-backing("door", -1, -DOOR_U, 0, 1.9)
-backing("door", DOOR_U, 1, 0, 1.9)
+backing("door", -HALF, -DOOR_U, 0, 1.9)
+backing("door", DOOR_U, HALF, 0, 1.9)
 backing("door", -DOOR_U, DOOR_U, DOOR_V, 1.9)
-for u0, u1 in ((-1, -DOOR_U), (DOOR_U, 1)):
+for u0, u1 in ((-HALF, -DOOR_U), (DOOR_U, HALF)):
     for v0, v1 in ((0.12, 0.85), (0.85, 1.45), (1.45, 1.82)):
         planks("door", u0, u1, v0, v1)
 planks("door", -DOOR_U, DOOR_U, DOOR_V, 1.82)
-for u0, u1 in ((-1, -0.44), (0.44, 1)):
+for u0, u1 in ((-HALF, -0.44), (0.44, HALF)):
     rail("door", u0, u1, 0.85)
     rail("door", u0, u1, 1.47)
 for u0, u1 in ((-0.44, -DOOR_U), (DOOR_U, 0.44)):
@@ -156,14 +168,15 @@ wbox("door", -0.5, 0.5, 1.71, 1.74, 0, 0.065, FRAME, bevel=0.005)
 
 # Skirting and cornice all round, posts in the corners
 for wall in WALLS:
-    for u0, u1 in ([(-1, -0.44), (0.44, 1)] if wall == "door" else [(-1, 1)]):
+    lo, hi = (-HALF, HALF) if wall in ("door", "back") else (-1, BACK)
+    for u0, u1 in ([(lo, -0.44), (0.44, hi)] if wall == "door" else [(lo, hi)]):
         wbox(wall, u0, u1, 0, 0.12, 0, 0.03, FRAME, bevel=0.004)
         wbox(wall, u0, u1, 0.1, 0.125, 0.03, 0.04, FRAME, bevel=0.003)
-    wbox(wall, -1, 1, 1.82, 1.9, 0, 0.04, FRAME, bevel=0.005)
-    wbox(wall, -1, 1, 1.8, 1.83, 0.04, 0.055, FRAME, bevel=0.004)
+    wbox(wall, lo, hi, 1.82, 1.9, 0, 0.04, FRAME, bevel=0.005)
+    wbox(wall, lo, hi, 1.8, 1.83, 0.04, 0.055, FRAME, bevel=0.004)
 for sx in (-1, 1):
-    for sz in (-1, 1):
-        x, z = sx * 0.96, sz * 0.96
+    for sz, z in ((-1, -0.96), (1, BACK - 0.04)):
+        x = sx * (HALF - 0.04)
         c.gbox(walls, x - 0.04, x + 0.04, 0, 1.9, z - 0.04, z + 0.04, BEAM, bevel=0.008)
         for y in (0.3, 0.6, 1.1, 1.65):
             c.stud(walls, G(x - 0.042 * sx, y, z), 0.007, NAIL, flat_axis=0, segments=6, rings=3)

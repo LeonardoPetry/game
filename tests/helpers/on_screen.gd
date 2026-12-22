@@ -68,3 +68,35 @@ static func _edges(model: Node3D) -> Array[PackedVector3Array]:
 						mesh.global_transform * corners[order[first + (side + 1) % 3]],
 					]))
 	return edges
+
+
+## Whether a point of the world is inside a box of the cabin's furniture, as the
+## carriage reads them (Cabin/Furniture, card #128).
+static func in_furniture(carriage: Node3D, point: Vector3) -> bool:
+	for box: AABB in carriage.get(&"_furniture"):
+		if box.has_point(point):
+			return true
+	return false
+
+
+## How many triangles of the meshes under `model` go into a box of the world: a
+## long face crosses it with no vertex inside.
+static func triangles_in(model: Node3D, box: AABB) -> int:
+	var sides: Array[Plane] = [
+		Plane(Vector3.RIGHT, box.end.x), Plane(Vector3.UP, box.end.y), Plane(Vector3.BACK, box.end.z),
+		Plane(Vector3.LEFT, -box.position.x), Plane(Vector3.DOWN, -box.position.y), Plane(Vector3.FORWARD, -box.position.z),
+	]
+	var inside := 0
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if not (mesh.global_transform * mesh.get_aabb()).intersects(box):
+			continue
+		var faces := mesh.global_transform * mesh.mesh.get_faces()
+		for i: int in range(0, faces.size(), 3):
+			var piece := faces.slice(i, i + 3)
+			for side: Plane in sides:
+				piece = Geometry3D.clip_polygon(piece, side)
+				if piece.is_empty():
+					break
+			if not piece.is_empty():
+				inside += 1
+	return inside

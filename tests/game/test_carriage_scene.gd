@@ -26,7 +26,7 @@ const SETTLE_FRAMES := 60
 const FRAME := 1.0 / 30.0
 # Where the eyes were on the bench before card #88: the side windows were laid
 # out for that look.
-const BENCH_EYE := Vector3(0.0, 1.1, 0.7)
+const AISLE_EYE := Vector3(0.0, 1.1, 0.7)
 
 var _carriage: Node3D
 var _saved_content: ContentDB
@@ -526,12 +526,12 @@ func test_the_visitor_stands_outside_the_door() -> void:
 
 # Card #48: the door is at the back and the carriage rides away from it
 # (decided by Leonardo on 16/12), so the layers pass on its sides. From the
-# bench, a look out to each side, a little toward the door, crosses no part of
+# aisle behind the windows (the bench stood there until card #128), a look out to each side, a little toward the door, crosses no part of
 # the cabin, and the stage stands outside. Since card #117 the walls are one
 # model round the whole cabin, so the look is checked against its triangles,
 # not its bounding box.
 func test_each_side_wall_has_a_window_onto_the_stage() -> void:
-	var eye := BENCH_EYE
+	var eye := AISLE_EYE
 	for side: float in [-1.0, 1.0]:
 		var outside := Vector3(side * 3.0, eye.y, eye.z - 1.3)
 		for part: Node in _carriage.get_node("Cabin").find_children("*", "MeshInstance3D", true, false):

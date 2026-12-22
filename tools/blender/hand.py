@@ -1,6 +1,6 @@
 # The player's left hand, gloved, closed around the lantern's bail (card #120):
-# the lantern used to float in front of the eyes, carried by no one. Like
-# tools/blender/exterior.py, this does not build the model: it reads the fist
+# the lantern used to float in front of the eyes, carried by no one.
+# Unlike the other scripts, this does not build the model: it reads the fist
 # Matheus generated in Tripo (arte/mao/originais/luva_fechada_tripo.glb),
 # because a hand made by script came out crude (his verdict, 21/12), and makes
 # it fit.
@@ -14,7 +14,7 @@
 #      back of the hand up and the cuff toward +Z, back to the player. The
 #      source is a right hand, so it is mirrored;
 #   3. reduces the mesh and repaints the texture with the palette's base tones
-#      (common.repainted_material), as the carriage's.
+#      (common.repainted_material).
 #
 # Its origin is the middle of the channel, where the lantern's bail passes
 # (LanternGrip in game/carriage/carriage.tscn): the bar goes into the fist

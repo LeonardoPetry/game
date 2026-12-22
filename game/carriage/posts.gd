@@ -40,8 +40,9 @@
 #
 # The bench (card #125) is used from walking too, and is no post: sitting on it
 # and crouching are only the walker's, since no rule asks for them. leave_post
-# gets up from both, as from a post. On the bench the hands reach what hangs near
-# (the lantern, the cloth), and a post asks to get up first, as from another.
+# gets up from both, as from a post. On the bench the hands use only what is
+# within the sight's reach (nothing since card #128 took the bench away from the
+# lantern and the cloth), and a post asks to get up first, as from another.
 # Each of the three seats is its own Area3D, so whoever rides inside will take
 # theirs away (card #126).
 #

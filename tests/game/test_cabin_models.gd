@@ -3,7 +3,8 @@
 # replace the boxes and the sprite of cards #42 and #76. Their relief must stay clear of what moves or is
 # seen through: the door's opening, the windows, the cloths that unroll over the
 # windows (cards #98 and #127), the back wall behind the bench; and the lantern's
-# body must not shadow the light that burns inside it.
+# body must not shadow the light that burns inside it. The furniture (card #128)
+# must stand where the walker bumps into it.
 #
 # Each test reads the triangles of the models as the scene places them.
 extends GutTest
@@ -18,11 +19,15 @@ const WINDOW_Z := Vector2(-0.079, 0.429)
 
 # The models that wear surfaces (card #123), and the metres one repetition of a
 # surface covers: the floor's, whose texture has as many pixels.
-const SURFACED: Array[String] = ["Cabin/CabinWalls", "%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Bench", "Cabin/Periscope/Body"]
+const SURFACED: Array[String] = ["Cabin/CabinWalls", "%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Bench", "Cabin/Periscope/Body", "Cabin/FurnitureModel"]
 const SURFACE_METRES := 2.0
 const PALETTE := "res://assets/graphics/palette/palette.png"
 # The left wall seen as the right one.
 const MIRRORED := Transform3D(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3.ZERO)
+
+# Half the cabin's width and where its back wall stands (tools/blender/cabin.py).
+const HALF := 1.2
+const BACK := 3.8
 
 var _carriage: Node3D
 
@@ -40,7 +45,7 @@ func test_the_door_s_opening_is_clear_of_the_walls() -> void:
 func test_the_side_windows_are_clear_of_the_walls() -> void:
 	var faces := _faces(_part("Cabin/CabinWalls"))
 	for side: float in [-1.0, 1.0]:
-		var window := AABB(Vector3(side - 0.06, WINDOW_Y.x, WINDOW_Z.x),
+		var window := AABB(Vector3(side * HALF - 0.06, WINDOW_Y.x, WINDOW_Z.x),
 				Vector3(0.12, WINDOW_Y.y - WINDOW_Y.x, WINDOW_Z.y - WINDOW_Z.x))
 		assert_eq(_points_inside(faces, window), 0, "the relief closes the %s window" % ("left" if side < 0.0 else "right"))
 
@@ -168,11 +173,12 @@ func test_the_periscope_is_clear_of_the_eyes_at_it_and_under_it() -> void:
 func test_the_bench_stands_clear_of_the_back_wall() -> void:
 	var box := _bounds(_faces(_part("Cabin/Bench")), Transform3D.IDENTITY)
 	# The nearest the back wall's relief comes, behind the bench
-	var behind := AABB(Vector3(box.position.x, 0.0, 0.9), Vector3(box.size.x, box.end.y, 0.2))
+	var behind := AABB(Vector3(box.position.x, 0.0, BACK - 0.1), Vector3(box.size.x, box.end.y, 0.2))
 	var relief := INF
 	for point: Vector3 in _faces(_part("Cabin/CabinWalls")):
 		if behind.has_point(point):
 			relief = minf(relief, point.z)
+	assert_lt(relief, INF, "no relief found: the test looks where the wall is not")
 	assert_lt(box.end.z, relief, "the bench sinks into the back wall's relief")
 	assert_almost_eq(box.position.y, 0.0, 0.01, "the bench does not stand on the floor")
 	assert_gte(box.position.x, -0.8 - 0.001, "the bench is wider than its place")
@@ -181,6 +187,44 @@ func test_the_bench_stands_clear_of_the_back_wall() -> void:
 	var collision := _part("Cabin/Walls/Bench") as CollisionShape3D
 	var shape := collision.global_transform * AABB(-(collision.shape as BoxShape3D).size / 2.0, (collision.shape as BoxShape3D).size)
 	assert_almost_eq(shape.get_center().z, box.get_center().z, 0.03, "the bench is not where it collides")
+
+
+# The furniture (card #128) is where the walker bumps into it, no more than the
+# relief of its handles past its boxes; the hanging things and the rug, which
+# nobody bumps into, stay out of the aisle or under the feet.
+func test_the_furniture_stands_inside_its_boxes_and_leaves_the_aisle_free() -> void:
+	var boxes: Array[AABB] = []
+	for node: Node in _part("Cabin/Furniture").get_children():
+		var piece := node as CollisionShape3D
+		var size := (piece.shape as BoxShape3D).size
+		boxes.append((piece.global_transform * AABB(-size / 2.0, size)).grow(0.02))
+	var stray := {}
+	for node: Node in _part("Cabin/FurnitureModel").find_children("*", "MeshInstance3D", true, false):
+		for point: Vector3 in _faces(node as Node3D):
+			if point.y < 0.03 or boxes.any(func(box: AABB) -> bool: return box.has_point(point)):
+				continue
+			# What hangs from the roof, over the bunk and the workbench
+			if String(node.name).begins_with("sway_") and absf(point.x) > 0.7 and point.y > 1.3 and point.z > 1.0 and point.z < 2.76:
+				continue
+			stray[node.name] = point
+	assert_eq(stray, {}, "furniture where the walker goes through it")
+
+
+# REGRESSÃO — review of #128: a page of the open book and the sheet folded over the
+# blanket faced down, and were not drawn from above. What is made of a single
+# sheet shows both its sides.
+func test_the_cloths_and_the_pages_show_from_both_sides() -> void:
+	var sheets := {}
+	for node: Node in _part("Cabin/FurnitureModel").find_children("*", "MeshInstance3D", true, false):
+		var mesh := (node as MeshInstance3D).mesh
+		for index: int in mesh.get_surface_count():
+			var material := mesh.surface_get_material(index) as BaseMaterial3D
+			var tone := material.resource_name.get_slice("__", material.resource_name.get_slice_count("__") - 1)
+			if tone in ["blanket", "patch", "linen", "paper"]:
+				sheets[tone] = material.cull_mode
+	assert_eq(sheets.size(), 4, "a sheet's material is missing: %s" % [sheets.keys()])
+	for tone: String in sheets:
+		assert_eq(sheets[tone], BaseMaterial3D.CULL_DISABLED, "%s shows one side only" % tone)
 
 
 # The lantern's light burns inside its body (card #57) and casts the cabin's

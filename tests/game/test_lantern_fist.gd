@@ -23,6 +23,7 @@ const FIST_ABOVE := 0.06
 const WINDOW_ACROSS := Vector2(-0.1, 0.45)
 const WINDOW_HEIGHT := Vector2(0.85, 1.45)
 const WINDOW_DEPTH := 0.05
+const WINDOW_WALL := 1.2
 ## How far the fist's bar may tilt from level (sine): it runs along the eyes'
 ## right, square to the forearm, which slopes down to the shoulder.
 const BAR_TILT := 0.2
@@ -205,7 +206,7 @@ func test_held_out_of_the_window_the_fist_clears_the_opening_s_frame() -> void:
 	_carriage.set(&"_lantern_at_window", true)
 	_sit_at_the_window()
 	_settle()
-	for x: float in [1.0 - WINDOW_DEPTH, 1.0, 1.0 + WINDOW_DEPTH]:
+	for x: float in [WINDOW_WALL - WINDOW_DEPTH, WINDOW_WALL, WINDOW_WALL + WINDOW_DEPTH]:
 		for at: Vector3 in OnScreen.section(_carriage.get_node("%Fist") as Node3D, x):
 			assert_between(at.z, WINDOW_ACROSS.x, WINDOW_ACROSS.y, "the fist goes through the side of the opening at %s" % at)
 			assert_between(at.y, WINDOW_HEIGHT.x, WINDOW_HEIGHT.y, "the fist goes through the top or the sill at %s" % at)

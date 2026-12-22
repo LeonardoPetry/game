@@ -2,7 +2,8 @@
 # ahead of the eyes and the body stops 0.18 m from a wall, so at the door the lantern,
 # the fist and the light all stood outside, and the cabin went dark. The body
 # goes here by its real collision to each wall and corner, and looks around:
-# everything carried stays inside, out of the sight's way.
+# everything carried stays inside, out of the sight's way. The same against the
+# furniture of the longer cabin (card #128).
 # Left out on purpose: the light on the walls, which tests/render/
 # render_test_lantern_near_walls.gd measures on the picture.
 extends GutTest
@@ -13,9 +14,11 @@ const SEED := 20261221
 ## Steps of the body toward a wall, in metres: enough to cross the cabin.
 const STEP := 0.02
 const STEPS := 100
-## The innermost relief of the walls (the door's frame) and the hatch's
-## underside, measured on the models (tools/blender/).
-const WALL := 0.935
+## The innermost relief of the side walls, of the door's and of the back one, and
+## the hatch's underside, measured on the models (tools/blender/).
+const WALL := 1.135
+const DOOR_WALL := -0.935
+const BACK_WALL := 3.735
 const ROOF := 1.79
 ## Fine enough for what covers the sight or turns the fist over within a degree
 ## or two (review of #122).
@@ -30,10 +33,17 @@ const SIGHT_FROM := -1.2
 const LEAP := 0.075
 ## How far back from the wall the body also stands, in metres.
 const BACK_OFF: Array[float] = [0.0, 0.04, 0.08, 0.2]
-## The walls and corners the body can reach: the bench keeps it off the back.
+## The walls and corners the body can reach by the door: the furniture keeps it
+## off the rest, and FURNITURE leans on that.
 const WAYS: Array[Vector2] = [
-	Vector2(0, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1),
+	Vector2(0, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, -1), Vector2(1, -1),
 ]
+## Where the body leans on each piece: the bunk's head, the bunk and its shelf,
+## the stove, the workbench under its rail, and the corners before the bench.
+const FURNITURE: Dictionary[String, Vector2] = {
+	"bunk's head": Vector2(-0.6, 0.79), "bunk": Vector2(-0.33, 1.9), "stove": Vector2(0.41, 1.38),
+	"workbench": Vector2(0.47, 2.2), "left corner": Vector2(-0.61, 3.06), "right corner": Vector2(0.61, 3.06),
+}
 
 var _carriage: Node3D
 var _walker: CabinWalker
@@ -83,7 +93,7 @@ func test_against_any_wall_it_stays_inside_clear_of_the_sight_and_steady() -> vo
 					_place()
 					var pose := "%s, %.2f off, pitch %.2f, yaw %.0f°" % [way, off, pitch, 360.0 * step / YAWS]
 					var out := _reach_out()
-					if out.x >= WALL:
+					if out.x >= 0.0:
 						faults["wall"].append("%s: %.3f" % [pose, out.x])
 					if out.y >= ROOF:
 						faults["roof"].append("%s: %.3f" % [pose, out.y])
@@ -96,6 +106,42 @@ func test_against_any_wall_it_stays_inside_clear_of_the_sight_and_steady() -> vo
 					before = fist.global_transform
 	for fault: String in faults:
 		assert_eq(faults[fault].size(), 0, "%s, first at %s" % [fault, "" if faults[fault].is_empty() else faults[fault][0]])
+
+
+# The furniture stands in the room the lantern had: leaning on each piece, all
+# around at each tilt, the lantern, its light and the fist go through none, stay
+# out of the sight's way, and neither turn over nor jump. At SIGHT_FROM itself the
+# sight is on the floor by the feet, where the furniture leaves nothing to use.
+func test_against_the_furniture_it_goes_through_nothing_and_steady() -> void:
+	var faults: Dictionary[String, PackedStringArray] = {"furniture": [], "wall": [], "roof": [], "sight": [], "turn": [], "jump": []}
+	var fist := _carriage.get_node("%Fist") as Node3D
+	for piece: String in FURNITURE:
+		_walker.global_position = Vector3(FURNITURE[piece].x, 0.0, FURNITURE[piece].y)
+		for pitch: float in PITCHES:
+			var before := Transform3D()
+			for step: int in YAWS + 1:
+				_walker.angles = Vector2(pitch, TAU * step / YAWS)
+				_place()
+				var pose := "%s, pitch %.2f, yaw %.0f°" % [piece, pitch, 360.0 * step / YAWS]
+				for model: Node3D in _shells:
+					for point: Vector3 in model.global_transform * _shells[model]:
+						if OnScreen.in_furniture(_carriage, point):
+							faults["furniture"].append("%s: %s" % [pose, point])
+							break
+				var out := _reach_out()
+				if out.x >= 0.0:
+					faults["wall"].append(pose)
+				if out.y >= ROOF:
+					faults["roof"].append(pose)
+				if pitch > SIGHT_FROM and _over_the_sight():
+					faults["sight"].append(pose)
+				if step > 0 and fist.global_basis.x.dot(before.basis.x) < 0.9:
+					faults["turn"].append(pose)
+				if step > 0 and fist.global_position.distance_to(before.origin) > LEAP:
+					faults["jump"].append("%s: %.3f" % [pose, fist.global_position.distance_to(before.origin)])
+				before = fist.global_transform
+	for fault: String in faults:
+		assert_eq(faults[fault].size(), 0, "%s, first at %s" % [fault, " | ".join(faults[fault].slice(0, 4))])
 
 
 # The hatch's post looks up from close to the roof.
@@ -121,7 +167,7 @@ func test_going_to_a_post_and_back_it_stays_inside() -> void:
 		for frame: int in 60:
 			_walker.place_eyes(1.0 / 30.0)
 			_carriage.call(&"_settle", 0.1)
-			assert_lt(_reach_out().x, WALL, "through a wall, frame %d, going %s" % [frame, going])
+			assert_lt(_reach_out().x, 0.0, "through a wall, frame %d, going %s" % [frame, going])
 
 
 # The oil is read on the flame: half a metre from the door it is still in sight.
@@ -164,16 +210,16 @@ func _place() -> void:
 	_carriage.call(&"_settle", 0.1)
 
 
-# How far from the middle of the cabin the lantern, its light and the fist reach
-# (x: toward a wall; y: up).
+# How far the lantern, its light and the fist reach: past a wall (x, under zero
+# inside) and up (y).
 func _reach_out() -> Vector2:
 	var points := PackedVector3Array()
 	for model: Node3D in _shells:
 		points.append_array(model.global_transform * _shells[model])
 	points.append((_carriage.get_node("%LanternLight") as Node3D).global_position)
-	var out := Vector2.ZERO
+	var out := Vector2(-INF, 0.0)
 	for point: Vector3 in points:
-		out = out.max(Vector2(maxf(absf(point.x), absf(point.z)), point.y))
+		out = out.max(Vector2(maxf(absf(point.x) - WALL, maxf(DOOR_WALL - point.z, point.z - BACK_WALL)), point.y))
 	return out
 
 

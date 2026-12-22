@@ -22,7 +22,7 @@
 class_name CabinWalker
 extends CharacterBody3D
 
-## Metres per second: the cabin is two metres long.
+## Metres per second: from the door to the bench is under three seconds.
 const SPEED := 1.3
 ## Height of the eyes over the floor (card #108: Matheus lowered them on 21/12,
 ## the number is a Proposta until the playtest):

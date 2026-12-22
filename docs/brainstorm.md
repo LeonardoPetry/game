@@ -389,7 +389,7 @@ Descartado: construir em duas etapas, com o relógio, a lanterna por tempo e a l
 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
-| Onde se anda (**Decidido**) | Só dentro da cabine, com colisão. Ela pode crescer numa versão futura | Descer da carruagem nas paradas: contraria "o jogador nunca sai dela" e pede outro jogo de arte |
+| Onde se anda (**Decidido**) | Só dentro da cabine, com colisão. Ela pode crescer numa versão futura (**Proposta, card #128**: cresceu, ver "A cabine maior") | Descer da carruagem nas paradas: contraria "o jogador nunca sai dela" e pede outro jogo de arte |
 | Como se anda (**Decidido**) | W A S D andam, o mouse olha, e uma mira no centro da tela aponta o que dá para usar | A câmera sentada que gira pela borda (#42), que não funcionou no teste |
 | A porta (**Decidido**) | Mirar na porta e clicar leva a câmera a um ângulo fixo, escolhido para ficar bonito, e solta o cursor, como em No, I'm Not a Human. Dali se responde, pergunta, espera, ergue a lanterna, segura, abre e deixa subir. Uma tecla volta a andar | Mirar em cada placa com a mira: lento para uma conversa |
 | Os outros postos (**Decidido**) | O mesmo padrão vale para tudo que se usa parado: a janela da parada, o periscópio e a escotilha do gancho. O posto em que o jogador está é estado do núcleo, porque as regras precisam saber se ele estava olhando quando o relâmpago caiu | Uma placa 2D por posto, como a da parada hoje |
@@ -421,6 +421,20 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 | A tecla | Ctrl e o direcional para baixo | C: já é Deixar subir na porta, e um aperto no instante em que o visitante vai embora agacharia. O clique do analógico esquerdo escapa ao andar |
 | Alguém bate | Nada levanta o jogador: ele se levanta e vai até a porta, como já era. Na porta e nos outros postos, ele fica de pé | A batida levantá-lo: tira dele a escolha de deixar esperando |
 | O corpo | Não aparece: só a luva com a lanterna, como de pé | Pernas em 3D: arte nova, num card de arte |
+
+### A cabine maior (card #128, Proposta)
+
+À espera do OK do Matheus. Parte do teste de carroça maior que ele mandou em 21/12.
+
+| Ponto | Escolha | Alternativa descartada |
+| --- | --- | --- |
+| Tamanho | 2,4 × 4,8 m por dentro (era 2 × 2 m), com o mesmo teto de 1,9 m | 3,0 × 4,8 × 2,4 m, a Proposta do card #118: o teto mais alto tira do lugar o periscópio e a escotilha, que são medidos a partir dele |
+| Para onde cresce | Para o fundo. A porta, as duas janelas, o periscópio e a escotilha ficam juntos, como estavam, e o banco vai para a parede do fundo | As janelas no meio da carroça, como no teste do Matheus: a pintura da parada sairia do enquadramento da janela e da fresta da porta |
+| O que tem no fundo | Beliche, prateleira, fogareiro apagado, bancada, baú, barril, caixotes, tapete, e ervas, ossos e panelas que balançam com a estrada. Só decoração | Dar uso a cada móvel agora: cada um seria uma mecânica, em card próprio |
+| Luz | Só a lanterna, que agora alcança o fundo. Fogareiro e velas apagados | Fogo no fogareiro: seria uma segunda luz, e a chama da lanterna é onde se lê o óleo |
+| Com a lanterna apagada | O escuro ficou um pouco mais fechado (luz ambiente de 1,1, era 2,0) | Manter 2,0: na cabine comprida, apagar a lanterna quase vazia clareava o fundo |
+
+**O que muda no jogo:** do banco até a porta são uns três segundos de caminhada, quando antes era um passo. Isso pesa a favor de ficar perto da porta e contra descansar. Do banco, as janelas só aparecem de lado, e a mão não alcança mais a lanterna no gancho nem o pano da janela. As regras e o save não mudam.
 
 ### O relâmpago vira clima
 
@@ -723,7 +737,7 @@ Descartado: tocar as gravações mais rápido (voz de desenho animado) e subir s
 ### Limitações
 
 - **Não pinta arte final.** Trata e integra o que for gerado, mas não cria aquele nível de ilustração.
-- **Modelos orgânicos complexos** (a carruagem com raízes) saem toscos por script; precisam de alguém no Blender ou de modelos prontos. **Proposta (card #118):** a carruagem por fora veio de um gerador de 3D por IA, o Tripo, e o script só a trata (`tools/blender/exterior.py`, `arte/carruagem/LEIAME.md`).
+- **Modelos orgânicos complexos** (a carruagem com raízes) saíam toscos por script. **Proposta (card #128):** a carruagem com raízes, que no card #118 veio do Tripo, agora é feita por script (`tools/blender/exterior.py`). A mão que segura a lanterna continua vindo do Tripo.
 - **Não produz nem escuta som.** Mede volume e duração, mas se um som dá medo é julgamento de vocês.
 - **Não sente o medo:** vê capturas, mas o ritmo do susto precisa de teste humano.
 - **Consistência da IA** entre muitas peças é o maior risco de arte; a paleta e a baixa resolução ajudam, mas não resolvem tudo.

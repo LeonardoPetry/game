@@ -8,8 +8,10 @@ extends GutTest
 const RenderFixture := preload("res://tests/helpers/render_fixture.gd")
 const CARRIAGE_SCENE := "res://game/carriage/carriage.tscn"
 const SEED := 20261221
-## Where the body stops: the walls' inner face less its radius.
+## Where the body stops: the inner face of the door's wall and of the side ones,
+## less its radius.
 const TOUCHING := 0.82
+const TOUCHING_SIDE := 1.02
 ## Least light on the cabin's side of the player, against the same view with the
 ## lantern in the middle of the cabin.
 const LEFT_LIT := 0.5
@@ -45,7 +47,7 @@ func test_against_a_wall_the_lantern_still_lights_the_cabin() -> void:
 	watch.current = true
 	var walker := _carriage.get_node("Walker") as CabinWalker
 	var lit := await _luma(walker, Vector3(0.0, 0.0, 0.25), 0.0)
-	for spot: Vector3 in [Vector3(0.0, 0.0, -TOUCHING), Vector3(-TOUCHING, 0.0, 0.0), Vector3(TOUCHING, 0.0, 0.0)]:
+	for spot: Vector3 in [Vector3(0.0, 0.0, -TOUCHING), Vector3(-TOUCHING_SIDE, 0.0, 0.0), Vector3(TOUCHING_SIDE, 0.0, 0.0)]:
 		var luma := await _luma(walker, spot, atan2(-spot.x, -spot.z))
 		gut.p("%s: %.4f de %.4f" % [spot, luma, lit])
 		assert_gt(luma, lit * LEFT_LIT, "the cabin goes dark at %s" % spot)

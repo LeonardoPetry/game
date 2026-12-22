@@ -6,9 +6,10 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 | --- | --- | --- |
 | `lantern.py` | `lantern.glb` | o meio da chama, onde fica o `LanternFlame`; o meio da barra da alça fica 0,1763 m acima dela (o script imprime `GRIP`), onde a cena põe o `LanternGrip` |
 | `bench.py` | `bench.glb` | o chão, no meio da pegada do banco |
-| `cabin.py` | `walls.glb`, `door.glb`, `hatch.glb` | o centro do chão da cabine; a dobradiça da porta (`DoorHinge`); o meio da escotilha (`Hatch`) |
+| `cabin.py` | `walls.glb`, `door.glb`, `hatch.glb` | o meio do chão, entre as janelas (a cabine cresce daí para o fundo, até z 3,8); a dobradiça da porta (`DoorHinge`); o meio da escotilha (`Hatch`) |
 | `periscope.py` | `periscope.glb` | o meio da flange, no teto; o eixo da ocular fica 0,44 m abaixo, na altura do `PeriscopeSpot`, virado para +Z (card #124) |
-| `exterior.py` | `exterior.glb` e `exterior_albedo.png`, em `assets/graphics/carriage/` | o centro do chão da cabine, com a parede da porta na porta da cabine (card #118; ver "A carruagem por fora") |
+| `furniture.py` | `furniture.glb` | o meio do chão, entre as janelas, como `walls.glb` (card #128; ver "A mobília") |
+| `exterior.py` | `exterior.glb`, em `assets/graphics/carriage/` | o mesmo ponto, com a parede da porta atrás da porta da cabine (card #128; ver "A carruagem por fora") |
 | `hand.py` | `hand.glb` e `hand_albedo.png`, em `assets/graphics/player/` | o meio da barra da alça da lanterna, dentro do punho (card #120; ver "A mão que segura a lanterna") |
 | `open_hand.py` | `open_hand.glb` e `open_hand_albedo.png`, em `assets/graphics/player/` | o meio da mão (card #121; ver "A mão que alcança a porta") |
 
@@ -22,7 +23,7 @@ O Blender (5.3 ou mais novo) não está no PATH. No PC do Leonardo, pelo Git Bas
 BLENDER="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" bash tools/blender/build.sh
 ```
 
-Os `.glb` vão para `assets/graphics/cabin/` (no Git LFS). Para gerar um só, ou em outra pasta para comparar:
+Os `.glb` vão para `assets/graphics/cabin/`, e o `exterior.glb`, para `assets/graphics/carriage/` (no Git LFS). Para gerar um só, ou em outra pasta para comparar:
 
 ```bash
 "$BLENDER" --background --factory-startup --python tools/blender/bench.py -- /c/temp/modelos
@@ -35,36 +36,34 @@ Depois de gerar, o Godot reimporta os `.glb` ao abrir o projeto (ou com `--impor
 - **Cores só da paleta.** Cada material pede um tom pelo hexadecimal, e `common.py` confere o tom na tabela "Paleta medida nas pranchas" de `docs/guia-prompts-arte.md`, pelo mesmo leitor do pipeline de arte. Um tom fora da paleta para o script com erro.
 - **Superfície por cima do tom (card #123, Proposta, à espera do OK do Matheus; substitui o "Sem textura" do #117).** Um material pode pedir uma superfície (`surface="wood"`, `"iron"`, `"leather"` ou `"brass"`): uma textura sem cor que só clareia e escurece o tom dele, então cada tábua mantém a cor que tem. A textura mostra só o material: tábua, fresta, prego e ferragem são relevo.
   - **De onde vem:** `python tools/art_pipeline surface <original> assets/graphics/cabin/surface_<nome>.png` (ver `tools/art_pipeline/LEIAME.md`). Os originais estão em `arte/cabine/originais/`.
-  - **Como chega ao modelo:** o `.glb` leva o tom e as UVs, sem imagem, e o nome do material diz a superfície (`wood__frame`). O `game/carriage/cabin_model_import.gd`, posto como `import_script` no `.import` dos cinco modelos, põe a textura na importação. Um modelo novo com superfície precisa dessa linha no `.import`.
+  - **Como chega ao modelo:** o `.glb` leva o tom e as UVs, sem imagem, e o nome do material diz a superfície (`wood__frame`). O `game/carriage/cabin_model_import.gd`, posto como `import_script` no `.import` dos modelos, põe a textura na importação. Um modelo novo com superfície precisa dessa linha no `.import`.
   - **O pixel é do tamanho dos do piso e do teto** (128 px a cada 2 m), e **o veio segue o lado mais comprido de cada peça** (`lay_surface`). Uma peça partida em pedaços curtos teria o veio atravessado.
   - **Ficam sem superfície** os pregos, os rebites, os botões e as tachas, que têm cerca de um pixel, as peças miúdas do periscópio (até dois pixels), o fundo preto atrás das tábuas e a lanterna.
 - **Coordenadas do jogo.** `common.G(x, y, z)` recebe um ponto do Godot (Y para cima) e devolve o do Blender (Z para cima). A exportação para glTF desfaz a troca, e o modelo cai onde a cena espera.
 - **Sem chama nem luz na lanterna.** A chama e a luz são do jogo (card #57: a chama mostra o óleo, e só ela tem a marca de vermelho). A cena desliga a sombra das peças da lanterna, senão o vidro e a cúpula prenderiam a luz.
-- **A colisão é da cena.** Os modelos são só imagem; as caixas de colisão continuam em `Walls`, no `game/carriage/carriage.tscn`.
+- **A colisão é da cena.** Os modelos são só imagem; as caixas de colisão continuam em `Walls` e `Furniture`, no `game/carriage/carriage.tscn`.
 
-## A carruagem por fora (card #118, Proposta)
+## A carruagem por fora (card #128, Proposta)
 
-`exterior.py` é a exceção às regras acima, e por isso é **Proposta** até o Leonardo concordar. Ele não constrói o modelo: lê a malha que o Tripo gerou (`arte/carruagem/originais/carruagem_tripo.glb`), porque a carruagem com raízes sai tosca por script. Depois alarga, gira, reduz e repinta essa malha. Por isso:
+`exterior.py` constrói a carruagem inteira em volta da cabine, no lugar do modelo do card #118, que só tratava uma malha do Tripo. Segue o teste que o Matheus mandou em 21/12, mas nada vem da malha dele. Vale o mesmo das outras regras, com três pontos próprios:
 
-- **O script não é a fonte da forma.** A fonte é o modelo do Tripo, e as medidas no topo do script valem só para ele (`arte/carruagem/LEIAME.md`).
-- **Tem textura**, e ela é repintada só com os tons de base da paleta (`tools/art_pipeline/retexture.py`): as falhas cinza do Tripo pegam a cor da madeira em volta. Um tom chapado por material apagaria a madeira, as raízes e o couro que a textura desenha.
-- **Tem vermelho:** só o vidro da lanterna, como peça própria (`lantern_glass`), que a cena `game/carriage/carriage_exterior.tscn` marca com `WorldView.mark_accent`. A luz é da cena, como na cabine.
+- **Peças separadas.** As seis rodas têm a origem no eixo, e a porta e a escotilha, na dobradiça, para o jogo poder girá-las. `door` e `panes` (o que fecha as janelas) servem para quando não há cabine dentro. A tampa da escotilha (`hatch`) é a de fora, em cima da que a cabine tem no teto.
+- **Tem vermelho:** só o vidro da lanterna (`lantern_glass`), que o `game/carriage/carriage_exterior.gd` marca com `WorldView.mark_accent`. Em volta da cabine, a lanterna de fora sai de cena: a única chama ali é a que mostra o óleo.
+- **O vão das janelas é medido.** O posto da janela olha para fora na diagonal, e uma moldura ou raiz no lugar errado esconde um achado. Rode `tests/game/test_window_framing.gd` depois de mexer perto delas.
 
-Ele fica fora do `build.sh`: leva cerca de um minuto, e o `.glb` muda a cada execução. Para gerar, na raiz do repo:
+As raízes são a parte cara: são fundidas numa massa só e reduzidas a 15 mil triângulos. Rode também `tests/game/test_carriage_exterior.gd`: ele confere que nada entra na cabine, que as rodas tocam o chão do palco e giram no eixo, que os tons são da paleta e que o periscópio e a corda não veem o casco.
 
-```bash
-"$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/exterior.py
-```
+## A mobília (card #128, Proposta)
 
-A textura sai num arquivo à parte, `exterior_albedo.png`, e o `.glb` vai sem imagem. O Godot é dono do `.import` de uma textura que ele extrai de um `.glb` e, a cada reimportação, volta a gerar mipmaps, que misturam os tons da paleta. O material `carriage_body.tres` lê o PNG com `Nearest`, como o piso da cabine, e o `.import` do `.glb` o usa no lugar do material do glTF. Rode `tests/game/test_carriage_exterior.gd`: ele confere que só o vidro está marcado, que a luz fica dentro dele e faz sombra, que a porta está em -Z com as rodas no chão e que a textura só tem tons de base e chega à tela sem mipmaps nem compressão.
+`furniture.py` faz o que a cabine maior tem depois das janelas: beliche, prateleira, fogareiro, bancada, baú, barril, caixotes, tapete e o que pende. O que balança é peça à parte, com o nome começando por `sway_` e a origem no gancho; o `game/carriage/hanging_things.gd` a balança. O que muda de lugar precisa mudar também nas caixas de `Cabin/Furniture`, no `carriage.tscn`: é nelas que o jogador esbarra e é por elas que a lanterna na mão se afasta.
 
 ## A mão que segura a lanterna (card #120, Proposta)
 
-`hand.py` segue o caminho do `exterior.py` e é **Proposta** pelo mesmo motivo: lê o punho que o Matheus gerou no Tripo (`arte/mao/originais/luva_fechada_tripo.glb`), porque a mão feita por script saiu tosca. Ele espelha a mão direita do Tripo para virar a esquerda, põe o canal do punho na barra da alça, reduz a malha, e repinta a textura com os tons de base da paleta. Sem braço: a manga que o script acrescentava não encaixava na luva, e o punho flutua até alguém modelar um braço. As medidas e a licença estão em `arte/mao/LEIAME.md`.
+`hand.py` é a exceção às regras acima, e por isso é **Proposta**: não constrói o modelo, lê o punho que o Matheus gerou no Tripo (`arte/mao/originais/luva_fechada_tripo.glb`), porque a mão feita por script saiu tosca. Ele espelha a mão direita do Tripo para virar a esquerda, põe o canal do punho na barra da alça, reduz a malha, e repinta a textura com os tons de base da paleta. Sem braço: a manga que o script acrescentava não encaixava na luva, e o punho flutua até alguém modelar um braço. As medidas e a licença estão em `arte/mao/LEIAME.md`.
 
 A alça da lanterna (`lantern.py`) é mais larga que o punho, para os dedos fecharem em volta da barra sem tocar as laterais. A argola que ela tinha antes era mais estreita que a mão.
 
-Como o `exterior.py`, ele fica fora do `build.sh`, e a textura sai num arquivo à parte. Para gerar, na raiz do repo:
+Ele fica fora do `build.sh`, e a textura sai num arquivo à parte. Para gerar, na raiz do repo:
 
 ```bash
 "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/hand.py
@@ -87,5 +86,5 @@ Rode `tests/game/test_reaching_hand.gd`: ele confere que a mão só aparece na p
 - Piso e teto, que seguem como caixas com a arte do card #76.
 - No periscópio, três dos quatro botões da referência (`arte/cabine/referencia/periscopio.jpg`), que teriam cerca de um pixel, e o tubo comprido dela: a cabine só tem 0,48 m entre o teto e a base da ocular.
 - Texturas com desenho próprio (tábua, prego, ferragem) sobre o relevo, e a face de fora da porta.
-- Modelos orgânicos complexos (a carruagem com raízes, `docs/brainstorm.md`, "Limitações"): saem toscos por script. A carruagem por fora veio do Tripo (ver acima).
+- Mãos por script: saíram toscas, e vieram do Tripo (ver acima).
 - O Blender no gate: os testes leem os `.glb` já gerados, e nem todo PC tem o Blender.
