@@ -293,6 +293,7 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | estrada | `road` |
 | palco / camada / céu / chão / névoa | `stage` / `layer` / `sky` / `ground` / `fog` |
 | viagem (a carruagem andando na tela) | `ride` |
+| cena de quem é levado (do banco, pela porta) | `taken_scene` |
 | parada | `stop` |
 | procurar (na parada) / relâmpago | `search` / `lightning` |
 | clima / seco / chuva / tempestade | `weather` / `dry` / `rain` / `storm` |
