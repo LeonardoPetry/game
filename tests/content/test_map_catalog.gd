@@ -106,20 +106,20 @@ func test_a_point_no_road_reaches_from_the_entry_is_an_error() -> void:
 	_assert_error(defs, "map.test: no road reaches map_node.test.island from the entry")
 
 
-func test_a_point_drawn_outside_the_480x270_interface_is_an_error() -> void:
+func test_a_point_drawn_outside_the_sheet_is_an_error() -> void:
 	var defs := ContentFixture.region()
-	_find(defs, FAR).set(&"position", Vector2i(480, 60))
-	_assert_error(defs, "%s: drawn at (480, 60), outside the 480×270 interface" % FAR)
+	_find(defs, FAR).set(&"position", Vector2i(640, 60))
+	_assert_error(defs, "%s: drawn at (640, 60), outside the 640×400 sheet" % FAR)
 
 
-# The interface runs from (0, 0) to (479, 269): the far edge is outside
+# The sheet runs from (0, 0) to (639, 399): the far edge is outside
 # (checklist of #54, section 7).
-func test_the_corners_of_the_interface_are_inside_and_one_past_them_is_not() -> void:
-	for inside: Vector2i in [Vector2i(0, 0), Vector2i(479, 269)]:
+func test_the_corners_of_the_sheet_are_inside_and_one_past_them_is_not() -> void:
+	for inside: Vector2i in [Vector2i(0, 0), Vector2i(639, 399)]:
 		var defs := ContentFixture.region()
 		_find(defs, FAR).set(&"position", inside)
 		assert_eq(ContentFixture.db(defs).errors, PackedStringArray(), "%s was refused" % inside)
-	for outside: Vector2i in [Vector2i(0, 270), Vector2i(-1, 5)]:
+	for outside: Vector2i in [Vector2i(0, 400), Vector2i(-1, 5)]:
 		var defs := ContentFixture.region()
 		_find(defs, FAR).set(&"position", outside)
 		_assert_error(defs, "%s: drawn at %s" % [FAR, outside])

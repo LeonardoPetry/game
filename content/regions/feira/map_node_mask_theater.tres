@@ -7,5 +7,6 @@
 script = ExtResource("1_node")
 id = &"map_node.feira.mask_theater"
 name_key = "map_node.feira.mask_theater.name"
-position = Vector2i(132, 162)
+position = Vector2i(142, 276)
+drawing = 2
 stop = ExtResource("2_stop")

@@ -3,8 +3,7 @@
 # a pick into a command. The catalog is the small region of ContentFixture, so
 # content added to the Feira does not break these tests. The Game autoload is
 # shared by every test file, so its catalog and run are put back after this one.
-# Left out on purpose: how the map looks (plain shapes until the art of #59 is
-# approved), checked by eye in captures rather than here.
+# The sheet in the hands is in test_map_sheet.gd (card #137).
 extends GutTest
 
 const MAP_SCENE := "res://game/map/map.tscn"
@@ -142,13 +141,13 @@ func test_the_open_map_gives_the_focus_to_the_next_stretch() -> void:
 # REGRESSÃO — review of #83, findings 1 and 4: the plank theme gave every
 # button dark ink and no focus frame, so the map's names, flat on the dark
 # parchment, could not be read, and a controller saw no sign of the point it
-# was about to travel to.
+# was about to travel to. Since card #137 the parchment is the light one.
 func test_a_place_name_reads_on_the_parchment_and_shows_the_focus() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	await _open()
 	for place: Button in [_place(ContentFixture.NEAR), _place(ContentFixture.GATE)]:
 		var ink := place.get_theme_color(&"font_disabled_color" if place.disabled else &"font_color")
-		assert_gt(ink.get_luminance() - Map.PARCHMENT.get_luminance(), 0.08, "%s fades into the parchment" % place.name)
+		assert_gt(Map.PARCHMENT.get_luminance() - ink.get_luminance(), 0.2, "%s fades into the parchment" % place.name)
 	var focus := _place(ContentFixture.NEAR).get_theme_stylebox(&"focus")
 	assert_false(focus is StyleBoxEmpty, "the focused point shows nothing")
 	var pointers := _map.get_children().filter(func(child: Node) -> bool: return child is PlaquePointer)

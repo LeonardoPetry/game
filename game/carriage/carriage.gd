@@ -204,6 +204,8 @@ const SIEGE_BANG_EVERY := 1.1
 const SIEGE_BANG_STRENGTH := 1.6
 ## How far each bang of the siege jolts the cabin sideways, in metres.
 const SIEGE_JOLT := 0.012
+## How far down the lantern in hand goes while the map is open, in metres.
+const MAP_LOWERS_LANTERN := 0.35
 ## The physics layer of what the sight can find.
 const USABLE_LAYER := CabinWalker.USABLE
 
@@ -212,6 +214,10 @@ var lantern_in_hand := false:
 	set(value):
 		lantern_in_hand = value
 		_update_lantern_pick()
+
+## Both hands hold the map (card #137): the lantern goes down out of the sight,
+## still lit, with no fist round it.
+var hands_on_map := false
 
 var _gap_open := false
 var _door_open := false
@@ -665,6 +671,9 @@ func _settle(weight: float) -> void:
 		# The shoulder goes along: moved apart, the forearm between them turned, and
 		# the fist could spin half a turn (review of #122).
 		shoulder += goal - target.global_position
+		if hands_on_map:
+			goal += Vector3.DOWN * MAP_LOWERS_LANTERN
+			held = false
 	lantern.origin = lantern.origin.lerp(goal, lantern_weight)
 	_fist.visible = held
 	if held:

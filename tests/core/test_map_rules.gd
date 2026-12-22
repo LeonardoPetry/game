@@ -66,6 +66,16 @@ func test_entering_reveals_the_points_a_road_away_and_leaves_the_rest_in_fog() -
 	assert_eq(_entered().revealed_nodes(REGION), [GATE, NEAR, SIDE])
 
 
+# What the map draws in ink (card #137): seen from afar is not reached.
+func test_a_point_is_reached_only_when_the_carriage_gets_there() -> void:
+	assert_eq(_start().reached_nodes(REGION), [])
+	var rules := _entered()
+	assert_eq(rules.reached_nodes(REGION), [GATE])
+	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_eq(rules.reached_nodes(REGION), [GATE, NEAR])
+	assert_eq(rules.reached_nodes(&"region.nowhere"), [])
+
+
 func test_taking_a_road_moves_the_carriage_and_records_both_ends() -> void:
 	var rules := _entered()
 	assert_true(rules.submit(TravelRoad.new(GATE_NEAR)))

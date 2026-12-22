@@ -671,6 +671,20 @@ func revealed_nodes(region_id: StringName) -> Array[StringName]:
 	return _sorted(revealed.keys())
 
 
+## The points of this region the carriage has been at, in id order: drawn in ink
+## on the map (card #137), where the others are only sketched.
+func reached_nodes(region_id: StringName) -> Array[StringName]:
+	var map := _map_of(region_id)
+	if map == null:
+		return []
+	var reached := _reached_nodes(region_id, map)
+	var here: Array[StringName] = []
+	for node: MapNodeDef in map.nodes:
+		if node != null and reached.has(node.id):
+			here.append(node.id)
+	return _sorted(here)
+
+
 ## The roads of this region's map the player knows, in id order: those leaving
 ## a point the carriage reached. A point seen only in a rumor shows without its
 ## roads.

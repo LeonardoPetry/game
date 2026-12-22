@@ -1,7 +1,9 @@
-# The map of the region (card #54; docs/brainstorm.md, "Mapa"), over the world
-# on the interface layer (docs/arquitetura.md, section 9). It only shows what
-# the core answers: the points the player has seen, the roads known, where the
-# carriage stands and the rumors heard as notes. Picking a point a road away
+# The map of the region (card #54; docs/brainstorm.md, "Mapa"): what is written
+# and pressed over the sheet the player holds (card #137; map_sheet.gd). It only
+# shows what the core answers: the points the player has seen, the roads known,
+# where the carriage stands and the rumors heard as notes, and hands the sheet
+# what to draw of them. The words are here, on the interface, because on the
+# sheet the world's pixels would eat them. Picking a point a road away
 # hands TravelRoad to the core; at the refuge, setting out hands EnterRegion.
 # Each time the carriage moves the map closes, so the ride on the stage behind
 # it shows (card #48).
@@ -10,21 +12,24 @@
 # Since card #103 (docs/hud.md, section 3) the lower right corner says the keys:
 # "[M] Fechar", and the key of interact beside the planks while one of them has
 # the focus: interact presses the focused button, which may be a road's point.
-# Left out on purpose: the woodcut art of card #59, not approved yet, so the
-# map is drawn here in plain shapes on the same 480×270 grid as its points; the
-# oil each road burns, which only the cabin's flame shows (#57); and a choice
-# among regions, since the prototype has one (docs/prototipo.md): at the refuge
+# Left out on purpose: the oil each road burns, which only the cabin's flame
+# shows (#57); and a choice among regions, since the prototype has one (docs/prototipo.md): at the refuge
 # the map shows the first region in id order.
 extends Control
 
-# Opaque: the door's plaque under the map would read through it.
-const PARCHMENT := Color(0.176471, 0.0980392, 0.0784314)
-const INK := Color(0.337255, 0.235294, 0.192157)
-const MARK := Color(0.54902, 0.411765, 0.329412)
-# Radius of a point and of the ring around the carriage, in pixels of the grid.
-const POINT_RADIUS := 3.0
-const CARRIAGE_RADIUS := 6.0
-const NOTE_WIDTH := 110.0
+## The parchment as the lamps show it, and the ink of what is written on it.
+const PARCHMENT := Color("#a5815f")
+const INK := Color("#1a0d09")
+const NOTE_WIDTH := 80.0
+const NOTE_MARGIN := 5.0
+
+## The map in the player's hands, which this screen writes over. The main scene
+## gives it; without one (the tests of this screen alone) the names stand where
+## a sheet as large as the screen would have them.
+var sheet: MapSheet:
+	set(value):
+		sheet = value
+		_queue_refresh()
 
 ## The player is down at the refuge's camp (card #97): the carriage waits for
 ## them, and the main scene says it as the map opens.
@@ -38,11 +43,6 @@ var _region := &""
 # One rebuild per frame however many changes arrive in it (the rumors the main
 # scene tells at the start come one command each).
 var _refresh_queued := false
-# What _draw draws, gathered by _refresh: each known road as its two ends, each
-# seen point, and the carriage's point (or no carriage at the refuge).
-var _roads: Array[PackedVector2Array] = []
-var _points: Array[Vector2] = []
-var _carriage := Vector2.INF
 
 @onready var _region_name: Label = %RegionName
 @onready var _places: Control = %Places
@@ -89,14 +89,20 @@ func _notification(what: int) -> void:
 		_refresh()
 
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), PARCHMENT)
-	for road: PackedVector2Array in _roads:
-		draw_dashed_line(road[0], road[1], INK, 1.0, 3.0)
-	for point: Vector2 in _points:
-		draw_circle(point, POINT_RADIUS, INK)
-	if _carriage != Vector2.INF:
-		draw_arc(_carriage, CARRIAGE_RADIUS, 0.0, TAU, 16, MARK, 1.0)
+# What is written waits for the sheet to be up.
+func _process(_delta: float) -> void:
+	if sheet != null:
+		sheet.raised = visible
+		modulate.a = sheet.held_share()
+
+
+# How many pixels of the screen one of the sheet's units takes around a point.
+func _unit(at: Vector2) -> Vector2:
+	return (_on_screen(at + Vector2(50.0, 50.0)) - _on_screen(at)) / 50.0
+
+
+func _on_screen(at: Vector2) -> Vector2:
+	return sheet.to_screen(at) if sheet != null else at / MapPaper.SHEET * size
 
 
 # Deferred: a point's button sends the command that rebuilds the buttons, and
@@ -114,9 +120,6 @@ func _refresh() -> void:
 	var rules := Game.rules
 	_region = _region_shown()
 	var region := Game.content.region(_region) if Game.content != null else null
-	_roads.clear()
-	_points.clear()
-	_carriage = Vector2.INF
 	# A lightning rebuilds the points too (card #90): the focus goes back to the
 	# point it was on, or A would take a road the player did not pick.
 	var focused := get_viewport().gui_get_focus_owner()
@@ -138,32 +141,53 @@ func _refresh() -> void:
 	_return.focus_mode = Control.FOCUS_NONE if _return.disabled else Control.FOCUS_ALL
 	if region != null and region.map != null and rules != null:
 		_show_map(rules, region.map)
-	queue_redraw()
 	_keep_focus.call_deferred(kept)
 
 
 func _show_map(rules: RunRules, map: MapDef) -> void:
 	var revealed := rules.revealed_nodes(_region)
-	for road_id: StringName in rules.known_roads(_region):
-		var road := Game.content.road(road_id)
-		_roads.append(PackedVector2Array([Vector2(road.from.position), Vector2(road.to.position)]))
+	var reached := rules.reached_nodes(_region)
+	var known: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+	var carriage := Vector2.INF
+	var names: Array[Rect2] = []
 	for node: MapNodeDef in map.nodes:
 		if node == null or not revealed.has(node.id):
 			continue
-		_points.append(Vector2(node.position))
-		_add_place_button(rules, node)
+		if node.drawing >= 0:
+			known[node.drawing] = 2.0 if reached.has(node.id) else 1.0
+		names.append(_add_place_button(rules, node))
 		if node.id == rules.carriage_node():
-			_carriage = Vector2(node.position)
+			carriage = _stand(node)
+	var slips: Array[Dictionary] = []
 	for rumor_id: StringName in rules.heard_rumors(_region):
-		_add_note(Game.content.rumor(rumor_id))
+		slips.append(_add_note(Game.content.rumor(rumor_id)))
+	if sheet == null:
+		return
+	var roads: Array[Dictionary] = []
+	for road_id: StringName in rules.known_roads(_region):
+		var road := Game.content.road(road_id)
+		var ends := [_stand(road.from), _stand(road.to)]
+		roads.append({"from": ends[0], "to": ends[1], "bend": Vector2(road.bend) if road.bend != Vector2i.ZERO else (ends[0] + ends[1]) * 0.5, "ridden": rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"road": road_id}) > 0})
+	sheet.carriage = carriage
+	sheet.paper.roads = roads
+	sheet.paper.slips = slips
+	sheet.paper.names = names
+	sheet.paper.known = known
 
 
-# The point's name under its dot, as a button: a point a road away is the only
+# Where the carriage stands at a place, and its roads end: between the drawing
+# and the name.
+func _stand(node: MapNodeDef) -> Vector2:
+	return Vector2(node.position) - Vector2(0.0, 12.0)
+
+
+# The place's name under its drawing, as a button: a point a road away is the only
 # kind that can be picked, so a controller moves the focus between the next
 # stretches only. Measured once in the tree, where it has the theme's font.
 # Not a plank (card #83): a name written on the parchment, in light ink, with a
 # frame around the focused one, so the controller sees where it will go.
-func _add_place_button(rules: RunRules, node: MapNodeDef) -> void:
+# Returns where on the sheet it is written.
+func _add_place_button(rules: RunRules, node: MapNodeDef) -> Rect2:
 	var button := Button.new()
 	button.name = String(node.id).replace(".", "_")
 	button.text = node.name_key
@@ -176,25 +200,30 @@ func _add_place_button(rules: RunRules, node: MapNodeDef) -> void:
 	button.pressed.connect(_on_travel.bind(node.id))
 	_places.add_child(button)
 	button.reset_size()
-	button.position = _inside(Vector2(node.position) + Vector2(-button.size.x / 2.0, POINT_RADIUS + 1.0), button.size)
+	var at := Vector2(node.position)
+	button.position = _inside((_on_screen(at) - Vector2(button.size.x * 0.5, 0.0)).round(), button.size)
+	var box := button.size / _unit(at)
+	# The words alone: a road may run along the empty rim of the button.
+	return Rect2(at - Vector2(box.x * 0.5, 0.0), box).grow_individual(-8.0, -4.0, -8.0, -4.0)
 
 
-# Above the point it names, since the name sits under it, and on the side with
-# room for it.
-func _add_note(rumor: RumorDef) -> void:
+# What the rumor's slip of paper says, and the slip the sheet draws under it.
+func _add_note(rumor: RumorDef) -> Dictionary:
 	var label := Label.new()
 	label.name = String(rumor.id).replace(".", "_")
 	label.text = rumor.note_key
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = NOTE_WIDTH
-	label.add_theme_color_override(&"font_color", MARK)
+	label.add_theme_color_override(&"font_color", INK)
+	label.add_theme_constant_override(&"outline_size", 0)
+	label.add_theme_constant_override(&"line_spacing", -2)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_places.add_child(label)
 	label.reset_size()
-	var at := Vector2(rumor.node.position)
-	var right := at.x + CARRIAGE_RADIUS + label.size.x <= size.x
-	var x := at.x + CARRIAGE_RADIUS if right else at.x - CARRIAGE_RADIUS - label.size.x
-	label.position = _inside(Vector2(x, at.y - POINT_RADIUS - label.size.y), label.size)
+	var corner := Vector2(rumor.node.note_position)
+	label.position = _inside(_on_screen(corner).round(), label.size)
+	var box := Rect2(corner, label.size / _unit(corner)).grow(NOTE_MARGIN)
+	return {"rect": box, "about": Vector2(rumor.node.position) - Vector2(0.0, 70.0)}
 
 
 func _inside(at: Vector2, box: Vector2) -> Vector2:

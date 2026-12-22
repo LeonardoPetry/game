@@ -135,7 +135,7 @@ Esta seção refina a "baixa resolução" de `docs/stack-tecnica.md`. O ponto é
 | Camada | Onde | O que tem |
 | --- | --- | --- |
 | Mundo | Um `SubViewport` de 480×270 | Interior 3D, palco do lado de fora, retratos na porta, névoa, luz. O shader de paleta, dithering, grão e vinheta é aplicado aqui. |
-| Interface | A janela, por cima do mundo, em escala inteira | Placas, mapa, porão, diário. A arte segue a mesma grade de pixel do mundo (desenhada em 480×270 e ampliada sem filtro). Texto longo usa uma fonte legível nessa escala. |
+| Interface | A janela, por cima do mundo, em escala inteira | Placas, porão, diário e o que se lê do mapa (os nomes, os rumores, os botões). A folha do mapa e as mãos que a seguram são do mundo (`game/map/map_sheet.gd`, card #137), e a tela escreve por cima delas. A arte segue a mesma grade de pixel do mundo (desenhada em 480×270 e ampliada sem filtro). Texto longo usa uma fonte legível nessa escala. |
 
 - O mundo é mostrado ampliado por um fator inteiro, com filtro `Nearest`.
 - **Vermelho reservado:** só fica vermelho o que estiver marcado como destaque, numa camada visual própria (`accent`). O shader usa essa marca para deixar o vermelho passar. O contrato é a marca: conteúdo marcado hoje continua certo quando o shader mudar.

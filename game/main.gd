@@ -26,6 +26,10 @@ const TITLE_KEY := "ui.game.title"
 
 
 func _ready() -> void:
+	var sheet := MapSheet.new()
+	sheet.name = "MapSheet"
+	_posts.walker.eyes.add_child(sheet)
+	_map.set(&"sheet", sheet)
 	_map.visibility_changed.connect(_on_map_toggled)
 	_door.approach_changed.connect(_carriage.approach_door)
 	_door.contest_changed.connect(_carriage.push_against_door)
@@ -47,6 +51,8 @@ func _on_map_toggled() -> void:
 	_door.visible = not _map.visible
 	_stop.visible = not _map.visible
 	_posts.covered = _map.visible
+	_posts.carriage.set(&"hands_on_map", _map.visible)
+	($Interface/JourneyCaption as JourneyCaption).step_aside(_map.visible)
 
 
 func _update_title() -> void:

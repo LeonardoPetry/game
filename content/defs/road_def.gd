@@ -9,6 +9,8 @@ extends Resource
 @export var id: StringName
 @export var from: MapNodeDef
 @export var to: MapNodeDef
+## Where it bends on the map's sheet, in its units; none, it runs straight.
+@export var bend: Vector2i
 ## How long it is: each length burns BalanceDef.oil_per_length of the lantern's
 ## oil, on the way out and on the way back (card #57).
 @export_range(1, 10) var length: int = 1

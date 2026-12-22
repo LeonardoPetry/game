@@ -7,5 +7,7 @@
 script = ExtResource("1_node")
 id = &"map_node.feira.carousel"
 name_key = "map_node.feira.carousel.name"
-position = Vector2i(168, 85)
+position = Vector2i(200, 182)
+note_position = Vector2i(12, 24)
+drawing = 0
 stop = ExtResource("2_stop")

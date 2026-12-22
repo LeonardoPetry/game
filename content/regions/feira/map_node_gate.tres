@@ -6,4 +6,5 @@
 script = ExtResource("1_node")
 id = &"map_node.feira.gate"
 name_key = "map_node.feira.gate.name"
-position = Vector2i(150, 248)
+position = Vector2i(118, 372)
+drawing = 4

@@ -44,7 +44,7 @@ const ENCOUNTER_FACTS: Array[StringName] = [FactTypes.INVESTIGATED, FactTypes.QU
 
 ## The interface a map is drawn on (docs/arquitetura.md, section 9): a point
 ## outside it would never show.
-const MAP_AREA := Vector2i(480, 270)
+const MAP_AREA := Vector2i(640, 400)
 
 var errors := PackedStringArray()
 var _by_id: Dictionary[StringName, Resource] = {}
@@ -418,7 +418,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		var node := def as MapNodeDef
 		problems.append_array(_check_key(node.id, node.name_key, translation))
 		if not Rect2i(Vector2i.ZERO, MAP_AREA).has_point(node.position):
-			problems.append("%s: drawn at %s, outside the 480×270 interface" % [node.id, node.position])
+			problems.append("%s: drawn at %s, outside the 640×400 sheet" % [node.id, node.position])
 		var maps: int = _maps_by_node.get(node.id, 0)
 		if maps == 0:
 			problems.append("%s: it is on no map" % node.id)

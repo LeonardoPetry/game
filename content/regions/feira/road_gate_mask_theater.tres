@@ -9,3 +9,4 @@ script = ExtResource("1_road")
 id = &"road.feira.gate_mask_theater"
 from = ExtResource("2_from")
 to = ExtResource("3_to")
+bend = Vector2i(380, 280)

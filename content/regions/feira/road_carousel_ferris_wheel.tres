@@ -9,3 +9,4 @@ script = ExtResource("1_road")
 id = &"road.feira.carousel_ferris_wheel"
 from = ExtResource("2_from")
 to = ExtResource("3_to")
+bend = Vector2i(300, 250)
