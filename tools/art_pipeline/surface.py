@@ -1,4 +1,4 @@
-# The surface of a material (card #123): a picture of plain wood, iron, brass or
+# The surface of a material (card #123): a picture of plain wood, iron or
 # leather becomes a small greyscale multiplier the cabin's Blender models wear
 # over their palette tones (tools/blender/common.py). Each plank keeps its own
 # tone, and the texture only makes it lighter or darker along the grain.

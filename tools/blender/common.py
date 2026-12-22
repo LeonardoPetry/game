@@ -168,7 +168,10 @@ def join(name, parts):
         bpy.context.view_layer.objects.active = obj
         for mod in list(obj.modifiers):
             bpy.ops.object.modifier_apply(modifier=mod.name)
-        lay_surface(obj, (rng.randrange(surfaces.SIDE), rng.randrange(surfaces.SIDE)))
+        offset = (rng.randrange(surfaces.SIDE), rng.randrange(surfaces.SIDE))
+        # A part without a surface keeps the UVs it had.
+        if any("__" in mat.name for mat in obj.data.materials):
+            lay_surface(obj, offset)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in parts:
         obj.select_set(True)

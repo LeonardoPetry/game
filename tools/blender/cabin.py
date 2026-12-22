@@ -21,7 +21,7 @@
 # tests/game/test_cabin_models.gd checks it.
 #
 # Left out on purpose: the floor and the roof (still the scene's boxes), a
-# texture on the nails and behind the planks (under a pixel, or black), the
+# texture on the nails, on the rivets and behind the planks (under a pixel, or black), the
 # door's outer face, and the collision (the scene keeps its boxes).
 #
 # Run: see tools/blender/LEIAME.md.
@@ -47,6 +47,9 @@ FRAME = c.material("frame", "#46322A", rough=0.7, surface="wood")
 BEAM = c.material("beam", "#211511", rough=0.8, surface="wood")
 BACKING = c.material("backing", "#0D0705", rough=1.0)
 IRON = c.material("iron", "#180F0C", metallic=0.7, rough=0.55, surface="iron")
+# The rivets are smaller than a pixel of the surface: wearing it, each would take
+# one pixel at random and neighbours would differ.
+RIVET = c.material("rivet", "#180F0C", metallic=0.7, rough=0.55)
 NAIL = c.material("nail", "#362720", metallic=0.8, rough=0.45)
 
 # --- Walls ------------------------------------------------------------------
@@ -192,12 +195,12 @@ for y in (0.22, 0.8, 1.38):
     bpy.ops.object.transform_apply(scale=True, rotation=True)
     c.finish(tip, IRON, door)
     for x in (0.05, 0.17, 0.29, 0.41, 0.53):
-        c.stud(door, G(x, y, DT / 2 + 0.006), 0.008, IRON, flat_axis=1)
+        c.stud(door, G(x, y, DT / 2 + 0.006), 0.008, RIVET, flat_axis=1)
     bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.014, depth=0.09, location=G(0.016, y, DT / 2 + 0.004))
     c.finish(bpy.context.active_object, IRON, door, smooth=True)
 # Ring pull and bolt, on the side that opens
 c.gbox(door, 0.58, 0.66, 0.9, 1.02, DT / 2, DT / 2 + 0.006, IRON, bevel=0.002)
-c.stud(door, G(0.62, 0.99, DT / 2 + 0.008), 0.012, IRON, flat_axis=1)
+c.stud(door, G(0.62, 0.99, DT / 2 + 0.008), 0.012, RIVET, flat_axis=1)
 bpy.ops.mesh.primitive_torus_add(major_radius=0.04, minor_radius=0.006, location=G(0.62, 0.95, DT / 2 + 0.016),
                                  rotation=(70 * c.DEG, 0, 0), major_segments=20, minor_segments=6)
 c.finish(bpy.context.active_object, IRON, door, smooth=True)
@@ -224,7 +227,7 @@ for w in (0.115, 0.11, 0.12, 0.105):
 for xs in (-0.12, 0.12):
     c.gbox(hatch, HX + xs - 0.02, HX + xs + 0.02, 1.866, 1.872, HZ - HS + 0.03, HZ + HS + 0.03, IRON, bevel=0.002)
     for zs in (-0.15, -0.05, 0.05, 0.15):
-        c.stud(hatch, G(HX + xs, 1.866, HZ + zs), 0.007, IRON, flat_axis=2)
+        c.stud(hatch, G(HX + xs, 1.866, HZ + zs), 0.007, RIVET, flat_axis=2)
     bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.012, depth=0.07,
                                         location=G(HX + xs, 1.868, HZ + HS + 0.03), rotation=(0, 90 * c.DEG, 0))
     c.finish(bpy.context.active_object, IRON, hatch)

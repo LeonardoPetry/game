@@ -27,7 +27,7 @@ Os `.glb` vão para `assets/graphics/cabin/` (no Git LFS). Para gerar um só, ou
 "$BLENDER" --background --factory-startup --python tools/blender/bench.py -- /c/temp/modelos
 ```
 
-Depois de gerar, o Godot reimporta os `.glb` ao abrir o projeto (ou com `--import`). Rode `tests/game/test_cabin_models.gd`: ele confere que o relevo não fecha o vão da porta nem as janelas, que o pano da janela desce sem atravessar o marco, que o banco não entra na parede, que a porta gira na dobradiça que a lanterna não faz sombra na própria luz, e que as superfícies chegam ao modelo com o tom da paleta, os pixels do tamanho dos do piso e o veio no comprimento da peça.
+Depois de gerar, o Godot reimporta os `.glb` ao abrir o projeto (ou com `--import`). Rode `tests/game/test_cabin_models.gd`: ele confere que o relevo não fecha o vão da porta nem as janelas, que o pano da janela desce sem atravessar o marco, que o banco não entra na parede, que a porta gira na dobradiça, que a lanterna não faz sombra na própria luz, e que as superfícies chegam ao modelo com o tom da paleta, os pixels do tamanho dos do piso e o veio no comprimento da peça.
 
 ## Regras
 
@@ -36,7 +36,7 @@ Depois de gerar, o Godot reimporta os `.glb` ao abrir o projeto (ou com `--impor
   - **De onde vem:** `python tools/art_pipeline surface <original> assets/graphics/cabin/surface_<nome>.png` (ver `tools/art_pipeline/LEIAME.md`). Os originais estão em `arte/cabine/originais/`.
   - **Como chega ao modelo:** o `.glb` leva o tom e as UVs, sem imagem, e o nome do material diz a superfície (`wood__frame`). O `game/carriage/cabin_model_import.gd`, posto como `import_script` no `.import` dos quatro modelos, põe a textura na importação. Um modelo novo com superfície precisa dessa linha no `.import`.
   - **O pixel é do tamanho dos do piso e do teto** (128 px a cada 2 m), e **o veio segue o lado mais comprido de cada peça** (`lay_surface`). Uma peça partida em pedaços curtos teria o veio atravessado.
-  - **Ficam sem superfície** os pregos, os botões e as tachas, que têm cerca de um pixel, o fundo preto atrás das tábuas e a lanterna.
+  - **Ficam sem superfície** os pregos, os rebites, os botões e as tachas, que têm cerca de um pixel, o fundo preto atrás das tábuas e a lanterna.
 - **Coordenadas do jogo.** `common.G(x, y, z)` recebe um ponto do Godot (Y para cima) e devolve o do Blender (Z para cima). A exportação para glTF desfaz a troca, e o modelo cai onde a cena espera.
 - **Sem chama nem luz na lanterna.** A chama e a luz são do jogo (card #57: a chama mostra o óleo, e só ela tem a marca de vermelho). A cena desliga a sombra das peças da lanterna, senão o vidro e a cúpula prenderiam a luz.
 - **A colisão é da cena.** Os modelos são só imagem; as caixas de colisão continuam em `Walls`, no `game/carriage/carriage.tscn`.

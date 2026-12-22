@@ -8,6 +8,7 @@
 #                                      [--saida build/prancha-fresta] [--so-pagina]
 #   python tools/art_pipeline ground   <original> <saida.png>
 #   python tools/art_pipeline ground-end <pintura.png> [--altura 7]
+#   python tools/art_pipeline surface  <original> <saida.png> [--contraste 0.35]
 #
 # process: chroma key, mold of the kind (moldes.toml), reduction to the game size.
 # report:  the same processing in memory, then one line per image with its
@@ -28,6 +29,8 @@
 #          picture seen from above.
 # ground-end: prints the ground_color and the earth_height of a StopDef, from
 #          its painting in assets/graphics/stop/.
+# surface: the colourless texture of a material (card #123, surface.py) that the
+#          cabin's Blender models wear over their tones.
 #
 # Left out on purpose: writing into assets/graphics/ by itself. Which original
 # becomes a game asset is a decision of the two (arte/registro.csv, "situacao"),

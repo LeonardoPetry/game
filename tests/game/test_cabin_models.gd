@@ -178,6 +178,9 @@ func test_under_its_surface_a_part_keeps_its_palette_tone() -> void:
 		for surface: Dictionary in _surfaces(_part(path)):
 			var material: BaseMaterial3D = surface.material
 			var texture := material.albedo_texture
+			assert_not_null(texture, "%s of %s has no texture" % [material.resource_name, path])
+			if texture == null:
+				continue
 			if not means.has(texture):
 				means[texture] = _linear_mean(texture.get_image())
 			var seen := material.albedo_color.srgb_to_linear() * float(means[texture])
@@ -195,7 +198,11 @@ func test_the_surfaces_have_pixels_the_size_of_the_floor_s() -> void:
 	for path: String in SURFACED:
 		var checked := 0
 		for surface: Dictionary in _surfaces(_part(path)):
-			assert_eq((surface.material as BaseMaterial3D).albedo_texture.get_width(), floor_material.albedo_texture.get_width())
+			var texture := (surface.material as BaseMaterial3D).albedo_texture
+			assert_not_null(texture, "%s wears no texture" % path)
+			if texture == null:
+				continue
+			assert_eq(texture.get_width(), floor_material.albedo_texture.get_width())
 			for t: Dictionary in _uv_triangles(surface):
 				# Seen straight on: a slanted side is stretched, by up to 1.7.
 				if (t.normal as Vector3).abs()[(t.normal as Vector3).abs().max_axis_index()] < 0.999 or t.area < 0.0001:

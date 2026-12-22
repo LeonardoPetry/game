@@ -12,9 +12,10 @@
 # (decided by Leonardo on 16/12). There is no window to the front: the road
 # ahead is never seen.
 # The walls, the door, the bench, the hatch and the lantern are models made in
-# Blender by script (card #117, tools/blender/), in flat palette tones: the
-# relief takes the lantern's light and shadow, and the final shader gives it its
-# grain. The floor and the roof are still boxes with the art of card #76. The
+# Blender by script (card #117, tools/blender/), in palette tones: the relief
+# takes the lantern's light and shadow. All but the lantern wear a texture of
+# wood, iron or leather over the tone, given at import by
+# game/carriage/cabin_model_import.gd (card #123, a Proposal). The floor and the roof are still boxes with the art of card #76. The
 # collision is still boxes too, under Walls. The flame on the lantern's wick is
 # the game's, not the model's: it is the only place the player reads the oil
 # (card #57), shrinking and dimming the cabin as it burns, and gone when the
