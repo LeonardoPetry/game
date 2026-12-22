@@ -349,6 +349,15 @@ No código desde o card #89, com estes ajustes à Proposta acima (Proposta tamb�
 - **Vale para os rumores sobre personagens.** Os rumores sobre lugares, que viram anotações no mapa (ver "Mapa"), seguem como proposta.
 - **O rumor é uma dica, não uma certeza.** Saber que a costureira pisca muito só descarta essa suspeita. Na porta, o impostor ainda pode errar outras manias e comportamentos, ou até conhecer a mania e imitá-la, deixando escapar algo em outro ponto.
 
+**Proposta (22/12, card #130), no código:**
+
+- **Quando:** a cada volta ao refúgio, a primeira coisa que o recrutado diz no fogo é um rumor. Depois vêm as falas dele, e o rumor de novo, para quem não leu.
+- **Sobre quem:** alguém que ainda pode bater: não está dentro, nem se perdeu. Dois recrutados na mesma noite falam de pessoas diferentes. Depois da última expedição ninguém conta nada, porque ninguém mais vai bater.
+- **Sobre o quê:** numa volta a mania, na outra o ponto sensível. O assunto vai pelas expedições já feitas, nunca pela natureza. O impostor mente só quando o assunto é a mania; do ponto sensível, ele também diz a verdade. Descartado: só os humanos falarem do ponto sensível, como a tabela das fichas sugeria, porque ouvir um desses rumores provaria que a pessoa é humana.
+- **Sem sorteio:** quem fala de quem sai da volta e do lugar na roda, sem gerador nem campo no save. Descartado: sortear, que pediria um gerador novo e uma versão nova do save, para quatro visitantes e três expedições.
+- **Sem aviso na tela** de que aquilo é um rumor ou de que pode ser mentira.
+- Só quem já tem modelo 3D aparece no fogo, então por enquanto só o acendedor conta (os outros três esperam o card #135).
+
 ### Investigar custa caro (decidido)
 
 Cada visitante tem paciência para umas 3 ou 4 ações antes de desistir, forçar a porta ou ir embora: perguntar, abrir a fresta, olhar pelo periscópio, erguer a lanterna, esperar (um relâmpago, até o card #90). Investigar mais deixa a decisão mais fácil, mas cobra. Todos os custos abaixo entram, equilibrados (o card #85 troca "esperar um relâmpago" por "esperar" calado na porta, que pode trazer um relâmpago, e faz a paciência cair também com o tempo):

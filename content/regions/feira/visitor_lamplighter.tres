@@ -168,4 +168,7 @@ portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
 body = SubResource("Resource_body")
 fire_lines = Array[String](["line.lamplighter.fire.1", "line.lamplighter.fire.2", "line.lamplighter.fire.3", "line.lamplighter.fire.4", "line.lamplighter.fire.5"])
+quirk_rumor_key = "rumor.lamplighter.quirk"
+sore_rumor_key = "rumor.lamplighter.sore"
+lie_rumor_key = "rumor.lamplighter.lie"
 greeting = SubResource("Line_greeting")

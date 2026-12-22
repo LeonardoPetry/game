@@ -3,11 +3,13 @@
 # low on the screen with their name and their murmur. Pressing again completes
 # the line, then brings the next one, round and round (VisitorDef.fire_lines).
 # The lines are the same for a human and an impostor, and tell nothing that the
-# door made the player work for. No rule reads what was said and nothing is
-# saved: the talk is only this screen's.
+# door made the player work for. Before them, once for each return to the refuge,
+# comes a rumor about somebody who may still knock (card #130), which the core
+# picks and may be a lie (RunRules.fire_rumor); after all the lines it comes again.
+# No rule reads what was said and nothing is saved: the talk is only this screen's.
 # The murmur does not go through the door's bus: out here nothing muffles it.
-# Left out on purpose: rumors about the other visitors (card #130), trades (card
-# #129) and answers of the player.
+# Left out on purpose: trades (card #129), answers of the player, and any sign that
+# what was told is a rumor or may be a lie.
 class_name FireTalk
 extends VBoxContainer
 
@@ -30,6 +32,9 @@ var _speaker := &""
 var _elapsed := 0.0
 # The next line of each one, in the run it was counted in.
 var _next: Dictionary[StringName, int] = {}
+# The last rumor each one told in that run, and the lines said since.
+var _rumor: Dictionary[StringName, String] = {}
+var _since_rumor: Dictionary[StringName, int] = {}
 var _run: RunRules
 
 
@@ -86,12 +91,12 @@ func _on_talked(visitor_id: StringName) -> void:
 	if _run != Game.rules:
 		_run = Game.rules
 		_next.clear()
-	var turn: int = _next.get(visitor_id, 0)
-	_next[visitor_id] = turn + 1
+		_rumor.clear()
+		_since_rumor.clear()
 	_speaker = visitor_id
 	_elapsed = 0.0
 	_who.text = def.name_key
-	_line.text = def.fire_lines[turn % def.fire_lines.size()]
+	_line.text = _next_line(def)
 	_line.visible_ratio = 0.0
 	modulate.a = 1.0
 	visible = true
@@ -99,6 +104,21 @@ func _on_talked(visitor_id: StringName) -> void:
 	var rider := (posts.carriage.get_node(^"Camp") as RefugeCamp).circle.rider_of(visitor_id)
 	if rider != null:
 		rider.look_for(_spelling_seconds() + SHOWN_SECONDS)
+
+
+# The rumor first when there is a new one, then the lines from where they were, and
+# the rumor again after all of them, for whoever missed it.
+func _next_line(def: VisitorDef) -> String:
+	var rumor := Game.rules.fire_rumor(def.id)
+	var since: int = _since_rumor.get(def.id, 0)
+	if rumor != "" and (_rumor.get(def.id, "") != rumor or since >= def.fire_lines.size()):
+		_rumor[def.id] = rumor
+		_since_rumor[def.id] = 0
+		return rumor
+	_since_rumor[def.id] = since + 1
+	var turn: int = _next.get(def.id, 0)
+	_next[def.id] = turn + 1
+	return def.fire_lines[turn % def.fire_lines.size()]
 
 
 # Whoever spoke is left behind as the carriage rides off, or with their run.

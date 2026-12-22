@@ -321,6 +321,13 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
 		for key: String in visitor_def.fire_lines:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
+		var rumors: Array[String] = [visitor_def.quirk_rumor_key, visitor_def.sore_rumor_key, visitor_def.lie_rumor_key]
+		if rumors.any(func(key: String) -> bool: return key != ""):
+			if not visitor_def.has_rumors():
+				problems.append("%s: a visitor has all three rumors or none" % visitor_def.id)
+			for key: String in rumors:
+				if key != "":
+					problems.append_array(_check_key(visitor_def.id, key, translation))
 		if not VisitorDef.HELD_REACTIONS.has(visitor_def.held_reaction):
 			problems.append("%s: held reaction '%s' is none of %s" % [visitor_def.id, visitor_def.held_reaction, VisitorDef.HELD_REACTIONS])
 		if visitor_def.patience < 1:

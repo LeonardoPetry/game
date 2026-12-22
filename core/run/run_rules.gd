@@ -307,6 +307,32 @@ func at_fire() -> Array[StringName]:
 	return sitting
 
 
+## What one at the fogueira tells of somebody who may still knock (card #130;
+## docs/brainstorm.md, "Rumores do refúgio"), as a translation key; "" with
+## nobody to speak of. One rumor for each return to the refuge: whom it is about
+## and whether it is about the mania or the sore point go by the expeditions so
+## far, never by the nature of who tells it. An impostor bends only the mania:
+## if they never spoke of a sore point, hearing of one would prove a human.
+## Nothing is drawn, so nothing is saved and asking again changes nothing.
+func fire_rumor(teller: StringName) -> String:
+	var seat := at_fire().find(teller)
+	if seat < 0 or not can_set_out():
+		return ""
+	var coming: Array[VisitorDef] = []
+	for def: VisitorDef in _content.visitors():
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and visitor.place == VisitorInstance.AWAY and def.has_rumors():
+			coming.append(def)
+	if coming.is_empty():
+		return ""
+	# The first return is turn 0; a save may sit at the fire before any.
+	var turn := maxi(0, state.facts.count(FactTypes.REGION_ENTERED) - 1)
+	var about := coming[(turn + seat) % coming.size()]
+	if turn % 2 == 1:
+		return about.sore_rumor_key
+	return about.lie_rumor_key if state.visitors[teller].nature == VisitorInstance.IMPOSTOR else about.quirk_rumor_key
+
+
 ## Where one at the fogueira rides in the next expedition: VisitorInstance.INSIDE,
 ## VisitorInstance.ON_STEP or ChooseTraveller.STAYS; &"" for one not at it.
 func travel_place(visitor_id: StringName) -> StringName:

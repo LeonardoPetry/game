@@ -94,6 +94,33 @@ func test_a_missing_line_for_the_fire_is_an_error() -> void:
 	_assert_has_error(ContentDB.from_defs([visitor], _translation_for(visitor)), "line.a.fire.not_translated")
 
 
+# What the others tell of a visitor at the fire (card #130): the mania, the sore
+# point and the lie, each with its text.
+func test_every_visitor_has_the_three_rumors() -> void:
+	for visitor: VisitorDef in ContentDB.load_dir().visitors():
+		for key: String in [visitor.quirk_rumor_key, visitor.sore_rumor_key, visitor.lie_rumor_key]:
+			assert_ne(key, "", visitor.id)
+		assert_eq(visitor.quirks.size(), 1, "%s: the rumor speaks of one mania" % visitor.id)
+		assert_not_null(visitor.sore_point, visitor.id)
+
+
+func test_a_rumor_without_its_text_is_an_error() -> void:
+	for missing: String in ["quirk", "sore", "lie"]:
+		var visitor := ContentFixture.with_rumors(_visitor())
+		var translation := _translation_for(visitor)
+		for matter: String in ["quirk", "sore", "lie"]:
+			if matter != missing:
+				translation.add_message("%s.%s" % [visitor.id, matter], "boato")
+		_assert_has_error(ContentDB.from_defs([visitor], translation), "%s.%s" % [visitor.id, missing])
+
+
+# Half of them would leave whoever tells it without the lie, or the truth.
+func test_a_visitor_with_only_some_rumors_is_an_error() -> void:
+	var visitor := ContentFixture.with_rumors(_visitor())
+	visitor.lie_rumor_key = ""
+	_assert_error([visitor], "all three rumors")
+
+
 func test_an_unknown_checkpoint_is_an_error() -> void:
 	var rule := _rule()
 	rule.checkpoint = &"midnight"

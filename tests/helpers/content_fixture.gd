@@ -57,6 +57,14 @@ static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:
 	return def
 
 
+# What the others tell of them at the refuge's fire (card #130).
+static func with_rumors(def: VisitorDef) -> VisitorDef:
+	def.quirk_rumor_key = "%s.quirk" % def.id
+	def.sore_rumor_key = "%s.sore" % def.id
+	def.lie_rumor_key = "%s.lie" % def.id
+	return def
+
+
 static func investigation(id: StringName, patience_cost: int = 1) -> InvestigationDef:
 	var def := InvestigationDef.new()
 	def.id = id
