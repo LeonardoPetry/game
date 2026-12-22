@@ -1,6 +1,6 @@
-# Pipeline de som (cards #38, #46 e #111)
+# Pipeline de som (cards #38, #46, #111 e #138)
 
-Tem dois trabalhos: o ambiente em loop (`loop`, card #38) e as sílabas das vozes (`syllables` e `murmur`, cards #46 e #111).
+Tem três trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138) e as sílabas das vozes (`syllables` e `murmur`, cards #46 e #111).
 
 ## Ambiente em loop
 
@@ -32,6 +32,19 @@ python tools/audio_pipeline loop <original.wav> <saida.wav> [--start S] [--end S
 O caminho de saída é sempre quem roda que escolhe: virar som do jogo é uma decisão dos dois, registrada na coluna `situacao` do `som/registro.csv`.
 
 No Godot, o `.import` de cada WAV de loop precisa de `edit/loop_mode=2` (repetir para a frente). Com o padrão (`0`), o som toca uma vez e para, porque os WAVs gerados aqui não trazem marcação de loop.
+
+O original pode ser WAV ou qualquer formato que o PyAV leia, como o MP3 das prévias do Freesound.
+
+## Sons que tocam uma vez
+
+```
+python tools/audio_pipeline clip <original> <saida.wav> --start S --end S
+python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
+```
+
+- Corta o trecho, junta os canais num só, faz fades curtos nas pontas e deixa todos no mesmo nível (os 50 ms mais altos em -14 dBFS, pico até -1 dBFS). Assim o volume em `game/sound/game_sounds.gd` diz quão alto é o som no jogo, e não como ele foi gravado.
+- Com `--at`, tira uma tomada de `--length` segundos de cada início e grava `<saida>_1.wav`, `<saida>_2.wav`...: é como uma caminhada vira passos soltos. Se uma tomada não couber no som, nenhuma é gravada.
+- O comando de cada som do jogo está na coluna `alteracoes` do `creditos/sons.csv`.
 
 ## Sílabas das vozes
 

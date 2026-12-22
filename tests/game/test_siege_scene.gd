@@ -234,6 +234,26 @@ func test_faces_press_on_the_window_only_in_the_siege() -> void:
 
 
 # Where a named figure stands on the current camera's view, as a share of it.
+# Card #138: the hands beat on every wall, and the crowd is heard until the
+# carriage leaves it behind.
+func test_the_crowd_is_heard_only_in_the_siege() -> void:
+	var sounds := _main.get_node("WorldView/World/Carriage/Sounds") as GameSounds
+	var crowd := sounds.get_node("Crowd") as AudioStreamPlayer
+	var heard: Array[StringName] = []
+	sounds.played.connect(func(sound: StringName) -> void: heard.append(sound))
+	sounds.advance(3.0)
+	assert_false(crowd.playing)
+	assert_does_not_have(heard, GameSounds.SIEGE_HAND)
+	_go_to_siege()
+	for second: int in 10:
+		sounds.advance(1.0)
+	assert_true(crowd.playing)
+	assert_gt(heard.count(GameSounds.SIEGE_HAND), 4)
+	Game.start_run(SEED)
+	sounds.advance(3.0)
+	assert_false(crowd.playing, "the crowd came along")
+
+
 func _share_of(visitor_id: StringName) -> Vector2:
 	var camera := _view.get_viewport().get_camera_3d()
 	var figure := _view.crowd().get_node(String(visitor_id).replace(".", "_")) as Node3D

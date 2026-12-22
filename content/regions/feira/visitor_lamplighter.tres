@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/lamplighter.wav" id="21_murmur"]
+[ext_resource type="AudioStream" path="res://assets/audio/door/knock_lamplighter.wav" id="22_knock"]
 [ext_resource type="Script" path="res://content/defs/body_def.gd" id="22_body"]
 [ext_resource type="PackedScene" path="res://assets/graphics/visitors/lamplighter.glb" id="23_model"]
 [ext_resource type="Texture2D" path="res://assets/graphics/visitors/lamplighter_albedo.png" id="24_albedo"]
@@ -166,6 +167,7 @@ sore_point = ExtResource("7_sore_point")
 quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
+knock = ExtResource("22_knock")
 body = SubResource("Resource_body")
 fire_lines = Array[String](["line.lamplighter.fire.1", "line.lamplighter.fire.2", "line.lamplighter.fire.3", "line.lamplighter.fire.4", "line.lamplighter.fire.5"])
 morning_key = "line.lamplighter.morning"

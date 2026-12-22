@@ -5,8 +5,7 @@
 # 96 kHz / 24 bits). Godot loops a WAV by itself, so the seam has to be inside
 # the file: the end is crossfaded into the start.
 #
-# Only the standard library and numpy (already pinned for the art pipeline), so
-# no new dependency: no ffmpeg, no scipy. Left out on purpose: loudness
+# The standard library and numpy, and PyAV only for an original that is not WAV. Left out on purpose: loudness
 # normalization. The levels of the mix were chosen by ear on the originals'
 # previews (card #38), so the file keeps the original level and the volume
 # lives in the scene, in decibels.
@@ -35,6 +34,26 @@ def read_wav(path):
     else:
         raise ValueError("%s: %d-bit PCM is not supported" % (path, width * 8))
     return data.reshape(-1, channels), rate
+
+
+def read_audio(path):
+    """read_wav for any format: what is not WAV is read by PyAV, imported only
+    for it. The bank's MP3 previews need it (card #138)."""
+    if path.lower().endswith(".wav"):
+        return read_wav(path)
+    import av
+
+    with av.open(path) as container:
+        rate = container.streams.audio[0].codec_context.sample_rate
+        to_planes = av.AudioResampler(format="fltp")
+        parts = [
+            plane.to_ndarray().T.astype(np.float64)
+            for frame in container.decode(audio=0)
+            for plane in to_planes.resample(frame)
+        ]
+    if not parts:
+        raise ValueError("%s: nenhum som dentro" % path)
+    return np.concatenate(parts), rate
 
 
 def write_wav(path, samples, rate):

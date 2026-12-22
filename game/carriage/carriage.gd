@@ -86,6 +86,13 @@
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
+## The door shook under a knock (by the visitor's id), a shove of the contest
+## (SHOVE) or the siege's hands (HANDS), this hard against a calm knock's:
+## game/sound/game_sounds.gd makes it heard.
+signal knocked(by: StringName, strength: float)
+
+const SHOVE := &"shove"
+const HANDS := &"hands"
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
 ## How far the door swings out for the gap. 26°, decided by Matheus on 16/12
@@ -401,6 +408,11 @@ func _raised_beside_door() -> bool:
 	return _lantern_raised and not _raise_carried_off
 
 
+## How far open the door is going, in radians: 0 shut, more ajar, most wide open.
+func door_swing() -> float:
+	return OPEN_ANGLE if _door_open or _refuge_open else (GAP_ANGLE if _gap_open else 0.0)
+
+
 ## Whether a knock is shaking the door now.
 func knock_shaking() -> bool:
 	return _shaking > 0.0
@@ -456,6 +468,7 @@ func _knock_on(delta: float) -> void:
 		_siege_bang = besieged and not _pushed
 		_shaking = KNOCK_SECONDS
 		_dust.restart()
+		knocked.emit(SHOVE if _pushed else HANDS if besieged else _knocker, _knock_strength)
 
 
 # A lantern raised or in hand is not there to be found by the sight, which would
@@ -647,8 +660,7 @@ func _furniture_boxes() -> Array[AABB]:
 # there nobody would hold it.
 func _settle(weight: float) -> void:
 	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _knock_strength * _shaking / KNOCK_SECONDS
-	var swing := OPEN_ANGLE if _door_open or _refuge_open else (GAP_ANGLE if _gap_open else 0.0)
-	_door_angle = lerpf(_door_angle, swing, weight)
+	_door_angle = lerpf(_door_angle, door_swing(), weight)
 	_door_hinge.rotation.y = _door_angle + shake
 	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0
 	_cabin.position = _cabin_rest + Vector3(0.0, 0.0, jolt)

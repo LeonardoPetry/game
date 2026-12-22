@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://game/carriage/hanging_things.gd" id="52_hanging_things"]
 [ext_resource type="PackedScene" path="res://game/carriage/carriage_exterior.tscn" id="53_exterior"]
 [ext_resource type="PackedScene" path="res://game/refuge/camp.tscn" id="54_camp"]
+[ext_resource type="Script" path="res://game/sound/game_sounds.gd" id="138_sounds"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -545,6 +546,9 @@ stage = NodePath("../Stage")
 seat = NodePath("../Walker/Eyes")
 
 [node name="Ambience" parent="." instance=ExtResource("16_ambience")]
+
+[node name="Sounds" type="Node3D" parent="."]
+script = ExtResource("138_sounds")
 
 [node name="Portrait" parent="." instance=ExtResource("3_portrait")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)

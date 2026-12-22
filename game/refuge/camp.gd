@@ -44,6 +44,11 @@ const SCENERY_SEED := 97
 ## Where the fire burns, from the foot of the door: five metres out, a little to
 ## the right, so the door frames it.
 const FIRE := Vector3(0.5, 0.0, -5.5)
+## The fire's crackle (card #138): its volume, and within how many metres it is
+## whole; from there it fades, so it is louder by the fire than from the cabin.
+const FIRE_SOUND := preload("res://assets/audio/refuge/fire.wav")
+const FIRE_VOLUME := 4.0
+const FIRE_NEAR := 2.5
 ## How far the clearing reaches from the fire, flat, before the ground rises
 ## into the bank that closes it, and where the fence stands.
 const CLEARING := 9.0
@@ -339,6 +344,16 @@ func _fire() -> void:
 	_fire_light.light_cull_mask = LIT
 	_fire_light.position = FIRE + Vector3(0.0, 0.8, 0.0)
 	add_child(_fire_light)
+	# With the camp's process off on the road, the sound stops with it.
+	var sound := AudioStreamPlayer3D.new()
+	sound.name = "FireSound"
+	sound.stream = FIRE_SOUND
+	sound.bus = &"Exterior"
+	sound.volume_db = FIRE_VOLUME
+	sound.unit_size = FIRE_NEAR
+	sound.autoplay = true
+	sound.position = FIRE + Vector3(0.0, 0.4, 0.0)
+	add_child(sound)
 
 
 func _embers() -> void:
