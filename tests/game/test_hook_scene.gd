@@ -15,6 +15,7 @@ const FRAME := 1.0 / 30.0
 const Stage := preload("res://game/stage/stage.gd")
 const KNOCKER := &"visitor.knocker"
 const Portrait := preload("res://game/door/portrait.gd")
+const Carriage := preload("res://game/carriage/carriage.gd")
 const LANTERN := ContentFixture.LANTERN
 const DARK := ContentFixture.FIND_DARK
 const PULL := &"hook_pull"
@@ -67,6 +68,17 @@ func test_the_hook_is_offered_once_a_search_showed_something() -> void:
 	assert_true(_posts().leave())
 	assert_true(_seat().current)
 	assert_eq(_count(FactTypes.HOOK_THROWN), 0, "putting it away threw it")
+
+
+# REGRESSÃO — review of card #189: at the hatch the head is over the roof, so the
+# shut door muffles nothing there, or the catch and the snap sink under the rain.
+func test_at_the_hatch_the_outside_is_heard_as_with_the_door_open() -> void:
+	_at_stop({})
+	assert_almost_eq(_outside_cutoff(), Carriage.OUTSIDE_SHUT_HZ, 1.0)
+	_enter_hatch()
+	assert_gt(_outside_cutoff(), Carriage.MUFFLE_OPEN_HZ * 0.95)
+	assert_true(_posts().leave())
+	assert_almost_eq(_outside_cutoff(), Carriage.OUTSIDE_SHUT_HZ, 1.0)
 
 
 # Card #88: getting up from the hatch puts the hook away, but not while it flies
@@ -612,6 +624,12 @@ func _seat() -> Camera3D:
 
 func _posts() -> CabinPosts:
 	return _main.get_node("Posts") as CabinPosts
+
+
+# Once the carriage, which _step leaves alone, has settled.
+func _outside_cutoff() -> float:
+	simulate(_main.find_child("Carriage", true, false), 60, FRAME)
+	return (AudioServer.get_bus_effect(AudioServer.get_bus_index(&"Exterior"), 0) as AudioEffectLowPassFilter).cutoff_hz
 
 
 func _enter_hatch() -> void:

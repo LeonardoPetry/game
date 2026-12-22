@@ -76,7 +76,8 @@
 # The door also muffles the voice of whoever is beyond it (card #46): the Door
 # bus's low-pass, which the Voices bus goes through (docs/arquitetura.md,
 # section 12), opens as the door swings, so the gap lets the voice in. What sounds
-# outside, on the Exterior bus, opens with it too (card #189).
+# outside, on the Exterior bus, opens with it too, and at the hatch, where the
+# head is over the roof (card #189).
 # In the Feira's siege (card #49) the crowd's hands bang on the door, quicker
 # and harder than a knock, while nobody is at it, and each bang jolts the cabin
 # around the player: the carriage rocks with the crowd.
@@ -86,7 +87,7 @@
 # Decoration (section 6): it touches no rule and draws from no generator.
 # Left out on purpose: the red accent mark on the flame (the shader card, #40),
 # the door's and the flame's sound, which come with their cards, and letting the
-# outside in by the windows: only the door does.
+# outside in by the windows: only the door and the hatch do.
 extends Node3D
 
 const Portrait := preload("res://game/door/portrait.gd")
@@ -115,8 +116,8 @@ const MUFFLE_SHUT_HZ := 800.0
 const MUFFLE_GAP_HZ := 6000.0
 const MUFFLE_OPEN_HZ := 20500.0
 ## The same for the Exterior bus with the door shut (card #189, Proposta): the rain
-## loses its hiss, some 3 dB. Dulled as much as the voice, the scream and the hook's
-## sounds would lose 10 to 15 dB, and they tell the player what happened.
+## loses its hiss, some 3 dB. Dulled as much as the voice, the scream would lose
+## 11 dB, and it tells the player what happened.
 const OUTSIDE_SHUT_HZ := 1200.0
 ## How quickly the door and the lantern reach where the core put them.
 const SETTLE_RATE := 6.0
@@ -273,6 +274,9 @@ var _siege_bang := false
 var _knock_strength := 1.0
 # Where the door swings to, kept apart from the shake laid over it.
 var _door_angle := 0.0
+# How open the cabin is to what sounds outside, as a swing of the door: the door's
+# own, or wide open at the hatch.
+var _outside_angle := 0.0
 # A visitor pushes against the door the player holds (card #94).
 var _pushed := false
 # Where the roof's lens was aimed, at the visitor standing at the door.
@@ -547,12 +551,12 @@ static func muffle_cutoff(angle: float, shut_hz := MUFFLE_SHUT_HZ) -> float:
 # The buses outlive the cabin: leaving it, the door is shut again for the ear,
 # or the next voices would be heard as through an open gap.
 func _exit_tree() -> void:
-	_muffle_for(0.0)
+	_muffle_for(0.0, 0.0)
 
 
-static func _muffle_for(angle: float) -> void:
-	_set_muffle(&"Door", muffle_cutoff(angle))
-	_set_muffle(&"Exterior", muffle_cutoff(angle, OUTSIDE_SHUT_HZ))
+static func _muffle_for(door: float, outside: float) -> void:
+	_set_muffle(&"Door", muffle_cutoff(door))
+	_set_muffle(&"Exterior", muffle_cutoff(outside, OUTSIDE_SHUT_HZ))
 
 
 # The filter is the bus layout's own resource, read by the mixer as it plays,
@@ -688,7 +692,9 @@ func _settle(weight: float) -> void:
 	_door_hinge.rotation.y = _door_angle + shake
 	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0
 	_cabin.position = _cabin_rest + Vector3(0.0, 0.0, jolt)
-	_muffle_for(_door_angle)
+	var at_hatch := Game.rules != null and Game.rules.state.post == RunState.POST_HATCH
+	_outside_angle = lerpf(_outside_angle, OPEN_ANGLE if at_hatch else door_swing(), weight)
+	_muffle_for(_door_angle, _outside_angle)
 	var at_window := Game.rules != null and Game.rules.state.post == RunState.POST_WINDOW and not hands_on_map
 	var target := _lantern_rest
 	var held := true
