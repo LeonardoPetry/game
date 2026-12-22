@@ -229,10 +229,30 @@ func test_the_goal_goes_from_the_look_to_the_way_out() -> void:
 	assert_eq(_trial.goal(), tr("ui.trial.goal_fish"))
 
 
-func test_the_light_goes_and_comes_back_when_he_takes_whoever_is_outside() -> void:
-	_trial._go_dark()
-	assert_true(_trial._carriage.get(&"blackout"))
-	assert_true(await _until(func() -> bool: return not _trial._carriage.get(&"blackout")))
+# Leonardo's game on 22/12: with the lantern out, the bride was taken in a picture all
+# black, as at the player's own end, and he thought he had died.
+func test_whoever_is_outside_is_taken_in_the_gloom_and_never_in_the_black() -> void:
+	assert_true(Game.submit(PutOutLantern.new()))
+	var ambient: Environment = _trial._carriage.get(&"_ambient")
+	assert_true(await _until(func() -> bool: return ambient.ambient_light_energy > 1.0), "the eyes are used to the dark")
+	_trial._dim_the_light()
+	await wait_process_frames(2)
+	assert_false(_trial._carriage.get(&"blackout"), "the black is only the player's end")
+	assert_between(ambient.ambient_light_energy, 0.7, 0.95, "darker than with the lantern out, and still a cabin")
+	assert_true(await _until(func() -> bool: return ambient.ambient_light_energy > 1.0), "the light comes back")
+
+
+func test_the_passenger_says_it_was_not_us_once_the_light_is_back() -> void:
+	await _to_the_stop()
+	_trial._at_stop = 2000.0
+	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == TrialScene.KNOCKER))
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial._carriage.get(&"dimmed")))
+	assert_false(_trial._said.has("ui.trial.says_taken"), "not over the scream")
+	assert_true(await _until(func() -> bool: return _trial._said.has("ui.trial.says_taken")))
+	assert_false(_trial._carriage.get(&"dimmed"))
+	assert_string_contains(_trial.goal(), tr("visitor.bride.name"))
+	assert_eq(_trial.part, Part.STOP, "the game goes on")
 
 
 func test_the_map_is_shut_on_the_road_and_open_at_the_stop() -> void:

@@ -1016,7 +1016,7 @@ msgstr "Aguente até o fim da estrada."
 
 #. Trecho de teste, no alto: depois que ele leva alguém; {who} é o nome.
 msgid "ui.trial.goal_taken"
-msgstr "Ele levou alguém: {who}."
+msgstr "Ele levou alguém: {who}. Você continua aqui."
 
 #. Trecho de teste, no alto: com o gancho na mão.
 msgid "ui.trial.goal_throw"
@@ -1053,6 +1053,10 @@ msgstr "Gire a manivela. Rápido demais, faz barulho e ele se apressa."
 #. Trecho de teste, no alto: a corda tremendo.
 msgid "ui.trial.goal_let_go"
 msgstr "A corda treme. Solte um pouco, ou puxam de volta."
+
+#. Trecho de teste, fala do acendedor: ele levou quem estava lá fora (a noiva).
+msgid "ui.trial.says_taken"
+msgstr "Levou ela. A gente, ainda não."
 
 #. Trecho de teste, fala do acendedor: algo puxou a corda de volta.
 msgid "ui.trial.says_rope"
