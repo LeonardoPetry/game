@@ -243,25 +243,64 @@ func test_under_the_map_the_sight_uses_nothing() -> void:
 # what the sight finds, and interact rolls it back up. Through the sight, as
 # played.
 func test_the_rolled_cloth_comes_down_and_goes_back_up() -> void:
-	var cloth := _carriage().get_node("Cabin/WindowCloth") as Node3D
+	await _play_with_the_cloth("Cabin/WindowCloth", func() -> bool: return Game.rules.window_covered())
+
+
+# Card #127, asked by Leonardo: the left window has the same cloth, and each one
+# moves alone: with a mesh shared between them, both would unroll together.
+func test_the_left_cloth_comes_down_and_goes_back_up_alone() -> void:
+	var left := _carriage().get_node("Cabin/LeftWindowCloth") as Node3D
+	var right := _carriage().get_node("Cabin/WindowCloth") as Node3D
+	Game.submit(CoverWindow.new(true))
+	left.call(&"_process", 1.0)
+	right.call(&"_process", 1.0)
+	assert_false((right.get_node("Sheet") as MeshInstance3D).visible, "the right cloth followed the left one")
+	assert_almost_eq(((right.get_node("Roll") as MeshInstance3D).mesh as CylinderMesh).top_radius, 0.04, 0.001, "the right roll thinned with the left one")
+	Game.submit(UncoverWindow.new(true))
+	left.call(&"_process", 1.0)
+	await _play_with_the_cloth("Cabin/LeftWindowCloth", func() -> bool: return Game.rules.left_window_covered())
+	assert_false(Game.rules.window_covered())
+
+
+# A run loaded with the left cloth down opens with it down, at once, and a run
+# swapped in rolls it to where that run has it.
+func test_the_left_cloth_follows_a_run_loaded_or_swapped_in() -> void:
+	Game.submit(CoverWindow.new(true))
+	var carriage := (load("res://game/carriage/carriage.tscn") as PackedScene).instantiate()
+	add_child_autofree(carriage)
+	var left := carriage.get_node("Cabin/LeftWindowCloth") as Node3D
+	assert_eq(left.get(&"shown"), 1.0, "the cloth of a loaded run is not down")
+	assert_true((left.get_node("Sheet") as MeshInstance3D).visible)
+	assert_eq(carriage.get_node("Cabin/WindowCloth").get(&"shown"), 0.0, "the right cloth is down too")
+	Game.start_run(SEED)
+	left.call(&"_process", 1.0)
+	assert_eq(left.get(&"shown"), 0.0, "the cloth of the run before stayed down")
+
+
+func _play_with_the_cloth(path: String, is_covered: Callable) -> void:
+	var cloth := _carriage().get_node(path) as Node3D
 	var sheet := cloth.get_node("Sheet") as MeshInstance3D
 	assert_false(sheet.visible, "the cloth hangs down from the start")
 	assert_true((cloth.get_node("Ties") as Node3D).visible, "the roll is not tied")
-	_aim_at(cloth.global_position)
+	# From the cloth's own side of the cabin: the sight reaches 1.1 m.
+	var side := 0.2 * signf(cloth.position.x)
+	_aim_at(cloth.global_position, side)
 	await wait_physics_frames(2)
 	assert_eq(_walker().aimed(), cloth.get_node("Pick"), "the sight misses the rolled cloth")
 	assert_true(_posts().can_use(_walker().aimed()))
+	assert_eq(_posts().verb_of(_walker().aimed()), "ui.use.cover_window")
 	_posts()._unhandled_input(_interact())
-	assert_true(Game.rules.window_covered())
+	assert_true(is_covered.call())
 	cloth.call(&"_process", 1.0)
 	assert_true(sheet.visible)
 	assert_almost_eq((sheet.mesh as QuadMesh).size.y, 0.64, 0.001, "the cloth stopped short of the sill")
 	assert_false((cloth.get_node("Ties") as Node3D).visible)
-	_aim_at(cloth.global_position + Vector3(0.0, -0.3, 0.0))
+	_aim_at(cloth.global_position + Vector3(0.0, -0.3, 0.0), side)
 	await wait_physics_frames(2)
 	assert_eq(_walker().aimed(), cloth.get_node("Pick"), "the sight misses the cloth let down")
+	assert_eq(_posts().verb_of(_walker().aimed()), "ui.use.uncover_window")
 	_posts()._unhandled_input(_interact())
-	assert_false(Game.rules.window_covered())
+	assert_false(is_covered.call())
 	cloth.call(&"_process", 1.0)
 	assert_false(sheet.visible)
 
@@ -388,9 +427,9 @@ func _caption() -> Label:
 
 
 # Stands the player in the middle of the cabin, looking at this point.
-func _aim_at(point: Vector3) -> void:
+func _aim_at(point: Vector3, from_x := 0.2) -> void:
 	var walker := _walker()
-	walker.global_position = Vector3(0.2, 0.0, 0.2)
+	walker.global_position = Vector3(from_x, 0.0, 0.2)
 	var at := point - (walker.global_position + Vector3(0.0, CabinWalker.EYE_HEIGHT, 0.0))
 	walker.angles = Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
 	walker.place_eyes(1.0)

@@ -1,8 +1,8 @@
 # The cabin's models of card #117 (tools/blender/): the walls, the door, the
 # bench, the hatch, the lantern and the periscope (card #124) made in Blender
 # replace the boxes and the sprite of cards #42 and #76. Their relief must stay clear of what moves or is
-# seen through: the door's opening, the windows, the cloth that unrolls over the
-# right window (card #98), the back wall behind the bench; and the lantern's
+# seen through: the door's opening, the windows, the cloths that unroll over the
+# windows (cards #98 and #127), the back wall behind the bench; and the lantern's
 # body must not shadow the light that burns inside it.
 #
 # Each test reads the triangles of the models as the scene places them.
@@ -21,6 +21,8 @@ const WINDOW_Z := Vector2(-0.079, 0.429)
 const SURFACED: Array[String] = ["Cabin/CabinWalls", "%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Bench", "Cabin/Periscope/Body"]
 const SURFACE_METRES := 2.0
 const PALETTE := "res://assets/graphics/palette/palette.png"
+# The left wall seen as the right one.
+const MIRRORED := Transform3D(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3.ZERO)
 
 var _carriage: Node3D
 
@@ -48,28 +50,46 @@ func test_the_side_windows_are_clear_of_the_walls() -> void:
 # REGRESSÃO — review of #117: read by vertices, the test missed the sill, whose
 # corners stand past the cloth's sides; it reads each triangle's box.
 func test_the_cloth_comes_down_clear_of_the_window_frame() -> void:
-	var cloth := _part("Cabin/WindowCloth")
+	_assert_comes_down_clear("Cabin/WindowCloth", Transform3D.IDENTITY)
+
+
+# The left one too (card #127): the walls mirrored, so it reads as the right.
+func test_the_left_cloth_comes_down_clear_of_the_window_frame() -> void:
+	_assert_comes_down_clear("Cabin/LeftWindowCloth", MIRRORED)
+
+
+func _assert_comes_down_clear(path: String, into: Transform3D) -> void:
+	var cloth := _part(path)
+	var at := into * cloth.global_position
 	var width := ((cloth.get_node("Sheet") as MeshInstance3D).mesh as QuadMesh).size.x
 	var drop: float = (cloth.get_script() as Script).get_script_constant_map()[&"DROP"]
-	var region := AABB(Vector3(0.0, cloth.global_position.y - drop, cloth.global_position.z - width / 2.0),
+	var region := AABB(Vector3(0.0, at.y - drop, at.z - width / 2.0),
 			Vector3(2.0, drop, width))
 	# By each triangle's box: the sill's front has its corners past the cloth's
 	# sides, and only its middle stands behind it.
 	var nearest := INF
 	var faces := _faces(_part("Cabin/CabinWalls"))
 	for i: int in range(0, faces.size(), 3):
-		var box := _bounds(faces.slice(i, i + 3), Transform3D.IDENTITY)
+		var box := _bounds(faces.slice(i, i + 3), into)
 		if box.intersects(region):
 			nearest = minf(nearest, box.position.x)
 	assert_lt(nearest, INF, "no wall behind the cloth")
-	assert_gt(nearest - cloth.global_position.x, 0.005, "the window's frame pokes through the cloth")
+	assert_gt(nearest - at.x, 0.005, "the window's frame pokes through the cloth")
 
 
 # REGRESSÃO — review of #117: rolled up, the cloth is a roll tied over the
 # window (card #98), at its full radius, and it sank 1.6 cm into the rail and
 # the frame over the window: nothing of the wall may sink into it.
 func test_the_rolled_cloth_is_clear_of_the_wall() -> void:
-	var cloth := _part("Cabin/WindowCloth")
+	_assert_rolled_clear("Cabin/WindowCloth")
+
+
+func test_the_left_rolled_cloth_is_clear_of_the_wall() -> void:
+	_assert_rolled_clear("Cabin/LeftWindowCloth")
+
+
+func _assert_rolled_clear(path: String) -> void:
+	var cloth := _part(path)
 	var roll := cloth.get_node("Roll") as MeshInstance3D
 	var radius: float = (cloth.get_script() as Script).get_script_constant_map()[&"ROLL_FULL"]
 	var half_length := (roll.mesh as CylinderMesh).height / 2.0

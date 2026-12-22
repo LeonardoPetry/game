@@ -2,7 +2,8 @@
 # carriage is in stand beside the road on both sides, at their distances, and
 # ride past for a few seconds each time the carriage moves. The ride is only on
 # the screen (decided by Leonardo on 16/12): the core has already put the
-# carriage at the end of the road. At the refuge there is nothing outside yet.
+# carriage at the end of the road. The refuge has a stage of its own
+# (card #127), where the carriage only stands.
 # The catalog is the small region of ContentFixture, whose two layers have no
 # pixels to load. The Game autoload is shared by every test file, so its
 # catalog and run are put back after this one.
@@ -72,9 +73,9 @@ func test_the_ride_eases_in_and_out_and_stops() -> void:
 
 
 # REGRESSÃO — review of #48, block 2: at the refuge, with no stage, the gap
-# and the windows showed the void. Until the refuge has a view of its own
-# (#50), the night stands outside it.
-func test_at_the_refuge_only_the_night_stands_outside() -> void:
+# and the windows showed the void. In a catalog with no view of the refuge, the
+# night stands outside it.
+func test_at_a_refuge_with_no_stage_only_the_night_stands_outside() -> void:
 	assert_eq(_panels().size(), 0)
 	assert_not_null(_stage.get_node_or_null("FogDome"), "the void stands outside the refuge")
 
@@ -165,6 +166,43 @@ func test_going_back_to_the_refuge_clears_the_stage() -> void:
 	assert_eq(_panels().size(), 0)
 	assert_not_null(_stage.get_node_or_null("FogDome"), "the void stands outside the refuge")
 	assert_false(_stage.riding, "it rides into the refuge")
+
+
+# REGRESSÃO — card #127: a run begins at the refuge, and nothing stood outside
+# its windows. Its stage is there from the start, and it stands still.
+func test_the_refuge_shows_its_own_stage_from_the_start() -> void:
+	_open_with_refuge()
+	_assert_shows_refuge()
+	assert_false(_stage.riding, "the refuge rides")
+
+
+func test_setting_out_and_coming_back_trades_the_stages() -> void:
+	_open_with_refuge()
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	assert_gt(_panels_at(-20.0).size(), 0, "the region's far layer does not show")
+	assert_true(_stage.riding, "setting out does not ride")
+	_ride_for(2.0)
+	Game.submit(ReturnToRefuge.new())
+	_assert_shows_refuge()
+	assert_false(_stage.riding, "it rides into the refuge")
+	assert_eq(_stage.traveled, 0.0)
+
+
+func _open_with_refuge() -> void:
+	Game.content = ContentFixture.db(ContentFixture.with_refuge_stage())
+	assert_eq(Game.content.errors, PackedStringArray())
+	Game.start_run(SEED)
+	_stage = (load(STAGE_SCENE) as PackedScene).instantiate()
+	add_child_autofree(_stage)
+
+
+# The refuge of the fixture has the region's nearer layer alone, on both sides.
+func _assert_shows_refuge() -> void:
+	assert_eq(_stage.find_children("Sky*", "MeshInstance3D", true, false).size(), 2, "the refuge has no sky")
+	assert_not_null(_stage.get_node_or_null("Ground"), "the refuge has no ground")
+	assert_gt(_panels_at(-4.0).size(), 0, "nothing on the left of the refuge")
+	assert_gt(_panels_at(4.0).size(), 0, "nothing on the right of the refuge")
+	assert_eq(_panels_at(-20.0).size(), 0, "the region shows at the refuge")
 
 
 # Metres per second over the next frame.

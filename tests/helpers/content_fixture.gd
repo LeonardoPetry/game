@@ -262,6 +262,16 @@ static func stop_find(id: StringName, revealed_by: InvestigationDef, chance: flo
 	return def
 
 
+## The small region, with a view of the refuge too (card #127): one layer.
+static func with_refuge_stage() -> Array[Resource]:
+	var defs := region()
+	var refuge := stage()
+	refuge.id = ContentDB.REFUGE_STAGE
+	refuge.layers.resize(1)
+	defs.append(refuge)
+	return defs
+
+
 # A stage of two layers, a near one and a far one, with images of the size the
 # art pipeline gives a scenery layer (630×270) and no pixels to load.
 static func stage() -> StageDef:

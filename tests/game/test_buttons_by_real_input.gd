@@ -360,6 +360,22 @@ func test_the_sight_says_what_using_it_does() -> void:
 	assert_false(hint.visible, "the sight names a use on a wall")
 
 
+# Card #127: the left window's cloth, by the key and the sight as played.
+func test_the_key_lets_the_left_cloth_down_and_rolls_it_up() -> void:
+	var walker := _walker()
+	var cloth := _main.get_node("WorldView/World/Carriage/Cabin/LeftWindowCloth") as Node3D
+	walker.global_position = Vector3(-0.2, 0.0, 0.2)
+	var at := cloth.global_position - (walker.global_position + Vector3.UP * CabinWalker.EYE_HEIGHT)
+	walker.angles = Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	walker.place_eyes(1.0)
+	await wait_physics_frames(2)
+	await _key(KEY_E)
+	assert_true(Game.rules.left_window_covered(), "E does not let the left cloth down")
+	assert_false(Game.rules.window_covered())
+	await _key(KEY_E)
+	assert_false(Game.rules.left_window_covered(), "E does not roll the left cloth up")
+
+
 # Card #103 (docs/hud.md, section 6): the keys shown are those of the device
 # that sent the last event, as a player picks the controller up or puts it down.
 func test_the_keys_shown_follow_the_last_device_used() -> void:

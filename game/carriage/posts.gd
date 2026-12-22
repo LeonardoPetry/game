@@ -35,7 +35,8 @@
 # The cloth rolled above the window (card #98, game/carriage/window_cloth.gd)
 # is used from walking like the lantern: interact lets it down over the window,
 # or rolls it back up. It is the core's (CoverWindow, UncoverWindow), since
-# who is outside sees the player only through an uncovered window.
+# who is outside sees the player only through an uncovered window. The left
+# window has one too (card #127), used the same way.
 #
 # The bench (card #125) is used from walking too, and is no post: sitting on it
 # and crouching are only the walker's, since no rule asks for them. leave_post
@@ -63,6 +64,7 @@ const PERISCOPE := &"investigation.periscope"
 const TAKE_LANTERN := &"lantern"
 const HANG_LANTERN := &"lantern_hook"
 const WINDOW_CLOTH := &"window_cloth"
+const LEFT_WINDOW_CLOTH := &"left_window_cloth"
 const BENCH := &"bench"
 ## What the sight says using each thing does (card #103).
 const USE_VERBS := {
@@ -193,8 +195,9 @@ func use(pick: Area3D) -> bool:
 		HANG_LANTERN:
 			_set_lantern_in_hand(false)
 			return true
-		WINDOW_CLOTH:
-			return Game.submit(UncoverWindow.new() if Game.rules.window_covered() else CoverWindow.new())
+		WINDOW_CLOTH, LEFT_WINDOW_CLOTH:
+			var left := _use_of(pick) == LEFT_WINDOW_CLOTH
+			return Game.submit(UncoverWindow.new(left) if _cloth_is_down(left) else CoverWindow.new(left))
 		BENCH:
 			walker.sit_on(pick)
 			return true
@@ -204,8 +207,8 @@ func use(pick: Area3D) -> bool:
 ## The translation key of what using this thing does; "" for nothing.
 func verb_of(pick: Area3D) -> String:
 	var use_of := _use_of(pick)
-	if use_of == WINDOW_CLOTH:
-		return UNCOVER_WINDOW_KEY if Game.rules != null and Game.rules.window_covered() else COVER_WINDOW_KEY
+	if use_of == WINDOW_CLOTH or use_of == LEFT_WINDOW_CLOTH:
+		return UNCOVER_WINDOW_KEY if _cloth_is_down(use_of == LEFT_WINDOW_CLOTH) else COVER_WINDOW_KEY
 	return USE_VERBS.get(use_of, "")
 
 
@@ -221,7 +224,7 @@ func can_use(pick: Area3D) -> bool:
 			return carriage.call(&"lantern_can_be_taken")
 		HANG_LANTERN:
 			return lantern_in_hand()
-		WINDOW_CLOTH:
+		WINDOW_CLOTH, LEFT_WINDOW_CLOTH:
 			return Game.rules != null
 		BENCH:
 			return not walker.seated
@@ -307,6 +310,12 @@ func _stood_up(at: StringName) -> void:
 		RunState.POST_HATCH:
 			if hook.phase == HookView.Phase.AIM:
 				hook.stop()
+
+
+func _cloth_is_down(left: bool) -> bool:
+	if Game.rules == null:
+		return false
+	return Game.rules.left_window_covered() if left else Game.rules.window_covered()
 
 
 func _use_of(pick: Area3D) -> StringName:

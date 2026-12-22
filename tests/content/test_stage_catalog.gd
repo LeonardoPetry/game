@@ -18,6 +18,31 @@ func test_the_feira_rides_through_a_sky_and_its_layers() -> void:
 	assert_gt(feira.stage.layers.size(), 1)
 
 
+# Card #127: the run begins at the refuge, and with no stage there the windows
+# showed one flat dark, as if the game had not loaded.
+func test_the_refuge_has_a_sky_a_layer_and_a_ground() -> void:
+	var refuge := ContentDB.load_dir().refuge_stage()
+	assert_not_null(refuge, "nothing stands outside the refuge")
+	if refuge == null:
+		return
+	assert_not_null(refuge.sky)
+	assert_gt(refuge.layers.size(), 0)
+	assert_not_null(refuge.ground)
+
+
+# No region uses the refuge's stage, and that one is no error.
+func test_the_refuge_s_stage_needs_no_region() -> void:
+	assert_eq(ContentFixture.db(ContentFixture.with_refuge_stage()).errors, PackedStringArray())
+
+
+# A region with the refuge's stage would ride through the place it left.
+func test_a_region_with_the_refuge_s_stage_is_an_error() -> void:
+	var defs := ContentFixture.with_refuge_stage()
+	defs.erase(_stage(defs))
+	_find(defs, REGION).set(&"stage", _find(defs, ContentDB.REFUGE_STAGE))
+	_assert_error(defs, "%s: its stage is the refuge's" % REGION)
+
+
 func test_a_region_without_a_stage_is_an_error() -> void:
 	var defs := ContentFixture.region()
 	_find(defs, REGION).set(&"stage", null)
