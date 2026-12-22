@@ -357,7 +357,7 @@ func _passenger_speaks(dark: bool) -> void:
 	var heard_for := _time - tuning.claps_after
 	if heard_for >= HEARS_AFTER:
 		_say("ui.trial.says_claps")
-	if heard_for >= INSISTS_AFTER and pursuer.bows_given == 0:
+	if part == Part.ROAD_IN and heard_for >= INSISTS_AFTER and pursuer.bows_given == 0:
 		_say("ui.trial.says_look")
 	if dark and part == Part.STOP:
 		_say("ui.trial.says_dark")

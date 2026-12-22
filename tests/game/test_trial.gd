@@ -102,6 +102,16 @@ func test_the_mask_rides_the_white_horse_and_a_throw_near_it_is_ready() -> void:
 	assert_true(await _until(func() -> bool: return _trial._said.has("ui.trial.says_mask")))
 
 
+func test_the_passenger_tells_to_look_only_on_the_first_road() -> void:
+	await _to_the_stop()
+	_trial._time = _trial.tuning.claps_after + TrialScene.INSISTS_AFTER + 1.0
+	_trial._said.erase("ui.trial.says_look")
+	_trial.part = TrialScene.Part.ROAD_OUT
+	_trial.pursuer.left_behind()
+	_trial._passenger_speaks(false)
+	assert_false(_trial._said.has("ui.trial.says_look"), "leaving gives the bows back, and is not a player who never looked")
+
+
 func test_leaving_with_the_mask_ends_the_stretch() -> void:
 	await _to_the_stop()
 	assert_true(Game.submit(PutOutLantern.new()))
