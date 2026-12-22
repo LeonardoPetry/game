@@ -8,6 +8,7 @@ import unittest
 import numpy as np
 
 import loop
+import murmur
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -120,25 +121,30 @@ class SyllablesCliTest(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(before, sorted(os.listdir(out)))
 
-    def test_bank_lists_the_folder_by_its_path_in_the_game(self):
-        folder = os.path.join(self.dir.name, "assets", "voz")
-        os.makedirs(folder)
-        for name in ("mo_1.wav", "ma_1.wav", "whisper_1.wav", "notas.txt"):
-            open(os.path.join(folder, name), "wb").close()
-        out = os.path.join(self.dir.name, "content", "bank.tres")
-        result = subprocess.run(
-            [sys.executable, HERE, "bank", os.path.join("assets", "voz"), os.path.join("content", "bank.tres"),
-             "--id", "syllables.teste"],
-            capture_output=True, text=True, encoding="utf-8", cwd=self.dir.name,
-        )
+    # The cut and the murmur end to end, on the takes' own cut syllables: the
+    # synthetic ones of test_murmur.py never met Praat with a real voice.
+    def test_murmur_writes_a_voice_and_never_over_another(self):
+        cut = os.path.join(HERE, "..", "..", "som", "silabas", "cortes", "leonardo")
+        out = os.path.join(self.dir.name, "voz.wav")
+        args = ("murmur", cut, out, "--pitch", "205", "--formant", "1.17", "--melody", "2",
+                "--drift", "0.7", "--breath", "0.3", "--seconds", "3")
+        result = run(*args)
         self.assertEqual(0, result.returncode, result.stderr)
-        with open(out, encoding="utf-8") as f:
-            text = f.read()
-        self.assertIn('path="res://assets/voz/ma_1.wav" id="2"', text)
-        self.assertIn('path="res://assets/voz/mo_1.wav" id="3"', text)
-        self.assertNotIn("notas", text)
-        self.assertIn('whispers = Array[AudioStream]([ExtResource("4")])', text)
-        self.assertIn("2 sílabas e 1 sussurros", result.stdout)
+        samples, rate = loop.read_wav(out)
+        self.assertEqual((72000, 1), samples.shape)
+        self.assertAlmostEqual(205, murmur.middle_pitch(samples[:, 0], rate), delta=30)
+        again = run(*args)
+        self.assertNotEqual(0, again.returncode)
+        self.assertIn("já existe", again.stderr)
+
+    def test_murmur_without_soft_syllables_exits_with_a_message(self):
+        empty = os.path.join(self.dir.name, "vazia")
+        os.makedirs(empty)
+        result = run("murmur", empty, os.path.join(self.dir.name, "voz.wav"), "--pitch", "205", "--formant", "1",
+                     "--melody", "2", "--drift", "1", "--breath", "0")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("erro:", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
 
 
 if __name__ == "__main__":

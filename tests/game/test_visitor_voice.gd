@@ -1,10 +1,10 @@
-# The voice of the visitor at the door (card #46): a murmur of recorded
-# syllables, one at the start of each word and then one each few letters, in
-# step with the line spelled letter by letter. The syllables of the fixture are
-# silent: what is checked is when one plays and how, never how it sounds.
+# The voice of the visitor at the door (cards #46 and #111): one murmur without
+# pauses, from the first letter of a line to its last. The fixture's murmur is
+# silent: what is checked is when it sounds and how loud, never how it sounds.
 extends GutTest
 
 const LETTER_TIME := 0.03
+const LINE := "Abra a porta, por favor. Está frio."
 
 var _voice: VisitorVoice
 
@@ -16,164 +16,94 @@ func before_each() -> void:
 	add_child_autofree(_voice)
 
 
-func test_a_syllable_starts_each_word_and_then_each_few_letters() -> void:
-	assert_eq(VisitorVoice.syllable_letters("Abra a porta", 3), PackedInt32Array([0, 3, 5, 7, 10]))
+# What Leonardo asked for (card #111): no pause at the words, the commas or the
+# full stops, one sound that ends only when the line does.
+func test_the_murmur_never_pauses_while_the_line_is_spelled() -> void:
+	_voice.say(LINE, ContentFixture.voice(), LETTER_TIME)
+	assert_true(_voice.murmuring(), "the line started in silence")
+	_voice.advance(VisitorVoice.FADE_IN)
+	for step: int in int((LINE.length() * LETTER_TIME - VisitorVoice.FADE_IN) / 0.01) - 1:
+		_voice.advance(0.01)
+		if not _voice.playing or _voice.loudness() < 1.0:
+			fail_test("the murmur dropped to %s at step %d" % [_voice.loudness(), step])
+			return
+	pass_test("one sound to the last letter")
 
 
-# Accents are letters, punctuation is not: "Não, filho." is two words, and the
-# comma only spends its letter of time, in silence.
-func test_accents_count_as_letters_and_punctuation_as_pauses() -> void:
-	assert_eq(VisitorVoice.syllable_letters("Não, filho.", 2), PackedInt32Array([0, 2, 5, 7, 9]))
+func test_it_fades_out_when_the_line_ends() -> void:
+	_voice.say(LINE, ContentFixture.voice(), LETTER_TIME)
+	_voice.advance(LINE.length() * LETTER_TIME)
+	assert_true(_voice.murmuring(), "cut dry on the last letter")
+	_voice.advance(VisitorVoice.FADE_OUT * 0.5)
+	assert_between(_voice.loudness(), 0.2, 0.8)
+	_voice.advance(VisitorVoice.FADE_OUT)
+	assert_false(_voice.murmuring())
+	assert_false(_voice.playing)
+
+
+# One frame may be longer than what is left of the line.
+func test_a_long_frame_past_the_end_still_ends_the_line() -> void:
+	_voice.say(LINE, ContentFixture.voice(), LETTER_TIME)
+	_voice.advance(60.0)
+	assert_false(_voice.playing)
+
+
+func test_the_voice_falls_along_the_line() -> void:
+	_voice.say(LINE, ContentFixture.voice(), LETTER_TIME)
+	assert_eq(_voice.pitch_scale, 1.0)
+	_voice.advance(LINE.length() * LETTER_TIME * 0.999)
+	assert_almost_eq(_voice.pitch_scale, VisitorVoice.LINE_FALL, 0.01)
+
+
+func test_it_plays_the_visitor_s_murmur_on_the_voices_bus() -> void:
+	var voice := ContentFixture.voice()
+	voice.volume_db = -6.0
+	_voice.say(LINE, voice, LETTER_TIME)
+	_voice.advance(VisitorVoice.FADE_IN)
+	assert_eq(_voice.stream, voice.murmur)
+	assert_eq(_voice.bus, &"Voices")
+	assert_almost_eq(_voice.volume_db, -6.0, 0.01)
+
+
+# The next page of the same visitor goes on with the sound, instead of starting
+# it again over itself.
+func test_a_new_line_while_it_sounds_goes_on_without_a_gap() -> void:
+	var voice := ContentFixture.voice()
+	_voice.say(LINE, voice, LETTER_TIME)
+	_voice.advance(0.5)
+	_voice.say("Por favor, me deixa entrar agora.", voice, LETTER_TIME)
+	assert_true(_voice.playing)
+	assert_eq(_voice.loudness(), 1.0, "the new line faded in from silence")
+	_voice.advance(0.9)
+	assert_eq(_voice.loudness(), 1.0, "the new line ended with the old one")
+
+
+# Fast, but not dry: a cut in the middle of a wave is a click.
+func test_hush_ends_the_line_in_a_breath() -> void:
+	_voice.say(LINE, ContentFixture.voice(), LETTER_TIME)
+	_voice.advance(0.5)
+	_voice.hush()
+	assert_true(_voice.playing, "cut dry")
+	_voice.advance(VisitorVoice.FADE_HUSH)
+	assert_false(_voice.playing)
 
 
 func test_a_line_without_letters_says_nothing() -> void:
-	assert_eq(VisitorVoice.syllable_letters("...", 3), PackedInt32Array())
-	assert_eq(VisitorVoice.syllable_letters("", 3), PackedInt32Array())
-
-
-func test_a_word_shorter_than_the_pace_still_gets_its_syllable() -> void:
-	assert_eq(VisitorVoice.syllable_letters("eu", 5), PackedInt32Array([0]))
-
-
-# The door shows letter i at i × LETTER_TIME: the syllable of a letter plays
-# when the letter appears, not before.
-func test_each_syllable_plays_when_its_letter_is_spelled() -> void:
-	_voice.say("Abra a porta", ContentFixture.voice(), LETTER_TIME)
-	assert_eq(_voice.spoken, 1, "the first letter speaks at once")
-	_voice.advance(LETTER_TIME * 2.5)
-	assert_eq(_voice.spoken, 1, "the second syllable came before its letter")
-	_voice.advance(LETTER_TIME * 0.6)
-	assert_eq(_voice.spoken, 2)
-	_voice.advance(LETTER_TIME * 10.0)
-	assert_eq(_voice.spoken, 5)
-	_voice.advance(1.0)
-	assert_eq(_voice.spoken, 5, "the voice went on past the line")
-
-
-func test_each_syllable_plays_on_the_voices_bus_within_the_voices_pitch() -> void:
-	var voice := ContentFixture.voice()
-	voice.volume_db = -6.0
-	_voice.say("Abra a porta", voice, LETTER_TIME)
-	for step: int in 5:
-		assert_between(_voice.last_pitch, voice.pitch_low, voice.pitch_high)
-		assert_has(voice.bank.syllables, _voice.last_syllable)
-		_voice.advance(LETTER_TIME * 3.0)
-	assert_eq(_voice.bus, &"Voices")
-	assert_eq(_voice.volume_db, -6.0)
-
-
-func test_a_voice_that_always_whispers_draws_only_whispers() -> void:
-	var voice := ContentFixture.voice()
-	voice.whisper_chance = 1.0
-	_voice.say("Abra a porta", voice, LETTER_TIME)
-	for step: int in 5:
-		assert_has(voice.bank.whispers, _voice.last_syllable)
-		_voice.advance(LETTER_TIME * 3.0)
-
-
-func test_a_voice_that_never_whispers_draws_no_whisper() -> void:
-	var voice := ContentFixture.voice()
-	_voice.say("Abra a porta", voice, LETTER_TIME)
-	for step: int in 5:
-		assert_does_not_have(voice.bank.whispers, _voice.last_syllable)
-		_voice.advance(LETTER_TIME * 3.0)
-
-
-# A scared voice wavers inside the syllable, around the pitch it was drawn at,
-# never past the tremble's share of it.
-func test_a_trembling_voice_wavers_inside_the_syllable() -> void:
-	var voice := ContentFixture.voice()
-	voice.pitch_low = 1.0
-	voice.pitch_high = 1.0
-	voice.tremble = 0.1
-	_voice.say("Aaaaaaaaaaaaaaaaaaaaa", voice, LETTER_TIME)
-	var low := INF
-	var high := -INF
-	for step: int in 40:
-		_voice.advance(0.01)
-		low = minf(low, _voice.last_pitch)
-		high = maxf(high, _voice.last_pitch)
-	assert_gt(high - low, 0.05, "the pitch never wavered")
-	assert_gte(low, 0.9 - 0.0001)
-	assert_lte(high, 1.1 + 0.0001)
-
-
-func test_a_steady_voice_holds_its_pitch() -> void:
-	var voice := ContentFixture.voice()
-	voice.pitch_low = 1.0
-	voice.pitch_high = 1.0
-	_voice.say("Aaaaaaaaaaaaaaaaaaaaa", voice, LETTER_TIME)
-	for step: int in 20:
-		_voice.advance(0.01)
-		assert_eq(_voice.last_pitch, 1.0)
-
-
-# Nerves move the syllables, never ahead of their letter and never far past it,
-# and some lines swallow a syllable and others stutter one. Seeded, so the same
-# lines always come out the same.
-func test_nerves_make_the_pace_unsteady_but_never_early_or_lost() -> void:
-	var voice := ContentFixture.voice()
-	voice.nerves = 1.0
-	var steady := VisitorVoice.syllable_letters("Abra a porta, por favor", voice.letters_per_syllable).size()
-	var counts := {}
-	for line: int in 40:
-		_voice.seed_decoration(line)
-		_voice.say("Abra a porta, por favor", voice, LETTER_TIME)
-		assert_eq(_voice.spoken, 1, "the first syllable waited")
-		_voice.advance(LETTER_TIME * (23 + VisitorVoice.NERVOUS_DELAY_LETTERS) + 0.2)
-		counts[_voice.spoken] = true
-		assert_between(_voice.spoken, steady / 2, steady * 2)
-	assert_true(counts.keys().any(func(n: int) -> bool: return n < steady), "no line swallowed a syllable")
-	assert_true(counts.keys().any(func(n: int) -> bool: return n > steady), "no line stuttered")
-
-
-# REGRESSÃO — review of #46: a syllable must ring out under the next one, but
-# setting the player's stream stopped the one playing, so every syllable was
-# still cut and the voice chattered like a toy. A second of silence each, so
-# both are still sounding when the second starts.
-func test_a_new_syllable_lets_the_last_one_ring() -> void:
-	var voice := ContentFixture.voice()
-	var long := AudioStreamWAV.new()
-	long.mix_rate = 24000
-	long.data = PackedByteArray()
-	long.data.resize(48000)
-	voice.bank.syllables = [long]
-	_voice.say("Abra a porta", voice, LETTER_TIME)
-	_voice.advance(LETTER_TIME * 3.0)
-	assert_eq(_voice.spoken, 2)
-	assert_eq(_voice.ringing(), 2, "the second syllable cut the first")
-
-
-func test_hush_stops_the_line_where_it_is() -> void:
-	_voice.say("Abra a porta", ContentFixture.voice(), LETTER_TIME)
-	_voice.hush()
-	_voice.advance(1.0)
-	assert_eq(_voice.spoken, 1)
-
-
-func test_a_new_line_starts_over_from_its_first_letter() -> void:
-	var voice := ContentFixture.voice()
-	_voice.say("Abra a porta", voice, LETTER_TIME)
-	_voice.advance(LETTER_TIME * 4.0)
-	assert_eq(_voice.spoken, 2)
-	_voice.say("eu", voice, LETTER_TIME)
-	assert_eq(_voice.spoken, 1, "the second line did not start from its first letter")
-	_voice.advance(1.0)
-	assert_eq(_voice.spoken, 1)
+	for text: String in ["...", ""]:
+		_voice.say(text, ContentFixture.voice(), LETTER_TIME)
+		assert_false(_voice.murmuring(), "'%s' was murmured" % text)
 
 
 func test_without_a_voice_the_line_is_silent() -> void:
-	_voice.say("Abra a porta", null, LETTER_TIME)
-	_voice.advance(1.0)
-	assert_eq(_voice.spoken, 0)
+	_voice.say(LINE, null, LETTER_TIME)
+	assert_false(_voice.murmuring())
 
 
 # The game logs catalog errors and carries on: a voice the catalog refused can
-# still reach the door, and is silent there instead of drawing from nothing.
+# still reach the door, and is silent there.
 func test_a_voice_the_catalog_refuses_is_silent_and_logged() -> void:
 	var voice := ContentFixture.voice()
-	voice.bank.syllables = []
-	_voice.say("Abra a porta", voice, LETTER_TIME)
-	_voice.advance(1.0)
-	assert_eq(_voice.spoken, 0)
-	assert_push_error("no syllables to draw")
+	voice.murmur = null
+	_voice.say(LINE, voice, LETTER_TIME)
+	assert_false(_voice.murmuring())
+	assert_push_error("the voice has no murmur")

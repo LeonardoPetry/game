@@ -11,7 +11,7 @@
 [ext_resource type="Resource" path="res://content/regions/feira/portrait_masked_boy.tres" id="9_portrait"]
 [ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
-[ext_resource type="Resource" path="res://content/voices/syllables_matheus.tres" id="21_syllables"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/masked_boy.wav" id="21_murmur"]
 
 [sub_resource type="Resource" id="Resource_c0"]
 script = ExtResource("3_fact_count")
@@ -136,14 +136,8 @@ choices = Array[ExtResource("2_choice")]([SubResource("Choice_who"), SubResource
 
 [sub_resource type="Resource" id="Resource_voice"]
 script = ExtResource("20_voice")
-bank = ExtResource("21_syllables")
-pitch_low = 0.85
-pitch_high = 0.95
-letters_per_syllable = 8
+murmur = ExtResource("21_murmur")
 volume_db = 0.0
-whisper_chance = 0.6
-tremble = 0.12
-nerves = 0.9
 
 [resource]
 script = ExtResource("1_visitor")

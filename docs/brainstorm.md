@@ -302,7 +302,7 @@ Como a personalidade é fixa, os sobreviventes do refúgio podem contar sobre el
 
 - No posto da porta, clicar no visitante começa a conversa: ele diz uma frase curta.
 - Depois aparecem as opções de resposta. Escolhida uma, o visitante responde, e vêm opções novas, até a conversa acabar.
-- A fala surge aos poucos, letra a letra, como se ele estivesse falando, e com a voz dele (as sílabas gravadas, ver "Som e vozes"). Clicar completa a fala na hora.
+- A fala surge aos poucos, letra a letra, como se ele estivesse falando, e com a voz dele (um murmúrio, ver "Som e vozes"). Clicar completa a fala na hora.
 - Uma fala grande pode vir em partes, sem dar espaço para o jogador responder: a parte fica na tela para dar tempo de ler, o clique passa para a próxima, e as opções só aparecem depois da última.
 - Uma opção pode ser uma ação em vez de uma resposta: dar um item, dar um recurso, encerrar a conversa, não falar nada.
 - No protótipo, o Claude escolhe as falas, as consequências e as escolhas (card #89). Os diálogos definitivos ficam para o Leonardo e o Matheus (card #101).
@@ -319,7 +319,7 @@ Como a árvore encaixa no resto da porta (**Proposta** do Claude, para o card #8
 | Encerrar a conversa | A conversa acaba, e o visitante continua na porta esperando a decisão, com a paciência caindo por tempo | Encerrar contar como Ignorar: o jogador perderia a chance de investigar depois de falar |
 | Dar um recurso | No protótipo, só um caso: dar óleo ao acendedor. Gasta óleo, e ele vai embora satisfeito, seja humano ou impostor. É uma troca, óleo no lugar do risco | Uma reação diferente por natureza: seria um sinal de graça, fora do N e do M |
 | A decisão e as investigações | Abrir, Deixar subir, Segurar e Ignorar continuam nas placas, fora da conversa. A lanterna, a fresta e o periscópio também: usar um deles no meio da conversa faz o visitante reagir, e depois a conversa volta às opções | A decisão como opção da conversa: decidir deixaria de ser um gesto, contra a mão e as placas do #83 |
-| Clicar para completar | Corta também as sílabas da voz que faltavam | A voz seguir até o fim: voz e texto se separariam, contra o #46 |
+| Clicar para completar | Cala também a voz | A voz seguir até o fim: voz e texto se separariam, contra o #46 |
 | Onde vale | Só na porta, no protótipo. O formato dos dados serve à conversa na fogueira do refúgio depois | Construir as duas juntas: a fogueira ainda não tem as falas |
 
 O menu de perguntas com Voltar (#93) sai com a árvore.
@@ -661,10 +661,21 @@ Nos documentos, "run" é o jogo inteiro, até um final. O refúgio fica entre as
 
 ### Vozes (proposta)
 
-- Cada personagem tem um timbre de fala (sílabas ou blips, faixa de tom, velocidade), sincronizado com o texto aparecendo letra a letra. Para horror, puxa mais para o murmúrio de Papers, Please do que para o blip de Undertale.
+- Cada personagem tem um timbre de fala, que soa enquanto o texto aparece letra a letra. Para horror, puxa mais para o murmúrio de Papers, Please do que para o blip de Undertale.
 - **A porta abafa a voz:** com a porta fechada, tudo passa por um filtro abafado, que abre com a fresta. Ouvir melhor tem o custo de se expor, e o abafamento disfarça a falta de voz real.
 - **Sugestão barata e única:** Matheus e Leonardo gravam umas 30 sílabas cada no celular. Com tom e velocidade alterados, isso rende uma dúzia de vozes, sem licença para checar.
 - Com sanidade baixa: sussurros no mesmo formato e batidas que não existem.
+- **A voz é um murmúrio contínuo (Leonardo, 21/12, card #111; vale para o playtest #53, falta o Matheus ouvir).** Ela não imita palavras nem faz pausas: soa do começo ao fim da fala e só então se cala. Substitui a sílaba por palavra do #46, em que as sílabas se cortavam a seco.
+- **Os quatro da Feira (Proposta, card #111).** Cada um tem o próprio murmúrio, feito das sílabas gravadas:
+
+| Quem | Tom médio | Caráter |
+| --- | --- | --- |
+| A mãe | 153 Hz | mais sopro que voz, tom quase parado |
+| A noiva | 209 Hz | o tom passeia devagar, quase cantado |
+| O menino | 222 Hz | o mais agudo, com o tom instável e rápido |
+| O acendedor | 85 Hz | o único com voz de homem, grave |
+
+Descartado: tocar as gravações mais rápido (voz de desenho animado) e subir só o tom das sílabas (soou robotizado). Guardado: gravar uma voz feminina, se estas não convencerem.
 
 ### Ambiente (proposta)
 

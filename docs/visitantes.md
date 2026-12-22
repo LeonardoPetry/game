@@ -435,7 +435,7 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 
 **Produção:**
 - imagens: 4 retratos-base, 4 de olhos fechados, 4 reencontros e 3 objetos;
-- som: 4 vozes de sílabas;
+- som: 4 vozes, um murmúrio para cada um (card #111);
 - dados: 4 `VisitorDef`, que dependem do card #79 para as perguntas e a abertura.
 
 **Escopo:** a porta, os rumores e o erro com atraso cabem no protótipo. A boneca como comida da carruagem fica de fora dele.

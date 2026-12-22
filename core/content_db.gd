@@ -27,7 +27,6 @@ const ID_PREFIXES := {
 	&"ChoiceDef": "choice.",
 	&"StopDef": "stop.",
 	&"FindDef": "find.",
-	&"SyllableBankDef": "syllables.",
 }
 
 ## The prefix of the options that were questions of a script before card #89.
@@ -43,13 +42,6 @@ const ENCOUNTER_FACTS: Array[StringName] = [FactTypes.INVESTIGATED, FactTypes.QU
 ## The interface a map is drawn on (docs/arquitetura.md, section 9): a point
 ## outside it would never show.
 const MAP_AREA := Vector2i(480, 270)
-
-## The pitch a voice may play at (pitch_scale, card #46): at zero or below the
-## player stops, and past 3 a syllable is a click.
-const VOICE_PITCH := Vector2(0.5, 3.0)
-## How far a voice's tremble may shake its pitch: past a fifth of it the
-## syllable warbles like a siren instead of wavering.
-const VOICE_TREMBLE := 0.2
 
 var errors := PackedStringArray()
 var _by_id: Dictionary[StringName, Resource] = {}
@@ -331,8 +323,6 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_refs(visitor_def.id, [visitor_def.portrait]))
 		if visitor_def.voice != null:
 			problems.append_array(check_voice(visitor_def.id, visitor_def.voice))
-			if visitor_def.voice.bank != null:
-				problems.append_array(_check_refs(visitor_def.id, [visitor_def.voice.bank]))
 		if _balance != null and visitor_def.quirks.size() > _balance.human_max_false_tells:
 			problems.append("%s: %d quirks, a human shows at most %d" % [visitor_def.id, visitor_def.quirks.size(), _balance.human_max_false_tells])
 		problems.append_array(_check_dialogue(visitor_def, translation))
@@ -391,8 +381,6 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: the face at the window must stay a while" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
-	elif def is SyllableBankDef:
-		problems.append_array(check_bank(def as SyllableBankDef))
 	elif def is RegionDef:
 		var region_def := def as RegionDef
 		problems.append_array(_check_key(region_def.id, region_def.name_key, translation))
@@ -496,44 +484,16 @@ static func check_portrait(portrait: PortraitDef) -> PackedStringArray:
 	return problems
 
 
-## A voice the door can speak with (card #46): a bank to draw from (with
-## whispers, if it whispers), a pitch range that is a range, at least one letter
-## per syllable, and nerves, whispers and tremble inside their bounds. Public because
-## the door asks it too: the game only logs catalog errors.
+## A voice the door can speak with (card #111): a murmur that repeats, or it would
+## fall silent in the middle of a long line. Public because the door asks it too:
+## the game only logs catalog errors.
 static func check_voice(owner: StringName, voice: VoiceDef) -> PackedStringArray:
 	var problems := PackedStringArray()
-	if voice.bank == null:
-		problems.append("%s: the voice has no bank of syllables" % owner)
-	elif voice.bank.syllables.is_empty() or voice.bank.syllables.has(null):
-		problems.append("%s: the voice's bank %s has no syllables to draw" % [owner, voice.bank.id])
-	if voice.pitch_low < VOICE_PITCH.x or voice.pitch_high > VOICE_PITCH.y:
-		problems.append("%s: the voice's pitch must stay between %s and %s" % [owner, VOICE_PITCH.x, VOICE_PITCH.y])
-	elif voice.pitch_low > voice.pitch_high:
-		problems.append("%s: the voice's pitch goes from %s down to %s" % [owner, voice.pitch_low, voice.pitch_high])
-	if voice.letters_per_syllable < 1:
-		problems.append("%s: the voice needs at least one letter per syllable" % owner)
-	if voice.whisper_chance < 0.0 or voice.whisper_chance > 1.0:
-		problems.append("%s: the voice's whisper chance must stay between 0 and 1" % owner)
-	elif voice.whisper_chance > 0.0 and voice.bank != null and (voice.bank.whispers.is_empty() or voice.bank.whispers.has(null)):
-		problems.append("%s: the voice whispers, but %s has no whispers" % [owner, voice.bank.id])
-	if voice.nerves < 0.0 or voice.nerves > 1.0:
-		problems.append("%s: the voice's nerves must stay between 0 and 1" % owner)
-	if voice.tremble < 0.0 or voice.tremble > VOICE_TREMBLE:
-		problems.append("%s: the voice's tremble must stay between 0 and %s" % [owner, VOICE_TREMBLE])
-	return problems
-
-
-## Every slot of a bank holds a sound: an empty one would be drawn as silence.
-static func check_bank(bank: SyllableBankDef) -> PackedStringArray:
-	var problems := PackedStringArray()
-	if bank.syllables.is_empty():
-		problems.append("%s: no syllables" % bank.id)
-	for i: int in bank.syllables.size():
-		if bank.syllables[i] == null:
-			problems.append("%s: syllable %d is empty" % [bank.id, i])
-	for i: int in bank.whispers.size():
-		if bank.whispers[i] == null:
-			problems.append("%s: whisper %d is empty" % [bank.id, i])
+	var wav := voice.murmur as AudioStreamWAV
+	if voice.murmur == null:
+		problems.append("%s: the voice has no murmur" % owner)
+	elif wav != null and wav.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		problems.append("%s: the voice's murmur does not repeat" % owner)
 	return problems
 
 

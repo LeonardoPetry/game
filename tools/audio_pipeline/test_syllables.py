@@ -135,30 +135,5 @@ class ReadAudioTest(unittest.TestCase):
         self.assertAlmostEqual(len(samples) / rate, 0.5, delta=0.05)
 
 
-class BankTest(unittest.TestCase):
-    def test_the_bank_lists_every_syllable_by_its_game_path(self):
-        text = syllables.bank_tres(
-            "syllables.leonardo",
-            ["res://assets/audio/voices/leonardo/ma_1.wav", "res://assets/audio/voices/leonardo/ma_2.wav"],
-        )
-        self.assertIn('script_class="SyllableBankDef"', text)
-        self.assertIn('id = &"syllables.leonardo"', text)
-        self.assertIn('path="res://assets/audio/voices/leonardo/ma_2.wav" id="3"', text)
-        self.assertIn('syllables = Array[AudioStream]([ExtResource("2"), ExtResource("3")])', text)
-        self.assertIn("load_steps=4", text)
-        self.assertNotIn("whispers", text)
-
-    def test_the_whispers_go_in_a_list_of_their_own(self):
-        text = syllables.bank_tres(
-            "syllables.leonardo",
-            ["res://v/ma_1.wav"],
-            ["res://v/whisper_1.wav", "res://v/whisper_2.wav"],
-        )
-        self.assertIn('path="res://v/whisper_2.wav" id="4"', text)
-        self.assertIn('syllables = Array[AudioStream]([ExtResource("2")])', text)
-        self.assertIn('whispers = Array[AudioStream]([ExtResource("3"), ExtResource("4")])', text)
-        self.assertIn("load_steps=5", text)
-
-
 if __name__ == "__main__":
     unittest.main()

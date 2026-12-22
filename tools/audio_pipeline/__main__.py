@@ -4,7 +4,9 @@
 #                                    [--start S] [--end S] [--crossfade S] [--rate HZ]
 #   python tools/audio_pipeline syllables <bruto> <pasta> [--start S] [--end S]
 #                                         [--first-take N] [--rate HZ] [--whisper]
-#   python tools/audio_pipeline bank <pasta> <saida.tres> --id syllables.<nome>
+#   python tools/audio_pipeline murmur <pasta> <saida.wav> --pitch HZ --formant R
+#                                      --melody SEMITONS --drift VEZES --breath 0..1
+#                                      [--slow R] [--seconds S] [--seed N]
 #
 # loop: cuts the original from --start to --end (seconds), brings it down to
 #       --rate (48000 by default) and folds the end over the start with a
@@ -17,9 +19,9 @@
 #       the script's 90 syllables. With --whisper the stretch is the whispered
 #       list: any count, named whisper_<n> from --first-take on. Refuses to
 #       write over a file already in the folder.
-# bank: writes the SyllableBankDef that lists the WAVs of a folder by their
-#       res:// path, which is the folder's path from where it runs (the repo
-#       root); the whisper_* files go in a list of their own.
+# murmur: joins the soft syllables of a folder into the voice of a character, one
+#       sound without pauses that the game repeats (card #111, murmur.py).
+#       Refuses to write over a file.
 #
 # Left out on purpose: writing into assets/audio/ by itself. Which original
 # becomes a game sound is a decision of the two (som/registro.csv, "situacao"),
@@ -29,6 +31,7 @@ import os
 import sys
 
 import loop
+import murmur
 import syllables
 
 
@@ -54,15 +57,19 @@ def main(argv):
     cmd.add_argument("--first-take", type=int, default=1)
     cmd.add_argument("--rate", type=int, default=24000)
     cmd.add_argument("--whisper", action="store_true")
-    cmd = sub.add_parser("bank", help="write the SyllableBankDef of a folder of syllables")
+    cmd = sub.add_parser("murmur", help="join a folder of syllables into a character's voice")
     cmd.add_argument("pasta")
     cmd.add_argument("saida")
-    cmd.add_argument("--id", required=True)
+    for name in ("--pitch", "--formant", "--melody", "--drift", "--breath"):
+        cmd.add_argument(name, type=float, required=True)
+    cmd.add_argument("--slow", type=float, default=1.3)
+    cmd.add_argument("--seconds", type=float, default=16.0)
+    cmd.add_argument("--seed", type=int, default=1)
     args = parser.parse_args(argv)
     if args.command == "syllables":
         return _syllables(args)
-    if args.command == "bank":
-        return _bank(args)
+    if args.command == "murmur":
+        return _murmur(args)
 
     try:
         samples, rate = loop.read_wav(args.original)
@@ -112,23 +119,22 @@ def _syllables(args):
     return 0
 
 
-def _bank(args):
-    folder = os.path.relpath(args.pasta).replace(os.sep, "/")
-    if folder.startswith(".."):
-        print("erro: %s fica fora da pasta de onde o comando roda (a raiz do repo)" % args.pasta, file=sys.stderr)
+def _murmur(args):
+    if os.path.exists(args.saida):
+        print("erro: %s já existe: apague antes de gerar de novo" % args.saida, file=sys.stderr)
         return 1
-    files = sorted(name for name in os.listdir(args.pasta) if name.lower().endswith(".wav"))
-    if not files:
-        print("erro: nenhum .wav em %s" % args.pasta, file=sys.stderr)
+    voice = murmur.Voice(args.pitch, args.formant, args.melody, args.drift, args.breath, args.slow)
+    try:
+        sung, whispers, rate = murmur.read_folder(args.pasta)
+        samples = murmur.make(sung, whispers, rate, voice, args.seconds, args.seed)
+    except ValueError as err:
+        print("erro: %s" % err, file=sys.stderr)
         return 1
-    paths = ["res://%s/%s" % (folder, name) for name in files if not name.startswith("whisper_")]
-    whispers = ["res://%s/%s" % (folder, name) for name in files if name.startswith("whisper_")]
-    out_folder = os.path.dirname(args.saida)
-    if out_folder:
-        os.makedirs(out_folder, exist_ok=True)
-    with open(args.saida, "w", encoding="utf-8", newline="\n") as f:
-        f.write(syllables.bank_tres(args.id, paths, whispers))
-    print("%s: %d sílabas e %d sussurros" % (args.saida, len(paths), len(whispers)))
+    folder = os.path.dirname(args.saida)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    loop.write_wav(args.saida, samples[:, None], rate)
+    print("%s: %.1f s, tom médio %.0f Hz" % (args.saida, len(samples) / rate, murmur.middle_pitch(samples, rate)))
     return 0
 
 
