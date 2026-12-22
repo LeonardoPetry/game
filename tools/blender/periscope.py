@@ -31,7 +31,10 @@ BRASS = c.material("tube", "#8C6954", metallic=0.6, rough=0.5, surface="brass")
 IRON = c.material("iron", "#362720", metallic=0.6, rough=0.6, surface="iron")
 LEATHER = c.material("grip", "#46322A", rough=0.6, surface="leather")
 CUP = c.material("cup", "#2D1914", rough=0.6, two_sided=True, surface="leather")
-# Smaller than a pixel of the surfaces, like the door's rivets
+# Pieces no bigger than two of the surfaces' pixels (1.6 cm) stay plain, like the
+# door's rivets: each would take a pixel at random, and twins come out unlike.
+SMALL_BRASS = c.material("small_brass", "#8C6954", metallic=0.6, rough=0.5)
+SMALL_IRON = c.material("small_iron", "#362720", metallic=0.6, rough=0.6)
 RIVET = c.material("rivet", "#6F5244", metallic=0.6, rough=0.45)
 LENS = c.material("lens", "#070302", rough=0.15)
 parts = []
@@ -94,7 +97,7 @@ ring(TUBE, -0.41, -0.05, BRASS)
 for y in (-0.15, -0.255):
     ring(TUBE + 0.005, y - 0.009, y + 0.009, IRON)
     for side in (-1, 1):
-        c.gbox(parts, side * 0.03, side * 0.047, y - 0.007, y + 0.007, -0.005, 0.005, IRON, bevel=0.0015)
+        c.gbox(parts, side * 0.03, side * 0.047, y - 0.007, y + 0.007, -0.005, 0.005, SMALL_IRON, bevel=0.0015)
         c.stud(parts, c.G(side * 0.041, y, 0.005), 0.004, RIVET, flat_axis=1)
 
 # The collar of the grips, the hinges, and the grips folded down at the sides
@@ -102,17 +105,17 @@ HINGE = -0.33
 ring(TUBE + 0.007, HINGE - 0.017, HINGE + 0.017, IRON, edge=0.002)
 for side in (-1, 1):
     for z in (-0.007, 0.007):
-        c.gbox(parts, side * 0.032, side * 0.054, HINGE - 0.009, HINGE + 0.009, z - 0.002, z + 0.002, IRON, bevel=0.001)
+        c.gbox(parts, side * 0.032, side * 0.054, HINGE - 0.009, HINGE + 0.009, z - 0.002, z + 0.002, SMALL_IRON, bevel=0.001)
     c.stud(parts, c.G(side * 0.048, HINGE, 0.009), 0.0045, RIVET, flat_axis=1)
     # Out and down from the hinge, along the grip's own axis
     down = math.radians(35)
     turn = Matrix.Rotation(side * (math.pi / 2 + down), 4, "Y")
     hinge = c.G(side * 0.048, HINGE, 0)
     for profile, mat in (
-        ([(0.0005, 0.0), (0.005, 0.0), (0.005, 0.024), (0.0005, 0.024)], IRON),
-        ([(0.0005, 0.018), (0.0125, 0.018), (0.0125, 0.025), (0.0005, 0.025)], BRASS),
+        ([(0.0005, 0.0), (0.005, 0.0), (0.005, 0.024), (0.0005, 0.024)], SMALL_IRON),
+        ([(0.0005, 0.018), (0.0125, 0.018), (0.0125, 0.025), (0.0005, 0.025)], SMALL_BRASS),
         ([(0.0105, 0.024), (0.0125, 0.04), (0.0125, 0.062), (0.0105, 0.072)], LEATHER),
-        ([(0.0005, 0.071), (0.013, 0.071), (0.013, 0.078), (0.008, 0.083), (0.0005, 0.084)], BRASS),
+        ([(0.0005, 0.071), (0.013, 0.071), (0.013, 0.078), (0.008, 0.083), (0.0005, 0.084)], SMALL_BRASS),
     ):
         part = turned(profile, mat, axis="Y", sides=12)
         part.matrix_world = Matrix.Translation(hinge) @ turn
@@ -126,7 +129,7 @@ for side in (-1, 1):
         for z in (-0.036, 0.011):
             c.stud(parts, c.G(side * 0.035, EYE + y, z), 0.0035, RIVET, flat_axis=0)
 ring(0.026, -0.053, -0.044, BRASS, axis="Z", at=(0, EYE, 0))
-knob = turned([(0.0005, 0.0), (0.005, 0.0), (0.005, 0.01), (0.014, 0.01), (0.014, 0.02), (0.0005, 0.02)], BRASS,
+knob = turned([(0.0005, 0.0), (0.005, 0.0), (0.005, 0.01), (0.014, 0.01), (0.014, 0.02), (0.0005, 0.02)], SMALL_BRASS,
               axis="Y", sides=12)
 knob.matrix_world = Matrix.Translation(c.G(0.034, EYE - 0.004, -0.012)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
 ring(0.024, 0.018, 0.036, BRASS, axis="Z", at=(0, EYE, 0))

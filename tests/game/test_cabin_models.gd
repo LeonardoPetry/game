@@ -219,6 +219,20 @@ func test_the_rivets_stay_in_their_flat_tone() -> void:
 		assert_eq(plain, 1, "%s has no plain rivets" % path)
 
 
+# REGRESSÃO — review of #124: the clamps' ears, the hinges and the grips' ferrules
+# wore a surface whose pixel (1.6 cm) is as big as they are: each took one at
+# random, and the left one came out unlike the right.
+func test_the_periscope_s_small_pieces_wear_no_surface() -> void:
+	var pixel := SURFACE_METRES / 128.0
+	var pieces := 0
+	for surface: Dictionary in _surfaces(_part("Cabin/Periscope/Body")):
+		for piece: AABB in _pieces(surface):
+			pieces += 1
+			assert_gt(piece.get_longest_axis_size(), 2.0 * pixel,
+					"%s wears a surface on a piece at %s" % [(surface.material as Material).resource_name, piece.get_center()])
+	assert_gt(pieces, 5, "no piece measured")
+
+
 # REGRESSÃO — card #123, seen by Leonardo: with the lantern out the buttoning is
 # not seen, and the leather's stains, at a spread of 0.2, looked like dirt.
 func test_the_leather_s_stains_stay_faint() -> void:
@@ -337,6 +351,36 @@ func _uv_triangles(surface: Dictionary) -> Array[Dictionary]:
 			"uv_area": absf((uv[1] - uv[0]).cross(uv[2] - uv[0])) / 2.0, "middle": (p[0] + p[1] + p[2]) / 3.0,
 		})
 	return out
+
+
+# The box of each separate piece of a surface: triangles that share a corner's
+# place are one piece (the corners themselves are split at the texture's seams).
+func _pieces(surface: Dictionary) -> Array[AABB]:
+	var vertices: PackedVector3Array = surface.arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = surface.arrays[Mesh.ARRAY_INDEX]
+	var piece_of: Dictionary[Vector3i, int] = {}
+	var corners: Dictionary[int, Array] = {}
+	for i: int in range(0, index.size(), 3):
+		var joined := i
+		corners[i] = []
+		for k: int in 3:
+			var at := Vector3i((vertices[index[i + k]] * 100000.0).round())
+			var other: int = piece_of.get(at, joined)
+			if other != joined:
+				for corner: Vector3i in corners[joined]:
+					piece_of[corner] = other
+				corners[other].append_array(corners[joined])
+				corners.erase(joined)
+				joined = other
+			piece_of[at] = joined
+			corners[joined].append(at)
+	var boxes: Array[AABB] = []
+	for piece: Array in corners.values():
+		var box := AABB(Vector3(piece[0] as Vector3i) / 100000.0, Vector3.ZERO)
+		for corner: Vector3i in piece:
+			box = box.expand(Vector3(corner) / 100000.0)
+		boxes.append(box)
+	return boxes
 
 
 func _linear_mean(image: Image) -> float:
