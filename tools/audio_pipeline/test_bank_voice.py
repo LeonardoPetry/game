@@ -1,4 +1,4 @@
-# Tests of the voices made from bank recordings (card #149): on synthetic sounds,
+# Tests of the voices made from a bank recording (card #149): on synthetic sounds,
 # where pitch, pace and holes can be measured, and on the four files the game
 # plays, which only a measure can hear here.
 import os
@@ -23,6 +23,12 @@ def speech(seconds, seed=1, turns=1.0):
     rng = np.random.default_rng(seed)
     t = np.arange(int(seconds * RATE)) / RATE
     return 0.2 * rng.standard_normal(len(t)) * np.clip(np.sin(2 * np.pi * turns * t), 0, 1)
+
+
+def highs(x):
+    """The share of the energy over 3 kHz."""
+    power = np.abs(np.fft.rfft(x)) ** 2
+    return power[np.fft.rfftfreq(len(x), 1 / RATE) > 3000].sum() / power.sum()
 
 
 def through_shut_door(x):
@@ -54,37 +60,39 @@ class StretchTest(unittest.TestCase):
 
 
 class VoiceTest(unittest.TestCase):
-    LAYER = bank_voice.Layer("x.mp3", backwards=0.5)
+    VOICE = bank_voice.Voice("x.mp3", seed=1, speed=1.0, longest=0.45, edge_db=-20.0, low_cut=180.0, slow=1.3)
 
     def test_it_lasts_what_was_asked_and_repeats_itself(self):
-        first = bank_voice.make([(self.LAYER, speech(8.0), RATE)], 1.3, 4.0, seed=1)
-        again = bank_voice.make([(self.LAYER, speech(8.0), RATE)], 1.3, 4.0, seed=1)
+        first = bank_voice.make(speech(8.0), RATE, self.VOICE, 4.0)
+        again = bank_voice.make(speech(8.0), RATE, self.VOICE, 4.0)
         self.assertEqual(4 * RATE, len(first))
         np.testing.assert_array_equal(first, again)
 
     # The line never pauses (Leonardo, card #111), though who whispered did.
     def test_the_silences_of_the_recording_are_gone(self):
-        out = bank_voice.make([(self.LAYER, speech(8.0), RATE)], 1.3, 4.0, seed=1)
+        out = bank_voice.make(speech(8.0), RATE, self.VOICE, 4.0)
         self.assertGreater(levels(np.concatenate([out, out])).min(), -12.0)
 
     # No word survives: one longer than the longest piece would be understood.
-    def test_no_piece_is_longer_than_the_layer_allows(self):
+    def test_no_piece_is_longer_than_the_voice_allows(self):
         # Two seconds of whisper without a breath, far over the longest piece.
-        cut = bank_voice.pieces(speech(12.0, turns=0.25), self.LAYER, 1.5, np.random.default_rng(1))
+        cut = bank_voice.pieces(speech(12.0, turns=0.25), self.VOICE, np.random.default_rng(1))
         self.assertGreater(len(cut), 4)
-        self.assertLess(max(map(len, cut)) / RATE, 1.5 * (self.LAYER.longest + self.LAYER.shortest))
+        self.assertLess(max(map(len, cut)) / RATE, 1.3 * (self.VOICE.longest + self.VOICE.shortest))
 
-    def test_a_rasp_beats_at_the_rate_asked(self):
-        steady = 0.1 * np.random.default_rng(1).standard_normal(4 * RATE)
-        out = bank_voice.rasp(steady, 0.6, 32.0, np.random.default_rng(1))
-        beats = np.abs(np.fft.rfft(out ** 2 - np.mean(out ** 2)))
-        freq = np.fft.rfftfreq(len(out), 1 / RATE)
-        near = beats[(freq > 24) & (freq < 40)].mean()
-        self.assertGreater(near, 2 * beats[(freq > 200) & (freq < 400)].mean())
+    # REGRESSÃO — card #149: the "s" and the clicks burst out of the voice.
+    def test_highs_and_peaks_are_held_down(self):
+        t = np.arange(4 * RATE) / RATE
+        voice = 0.1 * np.sin(2 * np.pi * 300 * t)
+        voice[RATE : RATE + 1200] += 0.5 * np.sin(2 * np.pi * 5000 * t[:1200])
+        voice[2 * RATE : 2 * RATE + 400] *= 9.0
+        out = bank_voice.tame(voice)
+        self.assertLessEqual(np.max(np.abs(out)), bank_voice.PEAK + 1e-9)
+        self.assertLess(highs(out), highs(voice) / 1000)
 
     def test_a_recording_with_too_little_sound_is_refused(self):
         with self.assertRaises(ValueError):
-            bank_voice.make([(self.LAYER, speech(0.4), RATE)], 1.0, 4.0, seed=1)
+            bank_voice.make(speech(0.4), RATE, self.VOICE, 4.0)
 
 
 class GameVoicesTest(unittest.TestCase):
@@ -100,6 +108,12 @@ class GameVoicesTest(unittest.TestCase):
         for name, x in self.voices():
             with self.subTest(name):
                 self.assertGreater(through_shut_door(x), -6.0)
+
+    def test_none_bursts(self):
+        for name, x in self.voices():
+            with self.subTest(name):
+                self.assertLess(np.max(np.abs(x)), bank_voice.PEAK + 0.001)
+                self.assertLess(highs(x), 0.001)
 
     def test_none_has_a_hole_even_where_it_repeats(self):
         for name, x in self.voices():

@@ -31,7 +31,7 @@
 #       sound without pauses that the game repeats (card #111, murmur.py).
 #       Refuses to write over a file.
 # voice: makes the voice of a character (lamplighter, mother, bride, masked_boy)
-#       from the bank recordings of som/vozes, by the recipe in bank_voice.py
+#       from a bank recording of som/vozes, by the recipe in bank_voice.py
 #       (card #149). --slow tries another pace. Refuses to write over a file.
 #
 # Left out on purpose: writing into assets/audio/ by itself. Which original
@@ -85,7 +85,7 @@ def main(argv):
     cmd.add_argument("--slow", type=float, default=1.3)
     cmd.add_argument("--seconds", type=float, default=16.0)
     cmd.add_argument("--seed", type=int, default=1)
-    cmd = sub.add_parser("voice", help="make a character's voice from bank recordings")
+    cmd = sub.add_parser("voice", help="make a character's voice from a bank recording")
     cmd.add_argument("quem", choices=sorted(bank_voice.VOICES))
     cmd.add_argument("saida")
     cmd.add_argument("--originais", default=os.path.join("som", "vozes"))
@@ -201,13 +201,11 @@ def _voice(args):
         print("erro: %s já existe: apague antes de gerar de novo" % args.saida, file=sys.stderr)
         return 1
     voice = bank_voice.VOICES[args.quem]
-    slow = voice.slow if args.slow is None else args.slow
+    if args.slow is not None:
+        voice = voice._replace(slow=args.slow)
     try:
-        layers = []
-        for layer in voice.layers:
-            samples, rate = loop.read_audio(os.path.join(args.originais, layer.original))
-            layers.append((layer, samples.mean(axis=1), rate))
-        out = bank_voice.make(layers, slow, args.seconds, voice.seed)
+        samples, rate = loop.read_audio(os.path.join(args.originais, voice.original))
+        out = bank_voice.make(samples.mean(axis=1), rate, voice, args.seconds)
     except (OSError, ValueError) as err:
         print("erro: %s" % err, file=sys.stderr)
         return 1
@@ -215,7 +213,7 @@ def _voice(args):
     if folder:
         os.makedirs(folder, exist_ok=True)
     loop.write_wav(args.saida, out[:, None], bank_voice.RATE)
-    print("%s: %.1f s, %.1f vezes mais lenta" % (args.saida, len(out) / bank_voice.RATE, slow))
+    print("%s: %.1f s, %.1f vezes mais lenta" % (args.saida, len(out) / bank_voice.RATE, voice.slow))
     return 0
 
 

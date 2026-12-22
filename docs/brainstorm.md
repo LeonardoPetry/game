@@ -746,16 +746,16 @@ O fim da run do protótipo (card #50). O Matheus aprovou em 22/12 que o impostor
 - **Sugestão barata e única:** Matheus e Leonardo gravam umas 30 sílabas cada no celular. Com tom e velocidade alterados, isso rende uma dúzia de vozes, sem licença para checar.
 - Com sanidade baixa: sussurros no mesmo formato e batidas que não existem.
 - **A voz é um murmúrio contínuo (Leonardo, 21/12, card #111; vale para o playtest #53).** Ela não imita palavras nem faz pausas: soa do começo ao fim da fala e só então se cala. Substitui a sílaba por palavra do #46, em que as sílabas se cortavam a seco.
-- **Os quatro da Feira (Proposta, card #149; o Matheus escolheu de ouvido em 22/12, falta o Leonardo ouvir).** Homem tem a voz grave e raspada, e os demais sussurram. As vozes saem de gravações CC0 do Freesound, esticadas no tempo, picadas, embaralhadas e em parte invertidas: nenhuma palavra se entende, em língua nenhuma, então continua não havendo dublagem. Substituem as do #111, feitas das sílabas gravadas, que não combinavam com o jogo:
+- **Os quatro da Feira (Proposta, card #149; o Matheus escolheu de ouvido em 22/12, falta o Leonardo ouvir).** Gente sussurrando baixinho, entrecortada, sem monstro: a primeira versão, com rosnado e sopro de fantasma, ficou demoníaca demais (Matheus). O acendedor tem a garganta de um homem grande. As vozes saem de duas gravações CC0 do Freesound, esticadas no tempo, picadas, embaralhadas e em parte invertidas: nenhuma palavra se entende, em língua nenhuma, então continua não havendo dublagem. Substituem as do #111, feitas das sílabas gravadas, que não combinavam com o jogo:
 
 | Quem | Caráter |
 | --- | --- |
-| A mãe | um sussurro de mulher, com um sopro fantasma por baixo |
-| A noiva | um sussurro todo de trás para a frente, com um fio de voz rachada |
+| A mãe | um sussurro de mulher, baixo e entrecortado |
+| A noiva | a mesma mulher da mãe, mais aguda e em pedaços mais curtos |
 | O menino | um sussurro baixinho e entrecortado, mais agudo que o das mulheres |
-| O acendedor | fala demoníaca, grave e raspada, a única com voz de homem |
+| O acendedor | a mesma pessoa do menino, bem mais grave |
 
-Os quatro são lentos (1,7 vez a duração da gravação, no mesmo tom) e têm o mesmo ritmo: os primeiros candidatos soaram rápidos demais (Matheus, 22/12). A voz do menino não quebra; as "quebras de tom" de `docs/visitantes.md` ficam para depois do playtest. Os sussurros foram escurecidos, porque a porta fechada corta em 800 Hz e um sussurro vive acima disso.
+Os quatro são lentos (1,7 vez a duração da gravação, no mesmo tom) e têm o mesmo ritmo: os primeiros candidatos soaram rápidos demais (Matheus, 22/12). A voz do menino não quebra; as "quebras de tom" de `docs/visitantes.md` ficam para depois do playtest. Os sussurros foram escurecidos, porque a porta fechada corta em 800 Hz e um sussurro vive acima disso, e perdem quase tudo acima de 1,8 kHz, porque os "s" e os estalos de boca estouravam.
 
 Descartado: tocar as gravações mais rápido (voz de desenho animado) e subir só o tom das sílabas (soou robotizado). Guardado: as sílabas gravadas e a ferramenta que faz murmúrios delas (`som/silabas/`), para os sussurros da sanidade baixa.
 

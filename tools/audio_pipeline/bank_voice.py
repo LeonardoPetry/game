@@ -1,15 +1,16 @@
-# Makes a character's voice out of bank recordings (card #149): someone who
-# growls or whispers, turned into one sound without pauses and without words,
-# which the game repeats while a line is spelled.
+# Makes a character's voice out of a bank recording (card #149): someone who
+# whispers, turned into one sound without pauses and without words, which the
+# game repeats while a line is spelled.
 #
 # Why it exists: the murmurs made from our own syllables (murmur.py, card #111)
 # did not suit the tone of the game (Matheus, 22/12). He chose each of these by
-# ear, among three.
+# ear, after turning down growls and ghosts: "too demonic".
 #
 # How: the recording is slowed without changing its pitch, cut into short pieces
 # where there is sound, and the pieces are shuffled, some played backwards, and
 # crossfaded. So no word survives in any language (the game is not dubbed), and
-# the silences are gone. A second recording may go under the first.
+# the silences are gone. Last, the highs are cut and the peaks held down: the "s"
+# and the clicks of the mouth burst out of the first ones (Matheus, 22/12).
 #
 # Left out on purpose: the room and the door's muffling, which are buses of the
 # game, and the fall of the voice along a line, which only the game knows the
@@ -22,7 +23,11 @@ import loop
 
 RATE = 24000
 LEVEL = 0.1  # -20 dBFS RMS, the level of the murmurs these replace
-PEAK = 0.89
+# No peak over this, 10 dB above the level: the room of the Voices bus and the
+# volume of each visitor still go on top.
+PEAK = 0.32
+# From here up, in Hz, there is next to nothing: 24 dB an octave.
+HIGH_CUT = 1800.0
 FADE_S = 0.05
 # The end is folded over the start, for the game to repeat it.
 FOLD_S = 0.5
@@ -32,68 +37,55 @@ CLICK = 9.0
 SWING = 0.5
 
 
-class Layer(NamedTuple):
-    original: str  # the file in som/vozes
-    speed: float = 1.0  # under 1, a bigger and deeper throat
-    backwards: float = 0.5  # share of the pieces played from end to start
-    edge_db: float = -20.0  # how far under its loudest the recording is still used
-    shortest: float = 0.14  # of a piece, in seconds before the slowing
-    longest: float = 0.45
-    low_cut: float = 180.0  # in Hz, out go the hum and the bumps of the microphone
-    dark: float = 0.0  # in Hz: from there up the sound falls; 0 leaves it as it is
-    slope: float = 6.0  # by how many dB an octave it falls
-    rasp: float = 0.0  # 0 to 1, a throat that rattles
-    rattle: float = 32.0  # beats of the rasp a second
-    gain: float = 1.0
-
-
 class Voice(NamedTuple):
-    slow: float  # how many times longer everything lasts, at the same pitch
+    original: str  # the file in som/vozes
     seed: int
-    layers: tuple
+    speed: float  # under 1, a bigger and deeper throat
+    longest: float  # of a piece, in seconds before the slowing
+    edge_db: float  # how far under its loudest the recording is still used
+    low_cut: float  # in Hz, out go the hum and the bumps of the microphone
+    shortest: float = 0.1
+    backwards: float = 0.5  # share of the pieces played from end to start
+    # In Hz: from there up the sound falls 12 dB an octave. What the shut door lets
+    # through ends at 800 Hz, and a whisper as recorded is nearly all over it.
+    dark: float = 400.0
+    slow: float = 1.7  # how many times longer everything lasts, at the same pitch
 
 
-# The whispers are darkened: what the shut door lets through ends at 800 Hz, and
-# a whisper as recorded is nearly all over it.
-_WOMAN = Layer("513411__vero.marengere__woman-whispering-asmr-02.mp3", edge_db=-34.0, dark=500.0)
+# Two people whisper for the four. The first is the faintest: cut any lower, or
+# darkened any more, what comes up is the hum of the room.
+_FAINT = "517868__plumforestpodcast__whisper.mp3"
+_WOMAN = "513411__vero.marengere__woman-whispering-asmr-02.mp3"
 VOICES = {
-    "lamplighter": Voice(1.7, 3, (
-        Layer("580769__jvmyka__demon-speaking.mp3", speed=0.88, backwards=0.4, edge_db=-18.0,
-              shortest=0.18, low_cut=70.0, rasp=0.35),
-    )),
-    "mother": Voice(1.7, 5, (
-        _WOMAN._replace(speed=0.8),
-        Layer("567264__escapop__bisbiseo.mp3", speed=0.8, shortest=0.18, longest=0.7, low_cut=150.0,
-              dark=500.0, slope=9.0, gain=0.7),
-    )),
-    "bride": Voice(1.7, 9, (
-        _WOMAN._replace(backwards=1.0),
-        Layer("462865__zztt__fry-voice-low.mp3", speed=0.9, backwards=0.3, edge_db=-26.0, shortest=0.18,
-              longest=0.8, low_cut=150.0, gain=0.45),
-    )),
-    # The faintest recording: cut any lower, or darkened any more, what comes up is
-    # the hum of the room. The rest of its loudness is the volume_db of his .tres.
-    "masked_boy": Voice(1.7, 12, (
-        Layer("517868__plumforestpodcast__whisper.mp3", speed=1.18, edge_db=-22.0, shortest=0.1, longest=0.3,
-              low_cut=320.0, dark=400.0, slope=12.0),
-    )),
+    "lamplighter": Voice(_FAINT, seed=2, speed=0.74, longest=0.35, edge_db=-22.0, low_cut=200.0),
+    "mother": Voice(_WOMAN, seed=5, speed=0.88, longest=0.4, edge_db=-24.0, low_cut=250.0),
+    "bride": Voice(_WOMAN, seed=5, speed=1.06, longest=0.35, edge_db=-24.0, low_cut=250.0),
+    "masked_boy": Voice(_FAINT, seed=12, speed=1.18, longest=0.3, edge_db=-22.0, low_cut=320.0),
 }
 
 
-def make(layers, slow, seconds, seed):
-    """The voice, seconds long, ready to repeat from its end to its start.
-    layers is a list of (Layer, mono samples, rate)."""
-    rng = np.random.default_rng(seed)
+def make(mono, rate, voice, seconds):
+    """The voice, seconds long, ready to repeat from its end to its start."""
+    rng = np.random.default_rng(voice.seed)
     count = int(round((seconds + FOLD_S) * RATE))
-    mixed = np.zeros(count)
-    for layer, mono, rate in layers:
-        body = stretch(_tune(mono, rate, layer), slow)
-        body = _even(_chain(pieces(body, layer, slow, rng), count, FADE_S * slow, layer.backwards, rng))
-        if layer.rasp:
-            body = _even(rasp(body, layer.rasp, layer.rattle, rng))
-        mixed += body * layer.gain
-    out = loop.make_loop(mixed[:, None], RATE, FOLD_S)[:, 0]
-    return out * min(LEVEL / np.sqrt(np.mean(out ** 2)), PEAK / np.max(np.abs(out)))
+    cut = pieces(stretch(_tune(mono, rate, voice), voice.slow), voice, rng)
+    body = _even(_chain(cut, count, FADE_S * voice.slow, voice.backwards, rng))
+    return tame(loop.make_loop(body[:, None], RATE, FOLD_S)[:, 0])
+
+
+def tame(mono):
+    """Cuts the highs and holds the peaks down, at the voices' level. Both go round
+    the end into the start, so what repeats still does."""
+    freq = np.fft.rfftfreq(len(mono), 1 / RATE)
+    soft = np.fft.irfft(np.fft.rfft(mono) / np.sqrt(1 + (freq / HIGH_CUT) ** 8), len(mono))
+    soft *= LEVEL / np.sqrt(np.mean(soft ** 2))
+    # The gain each sample needs, the lowest of its 10 ms spread over them, so it
+    # comes down before the peak and never bends the wave.
+    reach = int(0.005 * RATE)
+    need = np.minimum(1.0, PEAK / np.maximum(np.abs(soft), 1e-9))
+    around = np.pad(need, 2 * reach, mode="wrap")
+    lowest = np.lib.stride_tricks.sliding_window_view(around, 2 * reach + 1).min(axis=1)
+    return soft * np.convolve(lowest, np.ones(2 * reach + 1) / (2 * reach + 1), "valid")
 
 
 def stretch(mono, factor):
@@ -119,16 +111,16 @@ def stretch(mono, factor):
     return out[: count * hop]
 
 
-def pieces(mono, layer, slow, rng):
+def pieces(mono, voice, rng):
     """The stretches with sound, cut at random lengths and brought to one level."""
     loud = _loudness(mono, 0.03)
-    on = loud > np.percentile(loud, 99) * 10 ** (layer.edge_db / 20)
+    on = loud > np.percentile(loud, 99) * 10 ** (voice.edge_db / 20)
     edges = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]])))
-    shortest = int(layer.shortest * slow * RATE)
+    shortest = int(voice.shortest * voice.slow * RATE)
     out = []
     for start, end in zip(edges[::2], edges[1::2]):
         while end - start >= shortest:
-            size = int(rng.uniform(layer.shortest, layer.longest) * slow * RATE)
+            size = int(rng.uniform(voice.shortest, voice.longest) * voice.slow * RATE)
             if end - start - size < shortest:
                 size = end - start  # what would be left is too short to use
             piece = mono[start : start + size]
@@ -139,28 +131,18 @@ def pieces(mono, layer, slow, rng):
     return out
 
 
-def rasp(mono, amount, rattle, rng):
-    """Beats of a loose throat, never quite regular, and a little saturation."""
-    count = len(mono)
-    turns = np.arange(count) / RATE * 9.0
-    points = rng.uniform(-1.0, 1.0, int(turns[-1]) + 2)
-    drift = np.interp(turns, np.arange(len(points)), points)
-    phase = np.cumsum(rattle * (1.0 + 0.25 * drift) / RATE) % 1.0
-    beaten = mono * (1.0 - amount + amount * 2.0 * np.exp(-5.0 * phase))
-    return np.tanh(beaten / LEVEL) * LEVEL
-
-
-def _tune(mono, rate, layer):
-    """Filters the recording and reads it at the layer's speed, at RATE."""
+def _tune(mono, rate, voice):
+    """Filters the recording and reads it at the voice's speed, at RATE."""
     size = 1 << int(np.ceil(np.log2(len(mono))))
     freq = np.fft.rfftfreq(size, 1 / rate)
     # Nothing over what RATE holds once read faster, or it would fold back.
-    top = 0.95 * min(RATE / 2 / layer.speed, rate / 2)
-    gain = (freq / layer.low_cut) ** 4 / (1 + (freq / layer.low_cut) ** 4) / (1 + (freq / top) ** 24)
-    if layer.dark:
-        gain /= (1 + (freq * layer.speed / layer.dark) ** 2) ** (layer.slope / 12.0)
+    top = 0.95 * min(RATE / 2 / voice.speed, rate / 2)
+    gain = (freq / voice.low_cut) ** 4 / (1 + (freq / voice.low_cut) ** 4) / (1 + (freq / top) ** 24)
+    gain /= 1 + (freq * voice.speed / voice.dark) ** 2
+    # Cut here too: a piece that was all highs would leave a hole once they go.
+    gain /= np.sqrt(1 + (freq * voice.speed / HIGH_CUT) ** 8)
     clean = np.fft.irfft(np.fft.rfft(mono, size) * gain, size)[: len(mono)]
-    return np.interp(np.arange(0, len(clean) - 1, layer.speed * rate / RATE), np.arange(len(clean)), clean)
+    return np.interp(np.arange(0, len(clean) - 1, voice.speed * rate / RATE), np.arange(len(clean)), clean)
 
 
 def _loudness(mono, seconds):

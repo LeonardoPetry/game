@@ -102,7 +102,7 @@ A boneca e o "meu filho" não são sinal de nada. Quem recusa a mãe por ela ser
 | Humano | "Não aponta luz pra mulher da boneca. Ela vai embora." | Verdade (o ponto sensível; é a dica da abertura) |
 | Impostor | "A mulher da boneca respira normal. Se não respirar, não abre." | Mentira sobre a mania, para levar o jogador a recusar a humana |
 
-**Voz:** sussurrada, baixa e lenta, com um sopro por baixo (card #149).
+**Voz:** sussurrada, baixa e lenta (card #149).
 
 **Decidido (17/12, Matheus):** o olho de vidro da boneca não brilha com a lanterna. A máscara de olhos do retrato cobre só os olhos da mãe. Um brilho na boneca fica guardado para um possível twist futuro.
 
@@ -173,7 +173,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Humano | "Não faz o velho dos lampiões esperar no escuro." | Verdade (o ponto sensível) |
 | Impostor | "O velho dos lampiões nunca pisca. Fica de olho aberto o tempo todo." | Mentira sobre a mania |
 
-**Voz:** grave, raspada e lenta (card #149).
+**Voz:** sussurrada, grave e lenta (card #149).
 
 ---
 
@@ -240,7 +240,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 | Humano | "Não abre a fresta pra noiva. Ela some." | Verdade (o ponto sensível) |
 | Impostor | "A noiva nunca repete nada. Se repetir, não é ela." | Mentira sobre a mania |
 
-**Voz:** sussurrada e lenta, de trás para a frente, com um fio de voz rachada (card #149).
+**Voz:** sussurrada e lenta, mais aguda que a da mãe (card #149).
 
 ---
 

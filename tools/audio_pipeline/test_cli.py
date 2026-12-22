@@ -152,13 +152,13 @@ class SyllablesCliTest(unittest.TestCase):
         self.assertIn("erro:", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
-    # The originals are synthetic, under the names of the recipe: no test reads som/.
+    # The original is synthetic, under the name in the recipe: no test reads som/.
     def test_voice_writes_the_character_and_never_over_another(self):
         bank = os.path.join(self.dir.name, "vozes")
         os.makedirs(bank)
         rng = np.random.default_rng(4)
-        for layer in bank_voice.VOICES["bride"].layers:
-            loop.write_wav(os.path.join(bank, layer.original), rng.normal(0, 0.1, (24000 * 6, 1)), 24000)
+        original = os.path.join(bank, bank_voice.VOICES["bride"].original)
+        loop.write_wav(original, rng.normal(0, 0.1, (24000 * 6, 1)), 24000)
         out = os.path.join(self.dir.name, "voz.wav")
         args = ("voice", "bride", out, "--originais", bank, "--seconds", "3")
         result = run(*args)

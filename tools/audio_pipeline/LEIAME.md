@@ -52,8 +52,8 @@ python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
 python tools/audio_pipeline voice <quem> <saida.wav> [--originais PASTA] [--slow R] [--seconds S]
 ```
 
-- `<quem>` é `lamplighter`, `mother`, `bride` ou `masked_boy`. A receita de cada um (originais, velocidade, aspereza, quanto toca ao contrário) está em `bank_voice.py`, em `VOICES`.
-- Estica a gravação sem mudar o tom, corta onde há som, embaralha os pedaços, inverte parte deles e emenda sem pausa. Nenhuma palavra sobra.
+- `<quem>` é `lamplighter`, `mother`, `bride` ou `masked_boy`. A receita de cada um (original, garganta, tamanho dos pedaços, quanto toca ao contrário) está em `bank_voice.py`, em `VOICES`.
+- Estica a gravação sem mudar o tom, corta onde há som, embaralha os pedaços, inverte parte deles e emenda sem pausa. Nenhuma palavra sobra. No fim, corta os agudos (1,8 kHz) e segura os picos.
 - `--slow` experimenta outro ritmo (o da receita é 1,7; um número maior é mais lento). Para valer no jogo, mude o `slow` na receita.
 - Os originais ficam em `som/vozes/`. A mesma receita dá sempre o mesmo arquivo. Se a saída já existir, nada é gravado.
 - O `.import` precisa de `edit/loop_mode=2`, como o do ambiente.

@@ -4,7 +4,7 @@
 # pause: it does not follow the words. The first version did, a syllable per
 # word, and the syllables cut one another dry (Leonardo, card #111).
 # Each character's murmur is one sound that repeats, made of bank recordings of
-# whispers and growls by python tools/audio_pipeline voice, with no word left in it.
+# whispers by python tools/audio_pipeline voice, with no word left in it.
 # Here it only starts somewhere in the middle, so two lines are not alike, falls
 # a little along the line and fades at both ends. The Voices bus adds a room
 # around it before the door's low-pass (docs/arquitetura.md, section 12).
