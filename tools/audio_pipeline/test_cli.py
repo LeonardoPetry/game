@@ -9,6 +9,7 @@ import numpy as np
 
 import loop
 import murmur
+from test_murmur import vowel
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -121,10 +122,14 @@ class SyllablesCliTest(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(before, sorted(os.listdir(out)))
 
-    # The cut and the murmur end to end, on the takes' own cut syllables: the
-    # synthetic ones of test_murmur.py never met Praat with a real voice.
+    # Synthetic syllables: no test reads som/, which CI does not download.
     def test_murmur_writes_a_voice_and_never_over_another(self):
-        cut = os.path.join(HERE, "..", "..", "som", "silabas", "cortes", "leonardo")
+        cut = os.path.join(self.dir.name, "corte")
+        os.makedirs(cut)
+        noise = np.random.default_rng(3).normal(0, 0.05, (6000, 1))
+        for n, freq in enumerate((104.0, 111.0, 118.0), start=1):
+            loop.write_wav(os.path.join(cut, "ma_%d.wav" % n), vowel(freq, 0.26)[:, None], 24000)
+            loop.write_wav(os.path.join(cut, "whisper_%d.wav" % n), noise, 24000)
         out = os.path.join(self.dir.name, "voz.wav")
         args = ("murmur", cut, out, "--pitch", "205", "--formant", "1.17", "--melody", "2",
                 "--drift", "0.7", "--breath", "0.3", "--seconds", "3")
