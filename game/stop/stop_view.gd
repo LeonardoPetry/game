@@ -458,6 +458,19 @@ class Painting:
 				(child as Node3D).visible = not solid
 		for id: StringName in _finds:
 			_finds[id].position = spot_of(id)
+			_flesh(_finds[id], id)
+
+	# The find's picture stays, unseen, for what shows, moves and hides it; the
+	# model rides on it.
+	func _flesh(panel: MeshInstance3D, id: StringName) -> void:
+		var body := panel.get_node_or_null(^"Solid") as Node3D
+		if _solid and body == null:
+			body = StopModel.find_model(id)
+			if body != null:
+				panel.add_child(body)
+		if body != null:
+			body.visible = _solid
+			panel.layers = 0 if _solid else 1
 
 	## The ground it keeps clear, in the carriage's space.
 	func clearings(view_z: float) -> Array[Array]:
@@ -615,6 +628,7 @@ class Painting:
 		var panel := _panel(image, Vector2(height * image.get_width() / float(image.get_height()), height))
 		panel.name = String(id).replace(".", "_")
 		panel.position = spot_of(id)
+		_flesh(panel, id)
 		return panel
 
 	func _entry_of(id: StringName) -> StopFindDef:

@@ -11,6 +11,8 @@ const Stage := preload("res://game/stage/stage.gd")
 const RoadView := preload("res://game/stage/road_view.gd")
 const MODELS := "res://assets/graphics/stop/models/%s.glb"
 const CAMP := "res://assets/graphics/refuge/%s.glb"
+## The finds in 3D (tools/blender/finds.py), by the last word of their id.
+const FINDS := "res://assets/graphics/finds/%s.glb"
 const CANDLE := Color(1.0, 0.62, 0.34)
 const LAMP := Color(1.0, 0.42, 0.28)
 ## Of each stop: its pieces [model, x, z, turn, size], its lights [colour, energy,
@@ -73,6 +75,22 @@ static func of(id: StringName) -> StopModel:
 static func spot(stop: StringName, find: StringName, plane: float) -> Vector3:
 	var at: Vector2 = (SPOTS.get(stop, {}) as Dictionary).get(find, Vector2.INF)
 	return Vector3(at.x, Stage.GROUND_HEIGHT + at.y, plane) if at != Vector2.INF else Vector3.INF
+
+
+## A find in 3D, its middle where its picture's is, or null when it has none.
+static func find_model(find: StringName) -> Node3D:
+	var path := FINDS % String(find).get_slice(".", 1)
+	if not ResourceLoader.exists(path):
+		return null
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	model.name = "Solid"
+	var meshes := model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.append(model)
+	for mesh: MeshInstance3D in meshes:
+		mesh.layers = RefugeCamp.LAYERS
+		WorldView.cover_accent(mesh)
+	return model
 
 
 ## The ground this stop keeps clear of the road's things, [x, z, radius] each.
