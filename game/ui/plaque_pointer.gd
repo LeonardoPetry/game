@@ -6,7 +6,7 @@
 # It stands on the side that faces the middle of the screen, so a column of
 # plaques at the window's edge keeps it inside the window, pointing at them.
 # A plaque with its key beside it (card #103) sits in a row marked "plaque_row":
-# the hand points at the row, beyond the key, as in the sketch of docs/hud.md.
+# the hand points at what the row shows, beyond the key, as in the sketch of docs/hud.md.
 # The talk's options (the TalkOption type of the theme) are a list in the lower
 # left, indented for the hand: it points at them from their left.
 # Left out on purpose: moving the focus with the cursor, which the keyboard and
@@ -39,7 +39,7 @@ func _process(_delta: float) -> void:
 	visible = target != null
 	if target == null:
 		return
-	var plaque := _anchor(target).get_global_rect()
+	var plaque := shown_rect(target)
 	var screen := get_viewport_rect().size
 	var from_left := target.theme_type_variation == TALK_OPTION
 	global_position = placed_at(plaque, screen, size, from_left)
@@ -60,10 +60,19 @@ static func points_left(plaque: Rect2, screen: Vector2) -> bool:
 	return plaque.get_center().x < screen.x * 0.5
 
 
-# The row a plaque stands in with its key, or the plaque itself.
-static func _anchor(button: Button) -> Control:
-	var parent := button.get_parent() as Control
-	return parent if parent != null and parent.get_meta(&"plaque_row", false) else button
+## The plaque with its key, when it stands in a row with one, or the plaque alone.
+## What the row shows and not the row: a column makes every row as wide as its
+## widest, and the hand would stand away from the shorter ones (card #144).
+static func shown_rect(button: Button) -> Rect2:
+	var rect := button.get_global_rect()
+	var row := button.get_parent() as Control
+	if row == null or not row.get_meta(&"plaque_row", false):
+		return rect
+	for child: Node in row.get_children():
+		var shown := child as Control
+		if shown != null and shown.visible:
+			rect = rect.merge(shown.get_global_rect())
+	return rect
 
 
 func _target() -> Button:

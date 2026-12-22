@@ -9,6 +9,8 @@
 # action, so no empty box is left on the screen.
 # While beating (the contest at the door) its colours swap a few times a second,
 # with no meter: the price never shows (docs/brainstorm.md).
+# Beside a plaque there is no room for a word as long as "Espaço" (card #144): a
+# short cap draws the bar of the space key instead, still read from the InputMap.
 # Left out on purpose: icons of the pad's buttons, until there is art for them;
 # a box hidden for want of a key noticing a key given to its action while it is
 # off screen (no options screen moves keys yet).
@@ -27,6 +29,8 @@ const PAD_BELOW := 3.0
 ## instead of the font's whole line.
 const CAP_SHARE := 0.7
 const BEATS_PER_SECOND := 4.0
+## The space bar as drawn, on the grid: how wide, and how tall its ends stand.
+const BAR := Vector2(11.0, 3.0)
 
 ## The action whose key this box names (an intention of two axes, as "move",
 ## takes its four actions: InputPrompts.name_for).
@@ -38,6 +42,11 @@ const BEATS_PER_SECOND := 4.0
 @export var big := false:
 	set(value):
 		big = value
+		_update()
+## Draws the space key as its bar instead of its name, where a word is too wide.
+@export var short := false:
+	set(value):
+		short = value
 		_update()
 ## Hides while the device has no key for the action; off where the box keeps
 ## a place in a grid (the pause's list of controls), which hidden boxes shift.
@@ -93,6 +102,11 @@ func key_name() -> String:
 	return _name
 
 
+## Whether the box shows the space bar's drawing instead of a name.
+func draws_the_bar() -> bool:
+	return short and _name != "" and _name == String(TranslationServer.translate(InputPrompts.KEY_NAME_KEYS[KEY_SPACE]))
+
+
 func _process(delta: float) -> void:
 	_beat += delta
 	queue_redraw()
@@ -103,8 +117,8 @@ func _update() -> void:
 	visible = wanted and (_name != "" or not hides_when_unbound)
 	var font := get_theme_font(&"font", &"Label")
 	var font_size := _font_size()
-	var width := font.get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var line := _scale()
+	var width := BAR.x * line if draws_the_bar() else font.get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var box := Vector2(
 		ceilf(width + PAD_ACROSS * 2.0 * line + line * 2.0),
 		_cap_height() + (PAD_ABOVE + PAD_BELOW) * line + line * 2.0,
@@ -134,6 +148,13 @@ func _draw() -> void:
 		draw_rect(Rect2(box.position + Vector2(line, 0.0), Vector2(box.size.x - line * 2.0, box.size.y)), ink)
 		draw_rect(Rect2(box.position + Vector2(0.0, line), Vector2(box.size.x, box.size.y - line * 2.0)), ink)
 		draw_rect(box.grow(-line), fill)
+	if draws_the_bar():
+		var bar := BAR * line
+		var at := ((box.size - bar) * 0.5).floor()
+		draw_rect(Rect2(at.x, at.y + bar.y - line, bar.x, line), ink)
+		draw_rect(Rect2(at.x, at.y, line, bar.y), ink)
+		draw_rect(Rect2(at.x + bar.x - line, at.y, line, bar.y), ink)
+		return
 	var font := get_theme_font(&"font", &"Label")
 	var font_size := _font_size()
 	var width := font.get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x

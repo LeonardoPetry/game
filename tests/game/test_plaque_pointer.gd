@@ -47,6 +47,28 @@ func test_beside_a_talk_option_it_stands_left_and_points_right() -> void:
 	assert_false(_pointer.flip_h, "the hand points away from the option")
 
 
+# REGRESSÃO — card #144: a row as wide as its column, with what it shows held to the right:
+# the hand stood at the column's edge, away from the key and over the face at the
+# door.
+func test_beside_a_wide_row_it_points_at_what_the_row_shows() -> void:
+	var row := HBoxContainer.new()
+	row.set_meta(&"plaque_row", true)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.position = Vector2(300, 60)
+	row.size = Vector2(160, 20)
+	_root.add_child(row)
+	var hidden_key := Control.new()
+	hidden_key.custom_minimum_size = Vector2(16, 12)
+	hidden_key.visible = false
+	row.add_child(hidden_key)
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(70, 20)
+	row.add_child(button)
+	button.grab_focus()
+	await wait_process_frames(2)
+	assert_eq(_pointer.global_position.x, button.global_position.x - PlaquePointer.GAP - POINTER.x)
+
+
 # Card #103: a plaque with its key beside it stands in a row; the hand points at
 # the row, beyond the key, never over it.
 func test_beside_a_plaque_with_its_key_it_points_at_the_row() -> void:

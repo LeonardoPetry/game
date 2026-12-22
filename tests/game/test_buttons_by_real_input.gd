@@ -265,7 +265,7 @@ func test_the_controller_s_b_gets_up_from_the_hatch() -> void:
 
 
 # Card #103 (docs/hud.md, section 5): every choice at the door has its own key
-# and its own controller button, Ignore (G, LT) and Let them climb (C, RT)
+# and its own controller button, Ignore (G, LT) and Let them up (C, RT)
 # included, pressed with the focus on the talk.
 func test_each_choice_answers_its_key_and_its_trigger() -> void:
 	var presses := {

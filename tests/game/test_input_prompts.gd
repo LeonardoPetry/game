@@ -70,6 +70,26 @@ func test_names_that_are_words_come_from_translation_keys() -> void:
 			assert_ne(String(translation.get_message(key)), "", "%s has no %s" % [key, language])
 
 
+# Card #144: beside a plaque the word is too wide, so the space bar is drawn; any
+# other key, and the controller's, is still named.
+func test_a_short_cap_draws_the_space_bar_and_names_the_rest() -> void:
+	var cap := KeyCap.new()
+	cap.action = &"door_hold"
+	add_child_autofree(cap)
+	var word := cap.custom_minimum_size.x
+	assert_false(cap.draws_the_bar())
+	cap.short = true
+	assert_true(cap.draws_the_bar())
+	assert_lt(cap.custom_minimum_size.x, word)
+	assert_eq(cap.key_name(), InputPrompts.name_of(&"door_hold"), "the name is lost")
+	cap.action = &"door_open"
+	assert_false(cap.draws_the_bar())
+	cap.action = &"door_hold"
+	InputPrompts.device = InputPrompts.Device.PAD
+	cap.call(InputPrompts.DEVICE_CHANGED)
+	assert_false(cap.draws_the_bar(), "RB as a bar")
+
+
 func test_an_action_with_nothing_on_the_device_has_no_name() -> void:
 	assert_eq(InputPrompts.name_for(&"debug_facts", InputPrompts.Device.PAD), "")
 	assert_eq(InputPrompts.name_for(&"no_such_action", InputPrompts.Device.KEYBOARD), "")

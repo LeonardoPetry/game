@@ -100,6 +100,8 @@ func test_an_investigation_already_showing_is_not_offered_again() -> void:
 	_investigation(DOOR_GAP).pressed.emit()
 	assert_true(_investigation(DOOR_GAP).disabled, "the open gap is offered again")
 	assert_false(_investigation(LANTERN).disabled)
+	assert_eq(_row_of(DOOR_GAP).modulate.a, 0.0, "the open gap still shows, off")
+	assert_eq(_row_of(LANTERN).modulate.a, 1.0)
 	_investigation(DOOR_GAP).pressed.emit()
 	var gap := {"visitor": TEST_VISITOR, "action": &"investigation.door_gap"}
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, gap), 1)
@@ -368,7 +370,7 @@ func test_a_full_carriage_still_gives_a_controller_a_button() -> void:
 
 
 # Card #103 (docs/hud.md, section 5): every choice has an action of its own,
-# Ignore too (G, LT), and Let them climb has the controller's RT. The door
+# Ignore too (G, LT), and Let them up has the controller's RT. The door
 # answers them itself (_shortcut_input), so a trigger is one press: none of the
 # choices keeps a button shortcut, which a trigger would press at each step of
 # its travel. The presses themselves are in test_buttons_by_real_input.gd.
@@ -482,6 +484,69 @@ func test_the_choices_keep_clear_of_the_door_s_opening() -> void:
 	TranslationServer.set_locale(previous)
 	balance.inside_room = rooms[0]
 	balance.step_room = rooms[1]
+
+
+# REGRESSÃO — card #144: the hand by the choice in focus stood over the edge of the face in
+# the gap, beside "Espaço".
+func test_the_hand_by_a_choice_keeps_clear_of_the_opening() -> void:
+	var opening := await _opening_right()
+	var previous := TranslationServer.get_locale()
+	_door.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_door.size = Vector2(WorldView.WORLD_SIZE)
+	var hand := _door.find_children("*", "PlaquePointer", true, false)[0] as PlaquePointer
+	for language: String in ["pt_BR", "en"]:
+		for device: InputPrompts.Device in [InputPrompts.Device.KEYBOARD, InputPrompts.Device.PAD]:
+			TranslationServer.set_locale(language)
+			InputPrompts.device = device
+			_door.propagate_notification(NOTIFICATION_TRANSLATION_CHANGED)
+			for choice: String in ["OpenButton", "ClimbButton", "HoldButton", "IgnoreButton"]:
+				_button(choice).grab_focus()
+				await wait_process_frames(2)
+				var row := PlaquePointer.shown_rect(_button(choice))
+				var at := PlaquePointer.placed_at(row, Vector2(WorldView.WORLD_SIZE), hand.size)
+				assert_gte(at.x, opening, "%s, device %d: the hand by %s" % [language, device, choice])
+	TranslationServer.set_locale(previous)
+
+
+# Only beside its plaque: the key of the contest has room, and asks to be read
+# at once.
+func test_the_contest_s_key_is_still_a_word() -> void:
+	var caps := _door.find_children("*", "KeyCap", true, false).filter(func(cap: KeyCap) -> bool: return cap.action == &"door_hold")
+	assert_eq(caps.size(), 2)
+	for cap: KeyCap in caps:
+		assert_eq(cap.draws_the_bar(), not cap.big)
+
+
+# The plaque used goes and the others stay where they are: moved up under the
+# cursor, the lantern would take the second click of a double click on the gap,
+# and cost patience.
+func test_the_other_investigations_keep_their_place_when_one_is_used() -> void:
+	await wait_process_frames(2)
+	var before := _row_of(LANTERN).global_position
+	_investigation(DOOR_GAP).pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(_row_of(LANTERN).global_position, before)
+
+
+# REGRESSÃO — review of #144: a controller going up from the talk stopped on the
+# plaque that no longer shows, with no hand to tell where the focus was.
+func test_the_focus_never_stops_on_an_investigation_already_done() -> void:
+	_investigation(DOOR_GAP).grab_focus()
+	_investigation(DOOR_GAP).pressed.emit()
+	await wait_process_frames(2)
+	assert_false(_investigation(DOOR_GAP).has_focus())
+	for side: Side in [SIDE_TOP, SIDE_BOTTOM, SIDE_LEFT, SIDE_RIGHT]:
+		for button: Button in _door.find_children("*", "Button", true, false):
+			if button.is_visible_in_tree() and button != _investigation(DOOR_GAP):
+				assert_ne(button.find_valid_focus_neighbor(side), _investigation(DOOR_GAP), "from %s" % button.name)
+	Game.start_run(20261225)
+	ContentFixture.start_game_at_the_door(20261225)
+	await wait_process_frames(2)
+	assert_eq(_investigation(DOOR_GAP).focus_mode, Control.FOCUS_ALL, "the next visitor's gap cannot be reached")
+
+
+func _row_of(action_id: StringName) -> Control:
+	return _investigation(action_id).get_parent() as Control
 
 
 # Where the right side of the door's opening (tools/blender/cabin.py: x 0.35 in
@@ -1704,6 +1769,7 @@ func test_waiting_keeps_the_plaques_off_for_a_while_then_offers_it_again() -> vo
 	_door.call(&"_process", DoorScreen.WAIT_SECONDS * 0.2)
 	assert_false(_button("OpenButton").disabled, "the silence never ended")
 	assert_false(_investigation(WAIT).disabled, "waiting is taken once an encounter")
+	assert_eq(_row_of(WAIT).modulate.a, 1.0, "waiting is offered unseen (review of #144)")
 	_investigation(WAIT).pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.INVESTIGATED, {"action": WAIT}), 2)
 
