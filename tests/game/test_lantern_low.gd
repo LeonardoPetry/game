@@ -95,6 +95,27 @@ func test_on_the_way_to_the_seat_and_up_it_goes_through_nothing() -> void:
 	_report()
 
 
+# REGRESSÃO — review of #125: getting up in the middle of the way down, the room
+# for the lantern went from a little of the seat's to all of it in one frame, and
+# the lantern leapt.
+func test_giving_up_on_the_way_down_the_lantern_does_not_leap() -> void:
+	var lantern := _carriage.get_node("%Lantern") as Node3D
+	for frames: int in [6, 12, 18, 30, 50, 70]:
+		_walker.global_position = Vector3(0.75, 0.0, 0.26)
+		_walker.angles = Vector2(-0.3, PI)
+		_walker.place_eyes(10.0)
+		_walker.sit_on(_seat("Right"))
+		for frame: int in frames:
+			_walker.place_eyes(FRAME)
+		_carriage.call(&"_settle", 0.1)
+		var before := lantern.global_position
+		_walker.get_up()
+		_walker.place_eyes(FRAME)
+		_carriage.call(&"_settle", 0.1)
+		assert_lt(lantern.global_position.distance_to(before), 0.03, "leapt, getting up after %d frames" % frames)
+		_walker.place_eyes(10.0)
+
+
 # All around at this tilt, as far as this to each side of the door.
 func _sweep(where: String, pitch: float, reach: float) -> void:
 	var fist := _carriage.get_node("%Fist") as Node3D

@@ -89,7 +89,7 @@ map = NodePath("../Map")
 door = NodePath("../Door")
 crosshair = NodePath("../Crosshair")
 
-[node name="LanternHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts")]
+[node name="LanternHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "stand_up")]
 visible = false
 anchors_preset = 3
 anchor_left = 1.0
@@ -107,6 +107,7 @@ theme = ExtResource("12_theme")
 alignment = 2
 script = ExtResource("16_lantern_hint")
 posts = NodePath("../../Posts")
+stand_up = NodePath("../StandUpHint")
 
 [node name="StandUpHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts")]
 visible = false
@@ -115,7 +116,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -133.0
+offset_left = -13.0
 offset_top = -25.0
 offset_right = -13.0
 offset_bottom = -13.0

@@ -289,6 +289,22 @@ func test_the_corner_says_how_to_get_up_and_makes_room_for_the_lantern() -> void
 	assert_eq(lantern.get_global_rect(), alone, "the lantern's hint did not go back to the corner")
 
 
+# REGRESSÃO — review of #125: raised a line, the lantern's hint stood on the
+# journey caption's row and over the end of a long one.
+func test_the_hints_of_the_corner_stay_off_the_journey_caption() -> void:
+	var caption := _main.get_node("Interface/JourneyCaption") as Control
+	_posts().use(_carriage().get_node("%LanternPick") as Area3D)
+	_walker().toggle_crouch()
+	var locale := TranslationServer.get_locale()
+	for language: String in ["pt_BR", "en"]:
+		TranslationServer.set_locale(language)
+		await wait_process_frames(3)
+		for hint: String in ["StandUpHint", "LanternHint"]:
+			var box := (_main.get_node("Interface/%s" % hint) as Control).get_global_rect()
+			assert_false(box.intersects(caption.get_global_rect()), "%s, %s: over the caption" % [language, hint])
+	TranslationServer.set_locale(locale)
+
+
 # On the road nothing has a use and the map's hint stands where the sight is:
 # the bench is for that time above all, and must say it can be sat on.
 func test_with_nobody_at_the_door_the_sight_still_offers_the_bench() -> void:

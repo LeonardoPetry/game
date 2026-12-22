@@ -76,10 +76,12 @@ var _blend := 0.0
 # The view's angle at the post, which its spot may narrow (the "fov" meta).
 var _spot_fov := 0.0
 # The way to the seat or from it: how much of it is done (1, no motion), where
-# the eyes and the head's angles were when it began, and the eyes on the seat.
+# the eyes and the head's angles were when it began, how much they were on the bench then,
+# and the eyes on the seat.
 var _motion := 1.0
 var _motion_from := Vector3.ZERO
 var _motion_angles := Vector2.ZERO
+var _motion_share := 0.0
 var _seat_eyes := Vector3.ZERO
 var _seat_yaw := 0.0
 # The body still turns its back to the bench: the head is not the player's yet.
@@ -199,7 +201,7 @@ func crouch_share() -> float:
 
 
 func seat_share() -> float:
-	return _motion if seated else 1.0 - _motion
+	return lerpf(_motion_share, 1.0 if seated else 0.0, _motion)
 
 
 ## Metres per second now.
@@ -209,6 +211,8 @@ func speed() -> float:
 
 func _begin_motion() -> void:
 	_motion_from = head().origin
+	# From where it is: the player may give up on the way down.
+	_motion_share = seat_share()
 	_motion_angles = angles
 	_motion = 0.0
 
