@@ -92,6 +92,7 @@ var _voice: Voice = Voice.new()
 var _said: Dictionary[String, bool] = {}
 var _silence := 0.0
 var _until_click := 0.0
+var _wound_for := 0.0
 var _corner := KeyPrompt.make(&"leave_post", "ui.trial.stop_peeking")
 var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 
@@ -213,6 +214,11 @@ func _process(delta: float) -> void:
 	_figure.visible = not _taking
 	_heard.seconds = pursuer.distance
 	_heard.hushed = _taking or _silence > 0.0 or _time < tuning.claps_after
+	_figure.eyes = PEEK_FROM
+	_figure.watched = looking()
+	if peeking:
+		_peek_spot.rotation.x = lerpf(_peek_spot.rotation.x, _figure.below(), 1.0 - exp(-3.0 * delta))
+		_walker.set(&"_spot", _peek_spot.global_transform)
 	_figure.ground_speed = _stage.pace() * Stage.TOP_SPEED
 	_roadside.visible = peeking
 	_roadside.slide(_stage.traveled)
@@ -261,6 +267,7 @@ func can_peek() -> bool:
 func peek() -> void:
 	peeking = true
 	_peeked = 0.0
+	_peek_spot.rotation.x = 0.0
 	_walker.lock_to(_peek_spot)
 	_carriage.set(&"staged_look", true)
 	# What his last clap brought down would fall between the eyes and the road.
@@ -354,7 +361,7 @@ func _on_fact(fact: Fact) -> void:
 		FactTypes.HOOK_THROWN:
 			_note("lançou o gancho")
 		FactTypes.FIND_COLLECTED:
-			_note("pescou %s" % fact.args["find"])
+			_note("pescou %s, com %.0f s de manivela ao todo" % [fact.args["find"], _wound_for])
 			if fact.args["find"] == String(MASK):
 				pursuer.angry = true
 				_silence = tuning.silence_in_anger
@@ -364,6 +371,8 @@ func _on_fact(fact: Fact) -> void:
 
 # A tooth of the ratchet at a time, louder the faster it goes.
 func _click(delta: float) -> void:
+	if _view.hook().phase == HookView.Phase.WIND:
+		_wound_for += delta
 	_until_click -= delta * _winch.speed * TEETH / tuning.wind_seconds
 	if _winch.speed <= 0.0:
 		_until_click = 0.0

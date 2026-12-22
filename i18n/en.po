@@ -985,7 +985,7 @@ msgstr "He is coming. He stops only while you watch, for less each time."
 
 #. Trial stretch, at the top: bowing.
 msgid "ui.trial.goal_bowing"
-msgstr "He has stopped. He will not stand still for long."
+msgstr "While you look, he gets no nearer. It will not last."
 
 #. Trial stretch, at the top: not bowing.
 msgid "ui.trial.goal_not_bowing"

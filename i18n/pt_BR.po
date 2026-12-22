@@ -984,7 +984,7 @@ msgstr "Ele vem aí. Só para enquanto você olha, e cada vez por menos tempo."
 
 #. Trecho de teste, no alto: com a porta aberta e ele parado.
 msgid "ui.trial.goal_bowing"
-msgstr "Ele parou. Não vai ficar parado por muito tempo."
+msgstr "Enquanto você olha, ele não chega. Não vai durar."
 
 #. Trecho de teste, no alto: com a porta aberta e ele andando.
 msgid "ui.trial.goal_not_bowing"
