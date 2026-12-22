@@ -154,7 +154,9 @@ func _refresh() -> void:
 func _show_map(rules: RunRules, map: MapDef) -> void:
 	var revealed := rules.revealed_nodes(_region)
 	var reached := rules.reached_nodes(_region)
-	var known: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+	var known: Array[float] = []
+	known.resize(ContentDB.MAP_DRAWINGS)
+	known.fill(0.0)
 	var carriage := Vector2.INF
 	var names: Array[Rect2] = []
 	for node: MapNodeDef in map.nodes:
@@ -207,9 +209,8 @@ func _add_place_button(rules: RunRules, node: MapNodeDef) -> Rect2:
 	# A disabled button still takes the focus by arrows or d-pad (review of #54).
 	button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
 	button.pressed.connect(_on_travel.bind(node.id))
-	# The frame round the focus is all that shows a name can be picked.
 	if not button.disabled:
-		button.mouse_entered.connect(button.grab_focus)
+		button.gui_input.connect(_on_place_input.bind(button))
 	_places.add_child(button)
 	button.reset_size()
 	var at := Vector2(node.position)
@@ -217,6 +218,15 @@ func _add_place_button(rules: RunRules, node: MapNodeDef) -> Rect2:
 	var box := button.size / _unit(at)
 	# The words alone: a road may run along the empty rim of the button.
 	return Rect2(at - Vector2(box.x * 0.5, 0.0), box).grow_individual(-8.0, -4.0, -8.0, -4.0)
+
+
+# The mouse moves the focus, whose frame shows which place would be picked. Only
+# as it moves: resting where the map is rebuilt (a lightning), it would take the
+# focus from a controller, and A would ride to a place nobody picked.
+func _on_place_input(event: InputEvent, button: Button) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion != null and motion.relative != Vector2.ZERO and not button.has_focus():
+		button.grab_focus()
 
 
 # What the rumor's slip of paper says, and the slip the sheet draws under it.

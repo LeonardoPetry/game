@@ -82,9 +82,15 @@ func test_a_place_that_can_be_picked_looks_it_and_answers_the_mouse() -> void:
 	assert_gt(faded.get_luminance() - ink.get_luminance(), 0.08, "a place out of reach is as dark")
 	var side := _place(ContentFixture.SIDE)
 	assert_false(side.has_focus())
+	# A map rebuilt under a resting mouse must not take the controller's focus.
 	side.mouse_entered.emit()
+	side.gui_input.emit(InputEventMouseMotion.new())
+	assert_false(side.has_focus(), "a mouse standing still took the focus")
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(3.0, 0.0)
+	side.gui_input.emit(motion)
 	assert_true(side.has_focus(), "the mouse over a place shows nothing")
-	gate.mouse_entered.emit()
+	gate.gui_input.emit(motion)
 	assert_true(side.has_focus(), "a place that cannot be picked took the focus")
 
 

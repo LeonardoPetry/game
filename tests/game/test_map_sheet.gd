@@ -9,6 +9,7 @@ const FEIRA := &"region.feira"
 
 var _saved_content: ContentDB
 var _saved_rules: RunRules
+var _defs: Array[Resource]
 
 
 func before_all() -> void:
@@ -35,6 +36,18 @@ func test_a_place_is_blank_then_a_study_then_in_ink() -> void:
 	await _open(main)
 	assert_eq(paper.known, _known([1, 1, 0, 0, 2]))
 	assert_ne(_sheet(main).carriage, Vector2.INF)
+
+
+# The game only logs what the catalog refuses, and still opens the map.
+func test_a_drawing_the_sheet_does_not_have_leaves_the_map_open() -> void:
+	var main := await _main_with_map()
+	var paper := _sheet(main).paper
+	assert_eq((autofree(MapPaper.new()) as MapPaper).known.size(), ContentDB.MAP_DRAWINGS, "the catalog and the sheet count other drawings")
+	(ContentFixture.find(_defs, ContentFixture.GATE) as MapNodeDef).drawing = ContentDB.MAP_DRAWINGS
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	await _open(main)
+	assert_eq(paper.known, _known([1, 1, 0, 0, 0]))
+	assert_eq(paper.names.size(), 3, "the places after it are gone")
 
 
 func test_a_road_is_dashed_until_the_carriage_rides_it() -> void:
@@ -83,10 +96,11 @@ func test_no_third_hand_stays_up_at_a_post_with_the_map_open() -> void:
 		var main := await _main_with_map()
 		var carriage := main.get_node("WorldView/World/Carriage")
 		main.get_node("Interface/Map").hide()
-		carriage.set(&"lantern_in_hand", true)
+		# Held out at the window by the search, it has left the hand (posts.gd).
+		carriage.set(&"lantern_in_hand", post == RunState.POST_DOOR)
 		Game.rules.state.post = post
 		carriage.call(&"approach_door", post == RunState.POST_DOOR)
-		carriage.set(&"_lantern_raised", true)
+		carriage.set(&"_lantern_raised", post == RunState.POST_DOOR)
 		carriage.set(&"_lantern_at_window", post == RunState.POST_WINDOW)
 		carriage.call(&"_settle", 1.0)
 		assert_true((carriage.get_node("%Fist") as Node3D).visible, "nothing is held at %s: the test proves nothing" % post)
@@ -237,6 +251,7 @@ func _main_with_map() -> Node:
 	for def: Resource in defs:
 		if def is MapNodeDef:
 			(def as MapNodeDef).drawing = drawings.get((def as MapNodeDef).id, -1)
+	_defs = defs
 	Game.content = ContentFixture.db(defs)
 	ContentFixture.start_game_at_the_door(SEED)
 	return await _main_open()

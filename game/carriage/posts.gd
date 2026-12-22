@@ -119,6 +119,7 @@ var _at := RunState.WALKING
 var _looking_at_visitor := false
 # Whom the roof's lens looks at: another at the door is not theirs to see.
 var _watched := &""
+var _roof: Camera3D
 var _lantern_hung := false
 
 
@@ -395,6 +396,8 @@ func _look_through_periscope() -> void:
 			Game.submit(Investigate.new(visitor, PERISCOPE))
 		_looking_at_visitor = true
 		_watched = visitor
+		# Asked once: the carriage aims it at the visitor each time.
+		_roof = carriage.call(&"visitor_periscope") as Camera3D
 		_show_roof(true)
 	else:
 		stop.call(&"look_through_periscope")
@@ -402,8 +405,7 @@ func _look_through_periscope() -> void:
 
 # Looks through the roof's lens, or back from the player's own eyes.
 func _show_roof(through_it: bool) -> void:
-	var lens := carriage.call(&"visitor_periscope") as Camera3D if through_it else walker.eyes
-	lens.make_current()
+	(_roof if through_it else walker.eyes).make_current()
 	eyepiece.visible = through_it
 
 

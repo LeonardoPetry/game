@@ -33,10 +33,35 @@ func test_a_wall_near_the_eyes_does_not_cut_the_sheet() -> void:
 # player, so its red must not come through the parchment.
 func test_red_nearer_than_the_sheet_stays_behind_it() -> void:
 	var sheet := _held()
+	# A leather near enough to red to turn, as the lantern's light can make it.
+	var glove := (sheet._hands[0].find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override as StandardMaterial3D
+	glove.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glove.emission_enabled = false
+	glove.albedo_texture = null
+	glove.albedo_color = Color8(150, 66, 50)
+	for hand: Node3D in sheet._hands:
+		hand.hide()
+	var no_hands: Image = await _fx.render(get_tree())
+	for hand: Node3D in sheet._hands:
+		hand.show()
 	var free: Image = await _fx.render(get_tree())
 	WorldView.mark_accent(_plate(Color8(188, 79, 61), -0.055))
 	var marked: Image = await _fx.render(get_tree())
 	assert_eq(_differences(free, marked, sheet), 0, "red through the sheet")
+	# The gloves off the sheet's sides, where only their own cover can hide it.
+	var scale_ := free.get_width() / float(WorldView.WORLD_SIZE.x)
+	var gloved := 0
+	var red := 0
+	for x: int in range(-40, 680, 5):
+		if x > -10 and x < 650:
+			continue
+		for y: int in range(200, 330, 5):
+			var at := Vector2i(sheet.to_screen(Vector2(x, y)) * scale_)
+			if free.get_pixelv(at) != no_hands.get_pixelv(at):
+				gloved += 1
+				red += int(marked.get_pixelv(at) != free.get_pixelv(at))
+	assert_gt(gloved, 50, "no glove there: the test proves nothing")
+	assert_eq(red, 0, "red through the gloves")
 
 
 func _held() -> MapSheet:

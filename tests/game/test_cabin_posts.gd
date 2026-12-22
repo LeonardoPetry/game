@@ -168,11 +168,14 @@ func test_the_map_at_the_roof_s_periscope_is_seen_by_the_eyes() -> void:
 	var roof := _carriage().call(&"visitor_periscope") as Camera3D
 	var eyepiece := _posts().eyepiece
 	assert_true(roof.current)
+	var turned: Vector2 = roof.get(&"angles") + Vector2(0.05, 0.05)
+	roof.set(&"angles", turned)
 	_main.get_node("Interface/Map").show()
 	assert_true(_walker().eyes.current, "the map is open and the roof still shows")
 	assert_false(eyepiece.visible, "the eyepiece is over the map")
 	_main.get_node("Interface/Map").hide()
 	assert_true(roof.current, "closing the map left the periscope")
+	assert_eq(roof.get(&"angles"), turned, "closing the map turned the lens back")
 	assert_true(eyepiece.visible)
 
 

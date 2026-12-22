@@ -145,7 +145,7 @@ Esta seção refina a "baixa resolução" de `docs/stack-tecnica.md`. O ponto é
   - **A marca permite, a cor decide:** um pixel marcado só fica vermelho quando a cor dele está mais perto dos vermelhos (os acesos e os de sombra) que dos tons de base. Assim, algo sem marca sai marrom, sem vazar vermelho, e um tom de base marcado continua do tom de base. Um marrom escuro puxado para o vermelho, marcado, pode virar vermelho de sombra: marque só a parte que deve ficar vermelha (a chama, não a lanterna inteira).
   - **Ajuste escolhido pelos dois no olho, sobre as artes da Feira (15/12):** tom pela luz, pontilhado Bayer 4×4, grão 0,02 trocando 12 vezes por segundo, vinheta 0,35, com os vermelhos de sombra. Ficam nos parâmetros do material e no `grain_interval` em `game/world_view.tscn`, e a cena `game/shaders/shader_tuning.tscn` mostra o resultado ao lado das pranchas.
 - **O casco da carruagem tem camada própria (card #128):** a camada de render 6 (`shell`). O periscópio e a corda da escotilha olham de cima do teto e não a veem, senão o beiral taparia a parada. As outras câmeras veem.
-- Presets de importação fixos: texturas 2D com `Nearest` e sem mipmaps.
+- Presets de importação fixos: texturas 2D com `Nearest` e sem mipmaps. A exceção são os desenhos da folha do mapa (`ink`, `sketch` e `places`, em `assets/graphics/map/`, card #137), com filtro linear e mipmaps: eles são reduzidos ao entrar na folha, e com `Nearest` os traços finos da gravura sumiriam aos pedaços.
 
 ## 10. Texto e tradução (i18n)
 
