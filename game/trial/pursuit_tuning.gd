@@ -50,7 +50,10 @@ extends Resource
 @export var tremble_near := 0.8
 ## How long each road takes, in seconds.
 @export var road_seconds := 45.0
-## Seconds at the carousel before someone knocks.
+## Seconds at the carousel before someone knocks, for whoever has no mask yet.
 @export var knock_after := 30.0
+## Seconds from the mask to the knock, when that comes first: whoever is quick would
+## leave without the door.
+@export var knock_after_mask := 2.0
 ## Seconds the carousel takes to turn once, in the dark.
 @export var turn_seconds := 12.0

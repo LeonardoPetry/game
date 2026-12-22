@@ -179,17 +179,25 @@ func test_the_passenger_tells_to_look_only_on_the_first_road() -> void:
 
 func test_leaving_with_the_mask_ends_the_stretch() -> void:
 	await _to_the_stop()
-	assert_true(Game.submit(PutOutLantern.new()))
-	while Game.rules.state.facts.count(FactTypes.FIND_COLLECTED) == 0 and Game.rules.has_hook():
-		assert_true(Game.submit(PullHook.new(TrialScene.MASK, 1.0)))
-		if Game.rules.held_by() != &"":
-			assert_true(Game.submit(InsistHook.new(1.0)))
+	_take_the_mask()
 	_trial.pursuer.distance = 20.0
 	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
 	assert_eq(_trial.part, Part.ROAD_OUT)
 	assert_almost_eq(_trial.pursuer.distance, 20.0 + _trial.tuning.lead_on_leaving, 1.0, "leaving gains some road on him")
 	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
 	assert_eq(_trial._end_text.text, "ui.trial.end_with_mask")
+
+
+# Matheus's game on 22/12: he took the mask and left before the knock, and played the
+# stretch without its door.
+func test_whoever_is_quick_with_the_mask_still_hears_the_knock() -> void:
+	await _to_the_stop()
+	_take_the_mask()
+	var taken := _trial._at_stop
+	assert_eq(Game.rules.visitor_at_door(), &"", "not in the same instant")
+	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == TrialScene.KNOCKER))
+	assert_between(_trial._at_stop - taken, 1.0, 4.0)
+	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")), "leaving them there is a choice")
 
 
 func test_the_goal_goes_from_the_look_to_the_way_out() -> void:
@@ -231,6 +239,14 @@ func test_it_gives_back_what_it_borrowed() -> void:
 
 func _to_the_stop() -> void:
 	assert_true(await _until(func() -> bool: return _trial.part == Part.STOP), "the carriage reaches the carousel")
+
+
+func _take_the_mask() -> void:
+	assert_true(Game.submit(PutOutLantern.new()))
+	while Game.rules.state.facts.count(FactTypes.FIND_COLLECTED) == 0 and Game.rules.has_hook():
+		assert_true(Game.submit(PullHook.new(TrialScene.MASK, 1.0)))
+		if Game.rules.held_by() != &"":
+			assert_true(Game.submit(InsistHook.new(1.0)))
 
 
 func _press(action: StringName) -> void:

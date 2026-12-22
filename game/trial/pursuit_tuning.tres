@@ -32,4 +32,5 @@ tremble_far = 0.1
 tremble_near = 0.8
 road_seconds = 45.0
 knock_after = 30.0
+knock_after_mask = 2.0
 turn_seconds = 12.0

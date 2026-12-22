@@ -72,6 +72,8 @@ var _until_clap := 1.0
 var _time := 0.0
 var _at_stop := 0.0
 var _knocked := false
+# When the mask was taken, in seconds at the stop.
+var _mask_at := INF
 var _waited := 0.0
 var _taken_time := 0.0
 var _was_flame := true
@@ -342,7 +344,7 @@ func _watch_the_road() -> void:
 
 func _be_at_the_stop(delta: float) -> void:
 	_at_stop += delta
-	if not _knocked and _at_stop >= tuning.knock_after:
+	if not _knocked and _at_stop >= minf(tuning.knock_after, _mask_at + tuning.knock_after_mask):
 		_knocked = true
 		Game.rules.state.next_knock = Game.rules.state.time_of_day + 1
 
@@ -365,6 +367,7 @@ func _on_fact(fact: Fact) -> void:
 			_note("pescou %s, com %.0f s de manivela ao todo" % [fact.args["find"], _wound_for])
 			if fact.args["find"] == String(MASK):
 				pursuer.angry = true
+				_mask_at = _at_stop
 				_silence = tuning.silence_in_anger
 		FactTypes.FIND_LOST:
 			_note("perdeu %s" % fact.args["find"])
