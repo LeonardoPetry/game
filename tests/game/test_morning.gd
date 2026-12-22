@@ -81,6 +81,36 @@ func test_the_button_waits_for_the_page_to_be_read() -> void:
 	assert_signal_emit_count(page, "again", 1)
 
 
+# REGRESSÃO: interact is the left mouse button too, and a click anywhere on the
+# page threw it away unread.
+func test_a_click_beside_the_plank_does_not_leave_the_page() -> void:
+	_back_with({})
+	var page := _page()
+	watch_signals(page)
+	Game.submit(SpendLastNight.new())
+	page._let_leave()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	assert_true(click.is_action_pressed(&"interact"), "the click is interact")
+	page._unhandled_input(click)
+	assert_signal_not_emitted(page, "again")
+
+
+# REGRESSÃO: the main scene reloads as it hears `again`, which takes the page out
+# of the tree: the event is marked as handled before, or there is no viewport.
+func test_the_page_may_leave_the_tree_as_it_is_answered() -> void:
+	_back_with({})
+	var page := _page()
+	Game.submit(SpendLastNight.new())
+	page._let_leave()
+	page.again.connect(func() -> void: page.get_parent().remove_child(page))
+	_press(page, &"interact")
+	assert_false(page.is_inside_tree())
+	assert_engine_error_count(0)
+	page.free()
+
+
 func test_a_run_loaded_after_its_end_opens_on_the_page() -> void:
 	_back_with({})
 	Game.submit(SpendLastNight.new())

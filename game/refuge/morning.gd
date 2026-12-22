@@ -50,10 +50,12 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# ui_accept has no controller button, so interact presses it, as in the map.
-	if event.is_action_pressed(&"interact") and _again.has_focus():
-		_again.pressed.emit()
+	# Before the press: the main scene reloads on it, and this leaves the tree.
 	get_viewport().set_input_as_handled()
+	# ui_accept has no controller button, so interact presses it, as in the map.
+	# Never the mouse, whose left button is interact too: it clicks the plank.
+	if event.is_action_pressed(&"interact") and not event is InputEventMouseButton and _again.has_focus():
+		_again.pressed.emit()
 
 
 func _refresh() -> void:
