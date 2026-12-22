@@ -60,6 +60,42 @@ class MurmurTest(unittest.TestCase):
         middle = murmur.middle_pitch(steady, RATE)
         self.assertAlmostEqual(middle, 180.0, delta=180.0 * 0.12)
 
+    # The check above can hear a hole: 60 ms of silence in the same murmur.
+    def test_a_real_hole_would_be_heard(self):
+        chopped = self.out.copy()
+        chopped[24000 : 24000 + int(RATE * 0.06)] = 0.0
+        self.assertLess(levels(chopped).min(), -9.0)
+
+    def test_the_throat_and_the_breath_change_the_timbre(self):
+        def brightness(voice):
+            x = murmur.make(self.sung, self.whispers, RATE, voice, 2.0, seed=1)
+            power = np.abs(np.fft.rfft(x)) ** 2
+            return float((power * np.fft.rfftfreq(len(x), 1 / RATE)).sum() / power.sum())
+
+        dry = VOICE._replace(breath=0.0)
+        self.assertGreater(brightness(dry._replace(formant=1.3)), brightness(dry._replace(formant=0.9)) * 1.1)
+        self.assertGreater(brightness(VOICE._replace(breath=0.6)), brightness(dry) * 1.1)
+
+    # Slower means longer sounds, so the loudness swings fewer times a second.
+    def test_slow_makes_each_sound_longer(self):
+        def swings(slow):
+            x = murmur.make(self.sung, self.whispers, RATE, VOICE._replace(slow=slow, breath=0.0), 5.0, seed=1)
+            rms = levels(x)
+            power = np.abs(np.fft.rfft(rms - rms.mean())) ** 2
+            return float((power * np.arange(len(power))).sum() / power.sum())
+
+        self.assertLess(swings(2.0), swings(1.0) * 0.9)
+
+    # REGRESSÃO — card #111: the whispers of the script are not named, and the
+    # beat of a "ta" or a "ka" among them came out as a click in the mother's
+    # breath.
+    def test_a_whisper_with_a_beat_is_left_out(self):
+        beat = self.whispers[0].copy()
+        beat[3000:3004] = (0.9, -0.9, 0.9, -0.9)
+        out = murmur.make(self.sung, self.whispers + [beat] * 4, RATE, VOICE._replace(breath=0.6), 5.0, seed=1)
+        step = np.abs(np.diff(out))
+        self.assertLess(step.max(), 8 * np.sqrt(np.mean(step ** 2)))
+
     def test_the_same_seed_gives_the_same_murmur(self):
         a = murmur.make(self.sung, self.whispers, RATE, VOICE, 2.0, seed=4)
         b = murmur.make(self.sung, self.whispers, RATE, VOICE, 2.0, seed=4)

@@ -42,7 +42,7 @@ python tools/audio_pipeline syllables som/silabas/matheus_bruto_2.m4a som/silaba
 
 - As três acharam as 90 sílabas do roteiro, nos inícios marcados acima. O `--end` da tomada 2 do Matheus para antes do som a mais em 95,1 s.
 - Os nomes seguem o roteiro: `ma_1` a `ma_3` são a trinca do "ma". Na pasta do Matheus, `ma_4` a `ma_6` vêm da segunda tomada.
-- Os sussurros também foram cortados, como `whisper_<n>`, sem contar sílaba por sílaba: o volume separou 32 do Leonardo, 91 da tomada 1 do Matheus e 27 da tomada 2. O primeiro timbre, sem eles, soou como brinquedo (card #46), e as vozes da porta sussurram parte das sílabas. Algum sopro forte (o "t" e o "f" do Leonardo) ficou junto do sussurro.
+- Os sussurros também foram cortados, como `whisper_<n>`, sem contar sílaba por sílaba: o volume separou 32 do Leonardo, 91 da tomada 1 do Matheus e 27 da tomada 2. O primeiro timbre, sem eles, soou como brinquedo (card #46), e os sussurros entram nas vozes da porta como sopro. Algum sopro forte (o "t" e o "f" do Leonardo) ficou junto do sussurro.
 - Cada sílaba saiu no mesmo nível (-20 dBFS RMS), a 24 kHz, mono. O jogo não toca estes arquivos: toca os murmúrios feitos deles.
 
 ## Vozes (card #111)

@@ -670,10 +670,12 @@ Nos documentos, "run" é o jogo inteiro, até um final. O refúgio fica entre as
 
 | Quem | Tom médio | Caráter |
 | --- | --- | --- |
-| A mãe | 153 Hz | mais sopro que voz, tom quase parado |
-| A noiva | 209 Hz | o tom passeia devagar, quase cantado |
-| O menino | 222 Hz | o mais agudo, com o tom instável e rápido |
+| A mãe | 147 Hz | mais sopro que voz, tom quase parado |
+| A noiva | 201 Hz | o tom passeia devagar, quase cantado |
+| O menino | 220 Hz | o mais agudo, com o tom instável e rápido |
 | O acendedor | 85 Hz | o único com voz de homem, grave |
+
+Por enquanto os quatro têm o mesmo ritmo, e a voz do menino não quebra: as diferenças de velocidade e as "quebras de tom" descritas em `docs/visitantes.md` ficam para depois do playtest.
 
 Descartado: tocar as gravações mais rápido (voz de desenho animado) e subir só o tom das sílabas (soou robotizado). Guardado: gravar uma voz feminina, se estas não convencerem.
 

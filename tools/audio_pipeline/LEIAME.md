@@ -61,7 +61,7 @@ python tools/audio_pipeline murmur <pasta> <saida.wav> --pitch HZ --formant R --
 - `--breath`: a parte de sussurro. `--slow` (padrão 1.3): quantas vezes cada som fica mais longo.
 - A mesma `--seed` (padrão 1) dá sempre o mesmo arquivo. Se a saída já existir, nada é gravado.
 
-No Godot, o `.import` do murmúrio precisa de `edit/loop_mode=2`, como o do ambiente. O catálogo recusa uma voz que não se repete.
+No Godot, o `.import` do murmúrio precisa de `edit/loop_mode=2`, como o do ambiente. O catálogo recusa um murmúrio em WAV que não se repete.
 
 Os comandos usados em cada gravação estão em `som/silabas/LEIAME.md`.
 

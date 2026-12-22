@@ -290,7 +290,7 @@ func test_the_real_catalog_gives_every_visitor_a_voice() -> void:
 		assert_not_null(visitor.voice, "%s has no voice" % visitor.id)
 
 
-# Card #111: the four sounded alike. Each has a murmur of its own.
+# REGRESSÃO — card #111: the four sounded alike. Each has a murmur of its own.
 func test_no_two_visitors_share_a_voice() -> void:
 	var heard: Array[AudioStream] = []
 	for visitor: VisitorDef in ContentDB.load_dir().visitors():

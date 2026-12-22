@@ -2,8 +2,8 @@
 # game repeats while a line is spelled, out of the syllables cut from the takes.
 #
 # Why it exists: the first voices played one syllable per word (card #46). Up to
-# 70 % of them were cut dry by the next, and sped up for the women they turned
-# robotic. Leonardo asked for a sound that never stops while the line goes on
+# 60 % of them were cut dry by the next, and raised one by one for the women, in
+# a first try at this card, they turned robotic. Leonardo asked for a sound that never stops while the line goes on
 # and does not pretend to say words. So the joining happens here, once, where
 # each seam can fall on the same phase of the voice, and the game only plays.
 #
@@ -33,6 +33,9 @@ WHISPER_FADE_S = 0.08
 # syllable are the holes between them.
 SUNG_EDGE_DB = -9.0
 WHISPER_EDGE_DB = -16.0
+# A piece whose peak stands this many times over its level holds a beat (the "t"
+# or the "k" of a whisper), which would click in the murmur.
+BEAT = 7.0
 # How much of the loudness' own swing stays: none is a drone, all of it is
 # syllables again.
 SUNG_SWING = 0.45
@@ -124,8 +127,9 @@ def _chain(pieces, count, fade_s, edge_db, rate, rng):
         loud = _loudness(piece, 0.015, rate)
         kept = np.flatnonzero(loud > loud.max() * 10 ** (edge_db / 20))
         piece = piece[kept[0] : kept[-1]]
-        if len(piece) >= 2 * fade + shifts:
-            usable.append(piece / np.sqrt(np.mean(piece ** 2)) * LEVEL)
+        level = np.sqrt(np.mean(piece ** 2)) if len(piece) else 0.0
+        if len(piece) >= 2 * fade + shifts and np.max(np.abs(piece)) < BEAT * level:
+            usable.append(piece / level * LEVEL)
     if len(usable) < 2:
         raise ValueError("sobram %d sons longos o bastante para emendar; são precisos 2" % len(usable))
     ramp = np.sin(np.linspace(0.0, np.pi / 2, fade)) ** 2

@@ -3,7 +3,8 @@
 # silent: what is checked is when it sounds and how loud, never how it sounds.
 extends GutTest
 
-const LETTER_TIME := 0.03
+## Not the door's own, so a voice that ignored it would show.
+const LETTER_TIME := 0.05
 const LINE := "Abra a porta, por favor. Está frio."
 
 var _voice: VisitorVoice
@@ -16,7 +17,7 @@ func before_each() -> void:
 	add_child_autofree(_voice)
 
 
-# What Leonardo asked for (card #111): no pause at the words, the commas or the
+# REGRESSÃO — card #111: the voice was chopped, a syllable a word. No pause at the words, the commas or the
 # full stops, one sound that ends only when the line does.
 func test_the_murmur_never_pauses_while_the_line_is_spelled() -> void:
 	_voice.say(LINE, ContentFixture.voice(), LETTER_TIME)
