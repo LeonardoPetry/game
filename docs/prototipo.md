@@ -26,7 +26,7 @@ O playtest (card #53) responde essas quatro perguntas, e daí sai o próximo pas
 | A jornada da porta | **Entra inteira** (**Decidido**, Leonardo, 18/12, card #95): Abrir e Deixar subir, a cena do Segurar, o Ignorar com o rosto na janela, a janela coberta ou descoberta, quem viaja dentro ou fora, o clandestino e o cerco. Ver "A jornada da porta, dos visitantes e do refúgio" em `docs/brainstorm.md`. |
 | Exploração | Mapa com **4 pontos**, estradas, paradas, o **gancho sem enxertos**, o **óleo** como relógio e o **porão**. |
 | Run | **3 expedições pela Feira.** O mapa escolhe a rota. O impostor que entrou se revela no fim, e o protótipo acaba ali (**Decidido**, Leonardo, 18/12, card #95). |
-| Refúgio | Uma fase entre as expedições, numa **cena fixa na fogueira**: os recrutados em volta, rumores, troca com os ofícios de quem entrou, a escolha de quem vai na próxima saída e da rota pelo mapa. Um impostor que entrou se revela depois. Sem construção (**Decidido**, Leonardo, 18/12, card #95; substitui o "refúgio mínimo"). |
+| Refúgio | Uma fase entre as expedições, num **acampamento 3D em volta da carruagem parada**, onde o jogador desce e anda (**Decidido**, Leonardo e Matheus, 21/12, card #97; substitui a cena fixa na fogueira): os recrutados em volta do fogo, rumores, troca com os ofícios de quem entrou, a escolha de quem vai na próxima saída e da rota pelo mapa. Um impostor que entrou se revela depois. Sem construção (**Decidido**, Leonardo, 18/12, card #95; substitui o "refúgio mínimo"). |
 | Início | Prólogo curto, com a primeira batida como tutorial. |
 | Som | Fala sintética com a porta abafando a voz, e o ambiente mínimo (chuva no teto, rangido, vento). |
 
