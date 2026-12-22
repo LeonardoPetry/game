@@ -1,8 +1,9 @@
 # PROTOTYPE (card #184), not for main: pictures of the road and of the stops as
 # the game draws them, to judge a change by eye, side by side with today's look.
 # Opens a window (without one Godot does not render). Run by its full path:
-#   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/estrada.gd -- <pasta> <visual> <parada>
-# Always with the Dummy audio: five games at once add up their wind into a roar.
+#   Godot --audio-driver Dummy --position -4000,-4000 --path <repo> -s <repo>/tools/captura/estrada.gd -- <pasta> <visual> <parada>
+# Best through tools/captura/oculto.py, which keeps the window off the desktop in
+# use. With the Dummy audio: five games at once add up their wind into a roar.
 # visual: 0 hoje, 1 noite e névoa, 2 em 3D. parada: estrada, mask_theater,
 # carousel, ferris_wheel (com a seed 5, em cerco) ou camp. Um processo leva uns 20 s, e
 # vários podem rodar ao mesmo tempo.
@@ -49,15 +50,23 @@ func _run() -> void:
 		push_error("uso: -- <pasta> <0|1|2> <%s>" % "|".join(ROUTES.keys()))
 		quit(1)
 		return
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	_out = args[0]
 	DirAccess.make_dir_recursive_absolute(_out)
 	_name = "%s_v%s" % [args[2], args[1]]
 	load("res://game/stage/stage.gd").look = int(args[1])
 	DisplayServer.window_set_size(Vector2i(960, 540))
 	var main: Node = load("res://game/main.tscn").instantiate()
+	# Someone may be working on this computer: the game's window takes neither
+	# their mouse nor their keys.
+	for posts: Node in main.find_children("*", "", true, false):
+		if &"drives_mouse" in posts:
+			posts.drives_mouse = false
 	root.add_child(main)
 	for frame: int in 30:
 		await process_frame
+	# Whoever is at the computer may press Esc on this window: no pause over the pictures.
+	main.find_child("Pause", true, false).free()
 	root.get_node("Game").start_run(SEED)
 	var world: Node = main.get_node("WorldView/World")
 	_camera = Camera3D.new()
@@ -73,6 +82,13 @@ func _run() -> void:
 		_submit("travel_road", [&"road.feira.gate_mask_theater"])
 		await create_timer(3.5).timeout
 		await _shot("4_andando", Vector3(0.85, 1.2, 0.17), -75.0, 0.0, 70.0)
+		# Where someone stands far off, and where a mask lies by the ruts.
+		await create_timer(5.0).timeout
+		var stage: Node = root.find_child("RoadView", true, false).get_parent() if args[1] == "2" else null
+		for spot: Array in [["5_vulto", 31.0, -0.95, 75.0, 0.0], ["6_mascara", 33.0, -0.95, 90.0, -18.0], ["7_vulto", 124.0, 0.95, -105.0, 0.0]] if stage != null else []:
+			stage.traveled = spot[1]
+			stage._slide()
+			await _shot(spot[0], Vector3(spot[2], 1.2, 0.17), spot[3], spot[4], 60.0)
 		quit(0)
 		return
 	for road: String in ROUTES[args[2]]:
