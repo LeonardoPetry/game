@@ -102,9 +102,14 @@ func _build(body: BodyDef) -> void:
 	# The coat's skirt is a sheet, seen from inside where it opens.
 	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_material.roughness = 0.85
+	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _material
-	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		# Keeps the red of the refuge's fire behind them off their body (card
+		# #97), seated as they are.
+		var cover := WorldView.cover_accent(mesh)
+		cover.skin = mesh.skin
+		cover.skeleton = cover.get_path_to(_skeleton)
 	_chest = _skeleton.find_bone("chest")
 	_neck = _skeleton.find_bone("neck")
 	_head = _skeleton.find_bone("head")

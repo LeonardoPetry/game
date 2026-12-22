@@ -5,7 +5,8 @@
 # loaded or started anew shows what its state says.
 # Whoever has just come in is still seen going through the door
 # (game/door/portrait.gd): they take the seat at once, and appear on it when
-# that is over and nobody is looking at it, so they never pop into view.
+# that is over and nobody is looking at it, so they never pop into view. Whom
+# the fogueira sends inside (card #97) waits only for that look.
 # The seat is only this screen's: no rule asks who sits where, and it is not in
 # the save.
 # Left out on purpose: whoever has no model yet (VisitorDef.body) is not shown
@@ -33,8 +34,9 @@ const KNEES := Vector3(0.0, 0.0, -0.4)
 var _seats: Dictionary[StringName, Area3D] = {}
 var _riders: Dictionary[StringName, SeatedRider] = {}
 var _coming: Dictionary[StringName, float] = {}
-# Went in since the last state change: a run loaded has nobody at the door.
-var _just_in: Array[StringName] = []
+# Who boarded since the last state change, and whether by the door: a run loaded
+# has nobody on the way in.
+var _boarded: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
@@ -69,8 +71,8 @@ func seat_of(visitor_id: StringName) -> Area3D:
 
 # The facts of a step come before its state_changed.
 func _on_fact(fact: Fact) -> void:
-	if RunRules.WENT_IN.has(fact.type):
-		_just_in.append(StringName(fact.args["visitor"]))
+	if RunRules.WENT_IN.has(fact.type) or fact.type == FactTypes.TRAVELLER_CHOSEN:
+		_boarded[StringName(fact.args["visitor"])] = fact.type != FactTypes.TRAVELLER_CHOSEN
 
 
 func _refresh() -> void:
@@ -88,11 +90,11 @@ func _refresh() -> void:
 			break
 		_seats[visitor_id] = seat
 		seat.collision_layer = 0
-		if _just_in.has(visitor_id):
-			_coming[visitor_id] = Portrait.departure_seconds(Game.rules, visitor_id)
+		if _boarded.has(visitor_id):
+			_coming[visitor_id] = Portrait.departure_seconds(Game.rules, visitor_id) if _boarded[visitor_id] else 0.0
 		else:
 			_seat(visitor_id)
-	_just_in.clear()
+	_boarded.clear()
 
 
 # One is always left for the player: the one they sit on, or the last.

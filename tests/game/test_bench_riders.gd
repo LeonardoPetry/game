@@ -106,6 +106,24 @@ func test_back_at_the_refuge_the_bench_is_free() -> void:
 	assert_eq(seat.collision_layer, CabinWalker.USABLE, "the seat stays taken")
 
 
+# The fogueira chooses who travels too (card #97), with the player in the cabin or out.
+func test_whoever_the_fogueira_sends_inside_does_not_pop_onto_the_bench() -> void:
+	_let_in(A)
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(Game.submit(ReturnToRefuge.new()))
+	_walker.global_position = Vector3(0.5, 0.0, 3.0)
+	_walker.angles = Vector2(-0.2, PI)
+	_walker.place_eyes(0.0)
+	assert_true(Game.submit(ChooseTraveller.new(A, VisitorInstance.INSIDE)))
+	_riders._process(0.1)
+	assert_eq(_riders.shown(), [], "popped onto the player")
+	_look_at_the_door()
+	_riders._process(0.1)
+	assert_eq(_riders.shown(), [A], "waits as if they came in by the door")
+	assert_true(Game.submit(ChooseTraveller.new(A, ChooseTraveller.STAYS)))
+	assert_eq(_riders.shown(), [])
+
+
 # No fact comes with a run loaded, and nobody is going through the door.
 func test_a_run_loaded_with_someone_inside_shows_them_at_once() -> void:
 	_let_in(A)
@@ -279,6 +297,18 @@ func test_it_breathes() -> void:
 		low = minf(low, chest)
 		high = maxf(high, chest)
 	assert_almost_eq(high - low, SeatedRider.BREATH_RISE, 0.001)
+
+
+# The red of the refuge's fire showed through whoever stood in front of it
+# (card #97): the cover has to sit and turn with them, not stand at rest.
+func test_the_figure_covers_the_red_behind_it_as_it_sits() -> void:
+	var rider := _rider()
+	var mesh := rider.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var cover := mesh.get_node_or_null("AccentCover") as MeshInstance3D
+	assert_not_null(cover)
+	if cover != null:
+		assert_eq(cover.skin, mesh.skin)
+		assert_eq(cover.get_node_or_null(cover.skeleton), _skeleton_of(rider))
 
 
 # What the player sees on the bench must not tell the nature.
