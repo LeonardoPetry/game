@@ -13,6 +13,9 @@ const MODELS := "res://assets/graphics/stop/models/%s.glb"
 const CAMP := "res://assets/graphics/refuge/%s.glb"
 ## The finds in 3D (tools/blender/finds.py), by the last word of their id.
 const FINDS := "res://assets/graphics/finds/%s.glb"
+## TEATRO=tripo or misto in the environment stands a mask theatre with Tripo's
+## models (tools/blender/theater.py) in the scripted one's place, to compare.
+static var theater := ("mask_theater_" + OS.get_environment("TEATRO") if OS.get_environment("TEATRO") in ["tripo", "misto"] else "mask_theater")
 const CANDLE := Color(1.0, 0.62, 0.34)
 const LAMP := Color(1.0, 0.42, 0.28)
 ## How a light burns, which gives each stop a mood of its own. FLICKER: a flame.
@@ -163,8 +166,9 @@ static func passing(time: float) -> float:
 
 
 func _build(def: Dictionary) -> void:
+	var coats := {}
 	for entry: Array in def["pieces"]:
-		var path: String = entry[0]
+		var path: String = theater if entry[0] == "mask_theater" else entry[0]
 		var piece := (load(path if path.begins_with("res://") else MODELS % path) as PackedScene).instantiate() as Node3D
 		piece.position = Vector3(entry[1], Stage.GROUND_HEIGHT, entry[2])
 		piece.rotation.y = entry[3]
@@ -179,15 +183,18 @@ func _build(def: Dictionary) -> void:
 			mesh.layers = RefugeCamp.LAYERS
 			if mesh.name.begins_with("red_"):
 				# The theatre's red is a curtain; every other stop's is a lamp's glass.
-				var glass := _curtain() if path == "mask_theater" else _shining(RefugeCamp.RED_LIVE)
+				var glass := _curtain() if path.begins_with("mask_theater") else _shining(RefugeCamp.RED_LIVE)
 				mesh.material_override = glass
 				if path == "wagon_lit":
 					_window = glass
 				WorldView.mark_accent(mesh)
 			else:
-				if mesh.name.begins_with("tripo_horse_"):
+				if mesh.name.begins_with("tripo_"):
 					# "tripo_horse_pale_3": its coat's texture, and which horse it is.
-					mesh.material_override = _repainted(String(mesh.name).get_slice("_", 2))
+					var coat := String(mesh.name).left(String(mesh.name).rfind("_"))
+					if not coats.has(coat):
+						coats[coat] = _repainted(coat)
+					mesh.material_override = coats[coat]
 				WorldView.cover_accent(mesh)
 	for entry: Array in def["lights"]:
 		var light := OmniLight3D.new()
@@ -217,10 +224,10 @@ func _build(def: Dictionary) -> void:
 		add_child(flame)
 
 
-# The generated horse's own texture (tools/blender/carousel.py), with hard pixels.
+# A generated model's own texture (tools/blender/tripo.py), with hard pixels.
 static func _repainted(coat: String) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_texture = load("res://assets/graphics/stop/models/tripo_horse_%s.png" % coat)
+	material.albedo_texture = load("res://assets/graphics/stop/models/%s.png" % coat)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 0.8
