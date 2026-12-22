@@ -81,6 +81,19 @@ func test_a_missing_held_line_is_an_error() -> void:
 	_assert_has_error(ContentDB.from_defs([visitor], translation), "visitor.a.held_not_translated")
 
 
+# Whoever sits at the refuge's fire has something to say there (card #133).
+func test_every_visitor_with_a_body_has_lines_for_the_fire() -> void:
+	for visitor: VisitorDef in ContentDB.load_dir().visitors():
+		if visitor.body != null:
+			assert_gt(visitor.fire_lines.size(), 1, visitor.id)
+
+
+func test_a_missing_line_for_the_fire_is_an_error() -> void:
+	var visitor := _visitor()
+	visitor.fire_lines = ["line.a.fire.not_translated"]
+	_assert_has_error(ContentDB.from_defs([visitor], _translation_for(visitor)), "line.a.fire.not_translated")
+
+
 func test_an_unknown_checkpoint_is_an_error() -> void:
 	var rule := _rule()
 	rule.checkpoint = &"midnight"

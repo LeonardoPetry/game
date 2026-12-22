@@ -729,3 +729,27 @@ msgstr "Volte para a carruagem"
 #. Mapa, no refúgio: por que Partir está apagado depois da última expedição.
 msgid "ui.map.no_more_expeditions"
 msgstr "A carruagem não parte mais"
+
+#. Sob a mira, no acampamento do refúgio: falar com quem está sentado no fogo.
+msgid "ui.use.talk"
+msgstr "Conversar"
+
+#. O acendedor, já recrutado, sentado no fogo do refúgio: fala 1 de 5.
+msgid "line.lamplighter.fire.1"
+msgstr "Teto eu não vi. Mas tem fogo. Serve."
+
+#. O acendedor, já recrutado, sentado no fogo do refúgio: fala 2 de 5.
+msgid "line.lamplighter.fire.2"
+msgstr "Os lampiões daqui agora são comigo. Ninguém mais mexe."
+
+#. O acendedor, já recrutado, sentado no fogo do refúgio: fala 3 de 5.
+msgid "line.lamplighter.fire.3"
+msgstr "A estrada está escura. Daqui dá pra ver."
+
+#. O acendedor, já recrutado, sentado no fogo do refúgio: fala 4 de 5.
+msgid "line.lamplighter.fire.4"
+msgstr "Uma noite eu deixo um sem acender. Só pra ver. Não. Melhor não."
+
+#. O acendedor, já recrutado, sentado no fogo do refúgio: fala 5 de 5.
+msgid "line.lamplighter.fire.5"
+msgstr "Senta. Mas não demora. Daqui a pouco é hora de acender."

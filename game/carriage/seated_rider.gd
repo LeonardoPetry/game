@@ -4,7 +4,10 @@
 # generator is its own. It never asks the nature nor the tells: a human and an
 # impostor sit alike, or the bench would give away what the door made the player
 # work for.
-# Left out on purpose: the body's sway on the road, talking, and the lightning.
+# At the refuge's fire they sit on a log the same way (card #133,
+# game/refuge/fire_circle.gd) and look at the player while they talk.
+# Left out on purpose: the body's sway on the road, a mouth that moves, and the
+# lightning.
 class_name SeatedRider
 extends Node3D
 
@@ -80,6 +83,12 @@ func advance(delta: float) -> void:
 	_breath_time += delta
 	_blink(delta)
 	_pose()
+
+
+## Looks at the player from now on, for this many seconds at least.
+func look_for(seconds: float) -> void:
+	looks_at_player = true
+	_until_change = maxf(_until_change, seconds)
 
 
 ## Yaw and pitch of a head that looks this way (the rider faces -z), within

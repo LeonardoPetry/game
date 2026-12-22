@@ -196,6 +196,38 @@ func test_only_the_camps_reds_are_marked_and_the_cabin_covers_them() -> void:
 		assert_gt(found, 0, "%s has nothing to check" % part.name)
 
 
+# REGRESSÃO — Matheus, 22/12: the Feira's ground was level and its hill is
+# round, so the houses at both ends hung in the air.
+func test_the_feira_stands_on_its_hill() -> void:
+	var fair := _camp().get_node("Feira")
+	var mound: MeshInstance3D = null
+	var model: MeshInstance3D = null
+	for mesh: MeshInstance3D in fair.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh is SphereMesh and mesh.name != &"AccentCover":
+			mound = mesh
+		elif mesh.mesh is ArrayMesh and mesh.name != &"AccentCover":
+			model = mesh
+	var hill := TriangleMesh.new()
+	hill.create_from_faces(mound.mesh.get_faces())
+	var to_hill := mound.global_transform.affine_inverse() * model.global_transform
+	# The lowest point of what stands in each strip of the fair, as wide as a house.
+	var lowest: Dictionary[int, Vector3] = {}
+	for point: Vector3 in model.mesh.get_faces():
+		# The Ferris wheel and the fence's rails, in front, hang over by right.
+		if (point.x > -2.0 and point.x < 12.0) or point.z > 4.95:
+			continue
+		var strip := floori(point.x / 6.0)
+		if not lowest.has(strip) or point.y < lowest[strip].y:
+			lowest[strip] = point
+	assert_gt(lowest.size(), 7)
+	for strip: int in lowest:
+		var at := to_hill * lowest[strip]
+		var under := hill.intersect_ray(Vector3(at.x, 100.0, at.z), Vector3.DOWN)
+		assert_false(under.is_empty(), "past the hill at %d" % (strip * 6))
+		if not under.is_empty():
+			assert_lt(at.y, (under["position"] as Vector3).y, "in the air at %d" % (strip * 6))
+
+
 func test_on_the_road_the_cabin_drops_its_covers() -> void:
 	_set_out()
 	for node: Node in _carriage.get_node("Cabin/CabinWalls").find_children("AccentCover", "MeshInstance3D", true, false):
