@@ -17,17 +17,21 @@
 # hands it back to what had it, or a controller would be left on nothing
 # (review of card #38).
 #
+# Under it, a slider for the Music bus alone (card #186): the piano goes on under
+# the pause too.
+#
 # Since card #103 (docs/hud.md, sections 3 and 5) the slider wears the theme of
 # the plaques, and under it is the list of every control, with the keys of the
 # device in use (game/ui/key_cap.gd): the HUD shows only what serves now, so
 # this is where a player looks the rest up.
 # Left out on purpose: keeping the volume between sessions (section 8 has the
-# run save and the profile, no settings file yet), a slider per bus, the other
-# options and leaving the game.
+# run save and the profile, no settings file yet), a slider for the other
+# buses, the other options and leaving the game.
 class_name PauseScreen
 extends CanvasLayer
 
 const MASTER := &"Master"
+const MUSIC := &"Music"
 ## The controls listed, in the order of docs/hud.md, section 5: each intention
 ## and the translation key of its name.
 const CONTROLS: Array[StringName] = [
@@ -37,6 +41,8 @@ const CONTROLS: Array[StringName] = [
 
 @onready var _slider: HSlider = %VolumeSlider
 @onready var _value: Label = %VolumeValue
+@onready var _music_slider: HSlider = %MusicSlider
+@onready var _music_value: Label = %MusicValue
 @onready var _resume: Button = %ResumeButton
 @onready var _controls: GridContainer = %Controls
 
@@ -46,8 +52,8 @@ var _focus_before: Control
 
 func _ready() -> void:
 	hide()
-	_slider.value = AudioServer.get_bus_volume_linear(_master())
-	_slider.value_changed.connect(_on_volume_changed)
+	_follow(_slider, MASTER)
+	_follow(_music_slider, MUSIC)
 	_resume.pressed.connect(close)
 	_show_value()
 	_list_controls()
@@ -88,13 +94,24 @@ func close() -> void:
 		back.grab_focus()
 
 
-func _on_volume_changed(value: float) -> void:
-	AudioServer.set_bus_volume_linear(_master(), value)
+# The slider starts where the bus is, and moves it.
+func _follow(slider: HSlider, bus: StringName) -> void:
+	slider.value = AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus))
+	slider.value_changed.connect(_on_volume_changed.bind(bus))
+
+
+func _on_volume_changed(value: float, bus: StringName) -> void:
+	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), value)
 	_show_value()
 
 
 func _show_value() -> void:
-	_value.text = tr("ui.pause.volume_value").format({"percent": roundi(_slider.value * 100.0)})
+	_value.text = _percent(_slider)
+	_music_value.text = _percent(_music_slider)
+
+
+func _percent(slider: HSlider) -> String:
+	return tr("ui.pause.volume_value").format({"percent": roundi(slider.value * 100.0)})
 
 
 # A name and its key per control; the key redraws itself when the device or the
@@ -111,7 +128,3 @@ func _list_controls() -> void:
 		key.hides_when_unbound = false
 		key.size_flags_horizontal = Control.SIZE_SHRINK_END
 		_controls.add_child(key)
-
-
-func _master() -> int:
-	return AudioServer.get_bus_index(MASTER)

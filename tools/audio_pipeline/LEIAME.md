@@ -1,6 +1,6 @@
-# Pipeline de som (cards #38, #46, #111, #138 e #149)
+# Pipeline de som (cards #38, #46, #111, #138, #149 e #186)
 
-Tem quatro trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138), as vozes dos visitantes (`voice`, card #149) e as sílabas gravadas (`syllables` e `murmur`, cards #46 e #111, fora do jogo desde o #149).
+Tem cinco trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138), as frases de música (`phrase`, card #186), as vozes dos visitantes (`voice`, card #149) e as sílabas gravadas (`syllables` e `murmur`, cards #46 e #111, fora do jogo desde o #149).
 
 ## Ambiente em loop
 
@@ -46,6 +46,15 @@ python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S 
 - Com `--at`, acha a primeira batida depois de cada início, tira dali uma tomada de `--length` segundos e grava `<saida>_1.wav`, `<saida>_2.wav`...: é como uma caminhada vira passos soltos. Se uma tomada não couber no som, nenhuma é gravada.
 - Com `--dull HZ`, tira os agudos acima dessa frequência antes de nivelar: é como a palma de mão nua do original vira a da luva do Apresentador (card #154).
 - O comando de cada som do jogo está na coluna `alteracoes` do `creditos/sons.csv`.
+
+## Frases de música
+
+```
+python tools/audio_pipeline phrase <original> <saida.wav> --start S --end S [--fade S]
+```
+
+- Corta uma frase que toca uma vez, em estéreo e no nível do original, para as frases fortes e as fracas guardarem a distância entre elas. O volume fica em `game/sound/piano.gd`.
+- `--fade` é quanto a última nota leva para sumir, em segundos (padrão 2).
 
 ## Vozes dos visitantes
 

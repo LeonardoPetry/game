@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://game/refuge/camp.tscn" id="54_camp"]
 [ext_resource type="Script" path="res://game/sound/game_sounds.gd" id="138_sounds"]
 [ext_resource type="Script" path="res://game/carriage/taken_scene.gd" id="150_taken_scene"]
+[ext_resource type="Script" path="res://game/sound/piano.gd" id="186_piano"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -550,6 +551,9 @@ seat = NodePath("../Walker/Eyes")
 
 [node name="Sounds" type="Node3D" parent="."]
 script = ExtResource("138_sounds")
+
+[node name="Piano" type="Node" parent="."]
+script = ExtResource("186_piano")
 
 [node name="Portrait" parent="." instance=ExtResource("3_portrait")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)
