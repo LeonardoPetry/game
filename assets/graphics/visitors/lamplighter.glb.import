@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c701sjolvmn25"
-path="res://.godot/imported/lamplighter_head.glb-499b1baf083da7b223cd2ae88ac5ee3e.scn"
+uid="uid://dfupc4nth5dlm"
+path="res://.godot/imported/lamplighter.glb-926afc25f71d9b39cd218e1cdfc7ab5c.scn"
 
 [deps]
 
-source_file="res://assets/graphics/visitors/lamplighter_head.glb"
-dest_files=["res://.godot/imported/lamplighter_head.glb-499b1baf083da7b223cd2ae88ac5ee3e.scn"]
+source_file="res://assets/graphics/visitors/lamplighter.glb"
+dest_files=["res://.godot/imported/lamplighter.glb-926afc25f71d9b39cd218e1cdfc7ab5c.scn"]
 
 [params]
 

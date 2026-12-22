@@ -1,32 +1,39 @@
-# The lamplighter's head (card #126): the test of whether a visitor modelled by
-# script holds up from close, before any body is made. No generator of models:
-# the shape comes from the outlines of three pictures of him at the same height
-# (arte/visitantes/originais/), and their paint is laid over it.
+# The lamplighter, seated on the cabin's bench (card #126, Proposta): whoever is let
+# in travels inside, and the door's flat portrait would show as a cut-out from close
+# and from the side. No generator of models: the shape comes from the outlines of
+# three pictures of him at the same height (arte/visitantes/originais/), and their
+# paint is laid over it.
 #
 # How it is built:
-#   1. the head is a skin round a vertical axis. At each height, the front's
-#      picture gives how wide it is and the profile's how far the face and the
-#      nape go; what is between them is a rounded section, which no picture shows;
-#   2. the features (nose, sockets, brows, lips, cheekbones) are pushed out of or
-#      into that skin, at the places measured on the pictures;
-#   3. each texel of the skin knows its point and its normal, so it takes the
-#      paint of the picture that faces it most, blended where two do.
+#   1. every part (head, coat, skirt of the coat, sleeves, legs) is a skin given by a
+#      function: at each height, the front's picture says how wide it is and the
+#      profile's how deep; what is between them is a rounded section, which no
+#      picture shows;
+#   2. the features (nose, sockets, brows, lips, cheekbones, and what hangs from the
+#      strap) are pushed out of or into it, at the places measured on the pictures;
+#   3. each texel knows its point and its normal, so it takes the paint of the
+#      picture that faces it most, blended where two do;
+#   4. a skeleton carries the skins, and the seated pose goes with it as the
+#      animation "sit".
 #
 # Everything is measured in units of the pictures at 1659 px wide: x from the
 # middle of the face, y down from the top, depth as the profile's x (the face
 # looks to smaller depths). In the game he looks at -Z, his left is -X, and the
-# origin is where the neck meets the head, the point it turns on.
+# origin is on the floor, under his hips.
 #
-# Left out on purpose: the body, the skeleton, the closed eyes and the hair as
-# strands: these wait for the head to be approved.
+# Left out on purpose: the pole (a model of its own, not made yet), the closed
+# eyes, the breath and the turn of the head (the game moves the bones), and the hair
+# as strands.
 #
 # Usage, from the repo's root:
 #   "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/lamplighter.py [-- <output folder>]
+import math
 import os
 import sys
 
 import bpy
 import numpy as np
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 import common as c  # noqa: E402
@@ -35,15 +42,30 @@ from art_pipeline import retexture  # noqa: E402
 SOURCES = os.path.join(c.ROOT, "arte", "visitantes", "originais")
 PICTURE_WIDTH = 1659.0
 MIDDLE = 830.0
-SCALE = 0.00085
+# Metres per unit. The figure of the pictures has a big head for its body: at this
+# size the head is between a real one's and the portrait's at the door, and seated
+# he does not tower over the player, whose eyes are low (CabinWalker).
+SCALE = 0.0007
+# The bench's seat (tools/blender/bench.py), in metres.
+SEAT = 0.45
 # The pictures are lit already, and the lantern lights them again: at their own
 # brightness the skin went whole to the palette's lightest tone beside it.
-EXPOSURE = 0.58
+SKIN_EXPOSURE = 0.58
+CLOTH_EXPOSURE = 0.9
 PIVOT = (0.0, 440.0, 832.0)
 COLUMNS, RINGS = 88, 72
-TEXTURE = (512, 384)
-# Share of the texture's height for the head; the rest is the ears and the neck.
-HEAD_SHARE = 0.75
+TEXTURE = 1024
+# Where each part is in the texture: x, y, width, height, in texels, y down.
+HEAD_RECT = (0, 0, 512, 288)
+EAR_RECT = (0, 288, 128, 96)
+NECK_RECT = (128, 288, 256, 96)
+GLOVE_RECT = (384, 288, 128, 96)
+TORSO_RECT = (512, 0, 512, 352)
+SKIRT_RECT = (512, 352, 512, 288)
+COLLAR_RECT = (512, 640, 512, 64)
+SLEEVE_RECTS = {"L": (0, 384, 192, 256), "R": (192, 384, 192, 256)}
+LEG_RECTS = {"L": (0, 640, 192, 256), "R": (192, 640, 192, 256)}
+SHOE_RECT = (384, 640, 128, 64)
 
 TOP = 186.0
 # Height: value, down the head.
@@ -171,6 +193,16 @@ class Picture:
         self.left = np.where(some, figure.argmax(axis=1), w)
         self.right = np.where(some, w - 1 - figure[:, ::-1].argmax(axis=1), 0)
         self.top = int(some.argmax())
+        # Between the legs, or past the coat's slit, there is green inside the
+        # outline: each pixel of it takes the figure's nearest one on its row.
+        # The black outline goes with it.
+        solid = ~retexture.grow(~figure, self.INSET)
+        cols = np.arange(w)[None].repeat(h, 0)
+        before = np.maximum.accumulate(np.where(solid, cols, -w), axis=1)
+        after = np.minimum.accumulate(np.where(solid, cols, 2 * w)[:, ::-1], axis=1)[:, ::-1]
+        near = np.where(cols - before <= after - cols, before, after)
+        near = np.where(solid.any(axis=1, keepdims=True), np.clip(near, 0, w - 1), cols)
+        self.rgb = np.take_along_axis(self.rgb, near[..., None], axis=1)
         # Averaged to about a texel, so each one takes no stray line.
         r = 1
         self.soft = retexture._box_sum(self.rgb, r) / retexture._box_sum(np.ones(figure.shape), r)[..., None]
@@ -210,22 +242,47 @@ def paint_of(p, n, front, profile, back):
     return w_front[..., None] * front.paint(MIDDLE + x, np.maximum(y, 198)) + w_back[..., None] * behind + w_side[..., None] * side
 
 
-def to_game(p):
-    """Units of the pictures to metres of the game, from the pivot."""
-    x, y, depth = p[..., 0], p[..., 1], p[..., 2]
-    return np.stack([-(x - PIVOT[0]), PIVOT[1] - y, depth - PIVOT[2]], axis=-1) * SCALE
+class Figure:
+    """The mesh being built: skins (grids of points), each with its rectangle of
+    the texture, its paint and the bones that carry it."""
+
+    def __init__(self):
+        self.verts, self.uvs, self.faces, self.weights = [], [], [], []
+        self.canvas = np.zeros((TEXTURE, TEXTURE, 3))
+
+    def skin(self, points, u, v, rect, weights, outward):
+        """Adds a grid. u, v: its place in the rectangle (x, y, width, height, in
+        texels, y down). weights: bone -> how much it carries each point.
+        outward: a point the faces look away from, one for each row or one."""
+        rows, cols = points.shape[:2]
+        base = len(self.verts)
+        self.verts.extend(points.reshape(-1, 3))
+        x, y, w, h = rect
+        # Half a texel in, so no neighbour's paint shows at the seams.
+        tu = (x + 0.5 + np.clip(u, 0, 1) * (w - 1)) / TEXTURE
+        tv = 1 - (y + 0.5 + np.clip(v, 0, 1) * (h - 1)) / TEXTURE
+        self.uvs.extend(np.stack([tu, tv], axis=-1).reshape(-1, 2))
+        total = sum(np.broadcast_to(k, (rows, cols)) for k in weights.values())
+        for q in range(rows * cols):
+            self.weights.append({bone: float(np.broadcast_to(k, (rows, cols)).flat[q] / total.flat[q])
+                                 for bone, k in weights.items()})
+        n = np.cross(np.gradient(points, axis=1), np.gradient(points, axis=0))
+        away = points - outward
+        turned = np.sum(n * away) < 0
+        for i in range(rows - 1):
+            for k in range(cols - 1):
+                q = (base + i * cols + k, base + (i + 1) * cols + k, base + (i + 1) * cols + k + 1, base + i * cols + k + 1)
+                # Units have y down: a mirror, which turns the faces round.
+                self.faces.append(q if turned else q[::-1])
+
+    def paint(self, rect, colours, exposure=1.0):
+        x, y, w, h = rect
+        self.canvas[y:y + h, x:x + w] = colours * exposure
 
 
-def sheet(points, uvs, faces, verts, uv_out, wrap_faces=False):
-    """Adds a grid of points as quads, with its UVs."""
-    rows, cols = points.shape[:2]
-    base = len(verts)
-    verts.extend(points.reshape(-1, 3))
-    uv_out.extend(uvs.reshape(-1, 2))
-    for i in range(rows - 1):
-        for j in range(cols - 1):
-            q = (base + i * cols + j, base + (i + 1) * cols + j, base + (i + 1) * cols + j + 1, base + i * cols + j + 1)
-            faces.append(q[::-1] if wrap_faces else q)
+def texels(rect):
+    """u and v at the middle of each texel of a rectangle, matching skin()."""
+    return np.meshgrid(np.linspace(0, 1, rect[2]), np.linspace(0, 1, rect[3]))
 
 
 # The ear in the profile's picture: its middle, half sizes and lean.
@@ -247,12 +304,8 @@ def ear(r, a):
     return np.stack([out, y, depth], axis=-1)
 
 
-def main():
-    c.reset_scene()
-    front, profile, back = (Picture(f"acendedor_{v}.jpg") for v in ("frente", "perfil", "costas"))
-    verts, uvs, faces = [], [], []
-
-    # The head, closed under the jaw toward the neck.
+def add_head(fig, front, profile, back):
+    # Closed under the jaw toward the neck.
     u, v = np.meshgrid(np.linspace(0, 1, COLUMNS + 1), np.linspace(0, 1, RINGS + 1))
     head = skin(u, v)
     under = []
@@ -263,67 +316,408 @@ def main():
         ring[:, 1] += (1 - k) * 8
         under.append(ring)
     grid = np.concatenate([head, np.stack(under)])
-    gv = np.concatenate([v, np.ones((3, COLUMNS + 1)) * 0.995]) * HEAD_SHARE
-    sheet(to_game(grid), np.stack([u[0][None].repeat(len(grid), 0), 1 - gv], axis=-1), faces, verts, uvs)
+    gu = np.concatenate([u, u[:3]])
+    gv = np.concatenate([v, np.ones((3, COLUMNS + 1))])
+    middle = np.array([0.0, 340.0, 830.0])
+    fig.skin(grid, gu, gv, HEAD_RECT, {"head": 1.0}, middle)
+    p = skin(*texels(HEAD_RECT), 0.0)
+    fig.paint(HEAD_RECT, paint_of(p, normals(p), front, profile, back), SKIN_EXPOSURE)
 
-    # The neck, leaning forward as the profile's does.
-    na, nh = np.meshgrid(np.linspace(0, 2 * np.pi, 25), np.linspace(0, 1, 6))
-    middle = 838 + 12 * nh
-    neck = np.stack([60 * np.sin(na), 430 + 130 * nh, middle - 60 * np.cos(na)], axis=-1)
-    neck_uv = np.stack([0.5 + 0.48 * na / (2 * np.pi), (1 - HEAD_SHARE) * (0.95 - 0.9 * nh)], axis=-1)
-    sheet(to_game(neck), neck_uv, faces, verts, uvs, True)
+    # The neck: skin, and at its foot the shirt's collar and the neckcloth.
+    def neck(u, v):
+        a = 2 * np.pi * u
+        return np.stack([60 * np.sin(a), 430 + 150 * v, 838 + 14 * v - 60 * np.cos(a)], axis=-1)
+    u, v = np.meshgrid(np.linspace(0, 1, 25), np.linspace(0, 1, 7))
+    fig.skin(neck(u, v), u, v, NECK_RECT, {"neck": 1 - 0.6 * v, "chest": 0.6 * v}, np.array([0.0, 500.0, 845.0]))
+    p = neck(*texels(NECK_RECT))
+    strip = front.paint(MIDDLE + np.linspace(-14, 14, 29)[None], np.array([[516.0]])).mean(axis=1, keepdims=True)
+    seen = front.paint(MIDDLE + p[..., 0] * 0.95, np.maximum(p[..., 1], 500))
+    ahead = smooth(0.0, 0.3, (845 - p[..., 2]) / 60) * smooth(496, 506, p[..., 1])
+    fig.paint(NECK_RECT, strip + (seen - strip) * ahead[..., None], SKIN_EXPOSURE)
 
     # The ears, the right one mirrored, each with its back.
-    ea, er = np.meshgrid(np.linspace(0, 2 * np.pi, 25), np.linspace(0, 1, 7))
-    face = ear(er, ea)
+    a, q = np.meshgrid(np.linspace(0, 2 * np.pi, 25), np.linspace(0, 1, 7))
+    face = ear(q, a)
     behind = face.copy()
-    behind[..., 0] -= 7 * (1 - er ** 6) + 1
-    ear_uv = np.stack([0.125 + 0.115 * er * np.cos(ea), (1 - HEAD_SHARE) * (0.5 - 0.47 * er * np.sin(ea))], axis=-1)
+    behind[..., 0] -= 7 * (1 - q ** 6) + 1
+    eu, ev = 0.5 + 0.48 * q * np.cos(a), 0.5 + 0.48 * q * np.sin(a)
     for side in (1, -1):
-        for part, turned in ((face, False), (behind, True)):
-            q = part.copy()
-            q[..., 0] *= side
-            sheet(to_game(q), ear_uv, faces, verts, uvs, turned == (side == 1))
+        for part, away in ((face, 60.0), (behind, 160.0)):
+            grid = part.copy()
+            grid[..., 0] *= side
+            fig.skin(grid, eu, ev, EAR_RECT, {"head": 1.0}, np.array([away * side, EAR[1], EAR[0]]))
+    tu, tv = texels(EAR_RECT)
+    s, t = (tu - 0.5) / 0.48, (tv - 0.5) / 0.48
+    e = ear(np.minimum(np.hypot(s, t), 0.84), np.arctan2(t, s))
+    fig.paint(EAR_RECT, profile.paint(e[..., 2], along(PROFILE_HEIGHT, e[..., 1])), SKIN_EXPOSURE)
 
-    # The texture, each texel painted from its own point.
-    w, h = TEXTURE
-    rows = int(h * HEAD_SHARE)
-    tu, tv = np.meshgrid((np.arange(w) + 0.5) / w, (np.arange(rows) + 0.5) / rows)
-    p = skin(tu, tv, 0.0)
-    canvas = np.zeros((h, w, 3))
-    canvas[:rows] = paint_of(p, normals(p), front, profile, back)
-    low = h - rows
-    ex, ey = np.meshgrid((np.arange(w // 4) + 0.5) / w, (np.arange(low) + 0.5) / low)
-    s, t = (ex - 0.125) / 0.115, (ey - 0.5) / 0.47
-    e = ear(np.minimum(np.hypot(s, t), 0.93), np.arctan2(t, s))
-    canvas[rows:, :w // 4] = profile.paint(e[..., 2], along(PROFILE_HEIGHT, e[..., 1]))
-    # The neck shows skin only between the collars: that strip's tones, all round.
-    nx, ny = np.meshgrid(np.linspace(-14, 14, 29), np.linspace(506, 530, low))
-    canvas[rows:, w // 2:] = front.paint(MIDDLE + nx, ny).mean(axis=1, keepdims=True)
 
-    folder = c.sys.argv[c.sys.argv.index("--") + 1] if "--" in c.sys.argv else os.path.join(
-        c.ROOT, "assets", "graphics", "visitors")
+# The coat's body, down it: half width, front, back.
+TORSO_WIDTH = {478: 72, 500: 118, 530: 172, 560: 208, 600: 226, 700: 228, 900: 224, 1050: 226, 1150: 222, 1230: 190}
+TORSO_FACE = {478: 782, 500: 768, 560: 738, 620: 714, 700: 700, 850: 692, 1050: 694, 1150: 704, 1230: 740}
+TORSO_BACK = {478: 922, 500: 946, 560: 988, 620: 1010, 700: 1020, 850: 1012, 1000: 996, 1150: 1006, 1230: 980}
+
+
+def torso(u, v):
+    """The coat over the chest, closed: u as in skin(). What hangs from the
+    strap stands out of it."""
+    t = np.abs(2 * u - 1)
+    side = np.where(u < 0.5, -1.0, 1.0)
+    angle = np.pi * t
+    y = 478 + 752 * v
+    face, rear = along(TORSO_FACE, y), along(TORSO_BACK, y)
+    middle = (face + rear) / 2
+    n = 2.5
+    x = along(TORSO_WIDTH, y) * np.abs(np.sin(angle)) ** (2 / n) * side
+    depth = middle - np.sign(np.cos(angle)) * (rear - face) / 2 * np.abs(np.cos(angle)) ** (2 / n)
+    ahead = np.clip(np.cos(angle) * 3, 0, 1)
+    # The can leans to his right; the wicks hang beside it.
+    out = 44 * bump(x + 0.25 * (y - 890), y, (10, 890), (46, 78), 5)
+    out += 22 * bump(x, y, (124, 930), (24, 74), 4)
+    # The waistcoat lies under the coat's edges.
+    opening = along({478: 60, 560: 70, 860: 82, 1150: 95, 1230: 95}, y)
+    out -= 14 * (1 - smooth(opening - 8, opening + 4, np.abs(x))) * smooth(560, 640, y)
+    return np.stack([x, y, depth - out * ahead], axis=-1)
+
+
+HEM = 1655.0
+
+
+def skirt(u, v):
+    """The coat below the waist: open in front, u from its right edge round the
+    back to its left one."""
+    y = 1040 + (HEM - 1040) * v
+    wide = along({1040: 232, 1100: 246, 1200: 262, 1300: 274, 1500: 296, 1660: 308}, y)
+    # Close over the thighs, or it stands off them once he sits.
+    face = along({1040: 684, 1200: 710, 1400: 738, 1660: 748}, y)
+    rear = along({1040: 1004, 1200: 1012, 1400: 1020, 1660: 1030}, y)
+    gap = along({1040: 0.4, 1200: 0.42, 1660: 0.46}, y)
+    # Angle from the front, his right side first.
+    angle = gap + (2 * np.pi - 2 * gap) * u
+    n = 2.4
+    x = -wide * np.sign(np.sin(angle)) * np.abs(np.sin(angle)) ** (2 / n)
+    depth = (face + rear) / 2 - (rear - face) / 2 * np.sign(np.cos(angle)) * np.abs(np.cos(angle)) ** (2 / n)
+    # Folds, deeper to the hem.
+    fold = 9 * v * np.sin(angle * 9 + 0.6)
+    return np.stack([x + fold * np.sign(x) * np.abs(np.sin(angle)), y, depth - fold * np.cos(angle)], axis=-1)
+
+
+def collar(u, v):
+    """The coat's collar, turned over: from behind the neck to its two points."""
+    angle = 0.62 + (2 * np.pi - 1.24) * u
+    ahead = (1 + np.cos(angle)) / 2
+    top = np.stack([-78 * np.sin(angle), 436 + 70 * ahead, 846 - 72 * np.cos(angle)], axis=-1)
+    reach = np.where(np.cos(angle) > 0, 146, 112)
+    low = np.stack([-(148 + 32 * ahead) * np.sin(angle), 512 + 88 * ahead, 850 - reach * np.cos(angle)], axis=-1)
+    crest = np.sin(np.pi * v)[..., None] * np.array([0.0, -6.0, 0.0])
+    return top + (low - top) * v[..., None] + crest
+
+
+def tube(points, radii):
+    """A sleeve round a line: the point for a (0 to 1 round it, 0 at his front)
+    and v along it, and where its middle is."""
+    points = np.asarray(points, dtype=float)
+    length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))])
+    length /= length[-1]
+
+    def at(a, v):
+        middle = np.stack([np.interp(v, length, points[:, k]) for k in range(3)], axis=-1)
+        r = along(radii, v)
+        angle = 2 * np.pi * a
+        line = points[-1] - points[0]
+        across = np.array([line[1], -line[0], 0.0]) / np.hypot(line[0], line[1])
+        return middle + r[..., None] * (np.sin(angle)[..., None] * across + np.cos(angle)[..., None] * np.array([0, 0, -1.0])), middle
+    return at
+
+
+def paint_limb(p, middle, front, back, high=None):
+    """Front and back pictures over a limb, never reaching its outline."""
+    x = middle[..., 0] + (p[..., 0] - middle[..., 0]) * 0.8
+    y = middle[..., 1] + (p[..., 1] - middle[..., 1]) * 0.8
+    if high is not None:
+        # Above this the coat hides it in the pictures: the cloth below, folded over.
+        y = np.where(y < high, high + np.abs((high - y + 150) % 300 - 150), y)
+    ahead = smooth(-0.25, 0.25, (middle[..., 2] - p[..., 2]) / np.maximum(np.linalg.norm(p - middle, axis=-1), 1e-6))
+    return front.paint(MIDDLE + x, y) * ahead[..., None] + back.paint(MIDDLE - x, y) * (1 - ahead[..., None])
+
+
+# The joints, on his left (x mirrors on the right): x, y, depth.
+HIPS = np.array([0.0, 1190.0, 862.0])
+SPINE = np.array([0.0, 1040.0, 862.0])
+CHEST = np.array([0.0, 840.0, 862.0])
+NECK = np.array([0.0, 540.0, 856.0])
+SHOULDER = np.array([205.0, 604.0, 872.0])
+ELBOW = np.array([340.0, 868.0, 872.0])
+WRIST = np.array([458.0, 1140.0, 872.0])
+THIGH = np.array([108.0, 1190.0, 862.0])
+# The picture's legs are short for the bench: longer by this, or the feet hang.
+LEG = 1.2
+KNEE = np.array([134.0, 1190 + 385 * LEG, 862.0])
+ANKLE = np.array([150.0, 1190 + 765 * LEG, 862.0])
+SOLE = 1190 + 888 * LEG
+
+
+def add_coat(fig, front, profile, back):
+    u, v = np.meshgrid(np.linspace(0, 1, 57), np.linspace(0, 1, 41))
+    p = torso(u, v)
+    y = p[..., 1]
+    chest, spine = 1 - smooth(780, 900, y), 1 - smooth(980, 1100, y)
+    fig.skin(p, u, v, TORSO_RECT, {"chest": chest, "spine": spine - chest, "hips": 1 - spine + 1e-6},
+             np.stack([0 * y, y, 0 * y + 860], axis=-1))
+    p = torso(*texels(TORSO_RECT))
+    edge = along(TORSO_WIDTH, p[..., 1]) - 16
+    x = np.clip(p[..., 0], -edge, edge)
+    ahead = smooth(-0.15, 0.15, (858 - p[..., 2]) / 160)[..., None]
+    fig.paint(TORSO_RECT, front.paint(MIDDLE + x, p[..., 1]) * ahead + back.paint(MIDDLE - x, p[..., 1]) * (1 - ahead),
+              CLOTH_EXPOSURE)
+
+    u, v = np.meshgrid(np.linspace(0, 1, 61), np.linspace(0, 1, 25))
+    p = skirt(u, v)
+    # Each half goes with its thigh, and past the knee with the shin.
+    left = smooth(-60, 60, p[..., 0])
+    leg = smooth(1070, 1270, p[..., 1])
+    shin = smooth(KNEE[1] - 130, KNEE[1] + 30, p[..., 1])
+    w = {"hips": 1 - leg + 1e-6}
+    for name, half in (("L", left), ("R", 1 - left)):
+        w[f"thigh.{name}"] = half * leg * (1 - shin)
+        w[f"shin.{name}"] = half * leg * shin
+    fig.skin(p, u, v, SKIRT_RECT, w, np.stack([0 * v, p[..., 1], 0 * v + 860], axis=-1))
+    p = skirt(*texels(SKIRT_RECT))
+    x, y, depth = p[..., 0], p[..., 1], p[..., 2]
+    limit = along({1040: 218, 1100: 226, 1200: 246, 1300: 258, 1500: 280, 1660: 290}, y)
+    seen = np.clip(x, -limit, limit)
+    # The front panels start past the waistcoat's opening.
+    seen = np.where(x < 0, np.minimum(seen, -112), np.maximum(seen, 128))
+    row = np.minimum(y, 1622)
+    n = normals(p)
+    w_front, w_back = smooth(0.35, 0.7, -n[..., 2]), smooth(0.35, 0.7, n[..., 2])
+    # The hand hangs over the profile's coat down to 1370.
+    flank = profile.paint(np.clip(depth, 740, 1050), np.where(row < 1390, 1390 + (1390 - row) * 0.55, row))
+    fig.paint(SKIRT_RECT, front.paint(MIDDLE + seen, row) * w_front[..., None]
+              + back.paint(MIDDLE - np.clip(x, -limit, limit), row) * w_back[..., None]
+              + flank * (1 - w_front - w_back)[..., None], CLOTH_EXPOSURE)
+
+    u, v = np.meshgrid(np.linspace(0, 1, 41), np.linspace(0, 1, 7))
+    p = collar(u, v)
+    fig.skin(p, u, v, COLLAR_RECT, {"chest": 1.0}, np.stack([0 * v, 0 * v + 640, 0 * v + 862], axis=-1))
+    p = collar(*texels(COLLAR_RECT))
+    n = normals(p)
+    w_front, w_back = smooth(0.2, 0.6, -n[..., 2]), smooth(0.2, 0.6, n[..., 2])
+    y = np.clip(p[..., 1], 470, 585)
+    x = np.sign(p[..., 0]) * np.clip(np.abs(p[..., 0]), 88, 150)
+    fig.paint(COLLAR_RECT, front.paint(MIDDLE + x, y) * w_front[..., None]
+              + back.paint(MIDDLE - np.clip(p[..., 0], -120, 120), np.clip(p[..., 1], 448, 500)) * w_back[..., None]
+              + profile.paint(np.clip(p[..., 2], 860, 930), np.clip(p[..., 1], 500, 560))
+              * (1 - w_front - w_back)[..., None], CLOTH_EXPOSURE)
+
+
+def add_limbs(fig, front, back, profile):
+    for side, name in ((1, "L"), (-1, "R")):
+        m = np.array([side, 1, 1])
+        # The sleeve, from inside the coat's shoulder to the cuff, and into it.
+        end = ELBOW + (WRIST - ELBOW) * 0.93
+        line = [SHOULDER + [-72, 6, 0], SHOULDER, ELBOW, end, ELBOW + (WRIST - ELBOW) * 0.86]
+        at = tube(np.array(line) * m, {0: 4, 0.03: 40, 0.11: 62, 0.22: 78, 0.5: 74, 0.73: 66, 0.75: 82, 0.93: 86, 0.945: 80, 1: 40})
+        u, v = np.meshgrid(np.linspace(0, 1, 21), np.unique(np.concatenate([np.linspace(0, 1, 25), [0.03, 0.73, 0.75, 0.93, 0.945]])))
+        p, middle = at(u, v)
+        rect = SLEEVE_RECTS[name]
+        bent = smooth(0.42, 0.6, v)
+        chest = 1 - smooth(0.04, 0.24, v)
+        fig.skin(p, u, v, rect, {"chest": chest, f"upperarm.{name}": (1 - chest) * (1 - bent), f"forearm.{name}": bent}, middle)
+        fig.paint(rect, paint_limb(*at(*texels(rect)), front, back), CLOTH_EXPOSURE)
+
+        at = tube(np.array([THIGH + [0, -40, 0], KNEE, ANKLE + [0, 6, 0]]) * m, {0: 100, 0.3: 98, 0.5: 84, 0.75: 76, 1: 78})
+        u, v = np.meshgrid(np.linspace(0, 1, 21), np.linspace(0, 1, 27))
+        p, middle = at(u, v)
+        rect = LEG_RECTS[name]
+        bent = smooth(KNEE[1] - 70, KNEE[1] + 70, p[..., 1])
+        fig.skin(p, u, v, rect, {f"thigh.{name}": 1 - bent, f"shin.{name}": bent}, middle)
+        p, middle = at(*texels(rect))
+        for q in (p, middle):
+            q[..., 1] = 1190 + (q[..., 1] - 1190) / LEG
+        fig.paint(rect, paint_limb(p, middle, front, back, 1715), CLOTH_EXPOSURE)
+
+        add_shoe(fig, side, name)
+        add_glove(fig, side, name)
+    # One shoe and one glove, painted once: the near shoe of the profile, and the
+    # back of the glove hanging there.
+    u, v = texels(SHOE_RECT)
+    fig.paint(SHOE_RECT, profile.paint(716 + 285 * u, 2064 - (1 - v) * along({0: 26, 0.1: 50, 0.25: 72, 0.4: 92, 0.5: 100, 1: 100}, u)), CLOTH_EXPOSURE)
+    u, v = texels(GLOVE_RECT)
+    fig.paint(GLOVE_RECT, profile.paint(885 + 70 * u, 1195 + 90 * v), CLOTH_EXPOSURE)
+
+
+def add_shoe(fig, side, name):
+    """A boot along the foot, its toe turned a little out."""
+    u, a = np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 15), indexing="ij")
+    # u from the toe (0) to the heel (1).
+    top = along({0: 24, 0.08: 46, 0.3: 60, 0.55: 92, 0.75: 120, 1: 104}, u)
+    half = along({0: 16, 0.06: 34, 0.25: 52, 0.5: 44, 0.8: 42, 0.95: 36, 1: 22}, u)
+    angle = 2 * np.pi * a
+    x = half * np.sign(np.sin(angle)) * np.abs(np.sin(angle)) ** 0.7
+    up = top * (0.5 + 0.5 * np.sign(np.cos(angle)) * np.abs(np.cos(angle)) ** 0.7)
+    ahead = 190 - 285 * u
+    turn = np.radians(14)
+    p = np.stack([side * (ANKLE[0] + x * np.cos(turn) + ahead * np.sin(turn)), SOLE - up,
+                  ANKLE[2] - ahead * np.cos(turn) + x * np.sin(turn)], axis=-1)
+    fig.skin(p, u, 1 - up / top, SHOE_RECT, {f"foot.{name}": 1.0}, p.mean(axis=1, keepdims=True))
+
+
+def add_glove(fig, side, name):
+    """A gloved hand going on from the forearm: thumb ahead, palm to the leg,
+    fingers together and a little bent."""
+    m = np.array([side, 1, 1])
+    along_arm = (WRIST - ELBOW) / np.linalg.norm(WRIST - ELBOW)
+    thumb = np.array([0, 0, -1.0])
+    palm = np.cross(along_arm, thumb)
+    palm *= -np.sign(palm[0])
+
+    def bone(points, radii, flat, rows=9, sides=11):
+        points = [WRIST + along_arm * q[0] + thumb * q[1] + palm * q[2] for q in points]
+        t = np.linspace(0, 1, rows)
+        path = np.stack([np.interp(t, np.linspace(0, 1, len(points)), np.array(points)[:, k]) for k in range(3)], axis=-1)
+        r = np.interp(t, np.linspace(0, 1, len(radii)), radii)
+        # Round ends.
+        r = r * np.sqrt(np.clip(1 - np.clip((t - 0.86) / 0.15, 0, 1) ** 2, 0.02, 1))
+        a = np.linspace(0, 2 * np.pi, sides)
+        ring = np.cos(a)[None, :, None] * thumb + flat * np.sin(a)[None, :, None] * palm
+        p = (path[:, None] + r[:, None, None] * ring) * m
+        u, v = np.meshgrid(0.5 + 0.45 * np.cos(a), t)
+        fig.skin(p, u, v, GLOVE_RECT, {f"hand.{name}": 1.0}, path[:, None] * m)
+
+    bone([(-40, 0, 0), (10, 0, 0), (60, 0, 2), (112, 0, 6)], [36, 38, 50, 47], 0.55)
+    for k, reach in enumerate((82, 94, 88, 68)):
+        across = 36 - 24 * k
+        bone([(92, across, 4), (92 + reach * 0.5, across, 8), (92 + reach, across, 26)], [13.5, 12.5, 11], 1.0, 7, 9)
+    bone([(18, 30, 4), (58, 58, 14), (100, 62, 24)], [17, 15, 12], 1.0, 7, 9)
+
+
+def game(p):
+    """A point in units to Blender's coordinates, in metres, the floor at the soles."""
+    p = np.asarray(p, dtype=float)
+    return c.G(*(np.array([-p[0], SOLE - p[1], p[2] - HIPS[2]]) * SCALE))
+
+
+def bones():
+    """Name -> parent, joint, end."""
+    out = {"hips": (None, HIPS, SPINE), "spine": ("hips", SPINE, CHEST), "chest": ("spine", CHEST, NECK),
+           "neck": ("chest", NECK, np.array(PIVOT)), "head": ("neck", np.array(PIVOT), np.array([0, 190, 832.0]))}
+    for side, name in ((1, "L"), (-1, "R")):
+        m = np.array([side, 1, 1])
+        out[f"upperarm.{name}"] = ("chest", SHOULDER * m, ELBOW * m)
+        out[f"forearm.{name}"] = (f"upperarm.{name}", ELBOW * m, WRIST * m)
+        out[f"hand.{name}"] = (f"forearm.{name}", WRIST * m, (WRIST + (WRIST - ELBOW) * 0.4) * m)
+        out[f"thigh.{name}"] = ("hips", THIGH * m, KNEE * m)
+        out[f"shin.{name}"] = (f"thigh.{name}", KNEE * m, ANKLE * m)
+        out[f"foot.{name}"] = (f"shin.{name}", ANKLE * m, (ANKLE + [0, 60, -120]) * m)
+    return out
+
+
+def turn_to(rest, wanted):
+    """The turn that takes two directions (the line, and one across it) to two others."""
+    def frame(line, across):
+        line = Vector(line).normalized()
+        across = Vector(across)
+        across = (across - line * across.dot(line)).normalized()
+        return Matrix((line, across, line.cross(across))).transposed()
+    return frame(*wanted) @ frame(*rest).transposed()
+
+
+def sit(rig):
+    """The seated pose, as the action "sit": hips on a bench of SEAT metres, feet on
+    the floor, a little bent over himself, the hands on his thighs. Directions are
+    Blender's: +Y ahead of him, Z up, his left on -X."""
+    bpy.context.view_layer.objects.active = rig
+    X = Vector((1, 0, 0))
+    lean = {"hips": 6, "spine": -4, "chest": -13, "neck": -9, "head": -1}
+    turns = {name: Matrix.Rotation(math.radians(a), 3, X) for name, a in lean.items()}
+    head = {name: rig.data.bones[name].head_local.copy() for name in rig.data.bones.keys()}
+    at = {"hips": Vector((0, 0, SEAT + 88 * SCALE))}
+
+    def follow(name):
+        parent = rig.data.bones[name].parent.name
+        at[name] = at[parent] + turns[parent] @ (head[name] - head[parent])
+
+    for name in ("spine", "chest", "neck", "head"):
+        follow(name)
+    for name, s in (("L", -1), ("R", 1)):
+        thigh, shin, foot = (f"{k}.{name}" for k in ("thigh", "shin", "foot"))
+        follow(thigh)
+        rest = head[shin] - head[thigh]
+        # The knee as low as the shin lets it, with the sole on the floor.
+        knee_height = head[shin].z
+        drop = at[thigh].z - knee_height
+        flat = math.sqrt(max(rest.length ** 2 - drop ** 2, 0))
+        splay = math.radians(9)
+        turns[thigh] = turn_to((rest, (1, 0, 0)), ((s * math.sin(splay) * flat, math.cos(splay) * flat, -drop), (1, 0, 0)))
+        follow(shin)
+        turns[shin] = Matrix.Rotation(-s * splay, 3, "Z")
+        follow(foot)
+        turns[foot] = turns[shin]
+
+        upper, fore, hand = (f"{k}.{name}" for k in ("upperarm", "forearm", "hand"))
+        follow(upper)
+        a, b = (head[fore] - head[upper]).length, (head[hand] - head[fore]).length
+        along_thigh = (at[shin] - at[thigh]).normalized()
+        # The wrist over the thigh, resting on the coat.
+        wrist = at[thigh] + along_thigh * 175 * SCALE + Vector((s * 6 * SCALE, 0, 152 * SCALE))
+        reach = wrist - at[upper]
+        d = min(reach.length, (a + b) * 0.995)
+        way = reach.normalized()
+        out = Vector((s * 0.75, -0.65, -0.1))
+        out = (out - way * out.dot(way)).normalized()
+        k = (a * a - b * b + d * d) / (2 * d)
+        elbow = at[upper] + way * k + out * math.sqrt(max(a * a - k * k, 0))
+        turns[upper] = turn_to((head[fore] - head[upper], (0, 1, 0)), (elbow - at[upper], (0, 1, 0.4)))
+        follow(fore)
+        turns[fore] = turn_to((head[hand] - head[fore], (0, 1, 0)), (wrist - at[fore], (-s * 0.6, 0.4, 0.8)))
+        follow(hand)
+        turns[hand] = turn_to((head[hand] - head[fore], (0, 1, 0)), (along_thigh + Vector((-s * 0.25, 0, -0.06)), (-s, 0.25, 0)))
+
+    action = bpy.data.actions.new("sit")
+    rig.animation_data_create()
+    rig.animation_data.action = action
+    for bone in rig.data.bones:
+        pose = rig.pose.bones[bone.name]
+        pose.rotation_mode = "QUATERNION"
+        pose.matrix = Matrix.Translation(at[bone.name]) @ (turns[bone.name] @ bone.matrix_local.to_3x3()).to_4x4()
+        bpy.context.view_layer.update()
+        pose.keyframe_insert("location", frame=1)
+        pose.keyframe_insert("rotation_quaternion", frame=1)
+
+
+def main():
+    c.reset_scene()
+    front, profile, back = (Picture(f"acendedor_{v}.jpg") for v in ("frente", "perfil", "costas"))
+    fig = Figure()
+    add_head(fig, front, profile, back)
+    add_coat(fig, front, profile, back)
+    add_limbs(fig, front, back, profile)
+
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    folder = os.path.abspath(args[0]) if args else os.path.join(c.ROOT, "assets", "graphics", "visitors")
     os.makedirs(folder, exist_ok=True)
-    out = bpy.data.images.new("lamplighter_albedo", w, h)
-    rgba = np.concatenate([canvas[::-1] * EXPOSURE / 255, np.ones((h, w, 1))], axis=-1).astype(np.float32)
+    out = bpy.data.images.new("lamplighter_albedo", TEXTURE, TEXTURE)
+    rgba = np.concatenate([fig.canvas[::-1] / 255, np.ones((TEXTURE, TEXTURE, 1))], axis=-1).astype(np.float32)
     out.pixels.foreach_set(rgba.ravel())
     out.filepath_raw = os.path.join(folder, "lamplighter_albedo.png")
     out.file_format = "PNG"
     out.save()
 
-    mesh = bpy.data.meshes.new("Head")
-    points = np.array(verts)
-    mesh.from_pydata([tuple(c.G(*q)) for q in points], [], faces)
+    mesh = bpy.data.meshes.new("Body")
+    mesh.from_pydata([tuple(game(q)) for q in fig.verts], [], fig.faces)
     layer = mesh.uv_layers.new(name="UVMap").data
     for loop in mesh.loops:
-        layer[loop.index].uv = uvs[loop.vertex_index]
+        layer[loop.index].uv = fig.uvs[loop.vertex_index]
     for poly in mesh.polygons:
         poly.use_smooth = True
     mesh.update()
-    obj = bpy.data.objects.new("Head", mesh)
-    bpy.context.scene.collection.objects.link(obj)
+    body = bpy.data.objects.new("Body", mesh)
+    bpy.context.scene.collection.objects.link(body)
     mat = bpy.data.materials.new("lamplighter")
     mat.use_nodes = True
+    # The coat's skirt is a sheet, seen from inside where it opens.
+    mat.use_backface_culling = False
     tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
     tex.image = out
     tex.interpolation = "Closest"
@@ -331,12 +725,33 @@ def main():
     mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.85
     mesh.materials.append(mat)
-    bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(folder, "lamplighter_head.glb"), export_format="GLB",
-                              use_selection=True, export_image_format="NONE")
-    print(f"MODEL lamplighter_head.glb tris={sum(len(q.vertices) - 2 for q in mesh.polygons)}")
-    return obj
+
+    rig = bpy.data.objects.new("Rig", bpy.data.armatures.new("Rig"))
+    bpy.context.scene.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, (parent, start, end) in bones().items():
+        bone = rig.data.edit_bones.new(name)
+        bone.head, bone.tail = game(start), game(end)
+        if parent:
+            bone.parent = rig.data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    groups = {name: body.vertex_groups.new(name=name) for name in rig.data.bones.keys()}
+    for index, weights in enumerate(fig.weights):
+        for name, weight in weights.items():
+            if weight > 0.001:
+                groups[name].add([index], weight, "REPLACE")
+    body.parent = rig
+    body.modifiers.new("rig", "ARMATURE").object = rig
+    sit(rig)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    body.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(folder, "lamplighter.glb"), export_format="GLB",
+                              use_selection=True, export_image_format="NONE", export_animations=True)
+    print(f"MODEL lamplighter.glb tris={sum(len(q.vertices) - 2 for q in mesh.polygons)} height={SOLE * SCALE - TOP * SCALE:.3f}")
+    return rig, body
 
 
 if __name__ == "__main__":
