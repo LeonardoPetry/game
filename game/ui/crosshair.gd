@@ -6,9 +6,6 @@
 # Since card #103 (docs/hud.md, section 3) the lit cross says what using it
 # does, just under it: the key of interact and the verb, "[E] Atender a porta".
 # The posts (game/carriage/posts.gd) know what is aimed at, and give the verb.
-# While nothing in the cabin has a use, the map's hint takes the sight's place
-# (game/ui/map_hint.gd), and the sight steps aside, unless it is on something
-# usable (card #125).
 class_name Crosshair
 extends Control
 
@@ -30,13 +27,6 @@ var verb_key := "":
 			verb_key = value
 			_hint.verb_key = value
 			_show_hint()
-## Another hint stands where the sight is: nothing of it is drawn.
-var replaced := false:
-	set(value):
-		if value != replaced:
-			replaced = value
-			queue_redraw()
-			_show_hint()
 
 var _hint := KeyPrompt.make(&"interact", "")
 
@@ -56,8 +46,6 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	if replaced:
-		return
 	var middle := (size * 0.5).floor()
 	draw_rect(Rect2(middle, Vector2.ONE), BONE)
 	if lit:
@@ -67,7 +55,7 @@ func _draw() -> void:
 
 
 func _show_hint() -> void:
-	_hint.visible = lit and verb_key != "" and not replaced
+	_hint.visible = lit and verb_key != ""
 
 
 func _place_hint() -> void:

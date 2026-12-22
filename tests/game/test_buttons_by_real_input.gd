@@ -167,19 +167,27 @@ func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_true(hint.visible, "nothing says how to go on")
 	assert_eq(hint.key_name(), "M")
 	assert_eq(hint.verb_key, "ui.use.open_map")
-	# Card #103: the hint stands where the sight is, which steps aside.
-	var sight := _main.get_node("Interface/Crosshair") as Crosshair
-	assert_true(sight.replaced, "the sight is drawn under the map's hint")
-	assert_almost_eq(hint.get_rect().get_center(), sight.get_rect().get_center(), Vector2.ONE * 2.0, "the hint is not where the sight is")
-	await _key(KEY_M)
-	assert_false(hint.is_visible_in_tree(), "the hint shows over the map")
-	await _key(KEY_M)
-	assert_true(hint.is_visible_in_tree())
+	var box := hint.get_global_rect()
+	assert_true(box.end.x < 160.0 and box.position.y > 220.0, "the hint is not in the lower left corner: %s" % box)
 	# Riding to a stop, the window is about to have a use.
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
 	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
 	await wait_process_frames(2)
 	assert_false(hint.visible, "the hint shows on the way to a stop")
+
+
+# REGRESSÃO — card #137, seen by Matheus: the hint stood in the middle of the
+# view on every ride. Whoever opened the map once knows its key.
+func test_the_map_key_is_not_told_again_once_the_map_was_opened() -> void:
+	var hint := _main.get_node("Interface/MapHint") as MapHint
+	Game.submit(IgnoreVisitor.new(KNOCKER))
+	await _let_the_visitor_go()
+	assert_true(hint.visible, "nothing says how to go on")
+	await _key(KEY_M)
+	assert_false(hint.is_visible_in_tree(), "the hint shows over the map")
+	await _key(KEY_M)
+	await wait_process_frames(2)
+	assert_false(hint.is_visible_in_tree(), "the hint is back after the map was opened")
 
 
 # REGRESSÃO — card #102: raising the lantern without it in hand was offered
