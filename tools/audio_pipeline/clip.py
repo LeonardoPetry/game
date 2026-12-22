@@ -14,10 +14,10 @@ PEAK_DB = -1.0
 WINDOW_S = 0.05
 FADE_IN_S = 0.003
 # A take starts this long before its hit, which is the first window within
-# ATTACK_DB of the loudest.
+# ATTACK_DB of the loudest: with more, it takes the scuff before a foot lands.
 LEAD_S = 0.01
 ATTACK_S = 0.005
-ATTACK_DB = 10.0
+ATTACK_DB = 6.0
 FADE_OUT_S = 0.05
 
 

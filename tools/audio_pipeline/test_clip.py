@@ -58,22 +58,40 @@ class AttackTest(unittest.TestCase):
             self.assertAlmostEqual(hit - clip.LEAD_S, clip.attack(x, RATE, near, 0.4), delta=0.006)
 
 
+# In decibels, one value for each 10 ms of the sound.
+def levels(path):
+    samples, rate = loop.read_wav(path)
+    window = int(rate * 0.01)
+    count = len(samples) // window
+    power = np.mean(samples[: count * window].mean(axis=1).reshape(count, window) ** 2, axis=1)
+    return 10 * np.log10(power + 1e-10)
+
+
 # REGRESSÃO — card #138: the camp's steps sounded out of step with the walk. The
 # foot hit from 20 to 60 ms into each take, and some takes held a second step.
-class StepTakesTest(unittest.TestCase):
+class GameTakesTest(unittest.TestCase):
+    SOUNDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/audio")
+
     def test_every_step_hits_at_once_and_only_once(self):
-        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/audio/steps")
+        folder = os.path.join(self.SOUNDS, "steps")
         takes = sorted(n for n in os.listdir(folder) if n.endswith(".wav"))
         self.assertGreater(len(takes), 8)
         for name in takes:
-            samples, rate = loop.read_wav(os.path.join(folder, name))
-            window = int(rate * 0.01)
-            count = len(samples) // window
-            power = np.mean(samples[: count * window, 0].reshape(count, window) ** 2, axis=1)
-            level = 10 * np.log10(np.convolve(power, np.ones(3) / 3, "same") + 1e-10)
-            hit = int(np.argmax(level > level.max() - 10))
-            self.assertLessEqual(hit, 2, "%s: the foot hits late" % name)
-            self.assertLess(level[15:].max(), level.max() - 8, "%s: a second step" % name)
+            with self.subTest(name):
+                level = levels(os.path.join(folder, name))
+                self.assertLessEqual(int(np.argmax(level > level.max() - 7)), 2, "the foot hits late")
+                self.assertLess(level[15:].max(), level.max() - 8, "a second step")
+
+    # The door shakes, the flame dies and the rope goes in the same frame the
+    # sound starts.
+    def test_what_answers_something_on_screen_hits_at_once(self):
+        for name in (
+            "door/knock_boy", "door/knock_bride", "door/knock_lamplighter", "door/knock_mother",
+            "door/shove_1", "door/shove_2", "door/shove_3", "cabin/lantern_snuffed", "hook/snap",
+        ):
+            with self.subTest(name):
+                level = levels(os.path.join(self.SOUNDS, name + ".wav"))
+                self.assertLessEqual(int(np.argmax(level > level.max() - 7)), 2)
 
 
 class ClipCommandTest(unittest.TestCase):
