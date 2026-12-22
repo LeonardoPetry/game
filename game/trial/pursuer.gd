@@ -15,6 +15,8 @@ var distance: float
 var bows_given := 0
 ## The mask was taken from him.
 var angry := false
+## How loud the player is, from 0 to 1.
+var noise := 0.0
 
 var _tuning: PursuitTuning
 var _bow_left := 0.0
@@ -40,7 +42,7 @@ func advance(delta: float, looking: bool, dark := false) -> void:
 
 ## How fast he comes, against his usual walk.
 func haste(dark: bool) -> float:
-	return 1.0 + (_tuning.haste_in_the_dark if dark else 0.0) + (_tuning.haste_in_anger if angry else 0.0)
+	return 1.0 + (_tuning.haste_in_the_dark if dark else 0.0) + (_tuning.haste_in_anger if angry else 0.0) + _tuning.haste_in_noise * noise
 
 
 func bowing() -> bool:
@@ -67,6 +69,11 @@ func left_behind() -> void:
 	distance = minf(distance + _tuning.lead_on_leaving, _tuning.start_seconds)
 	bows_given = 0
 	_bow_left = 0.0
+
+
+## The rope pulled back is heard: he is that much nearer, but not yet at the door.
+func heard_the_yank() -> void:
+	distance = maxf(distance - _tuning.yank_seconds, minf(distance, 1.0))
 
 
 func took_someone() -> void:

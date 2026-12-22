@@ -23,6 +23,20 @@ extends Resource
 ## Seconds of road before the first clap, and of silence once the mask is taken.
 @export var claps_after := 8.0
 @export var silence_in_anger := 3.5
+## The winch (game/trial/winch.gd): seconds to wind it all in at full speed, to reach
+## that speed and to stop, how fast it may go unheard, how long the rope takes the
+## loudest winding, and how long to calm.
+@export var wind_seconds := 6.0
+@export var wind_up_seconds := 1.6
+@export var wind_down_seconds := 0.4
+@export var quiet_speed := 0.4
+@export var strain_seconds := 2.2
+@export var calm_seconds := 0.7
+## Pulled back, how much of the rope goes, and how many seconds nearer he is.
+@export var yank_loss := 0.35
+@export var yank_seconds := 4.0
+## How much faster he comes to the loudest winding.
+@export var haste_in_noise := 0.6
 ## Seconds between two claps with him at start_seconds and at the door.
 @export var clap_far := 2.4
 @export var clap_near := 0.5

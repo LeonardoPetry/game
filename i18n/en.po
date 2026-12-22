@@ -1042,3 +1042,19 @@ msgstr "In the dark he walks faster. Be quick."
 #. Trial stretch, the lamplighter: after the mask was hooked.
 msgid "ui.trial.says_mask"
 msgstr "He stopped clapping. That was his."
+
+#. Trial stretch, the key that winds, with the mask on the hook.
+msgid "ui.trial.wind"
+msgstr "Hold to wind"
+
+#. Trial stretch, at the top: the crank turning.
+msgid "ui.trial.goal_wind"
+msgstr "Turn the crank. Too fast, it is heard, and he hurries."
+
+#. Trial stretch, at the top: the rope shaking.
+msgid "ui.trial.goal_let_go"
+msgstr "The rope shakes. Let go a little, or it is pulled back."
+
+#. Trial stretch, the lamplighter: something pulled the rope back.
+msgid "ui.trial.says_rope"
+msgstr "There is a hand on the other end of that rope. Go slow."

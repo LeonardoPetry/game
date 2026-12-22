@@ -47,6 +47,7 @@ const DoorScreen := preload("res://game/door/door.gd")
 const THROW_KEY := "ui.stop.hook"
 const TAKE_HOOK_KEY := "ui.prompt.take_hook"
 const PULL_KEY := "ui.prompt.pull"
+const WIND_KEY := "ui.trial.wind"
 const STAND_UP_KEY := "ui.prompt.stand_up"
 const LET_GO_KEY := "ui.stop.let_go"
 const HURT_KEY := "ui.stop.hand_hurt"
@@ -209,14 +210,14 @@ func _update() -> void:
 		button.get_parent().visible = button.visible
 	var phase := _hook.phase
 	_aim.visible = at_hatch and phase == HookView.Phase.AIM
-	_pull.visible = at_hatch and (phase == HookView.Phase.AIM or phase == HookView.Phase.HELD or _takes_the_hook_out())
-	_pull.verb_key = PULL_KEY if phase == HookView.Phase.HELD else TAKE_HOOK_KEY if not _hook.is_out() else THROW_KEY
+	_pull.visible = at_hatch and (phase == HookView.Phase.AIM or phase == HookView.Phase.HELD or phase == HookView.Phase.WIND or _takes_the_hook_out())
+	_pull.verb_key = PULL_KEY if phase == HookView.Phase.HELD else WIND_KEY if phase == HookView.Phase.WIND else TAKE_HOOK_KEY if not _hook.is_out() else THROW_KEY
 	# The eyepiece names the way up at the periscope; at the hatch nothing gets
 	# the player up while the hook flies or comes back.
 	# Not tied to the door: the face at the window is the ignored visitor, whom
 	# the door still shows going.
 	_leave.visible = at_window or (at_hatch and shown and (not _hook.is_out() or _hook.can_stop()))
-	_leave.verb_key = LET_GO_KEY if at_hatch and phase == HookView.Phase.HELD else STAND_UP_KEY
+	_leave.verb_key = LET_GO_KEY if at_hatch and (phase == HookView.Phase.HELD or phase == HookView.Phase.WIND) else STAND_UP_KEY
 	# At the window too: a lost hook leaves the hatch with no use, and the player
 	# is stood up from it before reading why.
 	_note.visible = _feels

@@ -1041,3 +1041,19 @@ msgstr "No escuro ele anda mais depressa. Não demora."
 #. Trecho de teste, fala do acendedor: depois que a máscara foi pescada.
 msgid "ui.trial.says_mask"
 msgstr "Parou de bater palma. Isso era dele."
+
+#. Trecho de teste, tecla de puxar, com a máscara no gancho.
+msgid "ui.trial.wind"
+msgstr "Segure para girar"
+
+#. Trecho de teste, no alto: a manivela girando.
+msgid "ui.trial.goal_wind"
+msgstr "Gire a manivela. Rápido demais, faz barulho e ele se apressa."
+
+#. Trecho de teste, no alto: a corda tremendo.
+msgid "ui.trial.goal_let_go"
+msgstr "A corda treme. Solte um pouco, ou puxam de volta."
+
+#. Trecho de teste, fala do acendedor: algo puxou a corda de volta.
+msgid "ui.trial.says_rope"
+msgstr "Tem mão do outro lado dessa corda. Vai devagar."

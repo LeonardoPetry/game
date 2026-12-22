@@ -11,6 +11,8 @@
 #
 # It stays closed while the door or the road takes the player away, and waits
 # where it was under the map.
+# On the trial stretch (card #153) it is given a winch: what a good throw catches is
+# wound in by the player (Phase.WIND), and the core hears of it once it is in.
 # Left out on purpose: the art of the hook and the rope, drawn here by script
 # until it is generated; the sounds (game/sound/game_sounds.gd); the grafts that change the gathering,
 # which the prototype does not have.
@@ -20,7 +22,7 @@ extends Node3D
 ## The hook went out, came back, or waits for something else from the player.
 signal changed
 
-enum Phase { AWAY, AIM, FLY, HELD, HAUL, BACK }
+enum Phase { AWAY, AIM, FLY, HELD, HAUL, BACK, WIND }
 
 const AIM_ACTIONS: Array[StringName] = [&"hook_aim_left", &"hook_aim_right", &"hook_aim_up", &"hook_aim_down"]
 const FLY_SECONDS := 0.35
@@ -37,6 +39,8 @@ const HURT_SWAY := 0.035
 ## Where the rope leaves the hatch and where the hook hangs, from the lens.
 const HATCH := Vector3(0.35, -0.5, -1.2)
 const HANG := 2.5
+## Where what was wound in ends up, from the lens.
+const WOUND := Vector3(0.12, 0.05, -2.3)
 const ROPE := Color(0.46, 0.36, 0.25)
 const IRON := Color(0.62, 0.58, 0.52)
 ## The hook over something it would catch.
@@ -54,6 +58,9 @@ var covered := false:
 		_look()
 
 var phase := Phase.AWAY
+## What the rope is wound in with, on the trial stretch; without it, the find comes
+## by itself.
+var winch: Winch
 
 var _view: StopView
 var _clock := 0.0
@@ -79,6 +86,7 @@ var _awaiting_halt := false
 var _hurt := false
 var _catch: MeshInstance3D
 var _rope := ImmediateMesh.new()
+var _model: HookModel
 
 @onready var _lens: SeatedCamera = $Lens
 
@@ -110,6 +118,13 @@ func serve(view: StopView) -> void:
 	_refresh()
 
 
+## The trial stretch's winch, with the models of it and of the hook.
+func give_winch(given: Winch) -> void:
+	winch = given
+	_model = HookModel.new()
+	_lens.add_child(_model)
+
+
 func is_out() -> bool:
 	return phase != Phase.AWAY
 
@@ -117,7 +132,7 @@ func is_out() -> bool:
 ## Whether the player may put the hook away or let the rope go now: not while it
 ## flies or comes back.
 func can_stop() -> bool:
-	return phase == Phase.AIM or phase == Phase.HELD
+	return phase == Phase.AIM or phase == Phase.HELD or phase == Phase.WIND
 
 
 func take_out() -> void:
@@ -143,6 +158,10 @@ func stop() -> void:
 		if _answer(ReleaseHook.new()) and is_out():
 			_drop_catch()
 			_enter(Phase.BACK)
+	elif phase == Phase.WIND:
+		# Still in its place, for all the core knows.
+		_drop_catch()
+		_enter(Phase.BACK)
 	elif phase == Phase.AIM:
 		_put_away()
 
@@ -189,6 +208,10 @@ func _process(delta: float) -> void:
 				_land()
 		Phase.HELD:
 			_tug(delta)
+		Phase.WIND:
+			winch.step(delta, Input.is_action_pressed(&"hook_pull"))
+			if winch.over():
+				_wound()
 		Phase.HAUL:
 			if _clock >= HAUL_SECONDS:
 				_again()
@@ -228,8 +251,24 @@ func ready_to_catch() -> bool:
 	return phase == Phase.AIM and _quality >= _catch_from()
 
 
+func _wound() -> void:
+	_won = false
+	winch.stop()
+	if not Game.submit(PullHook.new(_target, _quality)):
+		_put_away()
+	elif Game.rules.held_by() != &"":
+		_hold()
+	else:
+		_again()
+
+
 func _land() -> void:
 	_won = false
+	if winch != null and _quality >= _catch_from():
+		winch.begin()
+		_catch_find()
+		_enter(Phase.WIND)
+		return
 	if not Game.submit(PullHook.new(_target, _quality)):
 		_put_away()
 	elif Game.rules.held_by() != &"":
@@ -294,6 +333,9 @@ func _enter(next: Phase) -> void:
 
 func _put_away() -> void:
 	_drop_catch()
+	if winch != null:
+		winch.stop()
+		_model.hide()
 	_rope.clear_surfaces()
 	_enter(Phase.AWAY)
 
@@ -355,6 +397,9 @@ func _draw() -> void:
 		return
 	var eye := _lens.global_position
 	var hatch := _lens.global_transform * HATCH
+	if _model != null:
+		_model.show()
+		hatch = _model.rope_from()
 	var hanging := _lens.global_transform * Vector3(0.0, 0.0, -HANG)
 	var landing := _view.to_painting(_landing)
 	var point := hanging
@@ -368,12 +413,22 @@ func _draw() -> void:
 		Phase.HAUL:
 			point = landing.lerp(hatch, smoothstep(0.0, 1.0, _clock / HAUL_SECONDS))
 			slack = 0.03
+		Phase.WIND:
+			slack = 0.03 * (1.0 - winch.speed)
+			# It hangs over the winch at the end, and does not go into it.
+			point = landing.lerp(_lens.global_transform * WOUND, smoothstep(0.0, 1.0, winch.progress))
+			point += _lens.global_basis.y * 0.006 * eye.distance_to(point) * winch.strain * sin(_clock * 55.0)
 		Phase.BACK:
 			point = landing.lerp(hanging, smoothstep(0.0, 1.0, _clock / BACK_SECONDS))
 			slack = 0.3
 	if _catch != null:
 		_catch.global_position = point
-	var tied := point if _torn else _draw_hook(point, hatch, eye)
+	var tied := point
+	if _model != null:
+		_model.turn(winch.angle(), winch.noise() * 0.4 + winch.strain)
+		tied = _model.lay(point, hatch, eye, ready_to_catch(), not _torn)
+	elif not _torn:
+		tied = _draw_hook(point, hatch, eye)
 	_draw_rope(hatch, tied, slack, eye)
 
 

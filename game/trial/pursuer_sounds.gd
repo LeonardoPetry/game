@@ -30,6 +30,13 @@ const DRAGS: Array[AudioStream] = [
 	preload("res://assets/audio/trial/drag_4.wav"),
 	preload("res://assets/audio/trial/drag_5.wav"),
 ]
+const RATCHETS: Array[AudioStream] = [
+	preload("res://assets/audio/trial/ratchet_1.wav"),
+	preload("res://assets/audio/trial/ratchet_2.wav"),
+	preload("res://assets/audio/trial/ratchet_3.wav"),
+	preload("res://assets/audio/trial/ratchet_4.wav"),
+]
+const YANK := preload("res://assets/audio/hook/snap.wav")
 const CRACK := preload("res://assets/audio/trial/crack.wav")
 const BREATH := preload("res://assets/audio/trial/breath.wav")
 const DRONE := preload("res://assets/audio/trial/drone.wav")
@@ -46,6 +53,9 @@ const DRONE_DB := -11.0
 ## How much lower each is where it begins.
 const FAINTER := 26.0
 const SILENT := -80.0
+## The winch: the ratchet when slowest and fastest, and the rope pulled back.
+const RATCHET_DB := Vector2(-20.0, -5.0)
+const YANK_DB := -2.0
 ## Near the camera the engine raises a placed sound by itself, up to this: at its
 ## own 6 dB his claps clipped with the door open.
 const LOUDEST := -3.0
@@ -66,6 +76,9 @@ var _bones := AudioStreamPlayer3D.new()
 # Not placed: LOUDEST would hold back a sound recorded this low.
 var _breath := AudioStreamPlayer.new()
 var _drone := AudioStreamPlayer.new()
+# The winch is by the player's hands, not on the road.
+var _ratchet := AudioStreamPlayer.new()
+var _pulled := AudioStreamPlayer.new()
 
 
 func _init(tuning: PursuitTuning) -> void:
@@ -79,6 +92,12 @@ func _ready() -> void:
 	for low: AudioStreamPlayer in [_breath, _drone]:
 		low.bus = &"Door"
 		add_child(low)
+	for near: AudioStreamPlayer in [_ratchet, _pulled]:
+		near.bus = &"Interior"
+		add_child(near)
+	_ratchet.max_polyphony = 4
+	_pulled.stream = YANK
+	_pulled.volume_db = YANK_DB
 	_breath.stream = BREATH
 	_bones.stream = CRACK
 	_drone.stream = DRONE
@@ -104,6 +123,17 @@ func stamp() -> void:
 
 func drag() -> void:
 	_foot(DRAGS)
+
+
+func ratchet(speed: float) -> void:
+	_ratchet.stream = RATCHETS.pick_random()
+	_ratchet.volume_db = lerpf(RATCHET_DB.x, RATCHET_DB.y, speed)
+	_ratchet.pitch_scale = randf_range(0.85, 0.95) + 0.15 * speed
+	_ratchet.play()
+
+
+func yank() -> void:
+	_pulled.play()
 
 
 func crack() -> void:

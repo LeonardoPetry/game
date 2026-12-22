@@ -97,9 +97,40 @@ func test_the_mask_rides_the_white_horse_and_a_throw_near_it_is_ready() -> void:
 	hook._lens.angles = _trial._view.angles_to(spot) + Vector2(0.04, 0.0)
 	assert_true(await _until(func() -> bool: return hook.ready_to_catch()))
 	hook.pull()
+	assert_true(await _until(func() -> bool: return hook.phase == HookView.Phase.WIND))
+	assert_eq(Game.rules.state.facts.count(FactTypes.FIND_COLLECTED), 0, "not before it is wound in")
+	_trial._winch.progress = 0.98
+	Input.action_press(&"hook_pull")
 	assert_true(await _until(func() -> bool: return Game.rules.state.facts.count(FactTypes.FIND_COLLECTED) == 1))
+	Input.action_release(&"hook_pull")
 	assert_true(_trial.pursuer.angry, "the mask was his")
 	assert_true(await _until(func() -> bool: return _trial._said.has("ui.trial.says_mask")))
+
+
+func test_letting_the_rope_go_leaves_the_mask_where_it_was() -> void:
+	await _to_the_stop()
+	assert_true(Game.submit(PutOutLantern.new()))
+	assert_true(_trial._posts.enter(RunState.POST_HATCH))
+	var hook := _trial._view.hook()
+	assert_true(await _until(func() -> bool: return hook.phase == HookView.Phase.AIM))
+	hook._target = TrialScene.MASK
+	hook._quality = 1.0
+	hook._land()
+	assert_eq(hook.phase, HookView.Phase.WIND)
+	assert_true(hook.can_stop())
+	hook.stop()
+	assert_eq(hook.phase, HookView.Phase.BACK)
+	assert_true(Game.rules.finds_to_hook().has(TrialScene.MASK))
+	assert_eq(_trial._winch.speed, 0.0)
+
+
+func test_the_rope_pulled_back_brings_him_nearer_but_not_to_the_door() -> void:
+	_trial.pursuer.distance = 30.0
+	_trial._winch.yanked.emit()
+	assert_almost_eq(_trial.pursuer.distance, 30.0 - _trial.tuning.yank_seconds, 0.001)
+	_trial.pursuer.distance = 2.0
+	_trial._winch.yanked.emit()
+	assert_almost_eq(_trial.pursuer.distance, 1.0, 0.001)
 
 
 func test_the_passenger_tells_to_look_only_on_the_first_road() -> void:

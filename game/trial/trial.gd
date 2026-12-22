@@ -49,6 +49,10 @@ const DUST_FROM := 0.65
 ## When he takes someone unseen: how long there is no light, and how long the words
 ## that say who it was stay.
 const DARK := 1.4
+## Clicks of the ratchet in all of the rope, and how strained it is when the words
+## at the top say to let go.
+const TEETH := 80.0
+const LET_GO_FROM := 0.35
 const TOLD := 6.0
 ## Seconds the stretch waits for a moment in which the scene can play (the player
 ## on the way to a seat, a rider not yet on theirs) before taking them unseen.
@@ -87,11 +91,13 @@ var _numbers := Label.new()
 var _voice: Voice = Voice.new()
 var _said: Dictionary[String, bool] = {}
 var _silence := 0.0
+var _until_click := 0.0
 var _corner := KeyPrompt.make(&"leave_post", "ui.trial.stop_peeking")
 var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 
 # First of all of them: the others are found inside it.
 @onready var _main: Node = _open_the_game()
+@onready var _winch := Winch.new(tuning)
 @onready var _heard := PursuerSounds.new(tuning)
 @onready var _carriage: Node3D = $Main/WorldView/World/Carriage
 @onready var _stage: Stage = $Main/WorldView/World/Carriage/Stage
@@ -135,6 +141,8 @@ func _ready() -> void:
 	process_priority = 10
 	pursuer = Pursuer.new(tuning)
 	_view.turn_seconds = tuning.turn_seconds
+	_view.hook().give_winch(_winch)
+	_winch.yanked.connect(_on_yanked)
 	_peek_spot.position = PEEK_FROM
 	_peek_spot.set_meta(&"fov", PEEK_FOV)
 	_carriage.add_child(_peek_spot)
@@ -191,6 +199,7 @@ func _process(delta: float) -> void:
 			stop_peeking()
 	if not _taking:
 		var dark := not Game.rules.lantern_burns()
+		pursuer.noise = _winch.noise()
 		pursuer.advance(delta, looking(), dark)
 		_figure.haste = pursuer.haste(dark)
 		_applaud(delta)
@@ -210,6 +219,7 @@ func _process(delta: float) -> void:
 	_figure.show_at(pursuer.distance, pursuer.bowing(), delta)
 	_show_words()
 	_watch_the_lantern()
+	_click(delta)
 
 
 # Before the game hears it: the posts would use the door the sight is on.
@@ -350,6 +360,23 @@ func _on_fact(fact: Fact) -> void:
 				_silence = tuning.silence_in_anger
 		FactTypes.FIND_LOST:
 			_note("perdeu %s" % fact.args["find"])
+
+
+# A tooth of the ratchet at a time, louder the faster it goes.
+func _click(delta: float) -> void:
+	_until_click -= delta * _winch.speed * TEETH / tuning.wind_seconds
+	if _winch.speed <= 0.0:
+		_until_click = 0.0
+	elif _until_click <= 0.0:
+		_until_click = 1.0
+		_heard.ratchet(_winch.speed)
+
+
+func _on_yanked() -> void:
+	_note("a corda foi puxada de volta, ele a %.0f s" % pursuer.distance)
+	pursuer.heard_the_yank()
+	_heard.yank()
+	_say("ui.trial.says_rope")
 
 
 # The one on the bench says what the goal cannot: what it is to have him behind.
@@ -590,6 +617,8 @@ func goal() -> String:
 		return tr("ui.trial.goal_leave")
 	if not Game.rules.has_hook():
 		return tr("ui.trial.goal_leave_without")
+	if _view.hook().phase == HookView.Phase.WIND:
+		return tr("ui.trial.goal_let_go" if _winch.strain > LET_GO_FROM else "ui.trial.goal_wind")
 	if _view.hook().is_out():
 		return tr("ui.trial.goal_throw")
 	if Game.rules.lantern_burns():
