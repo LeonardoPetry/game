@@ -470,7 +470,7 @@ class Painting:
 				panel.add_child(body)
 		if body != null:
 			body.visible = _solid
-			panel.layers = 0 if _solid else 1
+			WorldView.set_layers(panel, 0 if _solid else 1)
 
 	## The ground it keeps clear, in the carriage's space.
 	func clearings(view_z: float) -> Array[Array]:

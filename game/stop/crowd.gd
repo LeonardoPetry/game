@@ -109,7 +109,7 @@ func _embody() -> void:
 	_bodies.clear()
 	var ids := Game.content.visitors().filter(func(def: VisitorDef) -> bool: return def.body != null) if Game.content != null else []
 	for figure: MeshInstance3D in _dark + _figures.values():
-		figure.layers = 0 if _solid else 1
+		WorldView.set_layers(figure, 0 if _solid else 1)
 		if not figure.has_meta(&"flat"):
 			figure.set_meta(&"flat", [(figure.mesh as QuadMesh).size, _rest[figure]])
 		var flat: Array = figure.get_meta(&"flat")
