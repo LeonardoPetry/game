@@ -252,7 +252,8 @@ func clap(near: float) -> Node:
 	var player := play(CLAP, CLAP_AT, lerpf(CLAP_DB.x, CLAP_DB.y, near)) as AudioStreamPlayer3D
 	player.pitch_scale *= CLAP_PITCH
 	player.unit_size = CLAP_WHOLE
-	# The engine dulls a sound the more it is below 0 dB, so the far one is.
+	# The engine dulls a sound the more it is below 0 dB: the far one is, and from
+	# about 0.8 on, at 0 dB or more, all of it is left.
 	player.attenuation_filter_cutoff_hz = CLAP_HZ.x * pow(CLAP_HZ.y / CLAP_HZ.x, near)
 	return player
 

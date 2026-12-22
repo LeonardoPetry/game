@@ -120,7 +120,7 @@ class ClipCommandTest(unittest.TestCase):
         both = 0.1 * (np.sin(2 * np.pi * 400 * t) + np.sin(2 * np.pi * 6000 * t))
         loop.write_wav(self.src, both[:, None], RATE)
         highs = {}
-        for name, extra in (("plain", ()), ("gloved", ("--dull", "1200"))):
+        for name, extra in (("plain", ()), ("gloved", ("--dull", "1200")), ("thick", ("--dull", "700"))):
             out = os.path.join(self.dir.name, name + ".wav")
             result = run("clip", self.src, out, "--start", "1", "--end", "2", *extra)
             self.assertEqual(0, result.returncode, result.stderr)
@@ -130,13 +130,15 @@ class ClipCommandTest(unittest.TestCase):
             highs[name] = spectrum[6000] / spectrum[400]
         self.assertAlmostEqual(1.0, highs["plain"], delta=0.05)
         self.assertLess(highs["gloved"], 0.05)
+        self.assertLess(highs["thick"], highs["gloved"] / 2)
 
     def test_dull_out_of_range_exits_with_a_message(self):
         out = os.path.join(self.dir.name, "clap.wav")
-        result = run("clip", self.src, out, "--start", "1", "--end", "2", "--dull", "0")
-        self.assertNotEqual(0, result.returncode)
-        self.assertIn("erro:", result.stderr)
-        self.assertFalse(os.path.exists(out))
+        for cutoff in ("0", "24000"):
+            result = run("clip", self.src, out, "--start", "1", "--end", "2", "--dull", cutoff)
+            self.assertNotEqual(0, result.returncode, cutoff)
+            self.assertIn("erro:", result.stderr)
+            self.assertFalse(os.path.exists(out))
 
     def test_a_bad_take_writes_none(self):
         out = os.path.join(self.dir.name, "step.wav")

@@ -2,7 +2,7 @@
 #
 #   python tools/audio_pipeline loop <original> <saida.wav>
 #                                    [--start S] [--end S] [--crossfade S] [--rate HZ]
-#   python tools/audio_pipeline clip <original> <saida.wav> --start S --end S
+#   python tools/audio_pipeline clip <original> <saida.wav> --start S --end S [--dull HZ]
 #   python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S [--dull HZ]
 #   python tools/audio_pipeline syllables <bruto> <pasta> [--start S] [--end S]
 #                                         [--first-take N] [--rate HZ] [--whisper]

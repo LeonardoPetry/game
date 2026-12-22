@@ -336,6 +336,14 @@ func test_the_applause_comes_from_the_road_through_the_door() -> void:
 	assert_eq(_heard.back(), GameSounds.CLAP)
 
 
+# REGRESSÃO — card #154: the far clap was lost in the rain behind the shut door:
+# too low, and dulled under the little that the door lets through.
+func test_the_far_applause_passes_the_shut_door() -> void:
+	var clap := _sounds.clap(0.0) as AudioStreamPlayer3D
+	assert_gt(clap.volume_db, -6.0)
+	assert_gt(clap.attenuation_filter_cutoff_hz, _carriage.get_script().get_script_constant_map()["MUFFLE_SHUT_HZ"])
+
+
 # Where the player stands in the cabin must not pass for his distance.
 func test_the_applause_is_as_loud_from_the_bench_as_from_the_door() -> void:
 	var clap := _sounds.clap(0.0) as AudioStreamPlayer3D

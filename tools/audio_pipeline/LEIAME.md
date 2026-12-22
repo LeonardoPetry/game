@@ -38,8 +38,8 @@ O original pode ser WAV ou qualquer formato que o PyAV leia, como o MP3 das pré
 ## Sons que tocam uma vez
 
 ```
-python tools/audio_pipeline clip <original> <saida.wav> --start S --end S
-python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
+python tools/audio_pipeline clip <original> <saida.wav> --start S --end S [--dull HZ]
+python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S [--dull HZ]
 ```
 
 - Corta o trecho, junta os canais num só, faz fades curtos nas pontas e deixa todos no mesmo nível (os 50 ms mais altos em -14 dBFS, pico até -1 dBFS). Assim o volume em `game/sound/game_sounds.gd` diz quão alto é o som no jogo, e não como ele foi gravado.
