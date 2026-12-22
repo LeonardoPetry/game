@@ -162,12 +162,14 @@ func test_the_sky_goes_on_behind_the_open_door() -> void:
 			assert_true(_meets_a_sky(eye, ray), "no sky at yaw %d, pitch %d" % [yaw, pitch])
 
 
-# The painting's middle, where the Feira's moon hangs, stays behind the sky of
-# the side: a moon down the road would be one more, right over the visitor.
-func test_the_sky_down_the_road_hides_the_middle_of_its_painting() -> void:
+# The Feira's moon stays behind the sky of the side: one down the road would be
+# one more, right over the visitor. It is painted from 340 of the 630 px on.
+func test_the_sky_down_the_road_hides_its_moon() -> void:
 	_open_in_the_feira()
-	var side := absf(_stage.get_node("SkyRight").position.x)
-	assert_gt((_stage.get_node("SkyBehind") as Node3D).position.x, side * 0.9)
+	var side := (_stage.get_node("SkyRight") as Node3D).position.x
+	var behind := _stage.get_node("SkyBehind") as MeshInstance3D
+	var moon_left := behind.position.x + (behind.mesh as QuadMesh).size.x * (340.0 / 630.0 - 0.5)
+	assert_gt(moon_left, side)
 
 
 func _open_in_the_feira() -> void:

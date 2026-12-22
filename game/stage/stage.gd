@@ -282,12 +282,12 @@ func _sky(image: Texture2D, material: ShaderMaterial, distance: float, side: flo
 
 
 # The sky at the end of the road, which the door looks at. It is slid to the
-# right as far as it still reaches the left sky: its middle, where the Feira's
-# moon is painted, goes behind the right one, or the moon would hang once more,
-# over whoever stands at the door. One too narrow for both stays in the middle.
+# right as far as it still reaches the left sky: the Feira's moon, painted just
+# right of the middle, goes behind the right one, or it would hang once more,
+# over whoever stands at the door.
 func _sky_behind(image: Texture2D, material: ShaderMaterial, distance: float) -> MeshInstance3D:
 	var sky := _sky_panel(image, material, distance)
-	sky.position.x = maxf((sky.mesh as QuadMesh).size.x * 0.5 - distance, 0.0)
+	sky.position.x = (sky.mesh as QuadMesh).size.x * 0.5 - distance
 	sky.position.z = -distance
 	return sky
 

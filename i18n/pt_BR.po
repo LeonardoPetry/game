@@ -38,7 +38,6 @@ msgstr "Ninguém bate à porta."
 msgid "ui.door.open"
 msgstr "Abrir"
 
-#. Porta: segurar a porta fechada contra quem bate.
 #. Porta: aceitar o visitante para viajar fora, no estribo (card #94).
 msgid "ui.door.let_climb"
 msgstr "Deixar subir"
@@ -591,7 +590,7 @@ msgstr "Cabine cheia ({taken} de {room})."
 msgid "ui.door.step_full"
 msgstr "Estribo cheio ({taken} de {room})."
 
-#. Porta, na disputa: embaixo da tecla grande de segurar.
+#. Porta: segurar a porta fechada contra quem bate. Na placa (até 62 px, card #141) e, na disputa, embaixo da tecla grande.
 msgid "ui.door.hold_short"
 msgstr "Segurar"
 
