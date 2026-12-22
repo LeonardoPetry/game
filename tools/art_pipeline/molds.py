@@ -43,7 +43,7 @@ class Molds:
 
     def apply(self, kind, rgba, stem, frame=None):
         """Frame and scale an RGBA image (already keyed) with the mold of its kind.
-        stem names the image, for the per-image waist override; frame, when
+        stem names the image, for the per-image waist and box overrides; frame, when
         given, replaces the image's own (see frame())."""
         mold = self.mold(kind)
         img = rgba
@@ -59,7 +59,10 @@ class Molds:
             return _resize(img, w, h)
         if mold.get("trim", True):
             img = _trim(img)
-        bw, bh = mold["width"], mold["height"]
+        # Of the kind, not of the image alone: the same original can be a find in
+        # a painting and a loose item.
+        side = mold.get("box_overrides", {}).get(stem)
+        bw, bh = (side, side) if side else (mold["width"], mold["height"])
         scale = min(bw / img.shape[1], bh / img.shape[0])
         w, h = max(1, round(img.shape[1] * scale)), max(1, round(img.shape[0] * scale))
         canvas = np.zeros((bh, bw, 4), dtype=np.uint8)

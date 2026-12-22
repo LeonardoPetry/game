@@ -27,7 +27,7 @@ Os seis achados que aparecem pintados nas paradas da Feira (velas, comida, óleo
 
 - `originais/achado_<nome>_mundo.jpg`: como o Gemini entregou (2048×2048), com o fundo verde.
 - `previa_96px/achado_<nome>_mundo.png`: o item a 96 px nos tons da paleta, ampliado 4×.
-- No jogo, em `assets/graphics/finds/`, por `python tools/art_pipeline process item ...`.
+- No jogo, em `assets/graphics/finds/`, por `python tools/art_pipeline process find ...` (até o card #110, `process item`, em 96×96).
 
 | Achado | Distância média | Longe da paleta | Vermelho |
 | --- | --- | --- | --- |
@@ -41,4 +41,5 @@ Os seis achados que aparecem pintados nas paradas da Feira (velas, comida, óleo
 - **Nenhum item ganhou fita vermelha.** O prompt tirou do estilo-base a frase do vermelho e pediu `No red cloth or ribbon`, a Proposta do lote #36.
 - **A máscara é mais clara que a paleta**, na testa e nas bochechas. No jogo, o shader leva esses tons ao pergaminho, e ela se destaca das máscaras pintadas na parede do teatro.
 - **A comida ficou larga e baixa**, porque o prompt pediu um vão entre o pão e a lata. No molde quadrado ela encolheria, então `find.food` passou de 0,45 para 0,6 m de altura.
+- **Os achados têm os pixels da pintura (card #110).** A 96 px, eles tinham de 160 a 240 pixels por metro sobre uma pintura de 38,6, e pareciam adesivos. Agora têm de 16 a 24 px de lado, e a altura no mundo mudou até 4% para a conta fechar em pixels inteiros. A máscara é a exceção: cresceu de 0,40 para 0,57 m, perto do tamanho das máscaras pintadas na parede, porque a 16 px os olhos sumiam. Com isso o gancho a acerta com mais folga: a pontaria aceita uma distância proporcional à altura do achado (`game/stop/hook_view.gd`, `aim_quality`). Um achado novo segue a mesma conta (`tools/art_pipeline/moldes.toml`, `[kinds.find]`), e `tests/content/test_stop_catalog.gd` a confere.
 - **Três achados estavam soltos no ar desde o #55** e foram reposicionados: a comida da roda-gigante foi para o balcão, ao lado da lanterna; as velas do acampamento, para a soleira da porta do carroção; e o remédio do teatro desceu 3 px, até o palco. Os doze achados foram vistos no jogo.

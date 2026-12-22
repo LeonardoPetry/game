@@ -31,6 +31,26 @@ func test_every_rumor_of_the_feira_speaks_of_a_find() -> void:
 		assert_not_null(rumor.find, "%s speaks of no find" % rumor.id)
 
 
+# REGRESSÃO — card #110: the finds had 160 to 240 pixels a metre over a painting
+# of 39, and through the periscope each looked like a sticker of another
+# resolution.
+func test_every_find_has_the_pixels_of_the_painting_it_lies_in() -> void:
+	var seen := 0
+	for node: MapNodeDef in ContentDB.load_dir().region(FEIRA).map.nodes:
+		if node.stop == null:
+			continue
+		var layer := node.stop.layers[0]
+		var painting := layer.texture.get_height() / layer.height
+		for entry: StopFindDef in node.stop.finds:
+			var size := entry.find.texture.get_size()
+			seen += 1
+			assert_almost_eq(size.y / entry.find.height, painting, painting * 0.01, "%s in %s: pixels a metre" % [entry.find.id, node.stop.id])
+			# Its middle is on a whole pixel of the painting, so an odd side would
+			# lay its pixels half a step off the painting's.
+			assert_eq(Vector2i(size) % 2, Vector2i.ZERO, "%s: an odd side" % entry.find.id)
+	assert_gt(seen, 0, "no find was measured")
+
+
 func test_a_stop_on_no_point_is_an_error() -> void:
 	var defs := ContentFixture.region_with_stop()
 	(ContentFixture.find(defs, ContentFixture.NEAR) as MapNodeDef).stop = null

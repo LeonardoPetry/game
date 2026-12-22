@@ -99,6 +99,7 @@ Os tamanhos ficam em `moldes.toml` e são **Proposta**: nenhum documento os fixa
 | `sky` | não | altura do mundo (270 px) |
 | `portrait` | sim | tira a margem vazia, corta na cintura e reduz para 160 px de altura |
 | `item` | sim | corta a borda vazia e centraliza em 96×96 |
+| `find` | sim | achado pintado numa parada, na densidade da pintura (38,6 px por metro): corta a borda vazia e centraliza em 16×16, ou no lado que a imagem tiver em `[kinds.find.box_overrides]` (card #110) |
 | `icon` | sim | corta a borda vazia e centraliza em 32×32 |
 | `map` | não | cabe em 480×270, centralizado |
 | `texture` | não | textura que se repete no interior 3D: a imagem inteira, 128 px de altura, sem cortar borda (card #76) |

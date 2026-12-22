@@ -37,13 +37,36 @@ height = 160
 waist = 0.70
 erode_px = 1
 
-# Item no mundo (o que o gancho pega numa parada).
+# Item solto, para ver de perto (os do lote #36). Os achados pintados numa parada
+# usam o molde find.
 [kinds.item]
 key = true
 fit = "box"
 width = 96
 height = 96
 erode_px = 1
+
+# Achado pintado numa parada (card #110): tem os mesmos pixels por metro da
+# pintura (270 px em 7 m, 38,6 por metro), ou parece um adesivo colado nela.
+# O lado da caixa é a altura do achado no mundo (FindDef.height) vezes isso,
+# arredondada para um número par: o meio do achado cai num pixel inteiro da
+# pintura, e um lado ímpar deixaria os pixels dele meio passo fora dos dela. Os
+# maiores que 16 px estão em box_overrides, logo abaixo.
+[kinds.find]
+key = true
+fit = "box"
+width = 16
+height = 16
+erode_px = 1
+
+# Lado próprio da caixa (quadrada) de uma imagem, pelo nome do arquivo sem
+# extensão.
+[kinds.find.box_overrides]
+achado_velas_mundo = 18
+achado_oleo_mundo = 20
+# Perto do tamanho das máscaras pintadas na parede do teatro: a 16 px os olhos sumiam.
+achado_mascara_mundo = 22
+achado_comida_mundo = 24
 
 # Ícone de achado na grade do porão (estilo B).
 [kinds.icon]
