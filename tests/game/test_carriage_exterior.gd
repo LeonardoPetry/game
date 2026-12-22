@@ -45,12 +45,13 @@ func test_the_light_burns_inside_the_glass_and_the_glass_does_not_hold_it() -> v
 # The cabin it is built around: nothing of the shell comes through its walls,
 # its floor or its roof.
 func test_nothing_of_the_shell_comes_into_the_cabin() -> void:
-	for node: Node in _exterior.find_children("*", "MeshInstance3D", true, false):
-		var inside := 0
-		for point: Vector3 in OnScreen.vertices(node as Node3D):
-			if ROOM.has_point(point):
-				inside += 1
-		assert_eq(inside, 0, "%s stands in the cabin" % node.name)
+	var points := OnScreen.vertices(_exterior)
+	assert_gt(points.size(), 1000, "no shell to look at")
+	var inside := []
+	for point: Vector3 in points:
+		if ROOM.has_point(point):
+			inside.append(point)
+	assert_eq(inside.size(), 0, "stands in the cabin, as at %s" % [inside.slice(0, 5)])
 
 
 func test_the_six_wheels_stand_on_the_ground_and_turn_on_their_axles() -> void:
@@ -66,7 +67,8 @@ func test_the_door_stands_at_the_cabin_s_door_on_its_hinge() -> void:
 	var door := _part("door")
 	var box := door.global_transform * door.get_aabb()
 	assert_between(box.get_center().z, -1.2, -1.0, "not in the door's wall")
-	assert_almost_eq(door.global_position.x, -0.35, 0.02, "not on the hinge")
+	assert_almost_eq(door.global_position.x, box.position.x, 0.03, "not on the hinge")
+	assert_lt(door.global_position.x, -0.35, "narrower than the cabin's door")
 
 
 # Every tone a piece wears is one of the palette's base tones; the lantern's glass
@@ -96,7 +98,7 @@ func test_the_model_wears_only_the_palette_s_tones() -> void:
 
 
 # Around the cabin its own door, windows and lantern show, and the eyes over the
-# roof (the periscope's and the hook's) do not see the shell.
+# roof (the two periscopes' and the hook's) do not see the shell.
 func test_around_the_cabin_it_gives_way_to_the_cabin_s_own() -> void:
 	var carriage := (load(CARRIAGE_SCENE) as PackedScene).instantiate() as Node3D
 	add_child_autofree(carriage)
@@ -105,7 +107,7 @@ func test_around_the_cabin_it_gives_way_to_the_cabin_s_own() -> void:
 		assert_null(shell.get_node_or_null(part), "%s stands over the cabin's" % part)
 	var meshes := shell.find_children("*", "MeshInstance3D", true, false)
 	assert_gt(meshes.size(), 0)
-	for camera: String in ["StopView/Mount/Periscope", "StopView/Mount/Hook/Lens"]:
+	for camera: String in ["StopView/Mount/Periscope", "StopView/Mount/Hook/Lens", "VisitorPeriscope"]:
 		var mask := (carriage.get_node(camera) as Camera3D).cull_mask
 		for node: Node in meshes:
 			assert_eq((node as VisualInstance3D).layers & mask, 0, "%s sees %s" % [camera, node.name])

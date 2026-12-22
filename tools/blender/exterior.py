@@ -41,11 +41,14 @@ c.reset_scene()
 # the windows, and the stage's ground (game/stage/stage.gd, GROUND_HEIGHT)
 W, L, H, SILL, GROUND = 1.30, 4.90, 2.0, 0.72, -0.90
 POSTS = (0.05, 0.46, 1.70, 3.30, L - 0.05)
-# The openings: the windows (l, then y) and the door. The windows open 23 cm
-# farther toward the door than the cabin's: the right one's post looks out at a
-# slant, and what stands there hid a find of the fair's carousel.
-WIN = (0.72, 1.50, 0.85, 1.45)
-DOOR_W, DOOR_H = 0.35, 1.60
+# The openings: the windows (l, then y) and the door, wider than the cabin's,
+# which stand 6 to 15 cm farther in and are looked through at a slant. The
+# windows open 23 cm farther toward the door, or a find of the fair's carousel is
+# hidden from the right one's post, and 30 cm higher, where the lantern is held
+# out and shines back in. The door's are 6 cm wider, or the gap shows less of
+# who knocks.
+WIN = (0.72, 1.50, 0.85, 1.75)
+DOOR_W, DOOR_H = 0.41, 1.66
 M = c.material
 PL = [M("pa", "#2D1914", surface="wood"), M("pb", "#362720", surface="wood"), M("pc", "#46322A", surface="wood")]
 FRAME = M("frame", "#563C31", rough=0.7, surface="wood")

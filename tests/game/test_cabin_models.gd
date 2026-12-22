@@ -210,6 +210,23 @@ func test_the_furniture_stands_inside_its_boxes_and_leaves_the_aisle_free() -> v
 	assert_eq(stray, {}, "furniture where the walker goes through it")
 
 
+# REGRESSÃO — review of #128: a page of the open book and the sheet folded over the
+# blanket faced down, and were not drawn from above. What is made of a single
+# sheet shows both its sides.
+func test_the_cloths_and_the_pages_show_from_both_sides() -> void:
+	var sheets := {}
+	for node: Node in _part("Cabin/FurnitureModel").find_children("*", "MeshInstance3D", true, false):
+		var mesh := (node as MeshInstance3D).mesh
+		for index: int in mesh.get_surface_count():
+			var material := mesh.surface_get_material(index) as BaseMaterial3D
+			var tone := material.resource_name.get_slice("__", material.resource_name.get_slice_count("__") - 1)
+			if tone in ["blanket", "patch", "linen", "paper"]:
+				sheets[tone] = material.cull_mode
+	assert_eq(sheets.size(), 4, "a sheet's material is missing: %s" % [sheets.keys()])
+	for tone: String in sheets:
+		assert_eq(sheets[tone], BaseMaterial3D.CULL_DISABLED, "%s shows one side only" % tone)
+
+
 # The lantern's light burns inside its body (card #57) and casts the cabin's
 # shadows: the glass and the roof must not shadow it, and the flame on the
 # wick is the game's, the one place with the red accent.

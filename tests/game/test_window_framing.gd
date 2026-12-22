@@ -179,6 +179,67 @@ func test_the_lantern_carried_to_the_window_stays_in_the_cabin() -> void:
 	assert_almost_eq((_carriage.get_node("%Lantern") as Node3D).global_position, hand, Vector3.ONE * 0.001, "walking, it is not in the hand")
 
 
+# The door's gap shows who knocks (card #128): the carriage's outside, round the
+# cabin, takes nothing from what the cabin lets through, on the plane the portrait
+# stands on. The periscope over the door sees only the portrait's layer
+# (tests/game/test_carriage_exterior.gd).
+func test_the_carriage_outside_hides_nothing_of_who_is_at_the_door() -> void:
+	_carriage.set(&"_gap_open", true)
+	_carriage.call(&"_settle", 1.0)
+	var cabin := _triangles(["Cabin/CabinWalls", "%DoorHinge/DoorLeaf"])
+	var shell := _triangles(["Cabin/Exterior"])
+	var at := (_carriage.get_node("Portrait") as Node3D).global_position
+	var from := (_carriage.get_node("%DoorSpot") as Node3D).global_position
+	var open := 0
+	var hidden := []
+	for across: int in 61:
+		for up: int in 15:
+			var point := at + Vector3(-0.45 + across * 0.015, 0.4 + up * 0.05, 0.0)
+			if _hits(cabin, from, point):
+				continue
+			open += 1
+			if _hits(shell, from, point):
+				hidden.append(point)
+	assert_gt(open, 10, "the gap shows nothing")
+	assert_eq(hidden.size(), 0, "%d of %d hidden, as %s" % [hidden.size(), open, hidden.slice(0, 2)])
+
+
+# Held out of the window (card #128): the lantern and the fist hang clear of the
+# carriage's outside, and the flame still lights the cabin as far across as the
+# cabin's own window lets it.
+func test_held_out_of_the_window_the_lantern_clears_the_outside_and_lights_the_cabin() -> void:
+	_sit_at_the_window()
+	_carriage.set(&"_lantern_at_window", true)
+	_carriage.call(&"_settle", 1.0)
+	var shell := _triangles(["Cabin/Exterior"])
+	var cabin := _triangles(["Cabin/CabinWalls"])
+	var outside := OnScreen.vertices(_carriage.get_node("Cabin/Exterior") as Node3D)
+	assert_gt(outside.size(), 1000, "no outside to look at")
+	for part: String in ["%Lantern", "%Fist"]:
+		var points := OnScreen.vertices(_carriage.get_node(part) as Node3D)
+		var box := AABB(points[0], Vector3.ZERO)
+		for point: Vector3 in points:
+			box = box.expand(point)
+		var inside := 0
+		for point: Vector3 in outside:
+			if box.has_point(point):
+				inside += 1
+		assert_eq(inside, 0, "%s stands in the carriage's outside" % part)
+	var flame := (_carriage.get_node("%LanternLight") as Node3D).global_position
+	var lit := 0
+	var dark := 0
+	for across: int in 23:
+		for along: int in 9:
+			var point := Vector3(-1.1 + across * 0.1, 0.02, -0.7 + along * 0.2)
+			if _hits(cabin, flame, point):
+				continue
+			lit += 1
+			if _hits(shell, flame, point):
+				dark += 1
+	assert_gt(lit, 10, "the window lets no light in")
+	assert_eq(dark, 0, "the outside keeps the light from %d of %d points of the floor" % [dark, lit])
+
+
 # The painting's sides and foot thin out into the ground (card #108): a find
 # there would thin out with them, and the window would show half of it.
 func test_no_find_stands_in_the_painting_s_faded_edges() -> void:
@@ -310,6 +371,27 @@ func _shows_sky(from: Vector3, ray: Vector3, stage: StageDef) -> bool:
 	var width := height * stage.sky.get_width() / float(stage.sky.get_height())
 	var at := from + ray * ((distance - from.x) / ray.x)
 	return absf(at.z) < width * 0.5 and at.y < StopView.Stage.GROUND_HEIGHT + height and at.length() < distance * 2.0
+
+
+# The triangles of these parts of the scene, as _parts holds the cabin's.
+func _triangles(paths: Array[String]) -> Array[Array]:
+	var found: Array[Array] = []
+	for path: String in paths:
+		var part := _carriage.get_node(path)
+		for node: Node in [part] + part.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			if mesh != null:
+				found.append([mesh.mesh.generate_triangle_mesh(), mesh.global_transform.affine_inverse()])
+	return found
+
+
+# Whether any of them stands between two points.
+func _hits(parts: Array[Array], from: Vector3, to: Vector3) -> bool:
+	for part: Array in parts:
+		var into: Transform3D = part[1]
+		if not (part[0] as TriangleMesh).intersect_segment(into * from, into * to).is_empty():
+			return true
+	return false
 
 
 func _hits_cabin(from: Vector3, ray: Vector3) -> bool:
