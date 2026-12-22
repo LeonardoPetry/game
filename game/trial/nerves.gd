@@ -14,8 +14,8 @@ extends Node
 const RISE := 0.3
 const FALL := 0.07
 ## His applause just heard, and him at the door.
-const HEARD := Vector2(0.15, 0.85)
-const DARK := 0.15
+const HEARD := Vector2(0.2, 0.92)
+const DARK := 0.05
 const ROPE := 0.25
 ## Held by a look he comes no nearer.
 const HELD := -0.12
