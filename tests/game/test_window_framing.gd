@@ -303,7 +303,7 @@ func _spot() -> Node3D:
 	return _carriage.call(&"post_spot", RunState.POST_WINDOW) as Node3D
 
 
-# Each stop of the catalog and the stage of its region.
+# Each stop of the catalog that has a view.
 func _stops() -> Array[StopDef]:
 	var stops: Array[StopDef] = []
 	for region: RegionDef in Game.content.regions():

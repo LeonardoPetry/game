@@ -16,7 +16,7 @@ const FRAME := 1.0 / 30.0
 ## The pictures of a whole turn, each this many degrees wide.
 const SLICE := 45
 const SIZE := Vector2i(240, 240)
-## Where in the picture, looking 25° up, the sky stands clear of the fog.
+## Where in the picture, looking 35° up, the sky stands clear of the fog.
 const CLEAR := Rect2i(0, 0, 240, 110)
 ## The side of the squares the picture is cut into to look for a flat patch.
 const PATCH := 40
@@ -93,6 +93,7 @@ func test_the_camp_has_one_moon() -> void:
 	for turn: int in range(0, 360, SLICE):
 		if _red_in(await _look(toward + turn, 12.0)) > 20:
 			seen.append(turn)
+		assert_eq(_red_in(await _look(toward + turn, 75.0)), 0, "a moon overhead, %d from the Feira" % turn)
 	assert_eq(seen, [0] as Array[int], "the moon is not only over the Feira")
 
 
@@ -123,6 +124,7 @@ func test_there_is_one_moon() -> void:
 	for yaw: int in range(0, 360, SLICE):
 		if _red_in(await _look(yaw, 12.0)) > 20:
 			seen.append(yaw)
+		assert_eq(_red_in(await _look(yaw, 75.0)), 0, "a moon overhead, yaw %d" % yaw)
 	assert_eq(seen, [270] as Array[int], "the moon is not only at the right window")
 
 
