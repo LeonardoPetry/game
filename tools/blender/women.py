@@ -537,10 +537,10 @@ def add_shawl(fig, w, views):
               + profile.paint(np.clip(p[..., 2], 830, 1010), np.minimum(y, 770)) * (1 - w_front - w_back)[..., None], w["cloth"] * 0.95)
 
 
-# The doll in the portrait: the middle of its face, in the portrait's pixels, and
-# how many of them make a metre.
+# The doll in the portrait: the middle of its face, in the portrait's pixels; and
+# its head's half width and height, in metres.
 DOLL_FACE = (306.0, 408.0)
-DOLL_SCALE = 1560.0
+DOLL_WIDE, DOLL_HIGH = 0.043, 0.061
 DOLL_AT = np.array([-0.075, 0.925, 0.215])
 DOLL_LEAN = math.radians(-12)
 
@@ -559,17 +559,21 @@ def add_doll(fig, w):
     def skull(u, v):
         a, b = 2 * np.pi * u - np.pi, np.pi * v
         ring = np.sin(b) ** 0.9
-        q = np.stack([0.056 * ring * np.sin(a), 0.060 * np.cos(b), 0.052 * ring * np.cos(a)], axis=-1)
+        # An oval that narrows to the chin: as round as a ball, the face looked fat
+        # (Matheus, 22/12).
+        low = np.clip(-np.cos(b), 0, 1)
+        wide = DOLL_WIDE * (1 - 0.3 * low ** 1.6)
+        q = np.stack([wide * ring * np.sin(a), DOLL_HIGH * np.cos(b), 0.045 * (1 - 0.15 * low) * ring * np.cos(a)], axis=-1)
         # The face lies in the bonnet, its frill round it; and a button of a nose.
-        far = np.hypot(q[..., 0] / 0.044, (q[..., 1] + 0.004) / 0.050)
+        far = np.hypot(q[..., 0] / (wide * 0.8), (q[..., 1] + 0.004) / (DOLL_HIGH * 0.84))
         ahead = np.clip(np.cos(a) * 3, 0, 1)
-        q[..., 2] += ahead * (0.007 * np.exp(-((far - 1.0) / 0.12) ** 2) - 0.004 * smooth(1, 0.7, far)
+        q[..., 2] += ahead * (0.005 * np.exp(-((far - 1.0) / 0.12) ** 2) - 0.003 * smooth(1, 0.7, far)
                               + 0.006 * np.exp(-((q[..., 0] - 0.004) / 0.006) ** 2 - ((q[..., 1] + 0.016) / 0.007) ** 2))
         return q
     u, v = np.meshgrid(np.linspace(0, 1, 41), np.linspace(0, 1, 25))
     fig.skin(doll_place(skull(u, v)), u, v, DOLL_HEAD_RECT, {"held": 1.0}, doll_place(np.zeros((1, 1, 3))))
     q = skull(*texels(DOLL_HEAD_RECT))
-    x, y = DOLL_FACE[0] + q[..., 0] * DOLL_SCALE * 0.93, DOLL_FACE[1] - q[..., 1] * DOLL_SCALE * 0.95
+    x, y = DOLL_FACE[0] + q[..., 0] / DOLL_WIDE * 82, DOLL_FACE[1] - q[..., 1] / DOLL_HIGH * 90
     # Behind, the bonnet's cloth: a clean stretch of its top, over and over.
     cloth = seen_at(door, 268 + np.abs((q[..., 0] * 1200) % 40 - 20), 322 + np.abs((q[..., 1] * 900) % 14 - 7))
     ahead = smooth(-0.012, 0.004, q[..., 2])[..., None]
