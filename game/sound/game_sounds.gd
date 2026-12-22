@@ -54,14 +54,14 @@ const EXTERIOR := &"Exterior"
 ## Each sound: its takes (one is drawn, never the last one again), its bus and
 ## its volume in decibels.
 const SOUNDS: Dictionary[StringName, Dictionary] = {
-	DOOR_OPEN: {"bus": INTERIOR, "db": -12.0, "takes": [preload("res://assets/audio/door/open.wav")]},
-	DOOR_CLOSE: {"bus": INTERIOR, "db": -10.0, "takes": [preload("res://assets/audio/door/close.wav")]},
-	DOOR_SHOVE: {"bus": INTERIOR, "db": -8.0, "takes": [
+	DOOR_OPEN: {"bus": INTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/door/open.wav")]},
+	DOOR_CLOSE: {"bus": INTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/door/close.wav")]},
+	DOOR_SHOVE: {"bus": INTERIOR, "db": -2.0, "takes": [
 		preload("res://assets/audio/door/shove_1.wav"),
 		preload("res://assets/audio/door/shove_2.wav"),
 		preload("res://assets/audio/door/shove_3.wav"),
 	]},
-	DOOR_FORCED: {"bus": INTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/door/forced.wav")]},
+	DOOR_FORCED: {"bus": INTERIOR, "db": 4.0, "takes": [preload("res://assets/audio/door/forced.wav")]},
 	STEP_WOOD: {"bus": INTERIOR, "db": -20.0, "takes": [
 		preload("res://assets/audio/steps/wood_1.wav"),
 		preload("res://assets/audio/steps/wood_2.wav"),
@@ -81,22 +81,22 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/steps/dirt_6.wav"),
 	]},
 	LANTERN_OUT: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/lantern_snuffed.wav")]},
-	CLOTH: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/cloth.wav")]},
+	CLOTH: {"bus": INTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/cabin/cloth.wav")]},
 	PENCIL: {"bus": INTERIOR, "db": -18.0, "takes": [preload("res://assets/audio/cabin/pencil.wav")]},
-	STEP_CLIMB: {"bus": EXTERIOR, "db": -12.0, "takes": [preload("res://assets/audio/road/step_climb.wav")]},
-	ROOF_STEPS: {"bus": EXTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/road/roof_steps.wav")]},
-	ROOF_LEAN: {"bus": EXTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/road/roof_lean.wav")]},
-	ROOF_BREATH: {"bus": EXTERIOR, "db": -18.0, "takes": [preload("res://assets/audio/road/roof_breath.wav")]},
+	STEP_CLIMB: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/road/step_climb.wav")]},
+	ROOF_STEPS: {"bus": EXTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/road/roof_steps.wav")]},
+	ROOF_LEAN: {"bus": EXTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/road/roof_lean.wav")]},
+	ROOF_BREATH: {"bus": EXTERIOR, "db": -12.0, "takes": [preload("res://assets/audio/road/roof_breath.wav")]},
 	THUNDER_NEAR: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/road/thunder_near.wav")]},
 	THUNDER_FAR: {"bus": EXTERIOR, "db": -10.0, "takes": [preload("res://assets/audio/road/thunder_far.wav")]},
-	ROPE: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/hook/rope.wav")]},
-	CATCH: {"bus": EXTERIOR, "db": -10.0, "takes": [preload("res://assets/audio/hook/catch.wav")]},
+	ROPE: {"bus": INTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/hook/rope.wav")]},
+	CATCH: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/hook/catch.wav")]},
 	LANTERN_TAKEN: {"bus": INTERIOR, "db": -16.0, "takes": [preload("res://assets/audio/cabin/lantern_taken.wav")]},
 	MAP: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/map.wav")]},
-	SCREAM: {"bus": EXTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/road/scream.wav")]},
-	THROW: {"bus": EXTERIOR, "db": -12.0, "takes": [preload("res://assets/audio/hook/throw.wav")]},
-	SNAP: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hook/snap.wav")]},
-	SIEGE_HAND: {"bus": EXTERIOR, "db": -10.0, "takes": [
+	SCREAM: {"bus": EXTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/road/scream.wav")]},
+	THROW: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hook/throw.wav")]},
+	SNAP: {"bus": EXTERIOR, "db": 0.0, "takes": [preload("res://assets/audio/hook/snap.wav")]},
+	SIEGE_HAND: {"bus": EXTERIOR, "db": -4.0, "takes": [
 		preload("res://assets/audio/siege/siege_hand_1.wav"),
 		preload("res://assets/audio/siege/siege_hand_2.wav"),
 		preload("res://assets/audio/siege/siege_hand_3.wav"),
@@ -113,7 +113,7 @@ const NOISES: Dictionary[StringName, StringName] = {
 	RunState.NOISE_BREATH: ROOF_BREATH,
 }
 ## A calm knock's volume; a harder one is louder by as much as it shakes more.
-const KNOCK_DB := -8.0
+const KNOCK_DB := -2.0
 ## The loops at their loudest. The wheels stay well under the rest: the recording
 ## is harsh, and Matheus wants it only as ambience (22/12). The crowd's original
 ## is very faint.
@@ -140,9 +140,11 @@ const HANDS_SOONEST := 0.5
 const HANDS_LATEST := 1.8
 ## How much the pitch of a take may go to each side.
 const PITCH_SPREAD := 0.05
-## Within how many metres a placed sound is whole: the cabin is five long, so
-## the side it comes from tells more than how far.
-const NEAR := 3.0
+## Within how many metres a placed sound is whole, and no louder however near:
+## the cabin is five long, so the side it comes from tells more than how far.
+const NEAR := 1.5
+## No sound passes this, in decibels, however hard the knock.
+const LOUDEST := 3.0
 ## In the cabin's space: over the middle of the roof.
 const ROOF := Vector3(0.0, 2.3, 1.4)
 ## Where the one who falls from the step screams, already behind the carriage.
@@ -160,6 +162,9 @@ var _last_take: Dictionary[StringName, AudioStream] = {}
 # What is on its way: [seconds left, sound].
 var _coming: Array[Array] = []
 var _door_was := 0.0
+# Whether the door was seen in this run: the carriage opens or shuts it for a new
+# run only after the sounds met it.
+var _door_met := false
 var _forced := false
 var _flame_out := false
 var _clothed: Array[bool] = []
@@ -271,7 +276,7 @@ func _meet_run() -> void:
 	_began_in = Engine.get_process_frames()
 	_coming.clear()
 	_forced = false
-	_door_was = _door_swing()
+	_door_met = false
 	_flame_out = _is_flame_out()
 	_clothed = _covered()
 
@@ -294,7 +299,11 @@ func _on_hook_changed() -> void:
 		play(THROW, _hatch.position)
 	var held := _hook.phase == HookView.Phase.HELD
 	if held and _rope == null:
-		_rope = play(ROPE, _hatch.position)
+		var rope := play(ROPE, _hatch.position) as AudioStreamPlayer3D
+		# A tug can last longer than the recording.
+		rope.finished.disconnect(rope.queue_free)
+		rope.finished.connect(rope.play)
+		_rope = rope
 		_rope.tree_exited.connect(func() -> void: _rope = null)
 	elif not held and _rope != null:
 		_rope.queue_free()
@@ -302,6 +311,9 @@ func _on_hook_changed() -> void:
 
 func _watch_door() -> void:
 	var swing := _door_swing()
+	if not _door_met:
+		_door_met = true
+		_door_was = swing
 	if swing == _door_was:
 		return
 	if swing > _door_was:
@@ -388,7 +400,10 @@ func _sound(sound: StringName, stream: AudioStream, bus: StringName, db: float, 
 		var placed := AudioStreamPlayer3D.new()
 		placed.unit_size = NEAR
 		placed.position = at
-		placed.volume_db = db
+		placed.volume_db = minf(db, LOUDEST)
+		# Without it the engine raises a sound nearer than NEAR up to its ceiling,
+		# and a calm knock is as loud as a hard one beside the door.
+		placed.max_db = placed.volume_db
 		placed.pitch_scale = pitch
 		placed.finished.connect(placed.queue_free)
 		player = placed

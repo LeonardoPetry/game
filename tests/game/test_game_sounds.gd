@@ -74,6 +74,17 @@ func test_a_knocker_at_the_limit_knocks_louder() -> void:
 	assert_gt((_last_player() as AudioStreamPlayer3D).volume_db, calm + 3.0)
 
 
+# REGRESSÃO — card #138: near the door both knocks rose to the engine's ceiling
+# and sounded alike, so the mood was lost where the player stands.
+func test_a_placed_sound_never_passes_its_own_volume() -> void:
+	_step(FRAME)
+	var calm := _last_player() as AudioStreamPlayer3D
+	assert_almost_eq(calm.max_db, calm.volume_db, 0.01)
+	_carriage.emit_signal(&"knocked", A, 1.3)
+	var harder := _last_player() as AudioStreamPlayer3D
+	assert_gt(harder.max_db, calm.max_db + 2.0)
+
+
 func test_a_visitor_without_a_knock_is_silent() -> void:
 	Game.content.visitor(A).knock = null
 	_step(FRAME)
@@ -145,6 +156,30 @@ func test_the_rope_creaks_while_something_holds_it_and_no_longer() -> void:
 	hook.phase = HookView.Phase.BACK
 	hook.changed.emit()
 	assert_true(rope.is_queued_for_deletion(), "the rope creaks on with nothing on it")
+
+
+# REGRESSÃO — card #138: the recording lasts 4 s and the tug can last longer.
+func test_the_rope_creaks_again_while_it_is_still_held() -> void:
+	var hook := (_carriage.get_node("StopView") as StopView).hook()
+	hook.phase = HookView.Phase.HELD
+	hook.changed.emit()
+	var rope := _last_player() as AudioStreamPlayer3D
+	rope.stop()
+	rope.finished.emit()
+	assert_false(rope.is_queued_for_deletion(), "the rope went silent in the middle of the tug")
+	assert_true(rope.playing)
+
+
+# REGRESSÃO — card #138: the run starts at the refuge with the door open, and
+# the carriage opens it after the sounds met the run.
+func test_the_door_a_run_starts_with_open_makes_no_sound() -> void:
+	Game.start_run(SEED)
+	assert_eq(Game.rules.visitor_at_door(), &"", "the run starts with nobody at the door")
+	_step(1.0)
+	assert_does_not_have(_heard, GameSounds.DOOR_OPEN)
+	_open_carriage()
+	_step(1.0)
+	assert_does_not_have(_heard, GameSounds.DOOR_OPEN, "in a carriage just loaded")
 
 
 # The first catalog's rumors are all told as the run begins (game/main.gd).
