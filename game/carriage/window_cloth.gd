@@ -14,9 +14,10 @@
 # more of it instead of stretching it.
 # Decoration (docs/arquitetura.md, section 6): it touches no rule and draws from
 # no generator.
-# Left out on purpose: the sound of the cloth, kept for the way in through the
-# window that Leonardo left for later (someone climbing in would rustle it), and
-# the cloth stirring with the wind.
+# Its sound when the player rolls it is in game/sound/game_sounds.gd.
+# Left out on purpose: the way in through the window that Leonardo left for
+# later, whose rustle must be another sound, so the player tells the two apart
+# (Matheus, card #138), and the cloth stirring with the wind.
 extends Node3D
 
 ## How far the cloth drops, from the roll's place to past the sill: the opening
