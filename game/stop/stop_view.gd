@@ -63,6 +63,13 @@ const FIND_GAP := 0.02
 ## in a straight cut on the bare ground. No find is placed in them
 ## (tests/game/test_window_framing.gd).
 const EDGE_FADE := Vector2(0.1, 0.06)
+## How far past the painting's right end its earth goes on, in metres: it slopes
+## down to the ground right behind the region's layer that crosses there (card
+## #119). Its top is broken in steps this wide, by up to BANK_ROUGH metres.
+const BANK_LENGTH := 4.5
+const BANK_SLOPE := 1.6
+const BANK_STEP := 0.1
+const BANK_ROUGH := 0.05
 const PERISCOPE_TURN_SPEED := 0.45
 ## The radius of the periscope's eyepiece (drawn by stop.gd), as a share of the
 ## window's height.
@@ -311,13 +318,13 @@ func _place_all() -> void:
 			_leaving.remove_at(index)
 			continue
 		old.place(offset)
-		old.light(NIGHT + FLASH_LIGHT * flash)
+		old.light(NIGHT + FLASH_LIGHT * flash, flash)
 		reach = maxf(reach, old.reach)
 		room = minf(room, 1.0 - presence_at(offset))
 	if _here != null:
 		var offset := _here.offset(stage)
 		_here.place(offset)
-		_here.light(NIGHT + LANTERN_LIGHT * _lantern + FLASH_LIGHT * flash)
+		_here.light(NIGHT + LANTERN_LIGHT * _lantern + FLASH_LIGHT * flash, flash)
 		_here.show_finds({
 			PERISCOPE: periscope_up,
 			LANTERN: _lantern_raised(),
@@ -327,7 +334,28 @@ func _place_all() -> void:
 		room = minf(room, 1.0 - presence_at(offset))
 	if stage != null:
 		stage.make_room(reach, room)
+		_tone_ground()
 		stage.light_up(flash)
+
+
+# The ground takes the earth of the paintings that stand there. Another road
+# taken mid-ride leaves two of them near their place at once, so both count: only
+# the nearest made the ground jump from one to the other in a frame.
+func _tone_ground() -> void:
+	var there: Array[Painting] = []
+	there.assign(_leaving)
+	if _here != null:
+		there.append(_here)
+	there = there.filter(func(p: Painting) -> bool: return presence_at(p.offset(stage)) > 0.0)
+	there.sort_custom(func(a: Painting, b: Painting) -> bool: return absf(a.offset(stage)) < absf(b.offset(stage)))
+	var ends := PackedVector4Array()
+	var tones := PackedVector3Array()
+	var presences := PackedFloat32Array()
+	for painting: Painting in there.slice(0, 2):
+		ends.append(painting.ends())
+		tones.append(painting.earth())
+		presences.append(presence_at(painting.offset(stage)))
+	stage.earth_of_stops(ends, tones, presences)
 
 
 # A stop's painting on the stage: its layers and the finds shown on them.
@@ -347,6 +375,9 @@ class Painting:
 	# find id -> its panel, and the searches that show it ("" for plain sight).
 	var _finds: Dictionary[StringName, MeshInstance3D] = {}
 	var _shown_by: Dictionary[StringName, Array] = {}
+	var _light := NIGHT
+	# The earth past its right end, or null.
+	var _bank: ShaderMaterial
 	var _left := false
 	var _left_at := 0.0
 	var _traveled_then := 0.0
@@ -365,6 +396,8 @@ class Painting:
 			root.add_child(panel)
 			var side := size_of(layer).x * 0.5
 			reach = maxf(reach, side * cos(BEARING) - layer.distance * sin(BEARING))
+		if stop.earth_height > 0.0:
+			root.add_child(_bank_panel())
 
 	static func size_of(layer: StageLayerDef) -> Vector2:
 		return Vector2(layer.height * layer.texture.get_width() / float(layer.texture.get_height()), layer.height)
@@ -427,12 +460,35 @@ class Painting:
 		root.position.z = at
 		for material: ShaderMaterial in _materials:
 			material.set_shader_parameter(&"presence", StopView.presence_at(at))
+		if _bank != null:
+			_bank.set_shader_parameter(&"presence", StopView.presence_at(at))
 		if crowd != null:
 			crowd.presence(StopView.presence_at(at))
 
-	func light(color: Color) -> void:
+	## The two ends of the painting's foot in the world: x and z of each.
+	func ends() -> Vector4:
+		var layer := stop.layers[0]
+		var side := Vector3(size_of(layer).x * 0.5, 0.0, 0.0)
+		var middle := Vector3(0.0, 0.0, -layer.distance)
+		var left := root.global_transform * (middle - side)
+		var right := root.global_transform * (middle + side)
+		return Vector4(left.x, left.z, right.x, right.z)
+
+	## The tone of its earth in the light it has now, in linear light, where the
+	## panel's shader multiplies the two.
+	func earth() -> Vector3:
+		var tone := stop.ground_color.srgb_to_linear() * _light.srgb_to_linear()
+		return Vector3(tone.r, tone.g, tone.b)
+
+	## `strike` is the lightning's part of it, from 0 to 1.
+	func light(color: Color, strike: float) -> void:
+		_light = color
 		for material: ShaderMaterial in _materials:
 			material.set_shader_parameter(&"tint", color)
+		if _bank != null:
+			# Away from the painting it is the region's ground, and flashes with it.
+			_bank.set_shader_parameter(&"tint", Stage.flashed(_fog.ground_color, strike))
+			Stage.tone_earth(_bank, PackedVector4Array([ends()]), PackedVector3Array([earth()]), PackedFloat32Array([1.0]))
 		if crowd != null:
 			crowd.light(color)
 
@@ -445,6 +501,38 @@ class Painting:
 
 	func free_panels() -> void:
 		root.queue_free()
+
+	# It starts behind the faded side of the painting, which thins out onto it.
+	func _bank_panel() -> MeshInstance3D:
+		var layer := stop.layers[0]
+		var width := size_of(layer).x
+		var from := width * (0.5 - EDGE_FADE.x)
+		var end := width * 0.5
+		var foot := Stage.GROUND_HEIGHT + layer.rise
+		var points := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		for step: int in ceili((end - from + BANK_LENGTH) / BANK_STEP) + 1:
+			var x := from + step * BANK_STEP
+			var left := clampf(1.0 - (x - end) / BANK_LENGTH, 0.0, 1.0)
+			var top := stop.earth_height * pow(left, BANK_SLOPE)
+			top += BANK_ROUGH * sin(x * 7.3) * sin(x * 3.1) * left
+			for y: float in [maxf(top, 0.0), 0.0]:
+				points.append(Vector3(x, foot + y, -layer.distance - FIND_GAP))
+				uvs.append(Vector2(x, y))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
+		var panel := MeshInstance3D.new()
+		panel.name = "Bank"
+		panel.mesh = mesh
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bank = Stage.ground_material(_fog)
+		_bank.set_shader_parameter(&"standing", true)
+		panel.material_override = _bank
+		return panel
 
 	func _find_panel(id: StringName) -> MeshInstance3D:
 		var find := _entry_of(id).find

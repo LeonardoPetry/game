@@ -593,6 +593,10 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 			func(node: MapNodeDef) -> bool: return node != null and node.stop == stop_def)
 		if in_region and region_def.stage != null:
 			problems.append_array(_check_fog(stop_def.id, stop_def.layers, region_def.stage))
+	if stop_def.earth_height < 0.0:
+		problems.append("%s: its earth stands under the ground" % stop_def.id)
+	elif not stop_def.layers.is_empty() and stop_def.layers[0] != null and stop_def.earth_height > stop_def.layers[0].height:
+		problems.append("%s: its earth stands taller than its painting" % stop_def.id)
 	var painting: Texture2D = null
 	if not stop_def.layers.is_empty() and stop_def.layers[0] != null:
 		painting = stop_def.layers[0].texture

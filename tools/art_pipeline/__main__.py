@@ -6,6 +6,8 @@
 #   python tools/art_pipeline portrait <original> <olhos_fechados> <saida>
 #   python tools/art_pipeline prancha  [--godot <exe>] [--angulos 10,14,26] [--visitantes <id>,<id>]
 #                                      [--saida build/prancha-fresta] [--so-pagina]
+#   python tools/art_pipeline ground   <original> <saida.png>
+#   python tools/art_pipeline ground-end <pintura.png> [--altura 7]
 #
 # process: chroma key, mold of the kind (moldes.toml), reduction to the game size.
 # report:  the same processing in memory, then one line per image with its
@@ -22,6 +24,10 @@
 #          with the pixels each tell of the portrait changes. Godot comes from
 #          --godot or the GODOT variable, as in tools/test.sh; --so-pagina only
 #          rebuilds the page from the last capture.
+# ground:  the stage's repeated earth (card #119, ground.py), from a square
+#          picture seen from above.
+# ground-end: prints the ground_color and the earth_height of a StopDef, from
+#          its painting in assets/graphics/stop/.
 #
 # Left out on purpose: writing into assets/graphics/ by itself. Which original
 # becomes a game asset is a decision of the two (arte/registro.csv, "situacao"),
@@ -35,6 +41,7 @@ import numpy as np
 from PIL import Image
 
 import chroma
+import ground
 import lut
 import molds
 import palette
@@ -122,6 +129,19 @@ def board(args):
     return 0
 
 
+def write_ground(source, output):
+    with Image.open(source) as img:
+        gray = ground.build(np.array(img.convert("RGB")))
+    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
+    Image.fromarray(gray, "L").save(output)
+    seam = ground.seam(gray)
+    print(f"{output}: {gray.shape[1]}×{gray.shape[0]}, emenda {br(seam, 1)}")
+    if seam > ground.SEAM_LIMIT:
+        print(f"a emenda passa de {br(ground.SEAM_LIMIT, 1)}: a repetição vai aparecer no chão", file=sys.stderr)
+        return 1
+    return 0
+
+
 def br(value, digits):
     return f"{value:.{digits}f}".replace(".", ",")
 
@@ -148,6 +168,12 @@ def main(argv):
     b.add_argument("--visitantes", default="", help="ids separados por vírgula (padrão: todo visitante com retrato)")
     b.add_argument("--saida", default=os.path.join(REPO, prancha.DEFAULT_OUT))
     b.add_argument("--so-pagina", action="store_true", help="só refaz a página a partir da última captura")
+    g = sub.add_parser("ground", help="chão do palco: terra vista de cima, em cinza, para repetir")
+    g.add_argument("source")
+    g.add_argument("output")
+    e = sub.add_parser("ground-end", help="tom e altura da terra na ponta direita da pintura de uma parada")
+    e.add_argument("source")
+    e.add_argument("--altura", type=float, default=7.0, help="altura da pintura no jogo, em metros (height da camada)")
     args = parser.parse_args(argv)
     # The Windows console defaults to cp1252; the report has "×" and accents.
     sys.stdout.reconfigure(encoding="utf-8")
@@ -155,6 +181,16 @@ def main(argv):
 
     if args.command == "prancha":
         return board(args)
+
+    if args.command == "ground":
+        return write_ground(args.source, args.output)
+
+    if args.command == "ground-end":
+        with Image.open(args.source) as img:
+            tone, height = ground.end_of(np.array(img.convert("RGBA")), args.altura)
+        print("ground_color = Color(%s, %s, %s, 1)" % tone)
+        print(f"earth_height = {height}")
+        return 0
 
     if args.command == "lut":
         for path in lut.write_lut(*lut.build_lut(*palette.load_palette(GUIDE)), args.out):

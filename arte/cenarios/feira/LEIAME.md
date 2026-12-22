@@ -114,3 +114,14 @@ Saída do `python tools/art_pipeline report scenery`, v1 do #59 → v2.
 - **As três correções pegaram.** O carrossel desce para 0,24% de vermelho, com o vermelho só dentro do vidro das lanternas. O acampamento sai sem letreiros e sem carroções claros de névoa, todos inteiros dentro da imagem (a figura cai de 51% para 43%: nenhum carroção encosta mais nas bordas, e os do fundo saíram menores). No teatro, a tábua do chão sumiu.
 - **A edição muda um pouco mais que o pedido.** No carrossel e no teatro, a composição ficou igual, mas o Gemini redesenhou detalhes miúdos: as máscaras do teatro mudaram de expressão, e o banco tombado mexeu poucos pixels. Ninguém nota na prévia em 270 px.
 - **O acampamento v2 é mais limpo que as outras paradas:** o traço fica mais de ilustração e o chão perto dos carroções sai mais liso. A luma média da faixa de baixo (46) fica dentro da das outras paradas (33 a 48), então o tom do chão casa; a diferença é de textura.
+
+# O chão da estrada (card #119)
+
+Em pé na cabine, a terra pintada da parada acabava num corte sobre o chão do palco, que era de uma cor só. O Matheus propôs e gerou em 21/12/2026, no Gemini, uma estrada de terra macabra vista de cima (`originais/chao_estrada.jpg`, 1024×1024, prompt em `arte/registro.csv`). Falta o OK do Leonardo.
+
+- **No jogo:** `assets/graphics/stage/feira/ground.png`, feito por `python tools/art_pipeline ground arte/cenarios/feira/originais/chao_estrada.jpg assets/graphics/stage/feira/ground.png`. Sai em cinza e com o contraste reforçado: a cor vem do tom da região e, perto da parada, do tom da terra dela (`game/stage/stage_ground.gdshader`).
+- **Medição:** distância 7,1 da paleta, 0,0% longe dela, 0,00% de vermelho, emenda 0,8 (acima de 3 a repetição aparece).
+- **Escala:** uma repetição a cada 8 m. O par de sulcos do meio da imagem fica embaixo da carruagem.
+- **O que se vê:** da janela e da porta leem bem os sulcos, as raízes e a terra revirada. Os ossos ficam pequenos demais para se reconhecer a essa distância.
+- **Pintura de parada nova ou refeita:** rode `python tools/art_pipeline ground-end <pintura.png>` e copie `ground_color` e `earth_height` para o `StopDef`, ou o corte volta. O `test_ground.py` falha se os dois ficarem para trás.
+- `previa_270px/_chao_estrada_janela.png`: o jogo, em pé junto da janela, no carrossel.

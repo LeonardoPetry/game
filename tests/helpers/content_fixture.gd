@@ -227,6 +227,8 @@ static func region_with_stop() -> Array[Resource]:
 	var stop := StopDef.new()
 	stop.id = STOP
 	stop.layers = [stage().layers[0]]
+	stop.earth_height = 1.0
+	stop.ground_color = Color(0.3, 0.2, 0.1)
 	stop.finds = [
 		stop_find(FIND_PLAIN, periscope, 1.0),
 		stop_find(FIND_DARK, lantern, 1.0),

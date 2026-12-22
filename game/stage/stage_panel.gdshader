@@ -1,5 +1,5 @@
 // A panel of the stage outside the carriage (card #48): a painted layer, the
-// sky, the ground or the fog dome. Unshaded, since the night outside gets no
+// sky or the fog dome; the ground has its own, stage_ground.gdshader. Unshaded, since the night outside gets no
 // light the cabin's lantern could give it, and with its own fog by distance from
 // the eye: the cabin shares the environment, and the environment's fog would
 // fall on the walls too. The cut-out's empty part is discarded, not blended, so
@@ -18,9 +18,9 @@ uniform bool fogged = true;
 // keeps, where a transparent panel would need sorting.
 uniform float presence : hint_range(0.0, 1.0) = 1.0;
 // The share of the panel's width that thins out toward each side (x) and of its
-// height toward its foot (y), in the same pattern: a stop's painting stands on
-// the bare ground, and the painted earth ended in a straight cut there, seen
-// through the window past its end (card #108). 0 keeps that edge whole.
+// height toward its foot (y), in the same pattern: a stop's painting ended
+// in a straight cut, seen through the window past its end (card #108), and it
+// thins out onto the ground and the bank of earth behind it (card #119). 0 keeps that edge whole.
 uniform vec2 edge_fade = vec2(0.0);
 
 const int DITHER[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
