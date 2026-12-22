@@ -55,6 +55,13 @@ const TURNED_AWAY: Array[StringName] = [
 	FactTypes.VISITOR_ABANDONED,
 ]
 
+## The facts that say someone was at the door (card #134): a knock, or an answer.
+## Not VISITOR_ABANDONED: the siege's crowd never got there.
+const CAME_TO_THE_DOOR: Array[StringName] = [
+	FactTypes.VISITOR_KNOCKED, FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED, FactTypes.VISITOR_CLIMBED,
+	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.OIL_GIVEN,
+]
+
 ## Who went off with oil (card #89) was not refused, so no rope brings them,
 ## but they too knock again only in a later expedition.
 const SENT_OFF: Array[StringName] = [FactTypes.OIL_GIVEN]
@@ -86,10 +93,10 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 		_draw_weather()
 
 
-## A new run: only the first visitor of the catalog knocks, the prologue's knock
-## (docs/prototipo.md); the others are out in the world, until a road brings
-## them (card #94). The nature is drawn from the visitors generator and an
-## impostor's tells from the tells one.
+## A new run: at the refuge, which is a safe zone, with every visitor out in the
+## world until a road brings them (card #94). The first road always does, the
+## prologue's knock (docs/prototipo.md, card #134). The nature is drawn from the
+## visitors generator and an impostor's tells from the tells one.
 static func start(content: ContentDB, run_seed: int) -> RunRules:
 	var run_state := RunState.new(run_seed)
 	var rng := run_state.rngs.get_rng(RunRngs.VISITORS)
@@ -98,8 +105,7 @@ static func start(content: ContentDB, run_seed: int) -> RunRules:
 	# found the files in.
 	for def: VisitorDef in content.visitors():
 		var nature := nature_for(rng.randf(), def.impostor_chance)
-		var place := VisitorInstance.OUTSIDE if run_state.visitors.is_empty() else VisitorInstance.AWAY
-		var visitor := VisitorInstance.new(def.id, nature, place)
+		var visitor := VisitorInstance.new(def.id, nature, VisitorInstance.AWAY)
 		# Drawn for humans too and thrown away, so the tells generator moves the
 		# same whatever the natures came out (section 6).
 		var tells := draw_tells(content.balance(), tells_rng)
@@ -1594,14 +1600,16 @@ func _call_from_crowd(visitor_id: StringName) -> bool:
 # Each road draws whether it brings a knock and, if so, how many seconds later,
 # from the door generator alone (section 6). Both are drawn whatever comes out,
 # so the generator moves the same. A new road takes the place of a knock still on
-# its way: never two knocks without a road between them.
+# its way: never two knocks without a road between them. Until someone has come
+# to the door in this run, the knock is sure (card #134): it is the player's
+# first encounter, and one driven away from or shut out by the siege still comes.
 func _draw_knock() -> void:
 	var balance := _content.balance()
 	var rng := state.rngs.get_rng(RunRngs.DOOR)
 	var roll := rng.randf()
 	var delay := rng.randf()
 	state.next_knock = RunState.NO_KNOCK
-	if balance == null or roll >= knock_chance():
+	if balance == null or (roll >= knock_chance() and _anyone_came()):
 		return
 	var seconds := lerpf(balance.knock_delay_least, balance.knock_delay_most, delay)
 	state.next_knock = state.time_of_day + maxi(1, roundi(seconds * PassTime.STEPS_PER_SECOND))
@@ -1625,6 +1633,15 @@ func _knock() -> void:
 	state.visitors[knocker].knock_again()
 	_record(FactTypes.VISITOR_KNOCKED, {"visitor": knocker})
 	_perceived = true
+
+
+# Whether anyone has been at the door in this run. Answers count too: in a run
+# saved before card #134 the first one stood there with no knock recorded.
+func _anyone_came() -> bool:
+	for fact: Fact in state.facts.entries():
+		if CAME_TO_THE_DOOR.has(fact.type):
+			return true
+	return false
 
 
 func _was_turned_away(visitor_id: StringName) -> bool:

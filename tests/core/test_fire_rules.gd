@@ -14,7 +14,7 @@ const C := &"visitor.c"
 
 
 func test_nobody_sits_at_the_fire_before_anyone_went_in() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := ContentFixture.start_at_the_door(_content(), SEED)
 	assert_eq(rules.at_fire(), [])
 
 
@@ -99,7 +99,7 @@ func test_only_who_went_in_can_be_chosen() -> void:
 
 
 func test_whoever_was_lost_leaves_the_fire() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := ContentFixture.start_at_the_door(_content(), SEED)
 	assert_true(rules.submit(LetClimb.new(A)))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
 	rules._content.balance().step_loss_chance = 1.0
@@ -115,7 +115,7 @@ func test_whoever_was_lost_leaves_the_fire() -> void:
 # let in there sits at the fire already, riding where the door put them, and
 # the fire may change it.
 func test_the_one_let_in_at_the_refuge_may_be_left_there() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := ContentFixture.start_at_the_door(_content(), SEED)
 	assert_true(rules.submit(OpenDoor.new(A)))
 	assert_eq(rules.at_fire(), [A])
 	assert_eq(rules.travel_place(A), VisitorInstance.INSIDE)
@@ -124,7 +124,7 @@ func test_the_one_let_in_at_the_refuge_may_be_left_there() -> void:
 
 
 func test_the_run_sets_out_only_its_expeditions() -> void:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := ContentFixture.start_at_the_door(_content(), SEED)
 	rules._content.balance().expeditions = 2
 	assert_eq(rules.expeditions_left(), 2)
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
@@ -148,7 +148,7 @@ func test_the_choices_survive_a_save() -> void:
 
 # A back from an expedition in `place`, where the door put them.
 func _back_with(place: StringName) -> RunRules:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := ContentFixture.start_at_the_door(_content(), SEED)
 	var command: Command = LetClimb.new(A) if place == VisitorInstance.ON_STEP else OpenDoor.new(A)
 	assert_true(rules.submit(command))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
@@ -158,7 +158,7 @@ func _back_with(place: StringName) -> RunRules:
 
 # A and B both back inside: A from the prologue's knock, B from a road's.
 func _back_with_both() -> RunRules:
-	var rules := RunRules.start(_content(), SEED)
+	var rules := ContentFixture.start_at_the_door(_content(), SEED)
 	assert_true(rules.submit(OpenDoor.new(A)))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
 	rules.state.visitors[B].knock_again()

@@ -114,4 +114,4 @@ func test_time_runs_the_same_at_a_post() -> void:
 
 
 func _rules() -> RunRules:
-	return RunRules.start(ContentFixture.db([ContentFixture.visitor(KNOCKER, 0.0)]), SEED)
+	return ContentFixture.start_at_the_door(ContentFixture.db([ContentFixture.visitor(KNOCKER, 0.0)]), SEED)

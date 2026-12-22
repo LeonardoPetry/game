@@ -17,9 +17,9 @@
 # The time wears the patience (card #91), so each impostor is played in the
 # worst case the rules allow: the player away from the door until the time
 # reaches the floor, then at the door's post, waiting the balance's
-# door_seconds_per_action before each action and once more to answer. Only the
-# first visitor knocks at the start (card #94), so each impostor is called to
-# the door as a road would bring them; whoever knocks there is ignored first,
+# door_seconds_per_action before each action and once more to answer. Nobody
+# knocks at the start (card #134), so each impostor is called to the door as a
+# road would bring them; whoever knocks there is ignored first,
 # and the impostor too once measured. Leaving the door after some actions is
 # left to the core tests: the floor then prices the rest of N after them.
 # With a visitor who talks (card #89), asking and waiting are the options of the
@@ -143,8 +143,8 @@ static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dic
 					rules.submit(IgnoreVisitor.new(id))
 
 
-# Brings this visitor to the door as a road would (card #94: only the first one
-# knocks at the start), ignoring whoever knocks there first.
+# Brings this visitor to the door as a road would (card #94), ignoring whoever
+# knocks there first.
 static func _call_to_the_door(rules: RunRules, visitor_id: StringName) -> void:
 	var knocking := rules.visitor_at_door()
 	if knocking != &"" and knocking != visitor_id:

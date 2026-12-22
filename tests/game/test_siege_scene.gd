@@ -49,7 +49,7 @@ func before_each() -> void:
 		defs.append_array([visitor, visitor.portrait])
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	Game.rules.state.ignored_plan = &""
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()

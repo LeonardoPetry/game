@@ -46,12 +46,12 @@ func test_the_real_lamplighter_is_sore_about_waiting() -> void:
 # the talk is the wait (card #89), and the gap breaks the posture.
 func test_the_real_bride_opens_up_to_whoever_waits_before_asking() -> void:
 	var db := ContentDB.load_dir()
-	var waited := RunRules.start(db, 1)
+	var waited := ContentFixture.start_at_the_door(db, 1)
 	_knocking_alone(waited, BRIDE)
 	assert_does_not_have(waited.choices_offered(BRIDE), BRIDE_OPENING)
 	assert_true(waited.submit(Choose.new(BRIDE, BRIDE_SILENCE)))
 	assert_has(waited.choices_offered(BRIDE), BRIDE_OPENING)
-	var looked := RunRules.start(db, 1)
+	var looked := ContentFixture.start_at_the_door(db, 1)
 	_knocking_alone(looked, BRIDE)
 	looked.submit(Investigate.new(BRIDE, &"investigation.door_gap"))
 	looked.submit(Choose.new(BRIDE, BRIDE_SILENCE))

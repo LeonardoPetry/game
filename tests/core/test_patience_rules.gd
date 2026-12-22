@@ -116,7 +116,7 @@ func test_the_floor_prices_the_rest_of_n_after_the_actions_taken() -> void:
 	visitor.patience = 10
 	var content := ContentFixture.db([visitor])
 	content.balance().free_actions = 0
-	var rules := RunRules.start(content, SEED)
+	var rules := ContentFixture.start_at_the_door(content, SEED)
 	rules.submit(EnterPost.new(RunState.POST_DOOR))
 	rules.submit(Investigate.new(KNOCKER, ASK))
 	rules.submit(LeavePost.new())
@@ -188,7 +188,7 @@ func test_the_floor_reserves_the_sore_point_at_its_price() -> void:
 	visitor.patience = 6
 	var content := ContentFixture.db([visitor])
 	visitor.sore_point = content.investigation(LANTERN)
-	var rules := RunRules.start(content, SEED)
+	var rules := ContentFixture.start_at_the_door(content, SEED)
 	rules.submit(PassTime.new(100000))
 	assert_eq(_worn(rules), 600 - 520 - 1)
 
@@ -199,7 +199,7 @@ func test_the_sighs_and_the_floor_follow_the_balance() -> void:
 	var content := ContentFixture.db([_visitor(KNOCKER, 0.0)])
 	content.balance().sigh_every = 0.5
 	content.balance().door_seconds_per_action = 3.0
-	var rules := RunRules.start(content, SEED)
+	var rules := ContentFixture.start_at_the_door(content, SEED)
 	rules.submit(PassTime.new(100000))
 	assert_eq(_worn(rules), 239)
 	assert_eq(rules.visitor_sighs(KNOCKER), 4)
@@ -209,7 +209,7 @@ func test_the_sighs_and_the_floor_follow_the_balance() -> void:
 # nobody, and nothing breaks.
 func test_without_a_balance_the_time_wears_nobody() -> void:
 	var content := ContentFixture.db([_visitor(KNOCKER, 0.0)])
-	var rules := RunRules.new(ContentDB.from_defs([_visitor(KNOCKER, 0.0)], Translation.new()), RunRules.start(content, SEED).state)
+	var rules := RunRules.new(ContentDB.from_defs([_visitor(KNOCKER, 0.0)], Translation.new()), ContentFixture.start_at_the_door(content, SEED).state)
 	rules.submit(PassTime.new(1000))
 	assert_eq(_worn(rules), 0)
 
@@ -276,7 +276,7 @@ func test_a_long_step_wears_the_same_as_many_short_ones() -> void:
 # A visitor whose definition gives no pace (the test fixtures, a catalog from
 # before #91) bears the time as before: only actions cost.
 func test_a_visitor_without_a_pace_never_wears() -> void:
-	var rules := RunRules.start(ContentFixture.db([ContentFixture.visitor(KNOCKER, 0.0)]), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db([ContentFixture.visitor(KNOCKER, 0.0)]), SEED)
 	rules.submit(EnterPost.new(RunState.POST_DOOR))
 	rules.submit(PassTime.new(100000))
 	assert_eq(_worn(rules), 0)
@@ -297,12 +297,12 @@ func test_the_time_worn_stays_worn_in_a_new_encounter() -> void:
 
 
 func _rules(impostor_chance: float) -> RunRules:
-	return RunRules.start(ContentFixture.db([_visitor(KNOCKER, impostor_chance)]), SEED)
+	return ContentFixture.start_at_the_door(ContentFixture.db([_visitor(KNOCKER, impostor_chance)]), SEED)
 
 
 # Both knocking: since card #94 only the first knocks at the start.
 func _two_visitors() -> RunRules:
-	return Knocks.everyone(RunRules.start(ContentFixture.db([_visitor(KNOCKER, 0.0), _visitor(SECOND, 0.0)]), SEED))
+	return Knocks.everyone(ContentFixture.start_at_the_door(ContentFixture.db([_visitor(KNOCKER, 0.0), _visitor(SECOND, 0.0)]), SEED))
 
 
 func _visitor(id: StringName, impostor_chance: float) -> VisitorDef:

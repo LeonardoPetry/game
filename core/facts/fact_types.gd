@@ -14,8 +14,8 @@ const VISITOR_IGNORED := &"visitor_ignored"
 ## The player let a visitor climb onto the step, to travel outside (card #94).
 ## Args: visitor.
 const VISITOR_CLIMBED := &"visitor_climbed"
-## A visitor a road brought knocked at the door (card #94). The prologue's knock,
-## there from the start, records none. Args: visitor.
+## A visitor a road brought knocked at the door (card #94). Runs saved before card
+## #134 began with one at the door and no such fact. Args: visitor.
 const VISITOR_KNOCKED := &"visitor_knocked"
 ## The carriage came back to the refuge. No args.
 const REFUGE_RETURNED := &"refuge_returned"

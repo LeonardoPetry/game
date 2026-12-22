@@ -237,7 +237,7 @@ func test_who_went_off_with_oil_does_not_follow_the_rope() -> void:
 	gift.oil = 1
 	knocker.greeting = ContentFixture.line(["line.knocker.greeting"], [gift])
 	defs.append(knocker)
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	assert_true(rules.submit(Choose.new(KNOCKER, &"choice.knocker.oil")))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
@@ -362,7 +362,7 @@ func _db(numbers: Dictionary) -> ContentDB:
 
 
 func _at_stop(numbers: Dictionary, run_seed: int = SEED) -> RunRules:
-	var rules := RunRules.start(_db(numbers), run_seed)
+	var rules := ContentFixture.start_at_the_door(_db(numbers), run_seed)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	return rules
@@ -386,7 +386,7 @@ func _held(numbers: Dictionary) -> RunRules:
 func _held_with_visitor(answer: Command) -> RunRules:
 	var defs := _defs({"hook_hold_chance": 1.0, "hook_alive_chance": 1.0, "hook_follow_share": 1.0})
 	defs.append(ContentFixture.visitor(KNOCKER))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(answer)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
@@ -416,7 +416,7 @@ func _held_with_visitors(before: Array, other_answers: Array, numbers: Dictionar
 	var defs := _defs(numbers.merged({"hook_hold_chance": 1.0, "hook_alive_chance": 1.0, "hook_follow_share": 1.0}))
 	defs.append(ContentFixture.visitor(KNOCKER))
 	defs.append(ContentFixture.visitor(&"visitor.other"))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	for answer: Command in before + other_answers:
 		rules.submit(answer)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))

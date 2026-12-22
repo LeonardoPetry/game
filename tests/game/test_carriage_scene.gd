@@ -272,7 +272,7 @@ func test_the_roof_periscope_follows_whoever_goes_in() -> void:
 func test_a_new_run_shuts_the_gap() -> void:
 	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
 	_settle()
-	Game.start_run(SEED + 1)
+	ContentFixture.start_game_at_the_door(SEED + 1)
 	_settle()
 	assert_almost_eq(_door_angle(), 0.0, 0.001)
 
@@ -576,7 +576,7 @@ func test_the_lightning_shadow_falls_where_the_gap_shows_it() -> void:
 # A run already out of the refuge, where the door shuts when nobody is at it: at
 # the refuge it stands open to the camp (card #97, test_camp_scene.gd).
 func _start_on_the_road() -> void:
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	Game.rules.state.region = &"region.test"
 
 

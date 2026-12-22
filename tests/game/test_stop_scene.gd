@@ -673,7 +673,7 @@ func _start(defs: Array[Resource]) -> void:
 	defs.append(ContentFixture.visitor(KNOCKER))
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	Knocks.everyone(Game.rules)
 	Game.submit(HoldDoor.new(KNOCKER))
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()

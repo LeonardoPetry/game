@@ -40,7 +40,7 @@ func before_each() -> void:
 	defs.append(ContentFixture.visitor(KNOCKER))
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	Knocks.everyone(Game.rules)
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_main)
@@ -103,7 +103,7 @@ func test_the_door_s_post_raises_the_hand_and_leaving_lowers_it() -> void:
 # no longer has them at.
 func test_when_the_core_stands_the_player_up_the_screen_follows() -> void:
 	assert_true(_posts().enter(RunState.POST_DOOR))
-	Game.start_run(SEED + 1)
+	ContentFixture.start_game_at_the_door(SEED + 1)
 	Knocks.everyone(Game.rules)
 	assert_eq(Game.rules.state.post, RunState.WALKING)
 	_posts()._process(FRAME)
@@ -182,7 +182,7 @@ func test_the_roof_s_lens_does_not_stay_on_the_next_visitor() -> void:
 	defs.append(ContentFixture.visitor(KNOCKER))
 	defs.append(ContentFixture.visitor(NEXT))
 	Game.content = ContentFixture.db(defs)
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	Knocks.everyone(Game.rules)
 	_posts()._process(FRAME)
 	var first := Game.rules.visitor_at_door()
@@ -272,7 +272,7 @@ func test_the_left_cloth_follows_a_run_loaded_or_swapped_in() -> void:
 	assert_eq(left.get(&"shown"), 1.0, "the cloth of a loaded run is not down")
 	assert_true((left.get_node("Sheet") as MeshInstance3D).visible)
 	assert_eq(carriage.get_node("Cabin/WindowCloth").get(&"shown"), 0.0, "the right cloth is down too")
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	left.call(&"_process", 1.0)
 	assert_eq(left.get(&"shown"), 0.0, "the cloth of the run before stayed down")
 

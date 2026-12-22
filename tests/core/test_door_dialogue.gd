@@ -101,7 +101,7 @@ func test_an_option_that_costs_patience_shows_what_asking_shows() -> void:
 func test_an_option_costs_its_own_price_and_the_insistence() -> void:
 	var content := _content()
 	content.choice(_id(HUMAN, ALONE)).patience_cost = 2
-	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(content, SEED))
 	assert_eq(rules.choice_cost(HUMAN, _id(HUMAN, ALONE)), 2)
 	rules.submit(Investigate.new(HUMAN, ContentFixture.PERISCOPE))
 	rules.submit(Investigate.new(HUMAN, ContentFixture.PERISCOPE))
@@ -193,7 +193,7 @@ func test_the_core_says_whether_the_last_option_kept_the_line() -> void:
 func test_the_sore_point_doubles_the_option_that_is_its_action() -> void:
 	var content := _content()
 	content.visitor(HUMAN).sore_point = content.investigation(WAIT)
-	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(content, SEED))
 	assert_eq(rules.choice_cost(HUMAN, _id(HUMAN, SILENCE)), 2)
 	assert_eq(rules.choice_cost(HUMAN, _id(HUMAN, WHO)), 1)
 	rules.submit(Choose.new(HUMAN, _id(HUMAN, SILENCE)))
@@ -229,7 +229,7 @@ func test_giving_oil_sends_the_visitor_away_satisfied() -> void:
 func test_oil_is_offered_only_while_the_lantern_has_it() -> void:
 	var content := _content()
 	content.balance().lantern_oil = GIVEN - 1
-	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(content, SEED))
 	assert_does_not_have(rules.choices_offered(HUMAN), _id(HUMAN, OIL))
 	assert_false(rules.submit(Choose.new(HUMAN, _id(HUMAN, OIL))))
 
@@ -240,7 +240,7 @@ func test_the_time_that_burns_the_oil_of_an_option_repaints() -> void:
 	var content := _content()
 	content.balance().lantern_oil = 100
 	content.balance().seconds_per_oil = 0.1
-	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(content, SEED))
 	rules.state.region = &"region.any"
 	rules.state.oil = GIVEN + 2
 	var talking := rules.visitor_at_door()
@@ -298,7 +298,7 @@ func test_nobody_away_from_the_door_talks() -> void:
 func test_the_option_that_spends_the_last_patience_is_what_sent_the_visitor_away() -> void:
 	var content := _content()
 	content.visitor(HUMAN).patience = 2
-	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(content, SEED))
 	rules.submit(Choose.new(HUMAN, _id(HUMAN, WHO)))
 	assert_eq(rules.choice_that_sent_away(HUMAN), &"", "still knocking")
 	rules.submit(Choose.new(HUMAN, _id(HUMAN, ALONE)))
@@ -311,7 +311,7 @@ func test_the_option_that_spends_the_last_patience_is_what_sent_the_visitor_away
 func test_an_action_outside_the_talk_sends_the_visitor_away_with_no_option() -> void:
 	var content := _content()
 	content.visitor(HUMAN).patience = 2
-	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(content, SEED))
 	rules.submit(Choose.new(HUMAN, _id(HUMAN, WHO)))
 	rules.submit(Investigate.new(HUMAN, ContentFixture.PERISCOPE))
 	assert_eq(rules.action_that_sent_away(HUMAN), ContentFixture.PERISCOPE)
@@ -351,7 +351,7 @@ func test_an_option_chosen_is_not_offered_again_but_the_silence() -> void:
 	opening_silence.condition = ContentFixture.fact_count(FactTypes.QUESTION_ASKED, FactCountDef.Comparison.AT_LEAST, 0)
 	content.visitor(HUMAN).greeting.choices.append(opening_silence)
 	content = ContentFixture.db([content.visitor(HUMAN), content.investigation(WAIT)] as Array[Resource])
-	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(content, SEED))
 	assert_true(rules.submit(Choose.new(HUMAN, &"choice.human.opening_silence")))
 	assert_does_not_have(rules.choices_offered(HUMAN), &"choice.human.opening_silence", "the opening twice")
 	assert_has(rules.choices_offered(HUMAN), _id(HUMAN, SILENCE), "the silence is another chance")
@@ -375,7 +375,7 @@ func test_the_floor_prices_asking_by_the_dialogue_s_dearest_option() -> void:
 	var dear := ContentFixture.choice(_id(IMPOSTOR, WHO), ContentFixture.line(["impostor.who.answer"]), ChoiceDef.NEUTRAL, ChoiceDef.SAY, 2)
 	var silence := ContentFixture.choice(_id(IMPOSTOR, SILENCE), null, ChoiceDef.NEUTRAL, ChoiceDef.WAIT)
 	impostor.greeting = ContentFixture.line(["impostor.greeting"], [dear, silence])
-	var rules := Knocks.everyone(RunRules.start(ContentFixture.db([impostor, ask, wait, talk_tell, balance] as Array[Resource]), SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(ContentFixture.db([impostor, ask, wait, talk_tell, balance] as Array[Resource]), SEED))
 	var door_steps := roundi(balance.door_seconds_per_action * PassTime.STEPS_PER_SECOND)
 	rules.submit(PassTime.new(100000))
 	rules.submit(EnterPost.new(RunState.POST_DOOR))
@@ -397,7 +397,7 @@ func test_the_last_oil_given_leaves_the_lantern_burning_this_visit() -> void:
 	defs.append(wait)
 	var content := ContentFixture.db(defs)
 	content.balance().lantern_oil = GIVEN
-	var rules := Knocks.everyone(RunRules.start(content, SEED))
+	var rules := Knocks.everyone(ContentFixture.start_at_the_door(content, SEED))
 	assert_true(rules.submit(Choose.new(HUMAN, _id(HUMAN, OIL))))
 	assert_eq(rules.oil_left(), 0)
 	assert_true(rules.lantern_burns(), "the gift put the lantern out mid-visit")
@@ -415,7 +415,7 @@ func test_the_catalog_finds_an_option_by_id() -> void:
 
 
 func _rules(discount: int = 1) -> RunRules:
-	return Knocks.everyone(RunRules.start(_content(discount), SEED))
+	return Knocks.everyone(ContentFixture.start_at_the_door(_content(discount), SEED))
 
 
 func _content(discount: int = 1) -> ContentDB:

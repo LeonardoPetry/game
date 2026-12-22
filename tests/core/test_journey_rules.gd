@@ -139,7 +139,7 @@ func test_a_lantern_put_out_burns_no_oil_at_the_stop() -> void:
 	lantern.oil_cost = 1
 	lantern.needs_light = true
 	defs.append(ContentFixture.visitor(A, 1.0))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	assert_true(rules.submit(OpenDoor.new(A)))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
 	var balance := rules._content.balance()
@@ -169,7 +169,7 @@ func test_one_impostor_harming_does_not_change_the_next_ones_harm() -> void:
 		var defs := ContentFixture.region()
 		defs.append_array([ContentFixture.visitor(A, first_chance), ContentFixture.visitor(B, 1.0)])
 		defs.append_array(ContentFixture.door())
-		var rules := RunRules.start(ContentFixture.db(defs), SEED)
+		var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 		assert_true(rules.submit(OpenDoor.new(A)))
 		rules.state.visitors[B].knock_again()
 		assert_true(rules.submit(OpenDoor.new(B)))
@@ -239,7 +239,7 @@ func test_the_impostor_harms_more_in_the_dark() -> void:
 # 6): riders aboard change neither the knocks nor the weather.
 func test_the_journey_draws_from_its_own_generator() -> void:
 	var with_rider := _riding(VisitorInstance.ON_STEP, 0.0)
-	var alone := RunRules.start(_content(0.0), SEED)
+	var alone := ContentFixture.start_at_the_door(_content(0.0), SEED)
 	alone.submit(IgnoreVisitor.new(A))
 	assert_true(alone.submit(EnterRegion.new(ContentFixture.REGION)))
 	for rules: RunRules in [with_rider, alone]:
@@ -265,7 +265,7 @@ func test_the_journey_generator_moves_the_same_whatever_the_natures() -> void:
 # A out in the region, riding where the test says, on its first point; the knocks
 # and the road's harms off until the test turns them on.
 func _riding(place: StringName, impostor_chance: float) -> RunRules:
-	var rules := RunRules.start(_content(impostor_chance), SEED)
+	var rules := ContentFixture.start_at_the_door(_content(impostor_chance), SEED)
 	var command: Command = LetClimb.new(A) if place == VisitorInstance.ON_STEP else OpenDoor.new(A)
 	assert_true(rules.submit(command))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))

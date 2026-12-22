@@ -45,7 +45,7 @@ func before_each() -> void:
 		defs.append_array([visitor, visitor.portrait])
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	_carriage = (load(CARRIAGE) as PackedScene).instantiate() as Node3D
 	add_child_autofree(_carriage)
 	_riders = _carriage.get_node("BenchRiders") as BenchRiders
@@ -149,7 +149,7 @@ func test_whoever_the_fogueira_sends_inside_does_not_pop_onto_the_bench() -> voi
 func test_a_run_loaded_with_someone_inside_shows_them_at_once() -> void:
 	_let_in(A)
 	var loaded := RunSave.from_text(RunSave.to_text(Game.rules.state))
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	assert_null(_riders.seat_of(A))
 	Game.rules.state = loaded
 	Game.state_changed.emit()
@@ -207,7 +207,7 @@ func test_nobody_takes_the_seat_the_player_is_on() -> void:
 		_walker.sit_on(seat)
 		_let_in(A)
 		assert_ne(_riders.seat_of(A), seat, "%s: sat on the player" % side)
-		Game.start_run(SEED)
+		ContentFixture.start_game_at_the_door(SEED)
 		_walker.get_up()
 
 

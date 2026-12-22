@@ -28,7 +28,7 @@ func after_all() -> void:
 
 func before_each() -> void:
 	Game.content = ContentFixture.db(ContentFixture.region())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	_clock = GameClock.new()
 	# Driven by hand: frames of the test runner would add time of their own.
 	_clock.process_mode = Node.PROCESS_MODE_DISABLED
@@ -57,7 +57,7 @@ func test_the_time_sent_does_not_depend_on_the_frame_rate() -> void:
 	for frame: int in 1000:
 		_clock.advance(1.0 / 60.0)
 	assert_eq(Game.rules.state.time_of_day, 166)
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	var fresh := GameClock.new()
 	fresh.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child_autofree(fresh)
@@ -69,7 +69,7 @@ func test_the_time_sent_does_not_depend_on_the_frame_rate() -> void:
 func test_without_a_run_the_clock_waits() -> void:
 	Game.rules = null
 	_clock.advance(1.0)
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	assert_eq(Game.rules.state.time_of_day, 0)
 
 

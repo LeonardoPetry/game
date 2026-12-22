@@ -33,7 +33,7 @@ var _saved_rules: RunRules
 
 func before_each() -> void:
 	_saved_rules = Game.rules
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	_fixture = RenderFixture.new()
 	_fixture.build(self)
 	# Moving grain would make two pictures of the same cabin differ.

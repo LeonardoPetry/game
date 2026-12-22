@@ -204,7 +204,7 @@ func _defs(full: int, per_length: int) -> Array[Resource]:
 func _start(defs: Array[Resource]) -> RunRules:
 	var db := ContentFixture.db(defs)
 	assert_eq(db.errors, PackedStringArray())
-	return Knocks.everyone(RunRules.start(db, SEED))
+	return Knocks.everyone(ContentFixture.start_at_the_door(db, SEED))
 
 
 func _at_stop(defs: Array[Resource]) -> RunRules:

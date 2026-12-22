@@ -145,7 +145,7 @@ func test_the_slider_starts_at_the_mix_and_goes_up_and_down() -> void:
 # open map takes the first one, and only the next one pauses.
 func test_esc_closes_the_map_before_it_pauses() -> void:
 	Game.content = ContentFixture.db(ContentFixture.region())
-	Game.start_run(SEED)
+	ContentFixture.start_game_at_the_door(SEED)
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(main)
 	var map := main.get_node("Interface/Map") as Control

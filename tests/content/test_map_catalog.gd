@@ -35,7 +35,7 @@ func test_the_feira_draws_one_of_its_stops_for_the_siege() -> void:
 			stops[node.stop.id] = true
 	var drawn := {}
 	for run_seed: int in range(1, 41):
-		var rules := RunRules.start(db, run_seed)
+		var rules := ContentFixture.start_at_the_door(db, run_seed)
 		rules.submit(EnterRegion.new(FEIRA))
 		var stop := rules.state.regions[FEIRA].siege_stop
 		assert_true(stops.has(stop), "seed %d drew %s" % [run_seed, stop])

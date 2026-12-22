@@ -29,7 +29,7 @@ func test_the_lit_lantern_burns_oil_by_the_time() -> void:
 
 
 func test_at_the_refuge_the_time_burns_nothing_and_strains_nothing() -> void:
-	var rules := RunRules.start(ContentFixture.db(_defs(10)), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(_defs(10)), SEED)
 	rules.submit(PassTime.new(300 * SECOND))
 	assert_eq(rules.oil_left(), 10)
 	assert_eq(rules.expedition_strain(), 0.0)
@@ -167,7 +167,7 @@ func test_a_region_may_make_the_dark_the_safer_choice() -> void:
 	var region := ContentFixture.find(defs, ContentFixture.REGION) as RegionDef
 	region.dark_strain_factor = 0.5
 	region.dark_knock_factor = 0.5
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules._content.balance().knock_chance = 0.4
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(PutOutLantern.new())
@@ -194,7 +194,7 @@ func test_the_refuge_fills_and_lights_the_lantern_and_clears_the_strain() -> voi
 func test_raising_the_lantern_lights_it() -> void:
 	var defs := _defs(10)
 	defs.append(ContentFixture.visitor(KNOCKER, 1.0))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(PutOutLantern.new())
 	assert_true(rules.submit(Investigate.new(KNOCKER, LANTERN)))
 	assert_true(rules.lantern_burns(), "raised at a visitor in the dark")
@@ -279,7 +279,7 @@ func test_a_road_after_the_last_drop_is_dark() -> void:
 func test_the_player_cannot_light_what_an_impostor_put_out() -> void:
 	var defs := _defs(10)
 	defs.append(ContentFixture.visitor(KNOCKER, 1.0))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(OpenDoor.new(KNOCKER))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	var balance := rules._content.balance()
@@ -303,7 +303,7 @@ func test_the_player_cannot_light_what_an_impostor_put_out() -> void:
 func test_an_impostor_finds_no_flame_in_the_player_s_dark() -> void:
 	var defs := _defs(10)
 	defs.append(ContentFixture.visitor(KNOCKER, 1.0))
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(OpenDoor.new(KNOCKER))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(PutOutLantern.new())
@@ -320,7 +320,7 @@ func test_an_impostor_finds_no_flame_in_the_player_s_dark() -> void:
 # facts, as the rules did then.
 func test_a_run_from_before_the_oil_field_counts_it_from_its_facts() -> void:
 	var defs := _defs(5)
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(GATE_NEAR))
 	rules.submit(SearchStop.new(LANTERN))
@@ -342,7 +342,7 @@ func test_a_run_from_before_the_oil_field_counts_it_from_its_facts() -> void:
 # The numbers changed since the save, or the file did: never more than full.
 func test_a_loaded_lantern_never_holds_more_than_a_full_one() -> void:
 	var defs := _defs(10)
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.state.oil = 99
 	var loaded := RunRules.new(ContentFixture.db(defs), RunSave.from_text(RunSave.to_text(rules.state)))
 	assert_eq(loaded.oil_left(), 10)
@@ -354,7 +354,7 @@ func test_a_loaded_lantern_never_holds_more_than_a_full_one() -> void:
 func test_the_lantern_going_out_leaves_the_rope_held() -> void:
 	var defs := _defs(4)
 	(ContentFixture.find(defs, &"balance.door") as BalanceDef).hook_hold_chance = 1.0
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(GATE_NEAR))
 	rules.submit(SearchStop.new(LANTERN))
@@ -388,7 +388,7 @@ func test_a_blind_search_is_made_again_once_there_is_light() -> void:
 		if stop is StopDef:
 			for entry: StopFindDef in (stop as StopDef).finds:
 				entry.revealed_by.append(ContentFixture.find(defs, PERISCOPE) as InvestigationDef)
-	var rules := RunRules.start(ContentFixture.db(defs), SEED)
+	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(TravelRoad.new(GATE_NEAR))
 	rules.submit(PutOutLantern.new())
@@ -443,14 +443,14 @@ func _as_version_12(defs: Array[Resource], rules: RunRules) -> RunRules:
 		(fact["args"] as Dictionary).erase("saw")
 	var state := RunSave.from_text(var_to_str(data))
 	assert_not_null(state)
-	return RunRules.new(ContentFixture.db(defs), state) if state != null else RunRules.start(ContentFixture.db(defs), SEED)
+	return RunRules.new(ContentFixture.db(defs), state) if state != null else ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 
 
 # Out in the region, at its entry.
 func _out(full: int) -> RunRules:
 	var db := ContentFixture.db(_defs(full))
 	assert_eq(db.errors, PackedStringArray())
-	var rules := RunRules.start(db, SEED)
+	var rules := ContentFixture.start_at_the_door(db, SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	return rules
 
