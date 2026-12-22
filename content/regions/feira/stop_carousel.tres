@@ -42,4 +42,6 @@ shown_by_lightning = true
 script = ExtResource("1_stop")
 id = &"stop.feira.carousel"
 layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
+ground_color = Color(0.206, 0.16, 0.13, 1)
+earth_height = 1.35
 finds = Array[ExtResource("3_entry")]([SubResource("Resource_candles"), SubResource("Resource_medicine"), SubResource("Resource_page")])

@@ -14,6 +14,9 @@
 # 7) owns the road step, the stage starts the ride itself. The carriage stays
 # where it is and the panels slide past it, so nothing inside the cabin moves.
 #
+# The ground is painted earth, repeated, that slides with the panels. Beside a
+# stop it takes the tone of the stop's own earth (stage_ground.gdshader, #119).
+#
 # Each panel draws its own fog (stage_panel.gdshader) instead of the
 # environment's: the cabin shares the environment, and its fog would fall on
 # the walls a metre away too.
@@ -33,6 +36,7 @@ extends Node3D
 signal moved
 
 const PanelShader := preload("res://game/stage/stage_panel.gdshader")
+const GroundShader := preload("res://game/stage/stage_ground.gdshader")
 ## How long the carriage rides each time it moves, in seconds.
 const RIDE_SECONDS := 8.0
 ## Metres per second at full speed, and how long the ride takes to reach it and
@@ -45,6 +49,9 @@ const GROUND_HEIGHT := -0.9
 ## every layer, which the catalog keeps inside the fog. The ground reaches the
 ## sky, and the fog dome is twice as far.
 const SKY_PAST_FOG := 1.5
+## The mean of every ground texture, in linear light: the art pipeline evens them
+## out to it (tools/art_pipeline/ground.py).
+const EARTH_MEAN := 0.2
 ## What stands outside the refuge: the night of the cabin's blockout.
 const REFUGE_NIGHT := Color(0.13, 0.13, 0.15)
 const REFUGE_DOME_RADIUS := 30.0
@@ -71,6 +78,7 @@ var _rows: Array[Array] = []
 var _tints: Array[Array] = []
 # The rows on the side of the stops: [distance from the road, material].
 var _right_rows: Array[Array] = []
+var _ground_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -116,6 +124,20 @@ func ride_left() -> float:
 func make_room(reach: float, presence: float) -> void:
 	for entry: Array in _right_rows:
 		(entry[1] as ShaderMaterial).set_shader_parameter(&"presence", presence if entry[0] < reach else 1.0)
+
+
+## Gives the ground the tone of a stop's earth along its painting, which stands
+## from one point to the other. 0 is the region's own ground.
+func earth_of_stop(from: Vector3, to: Vector3, tone: Color, presence: float) -> void:
+	if _ground_material != null:
+		tone_earth(_ground_material, from, to, tone, presence)
+
+
+static func tone_earth(material: ShaderMaterial, from: Vector3, to: Vector3, tone: Color, presence: float) -> void:
+	material.set_shader_parameter(&"stop_from", Vector2(from.x, from.z))
+	material.set_shader_parameter(&"stop_to", Vector2(to.x, to.z))
+	material.set_shader_parameter(&"stop_tint", tone)
+	material.set_shader_parameter(&"stop_presence", presence)
 
 
 ## Lights everything outside with this much lightning, from 0 to 1.
@@ -169,6 +191,7 @@ func _show(stage: StageDef) -> void:
 	_rows.clear()
 	_tints.clear()
 	_right_rows.clear()
+	_ground_material = null
 	traveled = 0.0
 	for child: Node in get_children():
 		remove_child(child)
@@ -221,6 +244,7 @@ func _add_row(stage: StageDef, layer: StageLayerDef, material: ShaderMaterial, s
 # along the road: the left row (side -1) runs toward the door with its x, the
 # right row away from it.
 func _slide() -> void:
+	_ground_material.set_shader_parameter(&"traveled", traveled)
 	for entry: Array in _rows:
 		var row: Node3D = entry[0]
 		var width: float = entry[1]
@@ -249,7 +273,9 @@ func _ground(stage: StageDef, reach: float) -> MeshInstance3D:
 	mesh.size = Vector2.ONE * 2.0 * reach
 	var ground := MeshInstance3D.new()
 	ground.mesh = mesh
-	ground.material_override = _material(null, stage.ground_color, stage)
+	_ground_material = ground_material(stage)
+	_tints.append([_ground_material, stage.ground_color])
+	ground.material_override = _ground_material
 	ground.position.y = GROUND_HEIGHT
 	return ground
 
@@ -285,6 +311,16 @@ static func panel_material(image: Texture2D, tint: Color, fog: StageDef) -> Shad
 		material.set_shader_parameter(&"fog_color", fog.fog_color)
 		material.set_shader_parameter(&"fog_begin", fog.fog_begin)
 		material.set_shader_parameter(&"fog_end", fog.fog_end)
+	return material
+
+
+## The material of the stage's earth, also for what stands on it.
+static func ground_material(stage: StageDef) -> ShaderMaterial:
+	var material := panel_material(null, stage.ground_color, stage)
+	material.shader = GroundShader
+	if stage.ground != null:
+		material.set_shader_parameter(&"earth", stage.ground)
+		material.set_shader_parameter(&"earth_mean", EARTH_MEAN)
 	return material
 
 

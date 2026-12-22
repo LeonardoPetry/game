@@ -72,6 +72,16 @@ O comando grava três imagens com o mesmo tamanho, e imprime as duas linhas que 
 - **Os olhos são o que muda muito numa mancha, no alto da figura.** A edição deixa pixels soltos que mudam muito (um fio de cabelo, um ponto no chapéu), então só conta pixel com pelo menos dois vizinhos que também mudaram, e só nos 40% de cima. Depois, só fica o miolo, o que muda pelo menos metade do maior pico, de novo limpo dos pixels soltos. Essa segunda limpeza apara o olho, mas não apaga um olho inteiro: um olho pequeno ao lado de outro com brilho forte na íris fica com dois ou três pixels de miolo em linha, e volta o trecho inteiro dele (card #81, o acendedor). Só volta um trecho de pelo menos 3 pixels e nas linhas dos olhos que a limpeza manteve: um fio de cabelo acima deles perde o miolo do mesmo jeito. A caixa impressa é um ponto de partida: o `PortraitDef` guarda a que vale, que pode ser ajustada à mão.
 - **Os dois olhos se separam pela maior faixa de colunas vazias entre eles**, de pelo menos 3 px (os retratos de teste têm 11 e 12), e não pelo meio da caixa: com um olho meio coberto, o meio cai dentro do outro. Sem essa faixa, o comando não imprime `eye_points` e pede para marcar à mão.
 
+## Chão do palco (card #119)
+
+```
+python tools/art_pipeline ground     <original> <saida.png>
+python tools/art_pipeline ground-end <pintura.png> [--altura 7]
+```
+
+- `ground` transforma uma imagem quadrada de terra vista de cima no ladrilho de 256×256 que o palco repete. Ele sai em cinza, com média fixa (`EARTH_MEAN` em `game/stage/stage.gd`) e contraste reforçado, porque a cor é do shader. Avisa e sai com 1 quando a emenda passa de 3.
+- `ground-end` mede a terra na ponta direita da pintura de uma parada e imprime `ground_color` e `earth_height` do `StopDef`. `--altura` é o `height` da camada.
+
 ## Prancha da fresta (card #71)
 
 Mostra o visitante pela fresta da porta em vários ângulos, no jogo de verdade e com o shader final, e mede quantos pixels da tela cada sinal do retrato muda em cada ângulo: respiração, piscar, brilho do olho sob a lanterna e sombra do relâmpago. Serve para conferir o que o jogador vê sempre que mudar um retrato, a cabine, a lanterna ou o ângulo da porta.

@@ -80,6 +80,49 @@ func test_the_painting_s_edges_thin_out_and_its_finds_do_not() -> void:
 		assert_true(find_edges == null or find_edges == Vector2.ZERO, "the find thins out with the painting")
 
 
+# Card #119: the ground takes the stop's earth while its painting stands there,
+# and the bank past its end comes and goes with it. What they look like is in
+# tests/render/render_test_stage_ground.gd.
+func test_the_ground_takes_the_stop_s_earth_only_while_the_painting_stands_there() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	assert_eq(_ground(&"stop_presence"), 0.0, "the gate has the earth of a stop")
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_step(FRAME)
+	assert_eq(_ground(&"stop_presence"), 0.0, "the earth came before the painting")
+	assert_eq(_bank().get_shader_parameter(&"presence"), 0.0)
+	_ride_out()
+	assert_eq(_ground(&"stop_presence"), 1.0)
+	assert_eq(_bank().get_shader_parameter(&"presence"), 1.0)
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_ride_out()
+	assert_eq(_ground(&"stop_presence"), 0.0, "the earth of the stop left behind stayed")
+
+
+# The painting's shader multiplies its image by its light in linear light: the
+# ground beside it is as light as it is, in the night and in the flash.
+func test_the_ground_beside_the_painting_has_its_light() -> void:
+	_go_to_stop()
+	var stop := Game.content.stop(ContentFixture.STOP)
+	var night := StopView.NIGHT.srgb_to_linear()
+	var want := (stop.ground_color.srgb_to_linear() * night).linear_to_srgb()
+	var tone: Color = _ground(&"stop_tint")
+	assert_almost_eq(tone.r, want.r, 0.001)
+	assert_almost_eq(tone.b, want.b, 0.001)
+	assert_eq(_bank().get_shader_parameter(&"stop_tint"), tone, "the bank and the ground differ")
+
+
+func test_the_bank_goes_from_the_painting_s_faded_side_down_to_the_ground() -> void:
+	_go_to_stop()
+	var layer := Game.content.stop(ContentFixture.STOP).layers[0]
+	var width := StopView.Painting.size_of(layer).x
+	var box := (_paintings()[0].get_node("Bank") as MeshInstance3D).mesh.get_aabb()
+	assert_lte(box.position.x, width * (0.5 - StopView.EDGE_FADE.x) + 0.001, "it leaves a gap behind the faded side")
+	assert_gte(box.end.x, width * 0.5 + StopView.BANK_LENGTH - 0.001)
+	assert_almost_eq(box.position.y, Stage.GROUND_HEIGHT + layer.rise, 0.001)
+	assert_almost_eq(box.size.y, 1.0, StopView.BANK_ROUGH + 0.001)
+
+
 # It would cross the cabin on its way in, so it is not there until it is close.
 func test_the_painting_rides_in_with_the_stage() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
@@ -706,6 +749,14 @@ func _paintings() -> Array[Node3D]:
 
 func _layer() -> MeshInstance3D:
 	return _paintings()[0].get_node("Layer0") as MeshInstance3D
+
+
+func _ground(parameter: StringName) -> Variant:
+	return ((_stage.get_node("Ground") as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter(parameter)
+
+
+func _bank() -> ShaderMaterial:
+	return (_paintings()[0].get_node("Bank") as MeshInstance3D).material_override as ShaderMaterial
 
 
 func _find_panel(id: StringName) -> MeshInstance3D:

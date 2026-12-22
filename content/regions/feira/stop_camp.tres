@@ -43,4 +43,6 @@ shown_by_lightning = true
 script = ExtResource("1_stop")
 id = &"stop.feira.camp"
 layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
+ground_color = Color(0.202, 0.159, 0.119, 1)
+earth_height = 1.35
 finds = Array[ExtResource("3_entry")]([SubResource("Resource_food"), SubResource("Resource_lamp_oil"), SubResource("Resource_candles")])

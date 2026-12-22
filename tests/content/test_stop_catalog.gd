@@ -81,6 +81,23 @@ func test_a_stop_layer_without_an_image_is_an_error() -> void:
 	_assert_error(defs, "%s: layer 0 has no image" % STOP)
 
 
+# The earth goes on past the painting's end from this height (card #119).
+func test_an_earth_out_of_the_painting_is_an_error() -> void:
+	var defs := ContentFixture.region_with_stop()
+	_stop(defs).earth_height = -0.1
+	_assert_error(defs, "%s: its earth stands under the ground" % STOP)
+	_stop(defs).earth_height = _stop(defs).layers[0].height + 0.1
+	_assert_error(defs, "%s: its earth stands taller than its painting" % STOP)
+
+
+func test_every_stop_of_the_feira_has_its_earth_and_the_stage_its_ground() -> void:
+	var feira := ContentDB.load_dir().region(FEIRA)
+	assert_not_null(feira.stage.ground, "the ground is flat")
+	for node: MapNodeDef in feira.map.nodes:
+		if node.stop != null:
+			assert_gt(node.stop.earth_height, 0.0, "%s: its earth ends in a cut" % node.stop.id)
+
+
 # REGRESSÃO — review of #55, block 1: the painting stands in the region's fog,
 # as its layers do, and one past its end shows nothing but fog.
 func test_a_stop_past_the_end_of_the_fog_is_an_error() -> void:

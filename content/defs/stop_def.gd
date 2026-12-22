@@ -10,5 +10,12 @@ extends Resource
 @export var id: StringName
 ## The place, the nearest painted layers. The finds lie on the first.
 @export var layers: Array[StageLayerDef] = []
+## The mean tone of the painted earth at the end the window looks at, the right
+## one: the stage's ground takes it there, and the earth does not end in a cut
+## (card #119). `python tools/art_pipeline ground-end` measures both.
+@export var ground_color: Color = Color(0.1, 0.08, 0.07)
+## How high the painted earth stands at that end, in metres: past it the stage
+## carries it on, down to the ground.
+@export var earth_height: float = 0.0
 ## What may be found here, each find at most once.
 @export var finds: Array[StopFindDef] = []

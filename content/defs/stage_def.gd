@@ -14,7 +14,10 @@ extends Resource
 @export var sky: Texture2D
 ## The layers, each repeated along both sides of the road.
 @export var layers: Array[StageLayerDef] = []
-## The ground of the road and between the panels.
+## The earth of the ground, in grey and repeated (tools/art_pipeline/ground.py).
+## Without it the ground is flat.
+@export var ground: Texture2D
+## The tone of the ground of the road and between the panels.
 @export var ground_color: Color = Color(0.1, 0.08, 0.07)
 ## What the fog turns things into, also where nothing stands.
 @export var fog_color: Color = Color(0.13, 0.12, 0.12)
