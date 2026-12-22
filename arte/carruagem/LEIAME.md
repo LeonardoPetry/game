@@ -17,10 +17,7 @@ O modelo 3D da carruagem vista de fora. Em 18/12/2026, o Matheus gerou no Gemini
 - outras dizem que o plano gratuito é só para uso não comercial, ou que o Tripo fica com os direitos (Termos de Serviço, seção 5.2.1);
 - as páginas oficiais de preço, de termos e de uso comercial recusam leitura automática.
 
-Antes do merge, alguém abre no navegador `https://www.tripo3d.ai/pricing` e os Termos de Serviço e confere o que vale para o plano gratuito:
-
-- **CC BY:** a carruagem entra nos créditos, com atribuição ao Tripo.
-- **Não comercial, ou direitos do Tripo:** gerar de novo num plano pago, com as mesmas imagens, e rodar `tools/blender/exterior.py` sobre o modelo novo. As medidas do script valem só para este modelo, então precisam ser tiradas de novo (ver abaixo).
+Quem quiser usar este modelo de novo confere antes, no navegador, `https://www.tripo3d.ai/pricing` e os Termos de Serviço. As mãos do jogador (`arte/mao/LEIAME.md`), que estão no jogo, dependem da mesma resposta.
 
 ## O que o tratamento faz
 

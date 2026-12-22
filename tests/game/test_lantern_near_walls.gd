@@ -109,14 +109,16 @@ func test_against_any_wall_it_stays_inside_clear_of_the_sight_and_steady() -> vo
 
 
 # The furniture stands in the room the lantern had: leaning on each piece, all
-# around at each tilt, the lantern, its light and the fist go through none.
+# around at each tilt, the lantern, its light and the fist go through none, stay
+# out of the sight's way, and neither turn over nor jump. At SIGHT_FROM itself the
+# sight is on the floor by the feet, where the furniture leaves nothing to use.
 func test_against_the_furniture_it_goes_through_nothing_and_steady() -> void:
-	var faults: Dictionary[String, PackedStringArray] = {"furniture": [], "wall": [], "jump": []}
+	var faults: Dictionary[String, PackedStringArray] = {"furniture": [], "wall": [], "roof": [], "sight": [], "turn": [], "jump": []}
 	var fist := _carriage.get_node("%Fist") as Node3D
 	for piece: String in FURNITURE:
 		_walker.global_position = Vector3(FURNITURE[piece].x, 0.0, FURNITURE[piece].y)
 		for pitch: float in PITCHES:
-			var before := Vector3.INF
+			var before := Transform3D()
 			for step: int in YAWS + 1:
 				_walker.angles = Vector2(pitch, TAU * step / YAWS)
 				_place()
@@ -126,11 +128,18 @@ func test_against_the_furniture_it_goes_through_nothing_and_steady() -> void:
 						if OnScreen.in_furniture(_carriage, point):
 							faults["furniture"].append("%s: %s" % [pose, point])
 							break
-				if _reach_out().x >= 0.0:
+				var out := _reach_out()
+				if out.x >= 0.0:
 					faults["wall"].append(pose)
-				if step > 0 and fist.global_position.distance_to(before) > LEAP:
-					faults["jump"].append("%s: %.3f" % [pose, fist.global_position.distance_to(before)])
-				before = fist.global_position
+				if out.y >= ROOF:
+					faults["roof"].append(pose)
+				if pitch > SIGHT_FROM and _over_the_sight():
+					faults["sight"].append(pose)
+				if step > 0 and fist.global_basis.x.dot(before.basis.x) < 0.9:
+					faults["turn"].append(pose)
+				if step > 0 and fist.global_position.distance_to(before.origin) > LEAP:
+					faults["jump"].append("%s: %.3f" % [pose, fist.global_position.distance_to(before.origin)])
+				before = fist.global_transform
 	for fault: String in faults:
 		assert_eq(faults[fault].size(), 0, "%s, first at %s" % [fault, " | ".join(faults[fault].slice(0, 4))])
 

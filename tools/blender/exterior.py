@@ -13,8 +13,9 @@
 #
 # Writes exterior.glb with each piece at its own origin: the six wheels on their
 # axles, the door and the hatch's lid on their hinges, the lantern's glass
-# (the only red, marked by game/carriage/carriage_exterior.gd). "door", "hatch"
-# and "panes" stand for the cabin's own when nothing is inside.
+# (the only red, marked by game/carriage/carriage_exterior.gd). "door" and "panes"
+# stand for the cabin's own when nothing is inside; the hatch's lid is the roof's
+# outer one, over the cabin's.
 #
 # Left out on purpose: the inside (the cabin's models), the collision, and what
 # hangs in front of the right window's post: its view of the stops was measured

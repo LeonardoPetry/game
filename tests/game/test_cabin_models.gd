@@ -3,7 +3,8 @@
 # replace the boxes and the sprite of cards #42 and #76. Their relief must stay clear of what moves or is
 # seen through: the door's opening, the windows, the cloths that unroll over the
 # windows (cards #98 and #127), the back wall behind the bench; and the lantern's
-# body must not shadow the light that burns inside it.
+# body must not shadow the light that burns inside it. The furniture (card #128)
+# must stand where the walker bumps into it.
 #
 # Each test reads the triangles of the models as the scene places them.
 extends GutTest
@@ -24,8 +25,7 @@ const PALETTE := "res://assets/graphics/palette/palette.png"
 # The left wall seen as the right one.
 const MIRRORED := Transform3D(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3.ZERO)
 
-# Half the cabin's width and where its back wall stands (tools/blender/cabin.py),
-# and the height a hanging thing may come down to where the player walks.
+# Half the cabin's width and where its back wall stands (tools/blender/cabin.py).
 const HALF := 1.2
 const BACK := 3.8
 

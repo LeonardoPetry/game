@@ -171,8 +171,8 @@ func test_the_sight_on_the_bench_sits_and_leave_post_gets_up() -> void:
 		walker.place_eyes(10.0)
 
 
-# Seated, the hands reach what hangs near, but a post asks to get up first, as
-# from any other.
+# Seated, the hands may use what is no post, but a post asks to get up first, as
+# from any other. Whether the sight reaches it is the walker's (REACH).
 func test_seated_no_post_takes_the_player() -> void:
 	var walker := _walker()
 	var door := _carriage().get_node("%DoorPick") as Area3D

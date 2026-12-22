@@ -8,7 +8,7 @@ Em 21/12/2026, o Matheus gerou no Gemini a imagem do punho fechado e, a partir d
 
 - `referencia/punho_gemini.jpg`: o punho de luva sobre fundo verde, como o Gemini entregou.
 - `originais/luva_fechada_tripo.glb`: o modelo como o Tripo entregou. É uma malha só, de 500.986 triângulos, com 1 unidade de altura e texturas de 4096 px. É uma mão direita, e o script a espelha.
-- No jogo, em `assets/graphics/player/`: o modelo `hand.glb`, a textura `hand_albedo.png` e o material `glove.tres` (lê a textura com `Nearest`, sem mipmaps, como o da carruagem por fora). Os dois primeiros saem de `tools/blender/hand.py` (como gerar está em `tools/blender/LEIAME.md`). A cena é `game/carriage/carriage.tscn`, no nó `Fist`.
+- No jogo, em `assets/graphics/player/`: o modelo `hand.glb`, a textura `hand_albedo.png` e o material `glove.tres` (lê a textura com `Nearest`, sem mipmaps, como o piso da cabine). Os dois primeiros saem de `tools/blender/hand.py` (como gerar está em `tools/blender/LEIAME.md`). A cena é `game/carriage/carriage.tscn`, no nó `Fist`.
 
 ## A mão que alcança a porta (card #121)
 
@@ -22,7 +22,7 @@ A mão direita, de luva aberta, que sobe da borda de baixo quando o jogador vai 
 
 Vale para os dois modelos, o punho e a luva aberta.
 
-É a mesma pendência da carruagem por fora (`arte/carruagem/LEIAME.md`): a licença das saídas do plano gratuito do Tripo não foi confirmada, e `creditos/LEIAME.md` só aceita CC0, CC BY ou OFL. O que valer para a carruagem vale para as mãos. Se o plano gratuito não servir, o caminho é gerar de novo num plano pago e medir o modelo novo: o punho sai da mesma imagem (as medidas estão abaixo), e a luva aberta ainda não tem a imagem de origem registrada aqui.
+A licença das saídas do plano gratuito do Tripo não foi confirmada (o que se sabe está em `arte/carruagem/LEIAME.md`), e `creditos/LEIAME.md` só aceita CC0, CC BY ou OFL. A carruagem por fora tinha a mesma pendência até ser refeita sem o Tripo (card #128). Se o plano gratuito não servir, o caminho é gerar de novo num plano pago e medir o modelo novo: o punho sai da mesma imagem (as medidas estão abaixo), e a luva aberta ainda não tem a imagem de origem registrada aqui.
 
 ## O que o tratamento faz no punho (#120)
 
@@ -35,7 +35,7 @@ Vale para os dois modelos, o punho e a luva aberta.
 - **Os eixos da mão:** o comprimento é o eixo de maior espalhamento dos vértices, do punho da luva aos nós dos dedos. O lado da palma é para onde os dedos fechados olham, -Y no modelo do Tripo.
 - **O canal do punho:** é o ponto por onde a barra da alça passa, entrando entre o polegar e o indicador e saindo embaixo do mindinho. Foi medido num corte pelo meio do punho: os dedos fecham um anel que vai dos nós (0,57 no comprimento), passa pelas juntas do meio (0,18 para o lado da palma) e chega às pontas encostadas na palma. A barra fica no meio desse anel, em `BAR`.
 - **A posição no jogo:** a barra fica ao longo de X, com o polegar em +X. O dorso da mão fica para cima, e o punho da luva aponta para o jogador. A origem do modelo é o meio da barra, onde a cena põe o `LanternGrip` da lanterna.
-- **A textura:** a do Tripo é repintada com os tons de base da paleta pelo mesmo `tools/art_pipeline/retexture.py` da carruagem.
+- **A textura:** a do Tripo é repintada com os tons de base da paleta por `tools/art_pipeline/retexture.py`.
 
 No jogo, a chama fica embaixo do punho, e a face de cima da mão só recebia a luz ambiente: a luva virava uma mancha preta. O material `glove.tres` liga a contraluz (`backlight`), e a luz da lanterna atravessa um pouco o couro.
 

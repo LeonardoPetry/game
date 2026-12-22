@@ -45,13 +45,8 @@ func test_the_light_burns_inside_the_glass_and_the_glass_does_not_hold_it() -> v
 # The cabin it is built around: nothing of the shell comes through its walls,
 # its floor or its roof.
 func test_nothing_of_the_shell_comes_into_the_cabin() -> void:
-	var points := OnScreen.vertices(_exterior)
-	assert_gt(points.size(), 1000, "no shell to look at")
-	var inside := []
-	for point: Vector3 in points:
-		if ROOM.has_point(point):
-			inside.append(point)
-	assert_eq(inside.size(), 0, "stands in the cabin, as at %s" % [inside.slice(0, 5)])
+	assert_gt(OnScreen.triangles_in(_exterior, ROOM.grow(0.2)), 100, "no shell round the cabin")
+	assert_eq(OnScreen.triangles_in(_exterior, ROOM), 0, "triangles of the shell in the cabin")
 
 
 func test_the_six_wheels_stand_on_the_ground_and_turn_on_their_axles() -> void:
@@ -72,7 +67,8 @@ func test_the_door_stands_at_the_cabin_s_door_on_its_hinge() -> void:
 
 
 # Every tone a piece wears is one of the palette's base tones; the lantern's glass
-# wears its red, which the marking test covers.
+# wears its red, which the marking test covers. The pieces with a surface hold
+# their tone divided by its mean: common.py checks those when it builds them.
 func test_the_model_wears_only_the_palette_s_tones() -> void:
 	var tones := {}
 	var strip := Image.load_from_file(ProjectSettings.globalize_path(PALETTE))

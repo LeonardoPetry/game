@@ -179,7 +179,7 @@ func test_the_lantern_carried_to_the_window_stays_in_the_cabin() -> void:
 	assert_almost_eq((_carriage.get_node("%Lantern") as Node3D).global_position, hand, Vector3.ONE * 0.001, "walking, it is not in the hand")
 
 
-# The door's gap shows who knocks (card #128): the carriage's outside, round the
+# REGRESSÃO — review of #128: the door's gap shows who knocks; the carriage's outside, round the
 # cabin, takes nothing from what the cabin lets through, on the plane the portrait
 # stands on. The periscope over the door sees only the portrait's layer
 # (tests/game/test_carriage_exterior.gd).
@@ -204,7 +204,7 @@ func test_the_carriage_outside_hides_nothing_of_who_is_at_the_door() -> void:
 	assert_eq(hidden.size(), 0, "%d of %d hidden, as %s" % [hidden.size(), open, hidden.slice(0, 2)])
 
 
-# Held out of the window (card #128): the lantern and the fist hang clear of the
+# REGRESSÃO — review of #128: held out of the window, the lantern and the fist hang clear of the
 # carriage's outside, and the flame still lights the cabin as far across as the
 # cabin's own window lets it.
 func test_held_out_of_the_window_the_lantern_clears_the_outside_and_lights_the_cabin() -> void:
@@ -213,18 +213,12 @@ func test_held_out_of_the_window_the_lantern_clears_the_outside_and_lights_the_c
 	_carriage.call(&"_settle", 1.0)
 	var shell := _triangles(["Cabin/Exterior"])
 	var cabin := _triangles(["Cabin/CabinWalls"])
-	var outside := OnScreen.vertices(_carriage.get_node("Cabin/Exterior") as Node3D)
-	assert_gt(outside.size(), 1000, "no outside to look at")
 	for part: String in ["%Lantern", "%Fist"]:
 		var points := OnScreen.vertices(_carriage.get_node(part) as Node3D)
 		var box := AABB(points[0], Vector3.ZERO)
 		for point: Vector3 in points:
 			box = box.expand(point)
-		var inside := 0
-		for point: Vector3 in outside:
-			if box.has_point(point):
-				inside += 1
-		assert_eq(inside, 0, "%s stands in the carriage's outside" % part)
+		assert_eq(OnScreen.triangles_in(_carriage.get_node("Cabin/Exterior") as Node3D, box), 0, "%s stands in the carriage's outside" % part)
 	var flame := (_carriage.get_node("%LanternLight") as Node3D).global_position
 	var lit := 0
 	var dark := 0

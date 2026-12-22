@@ -8,8 +8,9 @@
 # Writes three models, each with the origin the scene places it by:
 # - walls.glb: the cabin's middle on the floor. Planks with gaps, each its own
 #   tone and thickness, some cut short; rails at the sill (0.85 m) and over the
-#   windows (1.47 m); skirting, cornice, posts in the corners ribs on
-#   the side walls and on the back wall, beams across the roof between them; frames and sills on the windows; a casing round the door.
+#   windows (1.47 m); skirting, cornice, posts in the corners; ribs on
+#   the side walls and beams across the roof between them; frames and sills on
+#   the windows; a casing round the door.
 # - door.glb: the hinge, as the DoorHinge node (the leaf runs to +x and the inside
 #   face is +z). Six planks, three straps, hinge knuckles, ring pull and bolt.
 # - hatch.glb: its middle, as the Hatch node. A frame dropping from the roof, a

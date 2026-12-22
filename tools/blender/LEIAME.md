@@ -47,7 +47,7 @@ Depois de gerar, o Godot reimporta os `.glb` ao abrir o projeto (ou com `--impor
 
 `exterior.py` constrói a carruagem inteira em volta da cabine, no lugar do modelo do card #118, que só tratava uma malha do Tripo. Segue o teste que o Matheus mandou em 21/12, mas nada vem da malha dele. Vale o mesmo das outras regras, com três pontos próprios:
 
-- **Peças separadas.** As seis rodas têm a origem no eixo, e a porta e a escotilha, na dobradiça, para o jogo poder girá-las. `door`, `hatch` e `panes` (o que fecha as janelas) servem para quando não há cabine dentro.
+- **Peças separadas.** As seis rodas têm a origem no eixo, e a porta e a escotilha, na dobradiça, para o jogo poder girá-las. `door` e `panes` (o que fecha as janelas) servem para quando não há cabine dentro. A tampa da escotilha (`hatch`) é a de fora, em cima da que a cabine tem no teto.
 - **Tem vermelho:** só o vidro da lanterna (`lantern_glass`), que o `game/carriage/carriage_exterior.gd` marca com `WorldView.mark_accent`. Em volta da cabine, a lanterna de fora sai de cena: a única chama ali é a que mostra o óleo.
 - **O vão das janelas é medido.** O posto da janela olha para fora na diagonal, e uma moldura ou raiz no lugar errado esconde um achado. Rode `tests/game/test_window_framing.gd` depois de mexer perto delas.
 

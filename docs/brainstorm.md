@@ -429,12 +429,12 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
 | Tamanho | 2,4 × 4,8 m por dentro (era 2 × 2 m), com o mesmo teto de 1,9 m | 3,0 × 4,8 × 2,4 m, a Proposta do card #118: o teto mais alto tira do lugar o periscópio e a escotilha, que são medidos a partir dele |
-| Para onde cresce | Para o fundo. A porta, as duas janelas, o periscópio e a escotilha ficam juntos, como estavam, e o sofá vai para a parede do fundo | As janelas no meio da carroça, como no teste do Matheus: a pintura da parada sairia do enquadramento da janela e da fresta da porta |
+| Para onde cresce | Para o fundo. A porta, as duas janelas, o periscópio e a escotilha ficam juntos, como estavam, e o banco vai para a parede do fundo | As janelas no meio da carroça, como no teste do Matheus: a pintura da parada sairia do enquadramento da janela e da fresta da porta |
 | O que tem no fundo | Beliche, prateleira, fogareiro apagado, bancada, baú, barril, caixotes, tapete, e ervas, ossos e panelas que balançam com a estrada. Só decoração | Dar uso a cada móvel agora: cada um seria uma mecânica, em card próprio |
 | Luz | Só a lanterna, que agora alcança o fundo. Fogareiro e velas apagados | Fogo no fogareiro: seria uma segunda luz, e a chama da lanterna é onde se lê o óleo |
 | Com a lanterna apagada | O escuro ficou um pouco mais fechado (luz ambiente de 1,1, era 2,0) | Manter 2,0: na cabine comprida, apagar a lanterna quase vazia clareava o fundo |
 
-**O que muda no jogo:** do sofá até a porta são uns três segundos de caminhada, quando antes era um passo. Isso pesa a favor de ficar perto da porta e contra descansar. E, do sofá, as janelas só aparecem de lado. As regras e o save não mudam.
+**O que muda no jogo:** do banco até a porta são uns três segundos de caminhada, quando antes era um passo. Isso pesa a favor de ficar perto da porta e contra descansar. Do banco, as janelas só aparecem de lado, e a mão não alcança mais a lanterna no gancho nem o pano da janela. As regras e o save não mudam.
 
 ### O relâmpago vira clima
 
