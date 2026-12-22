@@ -12,6 +12,7 @@ const SEED := 20261218
 
 var _pause: CanvasLayer
 var _master_before: float
+var _music_before: float
 var _saved_content: ContentDB
 var _saved_rules: RunRules
 
@@ -31,6 +32,7 @@ func after_all() -> void:
 
 func before_each() -> void:
 	_master_before = AudioServer.get_bus_volume_linear(0)
+	_music_before = AudioServer.get_bus_volume_linear(_music_bus())
 	_pause = (load(PAUSE_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_pause)
 
@@ -38,6 +40,7 @@ func before_each() -> void:
 func after_each() -> void:
 	get_tree().paused = false
 	AudioServer.set_bus_volume_linear(0, _master_before)
+	AudioServer.set_bus_volume_linear(_music_bus(), _music_before)
 
 
 # Card #103 (docs/hud.md, rule 9): the HUD shows only what serves now, so the
@@ -132,6 +135,17 @@ func test_the_slider_sets_the_volume_of_the_whole_mix() -> void:
 	assert_string_contains(_value_label().text, "50")
 
 
+# Card #186: the piano can be turned down without the knocks and the voices.
+func test_the_music_slider_sets_only_the_music() -> void:
+	var slider := _pause.find_child("MusicSlider", true, false) as HSlider
+	assert_almost_eq(slider.value, _music_before, 0.001)
+	slider.value = 0.25
+	assert_almost_eq(AudioServer.get_bus_volume_linear(_music_bus()), 0.25, 0.001)
+	assert_almost_eq(AudioServer.get_bus_volume_linear(0), _master_before, 0.001)
+	assert_string_contains((_pause.find_child("MusicValue", true, false) as Label).text, "25")
+	assert_ne(tr("ui.pause.music"), "ui.pause.music")
+
+
 # Asked by Matheus: the slider turns the sound up as well as down, so it starts
 # from where the mix is and goes past it.
 func test_the_slider_starts_at_the_mix_and_goes_up_and_down() -> void:
@@ -186,3 +200,7 @@ func _esc() -> InputEventKey:
 	event.keycode = KEY_ESCAPE
 	event.pressed = true
 	return event
+
+
+func _music_bus() -> int:
+	return AudioServer.get_bus_index(&"Music")

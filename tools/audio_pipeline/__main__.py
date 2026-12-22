@@ -4,6 +4,7 @@
 #                                    [--start S] [--end S] [--crossfade S] [--rate HZ]
 #   python tools/audio_pipeline clip <original> <saida.wav> --start S --end S [--dull HZ]
 #   python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S [--dull HZ]
+#   python tools/audio_pipeline phrase <original> <saida.wav> --start S --end S [--fade S]
 #   python tools/audio_pipeline syllables <bruto> <pasta> [--start S] [--end S]
 #                                         [--first-take N] [--rate HZ] [--whisper]
 #   python tools/audio_pipeline murmur <pasta> <saida.wav> --pitch HZ --formant R
@@ -20,6 +21,8 @@
 #       With --at, one take of --length seconds from the first hit after each
 #       start, written as
 #       <saida>_1.wav, <saida>_2.wav...; if one is refused, none is written.
+# phrase: cuts a phrase of music (card #186, phrase.py), stereo and at its own
+#       level, dying away over the last --fade seconds (2 by default).
 # syllables: cuts the spoken syllables of a raw take of som/silabas (card #46)
 #       between --start and --end, one mono WAV per syllable at --rate (24000
 #       by default: the voice goes through the door's low-pass), named
@@ -46,6 +49,7 @@ import bank_voice
 import clip
 import loop
 import murmur
+import phrase
 import syllables
 
 
@@ -71,6 +75,12 @@ def main(argv):
     cmd.add_argument("--at", type=lambda text: [float(s) for s in text.split(",")])
     cmd.add_argument("--length", type=float)
     cmd.add_argument("--dull", type=float)
+    cmd = sub.add_parser("phrase", help="cut a phrase of music that plays once")
+    cmd.add_argument("original")
+    cmd.add_argument("saida")
+    cmd.add_argument("--start", type=float, required=True)
+    cmd.add_argument("--end", type=float, required=True)
+    cmd.add_argument("--fade", type=float, default=2.0)
     cmd = sub.add_parser("syllables", help="cut a raw take into one file per syllable")
     cmd.add_argument("original")
     cmd.add_argument("pasta")
@@ -109,9 +119,12 @@ def main(argv):
 
     try:
         samples, rate = loop.read_audio(args.original)
-        samples = loop.trim(samples, rate, args.start, args.end)
-        samples, rate = loop.decimate(samples, rate, args.rate)
-        samples = loop.make_loop(samples, rate, args.crossfade)
+        if args.command == "phrase":
+            samples = phrase.make(samples, rate, args.start, args.end, args.fade)
+        else:
+            samples = loop.trim(samples, rate, args.start, args.end)
+            samples, rate = loop.decimate(samples, rate, args.rate)
+            samples = loop.make_loop(samples, rate, args.crossfade)
     except ValueError as err:
         print("erro: %s" % err, file=sys.stderr)
         return 1

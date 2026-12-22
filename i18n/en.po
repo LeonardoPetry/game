@@ -21,6 +21,9 @@ msgstr "Paused"
 msgid "ui.pause.volume"
 msgstr "Volume"
 
+msgid "ui.pause.music"
+msgstr "Music"
+
 #. Pause: the volume as a percentage, beside the slider. {percent} is the number (100 is the game's mix).
 msgid "ui.pause.volume_value"
 msgstr "{percent}%"

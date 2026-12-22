@@ -782,6 +782,21 @@ Descartado: tocar as gravações mais rápido (voz de desenho animado) e subir s
 - Navegação pelo som no Vale Mudo: fontes posicionadas no caminho (água, sinos, ponte). O Godot não tem som 3D binaural nativo; o protótipo testa primeiro com estéreo e só parte para uma integração externa (Steam Audio ou FMOD, compatibilidade com Godot 4.7 a confirmar) se não bastar.
 - Um script padroniza todo som que entra: mesmo volume percebido, corte de silêncio, conversão de formato.
 
+### Música (proposta, card #186)
+
+Ideia do Leonardo (22/12), com a referência "1 Hour of Dark Piano", de Lucas King. O Matheus escolheu as músicas em 22/12; falta o Leonardo ouvir.
+
+| Onde | O que toca |
+| --- | --- |
+| Estrada | Frases curtas de um piano sombrio ("Nightmare"), com 15 a 35 s de silêncio entre elas. A primeira entra de 2 a 4 s depois da partida: com mais espera, o Matheus não chegava a ouvi-la (22/12) |
+| Alguém na porta, ou o cerco | Nada: o piano some em 2 s com a batida e só volta de 2 a 4 s depois que a visita acaba |
+| Refúgio | Uma música inteira, mais triste que assustadora ("Sleepy Upright Piano") |
+| Perseguição do Apresentador (#185) | Sombria e forte ("Tension and Chase!", sem o começo longo). Ainda fora do jogo |
+| Menu principal | Um tema, quando o menu existir |
+
+- O piano nunca muda por causa de um impostor nem conta o que a tela esconde.
+- Descartado: piano o tempo todo, como na referência. Cobriria a batida, a voz atrás da porta e os passos no teto, e cansaria.
+
 ## Ferramentas, papel do Claude e limitações
 
 ### Ferramentas (proposta)

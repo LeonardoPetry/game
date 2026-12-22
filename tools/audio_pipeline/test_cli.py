@@ -38,6 +38,16 @@ class CliTest(unittest.TestCase):
         self.assertEqual((48000 * 3, 2), y.shape)  # 4 s cut, minus 1 s of crossfade
         self.assertIn("3.00 s", result.stdout)
 
+    def test_phrase_writes_the_cut_in_stereo_and_refuses_one_outside_the_sound(self):
+        out = os.path.join(self.dir.name, "sub", "phrase.wav")
+        result = run("phrase", self.src, out, "--start", "1", "--end", "5", "--fade", "1")
+        self.assertEqual(0, result.returncode, result.stderr)
+        y, rate = loop.read_wav(out)
+        self.assertEqual((rate * 4, 2), y.shape)
+        missing = os.path.join(self.dir.name, "missing.wav")
+        self.assertNotEqual(0, run("phrase", self.src, missing, "--start", "1", "--end", "9").returncode)
+        self.assertFalse(os.path.exists(missing))
+
     def test_a_bad_crossfade_exits_with_an_error_and_writes_nothing(self):
         out = os.path.join(self.dir.name, "wind.wav")
         result = run("loop", self.src, out, "--crossfade", "4")
