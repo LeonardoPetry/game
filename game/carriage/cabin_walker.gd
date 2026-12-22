@@ -138,9 +138,12 @@ func outside(margin := 0.0) -> bool:
 
 ## Brings the body back to where it starts in the cabin when the way out shuts
 ## with it outside or in the doorway: the camp's ground goes with the camp, and
-## whoever stood on it would fall for ever.
+## whoever stood on it would fall for ever, and whoever sat by the fire would
+## go on sitting in the air.
 func come_in() -> void:
 	if outside(DOORWAY):
+		seated = false
+		_motion = 1.0
 		position = _home
 		velocity = Vector3.ZERO
 

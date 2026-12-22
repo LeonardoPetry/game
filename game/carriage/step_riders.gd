@@ -51,6 +51,9 @@ func figure_of(visitor_id: StringName) -> MeshInstance3D:
 
 
 func _refresh() -> void:
+	# Made for the window's view, cut at the waist: from the refuge's camp they
+	# would float beside the carriage (card #97).
+	visible = Game.rules == null or Game.rules.current_region() != &""
 	var riding: Array[StringName] = []
 	if Game.rules != null:
 		riding = Game.rules.travellers(VisitorInstance.ON_STEP)

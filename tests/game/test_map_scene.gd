@@ -310,3 +310,30 @@ func _button(button_name: String) -> Button:
 
 func _label(label_name: String) -> Label:
 	return _map.find_child(label_name, true, false) as Label
+
+
+# Card #97: the carriage does not leave with the player down at the camp, nor
+# after the run's last expedition, and the map says why.
+func test_setting_out_waits_for_the_player_to_be_inside() -> void:
+	_map.set(&"player_outside", true)
+	await _open()
+	assert_true(_button("SetOutButton").disabled)
+	assert_eq(_label("SetOutWhy").text, "ui.map.go_inside")
+	assert_true(_label("SetOutWhy").visible)
+	_map.hide()
+	_map.set(&"player_outside", false)
+	await _open()
+	assert_false(_button("SetOutButton").disabled)
+	assert_false(_label("SetOutWhy").visible)
+
+
+func test_after_the_last_expedition_the_map_does_not_set_out() -> void:
+	var defs := ContentFixture.region()
+	Game.content = ContentFixture.db(defs)
+	Game.content.balance().expeditions = 1
+	Game.start_run(SEED)
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_true(Game.submit(ReturnToRefuge.new()))
+	await _open()
+	assert_true(_button("SetOutButton").disabled)
+	assert_eq(_label("SetOutWhy").text, "ui.map.no_more_expeditions")

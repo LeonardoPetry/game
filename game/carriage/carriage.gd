@@ -127,6 +127,14 @@ const DARK_RATE := 2.0
 ## Toward the door as z, toward the back wall HAND_ROOM_BACK (card #128).
 const HAND_ROOM := Vector3(1.06, 1.57, 0.86)
 const HAND_ROOM_BACK := 3.66
+## Walking out to the refuge's camp (card #97) the lantern leaves that room by
+## the door: where the player stands (z) as it begins to, and once it is all out.
+const HAND_LEAVES := -0.55
+const HAND_OUT := -1.45
+## How far to the side of the door the player is off its steps, and it is out.
+const HAND_DOORWAY := Vector2(0.35, 0.6)
+## How far short of what stands in the camp the lantern in hand stops.
+const HAND_OUTSIDE := 0.14
 ## How far off a piece of furniture the lantern's middle stays, to the side and
 ## past its ends, and how fast its room opens again beyond them, in metres to
 ## the side for each along the cabin (card #128).
@@ -521,6 +529,31 @@ func _pulled_back(at: Vector3) -> Vector3:
 	return _in_hand_room(inside, cuff)
 
 
+# How far the lantern in hand has left the cabin's room, from 0 to 1: little by
+# little through the open door, and whole anywhere else outside.
+func _hand_out() -> float:
+	var at := _walker.position
+	var by_the_door := smoothstep(HAND_LEAVES, HAND_OUT, at.z)
+	if not _walker.outside():
+		return by_the_door if _refuge_open else 0.0
+	if at.z > CabinWalker.CABIN.end.y:
+		return 1.0
+	return maxf(by_the_door, smoothstep(HAND_DOORWAY.x, HAND_DOORWAY.y, absf(at.x)))
+
+
+# Out in the camp there is no room to keep to, only things to stop short of: a
+# barrel, a tree, the carriage's side.
+func _short_of_things(at: Vector3) -> Vector3:
+	var from := _walker.eyes.global_position
+	var way := at - from
+	var reach := way.length()
+	var query := PhysicsRayQueryParameters3D.create(from, from + way * (1.0 + HAND_OUTSIDE / reach), CabinWalker.WALLS, [_walker.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return at
+	return from + way / reach * maxf((hit["position"] as Vector3).distance_to(from) - HAND_OUTSIDE, 0.0)
+
+
 # The nearest place to this one with room for the lantern, the fist and its cuff,
 # in the cabin as it stands: the siege jolts it.
 func _in_hand_room(at: Vector3, cuff: Vector3) -> Vector3:
@@ -594,7 +627,8 @@ func _settle(weight: float) -> void:
 	var shoulder := _shoulder.global_position
 	var goal := target.global_position
 	if target == _lantern_in_hand:
-		goal = _pulled_back(goal)
+		var out := _hand_out()
+		goal = _pulled_back(goal).lerp(_short_of_things(goal), out) if out > 0.0 else _pulled_back(goal)
 		# The shoulder goes along: moved apart, the forearm between them turned, and
 		# the fist could spin half a turn (review of #122).
 		shoulder += goal - target.global_position

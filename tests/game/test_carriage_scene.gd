@@ -503,6 +503,10 @@ func test_the_roof_periscope_sees_the_visitor_and_nothing_of_the_cabin() -> void
 	roof._process(0.0)
 	var portrait := _carriage.get_node("Portrait") as Node3D
 	for node: Node in _carriage.find_children("*", "VisualInstance3D", true, false):
+		# Only the accent mask's camera draws a cover (card #97).
+		if node.name.begins_with("AccentCover"):
+			assert_eq((node as VisualInstance3D).layers & roof.cull_mask, 0)
+			continue
 		var seen := ((node as VisualInstance3D).layers & roof.cull_mask) != 0
 		assert_eq(seen, portrait.is_ancestor_of(node), "%s seen from the roof: %s" % [node.name, seen])
 	var figure := portrait.get_node("Figure") as MeshInstance3D

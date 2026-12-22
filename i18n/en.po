@@ -718,3 +718,15 @@ msgstr "D-pad right"
 #. Hatch: with the hook put away, the click (or RT) takes it out again, aiming.
 msgid "ui.prompt.take_hook"
 msgstr "Take the hook"
+
+#. Under the sight, at the refuge's camp: sit on the log by the fire.
+msgid "ui.use.sit_log"
+msgstr "Sit on the log"
+
+#. Map, at the refuge: why Set out is greyed out with the player outside the carriage.
+msgid "ui.map.go_inside"
+msgstr "Go back to the carriage"
+
+#. Map, at the refuge: why Set out is greyed out after the last expedition.
+msgid "ui.map.no_more_expeditions"
+msgstr "The carriage leaves no more"

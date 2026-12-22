@@ -176,3 +176,67 @@ func test_the_way_from_the_door_to_the_fire_is_open() -> void:
 	await _walk(&"move_forward", 240)
 	var at := _walker().position
 	assert_lt(Vector2(at.x - 0.5, at.z + 6.525).length(), 2.6, "stopped at %s" % at)
+
+
+# REGRESSÃO — card #97: the lantern in hand keeps inside the cabin's walls, and
+# whoever walked out carrying it left it hanging in the air by the door.
+func test_the_lantern_in_hand_goes_out_with_the_player() -> void:
+	_carriage.set(&"lantern_in_hand", true)
+	_walker().position = Vector3(0.5, GROUND + 0.05, -4.0)
+	await wait_physics_frames(3)
+	simulate(_carriage, 5, FRAME)
+	var lantern := _carriage.get_node("%Lantern") as Node3D
+	for at: Vector3 in [Vector3(0.5, GROUND, -4.0), Vector3(3.0, GROUND, 1.0), Vector3(0.0, GROUND, 9.5)]:
+		_walker().position = at
+		_walker().place_eyes(0.0)
+		_carriage.call(&"_settle", 1.0)
+		assert_lt(lantern.global_position.distance_to(_walker().eyes.global_position), 1.0, "left behind at %s" % at)
+
+
+# The lantern follows the hand through the doorway with no jump.
+func test_the_lantern_does_not_jump_through_the_doorway() -> void:
+	_carriage.set(&"lantern_in_hand", true)
+	var lantern := _carriage.get_node("%Lantern") as Node3D
+	var before := Vector3.INF
+	for step: int in 41:
+		_walker().position = Vector3(0.0, 0.0, -0.3 - 0.03 * step)
+		_walker().place_eyes(0.0)
+		_carriage.call(&"_settle", 1.0)
+		if before != Vector3.INF:
+			assert_lt(lantern.global_position.distance_to(before), 0.12, "jumped at step %d" % step)
+		before = lantern.global_position
+
+
+func test_the_player_sits_on_a_log_facing_the_fire() -> void:
+	var seats := _camp().find_children("LogSeat*", "Area3D", true, false)
+	assert_gt(seats.size(), 1)
+	_walker().position = Vector3(0.5, GROUND + 0.05, -4.0)
+	await wait_physics_frames(10)
+	for seat: Node in seats:
+		_walker().sit_on(seat as Node3D)
+		_walker().place_eyes(5.0)
+		var eyes := _walker().eyes.global_transform
+		var fire := _camp().to_global(RefugeCamp.FIRE) - eyes.origin
+		fire.y = 0.0
+		assert_lt((-eyes.basis.z).angle_to(fire.normalized()), 0.1, "%s does not face the fire" % seat.name)
+		_walker().get_up()
+		await wait_physics_frames(20)
+		assert_almost_eq(_walker().position.y, GROUND, 0.08, "got up off the ground from %s" % seat.name)
+		_walker().place_eyes(5.0)
+
+
+func test_setting_out_gets_the_player_up_from_the_log() -> void:
+	_walker().sit_on(_camp().find_children("LogSeat*", "Area3D", true, false)[0] as Node3D)
+	_set_out()
+	assert_false(_walker().seated, "still on a log that is gone")
+	_walker().place_eyes(1.0)
+	assert_false(_walker().outside())
+	assert_almost_eq(_walker().eyes.global_position.y, CabinWalker.EYE_HEIGHT, 0.05)
+
+
+# The step's figures are cut at the waist for the window's view: seen from the
+# camp they would float beside the carriage.
+func test_nobody_floats_by_the_carriage_at_the_refuge() -> void:
+	assert_false((_carriage.get_node("StepRiders") as Node3D).visible)
+	_set_out()
+	assert_true((_carriage.get_node("StepRiders") as Node3D).visible)

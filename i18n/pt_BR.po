@@ -717,3 +717,15 @@ msgstr "Direcional direita"
 #. Escotilha: com o gancho guardado, o clique (ou o RT) põe o gancho para fora de novo, mirando.
 msgid "ui.prompt.take_hook"
 msgstr "Pegar o gancho"
+
+#. Sob a mira, no acampamento do refúgio: sentar no tronco perto do fogo.
+msgid "ui.use.sit_log"
+msgstr "Sentar no tronco"
+
+#. Mapa, no refúgio: por que Partir está apagado com o jogador fora da carruagem.
+msgid "ui.map.go_inside"
+msgstr "Volte para a carruagem"
+
+#. Mapa, no refúgio: por que Partir está apagado depois da última expedição.
+msgid "ui.map.no_more_expeditions"
+msgstr "A carruagem não parte mais"

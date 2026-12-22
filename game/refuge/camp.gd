@@ -19,8 +19,11 @@
 # The models come from tools/blender/camp.py; this script places them, lights
 # them and gives them their collisions. Decoration only (docs/arquitetura.md,
 # section 6): the scenery draws from its own fixed seed and touches no rule.
-# Left out on purpose: the recruits at the fire and the choice of who goes, and
-# the fire's sound (later commits of the card), and the lightning on the camp.
+# Every log is a seat (game/carriage/posts.gd), used as the cabin's bench is.
+# Left out on purpose: the recruits at the fire and the choice of who goes on
+# this screen, which wait for their new art (Matheus, 22/12; the core has the
+# rule, ChooseTraveller), the fire's sound, which needs a recording the two
+# approve, and the lightning on the camp.
 class_name RefugeCamp
 extends Node3D
 
@@ -88,8 +91,11 @@ const COVERING: Array[PackedScene] = [CART, STALL, BARREL, BARREL_BROKEN, CRATE,
 ## camp stretches to where they end.
 const FENCE_SPAN := 1.5
 const FLAGS_SPAN := 6.0
-## How far from the fire the logs lie.
+## How far from the fire the logs lie, and where the eyes of whoever sits on one
+## are: over the log, a little ahead of its middle, so the body gets up clear of
+## it.
 const SEAT_REACH := 2.3
+const SEAT_EYES := Vector3(0.0, 0.9, -0.12)
 const FEIRA_SIZE := 1.35
 const GRASS_TUFTS := 1400
 ## Where the lamp posts stand: by the carriage's right, and at both ends of the
@@ -364,14 +370,35 @@ func _seats() -> void:
 	var count := maxi(Game.content.visitors().size() if Game.content != null else 4, 1)
 	for index: int in count:
 		_seat_log(lerpf(deg_to_rad(-165.0), deg_to_rad(-15.0), (index + 0.5) / count), index)
-	_seat_log(deg_to_rad(125.0), 1)
+	_seat_log(deg_to_rad(125.0), count)
 
 
-func _seat_log(angle: float, variant: int) -> void:
+func _seat_log(angle: float, index: int) -> void:
 	var at := FIRE + Vector3(cos(angle), 0.0, sin(angle)) * SEAT_REACH
 	var turn := -angle + PI * 0.5
-	_model(LOGS[variant % LOGS.size()], at, turn)
+	_model(LOGS[index % LOGS.size()], at, turn)
 	_block(Vector3(1.3, 0.4, 0.42), at + Vector3(0.0, 0.2, 0.0), Vector3(0.0, turn, 0.0))
+	var seat := Area3D.new()
+	seat.name = "LogSeat%d" % index
+	seat.position = at
+	seat.rotation.y = turn
+	seat.collision_layer = CabinWalker.USABLE
+	seat.collision_mask = 0
+	seat.monitoring = false
+	seat.monitorable = false
+	seat.set_meta(&"use", CabinPosts.LOG_SEAT)
+	var box := BoxShape3D.new()
+	# Over the log all round: the sight meets the seat before the log's body.
+	box.size = Vector3(1.36, 0.5, 0.5)
+	var pick := CollisionShape3D.new()
+	pick.shape = box
+	pick.position.y = 0.25
+	seat.add_child(pick)
+	var spot := Marker3D.new()
+	spot.name = "Spot"
+	spot.position = SEAT_EYES
+	seat.add_child(spot)
+	add_child(seat)
 
 
 func _fence() -> void:
@@ -655,8 +682,8 @@ func _fog() -> void:
 	add_child(near_fire)
 	var cabin := FogVolume.new()
 	cabin.name = "NoFogInCabin"
-	cabin.size = Vector3(2.2, 2.2, 2.2)
-	cabin.position = Vector3(0.0, SILL + 1.0, 1.025)
+	cabin.size = Vector3(2.6, 2.2, 5.0)
+	cabin.position = Vector3(0.0, SILL + 1.0, 2.425)
 	var none := FogMaterial.new()
 	none.density = -1.0
 	cabin.material = none

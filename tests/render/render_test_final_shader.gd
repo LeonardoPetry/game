@@ -290,6 +290,31 @@ func test_what_covers_an_accent_keeps_its_red_out() -> void:
 	assert_gt(_count_of(open, _accent), 0, "the cover stayed when the board left")
 
 
+# Card #97: with the door open to the camp, the fire's mark reddened the mouth of
+# whoever stood there. A figure covers with its own outline, not its whole quad.
+func test_a_cut_out_figure_covers_only_its_outline() -> void:
+	_fx.build(self)
+	_flat_look()
+	var camera := Camera3D.new()
+	_fx.world.add_child(camera)
+	camera.current = true
+	WorldView.mark_accent(_plate(Color8(188, 79, 61), -4.0))
+	var board := _plate(Color8(150, 66, 50), -2.0)
+	# The left half is the figure, the right half is empty.
+	var image := Image.create(2, 1, false, Image.FORMAT_RGBA8)
+	image.set_pixel(0, 0, Color.WHITE)
+	var cover := WorldView.cover_accent(board)
+	var bare := _count_of(Fixture.histogram(await _fx.render(get_tree())), _accent)
+	assert_eq(bare, 0, "a whole cover lets red through")
+	(cover.material_override as ShaderMaterial).set_shader_parameter(&"cutout", ImageTexture.create_from_image(image))
+	(cover.material_override as ShaderMaterial).set_shader_parameter(&"size", Vector2(2.0, 1.0))
+	var cut := _count_of(Fixture.histogram(await _fx.render(get_tree())), _accent)
+	cover.visible = false
+	var open := _count_of(Fixture.histogram(await _fx.render(get_tree())), _accent)
+	assert_gt(open, 0, "the board would not turn red: the test proves nothing")
+	assert_between(cut, int(open * 0.3), int(open * 0.7), "not the outline")
+
+
 func _plate(color: Color, z: float) -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)
