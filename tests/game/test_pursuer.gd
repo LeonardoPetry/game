@@ -1,0 +1,87 @@
+# The Apresentador's pursuit in the trial stretch (card #153): what a look buys,
+# what it does not, and what leaving gives back.
+extends GutTest
+
+const STEP := 0.1
+
+var _pursuer: Pursuer
+
+
+func before_each() -> void:
+	var tuning := PursuitTuning.new()
+	tuning.start_seconds = 75.0
+	tuning.bow_seconds = PackedFloat32Array([14.0, 10.0, 6.0, 2.0])
+	_pursuer = Pursuer.new(tuning)
+
+
+func test_he_comes_nearer_with_the_time_and_arrives() -> void:
+	_elapse(30.0)
+	assert_almost_eq(_pursuer.distance, 45.0, 0.001)
+	assert_false(_pursuer.arrived())
+	_elapse(45.1)
+	assert_true(_pursuer.arrived())
+	assert_eq(_pursuer.distance, 0.0)
+
+
+func test_each_look_holds_him_for_less_and_the_fifth_for_nothing() -> void:
+	for seconds: float in [14.0, 10.0, 6.0, 2.0, 0.0]:
+		var before := _pursuer.distance
+		_look()
+		_elapse(20.0)
+		assert_almost_eq(before - _pursuer.distance, 20.0 + STEP - seconds, 0.001)
+		# Only so the five looks fit: the bows are not given back.
+		_pursuer.distance = 75.0
+
+
+func test_the_bow_ends_even_while_he_is_watched() -> void:
+	_elapse(20.0, true)
+	assert_almost_eq(_pursuer.distance, 75.0 - 6.0, 0.001)
+	assert_false(_pursuer.bowing())
+
+
+func test_looking_again_during_a_bow_spends_nothing() -> void:
+	_look()
+	_elapse(5.0)
+	_look()
+	assert_eq(_pursuer.bows_given, 1)
+	_elapse(20.0)
+	_look()
+	assert_eq(_pursuer.bows_given, 2)
+
+
+func test_leaving_gives_the_bows_back_and_leaves_him_behind() -> void:
+	for look: int in 4:
+		_look()
+		_elapse(14.0)
+	_pursuer.left_behind()
+	assert_eq(_pursuer.distance, 75.0)
+	_look()
+	_elapse(13.0)
+	assert_eq(_pursuer.distance, 75.0, "the first bow is the long one again")
+
+
+func test_taking_someone_sends_him_back_but_keeps_the_bows_spent() -> void:
+	_look()
+	_elapse(100.0)
+	_pursuer.took_someone()
+	assert_eq(_pursuer.distance, 75.0)
+	assert_eq(_pursuer.bows_given, 1)
+
+
+func test_the_applause_quickens_as_he_nears_and_stops_in_the_bow() -> void:
+	var far := _pursuer.seconds_between_claps()
+	_elapse(60.0)
+	assert_lt(_pursuer.seconds_between_claps(), far)
+	_look()
+	assert_eq(_pursuer.seconds_between_claps(), INF)
+
+
+func _look() -> void:
+	_pursuer.advance(0.0, false)
+	_pursuer.advance(STEP, true)
+	_pursuer.advance(0.0, false)
+
+
+func _elapse(seconds: float, looking := false) -> void:
+	for step: int in roundi(seconds / STEP):
+		_pursuer.advance(STEP, looking)

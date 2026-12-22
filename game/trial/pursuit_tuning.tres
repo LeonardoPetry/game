@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PursuitTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/trial/pursuit_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+start_seconds = 75.0
+bow_seconds = PackedFloat32Array(14, 10, 6, 2)
+clap_far = 2.4
+clap_near = 0.5
+clap_far_db = -14.0
+clap_near_db = 4.0
+clap_far_hz = 500.0
+clap_near_hz = 6000.0
+tremble_far = 0.1
+tremble_near = 0.8
+road_seconds = 45.0
+knock_after = 18.0
+turn_seconds = 7.0
