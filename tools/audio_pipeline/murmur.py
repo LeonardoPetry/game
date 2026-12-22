@@ -1,5 +1,6 @@
-# Makes a character's voice (card #111): one murmur without pauses, which the
-# game repeats while a line is spelled, out of the syllables cut from the takes.
+# Makes a character's voice (card #111): one murmur without pauses, made to repeat
+# while a line is spelled, out of the syllables cut from the takes. Out of the game
+# since card #149, whose voices are bank_voice.py's; kept for the low sanity.
 #
 # Why it exists: the first voices played one syllable per word (card #46). Up to
 # 60 % of them were cut dry by the next, and raised one by one for the women, in

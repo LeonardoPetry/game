@@ -8,7 +8,7 @@
 #
 # How: the recording is slowed without changing its pitch, cut into short pieces
 # where there is sound, and the pieces are shuffled, some played backwards, and
-# crossfaded. So no word survives in any language (the game is not dubbed), and
+# crossfaded. So no word is meant to be understood (the game is not dubbed), and
 # the silences are gone. Last, the highs are cut and the peaks held down: the "s"
 # and the clicks of the mouth burst out of the first ones (Matheus, 22/12).
 #
@@ -33,6 +33,15 @@ FADE_S = 0.05
 FOLD_S = 0.5
 # A piece whose peak stands this many times over its level holds a click.
 CLICK = 9.0
+# The shortest piece, in seconds before the slowing, and the share of the pieces
+# played from end to start.
+SHORTEST = 0.1
+BACKWARDS = 0.5
+# Where the shut door starts to cut (MUFFLE_SHUT_HZ in game/carriage/carriage.gd).
+# A whisper as recorded is nearly all over it, so from DARK up the sound falls 12
+# dB an octave.
+DOOR = 800.0
+DARK = 400.0
 # How much of the loudness' own swing stays: none is a drone, all is holes.
 SWING = 0.5
 
@@ -44,11 +53,6 @@ class Voice(NamedTuple):
     longest: float  # of a piece, in seconds before the slowing
     edge_db: float  # how far under its loudest the recording is still used
     low_cut: float  # in Hz, out go the hum and the bumps of the microphone
-    shortest: float = 0.1
-    backwards: float = 0.5  # share of the pieces played from end to start
-    # In Hz: from there up the sound falls 12 dB an octave. What the shut door lets
-    # through ends at 800 Hz, and a whisper as recorded is nearly all over it.
-    dark: float = 400.0
     slow: float = 1.7  # how many times longer everything lasts, at the same pitch
 
 
@@ -68,8 +72,8 @@ def make(mono, rate, voice, seconds):
     """The voice, seconds long, ready to repeat from its end to its start."""
     rng = np.random.default_rng(voice.seed)
     count = int(round((seconds + FOLD_S) * RATE))
-    cut = pieces(stretch(_tune(mono, rate, voice), voice.slow), voice, rng)
-    body = _even(_chain(cut, count, FADE_S * voice.slow, voice.backwards, rng))
+    cut = pieces(stretch(tune(mono, rate, voice), voice.slow), voice, rng)
+    body = _even(_chain(cut, count, FADE_S * voice.slow, rng))
     return tame(loop.make_loop(body[:, None], RATE, FOLD_S)[:, 0])
 
 
@@ -116,11 +120,11 @@ def pieces(mono, voice, rng):
     loud = _loudness(mono, 0.03)
     on = loud > np.percentile(loud, 99) * 10 ** (voice.edge_db / 20)
     edges = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]])))
-    shortest = int(voice.shortest * voice.slow * RATE)
+    shortest = int(SHORTEST * voice.slow * RATE)
     out = []
     for start, end in zip(edges[::2], edges[1::2]):
         while end - start >= shortest:
-            size = int(rng.uniform(voice.shortest, voice.longest) * voice.slow * RATE)
+            size = int(rng.uniform(SHORTEST, voice.longest) * voice.slow * RATE)
             if end - start - size < shortest:
                 size = end - start  # what would be left is too short to use
             piece = mono[start : start + size]
@@ -131,14 +135,14 @@ def pieces(mono, voice, rng):
     return out
 
 
-def _tune(mono, rate, voice):
+def tune(mono, rate, voice):
     """Filters the recording and reads it at the voice's speed, at RATE."""
     size = 1 << int(np.ceil(np.log2(len(mono))))
     freq = np.fft.rfftfreq(size, 1 / rate)
     # Nothing over what RATE holds once read faster, or it would fold back.
     top = 0.95 * min(RATE / 2 / voice.speed, rate / 2)
     gain = (freq / voice.low_cut) ** 4 / (1 + (freq / voice.low_cut) ** 4) / (1 + (freq / top) ** 24)
-    gain /= 1 + (freq * voice.speed / voice.dark) ** 2
+    gain /= 1 + (freq * voice.speed / DARK) ** 2
     # Cut here too: a piece that was all highs would leave a hole once they go.
     gain /= np.sqrt(1 + (freq * voice.speed / HIGH_CUT) ** 8)
     clean = np.fft.irfft(np.fft.rfft(mono, size) * gain, size)[: len(mono)]
@@ -151,10 +155,16 @@ def _loudness(mono, seconds):
 
 
 def _even(mono):
-    return mono * (LEVEL / _loudness(mono, 0.08)) ** (1.0 - SWING)
+    """Levels it by what the shut door lets through, or a piece that is mostly
+    highs would be a hole there. Twice: the first time leaves the deepest dips."""
+    freq = np.fft.rfftfreq(len(mono), 1 / RATE)
+    for _ in range(2):
+        shut = np.fft.irfft(np.fft.rfft(mono) / np.sqrt(1 + (freq / DOOR) ** 4), len(mono))
+        mono = mono * (LEVEL / _loudness(shut, 0.06)) ** (1.0 - SWING)
+    return mono
 
 
-def _chain(cut, count, fade_s, backwards, rng):
+def _chain(cut, count, fade_s, rng):
     """Every piece once in a random order, then all again in another."""
     if len(cut) < 4:
         raise ValueError("sobram %d pedaços com som; são precisos 4" % len(cut))
@@ -165,7 +175,7 @@ def _chain(cut, count, fade_s, backwards, rng):
         if not order:
             order = list(rng.permutation(len(cut)))
         piece = cut[order.pop()]
-        piece = (piece[::-1] if rng.random() < backwards else piece).copy()
+        piece = (piece[::-1] if rng.random() < BACKWARDS else piece).copy()
         if parts:
             piece[:fade] = parts[-1][-fade:] * np.cos(angle) + piece[:fade] * np.sin(angle)
             parts[-1] = parts[-1][:-fade]

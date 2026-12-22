@@ -32,10 +32,10 @@ def highs(x):
 
 
 def through_shut_door(x):
-    """What the Door bus leaves with the door shut: 12 dB/octave over 800 Hz."""
+    """What the Door bus (game/carriage/carriage.gd) leaves with the door shut: 12
+    dB/octave over 800 Hz."""
     freq = np.fft.rfftfreq(len(x), 1 / RATE)
-    out = np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (freq / 800.0) ** 4), len(x))
-    return 20 * np.log10(np.sqrt(np.mean(out ** 2) / np.mean(x ** 2)))
+    return np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (freq / 800.0) ** 4), len(x))
 
 
 class StretchTest(unittest.TestCase):
@@ -73,12 +73,12 @@ class VoiceTest(unittest.TestCase):
         out = bank_voice.make(speech(8.0), RATE, self.VOICE, 4.0)
         self.assertGreater(levels(np.concatenate([out, out])).min(), -12.0)
 
-    # No word survives: one longer than the longest piece would be understood.
+    # A word longer than the longest piece could be understood.
     def test_no_piece_is_longer_than_the_voice_allows(self):
         # Two seconds of whisper without a breath, far over the longest piece.
         cut = bank_voice.pieces(speech(12.0, turns=0.25), self.VOICE, np.random.default_rng(1))
         self.assertGreater(len(cut), 4)
-        self.assertLess(max(map(len, cut)) / RATE, 1.3 * (self.VOICE.longest + self.VOICE.shortest))
+        self.assertLess(max(map(len, cut)) / RATE, 1.3 * (self.VOICE.longest + bank_voice.SHORTEST))
 
     # REGRESSÃO — card #149: the "s" and the clicks burst out of the voice.
     def test_highs_and_peaks_are_held_down(self):
@@ -89,6 +89,18 @@ class VoiceTest(unittest.TestCase):
         out = bank_voice.tame(voice)
         self.assertLessEqual(np.max(np.abs(out)), bank_voice.PEAK + 1e-9)
         self.assertLess(highs(out), highs(voice) / 1000)
+
+    # Four visitors out of two people: the size of the throat tells them apart.
+    def test_a_slower_reading_is_a_deeper_voice(self):
+        sound = np.concatenate([vowel(220.0, 0.5)] * 4)
+        deep = bank_voice.tune(sound, RATE, self.VOICE._replace(speed=0.74, low_cut=60.0))
+        self.assertAlmostEqual(220.0 * 0.74, murmur.middle_pitch(deep, RATE), delta=5.0)
+
+    def test_a_piece_with_a_click_is_left_out(self):
+        sound = speech(8.0)
+        whole = len(bank_voice.pieces(sound, self.VOICE, np.random.default_rng(1)))
+        sound[RATE // 4] = 9.0
+        self.assertLess(len(bank_voice.pieces(sound, self.VOICE, np.random.default_rng(1))), whole)
 
     def test_a_recording_with_too_little_sound_is_refused(self):
         with self.assertRaises(ValueError):
@@ -107,7 +119,7 @@ class GameVoicesTest(unittest.TestCase):
     def test_each_is_heard_through_the_shut_door(self):
         for name, x in self.voices():
             with self.subTest(name):
-                self.assertGreater(through_shut_door(x), -6.0)
+                self.assertGreater(20 * np.log10(np.std(through_shut_door(x)) / np.std(x)), -6.0)
 
     def test_none_bursts(self):
         for name, x in self.voices():
@@ -115,10 +127,13 @@ class GameVoicesTest(unittest.TestCase):
                 self.assertLess(np.max(np.abs(x)), bank_voice.PEAK + 0.001)
                 self.assertLess(highs(x), 0.001)
 
+    # The line never pauses, the shut door included: there a piece that is mostly
+    # highs is a hole. -9 dB is the measure of the murmurs (test_murmur.py).
     def test_none_has_a_hole_even_where_it_repeats(self):
         for name, x in self.voices():
-            with self.subTest(name):
-                self.assertGreater(levels(np.concatenate([x, x[:RATE]])).min(), -16.0)
+            for door, heard in (("open", x), ("shut", through_shut_door(x))):
+                with self.subTest(name, door=door):
+                    self.assertGreater(levels(np.concatenate([heard, heard[:RATE]])).min(), -9.0)
 
 
 if __name__ == "__main__":

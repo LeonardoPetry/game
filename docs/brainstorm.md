@@ -743,10 +743,10 @@ O fim da run do protótipo (card #50). O Matheus aprovou em 22/12 que o impostor
 
 - Cada personagem tem um timbre de fala, que soa enquanto o texto aparece letra a letra. Para horror, puxa mais para o murmúrio de Papers, Please do que para o blip de Undertale.
 - **A porta abafa a voz:** com a porta fechada, tudo passa por um filtro abafado, que abre com a fresta. Ouvir melhor tem o custo de se expor, e o abafamento disfarça a falta de voz real.
-- **Sugestão barata e única:** Matheus e Leonardo gravam umas 30 sílabas cada no celular. Com tom e velocidade alterados, isso rende uma dúzia de vozes, sem licença para checar.
+- **Feito e trocado:** Matheus e Leonardo gravaram umas 30 sílabas cada (card #37), que foram as vozes até o #149. Ficam guardadas em `som/silabas/`.
 - Com sanidade baixa: sussurros no mesmo formato e batidas que não existem.
 - **A voz é um murmúrio contínuo (Leonardo, 21/12, card #111; vale para o playtest #53).** Ela não imita palavras nem faz pausas: soa do começo ao fim da fala e só então se cala. Substitui a sílaba por palavra do #46, em que as sílabas se cortavam a seco.
-- **Os quatro da Feira (Proposta, card #149; o Matheus escolheu de ouvido em 22/12, falta o Leonardo ouvir).** Gente sussurrando baixinho, entrecortada, sem monstro: a primeira versão, com rosnado e sopro de fantasma, ficou demoníaca demais (Matheus). O acendedor tem a garganta de um homem grande. As vozes saem de duas gravações CC0 do Freesound, esticadas no tempo, picadas, embaralhadas e em parte invertidas: nenhuma palavra se entende, em língua nenhuma, então continua não havendo dublagem. Substituem as do #111, feitas das sílabas gravadas, que não combinavam com o jogo:
+- **Os quatro da Feira (Proposta, card #149; o Matheus escolheu de ouvido em 22/12, falta o Leonardo ouvir).** Gente sussurrando baixinho, entrecortada, sem monstro: a primeira versão, com rosnado e sopro de fantasma, ficou demoníaca demais (Matheus). O acendedor tem a garganta de um homem grande. As vozes saem de duas gravações CC0 do Freesound, esticadas no tempo, picadas, embaralhadas e em parte invertidas: a intenção é que nenhuma palavra se entenda, em língua nenhuma, então continua não havendo dublagem. Substituem as do #111, feitas das sílabas gravadas, que não combinavam com o jogo:
 
 | Quem | Caráter |
 | --- | --- |
