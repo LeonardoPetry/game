@@ -114,6 +114,11 @@ const SIEGE_BEGAN := &"siege_began"
 ## off (card #49): turned away, like one ignored. Whoever was at the door records
 ## visitor_ignored instead. Args: visitor.
 const VISITOR_ABANDONED := &"visitor_abandoned"
+## At the fogueira, the player chose where one who went in rides in the next
+## expedition (card #97): inside, on the step, or staying at the refuge
+## (ChooseTraveller.STAYS). The last choice since the carriage came back holds.
+## Args: visitor, place.
+const TRAVELLER_CHOSEN := &"traveller_chosen"
 
 ## The values of the lit arg: every arg of a fact is a name, never a bool.
 const LIT := &"yes"
@@ -130,7 +135,7 @@ const ALL: Array[StringName] = [
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
-	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED,
+	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -171,6 +176,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	VISITOR_AT_WINDOW: ["visitor"],
 	SIEGE_BEGAN: ["stop"],
 	VISITOR_ABANDONED: ["visitor"],
+	TRAVELLER_CHOSEN: ["visitor", "place"],
 }
 
 

@@ -177,6 +177,9 @@ func test_the_glove_s_texture_keeps_its_tones_exact() -> void:
 	assert_false(settings.get_value("params", "mipmaps/generate"), "mipmaps blend neighbouring tones")
 	var textured := 0
 	for mesh: MeshInstance3D in _hand().find_children("*", "MeshInstance3D", true, false):
+		# Drawn only by the accent mask's camera (card #97).
+		if mesh.name == &"AccentCover":
+			continue
 		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			assert_eq(material.texture_filter, BaseMaterial3D.TEXTURE_FILTER_NEAREST, "%s: filtered" % mesh.name)

@@ -135,7 +135,7 @@ func test_one_who_leaves_is_simply_gone() -> void:
 
 
 func test_one_who_waits_knocks_again_after_a_while() -> void:
-	var rules := _rules(RunState.IGNORED_WAIT)
+	var rules := _on_the_road(RunState.IGNORED_WAIT)
 	var balance := rules._content.balance()
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	assert_eq(rules.visitor_at_door(), &"", "pretending works for a while")
@@ -151,7 +151,7 @@ func test_one_who_waits_knocks_again_after_a_while() -> void:
 
 
 func test_one_who_waits_gives_up_if_someone_else_is_at_the_door() -> void:
-	var rules := _two_visitors(RunState.IGNORED_WAIT)
+	var rules := _at_the_gate(_two_visitors(RunState.IGNORED_WAIT))
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.state.visitors[SECOND].knock_again()
 	rules.submit(PassTime.new(rules.state.ignored_due - rules.state.time_of_day))
@@ -218,7 +218,7 @@ func test_a_face_the_catalog_lost_shows_nothing_and_breaks_nothing() -> void:
 	lost.submit(EnterPost.new(RunState.POST_WINDOW))
 	_strike(lost)
 	assert_eq(lost.state.facts.count(FactTypes.TELL_SEEN), 0)
-	var planned := _rules(RunState.IGNORED_WINDOW)
+	var planned := _on_the_road(RunState.IGNORED_WINDOW)
 	planned.submit(IgnoreVisitor.new(KNOCKER))
 	var no_balance := RunRules.new(ContentDB.from_defs([_visitor(KNOCKER, 0.0)], Translation.new()), planned.state)
 	no_balance.submit(PassTime.new(planned.state.ignored_due - planned.state.time_of_day))
@@ -227,7 +227,7 @@ func test_a_face_the_catalog_lost_shows_nothing_and_breaks_nothing() -> void:
 
 
 func test_the_face_at_an_uncovered_window_sees_the_player_for_a_while() -> void:
-	var rules := _rules(RunState.IGNORED_WINDOW)
+	var rules := _on_the_road(RunState.IGNORED_WINDOW)
 	var balance := rules._content.balance()
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.submit(PassTime.new(rules.state.ignored_due - rules.state.time_of_day - 1))
@@ -247,7 +247,7 @@ func test_the_face_at_an_uncovered_window_sees_the_player_for_a_while() -> void:
 
 
 func test_the_face_tells_the_screens_when_it_comes_and_goes() -> void:
-	var rules := _rules(RunState.IGNORED_WINDOW)
+	var rules := _on_the_road(RunState.IGNORED_WINDOW)
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	# No lightning in between, which would ask a repaint of its own.
 	rules.state.next_lightning = RunState.NO_LIGHTNING
@@ -259,7 +259,7 @@ func test_the_face_tells_the_screens_when_it_comes_and_goes() -> void:
 
 
 func test_a_covered_window_keeps_the_pretending() -> void:
-	var rules := _rules(RunState.IGNORED_WINDOW)
+	var rules := _on_the_road(RunState.IGNORED_WINDOW)
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.submit(CoverWindow.new())
 	var worn := _worn(rules)
@@ -281,7 +281,7 @@ func test_covering_the_window_shuts_the_face_out() -> void:
 # Deceived, they come back resentful: the grudge wears the patience as the time
 # does, and never below what N needs, like the time away from the door.
 func test_the_deceived_face_comes_back_resentful() -> void:
-	var rules := _rules(RunState.IGNORED_WINDOW)
+	var rules := _on_the_road(RunState.IGNORED_WINDOW)
 	rules._content.balance().ignored_grudge = 1
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	assert_eq(_worn(rules), 0, "not yet deceived")
@@ -329,7 +329,7 @@ func test_looking_at_the_face_from_the_window_shows_what_the_gap_shows() -> void
 
 
 func test_a_face_that_comes_to_the_player_at_the_window_is_seen_at_once() -> void:
-	var rules := _rules(RunState.IGNORED_WINDOW, 1.0)
+	var rules := _on_the_road(RunState.IGNORED_WINDOW, 1.0)
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	rules.submit(PassTime.new(rules.state.ignored_due - rules.state.time_of_day))
@@ -368,7 +368,7 @@ func test_the_lightning_shows_no_face_to_whoever_is_not_at_the_window() -> void:
 # A newer ignored visitor takes the place of an older one's plan: one at a
 # time, like the knocks.
 func test_a_newer_ignored_visitor_takes_the_plan() -> void:
-	var rules := _two_visitors(RunState.IGNORED_WAIT)
+	var rules := _at_the_gate(_two_visitors(RunState.IGNORED_WAIT))
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.state.visitors[SECOND].knock_again()
 	rules.submit(IgnoreVisitor.new(SECOND))
@@ -404,11 +404,27 @@ func test_the_window_and_the_plan_survive_a_save() -> void:
 
 
 func _face_at_window(impostor_chance: float = 0.0) -> RunRules:
-	var rules := _rules(RunState.IGNORED_WINDOW, impostor_chance)
+	var rules := _on_the_road(RunState.IGNORED_WINDOW, impostor_chance)
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.submit(PassTime.new(rules.state.ignored_due - rules.state.time_of_day))
 	assert_eq(rules.face_at_window(), KNOCKER)
 	return rules
+
+
+# REGRESSÃO — revisão do #97: the refuge is the safe zone. Whoever was ignored
+# there came back to the door or the window with the player out at the camp.
+func test_at_the_refuge_whoever_was_ignored_only_leaves() -> void:
+	for plan: StringName in [RunState.IGNORED_WAIT, RunState.IGNORED_WINDOW]:
+		var rules := _rules()
+		assert_eq(rules.current_region(), &"")
+		assert_true(rules.submit(IgnoreVisitor.new(KNOCKER)))
+		rules.state.ignored = KNOCKER
+		rules.state.ignored_plan = plan
+		rules.state.ignored_due = rules.state.time_of_day + 1
+		rules.submit(PassTime.new(2))
+		assert_ne(rules.visitor_at_door(), KNOCKER, "%s: knocked again" % plan)
+		assert_eq(rules.face_at_window(), &"", "%s: at the window" % plan)
+		assert_eq(rules.state.ignored, &"")
 
 
 # Every ignored visitor does what `plan` says.
@@ -416,6 +432,19 @@ func _rules(plan: StringName = RunState.IGNORED_LEAVE, impostor_chance: float = 
 	var rules := RunRules.start(_db([_visitor(KNOCKER, impostor_chance)], plan), SEED)
 	# An impostor shows the tell the gap reveals, and a human has it as a quirk.
 	rules.state.visitors[KNOCKER].tells.assign([SEEN_THROUGH_GAP] if impostor_chance >= 1.0 else [])
+	return rules
+
+
+# Knocking at the region's gate: at the refuge the ignored only leave (card #97).
+func _on_the_road(plan: StringName, impostor_chance: float = 0.0) -> RunRules:
+	return _at_the_gate(_rules(plan, impostor_chance))
+
+
+func _at_the_gate(rules: RunRules) -> RunRules:
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	# No other knock comes while the ignored one makes up their mind.
+	rules.state.next_knock = RunState.NO_KNOCK
+	rules.state.visitors[KNOCKER].knock_again()
 	return rules
 
 

@@ -43,6 +43,7 @@ func _notification(what: int) -> void:
 
 
 func _on_map_toggled() -> void:
+	_map.set(&"player_outside", _posts.walker.outside())
 	_door.visible = not _map.visible
 	_stop.visible = not _map.visible
 	_posts.covered = _map.visible

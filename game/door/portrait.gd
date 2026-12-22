@@ -123,6 +123,10 @@ var _rng := RandomNumberGenerator.new()
 @onready var _shadow: MeshInstance3D = $Shadow
 @onready var _figure_material: ShaderMaterial = _figure.material_override
 @onready var _shadow_material: ShaderMaterial = _shadow.material_override
+# Keeps the red of what is lit behind them, the refuge's fire, off their face
+# (card #97).
+@onready var _cover: MeshInstance3D = WorldView.cover_accent(_figure)
+@onready var _cover_material: ShaderMaterial = _cover.material_override
 @onready var _backdrop_material: ShaderMaterial = ($Backdrop as MeshInstance3D).material_override
 
 
@@ -342,6 +346,11 @@ func _show(portrait: PortraitDef) -> void:
 		material.set_shader_parameter(&"portrait", portrait.texture)
 		material.set_shader_parameter(&"size", size)
 		material.set_shader_parameter(&"headroom", HEADROOM)
+	_cover_material.set_shader_parameter(&"cut_out", true)
+	_cover_material.set_shader_parameter(&"cutout", portrait.texture)
+	_cover_material.set_shader_parameter(&"size", size)
+	_cover_material.set_shader_parameter(&"headroom", HEADROOM)
+	_cover_material.set_shader_parameter(&"shoulders", portrait.shoulders)
 	_figure_material.set_shader_parameter(&"eyes_closed", portrait.eyes_closed)
 	_figure_material.set_shader_parameter(&"relief", portrait.normal_map)
 	_figure_material.set_shader_parameter(&"eye_rect", Vector4(
@@ -369,6 +378,7 @@ func _apply() -> void:
 	_shadow.position = _shadow_rest + going
 	var rise := BREATH_RISE * (0.5 - 0.5 * cos(TAU * _breath_time / BREATH_PERIOD)) if breathing else 0.0
 	_figure_material.set_shader_parameter(&"rise", rise)
+	_cover_material.set_shader_parameter(&"rise", rise)
 	_figure_material.set_shader_parameter(&"eyes_shut", 1.0 if _blink_left > 0.0 else 0.0)
 	_figure_material.set_shader_parameter(&"shine", 1.0 if eyes_shine else 0.0)
 	_figure_material.set_shader_parameter(&"flash", flash)
@@ -376,6 +386,7 @@ func _apply() -> void:
 	if _leaving and _going == GO_IN:
 		gone = clampf(1.0 - _leaving_left / FADE_SECONDS, 0.0, 1.0)
 	_figure_material.set_shader_parameter(&"gone", gone)
+	_cover.visible = gone < 0.5
 	_shadow_material.set_shader_parameter(&"strength", flash * (1.0 - gone) if casts_shadow else 0.0)
 	_backdrop_material.set_shader_parameter(&"flash", flash)
 

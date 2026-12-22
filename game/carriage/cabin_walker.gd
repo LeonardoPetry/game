@@ -17,6 +17,10 @@
 # behind; the body waits in front of that seat, where they get up. Crouched, the
 # eyes come down and the player walks slower; the body keeps its shape, since
 # nothing in the cabin is there to go under.
+# At the refuge the player walks out of the door and down into the camp (card
+# #97): the body falls onto whatever floor is under it, the cabin's or the
+# camp's ground, and walks faster outside, where the camp is twenty metres
+# across and not two.
 # Left out on purpose: the carriage's sway on the road, steps and their sound,
 # and an adjustable field of view (docs/brainstorm.md, "Em aberto").
 class_name CabinWalker
@@ -24,6 +28,16 @@ extends CharacterBody3D
 
 ## Metres per second: from the door to the bench is under three seconds.
 const SPEED := 1.3
+## Metres per second outside the cabin, at the refuge's camp (card #97).
+const OUTSIDE_SPEED := 2.2
+## The cabin's walls, x and z of the carriage's space (carriage.tscn, Walls):
+## past them the player is outside, at the camp.
+const CABIN := Rect2(-1.225, -1.025, 2.45, 4.85)
+## How near the walls' line the body is only in the doorway: the walls stop it
+## before that.
+const DOORWAY := 0.2
+## Metres per second per second the body falls when no floor holds it.
+const GRAVITY := 9.8
 ## Height of the eyes over the floor (card #108: Matheus lowered them on 21/12,
 ## the number is a Proposta until the playtest):
 ## at 1.45 m they were at the top edge of the windows, made for a seated player,
@@ -63,7 +77,7 @@ var angles := Vector2.ZERO
 var walking := true
 ## Off under an overlay (the map), which keeps the mouse for itself.
 var covered := false
-## On the bench, from the moment the player goes for it until they go to get up.
+## On a seat (the bench, a log at the camp), from the moment the player goes for it until they go to get up.
 var seated := false
 ## Eyes down, or on their way down.
 var crouched := false
@@ -71,12 +85,14 @@ var crouched := false
 # Where the eyes go at a post, and how far they are from the head to it (0 is
 # the head, 1 the post). The last spot stays while the eyes come back from it.
 var _spot: Transform3D
+# Where the scene puts the body, in the cabin.
+var _home := Vector3.ZERO
 var _at_post := false
 var _blend := 0.0
 # The view's angle at the post, which its spot may narrow (the "fov" meta).
 var _spot_fov := 0.0
 # The way to the seat or from it: how much of it is done (1, no motion), where
-# the eyes and the head's angles were when it began, how much they were on the bench then,
+# the eyes and the head's angles were when it began, how much they were on the seat then,
 # and the eyes on the seat.
 var _motion := 1.0
 var _motion_from := Vector3.ZERO
@@ -84,7 +100,7 @@ var _motion_angles := Vector2.ZERO
 var _motion_share := 0.0
 var _seat_eyes := Vector3.ZERO
 var _seat_yaw := 0.0
-# The body still turns its back to the bench: the head is not the player's yet.
+# The body still turns its back to the seat: the head is not the player's yet.
 var _turning := false
 # How far down the crouch is, from 0 to 1.
 var _crouch := 0.0
@@ -94,6 +110,7 @@ var _crouch := 0.0
 
 
 func _ready() -> void:
+	_home = position
 	eyes.top_level = true
 	# Before the cabin, its parent, which places the lantern in hand on the eyes:
 	# after it, the lantern trailed the head by a frame (review of #88).
@@ -101,14 +118,34 @@ func _ready() -> void:
 	place_eyes(0.0)
 
 
-# Floating (set in the scene): the cabin floor is flat, so the body slides along
-# the walls and never needs gravity or a floor to stand on.
-func _physics_process(_delta: float) -> void:
+# Grounded since card #97: the cabin's floor is flat, but the camp's ground has
+# relief and the steps under the door go down to it.
+func _physics_process(delta: float) -> void:
 	var push := Vector2.ZERO
 	if walking and not covered and not seated and settled():
 		push = Input.get_vector(MOVE_ACTIONS[0], MOVE_ACTIONS[1], MOVE_ACTIONS[2], MOVE_ACTIONS[3])
+	var fall := velocity.y
 	velocity = step_velocity(push, angles.y, speed())
+	velocity.y = 0.0 if is_on_floor() else fall - GRAVITY * delta
 	move_and_slide()
+
+
+## Whether the body stands outside the cabin's walls, at the camp (card #97),
+## or within margin metres of leaving them.
+func outside(margin := 0.0) -> bool:
+	return not CABIN.grow(-margin).has_point(Vector2(position.x, position.z))
+
+
+## Brings the body back to where it starts in the cabin when the way out shuts
+## with it outside or in the doorway: the camp's ground goes with the camp, and
+## whoever stood on it would fall for ever, and whoever sat by the fire would
+## go on sitting in the air.
+func come_in() -> void:
+	if outside(DOORWAY):
+		seated = false
+		_motion = 1.0
+		position = _home
+		velocity = Vector3.ZERO
 
 
 func _process(delta: float) -> void:
@@ -140,7 +177,7 @@ static func looked(from: Vector2, motion: Vector2, per_pixel: float) -> Vector2:
 
 
 ## The angles after a motion of the mouse or of the stick, as looked: on the
-## bench within what a seated head turns, and none on the way down to it, where
+## seat within what a seated head turns, and none on the way down to it, where
 ## the body turns by itself.
 func turned(motion: Vector2, per_pixel: float) -> Vector2:
 	if not seated:
@@ -153,7 +190,7 @@ func turned(motion: Vector2, per_pixel: float) -> Vector2:
 	)
 
 
-## Where the eyes are while walking, or on the bench and on the way to it.
+## Where the eyes are while walking, or on a seat and on the way to it.
 func head() -> Transform3D:
 	var at := _seat_eyes if seated else global_position + Vector3.UP * lerpf(EYE_HEIGHT, CROUCHED_EYE_HEIGHT, crouch_share())
 	if not settled():
@@ -176,7 +213,7 @@ func sit_on(seat: Node3D) -> void:
 	global_position = Vector3(ahead.x, global_position.y, ahead.z)
 
 
-## Up from the bench, still looking where they looked, or from crouching.
+## Up from the seat, still looking where they looked, or from crouching.
 func get_up() -> void:
 	if seated:
 		_begin_motion()
@@ -189,13 +226,13 @@ func toggle_crouch() -> void:
 		crouched = not crouched
 
 
-## Whether the eyes are not on their way to the bench or from it.
+## Whether the eyes are not on their way to a seat or from it.
 func settled() -> bool:
 	return _motion >= 1.0
 
 
 ## How far down the eyes are crouched, from 0 to 1, and how much the player is
-## on the bench: what the lantern in hand must keep clear of goes by them.
+## on a seat: what the lantern in hand must keep clear of goes by them.
 func crouch_share() -> float:
 	return smoothstep(0.0, 1.0, _crouch)
 
@@ -206,7 +243,9 @@ func seat_share() -> float:
 
 ## Metres per second now.
 func speed() -> float:
-	return CROUCHED_SPEED if crouched else SPEED
+	if crouched:
+		return CROUCHED_SPEED
+	return OUTSIDE_SPEED if outside() else SPEED
 
 
 func _begin_motion() -> void:
@@ -240,7 +279,7 @@ func unlock() -> void:
 
 
 ## Moves the eyes this many seconds toward the head or the post, and the head
-## toward the bench, or up from it, or down to where it crouches.
+## toward the seat, or up from it, or down to where it crouches.
 func place_eyes(delta: float) -> void:
 	_motion = minf(_motion + delta / (SitMotion.DOWN_SECONDS if seated else SitMotion.UP_SECONDS), 1.0)
 	_crouch = move_toward(_crouch, 1.0 if crouched else 0.0, delta / CROUCH_SECONDS)

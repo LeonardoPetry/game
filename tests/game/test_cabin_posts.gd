@@ -319,6 +319,7 @@ func test_the_window_shows_the_face_and_the_cloth_hides_it() -> void:
 	var face := _carriage().get_node("WindowFace") as Node3D
 	var figure := face.get_node("Figure") as MeshInstance3D
 	assert_false(figure.visible, "a face at the window before anyone was ignored")
+	_go_on_the_road()
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	assert_false(_posts().usable(RunState.POST_WINDOW))
 	Game.submit(PassTime.new(Game.rules.state.ignored_due - Game.rules.state.time_of_day))
@@ -350,6 +351,7 @@ func test_a_lightning_as_the_face_comes_lights_it() -> void:
 	balance.ignored_leave_weight = 0
 	balance.ignored_window_weight = 1
 	Game.content.visitor(KNOCKER).portrait = ContentFixture.portrait()
+	_go_on_the_road()
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	# Seated at the window as the face comes, the stop's searches aside.
 	Game.rules.state.post = RunState.POST_WINDOW
@@ -433,3 +435,38 @@ func _aim_at(point: Vector3, from_x := 0.2) -> void:
 	var at := point - (walker.global_position + Vector3(0.0, CabinWalker.EYE_HEIGHT, 0.0))
 	walker.angles = Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
 	walker.place_eyes(1.0)
+
+
+# At the camp (card #97) the logs are sat on as the bench is, the map knows the
+# player is out, and its hint does not stand over the fire.
+func test_at_the_camp_the_logs_are_seats_and_the_map_waits() -> void:
+	Game.submit(HoldDoor.new(KNOCKER))
+	Game.rules.state.visitors[KNOCKER].place = VisitorInstance.AWAY
+	Game.state_changed.emit()
+	var walker := _walker()
+	var log_seat := _carriage().get_node("Camp").find_children("LogSeat*", "Area3D", true, false)[0] as Area3D
+	var out := log_seat.global_basis.z
+	walker.global_position = log_seat.global_position + out * 0.8 - Vector3(0.0, log_seat.global_position.y + 0.9, 0.0)
+	walker.angles = Vector2(-0.9, atan2(out.x, out.z))
+	walker.place_eyes(1.0)
+	await wait_physics_frames(3)
+	assert_true(walker.outside())
+	assert_eq(walker.aimed(), log_seat, "the sight does not find the log")
+	assert_true(_posts().can_use(log_seat))
+	assert_eq(_posts().verb_of(log_seat), "ui.use.sit_log")
+	var hint := _main.get_node("Interface/MapHint") as MapHint
+	hint._process(FRAME)
+	assert_false(hint.visible, "the map's hint over the camp")
+	var map := _main.get_node("Interface/Map") as Control
+	map.show()
+	assert_true(map.get(&"player_outside"))
+	map.hide()
+	assert_true(_posts().use(log_seat))
+	assert_true(walker.seated)
+
+
+# On the road, with the knocker still at the door: at the refuge whoever is
+# ignored only leaves (card #97).
+func _go_on_the_road() -> void:
+	Game.rules.state.region = &"region.somewhere"
+	Game.state_changed.emit()

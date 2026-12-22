@@ -191,6 +191,9 @@ func test_raised_at_the_door_the_arm_hides_neither_the_visitor_nor_the_shadow() 
 func test_the_lantern_light_shows_through_the_glove() -> void:
 	var surfaces := 0
 	for mesh: MeshInstance3D in _carriage.get_node("%Fist").find_children("*", "MeshInstance3D", true, false):
+		# Drawn only by the accent mask's camera (card #97).
+		if mesh.name == &"AccentCover":
+			continue
 		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			surfaces += 1
@@ -248,6 +251,9 @@ func test_the_glove_s_texture_keeps_its_tones_exact_on_screen() -> void:
 	assert_eq(settings.get_value("params", "compress/mode"), 0, "lossy compression shifts the tones")
 	assert_false(settings.get_value("params", "mipmaps/generate"), "mipmaps blend neighbouring tones")
 	for mesh: MeshInstance3D in _carriage.get_node("%Fist").find_children("*", "MeshInstance3D", true, false):
+		# Drawn only by the accent mask's camera (card #97).
+		if mesh.name == &"AccentCover":
+			continue
 		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			if material.albedo_texture != null:

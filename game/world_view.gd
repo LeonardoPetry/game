@@ -14,8 +14,9 @@
 # Not seen by the mask: 2D content inside a CanvasLayer (or a ParallaxBackground,
 # which is one) under the World, since a CanvasLayer draws on a canvas of its own;
 # mark_accent() reports it as an error. Parallax goes in Parallax2D instead.
-# Nor occlusion: a marked thing behind an unmarked one still marks those pixels,
-# and there the colour of what is in front decides (docs/arquitetura.md, 9).
+# Nor occlusion, unless what is in front says so with cover_accent() (card #97):
+# a marked thing behind an unmarked one still marks those pixels, and there the
+# colour of what is in front decides (docs/arquitetura.md, 9).
 #
 # World picks physics objects under the cursor, for the click on the cabin's
 # door (card #83).
@@ -55,6 +56,28 @@ static func mark_accent(node: Node) -> void:
 		item = item.get_parent()
 	if item is CanvasLayer:
 		push_error("%s está num CanvasLayer: a máscara de destaque não o vê" % node.get_path())
+
+
+## Lets `node` cover the accent behind it: without this the mask sees through it,
+## and a board near enough to red turned red where a marked thing stood behind.
+## The cover is a child with the same shape that only the mask's camera draws.
+## Call it on what is plain and may stand in front of marked things.
+static func cover_accent(node: MeshInstance3D) -> MeshInstance3D:
+	var cover := MeshInstance3D.new()
+	cover.name = "AccentCover"
+	cover.mesh = node.mesh
+	cover.layers = ACCENT_LAYER
+	cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cover.material_override = cover_material()
+	node.add_child(cover)
+	return cover
+
+
+## What a cover wears, for what is not one mesh (the camp's grass).
+static func cover_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://game/shaders/accent_cover.gdshader")
+	return material
 
 
 func _ready() -> void:

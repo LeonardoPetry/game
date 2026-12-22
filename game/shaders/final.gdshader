@@ -97,7 +97,10 @@ void fragment() {
 	ivec2 world_size = textureSize(TEXTURE, 0);
 	ivec2 px = clamp(ivec2(floor(UV * vec2(world_size))), ivec2(0), world_size - 1);
 	vec3 c = texelFetch(TEXTURE, px, 0).rgb;
-	bool marked = texelFetch(accent_mask, px, 0).a > 0.5;
+	// Pure blue is a cover (game/shaders/accent_cover.gdshader): something plain
+	// stands in front of what is marked.
+	vec4 mask = texelFetch(accent_mask, px, 0);
+	bool marked = mask.a > 0.5 && !(mask.b > 0.9 && mask.r < 0.1 && mask.g < 0.1);
 	float threshold = bayer(px, dither_size);
 	// How much nearer the red tones are than the base ones: 0.5 halfway. The edge
 	// of a red light is dithered like any other transition, instead of cut hard.

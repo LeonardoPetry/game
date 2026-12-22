@@ -106,6 +106,9 @@ func test_around_the_cabin_it_gives_way_to_the_cabin_s_own() -> void:
 	for camera: String in ["StopView/Mount/Periscope", "StopView/Mount/Hook/Lens", "VisitorPeriscope"]:
 		var mask := (carriage.get_node(camera) as Camera3D).cull_mask
 		for node: Node in meshes:
+			# Only the accent mask's camera draws a cover (card #97).
+			if node.name.begins_with("AccentCover"):
+				continue
 			assert_eq((node as VisualInstance3D).layers & mask, 0, "%s sees %s" % [camera, node.name])
 	var eyes := (carriage.get_node("Walker") as CabinWalker).eyes
 	assert_ne(eyes.cull_mask & Exterior.SHELL_LAYER, 0, "the windows do not show the shell")

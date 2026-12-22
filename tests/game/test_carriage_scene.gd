@@ -51,7 +51,7 @@ func before_each() -> void:
 	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())
-	Game.start_run(SEED)
+	_start_on_the_road()
 	_carriage = _new_carriage()
 
 
@@ -168,7 +168,7 @@ func test_the_door_waits_for_the_answer_of_whoever_forces_it() -> void:
 	var defs: Array[Resource] = [visitor, load("res://tests/fixtures/portrait_hat_man.tres")]
 	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
-	Game.start_run(SEED)
+	_start_on_the_road()
 	_carriage.free()
 	_carriage = _new_carriage()
 	Game.rules.state.visitors[TEST_VISITOR].nature = VisitorInstance.IMPOSTOR
@@ -184,7 +184,7 @@ func test_the_door_waits_for_the_answer_of_whoever_forces_it() -> void:
 
 func test_the_door_swings_open_for_whoever_goes_in() -> void:
 	for command: Command in [OpenDoor.new(TEST_VISITOR), HoldDoor.new(TEST_VISITOR)]:
-		Game.start_run(SEED)
+		_start_on_the_road()
 		Game.state_changed.emit()
 		_settle()
 		Game.submit(command)
@@ -231,7 +231,7 @@ func test_the_gap_that_sends_the_visitor_away_opens_while_they_go() -> void:
 	var defs: Array[Resource] = [visitor, load("res://tests/fixtures/portrait_hat_man.tres")]
 	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
-	Game.start_run(SEED)
+	_start_on_the_road()
 	_carriage.free()
 	_carriage = _new_carriage()
 	# A human, who leaves with the gap open: an impostor forcing the door swings
@@ -250,7 +250,7 @@ func test_the_gap_that_sends_the_visitor_away_opens_while_they_go() -> void:
 # out of a lens that stayed on where they stood; who is turned away walks out of it.
 func test_the_roof_periscope_follows_whoever_goes_in() -> void:
 	for command: Command in [OpenDoor.new(TEST_VISITOR), HoldDoor.new(TEST_VISITOR)]:
-		Game.start_run(SEED)
+		_start_on_the_road()
 		Game.state_changed.emit()
 		_settle()
 		var roof := _carriage.call(&"visitor_periscope") as SeatedCamera
@@ -503,6 +503,10 @@ func test_the_roof_periscope_sees_the_visitor_and_nothing_of_the_cabin() -> void
 	roof._process(0.0)
 	var portrait := _carriage.get_node("Portrait") as Node3D
 	for node: Node in _carriage.find_children("*", "VisualInstance3D", true, false):
+		# Only the accent mask's camera draws a cover (card #97).
+		if node.name.begins_with("AccentCover"):
+			assert_eq((node as VisualInstance3D).layers & roof.cull_mask, 0)
+			continue
 		var seen := ((node as VisualInstance3D).layers & roof.cull_mask) != 0
 		assert_eq(seen, portrait.is_ancestor_of(node), "%s seen from the roof: %s" % [node.name, seen])
 	var figure := portrait.get_node("Figure") as MeshInstance3D
@@ -567,6 +571,13 @@ func test_the_lightning_shadow_falls_where_the_gap_shows_it() -> void:
 	# Pixels of the 480×270 screen: the shadow must stand clear of the figure
 	# toward the gap, not hide behind it (6 cm to the right gave under 1 px).
 	assert_gt(figure.x - shadow.x, 8.0, "the shadow hides behind the visitor or the door")
+
+
+# A run already out of the refuge, where the door shuts when nobody is at it: at
+# the refuge it stands open to the camp (card #97, test_camp_scene.gd).
+func _start_on_the_road() -> void:
+	Game.start_run(SEED)
+	Game.rules.state.region = &"region.test"
 
 
 func _new_carriage() -> Node3D:

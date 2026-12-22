@@ -52,7 +52,8 @@
 # of its own to bump into (Cabin/Furniture), which the lantern in hand keeps off.
 # Around it stands the carriage as seen from outside (carriage_exterior.gd).
 # The player walks the cabin (card #88, game/carriage/cabin_walker.gd) and stops
-# at its posts: the door, the right window, the periscope hanging from the roof
+# at its posts (at the refuge the door stands open, with nobody knocking, and
+# the player walks out to the camp, card #97, game/refuge/camp.gd): the door, the right window, the periscope hanging from the roof
 # and the hatch in the roof. Each has a spot for the eyes and something the
 # sight finds (an Area3D on the usable layer, its use in the "use" meta);
 # the window's spot leans into the opening and narrows the view (its "fov"
@@ -126,6 +127,14 @@ const DARK_RATE := 2.0
 ## Toward the door as z, toward the back wall HAND_ROOM_BACK (card #128).
 const HAND_ROOM := Vector3(1.06, 1.57, 0.86)
 const HAND_ROOM_BACK := 3.66
+## Walking out to the refuge's camp (card #97) the lantern leaves that room by
+## the door: where the player stands (z) as it begins to, and once it is all out.
+const HAND_LEAVES := -0.55
+const HAND_OUT := -1.45
+## How far to the side of the door the player is off its steps, and it is out.
+const HAND_DOORWAY := Vector2(0.35, 0.6)
+## How far short of what stands in the camp the lantern in hand stops.
+const HAND_OUTSIDE := 0.14
 ## How far off a piece of furniture the lantern's middle stays, to the side and
 ## past its ends, and how fast its room opens again beyond them, in metres to
 ## the side for each along the cabin (card #128).
@@ -195,6 +204,9 @@ var lantern_in_hand := false:
 
 var _gap_open := false
 var _door_open := false
+# At the refuge, with nobody at the door, it stands wide open and the doorway
+# lets the player out to the camp (card #97).
+var _refuge_open := false
 # The visitor the gap and the lantern answer, and the seconds left of their
 # departure when an action sent them away: the portrait still shows them.
 var _shown_visitor := &""
@@ -228,6 +240,7 @@ var _pushed := false
 var _visitor_aim := Vector2.ZERO
 
 @onready var _door_hinge: Node3D = %DoorHinge
+@onready var _doorway: CollisionShape3D = %Doorway
 @onready var _cabin: Node3D = $Cabin
 @onready var _walker: CabinWalker = $Walker
 @onready var _cabin_rest: Vector3 = _cabin.position
@@ -458,6 +471,13 @@ func _refresh() -> void:
 		return
 	_shown_visitor = visitor
 	_door_open = false
+	var was_open := _refuge_open
+	_refuge_open = Game.rules != null and visitor == &"" and Game.rules.current_region() == &""
+	_doorway.set_deferred(&"disabled", _refuge_open)
+	# Only as it shuts: a player leaning on the shut door is as near its wall as
+	# one in the open doorway.
+	if was_open and not _refuge_open:
+		_walker.come_in()
 	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
 	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
 	_raise_carried_off = _raise_carried_off and _lantern_raised
@@ -512,6 +532,31 @@ func _pulled_back(at: Vector3) -> Vector3:
 	return _in_hand_room(inside, cuff)
 
 
+# How far the lantern in hand has left the cabin's room, from 0 to 1: little by
+# little through the open door, and whole anywhere else outside.
+func _hand_out() -> float:
+	var at := _walker.position
+	var by_the_door := smoothstep(HAND_LEAVES, HAND_OUT, at.z)
+	if not _walker.outside():
+		return by_the_door if _refuge_open else 0.0
+	if at.z > CabinWalker.CABIN.end.y:
+		return 1.0
+	return maxf(by_the_door, smoothstep(HAND_DOORWAY.x, HAND_DOORWAY.y, absf(at.x)))
+
+
+# Out in the camp there is no room to keep to, only things to stop short of: a
+# barrel, a tree, the carriage's side.
+func _short_of_things(at: Vector3) -> Vector3:
+	var from := _walker.eyes.global_position
+	var way := at - from
+	var reach := way.length()
+	var query := PhysicsRayQueryParameters3D.create(from, from + way * (1.0 + HAND_OUTSIDE / reach), CabinWalker.WALLS, [_walker.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return at
+	return from + way / reach * maxf((hit["position"] as Vector3).distance_to(from) - HAND_OUTSIDE, 0.0)
+
+
 # The nearest place to this one with room for the lantern, the fist and its cuff,
 # in the cabin as it stands: the siege jolts it.
 func _in_hand_room(at: Vector3, cuff: Vector3) -> Vector3:
@@ -557,7 +602,7 @@ func _furniture_boxes() -> Array[AABB]:
 # there nobody would hold it.
 func _settle(weight: float) -> void:
 	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _knock_strength * _shaking / KNOCK_SECONDS
-	var swing := OPEN_ANGLE if _door_open else (GAP_ANGLE if _gap_open else 0.0)
+	var swing := OPEN_ANGLE if _door_open or _refuge_open else (GAP_ANGLE if _gap_open else 0.0)
 	_door_angle = lerpf(_door_angle, swing, weight)
 	_door_hinge.rotation.y = _door_angle + shake
 	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0
@@ -585,7 +630,8 @@ func _settle(weight: float) -> void:
 	var shoulder := _shoulder.global_position
 	var goal := target.global_position
 	if target == _lantern_in_hand:
-		goal = _pulled_back(goal)
+		var out := _hand_out()
+		goal = _pulled_back(goal).lerp(_short_of_things(goal), out) if out > 0.0 else _pulled_back(goal)
 		# The shoulder goes along: moved apart, the forearm between them turned, and
 		# the fist could spin half a turn (review of #122).
 		shoulder += goal - target.global_position

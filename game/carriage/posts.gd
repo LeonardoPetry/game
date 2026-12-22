@@ -67,6 +67,8 @@ const HANG_LANTERN := &"lantern_hook"
 const WINDOW_CLOTH := &"window_cloth"
 const LEFT_WINDOW_CLOTH := &"left_window_cloth"
 const BENCH := &"bench"
+## A log by the refuge's fire (card #97), sat on as the bench is.
+const LOG_SEAT := &"log_seat"
 ## What the sight says using each thing does (card #103).
 const USE_VERBS := {
 	RunState.POST_DOOR: "ui.use.door",
@@ -76,6 +78,7 @@ const USE_VERBS := {
 	TAKE_LANTERN: "ui.use.take_lantern",
 	HANG_LANTERN: "ui.use.hang_lantern",
 	BENCH: "ui.use.sit",
+	LOG_SEAT: "ui.use.sit_log",
 }
 const COVER_WINDOW_KEY := "ui.use.cover_window"
 const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
@@ -170,7 +173,7 @@ func lantern_in_hand() -> bool:
 
 
 ## Whether the lantern's key puts it out and lights it now: in the hand of a
-## player walking the cabin.
+## player walking, in the cabin or at the camp.
 func shows_lantern_key() -> bool:
 	return Game.rules != null and not covered and post() == RunState.WALKING and lantern_in_hand()
 
@@ -199,7 +202,7 @@ func use(pick: Area3D) -> bool:
 		WINDOW_CLOTH, LEFT_WINDOW_CLOTH:
 			var left := _use_of(pick) == LEFT_WINDOW_CLOTH
 			return Game.submit(UncoverWindow.new(left) if _cloth_is_down(left) else CoverWindow.new(left))
-		BENCH:
+		BENCH, LOG_SEAT:
 			walker.sit_on(pick)
 			return true
 	return enter(_use_of(pick))
@@ -227,7 +230,7 @@ func can_use(pick: Area3D) -> bool:
 			return lantern_in_hand()
 		WINDOW_CLOTH, LEFT_WINDOW_CLOTH:
 			return Game.rules != null
-		BENCH:
+		BENCH, LOG_SEAT:
 			return not walker.seated
 	return not walker.seated and usable(_use_of(pick))
 

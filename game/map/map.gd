@@ -26,6 +26,14 @@ const POINT_RADIUS := 3.0
 const CARRIAGE_RADIUS := 6.0
 const NOTE_WIDTH := 110.0
 
+## The player is down at the refuge's camp (card #97): the carriage waits for
+## them, and the main scene says it as the map opens.
+var player_outside := false:
+	set(value):
+		if value != player_outside:
+			player_outside = value
+			_queue_refresh()
+
 var _region := &""
 # One rebuild per frame however many changes arrive in it (the rumors the main
 # scene tells at the start come one command each).
@@ -39,6 +47,7 @@ var _carriage := Vector2.INF
 @onready var _region_name: Label = %RegionName
 @onready var _places: Control = %Places
 @onready var _set_out: Button = %SetOutButton
+@onready var _set_out_why: Label = %SetOutWhy
 @onready var _return: Button = %ReturnButton
 @onready var _plank_key: KeyCap = $Actions/Planks/Key
 
@@ -118,6 +127,12 @@ func _refresh() -> void:
 	var at_refuge := rules == null or rules.current_region() == &""
 	_region_name.text = region.name_key if region != null else ""
 	_set_out.visible = at_refuge and region != null
+	# Greyed out with the reason beside it, as the door's full cabin is.
+	var why := _why_not_set_out() if _set_out.visible else ""
+	_set_out.disabled = why != ""
+	_set_out.focus_mode = Control.FOCUS_NONE if _set_out.disabled else Control.FOCUS_ALL
+	_set_out_why.text = why
+	_set_out_why.visible = why != ""
 	_return.visible = not at_refuge
 	_return.disabled = rules == null or not rules.can_return_to_refuge()
 	_return.focus_mode = Control.FOCUS_NONE if _return.disabled else Control.FOCUS_ALL
@@ -207,8 +222,15 @@ func _on_focus_changed() -> void:
 	_plank_key.wanted = _set_out.has_focus() or _return.has_focus()
 
 
+# The translation key of what keeps the carriage at the refuge, or "".
+func _why_not_set_out() -> String:
+	if Game.rules != null and not Game.rules.can_set_out():
+		return "ui.map.no_more_expeditions"
+	return "ui.map.go_inside" if player_outside else ""
+
+
 func _on_set_out() -> void:
-	if Game.rules != null and _region != &"":
+	if Game.rules != null and _region != &"" and _why_not_set_out() == "":
 		_move(EnterRegion.new(_region))
 
 

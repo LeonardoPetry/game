@@ -56,6 +56,11 @@ script = ExtResource("3_key_prompt")
 action = &"map_toggle"
 verb_key = "ui.prompt.close"
 
+[node name="SetOutWhy" type="Label" parent="Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
 [node name="Planks" type="HBoxContainer" parent="Actions"]
 layout_mode = 2
 mouse_filter = 2

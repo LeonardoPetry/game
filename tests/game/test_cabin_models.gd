@@ -200,6 +200,9 @@ func test_the_furniture_stands_inside_its_boxes_and_leaves_the_aisle_free() -> v
 		boxes.append((piece.global_transform * AABB(-size / 2.0, size)).grow(0.02))
 	var stray := {}
 	for node: Node in _part("Cabin/FurnitureModel").find_children("*", "MeshInstance3D", true, false):
+		# The accent's cover wears its piece's mesh and is never seen (card #97).
+		if node.name == &"AccentCover":
+			continue
 		for point: Vector3 in _faces(node as Node3D):
 			if point.y < 0.03 or boxes.any(func(box: AABB) -> bool: return box.has_point(point)):
 				continue
@@ -275,6 +278,9 @@ func test_the_rivets_stay_in_their_flat_tone() -> void:
 	for path: String in ["%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Periscope/Body"]:
 		var plain := 0
 		for part: Node in _part(path).find_children("*", "MeshInstance3D", true, false):
+			# The accent's cover wears the same mesh and is never seen (card #97).
+			if part.name == &"AccentCover":
+				continue
 			var mesh := (part as MeshInstance3D).mesh
 			for i: int in mesh.get_surface_count():
 				var material := mesh.surface_get_material(i) as BaseMaterial3D

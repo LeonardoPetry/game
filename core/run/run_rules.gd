@@ -208,6 +208,8 @@ func submit(command: Command) -> bool:
 		applied = _take_lantern_down()
 	elif command is CallFromCrowd:
 		applied = _call_from_crowd((command as CallFromCrowd).visitor_id)
+	elif command is ChooseTraveller:
+		applied = _choose_traveller((command as ChooseTraveller).visitor_id, (command as ChooseTraveller).place)
 	else:
 		push_error("RunRules has no rule for command %s" % command)
 	# Time passes ten times a second, and every screen repaints on
@@ -262,20 +264,79 @@ func room(place: StringName) -> int:
 
 
 ## Who travels in this place, inside or on the step, in id order: only who
-## boarded since the carriage was last at the refuge. Whoever came back stays
-## there until the fogueira (#97) chooses who travels. What the room counts, what
-## a road may befall (card #96) and who the stop's view shows holding the step.
+## boarded at the door or was chosen at the fogueira (card #97) since the
+## carriage was last at the refuge. Whoever came back stays there until the
+## fogueira chooses them again. What the room counts, what a road may befall
+## (card #96) and who the stop's view shows holding the step.
 func travellers(place: StringName) -> Array[StringName]:
 	var boarded := {}
-	for fact: Fact in _facts_since(FactTypes.REFUGE_RETURNED):
+	var since := _facts_since(FactTypes.REFUGE_RETURNED)
+	# Oldest first, so the fogueira's last choice outweighs the ones before it.
+	for i: int in range(since.size() - 1, -1, -1):
+		var fact := since[i]
 		if WENT_IN.has(fact.type) or fact.type == FactTypes.VISITOR_CLIMBED:
 			boarded[fact.args.get("visitor")] = true
+		elif fact.type == FactTypes.TRAVELLER_CHOSEN:
+			boarded[fact.args.get("visitor")] = fact.args.get("place") != ChooseTraveller.STAYS
 	var riding: Array[StringName] = []
 	for def: VisitorDef in _content.visitors():
 		var visitor: VisitorInstance = state.visitors.get(def.id)
-		if visitor != null and visitor.place == place and boarded.has(def.id):
+		if visitor != null and visitor.place == place and boarded.get(def.id, false):
 			riding.append(def.id)
 	return riding
+
+
+## Who sits at the fogueira (card #97), in id order: at the refuge, everyone who
+## went in at the door, inside or on the step, and was not lost since. Away
+## from the refuge, nobody: the fire is the refuge's.
+func at_fire() -> Array[StringName]:
+	var sitting: Array[StringName] = []
+	if state.region != &"":
+		return sitting
+	for def: VisitorDef in _content.visitors():
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and (visitor.place == VisitorInstance.INSIDE or visitor.place == VisitorInstance.ON_STEP):
+			sitting.append(def.id)
+	return sitting
+
+
+## Where one at the fogueira rides in the next expedition: VisitorInstance.INSIDE,
+## VisitorInstance.ON_STEP or ChooseTraveller.STAYS; &"" for one not at it.
+func travel_place(visitor_id: StringName) -> StringName:
+	if not at_fire().has(visitor_id):
+		return &""
+	for place: StringName in [VisitorInstance.INSIDE, VisitorInstance.ON_STEP]:
+		if travellers(place).has(visitor_id):
+			return place
+	return ChooseTraveller.STAYS
+
+
+## Whether the fogueira can send this one to ride in this place now: they sit at
+## it, the place is one to ride in (or staying), it is not where they ride
+## already, and it has room.
+func can_choose_traveller(visitor_id: StringName, place: StringName) -> bool:
+	var current := travel_place(visitor_id)
+	if current == &"" or current == place:
+		return false
+	if place == ChooseTraveller.STAYS:
+		return true
+	return (place == VisitorInstance.INSIDE or place == VisitorInstance.ON_STEP) and has_room(place)
+
+
+## How many expeditions the run still sets out on (BalanceDef.expeditions, card
+## #97): each region entered is one.
+func expeditions_left() -> int:
+	var balance := _content.balance()
+	if balance == null:
+		return 0
+	return maxi(0, balance.expeditions - state.facts.count(FactTypes.REGION_ENTERED))
+
+
+## Whether the carriage can set out from the refuge: it is there, and the run
+## has an expedition left. A catalog without a balance counts none, so a test
+## of the map alone sets out freely.
+func can_set_out() -> bool:
+	return state.region == &"" and (_content.balance() == null or expeditions_left() > 0)
 
 
 ## How the visitor's last encounter at the door ended, as the type of the fact
@@ -1078,6 +1139,10 @@ func _ignored_due() -> void:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	if visitor == null or visitor.place != VisitorInstance.AWAY:
 		return
+	# The refuge is the safe zone (card #97): the door stands open and the player
+	# walks outside, so whoever was ignored there only leaves.
+	if state.region == &"":
+		return
 	match plan:
 		RunState.IGNORED_WAIT:
 			# The siege's crowd is the only way to the door while it lasts (#49).
@@ -1305,9 +1370,20 @@ func _return_to_refuge() -> bool:
 	return true
 
 
+func _choose_traveller(visitor_id: StringName, place: StringName) -> bool:
+	if not can_choose_traveller(visitor_id, place):
+		return false
+	# One who stays keeps the place the last ride left them in: at_fire still
+	# finds them, and travellers leaves them out by the fact.
+	if place != ChooseTraveller.STAYS:
+		state.visitors[visitor_id].place = place
+	_record(FactTypes.TRAVELLER_CHOSEN, {"visitor": visitor_id, "place": place})
+	return true
+
+
 func _enter_region(region_id: StringName) -> bool:
 	var region := _content.region(region_id)
-	if state.region != &"" or region == null or region.map == null or region.map.entry == null:
+	if not can_set_out() or region == null or region.map == null or region.map.entry == null:
 		return false
 	_draw_world(region_id)
 	_leave_with_lantern()

@@ -41,6 +41,10 @@ extends Resource
 ## Feira's siege. Forcing the door asks no room.
 @export_range(0, 10) var inside_room: int = 2
 @export_range(0, 10) var step_room: int = 2
+## How many expeditions a run sets out on (card #97; docs/prototipo.md: 3 through
+## the Feira). Past the last one the carriage stays at the refuge, where the
+## impostor who went in shows (#50).
+@export_range(1, 99) var expeditions: int = 3
 
 @export_group("Hook")
 ## How good the aim must be for the hook to catch, and how well the player must

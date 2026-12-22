@@ -7,7 +7,8 @@
 # in a windowed pass.
 #
 # The figure is drawn in one flat color, with no final shader, so its pixels can
-# be told from the cabin's. The cabin's clock is stopped and moved by hand. The
+# be told from the cabin's, and with no fog, which the refuge's camp has (card
+# #97) and which would change it. The cabin's clock is stopped and moved by hand. The
 # Game autoload is shared by every test file, so its run is put back.
 extends GutTest
 
@@ -23,7 +24,7 @@ const STEPS := 6
 const WHOLE := 0.97
 const MARK := Color(1.0, 0.0, 1.0)
 const MARK_SHADER := "shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D portrait : filter_nearest;
 uniform vec2 size;
 uniform float headroom;
