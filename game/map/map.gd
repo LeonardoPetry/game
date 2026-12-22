@@ -14,8 +14,8 @@
 # the focus: interact presses the focused button, which may be a road's point.
 # Setting out with somebody at the refuge's fire asks who goes first (card #133,
 # game/map/who_goes.gd): the second press of the same plank leaves.
-# After the last expedition the same plank spends the last night (card #50),
-# which ends the run on the morning's page (game/refuge/morning.gd).
+# After the last expedition the same plank spends the last night (card #50): the
+# first press turns it into "End the journey", and the second ends the run on the morning's page (game/refuge/morning.gd).
 # Left out on purpose: the oil each road burns, which only the cabin's flame
 # shows (#57); and a choice among regions, since the prototype has one (docs/prototipo.md): at the refuge
 # the map shows the first region in id order.
@@ -53,7 +53,10 @@ var _region := &""
 # scene tells at the start come one command each).
 var _refresh_queued := false
 
-# When the question of who goes came up, in the engine's milliseconds.
+# The plank asked to spend the last night (card #50): the next press does it.
+var _ending := false
+
+# When the question of who goes, or of the last night, came up, in the engine's milliseconds.
 var _asked_at := 0
 
 @onready var _region_name: Label = %RegionName
@@ -119,6 +122,7 @@ func _process(_delta: float) -> void:
 func _on_visibility_changed() -> void:
 	if not visible:
 		_who_goes.hide()
+		_ending = false
 	_queue_refresh()
 
 
@@ -166,7 +170,7 @@ func _refresh() -> void:
 	var why := _why_not_set_out() if _set_out.visible else ""
 	# With no expedition left, the same plank spends the last night (card #50).
 	var night := _set_out.visible and rules != null and rules.can_spend_last_night()
-	_set_out.text = "ui.map.last_night" if night else "ui.map.set_out"
+	_set_out.text = "ui.map.set_out" if not night else "ui.map.end_journey" if _ending else "ui.map.last_night"
 	_set_out.disabled = why != ""
 	_set_out.focus_mode = Control.FOCUS_NONE if _set_out.disabled else Control.FOCUS_ALL
 	_set_out_why.text = why
@@ -310,8 +314,17 @@ func _why_not_set_out() -> String:
 
 
 func _on_set_out() -> void:
+	if not _in_sight():
+		return
 	if Game.rules != null and Game.rules.can_spend_last_night():
-		_move(SpendLastNight.new())
+		# It ends the run for good, and the plank has the focus as the map opens:
+		# the first press only says so.
+		if not _ending:
+			_ending = true
+			_asked_at = Time.get_ticks_msec()
+			_refresh()
+		elif not _just_asked():
+			_move(SpendLastNight.new())
 		return
 	if Game.rules == null or _region == &"" or _why_not_set_out() != "" or not _in_sight():
 		return
@@ -319,9 +332,13 @@ func _on_set_out() -> void:
 		_who_goes.open()
 		_asked_at = Time.get_ticks_msec()
 		return
-	if _who_goes.visible and Time.get_ticks_msec() - _asked_at < SET_OUT_GUARD_SECONDS * 1000.0:
+	if _who_goes.visible and _just_asked():
 		return
 	_move(EnterRegion.new(_region))
+
+
+func _just_asked() -> bool:
+	return Time.get_ticks_msec() - _asked_at < SET_OUT_GUARD_SECONDS * 1000.0
 
 
 func _on_return() -> void:

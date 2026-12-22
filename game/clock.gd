@@ -5,7 +5,8 @@
 # the pause stops the time; the map, a key and not a post, leaves it running
 # (docs/brainstorm.md, "Andar pela cabine e os postos").
 # Left out on purpose: a cap on a long frame (a hitch, a window dragged). Game
-# time is what the frames lasted, and only the pause (game/ui/pause.gd) stops it.
+# time is what the frames lasted, and only the pause (game/ui/pause.gd) stops it, or the end of the run
+# (game/refuge/morning.gd).
 class_name GameClock
 extends Node
 

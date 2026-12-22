@@ -1,5 +1,5 @@
 # The morning after the last night (card #50; docs/brainstorm.md, "A última
-# noite"): the screen the run ends on. The dark closes, and then one row for each
+# noite"): the screen the run ends on. All goes dark, and then one row for each
 # one the carriage took in says what became of them, with the scene an impostor
 # left behind under theirs. It shows what the core answers (RunRules.morning) and
 # keeps nothing; the main scene starts the next run when asked.
@@ -22,7 +22,7 @@ const FATE_KEYS: Dictionary[StringName, String] = {
 	FactTypes.VISITOR_FELL: "ui.morning.fell",
 	FactTypes.VISITOR_FLED: "ui.morning.fled",
 }
-## How long the dark takes to close, and what is written to come up after it.
+## How long the dark lasts alone, and what is written takes to come up after it.
 const DARK_SECONDS := 1.5
 const WORDS_SECONDS := 0.8
 ## The tones of the talk box (game/map/map.tscn, WhoGoes): names in the lighter.
@@ -31,7 +31,6 @@ const TEXT_TONE := Color("#b68f75")
 
 var _tween: Tween
 
-@onready var _dark: ColorRect = %Dark
 @onready var _page: Control = %Page
 @onready var _rows: VBoxContainer = %Rows
 @onready var _again: Button = %AgainButton
@@ -73,10 +72,11 @@ func _refresh() -> void:
 	# Off until it can be read, so the press that spent the night does not leave it.
 	_again.disabled = true
 	_key.wanted = false
-	_dark.modulate.a = 0.0
 	_page.modulate.a = 0.0
 	_tween = create_tween()
-	_tween.tween_property(_dark, ^"modulate:a", 1.0, DARK_SECONDS)
+	# Dark at once: whoever sat at the fire is already gone from it, and a dark
+	# still closing would show who before the page tells.
+	_tween.tween_interval(DARK_SECONDS)
 	_tween.tween_property(_page, ^"modulate:a", 1.0, WORDS_SECONDS)
 	_tween.tween_callback(_let_leave)
 

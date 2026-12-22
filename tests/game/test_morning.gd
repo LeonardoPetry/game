@@ -64,6 +64,16 @@ func test_with_nobody_let_in_it_says_so() -> void:
 	assert_eq(_texts(page), ["ui.morning.nobody"])
 
 
+# Whoever sat at the fire is gone from it in this same frame: seen under a dark
+# still closing, that told who before the page did.
+func test_the_dark_is_whole_at_once() -> void:
+	_back_with({})
+	var page := _page()
+	Game.submit(SpendLastNight.new())
+	assert_eq((page.get_node("%Dark") as Control).modulate.a, 1.0)
+	assert_eq((page.get_node("%Page") as Control).modulate.a, 0.0)
+
+
 # The press that spent the night is still down when the page comes up.
 func test_the_button_waits_for_the_page_to_be_read() -> void:
 	_back_with({})

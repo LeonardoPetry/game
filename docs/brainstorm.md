@@ -702,7 +702,7 @@ O fim da run do protótipo (card #50). O Matheus aprovou em 22/12 que o impostor
 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
-| Quando (**Proposta**) | De volta da última expedição, a placa Partir do mapa vira "Passar a noite". O jogador escolhe a hora, e pode antes conversar com todos no fogo | A noite cair sozinha na volta: tira a última conversa, quando o jogador já sabe que vai perder alguém |
+| Quando (**Proposta**) | De volta da última expedição, a placa Partir do mapa vira "Passar a noite", e o primeiro aperto só a troca por "Terminar a viagem": o segundo confirma. O jogador escolhe a hora, e pode antes conversar com todos no fogo | A noite cair sozinha na volta: tira a última conversa, quando o jogador já sabe que vai perder alguém |
 | O que o impostor faz (**Proposta**) | Cada impostor que dormiu no refúgio some e leva junto um humano que também estava lá, sorteado. Sem humano, some sozinho | Só ir embora: o erro na porta não custaria nada. Destruir o refúgio: um erro só apagaria todos os acertos |
 | O que ele deixa (**Proposta**) | A cena do "Erro com atraso" da ficha dele (`docs/visitantes.md`), contada em texto na tela de fechamento | As cenas montadas em 3D no acampamento: pedem a boneca, o véu e a máscara modelados. Ficam para um card próprio |
 | A tela de fechamento (**Proposta**) | "De manhã": uma linha para cada um que entrou na carruagem, com o que foi dele (era um impostor, sumiu nesta noite, continua aqui, caiu ou sumiu na estrada), e a placa para começar outra viagem | Uma página de diário: finais e diário estão fora do protótipo (`docs/prototipo.md`). Esta tela não é guardada em lugar nenhum |

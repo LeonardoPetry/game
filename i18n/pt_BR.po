@@ -178,11 +178,11 @@ msgstr "Roda-gigante"
 msgid "map_node.feira.camp.name"
 msgstr "Acampamento"
 
-#. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório até o refúgio (#50).
+#. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório.
 msgid "rumor.feira.carousel_candles.note"
 msgstr "Dizem que ficaram caixas de velas debaixo dos cavalos do carrossel."
 
-#. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório até o refúgio (#50).
+#. Rumor sobre um lugar, anotado no mapa; pode ser mentira (os de pessoas seguem outra regra, brainstorm, "Rumores do refúgio"). Proposta (card #54): texto provisório.
 msgid "rumor.feira.wheel_oil.note"
 msgstr "O carroção de um vendedor de óleo parou ao pé da roda-gigante."
 
@@ -881,3 +881,7 @@ msgstr "O véu está pendurado na janela."
 #. O que o impostor do menino da máscara deixa na última noite.
 msgid "line.masked_boy.morning"
 msgstr "A máscara está no chão, virada para cima, sorrindo."
+
+#. Mapa, no refúgio, depois de apertar Passar a noite: o segundo aperto termina a run.
+msgid "ui.map.end_journey"
+msgstr "Terminar a viagem"

@@ -362,6 +362,17 @@ func test_after_the_last_expedition_the_map_does_not_set_out() -> void:
 	assert_false(_label("SetOutWhy").visible)
 	assert_eq(_button("SetOutButton").text, "ui.map.last_night")
 	assert_false(_button("SetOutButton").disabled)
+	# One press never ends the run: the plank says what it does, and the second
+	# press of it, not a double click, spends the night.
+	_button("SetOutButton").pressed.emit()
+	assert_eq(_button("SetOutButton").text, "ui.map.end_journey")
+	_button("SetOutButton").pressed.emit()
+	assert_false(Game.rules.run_ended(), "a double click")
+	_map.hide()
+	await _open()
+	assert_eq(_button("SetOutButton").text, "ui.map.last_night", "closing the map forgets it")
+	_button("SetOutButton").pressed.emit()
+	await wait_seconds(0.5)
 	_button("SetOutButton").pressed.emit()
 	assert_true(Game.rules.run_ended())
 	assert_eq(Game.rules.state.facts.count(FactTypes.REGION_ENTERED), 1)

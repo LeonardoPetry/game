@@ -166,7 +166,7 @@ view = NodePath("../WorldView/World/Carriage/StopView")
 crosshair = NodePath("../Interface/Crosshair")
 eyepiece = NodePath("../Interface/VisitorEyepiece")
 
+[node name="Morning" parent="." instance=ExtResource("50_morning")]
+
 [node name="InputPrompts" type="Node" parent="."]
 script = ExtResource("15_prompts")
-
-[node name="Morning" parent="." instance=ExtResource("50_morning")]
