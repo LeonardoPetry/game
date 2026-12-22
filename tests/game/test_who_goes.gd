@@ -15,11 +15,13 @@ var _window: SubViewport
 var _map: Control
 var _saved_content: ContentDB
 var _saved_rules: RunRules
+var _saved_locale: String
 
 
 func before_all() -> void:
 	_saved_content = Game.content
 	_saved_rules = Game.rules
+	_saved_locale = TranslationServer.get_locale()
 
 
 func after_all() -> void:
@@ -28,6 +30,10 @@ func after_all() -> void:
 	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
 		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
 		_saved_rules.state_changed.connect(Game.state_changed.emit)
+
+
+func after_each() -> void:
+	TranslationServer.set_locale(_saved_locale)
 
 
 func before_each() -> void:
@@ -63,9 +69,37 @@ func test_setting_out_asks_who_goes_first() -> void:
 	assert_true(_place(A).has_focus(), "a controller has nothing to press")
 	assert_almost_eq((_map.get_node("%Places") as Control).modulate.a, Map.DIMMED, 0.001, "the names read through the list")
 	assert_null(_row(C), "one who was never recruited is asked for")
+	await _wait_the_guard()
 	_set_out().pressed.emit()
 	assert_eq(Game.rules.current_region(), ContentFixture.REGION)
 	assert_false(_who_goes().visible)
+
+
+# The plank that opens the question is the one that answers it, under the same
+# cursor: a double click would leave with everybody still staying.
+func test_a_double_click_does_not_answer_the_question() -> void:
+	await _recruit([A])
+	_set_out().pressed.emit()
+	_set_out().pressed.emit()
+	assert_eq(Game.rules.current_region(), &"", "it left on the second click of the same gesture")
+	assert_true(_who_goes().visible)
+	await _wait_the_guard()
+	_set_out().pressed.emit()
+	assert_eq(Game.rules.current_region(), ContentFixture.REGION)
+
+
+# The run changes under the open question: it goes, and the map does not.
+func test_the_question_goes_when_nobody_is_left_to_choose_for() -> void:
+	await _recruit([A, B])
+	_set_out().pressed.emit()
+	Game.rules.state.visitors[B].place = VisitorInstance.LOST
+	Game.state_changed.emit()
+	assert_null(_row(B), "whoever was lost is still asked for")
+	assert_true(_who_goes().visible)
+	Game.rules.state.visitors[A].place = VisitorInstance.LOST
+	Game.state_changed.emit()
+	assert_false(_who_goes().visible)
+	assert_true(_map.visible)
 
 
 func test_a_press_moves_them_on_and_comes_round() -> void:
@@ -89,7 +123,7 @@ func test_a_full_place_is_passed_over_and_the_room_is_told() -> void:
 	assert_true(_place(C).disabled, "C has nowhere to go")
 	assert_eq(_place(C).focus_mode, Control.FOCUS_NONE)
 	assert_eq((_map.get_node("%RoomInside") as Label).text, tr("ui.who_goes.room_inside").format({"taken": 1, "room": 1}))
-	assert_string_contains((_map.get_node("%RoomOnStep") as Label).text, "1")
+	assert_eq((_map.get_node("%RoomOnStep") as Label).text, tr("ui.who_goes.room_on_step").format({"taken": 1, "room": 1}))
 	_place(A).pressed.emit()
 	assert_eq(Game.rules.travel_place(A), ChooseTraveller.STAYS)
 	assert_false(_place(C).disabled, "the place A left is not offered")
@@ -113,8 +147,8 @@ func test_cancel_goes_back_to_the_map_first() -> void:
 	assert_false(_who_goes().visible, "the question came back with the map")
 
 
-# Everything by the engine's own events: the device's interact on the focused
-# row, down to Set out, and interact again.
+# Everything through the viewport's input, by the actions a controller sends:
+# interact on the focused row, down to Set out, and interact again.
 func test_a_controller_reaches_every_row_and_sets_out() -> void:
 	await _recruit([A, B])
 	_set_out().grab_focus()
@@ -128,6 +162,7 @@ func test_a_controller_reaches_every_row_and_sets_out() -> void:
 	assert_true(_place(B).has_focus(), "down does not reach the next row")
 	_press(&"ui_down")
 	assert_true(_set_out().has_focus(), "down does not reach Set out")
+	await _wait_the_guard()
 	_press(&"interact")
 	assert_eq(Game.rules.current_region(), ContentFixture.REGION)
 	assert_eq(Game.rules.travellers(VisitorInstance.INSIDE), [A] as Array[StringName])
@@ -150,7 +185,6 @@ func test_the_list_of_the_real_visitors_fits_the_screen() -> void:
 		everyone.append(visitor.id)
 	await _recruit(everyone)
 	_set_out().pressed.emit()
-	var previous := TranslationServer.get_locale()
 	for language: String in ["pt_BR", "en"]:
 		TranslationServer.set_locale(language)
 		_map.propagate_notification(NOTIFICATION_TRANSLATION_CHANGED)
@@ -158,7 +192,6 @@ func test_the_list_of_the_real_visitors_fits_the_screen() -> void:
 		var box := _who_goes().get_global_rect()
 		assert_true(Rect2(Vector2.ZERO, WorldView.WORLD_SIZE).encloses(box), "%s: %s runs off the screen" % [language, box])
 		assert_false(box.intersects((_map.get_node("Actions") as Control).get_global_rect()), "%s: it covers Set out" % language)
-	TranslationServer.set_locale(previous)
 
 
 func _recruit(ids: Array[StringName]) -> void:
@@ -167,6 +200,10 @@ func _recruit(ids: Array[StringName]) -> void:
 	Game.state_changed.emit()
 	await wait_process_frames(2)
 	assert_eq(Game.rules.at_fire().size(), ids.size())
+
+
+func _wait_the_guard() -> void:
+	await wait_seconds(Map.SET_OUT_GUARD_SECONDS + 0.1)
 
 
 func _press(action: StringName) -> void:

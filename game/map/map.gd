@@ -26,6 +26,9 @@ const NOTE_WIDTH := 80.0
 const NOTE_MARGIN := 5.0
 ## How much of what is written on the sheet shows under the list of who goes.
 const DIMMED := 0.3
+## How long Set out waits after opening the question before it answers it, so the
+## second click of a double click does not leave with everybody staying.
+const SET_OUT_GUARD_SECONDS := 0.4
 
 ## The map in the player's hands, which this screen writes over. The main scene
 ## gives it; without one (the tests of this screen alone) the names stand where
@@ -47,6 +50,9 @@ var _region := &""
 # One rebuild per frame however many changes arrive in it (the rumors the main
 # scene tells at the start come one command each).
 var _refresh_queued := false
+
+# When the question of who goes came up, in the engine's milliseconds.
+var _asked_at := 0
 
 @onready var _region_name: Label = %RegionName
 @onready var _places: Control = %Places
@@ -302,6 +308,9 @@ func _on_set_out() -> void:
 		return
 	if WhoGoes.needed() and not _who_goes.visible:
 		_who_goes.open()
+		_asked_at = Time.get_ticks_msec()
+		return
+	if _who_goes.visible and Time.get_ticks_msec() - _asked_at < SET_OUT_GUARD_SECONDS * 1000.0:
 		return
 	_move(EnterRegion.new(_region))
 
