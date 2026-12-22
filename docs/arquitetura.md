@@ -217,6 +217,7 @@ Master
 - **Os sons do que acontece** (card #138) ficam em `game/sound/game_sounds.gd`: uma tabela com as gravações, o barramento e o volume de cada som, tocada pelos fatos do núcleo e pelo que a carruagem mostra. Som novo entra nessa tabela. Ficam fora dela a batida, que é de cada visitante (`VisitorDef.knock`), os loops das rodas e da multidão, no mesmo arquivo, e a fogueira, em `game/refuge/camp.gd`. Os volumes são Proposta até os dois ouvirem no jogo.
 - O que tem lugar na cabine (a porta, o teto, as paredes, a escotilha) e a fogueira tocam em 3D (`AudioStreamPlayer3D`), para o jogador se virar para a batida. O céu e a estrada tocam sem lugar.
 - **O som nunca conta o que a tela esconde:** o impostor que se solta, o óleo roubado e o clandestino que sobe não têm som. A batida é de cada visitante (`VisitorDef.knock`), a mesma para o humano e o impostor.
+- **O aplauso do Apresentador** (card #154, Proposta) diz a que distância ele está, por três coisas juntas: volume, brilho e ritmo. Com a porta fechada, o ritmo é o que mais conta. Passa pelo `Door`, porque vem da estrada atrás da porta: abrir a porta deixa todas as palmas mais altas e claras, de propósito, e só o ritmo não muda. Soa igual em qualquer lugar da cabine, para o lugar do jogador não parecer distância dele. Quem bate o ritmo é a perseguição, com `GameSounds.clap` e `seconds_between_claps`.
 - A navegação pelo som (Vale Mudo) entra depois. A estrutura não muda: só os sons de dentro de cada barramento.
 
 ## 13. Pastas e nomes
@@ -294,6 +295,7 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | palco / camada / céu / chão / névoa | `stage` / `layer` / `sky` / `ground` / `fog` |
 | viagem (a carruagem andando na tela) | `ride` |
 | cena de quem é levado (do banco, pela porta) | `taken_scene` |
+| aplauso do Apresentador / uma palma | `applause` / `clap` |
 | parada | `stop` |
 | procurar (na parada) / relâmpago | `search` / `lightning` |
 | clima / seco / chuva / tempestade | `weather` / `dry` / `rain` / `storm` |

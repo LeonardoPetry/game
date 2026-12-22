@@ -4,19 +4,16 @@
 # With "-- --once" it plays once and quits, to be filmed with --write-movie.
 # Someone gets on by the door as in a run, and is then put out of the carriage in
 # the run's state: the rule that will do it comes with its own card. The applause
-# before the scene is the siege's hands, slowly, until there is a take of it.
+# before the scene is his, at the door (card #154).
 # Not part of the game: no scene of it leads here.
 extends Node
 
 const RIDER := &"visitor.lamplighter"
 const SEED := 20261222
-## Seconds between two claps, how many, and the silence after the last.
-const CLAP_EVERY := 1.3
-const CLAPS := 3
+## How many claps, and the silence after the last.
+const CLAPS := 5
 const SILENCE := 1.1
 const AFTER := 2.0
-## Where the applause comes from: the road, past the door.
-const ROAD := Vector3(0.0, 1.3, -4.0)
 
 @onready var _carriage: Node3D = $WorldView/World/Carriage
 @onready var _taken: TakenScene = $WorldView/World/Carriage/TakenScene
@@ -44,8 +41,8 @@ func _show_once() -> void:
 		await get_tree().process_frame
 	walker.angles = Vector2(-0.1, PI * 0.8)
 	for clap: int in CLAPS:
-		await get_tree().create_timer(CLAP_EVERY).timeout
-		(_carriage.get_node("Sounds") as GameSounds).play(GameSounds.SIEGE_HAND, ROAD)
+		await get_tree().create_timer(GameSounds.seconds_between_claps(1.0)).timeout
+		(_carriage.get_node("Sounds") as GameSounds).clap(1.0)
 	await get_tree().create_timer(SILENCE).timeout
 	_taken.play(RIDER)
 	visitor.place = VisitorInstance.AWAY

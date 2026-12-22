@@ -314,6 +314,44 @@ func test_the_fire_of_the_camp_burns_aloud_where_it_is() -> void:
 	assert_false(fire.can_process(), "it burns on while the carriage is away")
 
 
+# Card #154: the applause is the player's only measure of how far the Apresentador
+# is, by three things at once, so one lost in the rain leaves the others.
+func test_the_applause_tells_how_near_he_is() -> void:
+	var was: AudioStreamPlayer3D = null
+	var pause := INF
+	for near: float in [0.0, 0.5, 1.0]:
+		var clap := _sounds.clap(near) as AudioStreamPlayer3D
+		assert_lt(GameSounds.seconds_between_claps(near), pause, "no quicker at %s" % near)
+		pause = GameSounds.seconds_between_claps(near)
+		if was != null:
+			assert_gt(clap.volume_db, was.volume_db, "no louder at %s" % near)
+			assert_gt(clap.attenuation_filter_cutoff_hz, was.attenuation_filter_cutoff_hz, "no clearer at %s" % near)
+		was = clap
+
+
+func test_the_applause_comes_from_the_road_through_the_door() -> void:
+	var clap := _sounds.clap(1.0) as AudioStreamPlayer3D
+	assert_eq(clap.bus, &"Door")
+	assert_lt(clap.position.z, (_carriage.get_node("%DoorPick") as Node3D).position.z)
+	assert_eq(_heard.back(), GameSounds.CLAP)
+
+
+# REGRESSÃO — card #154: the far clap was lost in the rain behind the shut door:
+# too low, and dulled under the little that the door lets through.
+func test_the_far_applause_passes_the_shut_door() -> void:
+	var clap := _sounds.clap(0.0) as AudioStreamPlayer3D
+	assert_gt(clap.volume_db, -6.0)
+	assert_gt(clap.attenuation_filter_cutoff_hz, _carriage.get_script().get_script_constant_map()["MUFFLE_SHUT_HZ"])
+
+
+# Where the player stands in the cabin must not pass for his distance.
+func test_the_applause_is_as_loud_from_the_bench_as_from_the_door() -> void:
+	var clap := _sounds.clap(0.0) as AudioStreamPlayer3D
+	var bench := Vector3(0.0, 1.2, 3.5)
+	assert_gt(clap.unit_size, clap.position.distance_to(bench))
+	assert_eq(clap.max_db, clap.volume_db)
+
+
 func _open_carriage() -> void:
 	_heard.clear()
 	_carriage = (load(CARRIAGE_SCENE) as PackedScene).instantiate()

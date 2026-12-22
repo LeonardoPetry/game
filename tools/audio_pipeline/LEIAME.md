@@ -38,12 +38,13 @@ O original pode ser WAV ou qualquer formato que o PyAV leia, como o MP3 das pré
 ## Sons que tocam uma vez
 
 ```
-python tools/audio_pipeline clip <original> <saida.wav> --start S --end S
-python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S
+python tools/audio_pipeline clip <original> <saida.wav> --start S --end S [--dull HZ]
+python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S [--dull HZ]
 ```
 
 - Corta o trecho, junta os canais num só, faz fades curtos nas pontas e deixa todos no mesmo nível (os 50 ms mais altos em -14 dBFS, pico até -1 dBFS). Assim o volume em `game/sound/game_sounds.gd` diz quão alto é o som no jogo, e não como ele foi gravado.
 - Com `--at`, acha a primeira batida depois de cada início, tira dali uma tomada de `--length` segundos e grava `<saida>_1.wav`, `<saida>_2.wav`...: é como uma caminhada vira passos soltos. Se uma tomada não couber no som, nenhuma é gravada.
+- Com `--dull HZ`, tira os agudos acima dessa frequência antes de nivelar: é como a palma de mão nua do original vira a da luva do Apresentador (card #154).
 - O comando de cada som do jogo está na coluna `alteracoes` do `creditos/sons.csv`.
 
 ## Vozes dos visitantes

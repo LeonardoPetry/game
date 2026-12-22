@@ -115,6 +115,31 @@ class ClipCommandTest(unittest.TestCase):
         names = sorted(n for n in os.listdir(self.dir.name) if n.startswith("step"))
         self.assertEqual(["step_1.wav", "step_2.wav", "step_3.wav"], names)
 
+    def test_dull_takes_the_highs_out_and_keeps_the_level(self):
+        t = np.arange(4 * RATE) / RATE
+        both = 0.1 * (np.sin(2 * np.pi * 400 * t) + np.sin(2 * np.pi * 6000 * t))
+        loop.write_wav(self.src, both[:, None], RATE)
+        highs = {}
+        for name, extra in (("plain", ()), ("gloved", ("--dull", "1200")), ("thick", ("--dull", "700"))):
+            out = os.path.join(self.dir.name, name + ".wav")
+            result = run("clip", self.src, out, "--start", "1", "--end", "2", *extra)
+            self.assertEqual(0, result.returncode, result.stderr)
+            y, _ = loop.read_wav(out)
+            self.assertAlmostEqual(clip.TARGET_DB, clip.loudness(y[:, 0], RATE), delta=0.2)
+            spectrum = np.abs(np.fft.rfft(y[:, 0]))
+            highs[name] = spectrum[6000] / spectrum[400]
+        self.assertAlmostEqual(1.0, highs["plain"], delta=0.05)
+        self.assertLess(highs["gloved"], 0.05)
+        self.assertLess(highs["thick"], highs["gloved"] / 2)
+
+    def test_dull_out_of_range_exits_with_a_message(self):
+        out = os.path.join(self.dir.name, "clap.wav")
+        for cutoff in ("0", "24000"):
+            result = run("clip", self.src, out, "--start", "1", "--end", "2", "--dull", cutoff)
+            self.assertNotEqual(0, result.returncode, cutoff)
+            self.assertIn("erro:", result.stderr)
+            self.assertFalse(os.path.exists(out))
+
     def test_a_bad_take_writes_none(self):
         out = os.path.join(self.dir.name, "step.wav")
         result = run("clip", self.src, out, "--at", "0.5,3.9", "--length", "0.4")

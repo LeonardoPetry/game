@@ -44,6 +44,17 @@ def attack(samples, rate, near, length):
     return max(0.0, near + hit * window / rate - LEAD_S)
 
 
+def dull(samples, rate, cutoff):
+    """The sound without its highs, 12 dB less for each octave above cutoff (Hz):
+    a gloved hand out of a bare one (card #154). Before the level is set, so what
+    the shut door lets through comes out louder."""
+    if not 0 < cutoff < rate / 2:
+        raise ValueError("--dull de %g Hz fora de 0 a %g Hz" % (cutoff, rate / 2))
+    freq = np.fft.rfftfreq(len(samples), 1 / rate)
+    gain = 1 / np.sqrt(1 + (freq / cutoff) ** 4)
+    return np.fft.irfft(np.fft.rfft(samples, axis=0) * gain[:, None], len(samples), axis=0)
+
+
 def make(samples, rate, start, end):
     """The sound from start to end (seconds), mono, faded and at TARGET_DB."""
     first, last = int(round(start * rate)), int(round(end * rate))
