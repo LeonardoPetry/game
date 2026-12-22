@@ -843,12 +843,11 @@ func test_the_line_is_spelled_out_letter_by_letter() -> void:
 	assert_eq(greeting.visible_ratio, 1.0, "the same line was spelled again")
 
 
-# The visitor speaks each line in their voice as it is spelled (card #46): one
-# syllable per word start and each few letters, all of them by the time the
-# line is whole. The fixture's syllables are silent.
+# The visitor murmurs each line in their voice while it is spelled (cards #46
+# and #111), and is silent once it is whole.
 # The mother's own voice is put back: the .tres is cached and shared by every
 # test that loads it.
-func test_the_visitor_speaks_the_line_in_their_voice() -> void:
+func test_the_visitor_murmurs_while_the_line_is_spelled() -> void:
 	_meet_the_mother()
 	var def := Game.content.visitor(&"visitor.mother")
 	var own := def.voice
@@ -856,13 +855,13 @@ func test_the_visitor_speaks_the_line_in_their_voice() -> void:
 	_button("TalkButton").pressed.emit()
 	var greeting := _label("Greeting")
 	var voice := _door.find_child("Voice", true, false) as VisitorVoice
-	var expected := VisitorVoice.syllable_letters(tr(greeting.text), def.voice.letters_per_syllable).size()
+	await wait_physics_frames(5)
+	assert_lt(greeting.visible_ratio, 1.0, "the line was whole too soon to check")
+	assert_true(voice.murmuring(), "silent while the line is spelled")
 	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
-	await wait_physics_frames(2)
+	await wait_seconds(VisitorVoice.FADE_OUT + 0.2)
 	def.voice = own
-	assert_not_null(voice, "the door has no voice")
-	if voice != null:
-		assert_eq(voice.spoken, expected, "the voice and the letters went apart")
+	assert_false(voice.murmuring(), "the voice went on past the line")
 
 
 # REGRESSÃO — card #104: the visitor's reactions (the mood, the sore point, the
@@ -897,7 +896,7 @@ func test_the_reactions_stand_apart_from_the_dialogue() -> void:
 
 
 # Card #89: completing the line cuts its voice too, so voice and text never part
-# (card #46): no syllable of the rest is heard after the click.
+# (card #46).
 func test_completing_the_line_cuts_the_voice() -> void:
 	_meet_the_mother()
 	var def := Game.content.visitor(&"visitor.mother")
@@ -905,14 +904,12 @@ func test_completing_the_line_cuts_the_voice() -> void:
 	def.voice = ContentFixture.voice()
 	_button("TalkButton").pressed.emit()
 	var voice := _door.find_child("Voice", true, false) as VisitorVoice
-	var whole := VisitorVoice.syllable_letters(tr(_label("Greeting").text), def.voice.letters_per_syllable).size()
+	assert_true(voice.murmuring(), "the line started in silence")
 	_button("TalkButton").pressed.emit()
-	var at_click := voice.spoken
-	voice.advance(60.0)
+	voice.advance(VisitorVoice.FADE_HUSH)
 	def.voice = own
 	assert_eq(_label("Greeting").visible_ratio, 1.0)
-	assert_eq(voice.spoken, at_click, "the voice went on past the click")
-	assert_lt(voice.spoken, whole, "the whole line was heard before the click")
+	assert_false(voice.murmuring(), "the voice went on past the click")
 
 
 func test_a_visitor_without_a_voice_says_the_line_in_silence() -> void:
@@ -924,7 +921,7 @@ func test_a_visitor_without_a_voice_says_the_line_in_silence() -> void:
 	var greeting := _label("Greeting")
 	await wait_until(func() -> bool: return greeting.visible_ratio == 1.0, DoorScreen.LETTER_TIME * tr(greeting.text).length() * 3.0)
 	def.voice = own
-	assert_eq((_door.find_child("Voice", true, false) as VisitorVoice).spoken, 0)
+	assert_false((_door.find_child("Voice", true, false) as VisitorVoice).murmuring())
 
 
 # REGRESSÃO — review of #83, finding 3: the line was spelled while the player
@@ -1490,10 +1487,6 @@ func _meet_the_mother(before: Array[String] = []) -> void:
 	for key: String in before + ["mother"] as Array[String]:
 		defs.append(load("res://content/regions/feira/visitor_%s.tres" % key))
 		defs.append(load("res://content/regions/feira/portrait_%s.tres" % key))
-		# The bank the voice draws from (card #46), once however many share it.
-		var bank := (defs[-2] as VisitorDef).voice.bank
-		if not defs.has(bank):
-			defs.append(bank)
 	_add_door_content(defs)
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	assert_eq(Game.content.errors, PackedStringArray())

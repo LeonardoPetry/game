@@ -625,9 +625,9 @@ func _show_sighs(def: VisitorDef) -> void:
 
 
 # A new line is spelled out letter by letter, as it is heard through the door,
-# and the visitor's voice murmurs it in step (card #46); the same line is not
-# spelled again on each refresh. Spelled again at the door, it is heard again:
-# the voice follows the letters, so the two never part.
+# and the visitor's voice murmurs for as long (cards #46 and #111); the same line
+# is not spelled again on each refresh. Spelled again at the door, it is heard
+# again: the voice lasts what the letters do, so the two never part.
 func _say(text: String) -> void:
 	_greeting.text = text
 	if text == _spoken_text:

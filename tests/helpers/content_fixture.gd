@@ -134,20 +134,19 @@ static func portrait(id: StringName = &"portrait.a") -> PortraitDef:
 	return def
 
 
-# A steady voice over a bank of two silent syllables and a silent whisper
-# (card #46): enough for the catalog and for the door's rhythm, which never
-# needs to hear them. No nerves, no whispers, no tremble: the tests that want
-# them set them.
-static func voice(bank_id: StringName = &"syllables.a") -> VoiceDef:
-	var bank := SyllableBankDef.new()
-	bank.id = bank_id
-	bank.syllables = [AudioStreamWAV.new(), AudioStreamWAV.new()]
-	bank.whispers = [AudioStreamWAV.new()]
+# A silent murmur of a second that repeats (card #111): enough for the catalog
+# and for the door, whose tests never need to hear it.
+static func voice() -> VoiceDef:
+	var murmur := AudioStreamWAV.new()
+	murmur.format = AudioStreamWAV.FORMAT_16_BITS
+	murmur.mix_rate = 24000
+	var silence := PackedByteArray()
+	silence.resize(48000)
+	murmur.data = silence
+	murmur.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	murmur.loop_end = 24000
 	var def := VoiceDef.new()
-	def.bank = bank
-	def.pitch_low = 0.9
-	def.pitch_high = 1.1
-	def.letters_per_syllable = 3
+	def.murmur = murmur
 	return def
 
 

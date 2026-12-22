@@ -1,21 +1,15 @@
-# The voice of the visitor at the door (card #46; docs/brainstorm.md, "Som e
-# vozes"): not words, a murmur of the syllables two people recorded. The door
-# spells each line letter by letter, and the voice speaks in step with it: a
-# syllable when the first letter of a word appears, then one each few letters
-# of the word (the VoiceDef's pace), each drawn at random from the voice's bank
-# at a pitch drawn in its range. Punctuation and spaces only spend their letter
-# of time, so a comma is a breath.
-# The game is horror, and the first version, steady and sing-song, sounded like
-# a toy (Matheus, card #46). So the voice is of someone afraid: some syllables
-# come whispered, the pitch wavers inside each one (tremble), and the pace
-# stumbles (nerves): syllables come late, some are swallowed, some stutter.
-# A syllable rings out under the next instead of being cut: each plays as its
-# own voice of an AudioStreamPolyphonic, since setting a player's stream stops
-# what it plays. The Voices bus adds a room around them before the door's
-# low-pass (docs/arquitetura.md, section 12).
-# Which syllable, which pitch and every stumble is decoration (section 6): drawn
-# from a generator of its own, never one of the run's, so the voice touches no
-# rule.
+# The voice of the visitor at the door (cards #46 and #111; docs/brainstorm.md,
+# "Som e vozes"): not words, a murmur. The door spells each line letter by
+# letter, and the voice sounds from the first letter to the last, without a
+# pause: it does not follow the words. The first version did, a syllable per
+# word, and the syllables cut one another dry (Leonardo, card #111).
+# Each character's murmur is one sound that repeats, made of recorded syllables
+# by python tools/audio_pipeline murmur, its glide and its breath already in it.
+# Here it only starts somewhere in the middle, so two lines are not alike, falls
+# a little along the line and fades at both ends. The Voices bus adds a room
+# around it before the door's low-pass (docs/arquitetura.md, section 12).
+# Where it starts is decoration (section 6): drawn from a generator of its own,
+# never one of the run's, so the voice touches no rule.
 #
 # Left out on purpose: the voice tells (a pitch that slips, speech that comes
 # from the wrong place), which the core still tells in words, and the voice
@@ -24,50 +18,27 @@ class_name VisitorVoice
 extends AudioStreamPlayer
 
 const BUS := &"Voices"
-## How late a fully nervous syllable may come, in letters after its own.
-const NERVOUS_DELAY_LETTERS := 1.5
-## At full nerves, the chance a syllable is swallowed and the chance it
-## stutters: said again right after itself. The first one of a line is always
-## said, on time, so the voice answers when the line appears.
-const NERVOUS_SWALLOW := 0.15
-const NERVOUS_STUTTER := 0.2
-## How soon a stutter repeats its syllable, in seconds.
-const STUTTER_GAP := 0.07
-## The tremble's two waves: a quick shiver over a slower sway, so the waver
-## never settles into a siren's even beat.
-const SHIVER_HZ := 6.3
-const SWAY_HZ := 1.7
-## Enough to let one syllable ring under the next: more piles them up. The
-## oldest is cut when a new one needs its place.
-const RINGING_SYLLABLES := 2
+## Seconds from silence to the voice, and back once the line ends.
+const FADE_IN := 0.12
+const FADE_OUT := 0.25
+## The same when the player completes the line: at once, but without a click.
+const FADE_HUSH := 0.06
+## The pitch at the end of a line, against its start: a semitone and a half down.
+const LINE_FALL := 0.917
 
-## How many syllables of the current line have played. A hushed line keeps its
-## count; the next line starts it over.
-var spoken := 0
-## The last syllable drawn and the pitch it sounds at now, tremble included.
-## Read by the tests, which cannot hear.
-var last_syllable: AudioStream
-var last_pitch := 1.0
-
-var _voice: VoiceDef
-# When each syllable of the line plays, in seconds from its first letter, in
-# order; a stutter repeats the stream of the one before it.
-var _times := PackedFloat32Array()
-var _stutters: Array[bool] = []
+# How long the line takes to spell and how much of it has passed.
+var _seconds := 0.0
 var _elapsed := 0.0
-# The syllables still sounding, oldest first: their id in the polyphonic
-# playback and the pitch each was drawn at, before the tremble.
-var _ringing_ids: Array[int] = []
-var _ringing_pitches: Array[float] = []
-var _playback: AudioStreamPlaybackPolyphonic
+var _volume_db := 0.0
+# From 0 (silent) to 1, and how much of it goes away each second once the line
+# is over.
+var _loudness := 0.0
+var _fading := 1.0 / FADE_OUT
 var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	bus = BUS
-	var voices := AudioStreamPolyphonic.new()
-	voices.polyphony = RINGING_SYLLABLES
-	stream = voices
 	_rng.randomize()
 	set_process(false)
 
@@ -76,138 +47,73 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
-## The letters of a line where a syllable starts: the first letter of each word,
-## then each letters_per_syllable letters of the word. Digits are spoken too.
-static func syllable_letters(text: String, letters_per_syllable: int) -> PackedInt32Array:
-	var starts := PackedInt32Array()
-	var into_word := -1
-	for i: int in text.length():
-		var c := text[i]
-		if c.to_upper() == c.to_lower() and not c.is_valid_int():
-			into_word = -1
-			continue
-		into_word += 1
-		if into_word % letters_per_syllable == 0:
-			starts.append(i)
-	return starts
-
-
-## Fixes the voice's draws, so a test hears the same stumbles each time.
-func seed_decoration(value: int) -> void:
-	_rng.seed = value
-
-
-## Speaks a line the door spells at letter_time seconds a letter, from its first
-## letter. A voice that is missing, or that the catalog refuses, says nothing.
+## Murmurs for as long as the door takes to spell the text, at letter_time
+## seconds a letter. A voice that is missing, or that the catalog refuses, and a
+## text without letters say nothing.
 func say(text: String, voice: VoiceDef, letter_time: float) -> void:
-	hush()
-	spoken = 0
 	if voice != null:
 		# The game logs catalog errors and carries on: a refused voice would
-		# draw from nothing here.
+		# play nothing, or stop halfway.
 		var problems := ContentDB.check_voice(&"door", voice)
 		if not problems.is_empty():
 			push_error("; ".join(problems))
 			voice = null
-	if voice == null:
+	if voice == null or not _has_letters(text):
+		hush()
 		return
-	_voice = voice
-	_schedule(syllable_letters(text, voice.letters_per_syllable), letter_time)
-	volume_db = voice.volume_db
-	set_process(true)
-	advance(0.0)
-
-
-## How many syllables are sounding now.
-func ringing() -> int:
-	var count := 0
-	for id: int in _ringing_ids:
-		if _playback != null and _playback.is_stream_playing(id):
-			count += 1
-	return count
-
-
-## Stops the line where it is: the syllables sounding are cut too.
-func hush() -> void:
-	stop()
-	_playback = null
-	_ringing_ids = []
-	_ringing_pitches = []
-	set_process(false)
-	_voice = null
-	_times = PackedFloat32Array()
-	_stutters = []
+	_seconds = text.length() * letter_time
 	_elapsed = 0.0
+	_fading = 1.0 / FADE_OUT
+	_volume_db = voice.volume_db
+	if not playing or stream != voice.murmur:
+		_loudness = 0.0
+		stream = voice.murmur
+		play(_rng.randf() * voice.murmur.get_length())
+	_apply()
+	set_process(true)
 
 
-## Moves the line on by seconds, playing every syllable due by then and
-## wavering the pitch of the one playing. Public for the tests, which drive time
-## by hand.
+## Whether it can be heard, the fade at the end of a line included.
+func murmuring() -> bool:
+	return playing
+
+
+## From 0 (silent) to 1 (the voice's own volume). Read by the tests, which
+## cannot hear.
+func loudness() -> float:
+	return _loudness
+
+
+## Ends the line where it is.
+func hush() -> void:
+	_elapsed = _seconds
+	_fading = 1.0 / FADE_HUSH
+
+
+## Moves the line on by seconds. Public for the tests, which drive time by hand.
 func advance(seconds: float) -> void:
-	if _voice == null:
-		return
-	_elapsed += seconds
-	# A hair of slack: the door's tween and this clock add up the same frames,
-	# and a letter due exactly now must not wait a frame for rounding.
-	while spoken < _times.size() and _times[spoken] <= _elapsed + 0.0001:
-		if not _stutters[spoken] or last_syllable == null:
-			last_syllable = _draw_syllable()
-			last_pitch = _rng.randf_range(_voice.pitch_low, _voice.pitch_high)
-		_sound(last_syllable, last_pitch)
-		spoken += 1
-	var waver := 1.0 + _voice.tremble * _waver(_elapsed)
-	for i: int in _ringing_ids.size():
-		_playback.set_stream_pitch_scale(_ringing_ids[i], _ringing_pitches[i] * waver)
-	if not _ringing_pitches.is_empty():
-		last_pitch = _ringing_pitches[-1] * waver
-	# The last syllables keep wavering until they end.
-	if spoken >= _times.size() and ringing() == 0:
+	if not playing:
 		set_process(false)
-
-
-func _sound(syllable: AudioStream, pitch: float) -> void:
-	if _playback == null:
-		play()
-		_playback = get_stream_playback() as AudioStreamPlaybackPolyphonic
-	if _playback == null:
 		return
-	if _ringing_ids.size() >= RINGING_SYLLABLES:
-		_playback.stop_stream(_ringing_ids.pop_front())
-		_ringing_pitches.pop_front()
-	var id := _playback.play_stream(syllable, 0.0, 0.0, pitch)
-	if id != AudioStreamPlaybackPolyphonic.INVALID_ID:
-		_ringing_ids.append(id)
-		_ringing_pitches.append(pitch)
+	var speaking := clampf(_seconds - _elapsed, 0.0, seconds)
+	_elapsed += speaking
+	_loudness = minf(1.0, _loudness + speaking / FADE_IN)
+	_loudness -= (seconds - speaking) * _fading
+	# A hair of slack: a fade added up frame by frame may miss zero by rounding.
+	if _loudness <= 0.0001 and seconds > speaking:
+		_loudness = 0.0
+		stop()
+		set_process(false)
+	_apply()
 
 
-# Laid out once a line, so a nervous line keeps its stumbles however the frames
-# fall.
-func _schedule(starts: PackedInt32Array, letter_time: float) -> void:
-	var entries: Array[Vector2] = []
-	for k: int in starts.size():
-		var at := starts[k] * letter_time
-		if k > 0:
-			if _rng.randf() < _voice.nerves * NERVOUS_SWALLOW:
-				continue
-			at += _rng.randf() * _voice.nerves * NERVOUS_DELAY_LETTERS * letter_time
-		entries.append(Vector2(at, 0.0))
-		if k > 0 and _rng.randf() < _voice.nerves * NERVOUS_STUTTER:
-			entries.append(Vector2(at + STUTTER_GAP, 1.0))
-	# A late syllable may land after the next one's time; sorted by time, a
-	# stutter may then follow another syllable, which it repeats instead.
-	entries.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
-	for entry: Vector2 in entries:
-		_times.append(entry.x)
-		_stutters.append(entry.y > 0.0)
+func _apply() -> void:
+	volume_db = _volume_db + linear_to_db(maxf(_loudness, 0.001))
+	pitch_scale = lerpf(1.0, LINE_FALL, _elapsed / _seconds if _seconds > 0.0 else 1.0)
 
 
-func _draw_syllable() -> AudioStream:
-	var pool := _voice.bank.syllables
-	if _voice.whisper_chance > 0.0 and _rng.randf() < _voice.whisper_chance:
-		pool = _voice.bank.whispers
-	return pool[_rng.randi_range(0, pool.size() - 1)]
-
-
-# Between -1 and 1: the shiver over the sway, weighted to stay inside.
-static func _waver(time: float) -> float:
-	return 0.7 * sin(TAU * SHIVER_HZ * time) + 0.3 * sin(TAU * SWAY_HZ * time + 1.3)
+func _has_letters(text: String) -> bool:
+	for c: String in text:
+		if c.to_upper() != c.to_lower() or c.is_valid_int():
+			return true
+	return false

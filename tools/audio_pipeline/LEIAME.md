@@ -1,6 +1,6 @@
-# Pipeline de som (cards #38 e #46)
+# Pipeline de som (cards #38, #46 e #111)
 
-Tem dois trabalhos: o ambiente em loop (`loop`, card #38) e as sílabas das vozes (`syllables` e `bank`, card #46).
+Tem dois trabalhos: o ambiente em loop (`loop`, card #38) e as sílabas das vozes (`syllables` e `murmur`, cards #46 e #111).
 
 ## Ambiente em loop
 
@@ -15,7 +15,7 @@ Não normaliza o volume: a mistura foi escolhida de ouvido sobre os originais, e
 
 ## Instalar
 
-O mesmo do pipeline de arte (`tools/art_pipeline/LEIAME.md`): Python 3.12 ou mais novo, com `python -m pip install -r tools/requirements.txt`. Daqui, só o numpy e o PyAV (`av`) são usados. O PyAV traz o próprio ffmpeg e só é carregado para ler os m4a das sílabas, que o Gravador de Som do Windows grava em AAC.
+O mesmo do pipeline de arte (`tools/art_pipeline/LEIAME.md`): Python 3.12 ou mais novo, com `python -m pip install -r tools/requirements.txt`. Daqui, só são usados o numpy, o PyAV (`av`) e o Praat (`praat-parselmouth`, no murmúrio). O PyAV traz o próprio ffmpeg e só é carregado para ler os m4a das sílabas, que o Gravador de Som do Windows grava em AAC.
 
 ## Usar
 
@@ -45,14 +45,23 @@ python tools/audio_pipeline syllables <bruto.wav|bruto.m4a> <pasta> [--start S] 
 - Os arquivos saem como `<sílaba>_<n>.wav`, com `n` de `--first-take` (padrão 1) a `--first-take + 2`. Uma segunda tomada da mesma pessoa começa em 4, para não sobrescrever a primeira.
 - `--rate` é a taxa de saída (padrão 24000): a voz passa pelo passa-baixa da porta, e 24 kHz cobre até 12 kHz.
 - Se o trecho não tiver exatamente 90 sílabas, nada é gravado, e o erro diz quantas achou: uma sílaba a mais ou a menos trocaria o nome de todas as seguintes.
-- Se algum arquivo do corte já existir na pasta, nada é gravado: para cortar de novo, apague o corte antigo antes. Assim uma segunda tomada com `--first-take` errado não sobrescreve a primeira, e um corte de sussurros que acha menos não deixa sobra antiga para o banco.
-- Com `--whisper`, o trecho é o dos sussurros: vale qualquer contagem, porque alguns são fracos demais para o volume separar e a voz os sorteia, e os arquivos saem como `whisper_<n>.wav`, de `--first-take` em diante.
+- Se algum arquivo do corte já existir na pasta, nada é gravado: para cortar de novo, apague o corte antigo antes. Assim uma segunda tomada com `--first-take` errado não sobrescreve a primeira, e um corte de sussurros que acha menos não deixa sobra antiga na pasta.
+- Com `--whisper`, o trecho é o dos sussurros: vale qualquer contagem, porque alguns são fracos demais para o volume separar e o murmúrio os sorteia, e os arquivos saem como `whisper_<n>.wav`, de `--first-take` em diante.
 
-Depois, o `bank` escreve o banco que o jogo lê (`SyllableBankDef`), com cada WAV da pasta pelo caminho `res://`, e os `whisper_*` numa lista à parte. Rode da raiz do repo, que é de onde o caminho é contado:
+## Murmúrio das vozes
+
+O `murmur` junta as sílabas suaves de uma pasta cortada (m, n, l e h) num som só, sem pausas, que o jogo repete enquanto a fala aparece. Os sussurros da mesma pasta entram por baixo, como sopro:
 
 ```
-python tools/audio_pipeline bank <pasta> <saida.tres> --id syllables.<nome>
+python tools/audio_pipeline murmur <pasta> <saida.wav> --pitch HZ --formant R --melody SEMITONS --drift VEZES --breath 0..1 [--slow R] [--seconds S] [--seed N]
 ```
+
+- `--pitch`: o tom médio. `--formant`: a ressonância da garganta contra a gravação (1,15 para uma mulher, abaixo de 1 para uma voz mais escura). Subir só o tom soa como desenho animado.
+- `--melody` e `--drift`: quantos semitons o tom passeia para cada lado, e quantas voltas dá por segundo.
+- `--breath`: a parte de sussurro. `--slow` (padrão 1.3): quantas vezes cada som fica mais longo.
+- A mesma `--seed` (padrão 1) dá sempre o mesmo arquivo. Se a saída já existir, nada é gravado.
+
+No Godot, o `.import` do murmúrio precisa de `edit/loop_mode=2`, como o do ambiente. O catálogo recusa um murmúrio em WAV que não se repete.
 
 Os comandos usados em cada gravação estão em `som/silabas/LEIAME.md`.
 

@@ -1,6 +1,5 @@
 # Cuts the voices' syllables (card #46) out of a raw take of som/silabas
-# (card #37), one file per syllable, and writes the bank the game draws them
-# from.
+# (card #37), one file per syllable, which murmur.py joins into the voices.
 #
 # Why it exists: each take is one long file with the 30 syllables of the
 # script, three times each, a pause between them. The game needs them apart,
@@ -39,8 +38,8 @@ PAD_BEFORE_S = 0.02
 PAD_AFTER_S = 0.03
 FADE_IN_S = 0.005
 FADE_OUT_S = 0.03
-# One level for every syllable, whoever recorded it; the voice's volume lives
-# in its VoiceDef, in decibels.
+# One level for every syllable, whoever recorded it; a voice's volume in the
+# game lives in its VoiceDef, in decibels.
 TARGET_RMS_DB = -20.0
 PEAK_DB = -1.0
 
@@ -136,32 +135,3 @@ def whisper_names(count, first):
     if count < 1:
         raise ValueError("nenhum sussurro entre --start e --end")
     return ["whisper_%d" % (first + n) for n in range(count)]
-
-
-def bank_tres(bank_id, game_paths, whisper_paths=()):
-    """The text of a SyllableBankDef (.tres) listing the syllables, and the
-    whispers apart, by path. Godot fills in the uids the next time the editor
-    saves it; a path is enough to load it."""
-    every = list(game_paths) + list(whisper_paths)
-    lines = [
-        '[gd_resource type="Resource" script_class="SyllableBankDef" load_steps=%d format=3]' % (len(every) + 2),
-        "",
-        '[ext_resource type="Script" path="res://content/defs/syllable_bank_def.gd" id="1"]',
-    ]
-    for n, path in enumerate(every, start=2):
-        lines.append('[ext_resource type="AudioStream" path="%s" id="%d"]' % (path, n))
-
-    def refs(first, count):
-        return ", ".join('ExtResource("%d")' % n for n in range(first, first + count))
-
-    lines += [
-        "",
-        "[resource]",
-        'script = ExtResource("1")',
-        'id = &"%s"' % bank_id,
-        "syllables = Array[AudioStream]([%s])" % refs(2, len(game_paths)),
-    ]
-    if whisper_paths:
-        lines.append("whispers = Array[AudioStream]([%s])" % refs(2 + len(game_paths), len(whisper_paths)))
-    lines.append("")
-    return "\n".join(lines)

@@ -1,6 +1,6 @@
 # Sílabas das vozes (card #37)
 
-Gravações brutas das sílabas que viram as vozes dos visitantes. O jogo muda o tom e a velocidade de cada uma para tirar uma dúzia de vozes de duas pessoas, sem licença para checar (`docs/brainstorm.md`, "Som e vozes"). O card #46 cortou as sílabas faladas em arquivos separados (veja "Corte", no fim). O registro de cada arquivo está em `som/registro.csv`.
+Gravações brutas das sílabas que viram as vozes dos visitantes. A ferramenta de som muda o tom e a ressonância delas para tirar uma dúzia de vozes de duas pessoas, sem licença para checar (`docs/brainstorm.md`, "Som e vozes"). O card #46 cortou as sílabas em arquivos separados ("Corte") e o #111 as juntou num murmúrio por personagem ("Vozes"). O registro de cada arquivo está em `som/registro.csv`.
 
 ## Roteiro (Proposta, 15/12; os dois gravam igual)
 
@@ -29,20 +29,29 @@ O Matheus gravou o roteiro duas vezes, por garantia, no PC, com um microfone Fif
 
 ## Corte (card #46)
 
-Cada tomada passou pelo `syllables` da ferramenta de som (`tools/audio_pipeline/LEIAME.md`), só no trecho falado, e cada pasta virou um banco do jogo. Da raiz do repo:
+Cada tomada passou pelo `syllables` da ferramenta de som (`tools/audio_pipeline/LEIAME.md`), só no trecho falado, e cada pasta é a matéria-prima das vozes (veja "Vozes", no fim). Da raiz do repo:
 
 ```
-python tools/audio_pipeline syllables som/silabas/leonardo_bruto.wav assets/audio/voices/leonardo --start 5.0 --end 121.0
-python tools/audio_pipeline syllables som/silabas/matheus_bruto_1.m4a assets/audio/voices/matheus --start 5.0 --end 103.8 --first-take 1
-python tools/audio_pipeline syllables som/silabas/matheus_bruto_2.m4a assets/audio/voices/matheus --start 0 --end 94.8 --first-take 4
-python tools/audio_pipeline syllables som/silabas/leonardo_bruto.wav assets/audio/voices/leonardo --start 121.5 --whisper
-python tools/audio_pipeline syllables som/silabas/matheus_bruto_1.m4a assets/audio/voices/matheus --start 104.0 --whisper --first-take 1
-python tools/audio_pipeline syllables som/silabas/matheus_bruto_2.m4a assets/audio/voices/matheus --start 99.5 --whisper --first-take 92
-python tools/audio_pipeline bank assets/audio/voices/leonardo content/voices/syllables_leonardo.tres --id syllables.leonardo
-python tools/audio_pipeline bank assets/audio/voices/matheus content/voices/syllables_matheus.tres --id syllables.matheus
+python tools/audio_pipeline syllables som/silabas/leonardo_bruto.wav som/silabas/cortes/leonardo --start 5.0 --end 121.0
+python tools/audio_pipeline syllables som/silabas/matheus_bruto_1.m4a som/silabas/cortes/matheus --start 5.0 --end 103.8 --first-take 1
+python tools/audio_pipeline syllables som/silabas/matheus_bruto_2.m4a som/silabas/cortes/matheus --start 0 --end 94.8 --first-take 4
+python tools/audio_pipeline syllables som/silabas/leonardo_bruto.wav som/silabas/cortes/leonardo --start 121.5 --whisper
+python tools/audio_pipeline syllables som/silabas/matheus_bruto_1.m4a som/silabas/cortes/matheus --start 104.0 --whisper --first-take 1
+python tools/audio_pipeline syllables som/silabas/matheus_bruto_2.m4a som/silabas/cortes/matheus --start 99.5 --whisper --first-take 92
 ```
 
 - As três acharam as 90 sílabas do roteiro, nos inícios marcados acima. O `--end` da tomada 2 do Matheus para antes do som a mais em 95,1 s.
 - Os nomes seguem o roteiro: `ma_1` a `ma_3` são a trinca do "ma". Na pasta do Matheus, `ma_4` a `ma_6` vêm da segunda tomada.
-- Os sussurros também foram cortados, como `whisper_<n>`, sem contar sílaba por sílaba: o volume separou 32 do Leonardo, 91 da tomada 1 do Matheus e 27 da tomada 2. O primeiro timbre, sem eles, soou como brinquedo (card #46), e as vozes da porta sussurram parte das sílabas. Algum sopro forte (o "t" e o "f" do Leonardo) ficou junto do sussurro.
-- Cada sílaba saiu no mesmo nível (-20 dBFS RMS), a 24 kHz, mono. O timbre de cada visitante (o banco, o tom e o ritmo) fica no `.tres` dele.
+- Os sussurros também foram cortados, como `whisper_<n>`, sem contar sílaba por sílaba: o volume separou 32 do Leonardo, 91 da tomada 1 do Matheus e 27 da tomada 2. O primeiro timbre, sem eles, soou como brinquedo (card #46), e os sussurros entram nas vozes da porta como sopro. Algum sopro forte (o "t" e o "f" do Leonardo) ficou junto do sussurro.
+- Cada sílaba saiu no mesmo nível (-20 dBFS RMS), a 24 kHz, mono. O jogo não toca estes arquivos: toca os murmúrios feitos deles.
+
+## Vozes (card #111)
+
+Cada visitante tem um murmúrio de 16 s, que o jogo repete enquanto ele fala:
+
+```
+python tools/audio_pipeline murmur som/silabas/cortes/matheus assets/audio/voices/mother.wav --pitch 165 --formant 1.12 --melody 2 --drift 0.92 --breath 0.55 --seed 20
+python tools/audio_pipeline murmur som/silabas/cortes/leonardo assets/audio/voices/bride.wav --pitch 205 --formant 1.17 --melody 3.5 --drift 0.54 --breath 0.3 --seed 21
+python tools/audio_pipeline murmur som/silabas/cortes/matheus assets/audio/voices/masked_boy.wav --pitch 215 --formant 1.22 --melody 3.5 --drift 2 --breath 0.25 --seed 22
+python tools/audio_pipeline murmur som/silabas/cortes/leonardo assets/audio/voices/lamplighter.wav --pitch 84 --formant 0.9 --melody 2 --drift 1.4 --breath 0.3 --seed 23
+```
