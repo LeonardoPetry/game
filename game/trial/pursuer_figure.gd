@@ -5,12 +5,21 @@
 # arms hang and go up only for the clap; something in him twitches. He bows too
 # far, his face still on whoever looks, and the longer he is watched the further
 # his head turns, past what a neck allows. Near the door his arms come out.
+# Bowing, he stands on the road, which takes him away from the carriage: held at one
+# distance, he slid over the ground (Matheus, 22/12). Before he is too far he is
+# gone, and then there again, nearer, still in his bow, his head further round.
 # He is as far as the pursuit says, and the road's own fog takes his colour with
 # the distance, never whole: he has to be found far away.
 # The turns are written in his own axes, facing -Z with his left on -X, each one of
 # a bone and all it carries; _pose() takes them to the skeleton's.
 class_name PursuerFigure
 extends Node3D
+
+## The leg that comes up has come down, the other begins to drag, and something in
+## him gave.
+signal stamped
+signal dragged
+signal cracked
 
 const Stage := preload("res://game/stage/stage.gd")
 const MODEL := preload("res://assets/graphics/visitors/presenter.glb")
@@ -26,7 +35,18 @@ const NEAR_TONE := Color(0.85, 0.8, 0.76)
 const FOG_SHARE := 0.45
 const FOG := Color(0.205, 0.159, 0.113)
 const BOW_RATE := 5.0
-const STRIDE_RATE := 3.4
+## His stride with the carriage standing, and behind it at full speed.
+const STRIDE_RATE := 2.6
+const STRIDE_RATE_RIDING := 6.0
+## How far the road takes him, far away and at the door, before he is gone, and for
+## how long he is.
+const LEFT_FAR := 5.0
+const LEFT_NEAR := 2.4
+const GONE_SECONDS := 0.2
+## How far to the sides he comes back.
+const ASTRAY := 0.55
+## Metres per second at which he makes up the road he lost, his bow over.
+const CATCH_UP := 4.0
 ## How many poses he takes in a second: few, so he goes from one to the next.
 const POSES := 9.0
 ## How far his head turns on its side while he is watched, and in how long.
@@ -39,11 +59,19 @@ const REACH_FROM := 7.0
 var clap := 0.0
 ## How fast he moves, against his usual walk.
 var haste := 1.0
+## How fast the road runs from under the carriage, in metres per second.
+var ground_speed := 0.0
 
 var _tone := StandardMaterial3D.new()
 var _bow := 0.0
 var _time := 0.0
 var _still := 0.0
+# The way of his stride, how far the road has taken him in this bow, what is left of
+# the moment he is gone, and where across the road he stands.
+var _stride := 0.0
+var _left := 0.0
+var _gone := 0.0
+var _across := BESIDE
 # Since the last pose; from more than one, so that the first is taken at once.
 var _since_pose := 1.0
 var _next_twitch := 1.5
@@ -81,17 +109,50 @@ func show_at(seconds: float, bowing: bool, delta: float) -> void:
 	else:
 		_still = 0.0
 		_time += delta * haste
+		var before := sin(_stride)
+		_stride += delta * haste * lerpf(STRIDE_RATE, STRIDE_RATE_RIDING, clampf(ground_speed / Stage.TOP_SPEED, 0.0, 1.0))
+		if before < 0.0 and sin(_stride) >= 0.0:
+			stamped.emit()
+		elif before >= 0.0 and sin(_stride) < 0.0:
+			dragged.emit()
+	_be_left(seconds, bowing, delta)
 	_since_pose += delta
 	if _since_pose < 1.0 / (POSES * haste):
 		return
 	_since_pose = 0.0
-	position = Vector3(BESIDE, Stage.GROUND_HEIGHT, -AT_DOOR - seconds * METRES_PER_SECOND)
+	if not bowing:
+		position = _place(seconds)
 	var far := clampf(-position.z / 32.0, 0.0, 1.0)
 	_tone.albedo_color = NEAR_TONE.lerp(Color.BLACK, far)
 	_tone.emission = FOG * FOG_SHARE * far
 	var reach := clampf(1.0 - seconds / REACH_FROM, 0.0, 1.0)
 	_jerk(reach)
 	_stand(reach)
+
+
+func _place(seconds: float) -> Vector3:
+	return Vector3(_across, Stage.GROUND_HEIGHT, -AT_DOOR - seconds * METRES_PER_SECOND - _left)
+
+
+# The road runs smoothly, so in the bow he goes with it at every frame, not by poses.
+func _be_left(seconds: float, bowing: bool, delta: float) -> void:
+	if not bowing:
+		_gone = 0.0
+		_left = move_toward(_left, 0.0, CATCH_UP * delta)
+		_across = move_toward(_across, BESIDE, delta)
+	elif _gone > 0.0:
+		_gone -= delta
+		if _gone <= 0.0:
+			_left = 0.0
+			cracked.emit()
+			_across = randf_range(-ASTRAY, ASTRAY)
+	else:
+		_left += ground_speed * delta
+		if _left > lerpf(LEFT_FAR, LEFT_NEAR, clampf(1.0 - seconds / 30.0, 0.0, 1.0)):
+			_gone = GONE_SECONDS
+	_model.visible = _gone <= 0.0
+	if bowing:
+		position = _place(seconds)
 
 
 # A twitch lasts one pose, and comes sooner the nearer he is.
@@ -101,12 +162,13 @@ func _jerk(reach: float) -> void:
 	if _next_twitch > 0.0:
 		return
 	_next_twitch = randf_range(0.5, 2.6) * (1.0 - 0.6 * reach)
+	cracked.emit()
 	_twitch = Vector3(randf_range(-38.0, 38.0), randf_range(-22.0, 22.0), randf_range(-9.0, 9.0))
 
 
 func _stand(reach: float) -> void:
 	var walking := (1.0 - _bow) * (1.0 - 0.7 * reach)
-	var step := sin(_time * STRIDE_RATE)
+	var step := sin(_stride)
 	var straight := 1.0 - 0.6 * _bow
 	_turns.clear()
 	# The S of his back: each part leans against the one below it. The body falls
@@ -150,7 +212,7 @@ func _arm(name_: String, side: float, reach: float) -> void:
 	# Each arm as the ways of the upper arm, of the forearm and of the hand, and
 	# where the palm looks, in the chest's axes. Hanging, the elbows stand out and
 	# the hands dangle from the wrists, never two alike.
-	var sway := 0.14 * sin(_time * STRIDE_RATE * 0.5 + side)
+	var sway := 0.14 * sin(_stride * 0.5 + side)
 	var hung := [Vector3(0.42 * side, -0.9, 0.1 + sway), Vector3(-0.16 * side, -0.92, -0.34 - sway), Vector3(-0.3 * side, -0.9, 0.25), Vector3(-0.3 * side, 0.0, 1.0)]
 	var open := [Vector3(0.75 * side, -0.35, -0.5), Vector3(0.1 * side, 0.5, -0.8), Vector3(0.25 * side, 0.8, -0.5), Vector3(-side, 0.0, -0.2)]
 	var shut := [Vector3(0.42 * side, -0.5, -0.7), Vector3(-0.66 * side, 0.4, -0.64), Vector3(-0.05 * side, 0.85, -0.5), Vector3(-side, 0.0, 0.0)]

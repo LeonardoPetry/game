@@ -27,9 +27,9 @@ extends Resource
 @export var clap_far := 2.4
 @export var clap_near := 0.5
 ## How loud a clap is far and near, in decibels, and its treble there, in hertz.
-@export var clap_far_db := -7.0
-@export var clap_near_db := 4.0
-@export var clap_far_hz := 900.0
+@export var clap_far_db := 2.0
+@export var clap_near_db := 0.0
+@export var clap_far_hz := 1600.0
 @export var clap_near_hz := 6000.0
 ## How hard the door trembles with a clap far and near, against a calm knock's.
 @export var tremble_far := 0.1

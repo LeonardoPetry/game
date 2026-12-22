@@ -50,20 +50,12 @@ const DUST_FROM := 0.65
 ## that say who it was stay.
 const DARK := 1.4
 const TOLD := 6.0
-const CLAPS: Array[AudioStream] = [
-	preload("res://assets/audio/trial/clap_1.wav"),
-	preload("res://assets/audio/trial/clap_2.wav"),
-	preload("res://assets/audio/trial/clap_3.wav"),
-	preload("res://assets/audio/trial/clap_4.wav"),
-	preload("res://assets/audio/trial/clap_5.wav"),
-]
 ## Seconds the stretch waits for a moment in which the scene can play (the player
 ## on the way to a seat, a rider not yet on theirs) before taking them unseen.
 const PATIENCE := 4.0
 ## How long the player's own end takes: the door opens, the dark, the words.
 const TAKEN_DARK := 2.6
 const TAKEN_END := 4.2
-const CLAPS_FROM := Vector3(0.0, 1.0, 0.0)
 
 @export var tuning: PursuitTuning
 
@@ -90,7 +82,7 @@ var _goal := Label.new()
 var _lantern_key := KeyPrompt.make(&"lantern", "")
 var _peek_spot := Marker3D.new()
 var _figure := PursuerFigure.new()
-var _clapper := AudioStreamPlayer3D.new()
+var _roadside := TrialRoadside.new()
 var _numbers := Label.new()
 var _voice: Voice = Voice.new()
 var _said: Dictionary[String, bool] = {}
@@ -100,6 +92,7 @@ var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 
 # First of all of them: the others are found inside it.
 @onready var _main: Node = _open_the_game()
+@onready var _heard := PursuerSounds.new(tuning)
 @onready var _carriage: Node3D = $Main/WorldView/World/Carriage
 @onready var _stage: Stage = $Main/WorldView/World/Carriage/Stage
 @onready var _view: StopView = $Main/WorldView/World/Carriage/StopView
@@ -146,11 +139,12 @@ func _ready() -> void:
 	_peek_spot.set_meta(&"fov", PEEK_FOV)
 	_carriage.add_child(_peek_spot)
 	_carriage.add_child(_figure)
-	_figure.add_child(_clapper)
-	_clapper.position = CLAPS_FROM
-	_clapper.bus = &"Door"
-	_clapper.unit_size = 12.0
-	_clapper.max_polyphony = 3
+	_carriage.add_child(_roadside)
+	_roadside.build(Game.content.region(REGION).stage)
+	_figure.add_child(_heard)
+	_figure.stamped.connect(_heard.stamp)
+	_figure.dragged.connect(_heard.drag)
+	_figure.cracked.connect(_heard.crack)
 	add_child(_voice)
 	_numbers.position = Vector2(8.0, 8.0)
 	_numbers.visible = false
@@ -208,6 +202,11 @@ func _process(delta: float) -> void:
 			if part == Part.TAKEN:
 				return
 	_figure.visible = not _taking
+	_heard.seconds = pursuer.distance
+	_heard.hushed = _taking or _silence > 0.0 or _time < tuning.claps_after
+	_figure.ground_speed = _stage.pace() * Stage.TOP_SPEED
+	_roadside.visible = peeking
+	_roadside.slide(_stage.traveled)
 	_figure.show_at(pursuer.distance, pursuer.bowing(), delta)
 	_show_words()
 	_watch_the_lantern()
@@ -392,10 +391,7 @@ func _applaud(delta: float) -> void:
 	_until_clap = every
 	var near := pursuer.nearness()
 	_figure.clap = 1.0
-	_clapper.stream = CLAPS.pick_random()
-	_clapper.volume_db = lerpf(tuning.clap_far_db, tuning.clap_near_db, near)
-	_clapper.attenuation_filter_cutoff_hz = lerpf(tuning.clap_far_hz, tuning.clap_near_hz, near)
-	_clapper.play()
+	_heard.clap(near)
 	_carriage.call(&"tremble", lerpf(tuning.tremble_far, tuning.tremble_near, near), not peeking and near > DUST_FROM)
 
 

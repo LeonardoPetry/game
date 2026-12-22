@@ -35,6 +35,61 @@ func test_his_hands_meet_in_the_clap() -> void:
 	assert_gt(apart, 0.4)
 
 
+func test_bowing_on_the_road_he_goes_with_the_ground_and_comes_back_nearer() -> void:
+	_figure.ground_speed = 3.0
+	_show(20.0, true)
+	var before := _figure.position.z
+	var returns := 0
+	for frame: int in 300:
+		_figure.show_at(20.0, true, 1.0 / 60.0)
+		var moved := _figure.position.z - before
+		before = _figure.position.z
+		if moved > 0.0:
+			returns += 1
+			assert_true(_figure._model.visible, "seen again where he comes back")
+		elif _figure._model.visible:
+			assert_almost_eq(moved, -3.0 / 60.0, 0.0001)
+	assert_between(returns, 2, 5)
+
+
+func test_bowing_with_the_carriage_standing_he_stays_and_is_never_gone() -> void:
+	_show(20.0, true)
+	var there := _figure.position
+	for frame: int in 300:
+		_figure.show_at(20.0, true, 1.0 / 60.0)
+		assert_true(_figure._model.visible)
+	assert_eq(_figure.position, there)
+
+
+func test_his_bow_over_he_makes_up_the_road_he_lost() -> void:
+	_figure.ground_speed = 3.0
+	for frame: int in 60:
+		_figure.show_at(20.0, true, 1.0 / 60.0)
+	for frame: int in 90:
+		_figure.show_at(20.0, false, 1.0 / 60.0)
+	assert_almost_eq(_figure.position.z, -PursuerFigure.AT_DOOR - 20.0 * PursuerFigure.METRES_PER_SECOND, 0.01)
+
+
+func test_one_leg_stamps_and_the_other_drags_in_turn_and_neither_in_the_bow() -> void:
+	watch_signals(_figure)
+	_figure.ground_speed = 3.0
+	for frame: int in 600:
+		_figure.show_at(20.0, false, 1.0 / 60.0)
+	var stamps: int = get_signal_emit_count(_figure, "stamped")
+	assert_between(stamps, 8, 11)
+	assert_almost_eq(get_signal_emit_count(_figure, "dragged"), stamps, 1)
+	for frame: int in 300:
+		_figure.show_at(20.0, true, 1.0 / 60.0)
+	assert_eq(get_signal_emit_count(_figure, "stamped"), stamps)
+	assert_gt(get_signal_emit_count(_figure, "cracked"), 1)
+
+
+func test_he_is_louder_the_nearer_he_is_and_unheard_too_far() -> void:
+	assert_eq(PursuerSounds.level(50.0, 40.0, 2.0), PursuerSounds.SILENT)
+	assert_gt(PursuerSounds.level(5.0, 40.0, 2.0), PursuerSounds.level(30.0, 40.0, 2.0))
+	assert_almost_eq(PursuerSounds.level(0.0, 40.0, 2.0), 2.0, 0.001)
+
+
 func _show(seconds: float, bowing: bool) -> void:
 	# No twitch, which is drawn at random.
 	_figure._next_twitch = 9.0
