@@ -228,8 +228,8 @@ func _content() -> ContentDB:
 # encounter under way and the facts of the investigation.
 func _played_run() -> RunRules:
 	var rules := ContentFixture.start_at_the_door(_content(), BIG_SEED)
-	# Only the first visitor knocks at the start (#94): the other comes as a road
-	# would bring them.
+	# The helper brings only the first visitor to the door: the other comes as a
+	# road would bring them.
 	rules.state.visitors[&"visitor.other"].knock_again()
 	rules.submit(Investigate.new(&"visitor.other", ContentFixture.ASK))
 	rules.submit(OpenDoor.new(&"visitor.knocker"))

@@ -16,12 +16,12 @@ func test_a_new_run_keeps_its_seed_and_starts_on_day_one() -> void:
 	assert_eq(rules.state.facts.size(), 0)
 
 
-func test_every_visitor_starts_outside_with_a_drawn_nature() -> void:
-	var rules := Knocks.everyone(ContentFixture.start_at_the_door(_content(), SEED))
+func test_every_visitor_starts_away_with_a_drawn_nature() -> void:
+	var rules := RunRules.start(_content(), SEED)
 	assert_eq(rules.state.visitors.keys().size(), 2)
 	for id: StringName in [KNOCKER, OTHER]:
 		var visitor: VisitorInstance = rules.state.visitors[id]
-		assert_eq(visitor.place, VisitorInstance.OUTSIDE)
+		assert_eq(visitor.place, VisitorInstance.AWAY)
 		assert_has([VisitorInstance.HUMAN, VisitorInstance.IMPOSTOR], visitor.nature)
 
 

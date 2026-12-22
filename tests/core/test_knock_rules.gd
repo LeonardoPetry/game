@@ -1,8 +1,9 @@
 # When someone knocks (card #94; docs/brainstorm.md, "O lugar da porta no
 # jogo"): the knocks come from the world, never one after the other. Nobody
 # knocks at the refuge; the run's first road always brings someone, the
-# prologue's knock (card #134), and after that each road may bring one, a few seconds later, drawn from the door generator, likelier
-# the further and the darker the expedition. Leaving someone knocking ignores
+# prologue's knock (card #134), and after that each road may bring one, a few
+# seconds later, drawn from the door generator, likelier the further and the
+# darker the expedition. Leaving someone knocking ignores
 # them, and whoever was turned away does not knock again in that expedition.
 extends GutTest
 
@@ -37,6 +38,18 @@ func test_the_first_road_of_the_run_always_brings_someone() -> void:
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED, {"visitor": knocker}), 1)
 	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK, "the second road is sure too")
+
+
+# Not always the first in id order, as at the refuge's door before #134.
+func test_who_knocks_first_is_drawn_among_all() -> void:
+	var knockers: Dictionary[StringName, bool] = {}
+	for offset: int in 20:
+		var rules := RunRules.start(_content(0.0), SEED + offset)
+		rules.submit(EnterRegion.new(ContentFixture.REGION))
+		rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+		rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+		knockers[rules.visitor_at_door()] = true
+	assert_eq(knockers.size(), 3, str(knockers.keys()))
 
 
 # Driven on before the knock came, nobody has knocked yet: the next road brings it.
@@ -291,7 +304,6 @@ func test_a_new_day_starts_a_new_encounter_for_whoever_still_knocks() -> void:
 	assert_eq(rules.state.visitors[C].place, VisitorInstance.ON_STEP, "whoever climbed knocked again")
 
 
-# Out on the map after one road, with the prologue's visitor let in.
 # In the region with nobody met yet, and no chance of a knock.
 func _first_expedition() -> RunRules:
 	var rules := RunRules.start(_content(0.0), SEED)
@@ -300,6 +312,7 @@ func _first_expedition() -> RunRules:
 	return rules
 
 
+# Out on the map after one road, with A let in at the door before it.
 func _out_on_the_map(chance: float) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(_content(chance), SEED)
 	rules.submit(OpenDoor.new(A))

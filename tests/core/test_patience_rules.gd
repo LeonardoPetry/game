@@ -300,7 +300,7 @@ func _rules(impostor_chance: float) -> RunRules:
 	return ContentFixture.start_at_the_door(ContentFixture.db([_visitor(KNOCKER, impostor_chance)]), SEED)
 
 
-# Both knocking: since card #94 only the first knocks at the start.
+# Both knocking: the helper brings only the first to the door.
 func _two_visitors() -> RunRules:
 	return Knocks.everyone(ContentFixture.start_at_the_door(ContentFixture.db([_visitor(KNOCKER, 0.0), _visitor(SECOND, 0.0)]), SEED))
 

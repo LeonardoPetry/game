@@ -94,8 +94,9 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 
 
 ## A new run: at the refuge, which is a safe zone, with every visitor out in the
-## world until a road brings them (card #94). The first road always does, the
-## prologue's knock (docs/prototipo.md, card #134). The nature is drawn from the
+## world until a road brings them (card #94). The first road does, the prologue's
+## knock (docs/prototipo.md, card #134), unless it ends in the siege, which
+## holds the door (_besiege). The nature is drawn from the
 ## visitors generator and an impostor's tells from the tells one.
 static func start(content: ContentDB, run_seed: int) -> RunRules:
 	var run_state := RunState.new(run_seed)
@@ -1602,7 +1603,8 @@ func _call_from_crowd(visitor_id: StringName) -> bool:
 # so the generator moves the same. A new road takes the place of a knock still on
 # its way: never two knocks without a road between them. Until someone has come
 # to the door in this run, the knock is sure (card #134): it is the player's
-# first encounter, and one driven away from or shut out by the siege still comes.
+# first encounter. One driven away from comes on the next road; one the siege
+# shut out, on the next expedition, as all its crowd was turned away in this one.
 func _draw_knock() -> void:
 	var balance := _content.balance()
 	var rng := state.rngs.get_rng(RunRngs.DOOR)

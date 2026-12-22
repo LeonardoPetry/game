@@ -239,8 +239,8 @@ func test_the_one_at_the_door_wears_faster_and_goes_at_half_the_time() -> void:
 	assert_eq(rules.state.facts.count(FactTypes.WAITED_OUT, {"visitor": SECOND}), 1)
 
 
-# Every named visitor still in the world is in the crowd: the first knocks at the
-# start of the run and is ignored before the expedition, so neither was turned
+# Every named visitor still in the world is in the crowd: the first knocks
+# before the expedition and is ignored before the expedition, so neither was turned
 # away in it.
 func _besieged(wear_factor := 2.0) -> RunRules:
 	var db := _db([_visitor(KNOCKER), _visitor(SECOND)])

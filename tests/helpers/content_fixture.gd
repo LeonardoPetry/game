@@ -37,21 +37,15 @@ const RUMOR_NEAR_LIE := &"rumor.test.near_lie"
 ## the door begin from. A run of the game begins with nobody at it (card #134).
 static func start_at_the_door(content: ContentDB, run_seed: int) -> RunRules:
 	var rules := RunRules.start(content, run_seed)
-	knock_first(rules)
+	Knocks.first(rules)
 	return rules
 
 
 ## The same for the run the scenes read.
 static func start_game_at_the_door(run_seed: int) -> void:
 	Game.start_run(run_seed)
-	knock_first(Game.rules)
+	Knocks.first(Game.rules)
 	Game.state_changed.emit()
-
-
-static func knock_first(rules: RunRules) -> void:
-	for visitor: VisitorInstance in rules.state.visitors.values():
-		visitor.knock_again()
-		return
 
 
 static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:

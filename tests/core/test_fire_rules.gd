@@ -111,7 +111,7 @@ func test_whoever_was_lost_leaves_the_fire() -> void:
 	assert_false(rules.submit(ChooseTraveller.new(A, VisitorInstance.ON_STEP)))
 
 
-# The prologue's knock comes at the refuge, before the first expedition: who is
+# A run saved before card #134 may have someone knocking at the refuge: who is
 # let in there sits at the fire already, riding where the door put them, and
 # the fire may change it.
 func test_the_one_let_in_at_the_refuge_may_be_left_there() -> void:
@@ -156,7 +156,7 @@ func _back_with(place: StringName) -> RunRules:
 	return rules
 
 
-# A and B both back inside: A from the prologue's knock, B from a road's.
+# A and B both back inside: A from the first knock, B from a road's.
 func _back_with_both() -> RunRules:
 	var rules := ContentFixture.start_at_the_door(_content(), SEED)
 	assert_true(rules.submit(OpenDoor.new(A)))

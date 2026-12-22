@@ -38,7 +38,6 @@ func before_each() -> void:
 			defs.append(load(folder.path_join(file)))
 	Game.content = ContentDB.from_defs(defs, load("res://i18n/pt_BR.po") as Translation)
 	Game.start_run(SEED)
-	Game.rules.state.visitors[TEST_VISITOR].place = VisitorInstance.AWAY
 	_carriage = (load(CARRIAGE_SCENE) as PackedScene).instantiate()
 	add_child_autofree(_carriage)
 	await wait_physics_frames(2)

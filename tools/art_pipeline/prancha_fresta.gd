@@ -157,10 +157,15 @@ func _capture(visitor: VisitorDef, angles: Array[int]) -> Dictionary:
 			defs.append(load(folder.path_join(file)))
 	_game.content = ContentDB.from_defs(defs, load(TRANSLATION) as Translation)
 	_game.start_run(SEED)
+	# A run begins with nobody at the door (card #134).
+	_game.rules.state.visitors[visitor.id].knock_again()
+	_game.state_changed.emit()
 	if not await _open_main():
 		return {}
-	_game.submit(Investigate.new(visitor.id, DOOR_GAP))
-	_game.submit(Investigate.new(visitor.id, LANTERN))
+	for action: StringName in [DOOR_GAP, LANTERN]:
+		if not _game.submit(Investigate.new(visitor.id, action)):
+			push_error("prancha: %s recusou %s" % [visitor.id, action])
+			return {}
 	await _frames(SETTLE_FRAMES)
 	_carriage.process_mode = Node.PROCESS_MODE_DISABLED
 	_portrait.process_mode = Node.PROCESS_MODE_DISABLED

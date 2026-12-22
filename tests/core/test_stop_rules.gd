@@ -100,7 +100,7 @@ func test_the_lightning_shows_nothing_of_the_stop_while_someone_knocks() -> void
 	defs.append(ContentFixture.visitor(KNOCKER))
 	var rules := Knocks.everyone(ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED))
 	_go_to_stop(rules)
-	# Someone knocks at the stop: the road left the prologue's knock behind (#94).
+	# Someone knocks at the stop: the road left the first knock behind (#94).
 	Knocks.again(rules)
 	_flash(rules, RunState.POST_PERISCOPE)
 	assert_false(rules.lightning_lit_this_visit())
@@ -155,7 +155,7 @@ func test_a_knock_interrupts_the_search() -> void:
 	defs.append(ContentFixture.visitor(KNOCKER))
 	var rules := Knocks.everyone(ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED))
 	_go_to_stop(rules)
-	# Someone knocks at the stop: the road left the prologue's knock behind (#94).
+	# Someone knocks at the stop: the road left the first knock behind (#94).
 	Knocks.again(rules)
 	assert_false(rules.can_search_stop())
 	assert_false(rules.submit(SearchStop.new(LANTERN)), "the search went on over the knocking")
