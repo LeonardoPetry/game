@@ -67,6 +67,20 @@ func test_a_face_at_the_window_for_no_time_is_an_error() -> void:
 	_assert_error(defs, "balance.door: the face at the window must stay a while")
 
 
+# Card #99.
+func test_a_stowaway_s_numbers_out_of_order_are_an_error() -> void:
+	for chance: float in [-0.1, 1.1]:
+		var defs := ContentFixture.door()
+		(ContentFixture.find(defs, &"balance.door") as BalanceDef).stowaway_chance = chance
+		_assert_error(defs, "balance.door: the chance of a stowaway is not between 0 and 1")
+	for least_most: Vector2 in [Vector2(0.0, 60.0), Vector2(61.0, 60.0)]:
+		var defs := ContentFixture.door()
+		var balance := ContentFixture.find(defs, &"balance.door") as BalanceDef
+		balance.noise_least = least_most.x
+		balance.noise_most = least_most.y
+		_assert_error(defs, "balance.door: the stowaway's noises must come between least and most seconds")
+
+
 func _assert_error(defs: Array[Resource], expected: String) -> void:
 	var db := ContentFixture.db(defs)
 	for error: String in db.errors:

@@ -47,6 +47,14 @@ const IGNORED_AT_WINDOW := &"at_window"
 const IGNORED_PENDING: Array[StringName] = [IGNORED_WAIT, IGNORED_WINDOW, IGNORED_AT_WINDOW]
 ## No plan of an ignored visitor is waiting for its time.
 const NOTHING_DUE := -1
+## The noises a stowaway makes without meaning to (card #99): steps on the roof,
+## the carriage leaning to one side, a breath outside.
+const NOISE_STEPS := &"steps"
+const NOISE_LEAN := &"lean"
+const NOISE_BREATH := &"breath"
+const NOISES: Array[StringName] = [NOISE_STEPS, NOISE_LEAN, NOISE_BREATH]
+## There is no stowaway to make a noise.
+const NO_NOISE := -1
 ## The oil of a new run, and of one saved before it was a field (card #92): the
 ## rules, which have the balance, count it as they take the run.
 const OIL_NOT_COUNTED := -1
@@ -88,6 +96,9 @@ var left_window_covered := false
 var ignored: StringName = &""
 var ignored_plan: StringName = &""
 var ignored_due: int = NOTHING_DUE
+## The time of day, in PassTime steps, of the stowaway's next noise, or NO_NOISE
+## (card #99). Who they are is the visitor whose place is ON_ROOF.
+var next_noise: int = NO_NOISE
 ## The oil left in the lantern, in the points of BalanceDef.lantern_oil, or
 ## OIL_NOT_COUNTED (card #92). Only for the rules: the screen asks the flame.
 var oil: int = OIL_NOT_COUNTED
@@ -139,6 +150,7 @@ func to_dict() -> Dictionary:
 		"ignored": String(ignored),
 		"ignored_plan": String(ignored_plan),
 		"ignored_due": ignored_due,
+		"next_noise": next_noise,
 		"oil": oil,
 		"oil_steps": oil_steps,
 		"lantern_lit": lantern_lit,
@@ -170,6 +182,7 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.ignored = StringName(data["ignored"])
 	state.ignored_plan = StringName(data["ignored_plan"])
 	state.ignored_due = int(data["ignored_due"])
+	state.next_noise = int(data["next_noise"])
 	state.oil = int(data["oil"])
 	state.oil_steps = int(data["oil_steps"])
 	state.lantern_lit = bool(data["lantern_lit"])

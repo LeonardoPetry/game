@@ -215,6 +215,8 @@ func submit(command: Command) -> bool:
 		applied = _take_lantern_down()
 	elif command is CallFromCrowd:
 		applied = _call_from_crowd((command as CallFromCrowd).visitor_id)
+	elif command is CallStowaway:
+		applied = _call_stowaway((command as CallStowaway).visitor_id)
 	elif command is ChooseTraveller:
 		applied = _choose_traveller((command as ChooseTraveller).visitor_id, (command as ChooseTraveller).place)
 	else:
@@ -893,6 +895,22 @@ func can_call_from_crowd() -> bool:
 	return state.post == RunState.POST_PERISCOPE or (state.post == RunState.POST_WINDOW and not state.window_covered)
 
 
+## Who clings to the roof without the player knowing (card #99), or &"". Only
+## for the rules and for a screen that shows the roof itself.
+func stowaway() -> StringName:
+	for id: StringName in state.visitors:
+		if state.visitors[id].place == VisitorInstance.ON_ROOF:
+			return id
+	return &""
+
+
+## Whether the player can call the stowaway to the door now: from where they see
+## them, the periscope with the lantern burning, with nobody at the door. The
+## siege's crowd is the only way to the door while it lasts (card #49).
+func can_call_stowaway() -> bool:
+	return stowaway() != &"" and state.post == RunState.POST_PERISCOPE and can_search_stop() and lantern_burns()
+
+
 ## What an ignored visitor does for a roll in [0, 1], by the weights of the
 ## balance in their order: leave, wait, window, later. randf() can return 1.0,
 ## which falls on the last weight that is not zero. No weight at all, or no
@@ -1167,7 +1185,63 @@ func _ignore(visitor_id: StringName) -> bool:
 			_plan_ignored(visitor_id, plan, maxi(1, roundi(seconds * PassTime.STEPS_PER_SECOND)))
 		RunState.IGNORED_LATER:
 			_resent(state.visitors[visitor_id])
+		RunState.IGNORED_LEAVE:
+			_maybe_stow_away(visitor_id)
 	return true
+
+
+# Whoever would leave may climb onto the roof instead (card #99), human or
+# impostor, from the stowaway generator (section 6). Three numbers each time,
+# whatever comes out, so the generator moves the same. Not at the refuge, the
+# safe zone (card #97); one at a time; and once found, not again in this
+# expedition, or each holding would be another chance.
+func _maybe_stow_away(visitor_id: StringName) -> void:
+	var balance := _content.balance()
+	var rng := state.rngs.get_rng(RunRngs.STOWAWAY)
+	var roll := rng.randf()
+	var delay := rng.randf()
+	if balance == null or state.region == &"" or stowaway() != &"" or not chance_holds(roll, balance.stowaway_chance):
+		return
+	for fact: Fact in _facts_since(FactTypes.REGION_ENTERED):
+		if fact.type == FactTypes.STOWAWAY_CLIMBED and fact.args.get("visitor") == visitor_id:
+			return
+	state.visitors[visitor_id].place = VisitorInstance.ON_ROOF
+	_record(FactTypes.STOWAWAY_CLIMBED, {"visitor": visitor_id})
+	state.next_noise = _noise_after(state.time_of_day, delay)
+
+
+func _noise_after(time: int, roll: float) -> int:
+	var balance := _content.balance()
+	# With no balance to say how often, they keep quiet.
+	if balance == null:
+		return RunState.NO_NOISE
+	return time + maxi(1, roundi(lerpf(balance.noise_least, balance.noise_most, roll) * PassTime.STEPS_PER_SECOND))
+
+
+# The noise falls and the next one is drawn, from when this one fell and not
+# from now, so a long step hears what many short ones hear.
+func _make_noise() -> void:
+	var rng := state.rngs.get_rng(RunRngs.STOWAWAY)
+	var which := RunState.NOISES[rng.randi_range(0, RunState.NOISES.size() - 1)]
+	state.next_noise = _noise_after(state.next_noise, rng.randf())
+	_record(FactTypes.STOWAWAY_HEARD, {"visitor": stowaway(), "noise": which})
+
+
+func _call_stowaway(visitor_id: StringName) -> bool:
+	if not can_call_stowaway() or visitor_id != stowaway():
+		return false
+	state.next_noise = RunState.NO_NOISE
+	state.visitors[visitor_id].knock_again()
+	_record(FactTypes.VISITOR_KNOCKED, {"visitor": visitor_id})
+	return true
+
+
+# The camp is the safe zone (card #97): they jump off before it, unseen, and are
+# out in the world again.
+func _lose_stowaway() -> void:
+	state.next_noise = RunState.NO_NOISE
+	if stowaway() != &"":
+		state.visitors[stowaway()].place = VisitorInstance.AWAY
 
 
 func _plan_ignored(visitor_id: StringName, plan: StringName, steps: int) -> void:
@@ -1280,6 +1354,8 @@ func _hold_door(visitor_id: StringName, presses: int) -> bool:
 	if presses < presses_to_hold(visitor_id):
 		state.visitors[visitor_id].place = VisitorInstance.INSIDE
 		_record(FactTypes.DOOR_FORCED, {"visitor": visitor_id})
+	else:
+		_maybe_stow_away(visitor_id)
 	return true
 
 
@@ -1419,6 +1495,7 @@ func _return_to_refuge() -> bool:
 		_abandon_crowd()
 	state.next_knock = RunState.NO_KNOCK
 	_forget_ignored()
+	_lose_stowaway()
 	state.region = &""
 	state.map_node = &""
 	_fill_lantern()
@@ -2159,6 +2236,7 @@ func _start_next_day() -> void:
 	# its way stays with the day it was drawn for.
 	state.next_knock = RunState.NO_KNOCK
 	_forget_ignored()
+	_lose_stowaway()
 	for visitor: VisitorInstance in state.visitors.values():
 		if visitor.place == VisitorInstance.OUTSIDE:
 			visitor.knock_again()
@@ -2188,6 +2266,8 @@ func _pass_time(steps: int) -> bool:
 			stretch = mini(stretch, state.next_knock - state.time_of_day)
 		if state.ignored_due != RunState.NOTHING_DUE:
 			stretch = mini(stretch, state.ignored_due - state.time_of_day)
+		if state.next_noise != RunState.NO_NOISE:
+			stretch = mini(stretch, state.next_noise - state.time_of_day)
 		var waited := _wear(stretch)
 		_wear_crowd(waited)
 		state.time_of_day += waited
@@ -2245,6 +2325,9 @@ func _fall_due() -> void:
 		elif lightning >= 0:
 			_strike()
 			state.next_lightning = _after_a_gap(state.next_lightning)
+		# Last: a noise changes nothing the others read (card #99).
+		elif state.next_noise != RunState.NO_NOISE and state.time_of_day >= state.next_noise:
+			_make_noise()
 		else:
 			return
 

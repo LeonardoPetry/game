@@ -940,6 +940,66 @@ func test_siege_values_outside_their_shape_are_rejected() -> void:
 		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
 
 
+# The stowaway (card #99).
+func test_the_stowaway_comes_back_the_same() -> void:
+	var state := _with_a_stowaway()
+	var back := RunSave.from_text(RunSave.to_text(state))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.next_noise, state.next_noise)
+	assert_eq(back.to_dict(), state.to_dict())
+
+
+func test_a_version_14_run_has_nobody_on_the_roof() -> void:
+	var state := _run_on_the_map(_map_content()).state
+	var data: Dictionary = str_to_var(RunSave.to_text(state))
+	data["save_version"] = 14
+	assert_true((data["run"] as Dictionary).erase("next_noise"))
+	assert_true((data["run"]["rngs"] as Dictionary).erase(String(RunRngs.STOWAWAY)))
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(back.next_noise, RunState.NO_NOISE)
+	assert_eq(back.rngs.get_rng(RunRngs.STOWAWAY).state, RunRngs.fresh_state(state.run_seed, RunRngs.STOWAWAY))
+
+
+func test_stowaway_values_outside_their_shape_are_rejected() -> void:
+	var text := RunSave.to_text(_with_a_stowaway())
+	var cases: Array[Callable] = [
+		func(run: Dictionary) -> void: run.erase("next_noise"),
+		func(run: Dictionary) -> void: run["next_noise"] = "40",
+		func(run: Dictionary) -> void: run["next_noise"] = run["time_of_day"],
+		func(run: Dictionary) -> void: run["next_noise"] = RunState.NO_NOISE,
+		func(run: Dictionary) -> void: run["rngs"].erase(String(RunRngs.STOWAWAY)),
+		# A noise with nobody to make it.
+		func(run: Dictionary) -> void:
+			for visitor: Dictionary in run["visitors"].values():
+				visitor["place"] = String(VisitorInstance.AWAY),
+		func(run: Dictionary) -> void:
+			run["region"] = ""
+			run["map_node"] = "",
+		func(run: Dictionary) -> void:
+			var twin: Dictionary = (run["visitors"].values()[0] as Dictionary).duplicate(true)
+			twin["visitor_id"] = "visitor.twin"
+			twin["place"] = String(VisitorInstance.ON_ROOF)
+			run["visitors"]["visitor.twin"] = twin,
+	]
+	for i: int in cases.size():
+		var data: Dictionary = str_to_var(text)
+		cases[i].call(data["run"])
+		assert_null(RunSave.from_text(var_to_str(data)), "case %d was accepted" % i)
+
+
+func _with_a_stowaway() -> RunState:
+	var state := _run_on_the_map(_map_content()).state
+	assert_false(state.visitors.is_empty())
+	state.visitors.values()[0].place = VisitorInstance.ON_ROOF
+	state.next_noise = state.time_of_day + 40
+	return state
+
+
 # The lantern (card #92): its oil, its light and its place, and the time out and
 # in the dark that the strain counts.
 func test_the_lantern_and_the_time_out_come_back_the_same() -> void:

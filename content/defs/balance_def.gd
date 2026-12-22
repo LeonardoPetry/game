@@ -156,6 +156,14 @@ extends Resource
 ## so never below what N still needs.
 @export_range(0, 20) var ignored_grudge: int = 2
 
+@export_group("Stowaway")
+## The chance that one held off, or ignored and about to leave, climbs onto the
+## roof instead (card #99, Proposta until the playtest #53). At zero nobody does.
+@export_range(0.0, 1.0) var stowaway_chance: float = 0.0
+## Seconds between two noises of the stowaway, drawn between these two.
+@export_range(1.0, 3600.0) var noise_least: float = 25.0
+@export_range(1.0, 3600.0) var noise_most: float = 60.0
+
 @export_group("Siege")
 ## How much faster the time wears the patience during the Feira's siege (card
 ## #49), of the one at the door and of those waiting in the crowd: each second

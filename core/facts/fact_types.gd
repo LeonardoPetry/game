@@ -120,6 +120,13 @@ const VISITOR_ABANDONED := &"visitor_abandoned"
 ## Args: visitor, place.
 const TRAVELLER_CHOSEN := &"traveller_chosen"
 
+## One held off or ignored climbed onto the roof instead of leaving (card #99).
+## The player is not told: no screen may show it. Args: visitor.
+const STOWAWAY_CLIMBED := &"stowaway_climbed"
+## The stowaway made a noise they did not mean to (card #99): a screen shows the
+## noise, one of RunState.NOISES, and never who. Args: visitor, noise.
+const STOWAWAY_HEARD := &"stowaway_heard"
+
 ## The values of the lit arg: every arg of a fact is a name, never a bool.
 const LIT := &"yes"
 const DARK := &"no"
@@ -136,6 +143,7 @@ const ALL: Array[StringName] = [
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
+	STOWAWAY_CLIMBED, STOWAWAY_HEARD,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -177,6 +185,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	SIEGE_BEGAN: ["stop"],
 	VISITOR_ABANDONED: ["visitor"],
 	TRAVELLER_CHOSEN: ["visitor", "place"],
+	STOWAWAY_CLIMBED: ["visitor"],
+	STOWAWAY_HEARD: ["visitor", "noise"],
 }
 
 

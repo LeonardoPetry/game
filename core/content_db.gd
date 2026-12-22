@@ -399,6 +399,10 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: an ignored visitor must come back between least and most seconds" % numbers.id)
 		if numbers.window_face_seconds <= 0.0:
 			problems.append("%s: the face at the window must stay a while" % numbers.id)
+		if numbers.stowaway_chance < 0.0 or numbers.stowaway_chance > 1.0:
+			problems.append("%s: the chance of a stowaway is not between 0 and 1" % numbers.id)
+		if numbers.noise_least <= 0.0 or numbers.noise_least > numbers.noise_most:
+			problems.append("%s: the stowaway's noises must come between least and most seconds" % numbers.id)
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is RegionDef:

@@ -26,8 +26,12 @@ const AWAY := &"away"
 ## someone, is left for a card of its own.
 const LOST := &"lost"
 
+## Climbed onto the roof unseen instead of leaving (card #99): the stowaway. They
+## ride along until the player calls them to the door or the carriage is back.
+const ON_ROOF := &"on_roof"
+
 const NATURES: Array[StringName] = [HUMAN, IMPOSTOR]
-const PLACES: Array[StringName] = [OUTSIDE, INSIDE, ON_STEP, AWAY, LOST]
+const PLACES: Array[StringName] = [OUTSIDE, INSIDE, ON_STEP, AWAY, LOST, ON_ROOF]
 
 var visitor_id: StringName
 var nature: StringName
