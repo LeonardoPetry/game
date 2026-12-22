@@ -27,11 +27,13 @@ var _view: StopView
 var _stop: Control
 var _saved_content: ContentDB
 var _saved_rules: RunRules
+var _saved_look: Stage.Look
 
 
 func before_all() -> void:
 	_saved_content = Game.content
 	_saved_rules = Game.rules
+	_saved_look = Stage.look
 
 
 # Put back connected, as in test_map_scene.gd.
@@ -49,6 +51,7 @@ func before_each() -> void:
 
 # The device is a static shared by the test files (game/ui/input_prompts.gd).
 func after_each() -> void:
+	Stage.look = _saved_look
 	InputPrompts.device = InputPrompts.Device.KEYBOARD
 
 
@@ -114,7 +117,9 @@ func test_the_ground_beside_the_painting_has_its_light() -> void:
 
 # REGRESSÃO — review of #119: the bank kept the night's tone in the flash, and
 # the dark cut came back for as long as it lasted.
+# The painted look's own (#184): in 3D there is neither painted ground nor bank.
 func test_the_bank_flashes_with_the_ground() -> void:
+	Stage.look = Stage.Look.PAINTED
 	_go_to_stop()
 	var night: Color = _bank().get_shader_parameter(&"tint")
 	assert_eq(night, _ground(&"tint"))
