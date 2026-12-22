@@ -44,7 +44,7 @@ A carruagem surgiu da transformação e continua carregando. Ela não compreende
 
 A carruagem tem uma fome própria, ligada à essência e aos vestígios. Objetos que foram pessoais para alguém podem carregá-los, e os próprios sobreviventes também os carregam. A carruagem precisa desse alimento para continuar cumprindo seu propósito. Se não for alimentada, pode acabar devorando quem carrega. Isso não precisa vir de malícia nem de uma decisão consciente: pode ser a consequência terrível de uma necessidade e de um propósito que persiste.
 
-Ainda não está estabelecido o que a carruagem consome em cada caso, nem como essa fome se manifesta.
+No protótipo, dá para alimentá-la com uma pessoa (**Decidido**, Leonardo, 22/12, card #151). Que ela também aceita um objeto que foi de alguém, e como a fome aparece, é Proposta em `docs/run.md`, seção 5. Para o jogo completo, ainda não está estabelecido o que ela consome em cada caso.
 
 **Proposta (do Matheus, em 16/12, à espera do Leonardo): a carruagem que come demais vem a ser alguém.** Alimentar a carruagem nunca quis dizer comida: é dar a ela vestígios e essência. Alimentada além da conta, ela junta tanto disso que forma um eu. Ao vir a ser, ela ganha o poder de escolher, que antes não tinha. É a verdade por trás do final "Ela te escolheu" do brainstorm (alimentar demais; ela não precisa mais de você). A carruagem que "não escolhe" acima vale até esse ponto.
 

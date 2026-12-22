@@ -4,7 +4,7 @@
 
 ## Status deste documento
 
-Proposta de HUD do card #103, "feat: HUD redesenhada, só com o que serve à ação do momento". O código entrou numa PR seguinte do mesmo card (branch `feat/103-hud-codigo`), por decisão do Leonardo em 19/12, antes do OK do Matheus: o que ele mudar aqui volta para o código. A seção 10 diz o que entrou e onde o código se afastou do esboço.
+Proposta de HUD do card #103, "feat: HUD redesenhada, só com o que serve à ação do momento". O código entrou numa PR seguinte do mesmo card (branch `feat/103-hud-codigo`), por decisão do Leonardo em 19/12, antes do OK do Matheus: o que ele mudar aqui volta para o código. A seção 11 diz o que entrou e onde o código se afastou do esboço. A seção 10 diz o que a reforma da run vai mudar.
 
 - **Esboço visual:** `arte/interface/referencia/esboco_hud_103.html` abre no navegador sem internet. São 10 pranchas desenhadas sobre quadros reais do jogo, na grade de 480×270 ampliada 3 vezes. A última prancha mostra a porta de hoje, para comparar. No canvas em que o esboço foi feito, o botão **Tweaks** de cada prancha trocava as teclas entre teclado e controle, e algumas pranchas trocavam também a situação: para onde a mira aponta, onde está a lanterna, se o gancho mira ou está preso.
 - **Escolhas do Leonardo em 19/12**, à espera do OK do Matheus: voltar ao refúgio só pelo mapa, botões próprios no controle para Deixar subir e Ignorar, soltar a corda na tecla de levantar e a fonte pixel nesta Proposta. Elas estão marcadas como **Decidido pelo Leonardo** nas seções abaixo. O resto é **Proposta**.
@@ -166,7 +166,16 @@ Cada um destes tem card próprio ou fica anotado aqui:
 - **Guardar o volume entre sessões:** continua fora, porque não há arquivo de opções (`game/ui/pause.gd`).
 - **Opções de remapear teclas:** continuam fora. A HUD só lê o InputMap.
 
-## 10. Como entra no código
+## 10. O que a reforma da run muda
+
+**Fora do código até os cards entrarem.** A forma nova da run está em `docs/run.md`.
+
+- **O mapa deixa de abrir de qualquer lugar** (**Decidido**, Leonardo, 22/12, card #151). **Proposta** (card #170): ele vira um item, num prego ao lado da porta. A mira nele diz a tecla de usar e o verbo, como em qualquer objeto da cabine, e saem a dica "[M] Abrir o mapa" e as teclas do mapa da seção 5. Ele não leva mais a carruagem a lugar nenhum, então Partir, "Quem vai?" e Voltar ao refúgio precisam de outro lugar: **em aberto**, a escolher no #170.
+- **O cartaz do espetáculo no lugar de uma tela de objetivo** (**Proposta**, card #171): pregado na cabine, com três espaços vazios que as peças preenchem. Nenhum texto de HUD diz o objetivo.
+- **A bifurcação** (**Proposta**, card #168): a mira na corda ao lado de cada janela mostra a tecla e o verbo. As pistas da estrada ficam no mundo, nunca em ícones na tela.
+- **O Apresentador e a fome não têm medidor** (**Proposta**, cards #157 e #163). É a regra 8: a distância está no aplauso e na poeira da porta.
+
+## 11. Como entra no código
 
 Na PR de código do mesmo card (branch `feat/103-hud-codigo`), nesta ordem:
 
