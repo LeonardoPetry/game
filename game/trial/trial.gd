@@ -46,9 +46,9 @@ const PEEK_FROM := Vector3(0.0, 1.45, -0.55)
 const PEEK_FOV := 50.0
 ## Nearer than this (from 0, far, to 1, at the door), his claps bring dust down.
 const DUST_FROM := 0.65
-## When he takes someone unseen: how long there is no light, and how long the words
+## When he takes someone unseen: how long the light is low, and how long the words
 ## that say who it was stay.
-const DARK := 1.4
+const DIM := 1.4
 ## Clicks of the ratchet in all of the rope, and how strained it is when the words
 ## at the top say to let go.
 const TEETH := 80.0
@@ -80,7 +80,7 @@ var _was_flame := true
 var _taking := false
 # The chance and the step of something holding the rope, to give back.
 var _hold_was := Vector2.ZERO
-var _dark_left := 0.0
+var _dim_left := 0.0
 var _told_left := 0.0
 var _taken_name := ""
 var _goal := Label.new()
@@ -445,13 +445,13 @@ func _take_someone(delta: float) -> void:
 	var at_door := Game.rules.visitor_at_door()
 	if at_door != &"":
 		_note("levou quem batia: %s" % at_door)
-		_go_dark()
+		_dim_the_light()
 		_lose(at_door)
 		return
 	var on_step := Game.rules.travellers(VisitorInstance.ON_STEP)
 	if not on_step.is_empty():
 		_note("levou do estribo: %s" % on_step[0])
-		_go_dark()
+		_dim_the_light()
 		_lose(on_step[0])
 		return
 	var inside := Game.rules.travellers(VisitorInstance.INSIDE)
@@ -482,20 +482,22 @@ func _take_someone(delta: float) -> void:
 		_give_back_the_screen()
 
 
-# The one outside is out of the player's sight: the light goes, and there is a scream.
-func _go_dark() -> void:
-	_dark_left = DARK
-	_carriage.set(&"blackout", true)
+# The one outside is out of the player's sight: the light sinks, and there is a scream.
+# Never all black, which is the player's own end: Leonardo took it for his (22/12).
+func _dim_the_light() -> void:
+	_dim_left = DIM
+	_carriage.set(&"dimmed", true)
 	_sounds.play(GameSounds.SCREAM, GameSounds.BEHIND)
 
 
 func _bring_the_light_back(delta: float) -> void:
 	_told_left = maxf(_told_left - delta, 0.0)
-	if _dark_left <= 0.0:
+	if _dim_left <= 0.0:
 		return
-	_dark_left -= delta
-	if _dark_left <= 0.0:
-		_carriage.set(&"blackout", false)
+	_dim_left -= delta
+	if _dim_left <= 0.0:
+		_carriage.set(&"dimmed", false)
+		_say("ui.trial.says_taken")
 
 
 func _lose(visitor_id: StringName) -> void:

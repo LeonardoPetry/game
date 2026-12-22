@@ -1017,7 +1017,7 @@ msgstr "Hold on until the end of the road."
 
 #. Trial stretch, at the top: taken.
 msgid "ui.trial.goal_taken"
-msgstr "He has taken someone: {who}."
+msgstr "He has taken someone: {who}. You are still here."
 
 #. Trial stretch, at the top: hook in hand.
 msgid "ui.trial.goal_throw"
@@ -1054,6 +1054,10 @@ msgstr "Turn the crank. Too fast, it is heard, and he hurries."
 #. Trial stretch, at the top: the rope shaking.
 msgid "ui.trial.goal_let_go"
 msgstr "The rope shakes. Let go a little, or it is pulled back."
+
+#. Trial stretch, the lamplighter: he took the one outside (the bride).
+msgid "ui.trial.says_taken"
+msgstr "He took her. Not us. Not yet."
 
 #. Trial stretch, the lamplighter: something pulled the rope back.
 msgid "ui.trial.says_rope"
