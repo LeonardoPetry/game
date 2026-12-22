@@ -18,9 +18,7 @@ const FRAME := 1.0 / 30.0
 ## Rays across and down the picture.
 const GRID := Vector2i(48, 27)
 ## The stop's least share of the picture at the window's post, and of what shows
-## through the opening there: no bare ground under it. The rest, about 4%, is the
-## end of the sky in the top corner, seen because the carousel's candles need the
-## view that far to the side; the sky that is missing is the art's (card #106).
+## through the opening there: no bare ground under it.
 const POST_PICTURE := 0.75
 const POST_OPENING := 0.95
 ## Its least share of the opening for a player standing in the middle of the
@@ -69,7 +67,7 @@ func test_the_window_s_post_fills_the_view_with_each_stop() -> void:
 	_sit_at_the_window()
 	var stops := _stops()
 	for stop: StopDef in stops:
-		var seen := _seen(stop, stops[stop])
+		var seen := _seen(stop)
 		assert_gte(seen.x, POST_PICTURE, "%s: share of the picture" % stop.id)
 		assert_gte(seen.y, POST_OPENING, "%s: share of the opening" % stop.id)
 
@@ -78,7 +76,7 @@ func test_a_player_on_foot_sees_the_stop_through_the_window() -> void:
 	_stand_looking_at(WINDOW_MIDDLE)
 	var stops := _stops()
 	for stop: StopDef in stops:
-		assert_gte(_seen(stop, stops[stop]).y, STANDING_OPENING, "%s: share of the opening" % stop.id)
+		assert_gte(_seen(stop).y, STANDING_OPENING, "%s: share of the opening" % stop.id)
 
 
 # At the window's top edge, looking straight at it found the cloth above it.
@@ -306,12 +304,12 @@ func _spot() -> Node3D:
 
 
 # Each stop of the catalog and the stage of its region.
-func _stops() -> Dictionary[StopDef, StageDef]:
-	var stops: Dictionary[StopDef, StageDef] = {}
+func _stops() -> Array[StopDef]:
+	var stops: Array[StopDef] = []
 	for region: RegionDef in Game.content.regions():
 		for node: MapNodeDef in region.map.nodes:
 			if node.stop != null and not node.stop.layers.is_empty():
-				stops[node.stop] = region.stage
+				stops.append(node.stop)
 	assert_gt(stops.size(), 0, "no stop to look at")
 	return stops
 
@@ -324,14 +322,11 @@ func _stand_looking_at(point: Vector3) -> void:
 
 
 # The stop's share of the picture (x) and of what shows through the opening (y):
-# the painting, a cut-out, with the stage's sky behind its clear parts. The sky's
-# panel ends at the side, where the dome cuts it, and left a flat strip there.
-func _seen(stop: StopDef, stage: StageDef) -> Vector2:
+# the painting, a cut-out, whose clear parts show the stage's sky, a dome with no
+# end (card #188).
+func _seen(stop: StopDef) -> Vector2:
 	var layer := stop.layers[0]
 	var size := StopView.Painting.size_of(layer)
-	var image := layer.texture.get_image()
-	if image.is_compressed():
-		image.decompress()
 	var foot := StopView.Stage.GROUND_HEIGHT + layer.rise
 	var into := _painting().affine_inverse()
 	var open := 0
@@ -352,19 +347,8 @@ func _seen(stop: StopDef, stage: StageDef) -> Vector2:
 			var share := Vector2(at.x / size.x + 0.5, 1.0 - (at.y - foot) / size.y)
 			if not Rect2(0.0, 0.0, 1.0, 1.0).has_point(share):
 				continue
-			if image.get_pixelv(Vector2i(share * Vector2(image.get_size()))).a > 0.5 or _shows_sky(from, ray, stage):
-				painted += 1
+			painted += 1
 	return Vector2(painted / float(GRID.x * GRID.y), painted / float(maxi(open, 1)))
-
-
-# The sky is a ring round the carriage (cards #131 and #141): a ray meets it on
-# any side, below its top.
-func _shows_sky(from: Vector3, ray: Vector3, stage: StageDef) -> bool:
-	var distance := stage.fog_end * StopView.Stage.SKY_PAST_FOG
-	var height := 2.0 * distance * tan(StopView.Stage.SKY_HALF_ANGLE)
-	var across := Vector2(ray.x, ray.z).length()
-	var rise := from.y + ray.y * distance / maxf(across, 0.001) - StopView.Stage.GROUND_HEIGHT
-	return rise < height
 
 
 # The triangles of these parts of the scene, as _parts holds the cabin's.

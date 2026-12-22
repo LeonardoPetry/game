@@ -7,8 +7,8 @@
 # 21/12): the ground with relief, the fence with rope and red rags, the broken
 # cart, the barrels and crates, the tarp, the clothesline, the dead trees, and
 # the Feira on its hill far off. Distance fades in the fog and the dark, never
-# into a painting; only the sky is the stage's painting, hung over the Feira
-# with its red moon. The inventory follows the refuge's near layer of card
+# into a painting; only the sky is the stage's painting, all round (card #188),
+# its red moon over the Feira. The inventory follows the refuge's near layer of card
 # #127, which drew this same camp flat.
 # The fire is the light of the camp: it flickers, casts the shadows and leaves
 # the night dark past the fence. It and the moon light only what stands in the
@@ -29,6 +29,7 @@ class_name RefugeCamp
 extends Node3D
 
 const Exterior := preload("res://game/carriage/carriage_exterior.gd")
+const Stage := preload("res://game/stage/stage.gd")
 
 ## The render layer of what stands in the camp (layer 3): the fire and the moon
 ## light only it.
@@ -69,9 +70,10 @@ const STEPS := 4
 const TREAD := 0.32
 ## Where the Feira stands on its hill, past the fog, off the carriage's right.
 const FEIRA := Vector3(95.0, 6.0, -32.0)
-## How far the sky hangs, and how wide an arc of it the painting covers.
+## How far the sky hangs, and how far to the left of the Feira's hill the middle
+## of its painting is, so the red moon stands by the tower.
 const SKY_RADIUS := 150.0
-const SKY_ARC := deg_to_rad(150.0)
+const SKY_TURN := deg_to_rad(25.0)
 ## The camp's models (tools/blender/camp.py).
 const FIRE_PIT := preload("res://assets/graphics/refuge/fire_pit.glb")
 const LOGS: Array[PackedScene] = [preload("res://assets/graphics/refuge/log_seat_0.glb"), preload("res://assets/graphics/refuge/log_seat_1.glb")]
@@ -623,57 +625,28 @@ func _feira() -> void:
 			WorldView.mark_accent(placed)
 
 
-# The stage's painted sky over the Feira, its red moon above the hill, fading
-# at its edges into the night; the rest of the sky is that night.
+# The same sky as the road's (game/stage/stage.gd), turned so its red moon rises
+# over the Feira. With no stage in the catalog, the night alone.
 func _sky() -> void:
-	var dome := SphereMesh.new()
-	# Past the top corners of the painted arc, which cut through a closer dome.
-	dome.radius = SKY_RADIUS * 2.0
-	dome.height = SKY_RADIUS * 4.0
-	dome.flip_faces = true
-	dome.radial_segments = 16
-	dome.rings = 8
-	var night := _glow(SKY_NIGHT)
-	night.disable_fog = true
-	var vault := _put(dome, night, Vector3.ZERO)
-	vault.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var sky_def: StageDef = Game.content.refuge_stage() if Game.content != null else null
-	if sky_def == null or sky_def.sky == null:
+	var def: StageDef = Game.content.refuge_stage() if Game.content != null else null
+	if def == null or def.sky == null:
+		var dome := SphereMesh.new()
+		dome.radius = SKY_RADIUS
+		dome.height = SKY_RADIUS * 2.0
+		dome.flip_faces = true
+		var night := _glow(SKY_NIGHT)
+		night.disable_fog = true
+		_put(dome, night, FIRE).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return
-	var image := sky_def.sky
-	var arc_length := SKY_ARC * SKY_RADIUS
-	var height := arc_length * image.get_height() / float(image.get_width())
-	var facing := atan2(FEIRA.z - FIRE.z, FEIRA.x - FIRE.x)
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var columns := 24
-	# High enough for the painted moon to rise over the Feira; the hills hide
-	# the foot.
-	var bottom := 6.0
-	for column: int in columns:
-		var shares: Array[float] = [float(column) / columns, float(column + 1) / columns]
-		var corners: Array[Vector3] = []
-		var uvs: Array[Vector2] = []
-		for share: float in shares:
-			var angle := facing + SKY_ARC * (share - 0.5)
-			var out := Vector3(cos(angle), 0.0, sin(angle)) * SKY_RADIUS
-			corners.append(FIRE + out + Vector3(0.0, bottom + height, 0.0))
-			corners.append(FIRE + out + Vector3(0.0, bottom, 0.0))
-			uvs.append(Vector2(1.0 - share, 0.0))
-			uvs.append(Vector2(1.0 - share, 1.0))
-		for index: int in [0, 1, 2, 2, 1, 3]:
-			tool.set_uv(uvs[index])
-			tool.add_vertex(corners[index])
-	var mesh := tool.commit()
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://game/refuge/sky_arc.gdshader")
-	material.set_shader_parameter(&"sky", image)
-	material.set_shader_parameter(&"night", SKY_NIGHT)
-	var arc := _put(mesh, null, Vector3.ZERO)
-	arc.material_override = material
-	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	arc.name = "SkyArc"
-	WorldView.mark_accent(arc)
+	var sky := Stage.sky_dome(def, SKY_RADIUS, SKY_NIGHT)
+	sky.name = "Sky"
+	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# No fog on the road's end to go into here: only its lowest edge darkens.
+	(sky.material_override as ShaderMaterial).set_shader_parameter(&"haze", Vector2(0.0, 0.08))
+	sky.position = FIRE
+	sky.rotation.y = SKY_TURN - atan2(FEIRA.z - FIRE.z, FEIRA.x - FIRE.x)
+	add_child(sky)
+	WorldView.mark_accent(sky)
 
 
 # The moon's own light, faint and reddish, from where the painting puts it: it
