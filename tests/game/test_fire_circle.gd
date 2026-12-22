@@ -72,6 +72,16 @@ func test_nobody_sits_there_on_the_road() -> void:
 	assert_eq(_circle().shown(), [A])
 
 
+# Sent inside before the carriage leaves, they are on the bench already
+# (game/carriage/bench_riders.gd): one body, one place.
+func test_whoever_already_took_the_bench_is_not_at_the_fire_too() -> void:
+	_place(A, VisitorInstance.INSIDE)
+	assert_eq(_circle().shown(), [A])
+	assert_true(Game.submit(ChooseTraveller.new(A, VisitorInstance.INSIDE)))
+	assert_not_null((_posts().carriage.get_node("BenchRiders") as BenchRiders).seat_of(A))
+	assert_eq(_circle().shown(), [])
+
+
 func test_whoever_has_no_model_leaves_the_log_free() -> void:
 	_place(BODILESS, VisitorInstance.INSIDE)
 	assert_eq(_circle().shown(), [])
@@ -151,6 +161,12 @@ func test_the_sight_finds_them_by_the_lap_and_the_legs_too() -> void:
 			walker.angles = Vector2(atan2(way.y, Vector2(way.x, way.z).length()), atan2(-way.x, -way.z))
 			walker.place_eyes(1.0)
 			assert_eq(walker.aimed(), seat, "from %.1f m, at %.2f m high" % [ahead, height])
+
+
+func test_whoever_has_nothing_to_say_is_not_offered_a_talk() -> void:
+	Game.content.visitor(A).fire_lines.clear()
+	_place(A, VisitorInstance.INSIDE)
+	assert_false(_posts().can_use(_circle().seat_of(A)))
 
 
 func test_the_log_is_a_seat_again_once_they_leave() -> void:
@@ -234,7 +250,7 @@ func test_whoever_talks_looks_at_the_player() -> void:
 		assert_true(rider.looks_at_player)
 
 
-# Out here nothing muffles the voice (docs/arquitetura.md, section 12).
+# Out here no door muffles the voice.
 func test_the_voice_does_not_go_through_the_door() -> void:
 	_place(A, VisitorInstance.INSIDE)
 	_say(A)

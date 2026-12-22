@@ -57,7 +57,9 @@ func seat_of(visitor_id: StringName) -> Area3D:
 func _refresh() -> void:
 	var sitting: Array[StringName] = []
 	if Game.rules != null:
-		sitting = Game.rules.at_fire()
+		# Whoever already took the bench to leave is seen there, not in both places.
+		var aboard := Game.rules.travellers(VisitorInstance.INSIDE)
+		sitting = Game.rules.at_fire().filter(func(id: StringName) -> bool: return not aboard.has(id))
 	for visitor_id: StringName in _riders.keys():
 		if not sitting.has(visitor_id):
 			_leave(visitor_id)

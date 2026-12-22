@@ -242,7 +242,8 @@ func can_use(pick: Area3D) -> bool:
 		BENCH, LOG_SEAT:
 			return not walker.seated
 		TALK:
-			return true
+			var def := Game.content.visitor(StringName(pick.get_meta(&"visitor")))
+			return def != null and not def.fire_lines.is_empty()
 	return not walker.seated and usable(_use_of(pick))
 
 

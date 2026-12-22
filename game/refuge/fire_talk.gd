@@ -13,7 +13,8 @@ extends VBoxContainer
 
 const Portrait := preload("res://game/door/portrait.gd")
 const Voice := preload("res://game/door/visitor_voice.gd")
-## Outside the cabin: no low-pass on it (docs/arquitetura.md, section 12).
+## Outside the cabin, not through its door (docs/arquitetura.md, section 12). The
+## refuge's door stands open, so nothing muffles this bus here.
 const BUS := &"Exterior"
 ## Seconds a whole line stays, then how long it takes to fade.
 const SHOWN_SECONDS := 4.0

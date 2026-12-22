@@ -20,8 +20,8 @@
 # The models come from tools/blender/camp.py; this script places them, lights
 # them and gives them their collisions. Decoration only (docs/arquitetura.md,
 # section 6): the scenery draws from its own fixed seed and touches no rule.
-# Every log is a seat (game/carriage/posts.gd), used as the cabin's bench is.
-# Whoever was recruited sits on theirs (card #133, game/refuge/fire_circle.gd).
+# A free log is a seat (game/carriage/posts.gd), used as the cabin's bench is.
+# Whoever was recruited sits on another (card #133, game/refuge/fire_circle.gd).
 # Left out on purpose: the choice of who goes on this screen (the core has the
 # rule, ChooseTraveller), the fire's sound, which needs a recording the two
 # approve, and the lightning on the camp.
@@ -594,14 +594,15 @@ func _feira() -> void:
 	fair.scale = Vector3.ONE * FEIRA_SIZE
 	_no_shadow(fair)
 	var lights: Array[Vector3] = [Vector3(-21.5, 1.2, 2.5), Vector3(-12.0, 1.6, 2.5), Vector3(-2.6, 0.9, 4.6), Vector3(9.5, 1.4, 1.0), Vector3(17.8, 1.4, 2.4), Vector3(24.5, 2.9, 3.2), Vector3(-29.0, 2.4, 3.8), Vector3(5.0, 7.4, 1.2)]
+	# The middle of what each one lights, along the fair: it goes down the round
+	# hill as that does (tools/blender/camp.py, feira: crest and settle).
+	var lit: Array[float] = [-22.0, -13.0, -2.6, 9.5, 17.5, 24.0, -32.5, 5.0]
 	for index: int in lights.size():
 		var glass := BoxMesh.new()
 		glass.size = Vector3(0.55, 0.7, 0.2)
 		var red := index % 3 != 0
 		var at := Vector3(0.0, top, -4.0) + lights[index] * FEIRA_SIZE
-		# Down with the house it lights: the model follows the round hill
-		# (tools/blender/camp.py, feira).
-		at.y += minf(14.0 * sqrt(1.0 - pow(at.x / 60.0, 2.0)) - 13.6, 0.0)
+		at.y += minf(14.0 * sqrt(1.0 - pow(lit[index] * FEIRA_SIZE / 60.0, 2.0)) - 13.6, 0.0)
 		var placed := _put(glass, _glow(RED_LIVE if red else PARCHMENT), at, Vector3.ZERO, holder)
 		if red:
 			WorldView.mark_accent(placed)
