@@ -1,5 +1,5 @@
 # The piano under the game (card #186; Leonardo's idea, Matheus's picks): on the
-# road, short phrases with long silences between them; at the refuge, a whole
+# road, phrases with silences between them; at the refuge, a whole
 # piece, sadder than frightening; with someone at the door or the crowd around
 # the carriage, nothing. It never plays all the time: the player decides by ear
 # (the knock, the voice behind the door, the steps on the roof), and a piano
@@ -31,8 +31,8 @@ const CAMP_DB := -9.0
 const SILENT_DB := -60.0
 ## Seconds of silence, at the least and most: as the road begins or the door is
 ## left alone, and between two phrases.
-const AFTER := Vector2(12.0, 30.0)
-const BETWEEN := Vector2(40.0, 90.0)
+const AFTER := Vector2(2.0, 4.0)
+const BETWEEN := Vector2(15.0, 35.0)
 ## Seconds a phrase takes to leave when someone knocks, and the refuge's piece to
 ## come or go.
 const HUSH := 2.0
