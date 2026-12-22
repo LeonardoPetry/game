@@ -156,9 +156,8 @@ func _sweep(where: String, pitch: float, reach: float) -> void:
 
 
 # Where the lantern may pass over the sight, crouched: over the player's own feet,
-# as on foot; and in the corners before the bench, turned to its right end, or
-# looking down past the bunk from the left one. The side board or the furniture
-# pushes the lantern to the middle there and the seat keeps it from going down.
+# as on foot; and in the right corner before the bench, turned to it, where the
+# side board pushes the lantern to the middle and the seat keeps it from going down.
 # Only that seat can be used from there, and the hint under the sight still says
 # so; every way tried to take it aside made it jump elsewhere. The cabin before
 # card #128 had it too, at this distance from the bench, and no test stood there.
@@ -168,9 +167,9 @@ func _may_cover_the_sight(pitch: float, yaw: float) -> bool:
 	var at := _walker.global_position
 	if pitch <= -1.2:
 		return true
-	if at.z < 3.0 or absf(at.x) < 0.55:
+	if at.z < 3.0 or at.x < 0.55:
 		return false
-	return absf(yaw) > deg_to_rad(119.0) if at.x > 0.0 else pitch <= -0.9 and yaw > deg_to_rad(-70.0) and yaw < deg_to_rad(-56.0)
+	return absf(yaw) > deg_to_rad(119.0)
 
 
 # Notes what any point of the lantern, its light and the fist goes through.

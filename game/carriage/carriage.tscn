@@ -59,7 +59,7 @@ size = Vector3(0.16, 0.26, 0.16)
 size = Vector3(0.41, 0.42, 0.44)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bunk"]
-size = Vector3(0.68, 0.6, 1.78)
+size = Vector3(0.68, 0.6, 1.66)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bunkhead"]
 size = Vector3(0.68, 0.94, 0.08)
@@ -356,7 +356,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.995, 0.21, 3.04)
 shape = SubResource("BoxShape3D_chest")
 
 [node name="Bunk" type="CollisionShape3D" parent="Cabin/Furniture"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 0.3, 1.87)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 0.3, 1.81)
 shape = SubResource("BoxShape3D_bunk")
 
 [node name="BunkHead" type="CollisionShape3D" parent="Cabin/Furniture"]
@@ -364,7 +364,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 0.47, 1.02)
 shape = SubResource("BoxShape3D_bunkhead")
 
 [node name="BunkFoot" type="CollisionShape3D" parent="Cabin/Furniture"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 0.39, 2.72)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 0.39, 2.6)
 shape = SubResource("BoxShape3D_bunkfoot")
 
 [node name="Shelf" type="CollisionShape3D" parent="Cabin/Furniture"]
