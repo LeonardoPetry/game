@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<!-- Folhas do teste de papel dos três mapas (card #166), para imprimir em A4 deitado.
+     O porquê das regras e o que os mapas mudaram está em docs/teste-de-papel.md.
+     Os números só valem na mesa: não são os do jogo. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>A Carruagem: folhas do teste de papel</title>
+<style>
+@page { size: A4 landscape; margin: 10mm; }
+* { box-sizing: border-box; }
+body { font: 11.5pt/1.35 Georgia, serif; color: #111; background: #fff; margin: 0; }
+section { width: 277mm; min-height: 188mm; margin: 0 auto; padding: 2mm; break-after: page; }
+section:last-of-type { break-after: auto; }
+h1 { font-size: 19pt; margin: 0 0 2mm; }
+h2 { font-size: 13pt; margin: 3mm 0 1mm; }
+p, ul, ol { margin: 0 0 2mm; }
+ul, ol { padding-left: 6mm; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #555; padding: 1.2mm 2mm; text-align: left; vertical-align: top; }
+th { background: #eee; }
+.who { float: right; border: 1.5px solid #111; padding: 1mm 3mm; font-size: 10pt; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+.track { display: flex; gap: 1mm; align-items: center; margin: 1.5mm 0; }
+.track b { width: 30mm; flex: none; }
+.track i { width: 9mm; height: 9mm; border: 1.5px solid #111; font: 9pt Georgia, serif; display: grid; place-items: center; }
+.track i.big { width: 38mm; height: 13mm; color: #555; }
+svg { width: 100%; height: auto; display: block; }
+svg text { font: 17px Georgia, serif; text-anchor: middle; }
+svg .side { font-size: 14px; font-style: italic; fill: #555; }
+.small td, .small th { font-size: 10.5pt; }
+.log td { height: 8.2mm; }
+@media screen { body { background: #ccc; } section { background: #fff; margin: 6mm auto; padding: 8mm; } }
+</style>
+</head>
+<body>
+
+<section>
+<span class="who">Para os dois</span>
+<h1>Como jogar na mesa</h1>
+<div class="cols">
+<div>
+<p><b>Precisa de:</b> estas folhas, lápis, uma moeda e marcadores (feijão, clipe).</p>
+<p>Uma pessoa <b>joga</b> e fica com os mapas. A outra <b>narra</b>, fica com as folhas do narrador e não as mostra.</p>
+<h2>Em cada bifurcação</h2>
+<ol>
+<li>O narrador diz o que se <b>vê</b> em cada janela. Sem luz, só diz o que se <b>ouve</b>.</li>
+<li>Quem joga pode pedir para escutar uma das janelas. Custa 1 de distância.</li>
+<li>Quem joga escolhe e completa a frase: <b>"vou por aqui porque…"</b></li>
+<li>O narrador anota a frase <b>antes</b> de contar o que há lá, e quem joga risca o outro lado.</li>
+</ol>
+<h2>A luz (quem joga vê)</h2>
+<ul>
+<li>Começa cheia, com 10, em cada expedição.</li>
+<li>Cada estrada gasta 1. Cada parada gasta 1, e o cerco gasta 2.</li>
+<li>No zero, a carruagem segue, mas as janelas só têm som, e cada estrada tira 4 de distância no lugar de 2.</li>
+</ul>
+<h2>Quem bate</h2>
+<ul>
+<li>O narrador joga a moeda escondido: cara é humano, coroa é impostor.</li>
+<li>Cada pergunta custa 1 de distância. Impostor: uma moeda, e cara mostra um sinal. Humano: duas moedas, e só duas caras mostram uma mania. O narrador diz só "algo está errado" ou "nada de estranho".</li>
+<li>Cabem 2 pessoas dentro.</li>
+<li>Com um impostor dentro, o narrador joga a moeda em cada estrada. Coroa: a lanterna apaga sozinha, e aquela estrada tira 4 de distância no lugar de 2. Diga só que ela apagou. Na expedição 1, não muda nada.</li>
+</ul>
+</div>
+<div>
+<h2>A distância do Apresentador (só o narrador vê)</h2>
+<ul>
+<li>Na expedição 1 ele não alcança ninguém. Na 2, começa em 12. Na 3, em 9.</li>
+<li>Cada estrada tira 2. Cada ação numa parada tira 1: pescar, perguntar, escutar, esperar.</li>
+<li><b>Olhar pela fresta</b> devolve 1, até duas vezes em cada parada.</li>
+<li>O narrador nunca diz o número. Ele diz o aplauso: de 9 para cima, <b>longe e lento</b>; de 5 a 8, <b>no meio</b>; de 1 a 4, <b>perto e rápido</b>.</li>
+<li>No zero, ele leva uma pessoa de dentro, e a distância volta a 4. <b>Sem ninguém dentro, leva quem joga, e a run acaba.</b></li>
+</ul>
+<h2>Pescar</h2>
+<p>Uma moeda por tentativa. Cara: veio. Coroa: tente de novo ou desista. Na expedição 1, em que não há distância, cada coroa gasta 1 de luz.</p>
+<h2>No refúgio</h2>
+<ul>
+<li><b>Depois da 1:</b> a carruagem come 1 objeto sozinha.</li>
+<li><b>Depois da 2:</b> quem joga dá 1 objeto ou 1 pessoa. Se não escolher, o narrador escolhe na moeda. Sem nada para dar, a expedição 3 sai com 2 de luz a menos.</li>
+<li>Pessoas, objetos e peças passam para a expedição seguinte. A luz enche.</li>
+</ul>
+<h2>As quatro runs</h2>
+<ol>
+<li>Leonardo joga, com os mapas.</li>
+<li>Matheus joga, com os mapas.</li>
+<li>Leonardo joga <b>sem ver os mapas</b>, só pelas janelas.</li>
+<li>Matheus joga <b>sem ver os mapas</b>, só pelas janelas.</li>
+</ol>
+</div>
+</div>
+</section>
+
+<section>
+<span class="who">Quem joga</span>
+<h1>Expedição 1: a última página</h1>
+<svg id="m1" viewBox="0 0 1000 400"></svg>
+<div class="kit"></div>
+</section>
+
+<section>
+<span class="who">Quem joga</span>
+<h1>Expedição 2: a corda do pano</h1>
+<svg id="m2" viewBox="0 0 1000 400"></svg>
+<div class="kit"></div>
+</section>
+
+<section>
+<span class="who">Quem joga</span>
+<h1>Expedição 3: a máscara e o teatro</h1>
+<svg id="m3" viewBox="0 0 1000 400"></svg>
+<div class="kit"></div>
+</section>
+
+<section>
+<span class="who">Só o narrador</span>
+<h1>Narrador: expedição 1</h1>
+<p>Nenhum ícone mente, e nenhum lado castiga. Não há distância a contar.</p>
+<table>
+<tr><th style="width:17%">Janela</th><th style="width:27%">O que se vê</th><th style="width:22%">O que se ouve</th><th>O que há lá</th></tr>
+<tr><td><b>Esquerda:</b> Achados</td><td>Baús caídos de uma carroça, e um brilho de vidro no mato</td><td>Lata batendo com o vento</td><td>2 objetos para pescar</td></tr>
+<tr><td><b>Direita:</b> Gente na estrada</td><td>Pegadas frescas na lama e um lenço amarrado na cerca</td><td>Alguém cantarola baixo, e para</td><td>1 pessoa bate</td></tr>
+</table>
+<h2>Acampamento</h2>
+<ul>
+<li>1 objeto para pescar.</li>
+<li>Alguém bate e mostra <b>a última página</b> pela fresta. Se entra, entrega. Se não entra, troca por 1 objeto ou por 2 de luz. Recusada, a página fica ao alcance do gancho.</li>
+<li><b>Ninguém sai daqui sem a página.</b> No gancho, repita até vir. Se a luz acabar, ela vem na tentativa seguinte.</li>
+</ul>
+<h2>Na volta ao refúgio</h2>
+<p>Diga: "Lá atrás, na estrada, alguém aplaude. Devagar." Se quem joga olhar pela fresta, há um vulto longe, que faz uma reverência.</p>
+<h2>Observe</h2>
+<ul>
+<li>Escolheu por causa do que havia na janela, ou só pelo ícone?</li>
+<li>Entendeu para que serve um objeto antes de a carruagem comer o primeiro?</li>
+</ul>
+</section>
+
+<section>
+<span class="who">Só o narrador</span>
+<h1>Narrador: expedição 2</h1>
+<div class="track" data-n="12"><b>Distância</b></div>
+<p><b>Antes de sair, jogue a moeda.</b> Coroa: o ícone de Achados mente, e o lugar já foi saqueado. Use a linha "saqueado".</p>
+<table class="small">
+<tr><th style="width:21%">Janela</th><th style="width:26%">O que se vê</th><th style="width:22%">O que se ouve</th><th>O que há lá</th></tr>
+<tr><td><b>1ª, esquerda:</b> Achados</td><td>Caixas empilhadas sob uma lona, com a corda ainda amarrada</td><td>A lona estala, pesada</td><td>2 objetos para pescar</td></tr>
+<tr><td>1ª, esquerda: <b>saqueado</b></td><td>Caixas abertas e viradas, a lona rasgada no chão</td><td>A lona solta, batendo no vazio</td><td>Nada</td></tr>
+<tr><td><b>1ª, direita:</b> Gente na estrada</td><td>Uma lamparina balança na altura de uma mão</td><td>Passos que acompanham a carruagem</td><td>1 pessoa bate</td></tr>
+<tr><td><b>2ª, esquerda:</b> Estrada calma</td><td>Neblina baixa, sem marca de roda</td><td>Nada, nem vento</td><td>Nada. Não é parada, e esta estrada <b>não tira distância</b></td></tr>
+<tr><td><b>2ª, direita:</b> Cerco</td><td>Muitas marcas de mão na madeira da cerca</td><td>Risos abafados, muitos</td><td>2 pessoas batem, uma de cada vez, e <b>só uma entra</b>. Só dá tempo de 1 pergunta a cada uma. O aplauso some, e a distância não cai enquanto dura. <b>Ao sair, tira 4.</b> Não há o que pescar nem como olhar pela fresta</td></tr>
+<tr><td><b>3ª, esquerda:</b> Roda-gigante</td><td>A roda parada contra o céu</td><td>Um rangido alto, de ferro</td><td>A corda do pano (abaixo)</td></tr>
+<tr><td><b>3ª, direita:</b> Volta cedo</td><td>A fumaça da fogueira do refúgio</td><td>Lenha estalando, longe</td><td>O refúgio, <b>sem a corda</b></td></tr>
+</table>
+<h2>Roda-gigante</h2>
+<ul>
+<li>A corda está presa no alto, no escuro. Para vê-la, <b>esperar o relâmpago</b> (tira 2 de distância, e ele sempre vem) ou <b>usar a lanterna</b> (gasta 1 de luz).</li>
+<li>Depois, pescar a corda. Dá para desistir e voltar sem ela.</li>
+</ul>
+<h2>Observe</h2>
+<ul>
+<li>Alguém escolheu o cerco de propósito? E a volta cedo? O que faltava a quem voltou: luz, distância ou gente?</li>
+<li>Percebeu o lugar saqueado pela janela, contra o ícone?</li>
+</ul>
+</section>
+
+<section>
+<span class="who">Só o narrador</span>
+<h1>Narrador: expedição 3</h1>
+<div class="track" data-n="9"><b>Distância</b></div>
+<p><b>Sem a corda, não há bifurcação:</b> a carruagem vai direto pela Estrada escura, e a corda está lá para pescar. Risque a Estrada calma.</p>
+<p><b>Com a corda, jogue a moeda.</b> Coroa: o ícone da Estrada calma mente, e há uma árvore caída. Use a linha "árvore caída".</p>
+<table class="small">
+<tr><th style="width:21%">Janela</th><th style="width:26%">O que se vê</th><th style="width:22%">O que se ouve</th><th>O que há lá</th></tr>
+<tr><td><b>Esquerda:</b> Estrada calma</td><td>Chão liso e claro, sem ninguém</td><td>Só as rodas</td><td>Nada, e não é parada</td></tr>
+<tr><td>Esquerda: <b>árvore caída</b></td><td>Chão liso e, lá na frente, galhos atravessados</td><td>Madeira molhada rangendo</td><td>Contornar tira mais 2 de distância</td></tr>
+<tr><td><b>Direita:</b> Estrada escura</td><td>Preto. No meio dele, uma mão acena</td><td>Alguém chama, sem gritar</td><td>A estrada tira 4 no lugar de 2. 1 pessoa bate</td></tr>
+</table>
+<div class="cols"><div>
+<h2>Carrossel</h2>
+<ul>
+<li>A máscara gira e foge da luz. Só dá para pescá-la com a <b>lanterna apagada</b>. Não diga isso: diga "ele para longe da luz" e espere.</li>
+<li>Cada tentativa tira 1 de distância. Ninguém segue sem a máscara.</li>
+</ul>
+<h2>Observe</h2>
+<ul>
+<li>Quem tinha gente dentro foi pela calma? Quem estava só arriscou a escura?</li>
+<li>Apagou a lanterna sem ajuda?</li>
+</ul>
+</div><div>
+<h2>Teatro</h2>
+<ol>
+<li>Olhar pela fresta ainda vale, antes de vestir a máscara.</li>
+<li>Vestir a máscara e ler a página: tira 1 cada.</li>
+<li>Puxar a corda três vezes: tira 1 cada, <b>sem poder olhar para trás</b>.</li>
+<li>Na terceira, o pano desce e a run é ganha, mesmo que a distância chegue a zero junto.</li>
+</ol>
+</div></div>
+</section>
+
+<section>
+<span class="who">Só o narrador</span>
+<h1>Anotação da run</h1>
+<p>Quem joga: ____________________ &nbsp; Com os mapas? ( ) sim ( ) não &nbsp; Como acabou: ________________________________________</p>
+<p><b>Motivo:</b> <b>J</b> = algo que viu ou ouviu na janela · <b>M</b> = o ícone do mapa · <b>R</b> = o que tinha ou faltava (luz, gente, objeto, distância) · <b>C</b> = chute</p>
+<table class="log">
+<tr><th style="width:31%">Bifurcação</th><th style="width:15%">Escolheu</th><th style="width:8%">Motivo</th><th>"Vou por aqui porque…"</th></tr>
+<tr><td>1: Achados ou Gente</td><td></td><td></td><td></td></tr>
+<tr><td>2, primeira: Achados ou Gente</td><td></td><td></td><td></td></tr>
+<tr><td>2, segunda: Calma ou Cerco</td><td></td><td></td><td></td></tr>
+<tr><td>2, terceira: Roda-gigante ou Volta cedo</td><td></td><td></td><td></td></tr>
+<tr><td>3: Calma ou Escura</td><td></td><td></td><td></td></tr>
+</table>
+<table class="log" style="margin-top:4mm">
+<tr><th>Ao fim da</th><th>Luz</th><th>Distância</th><th>Pessoas</th><th>Objetos</th><th>Peças</th><th>Quem foi levado ou comido</th></tr>
+<tr><td>Expedição 1</td><td></td><td>não há</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Expedição 2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Expedição 3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<h2>Depois da run, pergunte a quem jogou</h2>
+<ol>
+<li>Qual escolha foi difícil? Qual nem pareceu escolha?</li>
+<li>Se jogasse de novo, mudaria qual lado?</li>
+</ol>
+</section>
+
+<script>
+// Um desenho por tipo de lugar, no centro de um círculo de raio 34.
+const ICONS = {
+  refuge: 'M-16 14 L0 -18 L16 14 Z M-5 14 L0 2 L5 14',
+  finds: 'M-16 -6 H16 V14 H-16 Z M-16 -6 L-10 -15 H10 L16 -6 M0 -6 V4',
+  people: 'M0 -16 a6 6 0 1 0 .1 0 M-11 16 V6 Q-11 -1 0 -1 Q11 -1 11 6 V16',
+  camp: 'M-19 14 L-4 -14 L11 14 Z M4 0 L11 -9 L20 14 H11',
+  calm: 'M-18 -7 Q-9 -14 0 -7 T18 -7 M-18 6 Q-9 -1 0 6 T18 6',
+  siege: 'M-14 16 V-4 M-7 16 V-12 M0 16 V-16 M7 16 V-12 M14 16 V-2 M-14 16 H14',
+  wheel: 'M0 -17 a17 17 0 1 0 .1 0 M-17 0 H17 M0 -17 V17 M-12 -12 L12 12 M12 -12 L-12 12',
+  early: 'M14 14 V-2 Q14 -12 4 -12 H-12 M-5 -19 L-13 -12 L-5 -5',
+  dark: 'M8 -15 A16 16 0 1 0 8 15 A12 15 0 0 1 8 -15',
+  carousel: 'M-18 -4 L0 -18 L18 -4 Z M-12 -4 V14 M0 -4 V14 M12 -4 V14 M-16 14 H16',
+  theater: 'M-17 -15 H17 V15 H-17 Z M-17 -15 Q-4 2 -13 15 M17 -15 Q4 2 13 15',
+};
+const MAPS = {
+  m1: { nodes: { r: [60, 200, 'refuge', 'Refúgio'], f: [180, 200],
+      a: [350, 95, 'finds', 'Achados'], g: [350, 305, 'people', 'Gente na estrada'],
+      c: [650, 200, 'camp', 'Acampamento'], v: [930, 200, 'refuge', 'Refúgio'] },
+    roads: 'r-f f-a f-g a-c g-c c-v' },
+  m2: { nodes: { r: [50, 200, 'refuge', 'Refúgio'], f: [140, 200],
+      a: [250, 95, 'finds', 'Achados'], g: [250, 305, 'people', 'Gente na estrada'], h: [365, 200],
+      c: [480, 95, 'calm', 'Estrada calma'], s: [480, 305, 'siege', 'Cerco'], i: [595, 200],
+      w: [730, 95, 'wheel', 'Roda-gigante'], e: [730, 305, 'early', 'Volta cedo'],
+      v: [940, 200, 'refuge', 'Refúgio'] },
+    roads: 'r-f f-a f-g a-h g-h h-c h-s c-i s-i i-w i-e w-v e-v' },
+  m3: { nodes: { r: [60, 200, 'refuge', 'Refúgio'], f: [180, 200],
+      c: [350, 95, 'calm', 'Estrada calma'], d: [350, 305, 'dark', 'Estrada escura'],
+      k: [640, 200, 'carousel', 'Carrossel'], t: [920, 200, 'theater', 'Teatro'] },
+    roads: 'r-f f-c f-d c-k d-k k-t' },
+};
+for (const [id, map] of Object.entries(MAPS)) {
+  let out = '<text class="side" x="500" y="24">lado de cima: janela da esquerda</text>'
+    + '<text class="side" x="500" y="394">lado de baixo: janela da direita</text>';
+  for (const road of map.roads.split(' ')) {
+    const [a, b] = road.split('-').map((k) => map.nodes[k]);
+    out += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#111" stroke-width="3" stroke-dasharray="9 7"/>`;
+  }
+  for (const [x, y, icon, name] of Object.values(map.nodes)) {
+    out += icon
+      ? `<circle cx="${x}" cy="${y}" r="34" fill="#fff" stroke="#111" stroke-width="3"/>`
+        + `<path d="${ICONS[icon]}" transform="translate(${x} ${y})" fill="none" stroke="#111" stroke-width="2.5"/>`
+        + `<text x="${x}" y="${y + 56}" stroke="#fff" stroke-width="5" paint-order="stroke">${name}</text>`
+      : `<circle cx="${x}" cy="${y}" r="8" fill="#111"/>`;
+  }
+  document.getElementById(id).innerHTML = out;
+}
+const boxes = (n) => Array.from({ length: n }, (_, i) => `<i>${n - i}</i>`).join('');
+const slots = (names) => names.map((n) => `<i class="big">${n}</i>`).join('');
+for (const kit of document.querySelectorAll('.kit')) {
+  kit.innerHTML = `<div class="track"><b>Luz</b>${boxes(10)}</div>`
+    + `<div class="track"><b>Dentro</b>${slots(['lugar 1', 'lugar 2'])}</div>`
+    + `<div class="track"><b>Objetos</b>${'<i></i>'.repeat(6)}</div>`
+    + `<div class="track"><b>O cartaz</b>${slots(['última página', 'corda do pano', 'máscara'])}</div>`;
+}
+for (const t of document.querySelectorAll('.track[data-n]')) t.innerHTML += boxes(+t.dataset.n);
+</script>
+</body>
+</html>
