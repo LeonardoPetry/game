@@ -93,7 +93,8 @@ const NIGHT_DIM := Color(0.42, 0.4, 0.4)
 const SKY_DIM := Color(0.85, 0.82, 0.8)
 const FAR_DIM := Color(0.2, 0.18, 0.17)
 const HORIZON := Color("#4A362C")
-static var look := Look.ROAD
+## ESTRADA=0 in the environment starts in the painted one, as the tests of main expect.
+static var look := (Look.PAINTED if OS.get_environment("ESTRADA") == "0" else Look.ROAD)
 var _road: RoadView
 var _camp_fog: Array = []
 
@@ -149,10 +150,19 @@ func ride_left() -> float:
 ## Thins out the layers that stand nearer than `reach` metres on the right of
 ## the road, where the view of a stop needs the room. 1 is the whole layer.
 func make_room(reach: float, presence: float) -> void:
-	if _road != null:
-		_road.make_room(reach, presence)
 	for entry: Array in _right_rows:
 		(entry[1] as ShaderMaterial).set_shader_parameter(&"presence", presence if entry[0] < reach else 1.0)
+
+
+## The clear ground of the stops in 3D, for the road's things to leave free.
+func keep_clear(circles: Array[Array]) -> void:
+	if _road != null:
+		_road.keep_clear(circles)
+
+
+## Whether the road is in 3D now, and so its stops.
+func in_3d() -> bool:
+	return _road != null
 
 
 ## Gives the ground the tone of the stops' earth along their paintings, two at
