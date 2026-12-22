@@ -340,6 +340,7 @@ func _fog_outside() -> void:
 	if _place[0] != &"":
 		env.fog_enabled = _road != null
 		env.ssao_enabled = _road != null
+		env.volumetric_fog_enabled = _road != null
 
 
 # side is -1 on the left of the road as seen facing the door, 1 on the right;
