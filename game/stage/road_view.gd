@@ -29,8 +29,8 @@ var _moon: DirectionalLight3D
 var _lamps: Array[OmniLight3D] = []
 var _red_cloth := RefugeCamp._dyed()
 var _red_glass := StandardMaterial3D.new()
-var _reach := 0.0
-var _presence := 1.0
+# The ground the stops keep clear, in the carriage's space: [middle, radius].
+var _clear: Array[Array] = []
 var _time := 0.0
 var _traveled := 0.0
 
@@ -68,18 +68,26 @@ func slide(traveled: float) -> void:
 		var node: Node3D = thing[0]
 		var z := fposmod(float(thing[1]) - traveled + LOOP * 0.5, LOOP) - LOOP * 0.5
 		node.position.z = z
-		# The painting of a stop stands behind the carriage, to its right.
-		var gone := 1.0 - _presence if float(thing[2]) > 0.0 and float(thing[2]) < _reach + 1.0 and z < 1.5 else 0.0
-		node.visible = gone < 0.98
-		for mesh: GeometryInstance3D in thing[3]:
-			mesh.transparency = gone
+		node.visible = float(thing[2]) <= 0.0 or not _in_a_clearing(Vector2(float(thing[2]), z))
 
 
-func make_room(reach: float, presence: float) -> void:
-	if reach != _reach or presence != _presence:
-		_reach = reach
-		_presence = presence
+## Nothing of the road stands in these circles, nor between them and the carriage
+## beside them. The circles move with their stop, so nothing pops while it is seen.
+func keep_clear(circles: Array[Array]) -> void:
+	if circles != _clear:
+		_clear = circles
 		slide(_traveled)
+
+
+func _in_a_clearing(at: Vector2) -> bool:
+	for circle: Array in _clear:
+		var from: Vector2 = circle[2]
+		var middle: Vector2 = circle[0]
+		if at.distance_to(middle) < float(circle[1]):
+			return true
+		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, middle)) < minf(float(circle[1]), 3.0):
+			return true
+	return false
 
 
 func light_up(flash: float) -> void:

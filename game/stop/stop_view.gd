@@ -72,6 +72,8 @@ const BANK_LENGTH := 4.5
 const BANK_SLOPE := 1.6
 const BANK_STEP := 0.1
 const BANK_ROUGH := 0.05
+## PROTOTYPE (#184): how far a stop in 3D goes before it is let go of, in the fog.
+const MODEL_GONE_AT := 50.0
 const PERISCOPE_TURN_SPEED := 0.45
 ## The radius of the periscope's eyepiece (drawn by stop.gd), as a share of the
 ## window's height.
@@ -292,6 +294,7 @@ func _arrive() -> void:
 	if stop == null or stop.layers.is_empty():
 		return
 	_here = Painting.new(stop, fog)
+	_here.along = (stage.traveled + stage.ride_left()) if stage != null else 0.0
 	add_child(_here.root, true)
 	_here.add_finds(rules.finds_in_plain_sight(), &"")
 	_besiege(_here)
@@ -331,10 +334,18 @@ func _lantern_raised() -> bool:
 func _place_all() -> void:
 	var reach := 0.0
 	var room := 1.0
+	var solid: bool = stage != null and stage.has_method(&"in_3d") and stage.in_3d()
+	var clear: Array[Array] = []
+	for painting: Painting in _leaving + ([_here] if _here != null else []):
+		painting.stand(solid)
+		if solid:
+			clear.append_array(painting.clearings(global_position.z))
+	if solid:
+		stage.keep_clear(clear)
 	for index: int in range(_leaving.size() - 1, -1, -1):
 		var old := _leaving[index]
 		var offset := old.offset(stage)
-		if presence_at(offset) <= 0.0:
+		if absf(offset) > MODEL_GONE_AT if old.model != null and stage != null and stage.in_3d() else presence_at(offset) <= 0.0:
 			old.free_panels()
 			_leaving.remove_at(index)
 			continue
@@ -391,6 +402,12 @@ class Painting:
 	## The siege's crowd in front of it (card #49), or null.
 	var crowd: Crowd
 
+	## PROTOTYPE (#184): the stop in 3D, shown instead of the painting while the
+	## road is in 3D, and where on the road's loop the carriage stands at it.
+	var model: StopModel
+	var along := 0.0
+	var _solid := false
+
 	var _fog: StageDef
 	var _materials: Array[ShaderMaterial] = []
 	# find id -> its panel, and the searches that show it ("" for plain sight).
@@ -419,6 +436,38 @@ class Painting:
 			reach = maxf(reach, side * cos(BEARING) - layer.distance * sin(BEARING))
 		if stop.earth_height > 0.0:
 			root.add_child(_bank_panel())
+
+	## Shows the 3D stop or the painting, with the finds where that one holds them.
+	func stand(solid: bool) -> void:
+		if solid and model == null:
+			model = StopModel.of(stop.id)
+			if model != null:
+				root.add_child(model)
+				var rest := root.transform
+				rest.origin.z = 0.0
+				model.settle((root.get_parent() as Node3D).transform * rest, along)
+		solid = solid and model != null
+		if crowd != null:
+			crowd.stand(solid)
+		if solid == _solid:
+			return
+		_solid = solid
+		model.visible = solid
+		for child: Node in root.get_children():
+			if String(child.name).begins_with("Layer") or child.name == "Bank":
+				(child as Node3D).visible = not solid
+		for id: StringName in _finds:
+			_finds[id].position = spot_of(id)
+
+	## The ground it keeps clear, in the carriage's space.
+	func clearings(view_z: float) -> Array[Array]:
+		var circles: Array[Array] = []
+		if not _solid:
+			return circles
+		for clear: Array in StopModel.clearings(stop.id):
+			var at := root.global_transform * Vector3(clear[0], 0.0, clear[1])
+			circles.append([Vector2(at.x, at.z), clear[2], Vector2(1.5, view_z + root.position.z)])
+		return circles
 
 	static func size_of(layer: StageLayerDef) -> Vector2:
 		return Vector2(layer.height * layer.texture.get_width() / float(layer.texture.get_height()), layer.height)
@@ -453,6 +502,10 @@ class Painting:
 		return -stop.layers[0].distance + FIND_GAP
 
 	func spot_of(id: StringName) -> Vector3:
+		if _solid:
+			var held := StopModel.spot(stop.id, id, plane())
+			if held != Vector3.INF:
+				return held
 		var layer := stop.layers[0]
 		var size := size_of(layer)
 		var share := Vector2(_entry_of(id).at) / layer.texture.get_size() - Vector2.ONE * 0.5
