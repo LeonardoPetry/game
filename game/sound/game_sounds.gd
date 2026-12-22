@@ -45,12 +45,14 @@ const MAP := &"map"
 const SCREAM := &"scream"
 const THROW := &"throw"
 const SNAP := &"snap"
+const CLAP := &"clap"
 
 const WHEELS := preload("res://assets/audio/road/wheels.wav")
 const CROWD := preload("res://assets/audio/siege/siege_crowd.wav")
 
 const INTERIOR := &"Interior"
 const EXTERIOR := &"Exterior"
+const DOOR := &"Door"
 ## Each sound: its takes (one is drawn, never the last one again), its bus and
 ## its volume in decibels.
 const SOUNDS: Dictionary[StringName, Dictionary] = {
@@ -96,6 +98,13 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 	SCREAM: {"bus": EXTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/road/scream.wav")]},
 	THROW: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hook/throw.wav")]},
 	SNAP: {"bus": EXTERIOR, "db": 0.0, "takes": [preload("res://assets/audio/hook/snap.wav")]},
+	CLAP: {"bus": DOOR, "db": -3.0, "takes": [
+		preload("res://assets/audio/applause/clap_1.wav"),
+		preload("res://assets/audio/applause/clap_2.wav"),
+		preload("res://assets/audio/applause/clap_3.wav"),
+		preload("res://assets/audio/applause/clap_4.wav"),
+		preload("res://assets/audio/applause/clap_5.wav"),
+	]},
 	SIEGE_HAND: {"bus": EXTERIOR, "db": -4.0, "takes": [
 		preload("res://assets/audio/siege/siege_hand_1.wav"),
 		preload("res://assets/audio/siege/siege_hand_2.wav"),
@@ -150,6 +159,19 @@ const LOUDEST := 3.0
 const ROOF := Vector3(0.0, 2.3, 1.4)
 ## Where the one who falls from the step screams, already behind the carriage.
 const BEHIND := Vector3(0.0, 0.5, -5.0)
+## The Apresentador's applause (card #154, a Proposta until the two hear it): it
+## is how far he is, told by three things at once, each given with him at his
+## farthest and at the door. How far that is in seconds is the pursuit's to say.
+const CLAP_EVERY := Vector2(2.4, 0.5)
+const CLAP_DB := Vector2(-7.0, 0.0)
+const CLAP_HZ := Vector2(1300.0, 6000.0)
+## The hands are gloved and heavier than the ones recorded: lower, which also
+## leaves more of the clap under what the shut door lets through.
+const CLAP_PITCH := 0.8
+## From his hands, on the road past the door, and whole all over the cabin: where
+## the player stands must not pass for how far he is.
+const CLAP_AT := Vector3(0.0, 1.3, -4.0)
+const CLAP_WHOLE := 12.0
 ## The walls the siege's crowd beats on.
 const WALLS: Array[Vector3] = [Vector3(-1.3, 0.9, 0.6), Vector3(1.3, 0.9, 0.6), Vector3(-1.3, 0.9, 2.6), Vector3(1.3, 0.9, 2.6), Vector3(0.0, 0.9, 3.9)]
 
@@ -218,6 +240,22 @@ func play(sound: StringName, at: Variant = null, louder := 0.0) -> Node:
 	var stream: AudioStream = takes[0] if fresh.is_empty() else fresh[_rng.randi() % fresh.size()]
 	_last_take[sound] = stream
 	return _sound(sound, stream, entry["bus"], float(entry["db"]) + louder, at)
+
+
+## One clap of the Apresentador, from 0, with him at his farthest, to 1, at the
+## door. Whoever drives him keeps the rhythm, with seconds_between_claps: he also
+## stops, and that silence is a rule's and not a sound's.
+func clap(near: float) -> Node:
+	var player := play(CLAP, CLAP_AT, lerpf(CLAP_DB.x, CLAP_DB.y, near)) as AudioStreamPlayer3D
+	player.pitch_scale *= CLAP_PITCH
+	player.unit_size = CLAP_WHOLE
+	# The engine dulls a sound by as much as it is below 0 dB: far, nearly all.
+	player.attenuation_filter_cutoff_hz = CLAP_HZ.x * pow(CLAP_HZ.y / CLAP_HZ.x, near)
+	return player
+
+
+static func seconds_between_claps(near: float) -> float:
+	return lerpf(CLAP_EVERY.x, CLAP_EVERY.y, near)
 
 
 ## Moves what is on its way, and the loops, on by this many seconds, and hears
