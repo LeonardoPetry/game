@@ -55,7 +55,7 @@ func test_the_lists_come_in_id_order_and_are_the_caller_s_own() -> void:
 	defs.append_array([last, first])
 	var db := ContentFixture.db(defs)
 	var visitors := db.visitors()
-	assert_lt(visitors.find(first), visitors.find(last))
+	assert_eq(visitors, [first, last] as Array[VisitorDef])
 	var actions := db.investigations()
 	assert_gt(actions.size(), 1)
 	for i: int in range(1, actions.size()):
