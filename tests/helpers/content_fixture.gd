@@ -57,6 +57,14 @@ static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:
 	return def
 
 
+# What the others tell of them at the refuge's fire (card #130).
+static func with_rumors(def: VisitorDef) -> VisitorDef:
+	def.quirk_rumor_key = "%s.quirk" % def.id
+	def.sore_rumor_key = "%s.sore" % def.id
+	def.lie_rumor_key = "%s.lie" % def.id
+	return def
+
+
 static func investigation(id: StringName, patience_cost: int = 1) -> InvestigationDef:
 	var def := InvestigationDef.new()
 	def.id = id
@@ -366,6 +374,10 @@ static func db(defs: Array[Resource]) -> ContentDB:
 		if def is VisitorDef:
 			translation.add_message((def as VisitorDef).name_key, "nome")
 			translation.add_message((def as VisitorDef).held_line_key, "fala")
+			var told := def as VisitorDef
+			for key: String in told.fire_lines + [told.quirk_rumor_key, told.sore_rumor_key, told.lie_rumor_key]:
+				if key != "":
+					translation.add_message(key, "fala")
 			add_dialogue_keys(def as VisitorDef, translation)
 		elif def is InvestigationDef:
 			translation.add_message((def as InvestigationDef).name_key, "ação")

@@ -59,9 +59,21 @@ const MOST_PATIENCE := 20
 ## keys, one at a time in this order, then again from the first. The same for a human
 ## and an impostor. Optional: whoever has none only sits there.
 @export var fire_lines: Array[String] = []
+## What the others tell of this one at the refuge's fire (card #130), as
+## translation keys: the mania and the sore point as they are, and the lie about
+## the mania, which only an impostor tells. All three or none.
+@export var quirk_rumor_key: String
+@export var sore_rumor_key: String
+@export var lie_rumor_key: String
 ## What they say when the player turns to talk with them (card #89): the first
 ## line of the conversation, and through its choices all the others. Optional
 ## for the catalog, as the portrait is, so the core tests may knock with no
 ## talk; every visitor of the game has one (tests/content/test_catalog.gd).
 ## Without one, asking and waiting are plaques of their own, as before #89.
 @export var greeting: LineDef
+
+
+## Whether the others have what to tell of this one. The catalog takes all three
+## rumors or none (core/content_db.gd).
+func has_rumors() -> bool:
+	return quirk_rumor_key != "" and sore_rumor_key != "" and lie_rumor_key != ""

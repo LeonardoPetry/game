@@ -155,4 +155,7 @@ sore_point = ExtResource("7_sore_point")
 quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
+quirk_rumor_key = "rumor.mother.quirk"
+sore_rumor_key = "rumor.mother.sore"
+lie_rumor_key = "rumor.mother.lie"
 greeting = SubResource("Line_greeting")

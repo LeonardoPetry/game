@@ -186,6 +186,28 @@ func test_their_lines_come_in_turn_and_start_over() -> void:
 		_talk().advance(1.0)
 
 
+# Card #130: the rumor first at each return, then the lines go on from where they
+# were, and the rumor once more after them all, for whoever missed it.
+func test_the_rumor_comes_first_at_each_return() -> void:
+	ContentFixture.with_rumors(Game.content.visitor(B))
+	Game.content.balance().expeditions = 9
+	Game.rules.state.facts.record(FactTypes.REFUGE_RETURNED, 1)
+	_visitor(A).nature = VisitorInstance.HUMAN
+	_place(A, VisitorInstance.INSIDE)
+	var heard: Array[String] = []
+	for turn: int in LINES + 2:
+		heard.append(_hear(A))
+	assert_eq(heard, ["visitor.b.quirk", "visitor.a.fire.0", "visitor.a.fire.1", "visitor.a.fire.2", "visitor.b.quirk"] as Array[String])
+	assert_eq(_hear(A), "visitor.a.fire.0")
+	_out_and_back()
+	assert_eq(_hear(A), "visitor.b.sore")
+	assert_eq(_hear(A), "visitor.a.fire.1", "the lines started over")
+	# One return without a word, and the next rumor is the last one heard again.
+	_out_and_back()
+	_out_and_back()
+	assert_eq(_hear(A), "visitor.b.sore", "a return without its rumor")
+
+
 func test_a_press_in_the_middle_of_a_line_completes_it() -> void:
 	_place(A, VisitorInstance.INSIDE)
 	_say(A)
@@ -267,6 +289,18 @@ func test_talking_records_nothing() -> void:
 	var facts := Game.rules.state.facts.size()
 	_say(A)
 	assert_eq(Game.rules.state.facts.size(), facts)
+
+
+func _out_and_back() -> void:
+	Game.rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": ContentFixture.REGION})
+	Game.rules.state.facts.record(FactTypes.REFUGE_RETURNED, 1)
+
+
+func _hear(visitor_id: StringName) -> String:
+	_say(visitor_id)
+	var text := _line().text
+	_talk().advance(1.0)
+	return text
 
 
 func _say(visitor_id: StringName) -> void:
