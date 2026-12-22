@@ -1,4 +1,4 @@
-# PROTOTYPE (card #184), not for main: the Feira's stops in 3D, after their
+# The Feira's stops (card #184) in 3D, after their
 # paintings (assets/graphics/stop/feira/), built with the camp's kit (camp.py)
 # so they wear the same wood, cloth and iron as the road around them.
 #

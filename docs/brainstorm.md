@@ -32,13 +32,26 @@ O jeito mais fácil de opinar é comentar no PR, direto na linha do trecho.
 ### Como a imagem final é montada (proposta)
 
 1. **Interior da carruagem em 3D:** uma cabine pequena e detalhada. É o único lugar onde a câmera se mexe livremente, e é onde vai o orçamento de modelagem.
-2. **Exterior como "palco de teatro":** cada região é pintada em camadas recortadas (céu, montanhas, moinho, árvores, cerca). Cada camada vira um painel plano posicionado a uma distância no espaço 3D. A carruagem anda por entre os painéis, que ficam dos dois lados da estrada. **Decidido (16/12, Leonardo, card #48):** a porta fica no fundo da carruagem, que anda para longe dela. As janelas das laterais mostram o parallax, e a fresta da porta mostra a estrada ficando para trás. Não há janela da frente, então o caminho que vem não se vê. A névoa esconde onde os painéis surgem e somem. **Proposta (22/12, cards #131, #141 e #188):** o céu não é um painel, e sim uma cúpula em volta de tudo, com a pintura uma vez e espelhada no que sobra da volta; no alto, as mesmas nuvens entram como um teto plano. O acampamento do refúgio usa a mesma cúpula. Assim há céu para onde quer que se olhe (regra pedida pelo Matheus), e a lua é uma só: na estrada, do lado direito, o das paradas; no acampamento, sobre a Feira. Alternativas descartadas: gerar uma imagem mais larga (arte nova para cada região) e mais painéis retos (a emenda aparece no canto).
+2. **Exterior como "palco de teatro"** (na Feira, trocado pela estrada em 3D: ver "A estrada em 3D"): cada região é pintada em camadas recortadas (céu, montanhas, moinho, árvores, cerca). Cada camada vira um painel plano posicionado a uma distância no espaço 3D. A carruagem anda por entre os painéis, que ficam dos dois lados da estrada. **Decidido (16/12, Leonardo, card #48):** a porta fica no fundo da carruagem, que anda para longe dela. As janelas das laterais mostram o parallax, e a fresta da porta mostra a estrada ficando para trás. Não há janela da frente, então o caminho que vem não se vê. A névoa esconde onde os painéis surgem e somem. **Proposta (22/12, cards #131, #141 e #188):** o céu não é um painel, e sim uma cúpula em volta de tudo, com a pintura uma vez e espelhada no que sobra da volta; no alto, as mesmas nuvens entram como um teto plano. O acampamento do refúgio usa a mesma cúpula. Assim há céu para onde quer que se olhe (regra pedida pelo Matheus), e a lua é uma só: na estrada, do lado direito, o das paradas; no acampamento, sobre a Feira. Alternativas descartadas: gerar uma imagem mais larga (arte nova para cada região) e mais painéis retos (a emenda aparece no canto).
 3. **Retratos 2D na porta,** com animação leve (ver a próxima seção).
 4. **Um shader por cima de tudo**, que costura o 3D e o 2D: render em baixa resolução (por volta de 480×270), paleta sépia e preto de cerca de 12 tons com dithering, um canal reservado para o vermelho de destaque (lanterna, janelas, lua), grão de papel e vinheta.
 5. **A paleta é extraída das próprias pranchas** por script, para não ser escolhida no olho.
 6. **Interface 2D pura,** no estilo xilogravura das pranchas: diário, mapa, placas Abrir / Deixar subir / Segurar / Ignorar, grade de equipamento, grade do porão, cartas de enxerto. É a parte mais fácil de deixar idêntica à referência.
 
 Fica para depois: criaturas animadas fora da carruagem. No começo, bastam silhuetas 2D atravessando a névoa.
+
+### A estrada em 3D (card #184)
+
+**Decidido (Matheus e Leonardo, 22/12, depois de jogar o protótipo):** na Feira, a estrada, as quatro paradas, os achados e a multidão do cerco são 3D, com os modelos do acampamento. Os painéis pintados pareciam papel visto pela janela.
+
+- **O que continua pintado:** o céu e o horizonte (a camada além de 30 m), escuros contra um clarão baixo, e quem bate na porta, que é retrato.
+- **O que a estrada ganhou:** a luz da lanterna sai pelas janelas e cai no que passa, há sombra, névoa baixa, e vultos ao longe.
+- **As regras não mudaram:** o que o gancho e o periscópio miram continua no mesmo plano, a 8 m.
+- **É escolha de cada região** (`StageDef.in_3d`). Uma região nova pode ser pintada, como estava previsto em "Custo de arte", ou em 3D.
+
+Alternativa descartada: manter as pinturas com a noite mais escura e a névoa mais perto. Melhorava, mas o papel continuava aparecendo.
+
+**Ainda em 2D:** o visitante na porta, quem vai no estribo e o vulto no teto.
 
 ## Arte por IA e animação dos retratos
 

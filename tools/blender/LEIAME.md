@@ -103,6 +103,25 @@ Ele fica fora do `build.sh`. Para gerar tudo, ou só as peças cujo nome vier de
 
 Um modelo novo precisa do `import_script` no `.import`, como os da cabine. Rode `tests/game/test_camp_scene.gd`.
 
+## A estrada e as paradas em 3D (card #184)
+
+As paradas da Feira usam o kit do `camp.py` e as regras do acampamento, e também ficam fora do `build.sh`:
+
+| Script | Gera |
+| --- | --- |
+| `stops.py` | `ferris_wheel`, `booth`, `wagon`, `wagon_lit` e `banner_pole`, em `assets/graphics/stop/models/` |
+| `carousel.py` | `carousel.glb`: a estrutura do `stops.py` com o cavalo que o Matheus gerou no Tripo |
+| `theater.py` | `mask_theater.glb`, `lost_mask.glb` e o achado `mask.glb`, com a máscara do Tripo |
+| `finds.py` | os outros achados, em `assets/graphics/finds/` |
+
+O `tripo.py` tem o que os dois modelos do Tripo dividem. Eles são exceção à regra da paleta, como as mãos: têm textura própria (`tripo_*.png`), que a cena liga à malha pelo nome (`game/stop/stop_model.gd`).
+
+```bash
+for script in stops finds carousel theater; do "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/$script.py; done
+```
+
+Onde cada peça, luz e achado fica é dado da parada (`StopDef.model` e `StopFindDef.model_at`), não do modelo. Rode `tests/game/test_road_in_3d.gd` e veja o resultado com `tools/captura/estrada.gd`.
+
 ## Fora de propósito
 
 - Piso e teto, que seguem como caixas com a arte do card #76.

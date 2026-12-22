@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="StopDef" load_steps=15 format=3]
+[gd_resource type="Resource" script_class="StopDef" load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://content/defs/stop_def.gd" id="1_stop"]
 [ext_resource type="Script" path="res://content/defs/stage_layer_def.gd" id="2_layer"]
@@ -10,6 +10,10 @@
 [ext_resource type="Resource" path="res://content/finds/find_candles.tres" id="find_candles"]
 [ext_resource type="Resource" path="res://content/finds/find_medicine.tres" id="find_medicine"]
 [ext_resource type="Resource" path="res://content/finds/find_page.tres" id="find_page"]
+[ext_resource type="Script" path="res://content/defs/stop_model_def.gd" id="model"]
+[ext_resource type="Script" path="res://content/defs/stop_piece_def.gd" id="piece"]
+[ext_resource type="Script" path="res://content/defs/stop_light_def.gd" id="light"]
+[ext_resource type="PackedScene" path="res://assets/graphics/stop/models/carousel.glb" id="model_carousel"]
 
 [sub_resource type="Resource" id="Resource_view"]
 script = ExtResource("2_layer")
@@ -21,12 +25,14 @@ height = 7.0
 script = ExtResource("3_entry")
 find = ExtResource("find_candles")
 at = Vector2i(240, 226)
+model_at = Vector2(-1.9, 0.16)
 revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 
 [sub_resource type="Resource" id="Resource_medicine"]
 script = ExtResource("3_entry")
 find = ExtResource("find_medicine")
 at = Vector2i(490, 236)
+model_at = Vector2(3.1, 0.18)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
 in_plain_sight = true
@@ -35,8 +41,42 @@ in_plain_sight = true
 script = ExtResource("3_entry")
 find = ExtResource("find_page")
 at = Vector2i(318, 165)
+model_at = Vector2(0.2, 1.9)
 chance = 0.6
 shown_by_lightning = true
+
+[sub_resource type="Resource" id="Resource_piece_0"]
+script = ExtResource("piece")
+model = ExtResource("model_carousel")
+at = Vector2(0.0, -12.8)
+
+[sub_resource type="Resource" id="Resource_light_0"]
+script = ExtResource("light")
+color = Color(1, 0.62, 0.34, 1)
+energy = 9.0
+reach = 10.0
+at = Vector3(0.0, 2.5, -12.8)
+burn = 1
+
+[sub_resource type="Resource" id="Resource_light_1"]
+script = ExtResource("light")
+color = Color(1, 0.42, 0.28, 1)
+energy = 2.2
+reach = 5.0
+at = Vector3(-2.1, 2.8, -9.8)
+
+[sub_resource type="Resource" id="Resource_light_2"]
+script = ExtResource("light")
+color = Color(1, 0.42, 0.28, 1)
+energy = 2.2
+reach = 5.0
+at = Vector3(2.1, 2.8, -9.8)
+
+[sub_resource type="Resource" id="Resource_model"]
+script = ExtResource("model")
+pieces = Array[ExtResource("piece")]([SubResource("Resource_piece_0")])
+lights = Array[ExtResource("light")]([SubResource("Resource_light_0"), SubResource("Resource_light_1"), SubResource("Resource_light_2")])
+clearings = PackedVector3Array(0.0, -12.0, 6.6)
 
 [resource]
 script = ExtResource("1_stop")
@@ -44,4 +84,5 @@ id = &"stop.feira.carousel"
 layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
 ground_color = Color(0.206, 0.16, 0.13, 1)
 earth_height = 1.35
+model = SubResource("Resource_model")
 finds = Array[ExtResource("3_entry")]([SubResource("Resource_candles"), SubResource("Resource_medicine"), SubResource("Resource_page")])

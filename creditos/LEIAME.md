@@ -9,6 +9,10 @@ Origem e licença de cada recurso de terceiros, registradas no momento em que el
 
 O punho de luva e a luva aberta (`arte/mao/`) vieram do plano gratuito do Tripo, e a licença das saídas desse plano não foi confirmada: há páginas do Tripo que dizem CC BY 4.0, e outras que dizem uso não comercial (`arte/carruagem/LEIAME.md`, "Licença"). Eles já estão no jogo, nos nós `Fist` e `ReachingHand` da cabine. A carruagem por fora, que tinha a mesma pendência, foi refeita sem o Tripo no card #128. Se for CC BY, cada um ganha uma linha aqui com atribuição ao Tripo; se não, são gerados de novo num plano pago (`arte/mao/LEIAME.md`, "Licença").
 
+## Pendente: o cavalo e as máscaras da Feira (card #184)
+
+O cavalo do carrossel e a máscara do teatro (`arte/cenarios/feira/originais/carrossel_cavalo_tripo.glb` e `teatro_mascara_tripo.glb`) têm a mesma pendência das mãos. Eles estão no jogo em `carousel.glb`, `mask_theater.glb`, `lost_mask.glb` e no achado `mask.glb`. Se for preciso trocá-los, o `tools/blender/stops.py` ainda tem o cavalo e a máscara por script, dos quais os do Tripo tomam o lugar.
+
 ## O que vai na tela de créditos do jogo
 
 Toda linha com `credito_exigido` = `sim` (CC BY) precisa aparecer na tela de créditos, com título, autor, link e licença, e dizendo que o som foi alterado. CC0 não exige crédito, mas a linha fica registrada do mesmo jeito.

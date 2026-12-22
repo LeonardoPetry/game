@@ -14,6 +14,9 @@ extends Resource
 @export var sky: Texture2D
 ## The layers, each repeated along both sides of the road.
 @export var layers: Array[StageLayerDef] = []
+## The road in 3D (card #184, game/stage/road_view.gd): of the layers, only the ones
+## past it stay, dark against the sky. Off, the road is the painted layers.
+@export var in_3d := false
 ## The earth of the ground, in grey and repeated (tools/art_pipeline/ground.py).
 ## Without it the ground is flat.
 @export var ground: Texture2D

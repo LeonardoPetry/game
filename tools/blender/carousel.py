@@ -1,4 +1,4 @@
-# PROTOTYPE (card #184), not for main: the Feira's carousel, the scripted
+# The Feira's carousel (card #184), the scripted
 # structure of stops.py with the horse Matheus generated in Tripo on 22/12
 # (arte/cenarios/feira/originais/carrossel_cavalo_tripo.glb). His choice, over the
 # scripted horse and over Tripo's own structure, which lost the planks and the

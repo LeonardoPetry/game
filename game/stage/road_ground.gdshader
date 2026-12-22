@@ -1,4 +1,4 @@
-// PROTOTYPE (card #184): the ground of the road in 3D, sliding under a carriage
+// The ground of the road in 3D, sliding under a carriage
 // that stands still. The relief is a sum of sines that repeats every `loop`
 // metres, the same as road_view.gd's height_at, so what stands on it fits.
 shader_type spatial;

@@ -58,19 +58,6 @@ static func mark_accent(node: Node) -> void:
 		push_error("%s está num CanvasLayer: a máscara de destaque não o vê" % node.get_path())
 
 
-## Changes the layers of what may be lit already. Set directly, Godot 4.7.2
-## (Forward+) leaves it paired with the lights that no longer reach it, and
-## reports a "BUG, indexing did not unpair geometries from light" once they go;
-## hidden, it leaves every pair first.
-static func set_layers(node: VisualInstance3D, layers: int) -> void:
-	if node.layers == layers:
-		return
-	var shown := node.visible
-	node.visible = false
-	node.layers = layers
-	node.visible = shown
-
-
 ## Lets `node` cover the accent behind it: without this the mask sees through it,
 ## and a board near enough to red turned red where a marked thing stood behind.
 ## The cover is a child with the same shape that only the mask's camera draws.

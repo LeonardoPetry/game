@@ -1,10 +1,13 @@
-# PROTOTYPE (card #184), not for main: the road outside the windows in 3D, with
-# the camp's models (game/refuge/camp.gd), in place of the painted layers near
-# the road. Everything stands in a loop of LOOP metres that slides past the
-# carriage; the fog hides where the loop closes. The lantern's light goes out
-# through the windows and falls on what passes.
-# Left out on purpose: the stops, still painted (#142, #151); collisions, since
-# nobody walks here; data per region, since the look is not approved yet.
+# The road outside the windows in 3D (card #184), with the camp's models
+# (game/refuge/camp.gd), in place of the painted layers near the road. Everything
+# stands in a loop of LOOP metres that slides past the carriage; the fog hides
+# where the loop closes. The lantern's light goes out through the windows and
+# falls on what passes.
+# Decoration (docs/arquitetura.md, section 6): it touches no rule, and where each
+# thing stands comes from a generator of the screen's own.
+# Left out on purpose: the stops, which are StopView's (game/stop/stop_model.gd);
+# collisions, since nobody walks here; what stands by the road as data of its
+# region, since the Feira's is the only road in 3D.
 extends Node3D
 
 const LOOP := 72.0
@@ -31,14 +34,18 @@ const FIGURE_TINT := Color(0.07, 0.065, 0.065)
 ## Seen through a window this long, a figure is gone once the player looks away.
 const FIGURE_SEEN := 0.6
 
-## What slides: [node, place along the loop, distance from the road (signed), its meshes].
+## The earth of the ground, and the cabin's lantern, whose light falls outside.
+var earth: Texture2D
+var lantern: OmniLight3D
+
+# What slides: [node, place along the loop, distance from the road (signed), its meshes].
 var _things: Array[Array] = []
 var _rng := RandomNumberGenerator.new()
 var _ground: ShaderMaterial
 var _spill: OmniLight3D
 var _moon: DirectionalLight3D
 var _lamps: Array[OmniLight3D] = []
-var _red_cloth := RefugeCamp._dyed()
+var _red_cloth := RefugeCamp.dyed()
 var _red_glass := StandardMaterial3D.new()
 # The ground the stops keep clear, in the carriage's space: [middle, radius].
 var _clear: Array[Array] = []
@@ -79,7 +86,6 @@ func _process(delta: float) -> void:
 		var rest: Basis = _strings[index][1]
 		(_strings[index][0] as Node3D).basis = rest * Basis(Vector3.RIGHT, 0.16 + 0.2 * sin(_time * 1.9 + index * 1.3) * (0.6 + 0.4 * sin(_time * 0.5 + index)))
 	_watch_figures(delta)
-	var lantern := get_node_or_null("../../Cabin/Lantern/LanternLight") as OmniLight3D
 	if lantern != null:
 		_spill.global_position = lantern.global_position
 		_spill.light_energy = lantern.light_energy * SPILL_GAIN if lantern.is_visible_in_tree() else 0.0
@@ -143,7 +149,7 @@ func _build_ground() -> void:
 	mesh.subdivide_depth = 170
 	_ground = ShaderMaterial.new()
 	_ground.shader = preload("res://game/stage/road_ground.gdshader")
-	_ground.set_shader_parameter(&"earth", preload("res://assets/graphics/stage/feira/ground.png"))
+	_ground.set_shader_parameter(&"earth", earth)
 	_ground.set_shader_parameter(&"loop", LOOP)
 	var ground := MeshInstance3D.new()
 	ground.name = "RoadGround"

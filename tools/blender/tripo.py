@@ -1,5 +1,5 @@
-# PROTOTYPE (card #184), not for main: what the stops' models generated in Tripo
-# share (carousel.py, theater.py): reading one, its coats, and writing the stop.
+# What the stops' models generated in Tripo share (card #184;
+# carousel.py, theater.py): reading one, its coats, and writing the stop.
 # hand.py and open_hand.py came before and keep their own way.
 # Left out on purpose: the generator's normal and roughness maps, as the glove's.
 import os

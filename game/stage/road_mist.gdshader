@@ -1,4 +1,4 @@
-// PROTOTYPE (card #184): the mist lying low over the road, in patches that slide
+// The mist lying low over the road, in patches that slide
 // with it (road_view.gd) and close with its loop. None in the cabin.
 shader_type fog;
 

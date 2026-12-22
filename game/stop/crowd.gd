@@ -55,7 +55,7 @@ var _phases: Dictionary[Node3D, float] = {}
 var _time := 0.0
 var _light := Color.WHITE
 var _aimed: StringName = &""
-# PROTOTYPE (#184): while the stop is in 3D, the crowd is the visitors' own bodies,
+# At a stop in 3D (card #184) the crowd is the visitors' own bodies,
 # on the ground; the flat figures stay unseen, for the aim. [body, figure].
 var _solid := false
 var _bodies: Array[Array] = []
@@ -65,12 +65,14 @@ const BODY_SCALE := 1.2
 const BODY_AIM := Vector2(0.85, 1.75)
 
 
-## The painting's first layer, the depth its finds hang at, and its fog.
-func _init(layer: StageLayerDef, plane: float, fog: StageDef) -> void:
+## The painting's first layer, the depth its finds hang at, its fog, and whether
+## the stop is in 3D.
+func _init(layer: StageLayerDef, plane: float, fog: StageDef, solid := false) -> void:
 	name = "Crowd"
 	_layer = layer
 	_plane = plane
 	_fog = fog
+	_solid = solid
 	var rng := RandomNumberGenerator.new()
 	rng.seed = LAYOUT_SEED
 	var textures := portraits()
@@ -82,6 +84,8 @@ func _init(layer: StageLayerDef, plane: float, fog: StageDef) -> void:
 		figure.name = "Dark%d" % index
 		_dark.append(figure)
 		_place(figure, rng.randf() * TAU)
+		if _solid:
+			_embody(figure)
 
 
 func _process(delta: float) -> void:
@@ -95,48 +99,35 @@ func _process(delta: float) -> void:
 		(entry[0] as Node3D).rotation.z = 0.05 * sin(_time * SWAY_RATE * TAU + float(_phases[figure]))
 
 
-## Stands the crowd in the flesh, or back in the painting.
-func stand(solid: bool) -> void:
-	if solid == _solid:
+# Puts this figure in the flesh. The dark ones stay as they are when the named
+# ones change: remade in the frame they were made, their pose had no body to go to.
+func _embody(figure: MeshInstance3D) -> void:
+	figure.layers = 0
+	(figure.mesh as QuadMesh).size = BODY_AIM
+	_rest[figure].y = Stage.GROUND_HEIGHT + BODY_AIM.y * 0.5
+	var index := _dark.find(figure)
+	var def: VisitorDef = null
+	if index >= 0:
+		var ids := Game.content.visitors().filter(func(other: VisitorDef) -> bool: return other.body != null)
+		def = ids[index % ids.size()] if not ids.is_empty() else null
+	else:
+		def = Game.content.visitor(_figures.find_key(figure))
+	if def == null or def.body == null:
 		return
-	_solid = solid
-	_embody()
-
-
-func _embody() -> void:
-	for entry: Array in _bodies:
-		(entry[0] as Node3D).queue_free()
-	_bodies.clear()
-	var ids := Game.content.visitors().filter(func(def: VisitorDef) -> bool: return def.body != null) if Game.content != null else []
-	for figure: MeshInstance3D in _dark + _figures.values():
-		WorldView.set_layers(figure, 0 if _solid else 1)
-		if not figure.has_meta(&"flat"):
-			figure.set_meta(&"flat", [(figure.mesh as QuadMesh).size, _rest[figure]])
-		var flat: Array = figure.get_meta(&"flat")
-		(figure.mesh as QuadMesh).size = BODY_AIM if _solid else flat[0]
-		_rest[figure] = Vector3((flat[1] as Vector3).x, Stage.GROUND_HEIGHT + BODY_AIM.y * 0.5, (flat[1] as Vector3).z) if _solid else flat[1]
-		if not _solid or ids.is_empty():
-			continue
-		var index := _dark.find(figure)
-		var named: Variant = _figures.find_key(figure)
-		var def: VisitorDef = ids[index % ids.size()] if index >= 0 else Game.content.visitor(named)
-		if def.body == null:
-			continue
-		var material := StandardMaterial3D.new()
-		var body := body_in(def.body, material, Color(0.1, 0.1, 0.1) if index >= 0 else Color.WHITE)
-		# A few of the dark ones reach for the carriage; the rest let their arms hang.
-		pose_arms(body, index if index >= 0 else 1, index >= 0 and index % 4 == 2)
-		# The dark ones stand about the named, some nearer the carriage.
-		var nearer := 0.35 + 1.5 * absf(sin(index * 2.4)) if index >= 0 else 0.0
-		# Never before the named ones, whom the player has to see and aim at.
-		if index >= 0 and absf(_rest[figure].x) < 2.4:
-			nearer = -0.35
-		body.position = Vector3(_rest[figure].x, Stage.GROUND_HEIGHT, _rest[figure].z + nearer)
-		body.rotation.y = PI + 0.35 * sin(index * 3.7)
-		body.scale = Vector3.ONE * BODY_SCALE * (1.0 + 0.12 * sin(index * 5.1))
-		add_child(body)
-		_bodies.append([body, figure, material])
-	light(_light)
+	var material := StandardMaterial3D.new()
+	var body := body_in(def.body, material, Color(0.1, 0.1, 0.1) if index >= 0 else Color.WHITE)
+	# A few of the dark ones reach for the carriage; the rest let their arms hang.
+	pose_arms(body, index if index >= 0 else 1, index >= 0 and index % 4 == 2)
+	# The dark ones stand about the named, some nearer the carriage.
+	var nearer := 0.35 + 1.5 * absf(sin(index * 2.4)) if index >= 0 else 0.0
+	# Never before the named ones, whom the player has to see and aim at.
+	if index >= 0 and absf(_rest[figure].x) < 2.4:
+		nearer = -0.35
+	body.position = Vector3(_rest[figure].x, Stage.GROUND_HEIGHT, _rest[figure].z + nearer)
+	body.rotation.y = PI + 0.35 * sin(index * 3.7)
+	body.scale = Vector3.ONE * BODY_SCALE * (1.0 + 0.12 * sin(index * 5.1))
+	add_child(body)
+	_bodies.append([body, figure, material])
 
 
 ## A visitor's body dressed in this material, tinted.
@@ -197,6 +188,9 @@ static func _aim_bone(bones: Skeleton3D, bone: String, next: String, way: Vector
 func show_named(ids: Array[StringName]) -> void:
 	if ids == _named:
 		return
+	for entry: Array in _bodies.filter(func(known: Array) -> bool: return known[1] not in _dark):
+		(entry[0] as Node3D).queue_free()
+		_bodies.erase(entry)
 	# Out of the tree at once: a new figure for the same visitor takes its name.
 	for figure: MeshInstance3D in _figures.values():
 		_rest.erase(figure)
@@ -214,8 +208,8 @@ func show_named(ids: Array[StringName]) -> void:
 		figure.name = String(_named[index]).replace(".", "_")
 		_figures[_named[index]] = figure
 		_place(figure, index * 1.7)
-	if _solid:
-		_embody()
+		if _solid:
+			_embody(figure)
 	light(_light)
 
 

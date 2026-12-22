@@ -540,7 +540,9 @@ script = ExtResource("2_camera")
 unique_name_in_owner = true
 visible = false
 
-[node name="Stage" parent="." instance=ExtResource("11_stage")]
+[node name="Stage" parent="." node_paths=PackedStringArray("environment", "lantern") instance=ExtResource("11_stage")]
+environment = NodePath("../WorldEnvironment")
+lantern = NodePath("../Cabin/Lantern/LanternLight")
 
 [node name="StopView" parent="." node_paths=PackedStringArray("stage", "seat") instance=ExtResource("12_stop_view")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0.7)

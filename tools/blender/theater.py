@@ -1,4 +1,4 @@
-# PROTOTYPE (card #184), not for main: the Feira's mask theatre, the scripted booth
+# The Feira's mask theatre (card #184), the scripted booth
 # of stops.py with the mask Matheus generated in Tripo on 22/12 (arte/cenarios/
 # feira/originais/teatro_mascara_tripo.glb), the mask the player takes there and the
 # one lost by the road.

@@ -25,7 +25,7 @@ const FACING := Vector3(1.0, 1.2, 0.42)
 ## Nearly black, against the night outside.
 const SHADE := Color(0.08, 0.08, 0.09)
 const SWAY := 0.03
-## PROTOTYPE (#184): with the road in 3D they are the visitors' bodies, held up
+## On a road in 3D (card #184) they are the visitors' bodies, held up
 ## against the wall so the window cuts them at the chest: where each one's eyes
 ## are, in the cabin's space, and how much of their paint the dark leaves.
 const EYES: Array[Vector3] = [Vector3(1.62, 1.02, -0.32), Vector3(1.7, 0.98, 0.74)]
@@ -34,7 +34,6 @@ const EYES_SHARE := 0.92
 const SWAY_RATE := 0.9
 
 var _time := 0.0
-var _solid := false
 
 
 func _ready() -> void:
@@ -47,9 +46,6 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time += delta
-	if _solid != (Stage.look == Stage.Look.ROAD):
-		_empty()
-		_fill()
 	for index: int in get_child_count():
 		var figure := get_child(index) as Node3D
 		figure.position.z = figure.get_meta(&"rest_z", figure.position.z) + sin(_time * SWAY_RATE * TAU + index * 2.1) * SWAY
@@ -62,15 +58,9 @@ func _refresh() -> void:
 	visible = besieged
 
 
-func _empty() -> void:
-	for figure: Node in get_children():
-		remove_child(figure)
-		figure.queue_free()
-
-
 func _fill() -> void:
-	_solid = Stage.look == Stage.Look.ROAD
-	if _solid and _fill_bodies():
+	var region := Game.content.region(Game.rules.current_region())
+	if region != null and region.stage != null and region.stage.in_3d and _fill_bodies():
 		return
 	var textures := Crowd.portraits()
 	if textures.is_empty():

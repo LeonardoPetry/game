@@ -1,4 +1,4 @@
-// PROTOTYPE (card #184): a torn banner in the wind of the road. It hangs from its
+// A torn banner in the wind of the road. It hangs from its
 // top edge (UV.y 0), so what is lower moves more; gusts come and go.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;

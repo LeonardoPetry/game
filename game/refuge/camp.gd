@@ -133,7 +133,7 @@ var _body: StaticBody3D
 var _fire_light: OmniLight3D
 var _time := 0.0
 var _covers: Array[MeshInstance3D] = []
-var _red_cloth := _dyed()
+var _red_cloth := dyed()
 var _at_refuge := false
 
 ## Who sits round the fire.
@@ -232,8 +232,8 @@ func _refresh() -> void:
 		env.ssr_enabled = at
 
 
-# The covers stand only where there are reds outside:
-# at the camp and, PROTOTYPE (#184), on the road in 3D.
+# The covers stand only where there are reds outside,
+# at the camp and on a road in 3D (card #184).
 func _cover() -> void:
 	var road_in_3d: bool = stage != null and stage.in_3d()
 	for cover: MeshInstance3D in _covers:
@@ -793,7 +793,7 @@ func _glow(color: Color) -> StandardMaterial3D:
 	return material
 
 
-static func _dyed() -> StandardMaterial3D:
+static func dyed() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = preload("res://assets/graphics/refuge/surface_cloth.png")
 	# The surface darkens to 0.4 on average (tools/art_pipeline/surface.py).

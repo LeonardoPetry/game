@@ -1,4 +1,4 @@
-# PROTOTYPE (card #184), not for main: the finds of the Feira in 3D, after
+# The finds of the Feira (card #184) in 3D, after
 # their pictures (assets/graphics/finds/), for the stops in 3D. Each is as large
 # as its picture is drawn (FindDef.height), its origin is the picture's middle and
 # it faces -Y (the game's +Z, toward the carriage), so the hook aims at the same
