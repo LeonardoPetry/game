@@ -44,11 +44,11 @@ const SCENERY_SEED := 97
 ## Where the fire burns, from the foot of the door: five metres out, a little to
 ## the right, so the door frames it.
 const FIRE := Vector3(0.5, 0.0, -5.5)
-## The fire's crackle (card #138): its volume, and within how many metres it is
-## whole; from there it fades, so it is louder by the fire than from the cabin.
+## The fire's crackle (card #138): its volume (3 dB is as loud as the engine lets a
+## placed sound be), and within how many metres it is whole; from there it fades, so it is louder by the fire than from the cabin.
 const FIRE_SOUND := preload("res://assets/audio/refuge/fire.wav")
-const FIRE_VOLUME := 4.0
-const FIRE_NEAR := 2.5
+const FIRE_VOLUME := 3.0
+const FIRE_NEAR := 2.8
 ## How far the clearing reaches from the fire, flat, before the ground rises
 ## into the bank that closes it, and where the fence stands.
 const CLEARING := 9.0

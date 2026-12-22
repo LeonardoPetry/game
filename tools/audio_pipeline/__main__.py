@@ -1,6 +1,6 @@
 # Command line of the audio pipeline (card #38). Run from the repo root:
 #
-#   python tools/audio_pipeline loop <original.wav> <saida.wav>
+#   python tools/audio_pipeline loop <original> <saida.wav>
 #                                    [--start S] [--end S] [--crossfade S] [--rate HZ]
 #   python tools/audio_pipeline clip <original> <saida.wav> --start S --end S
 #   python tools/audio_pipeline clip <original> <saida.wav> --at S,S,... --length S

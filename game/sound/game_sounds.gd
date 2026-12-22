@@ -61,7 +61,7 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/door/shove_2.wav"),
 		preload("res://assets/audio/door/shove_3.wav"),
 	]},
-	DOOR_FORCED: {"bus": INTERIOR, "db": 4.0, "takes": [preload("res://assets/audio/door/forced.wav")]},
+	DOOR_FORCED: {"bus": INTERIOR, "db": 3.0, "takes": [preload("res://assets/audio/door/forced.wav")]},
 	STEP_WOOD: {"bus": INTERIOR, "db": -20.0, "takes": [
 		preload("res://assets/audio/steps/wood_1.wav"),
 		preload("res://assets/audio/steps/wood_2.wav"),
@@ -112,9 +112,10 @@ const NOISES: Dictionary[StringName, StringName] = {
 	RunState.NOISE_LEAN: ROOF_LEAN,
 	RunState.NOISE_BREATH: ROOF_BREATH,
 }
-## A calm knock's volume; a harder one is louder by as much as it shakes more.
+## A calm knock's volume; a harder one is louder by as much as it shakes more,
+## up to LOUDEST.
 const KNOCK_DB := -2.0
-## The loops at their loudest. The wheels stay well under the rest: the recording
+## The loops at their loudest. The wheels stay as low as the steps: the recording
 ## is harsh, and Matheus wants it only as ambience (22/12). The crowd's original
 ## is very faint.
 const WHEELS_DB := -16.0
@@ -143,7 +144,7 @@ const PITCH_SPREAD := 0.05
 ## Within how many metres a placed sound is whole, and no louder however near:
 ## the cabin is five long, so the side it comes from tells more than how far.
 const NEAR := 1.5
-## No sound passes this, in decibels, however hard the knock.
+## No placed sound passes this, in decibels, however hard the knock.
 const LOUDEST := 3.0
 ## In the cabin's space: over the middle of the roof.
 const ROOF := Vector3(0.0, 2.3, 1.4)

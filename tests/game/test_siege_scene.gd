@@ -233,8 +233,7 @@ func test_faces_press_on_the_window_only_in_the_siege() -> void:
 	assert_false(faces.visible)
 
 
-# Where a named figure stands on the current camera's view, as a share of it.
-# Card #138: the hands beat on every wall, and the crowd is heard until the
+# Card #138: the hands beat on the walls, and the crowd is heard until the
 # carriage leaves it behind.
 func test_the_crowd_is_heard_only_in_the_siege() -> void:
 	var sounds := _main.get_node("WorldView/World/Carriage/Sounds") as GameSounds
@@ -254,6 +253,7 @@ func test_the_crowd_is_heard_only_in_the_siege() -> void:
 	assert_false(crowd.playing, "the crowd came along")
 
 
+# Where a named figure stands on the current camera's view, as a share of it.
 func _share_of(visitor_id: StringName) -> Vector2:
 	var camera := _view.get_viewport().get_camera_3d()
 	var figure := _view.crowd().get_node(String(visitor_id).replace(".", "_")) as Node3D

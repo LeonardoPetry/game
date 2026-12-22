@@ -15,14 +15,14 @@ Não normaliza o volume: a mistura foi escolhida de ouvido sobre os originais, e
 
 ## Instalar
 
-O mesmo do pipeline de arte (`tools/art_pipeline/LEIAME.md`): Python 3.12 ou mais novo, com `python -m pip install -r tools/requirements.txt`. Daqui, só são usados o numpy, o PyAV (`av`) e o Praat (`praat-parselmouth`, no murmúrio). O PyAV traz o próprio ffmpeg e só é carregado para ler os m4a das sílabas, que o Gravador de Som do Windows grava em AAC.
+O mesmo do pipeline de arte (`tools/art_pipeline/LEIAME.md`): Python 3.12 ou mais novo, com `python -m pip install -r tools/requirements.txt`. Daqui, só são usados o numpy, o PyAV (`av`) e o Praat (`praat-parselmouth`, no murmúrio). O PyAV traz o próprio ffmpeg e só é carregado para ler o que não é WAV: os m4a das sílabas, que o Gravador de Som do Windows grava em AAC, e os MP3 do Freesound.
 
 ## Usar
 
 Da raiz do repo:
 
 ```
-python tools/audio_pipeline loop <original.wav> <saida.wav> [--start S] [--end S] [--crossfade S] [--rate HZ]
+python tools/audio_pipeline loop <original> <saida.wav> [--start S] [--end S] [--crossfade S] [--rate HZ]
 ```
 
 - `--start` e `--end` cortam, em segundos (padrão: o arquivo inteiro).

@@ -1,5 +1,5 @@
-# What the cabin sounds like when something happens (card #138): each fact and
-# each thing that moves on the screen brings its sound, once, from where it is.
+# What the cabin sounds like when something happens (card #138): what the
+# core tells and what moves in the carriage bring their sounds, from where they are.
 # The tests cannot hear: they read the names GameSounds says it played.
 # Driven through the Game autoload, whose catalog and run are put back.
 # Left out on purpose: how loud and how good it sounds, chosen by ear.
@@ -264,6 +264,28 @@ func test_the_hook_flies_and_its_rope_snaps() -> void:
 	assert_eq(_heard, [GameSounds.THROW] as Array[StringName])
 	_tell(FactTypes.HOOK_LOST, {"stop": "stop.a"})
 	assert_eq(_heard, [GameSounds.THROW, GameSounds.SNAP] as Array[StringName])
+
+
+func test_the_step_and_the_catch_are_heard_where_they_are() -> void:
+	for told: Array in [
+		[FactTypes.VISITOR_CLIMBED, {"visitor": A}, GameSounds.STEP_CLIMB, "%DoorPick"],
+		[FactTypes.HOOK_HELD, {"stop": "stop.a", "find": "find.a", "by": A}, GameSounds.CATCH, "%HatchSpot"],
+		[FactTypes.FIND_COLLECTED, {"stop": "stop.a", "find": "find.a"}, GameSounds.CATCH, "%HatchSpot"],
+	]:
+		_heard.clear()
+		_tell(told[0], told[1])
+		assert_eq(_heard, [told[2]] as Array[StringName], told[0])
+		var player := _last_player() as Node3D
+		assert_almost_eq(player.global_position, (_carriage.get_node(NodePath(told[3] as String)) as Node3D).global_position, Vector3.ONE * 0.01)
+
+
+func test_a_crouched_player_steps_more_quietly() -> void:
+	var walker: CabinWalker = _carriage.get_node("Walker")
+	_sounds.walked(GameSounds.STRIDE, false)
+	var standing := (_last_player() as AudioStreamPlayer).volume_db
+	walker.crouched = true
+	_sounds.walked(GameSounds.STRIDE, false)
+	assert_almost_eq((_last_player() as AudioStreamPlayer).volume_db, standing + GameSounds.CROUCHED_DB, 0.01)
 
 
 func test_the_wheels_turn_only_on_the_road() -> void:
