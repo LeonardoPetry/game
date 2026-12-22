@@ -52,6 +52,10 @@ var _by_id: Dictionary[StringName, Resource] = {}
 # Sorted once: the catalog never changes after it is built.
 var _ids_in_order: Array[StringName] = []
 var _balance: BalanceDef
+# Listed once too: the rules ask who knocks at every step of the time, and going
+# through the whole catalog each time was near half of what a step cost.
+var _visitors: Array[VisitorDef] = []
+var _investigations: Array[InvestigationDef] = []
 # How many maps list each point and each road, and how many regions use each
 # map and each stage, found before the checks: a point or road on no map, a
 # point on two maps, a map no region or two regions use, a stage no region uses
@@ -115,6 +119,11 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 	db._index_choices(regex)
 	db._ids_in_order.assign(db._by_id.keys())
 	db._ids_in_order.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for id: StringName in db._ids_in_order:
+		if db._by_id[id] is VisitorDef:
+			db._visitors.append(db._by_id[id])
+		elif db._by_id[id] is InvestigationDef:
+			db._investigations.append(db._by_id[id])
 	# Found before the checks, which compare each visitor's quirks with it.
 	var balances := 0
 	for id: StringName in db._ids_in_order:
@@ -151,11 +160,7 @@ func visitor(id: StringName) -> VisitorDef:
 
 ## Every visitor, in id order.
 func visitors() -> Array[VisitorDef]:
-	var found: Array[VisitorDef] = []
-	for id: StringName in _ids_in_order:
-		if _by_id[id] is VisitorDef:
-			found.append(_by_id[id])
-	return found
+	return _visitors.duplicate()
 
 
 ## An option of a visitor's talk at the door (card #89).
@@ -169,11 +174,7 @@ func investigation(id: StringName) -> InvestigationDef:
 
 ## Every investigation action, in id order.
 func investigations() -> Array[InvestigationDef]:
-	var found: Array[InvestigationDef] = []
-	for id: StringName in _ids_in_order:
-		if _by_id[id] is InvestigationDef:
-			found.append(_by_id[id])
-	return found
+	return _investigations.duplicate()
 
 
 func tell(id: StringName) -> TellDef:

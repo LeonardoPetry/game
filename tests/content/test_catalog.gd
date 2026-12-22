@@ -46,6 +46,26 @@ func test_a_valid_set_has_no_errors() -> void:
 	assert_eq(db.errors, PackedStringArray())
 
 
+# The lists are kept since card #146, in id order whatever order the files came
+# in, and whoever asks may change the one they got.
+func test_the_lists_come_in_id_order_and_are_the_caller_s_own() -> void:
+	var first := ContentFixture.visitor(&"visitor.a")
+	var last := ContentFixture.visitor(&"visitor.z")
+	var defs := ContentFixture.door()
+	defs.append_array([last, first])
+	var db := ContentFixture.db(defs)
+	var visitors := db.visitors()
+	assert_lt(visitors.find(first), visitors.find(last))
+	var actions := db.investigations()
+	assert_gt(actions.size(), 1)
+	for i: int in range(1, actions.size()):
+		assert_lt(String(actions[i - 1].id), String(actions[i].id))
+	var known := [visitors.size(), actions.size()]
+	visitors.clear()
+	actions.clear()
+	assert_eq([db.visitors().size(), db.investigations().size()], known)
+
+
 func test_a_repeated_id_is_an_error() -> void:
 	_assert_error([_visitor(), _visitor()], "visitor.a")
 
