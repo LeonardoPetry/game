@@ -24,6 +24,7 @@ const BENCH_SIDE := 0.76
 var _main: Node
 var _saved_content: ContentDB
 var _saved_rules: RunRules
+var _locale := TranslationServer.get_locale()
 
 
 func before_all() -> void:
@@ -54,6 +55,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	InputPrompts.device = InputPrompts.Device.KEYBOARD
+	TranslationServer.set_locale(_locale)
 
 
 # --- The motion on its own ---
@@ -121,9 +123,14 @@ func test_each_seat_is_on_the_bench_and_leaves_room_to_stand_up() -> void:
 func test_seated_the_player_looks_around_but_not_through_the_bench() -> void:
 	var walker := _walker()
 	walker.sit_on(_seat("Middle"))
-	_push_mouse(Vector2(300.0, 0.0))
+	walker.place_eyes(0.5)
+	assert_eq(walker.turned(Vector2(300.0, 100.0), CabinWalker.MOUSE_TURN), walker.angles, "the mouse fought the way down")
 	walker.place_eyes(10.0)
-	assert_almost_eq(walker.angles, Vector2.ZERO, Vector2.ONE * 0.001, "the mouse fought the way down")
+	assert_almost_eq(walker.angles, Vector2.ZERO, Vector2.ONE * 0.001)
+	var down := walker.turned(Vector2(0.0, 100000.0), CabinWalker.MOUSE_TURN)
+	assert_almost_eq(down.x, -CabinWalker.SEAT_DOWN, 0.001, "looked down into their own lap")
+	var up := walker.turned(Vector2(0.0, -100000.0), CabinWalker.MOUSE_TURN)
+	assert_almost_eq(up.x, CabinWalker.PITCH_LIMIT, 0.001, "cannot look up from the seat")
 	walker.angles = walker.turned(Vector2(200.0, 0.0), CabinWalker.MOUSE_TURN)
 	assert_almost_eq(walker.angles.y, -0.5, 0.001, "seated the head does not turn")
 	for way: float in [1.0, -1.0]:
@@ -295,14 +302,12 @@ func test_the_hints_of_the_corner_stay_off_the_journey_caption() -> void:
 	var caption := _main.get_node("Interface/JourneyCaption") as Control
 	_posts().use(_carriage().get_node("%LanternPick") as Area3D)
 	_walker().toggle_crouch()
-	var locale := TranslationServer.get_locale()
 	for language: String in ["pt_BR", "en"]:
 		TranslationServer.set_locale(language)
 		await wait_process_frames(3)
 		for hint: String in ["StandUpHint", "LanternHint"]:
 			var box := (_main.get_node("Interface/%s" % hint) as Control).get_global_rect()
 			assert_false(box.intersects(caption.get_global_rect()), "%s, %s: over the caption" % [language, hint])
-	TranslationServer.set_locale(locale)
 
 
 # On the road nothing has a use and the map's hint stands where the sight is:
@@ -367,13 +372,6 @@ func _press_button(index: JoyButton) -> void:
 		button.button_index = index
 		button.pressed = pressed
 		get_viewport().push_input(button, true)
-
-
-func _push_mouse(by: Vector2) -> void:
-	var motion := InputEventMouseMotion.new()
-	motion.relative = by
-	motion.screen_relative = by
-	_walker()._unhandled_input(motion)
 
 
 func _posts() -> CabinPosts:

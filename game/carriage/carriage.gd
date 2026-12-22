@@ -121,8 +121,9 @@ const HAND_ROOM := Vector3(0.86, 1.57, 0.86)
 const BENCH_BACK := 0.655
 const BENCH_SIDE := 0.68
 ## How high the lantern's middle hangs over the floor and over the seat, and
-## where, coming to the bench, it goes up from one to the other. Held low in front
-## of the seat instead, it left the leather, half the picture, in the dark.
+## where, coming to the bench, it goes up from one to the other, on foot too. Held
+## low in front of the seat instead, it left the leather, half the picture, in the
+## dark.
 const OVER_FLOOR := 0.14
 const OVER_SEAT := 0.59
 const SEAT_NEAR := 0.12

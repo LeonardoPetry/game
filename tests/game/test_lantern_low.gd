@@ -2,9 +2,9 @@
 # there it hangs among the bench's seat, back and sides, which the player on
 # foot only ever looked down on (tests/game/test_lantern_near_walls.gd is the
 # one for the walls). On every seat and against the bench and the walls, looking
-# all around, and on the way down to the seat and up: the lantern, its light and
-# the fist go through nothing, stay out of the sight's way, and neither jump nor
-# turn over.
+# all around, the lantern, its light and the fist go through nothing, stay out of
+# the sight's way, and neither jump nor turn over; on the way down to the seat
+# and up, they go through nothing.
 # Left out on purpose: the picture, checked by eye in captures.
 extends GutTest
 
@@ -31,6 +31,10 @@ var _carriage: Node3D
 var _walker: CabinWalker
 var _saved_rules: RunRules
 var _shells: Dictionary[Node3D, PackedVector3Array] = {}
+# The faces of the same shells, and points along the bench's edges: a corner of
+# the bench goes into the lantern with none of the lantern's own in the bench.
+var _faces: Dictionary[Node3D, Array] = {}
+var _bench_edges := PackedVector3Array()
 var _faults: Dictionary[String, PackedStringArray] = {}
 
 
@@ -45,9 +49,18 @@ func before_each() -> void:
 	_walker = _carriage.get_node("Walker")
 	_carriage.set(&"lantern_in_hand", true)
 	_shells.clear()
+	_faces.clear()
+	_bench_edges.clear()
+	for step: int in 81:
+		_bench_edges.append(Vector3(-0.8 + step * 0.02, 0.45, 0.45))
+	for side: float in [-0.76, 0.76]:
+		for step: int in 11:
+			var z := 0.47 + step * 0.038
+			_bench_edges.append(Vector3(side, remap(clampf(z, 0.65, 0.85), 0.65, 0.85, 0.64, 1.04), z))
 	for part: String in ["%Lantern", "%Fist"]:
 		var model := _carriage.get_node(part) as Node3D
 		_shells[model] = model.global_transform.affine_inverse() * _shell(OnScreen.vertices(model))
+		_faces[model] = _planes(_shells[model])
 	_faults = {"wall": [], "roof": [], "floor": [], "bench": [], "sight": [], "turn": [], "jump": []}
 
 
@@ -154,6 +167,10 @@ func _check(pose: String) -> void:
 	for model: Node3D in _shells:
 		points.append_array(model.global_transform * _shells[model])
 	var through: Dictionary[String, Vector3] = {}
+	for model: Node3D in _faces:
+		var edge := _edge_inside(model)
+		if edge != Vector3.INF:
+			through["bench"] = edge
 	for point: Vector3 in points:
 		if maxf(absf(point.x), absf(point.z)) >= WALL:
 			through["wall"] = point
@@ -165,6 +182,23 @@ func _check(pose: String) -> void:
 			through["bench"] = point
 	for fault: String in through:
 		_faults[fault].append("%s: %s" % [pose, through[fault]])
+
+
+# A point of the bench's edges inside this model's shell, or INF.
+func _edge_inside(model: Node3D) -> Vector3:
+	var to_model := model.global_transform.affine_inverse()
+	for point: Vector3 in _bench_edges:
+		if point.distance_squared_to(model.global_position) > 0.09:
+			continue
+		var at := to_model * point
+		var inside := true
+		for face: Plane in _faces[model]:
+			if face.distance_to(at) > -0.001:
+				inside = false
+				break
+		if inside:
+			return point
+	return Vector3.INF
 
 
 # The solids of tools/blender/bench.py: the seat, the leaning back and the side
@@ -201,6 +235,23 @@ func _over_the_sight() -> bool:
 
 func _seat(side: String) -> Area3D:
 	return _carriage.get_node("Cabin/Seats/%s" % side) as Area3D
+
+
+# The faces of the convex hull of these points, looking out.
+func _planes(points: PackedVector3Array) -> Array:
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	var faces := shape.get_debug_mesh().get_faces()
+	var middle := Vector3.ZERO
+	for point: Vector3 in points:
+		middle += point / points.size()
+	var planes := []
+	for i: int in range(0, faces.size(), 3):
+		var plane := Plane(faces[i], faces[i + 1], faces[i + 2])
+		if plane.normal.is_zero_approx():
+			continue
+		planes.append(-plane if plane.is_point_over(middle) else plane)
+	return planes
 
 
 # The corners of the convex hull of these points.
