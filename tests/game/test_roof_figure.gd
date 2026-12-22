@@ -59,7 +59,7 @@ func test_at_every_stop_the_lens_finds_them_only_by_turning_and_clear_of_the_fin
 		var box := _box_on(camera, figure)
 		assert_false(_opening().intersects(box), "%s: seen at the first look" % node.stop.id)
 		# The aim reaches them at the far end of the lens.
-		camera.angles = Vector2(clampf(-0.2, camera.limits.position.x, camera.limits.end.x), camera.limits.end.y)
+		camera.angles = Vector2(clampf(-0.24, camera.limits.position.x, camera.limits.end.x), camera.limits.end.y)
 		camera._process(0.0)
 		assert_eq(_view.named_at(camera, Vector2(0.5, 0.5)), CLINGING, "%s: out of the lens's reach" % node.stop.id)
 		# Looking straight at each find, they do not cover it.
@@ -68,6 +68,22 @@ func test_at_every_stop_the_lens_finds_them_only_by_turning_and_clear_of_the_fin
 			camera._process(0.0)
 			assert_eq(_view.named_at(camera, Vector2(0.5, 0.5)), &"", "%s: over %s" % [node.stop.id, entry.find.id])
 	assert_gt(stops, 2)
+
+
+# REGRESSÃO — review of #99: turned all the way down, the lens showed the ground
+# under the portrait's cut waist, half a body floating in the air.
+func test_the_lens_never_sees_under_them() -> void:
+	_go()
+	var camera := _periscope()
+	camera.angles = Vector2(camera.limits.position.x, camera.limits.end.y)
+	for id: StringName in Game.rules.state.visitors:
+		for other: VisitorInstance in Game.rules.state.visitors.values():
+			other.place = VisitorInstance.AWAY
+		Game.rules.state.visitors[id].place = VisitorInstance.ON_ROOF
+		Game.state_changed.emit()
+		camera._process(0.0)
+		var box := _box_on(camera, _view.roof_figure().figure())
+		assert_gte(box.end.y, _opening().end.y, "%s floats" % id)
 
 
 func test_aimed_at_the_key_calls_them_to_the_door() -> void:
@@ -133,7 +149,7 @@ func _look() -> void:
 
 func _turn_to_them() -> void:
 	var camera := _periscope()
-	camera.angles = Vector2(clampf(-0.2, camera.limits.position.x, camera.limits.end.x), camera.limits.end.y)
+	camera.angles = Vector2(clampf(-0.24, camera.limits.position.x, camera.limits.end.x), camera.limits.end.y)
 	camera._process(0.0)
 	_step()
 

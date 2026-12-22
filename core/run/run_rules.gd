@@ -1206,8 +1206,8 @@ func _maybe_stow_away(visitor_id: StringName) -> void:
 		if fact.type == FactTypes.STOWAWAY_CLIMBED and fact.args.get("visitor") == visitor_id:
 			return
 	state.visitors[visitor_id].place = VisitorInstance.ON_ROOF
-	_record(FactTypes.STOWAWAY_CLIMBED, {"visitor": visitor_id})
 	state.next_noise = _noise_after(state.time_of_day, delay)
+	_record(FactTypes.STOWAWAY_CLIMBED, {"visitor": visitor_id})
 
 
 func _noise_after(time: int, roll: float) -> int:
@@ -1227,10 +1227,13 @@ func _make_noise() -> void:
 	_record(FactTypes.STOWAWAY_HEARD, {"visitor": stowaway(), "noise": which})
 
 
+# The one called takes the place of a knock the road drew, as the rope's does:
+# never two knocks without a road between them.
 func _call_stowaway(visitor_id: StringName) -> bool:
 	if not can_call_stowaway() or visitor_id != stowaway():
 		return false
 	state.next_noise = RunState.NO_NOISE
+	state.next_knock = RunState.NO_KNOCK
 	state.visitors[visitor_id].knock_again()
 	_record(FactTypes.VISITOR_KNOCKED, {"visitor": visitor_id})
 	return true

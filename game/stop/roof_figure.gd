@@ -19,8 +19,9 @@ const Stage := preload("res://game/stage/stage.gd")
 const BEARING := 0.54
 const DISTANCE := 2.2
 const WIDTH := 0.66
-## How far under the lens's level their head ends, in metres.
-const HEAD_BELOW := 0.1
+## How far under the lens's level the portrait is cut, in metres: lower than the
+## lens ever sees, or half a body would float in the air (review of #99).
+const CUT_BELOW := 1.15
 
 var _shown: StringName = &""
 var _figure: MeshInstance3D
@@ -48,7 +49,7 @@ func show_one(visitor_id: StringName) -> void:
 	_figure.mesh = mesh
 	_figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_figure.material_override = Stage.panel_material(image, StepRiders.NIGHT, null)
-	_figure.position = Vector3(0.0, -HEAD_BELOW - mesh.size.y * 0.5, -DISTANCE)
+	_figure.position = Vector3(0.0, mesh.size.y * 0.5 - CUT_BELOW, -DISTANCE)
 	add_child(_figure)
 
 
@@ -57,5 +58,6 @@ func hit(origin: Vector3, direction: Vector3) -> StringName:
 	return _shown if _figure != null and Crowd.distance_to(_figure, origin, direction) < INF else &""
 
 
+## What is drawn for them, or null: the tests measure it against the lens.
 func figure() -> MeshInstance3D:
 	return _figure

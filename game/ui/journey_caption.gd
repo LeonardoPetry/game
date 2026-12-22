@@ -30,8 +30,16 @@ const FADE_SECONDS := 1.0
 # Its box from its anchor: the middle of the bottom, or the upper right corner.
 const LOW := Rect2(-120.0, -44.0, 240.0, 16.0)
 const OVER_MAP := Rect2(-346.0, 3.0, 340.0, 16.0)
+# From the lower right corner: between the door's choices and "[R] Levantar",
+# right of its opening. Low in the middle it fell on the visitor's lines.
+const BY_THE_DOOR := Rect2(-142.0, -68.0, 132.0, 38.0)
+
+## The door's screen (game/door/door.gd), whose words the caption steps aside for.
+@export var door: Control
 
 var _left := 0.0
+var _map_open := false
+var _was_at_the_door := false
 # What was heard while another caption showed, to read once it fades: a fall on
 # the road into the siege comes in the same step as the crowd.
 var _waiting: Array[String] = []
@@ -49,6 +57,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# The door's screen comes and goes with the post, the visitor and the map.
+	if _at_the_door() != _was_at_the_door:
+		_was_at_the_door = not _was_at_the_door
+		_place()
 	wear(delta)
 
 
@@ -66,11 +78,22 @@ func wear(seconds: float) -> void:
 
 
 ## With the map open the caption is read over it, in the dark above the sheet:
-## low in the middle it fell on the drawing of the camp (card #137).
+## low in the middle it fell on the drawing of the camp (card #137). With the
+## door's words on the screen it is read beside them (review of #99).
 func step_aside(map_open: bool) -> void:
-	set_anchors_preset(PRESET_TOP_RIGHT if map_open else PRESET_CENTER_BOTTOM)
-	grow_vertical = GROW_DIRECTION_END if map_open else GROW_DIRECTION_BEGIN
-	var place := OVER_MAP if map_open else LOW
+	_map_open = map_open
+	_place()
+
+
+func _at_the_door() -> bool:
+	return door != null and (door.get_node("%Plaque") as Control).is_visible_in_tree()
+
+
+func _place() -> void:
+	var by_the_door := not _map_open and _at_the_door()
+	set_anchors_preset(PRESET_TOP_RIGHT if _map_open else PRESET_BOTTOM_RIGHT if by_the_door else PRESET_CENTER_BOTTOM)
+	grow_vertical = GROW_DIRECTION_END if _map_open else GROW_DIRECTION_BEGIN
+	var place := OVER_MAP if _map_open else BY_THE_DOOR if by_the_door else LOW
 	offset_left = place.position.x
 	offset_top = place.position.y
 	offset_right = place.end.x

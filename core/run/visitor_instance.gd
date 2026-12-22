@@ -27,7 +27,8 @@ const AWAY := &"away"
 const LOST := &"lost"
 
 ## Climbed onto the roof unseen instead of leaving (card #99): the stowaway. They
-## ride along until the player calls them to the door or the carriage is back.
+## ride along until the player calls them to the door, the carriage is back at the
+## refuge or a new day begins.
 const ON_ROOF := &"on_roof"
 
 const NATURES: Array[StringName] = [HUMAN, IMPOSTOR]

@@ -130,6 +130,30 @@ func test_the_periscope_finds_them_and_the_player_calls_them_to_the_door() -> vo
 	assert_eq(rules.stowaway(), &"")
 
 
+# REGRESSÃO — review of #99: the road's knock was still on its way behind the one
+# called, so a second one came with no road between them.
+func test_the_one_called_takes_the_place_of_a_knock_on_its_way() -> void:
+	var rules := _at_the_periscope()
+	rules.state.next_knock = rules.state.time_of_day + 50
+	assert_true(rules.submit(CallStowaway.new(KNOCKER)))
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+	rules.submit(HoldDoor.new(KNOCKER, 1000))
+	rules.submit(PassTime.new(60))
+	assert_eq(rules.visitor_at_door(), &"")
+
+
+# A save made as the fact is recorded must be one the reader takes.
+func test_a_save_made_as_they_climb_is_whole() -> void:
+	var rules := _on_the_road()
+	var saved: Array[RunState] = []
+	rules.fact_recorded.connect(func(fact: Fact) -> void:
+		if fact.type == FactTypes.STOWAWAY_CLIMBED:
+			saved.append(RunSave.from_text(RunSave.to_text(rules.state))))
+	rules.submit(HoldDoor.new(KNOCKER, 1000))
+	assert_eq(saved.size(), 1)
+	assert_not_null(saved[0])
+
+
 func test_only_the_periscope_with_light_and_a_free_door_shows_them() -> void:
 	var dark := _at_the_periscope()
 	dark.submit(PutOutLantern.new())

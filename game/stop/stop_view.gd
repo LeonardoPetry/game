@@ -191,7 +191,8 @@ func crowd() -> Crowd:
 	return _here.crowd if _here != null else null
 
 
-## Whoever clings to the roof, as the periscope shows them (card #99).
+## Whoever clings to the roof, as the periscope shows them (card #99). For the
+## tests, which measure it against the lens.
 func roof_figure() -> RoofFigure:
 	return _roof
 

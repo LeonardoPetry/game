@@ -61,7 +61,7 @@ door = NodePath("../Door")
 
 [node name="Map" parent="Interface" instance=ExtResource("5_map")]
 
-[node name="JourneyCaption" type="Label" parent="Interface"]
+[node name="JourneyCaption" type="Label" parent="Interface" node_paths=PackedStringArray("door")]
 visible = false
 anchors_preset = 7
 anchor_left = 0.5
@@ -79,6 +79,7 @@ theme = ExtResource("12_theme")
 horizontal_alignment = 1
 autowrap_mode = 3
 script = ExtResource("11_caption")
+door = NodePath("../Door")
 
 [node name="FireTalk" type="VBoxContainer" parent="Interface" node_paths=PackedStringArray("posts")]
 visible = false
