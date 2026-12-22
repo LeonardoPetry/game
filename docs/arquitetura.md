@@ -15,7 +15,7 @@ O objetivo é um teste simples. Depois da fundação:
 
 Se um card precisar mexer no núcleo para entregar uma dessas quatro coisas, a fundação falhou, e o certo é corrigir este documento primeiro.
 
-**Decidido** pelos dois em 14/12/2026 (PR #9 e card #31). Mudar um contrato pede uma PR neste documento antes do código. O código é em inglês; o glossário no fim faz a ponte com os termos do jogo.
+**Decidido** pelos dois em 14/12/2026 (PR #9 e card #31). Mudar um contrato pede uma PR neste documento antes do código. Os contratos que a reforma da run muda, ainda fora do código, estão na seção 17. O código é em inglês; o glossário no fim faz a ponte com os termos do jogo.
 
 ## 1. Visão geral
 
@@ -120,7 +120,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - **A carruagem é o palco fixo.** A cena do **interior 3D fica carregada o tempo todo**. O que troca é o lado de fora (o "palco" da estrada, a vista da parada, o refúgio) e as sobreposições de interface (mapa, porão, diário). O jogador só sai da carruagem no refúgio (**Decidido**, Leonardo e Matheus, 21/12, card #97; antes, ele nunca saía): o acampamento 3D é montado em volta da carruagem parada, no mesmo mundo, e ele desce pela porta e volta por ela. Na estrada e nas paradas, ele nunca sai. Onde ele anda é só da tela e não entra no save. Uma run carregada no refúgio abre com o jogador na cabine.
 - **Um controlador de fluxo** (`game/flow/`) é o único que troca de etapa: prólogo → refúgio → mapa → estrada → parada → volta → refúgio → final. Nenhuma cena troca de etapa por conta própria.
 - **A porta é um encontro que interrompe** qualquer etapa da expedição (estrada ou parada) e devolve o jogador ao ponto onde estava.
-- **Andar pela cabine e os postos** (decidido no card #85, no código desde o #88). Dentro da cabine o jogador anda com colisão e olha livremente, com uma mira no centro da tela (`game/carriage/cabin_walker.gd`). Cada lugar que se usa parado (porta, janela da direita, periscópio, escotilha do gancho) é um **posto**: mirar nele e usar trava a câmera ali e solta o cursor, e `leave_post` volta a andar (`game/carriage/posts.gd`). **Proposta do card #109**, no código e à espera do OK do Matheus: o periscópio é a exceção, porque o cursor continua preso e o mouse mira a lente. O posto atual é estado do núcleo (`EnterPost`, `LeavePost`, seção 2), e não da câmera: quando o núcleo levanta o jogador sozinho (um dia novo, uma run nova), a tela acompanha. Um posto só aceita o jogador enquanto tem uso (a porta com alguém nela, a janela numa parada sem batida, a escotilha com o gancho para lançar) e o levanta quando o uso acaba. Quem julga o uso é a tela: o núcleo só guarda onde o jogador está, porque o simulador não anda. A lanterna na mão também é só da tela, que oferece erguê-la só a quem a carrega (decidido pelo Leonardo em 18/12). O mapa continua uma sobreposição aberta pela tecla, de qualquer lugar, e não tira o jogador do posto. A batida não teleporta o jogador para a porta: ele precisa ir até ela.
+- **Andar pela cabine e os postos** (decidido no card #85, no código desde o #88). Dentro da cabine o jogador anda com colisão e olha livremente, com uma mira no centro da tela (`game/carriage/cabin_walker.gd`). Cada lugar que se usa parado (porta, janela da direita, periscópio, escotilha do gancho) é um **posto**: mirar nele e usar trava a câmera ali e solta o cursor, e `leave_post` volta a andar (`game/carriage/posts.gd`). **Proposta do card #109**, no código e à espera do OK do Matheus: o periscópio é a exceção, porque o cursor continua preso e o mouse mira a lente. O posto atual é estado do núcleo (`EnterPost`, `LeavePost`, seção 2), e não da câmera: quando o núcleo levanta o jogador sozinho (um dia novo, uma run nova), a tela acompanha. Um posto só aceita o jogador enquanto tem uso (a porta com alguém nela, a janela numa parada sem batida, a escotilha com o gancho para lançar) e o levanta quando o uso acaba. Quem julga o uso é a tela: o núcleo só guarda onde o jogador está, porque o simulador não anda. A lanterna na mão também é só da tela, que oferece erguê-la só a quem a carrega (decidido pelo Leonardo em 18/12). O mapa continua uma sobreposição aberta pela tecla, de qualquer lugar, e não tira o jogador do posto (até o card #170: seção 17). A batida não teleporta o jogador para a porta: ele precisa ir até ela.
 - **Sentar e agachar** (**Proposta do card #125**, no código e à espera do OK do Matheus): o banco **não é um posto**. Sentado ou agachado, o jogador continua andando para o núcleo, porque nenhuma regra pergunta por isso, como com a lanterna na mão. Quem guarda as duas coisas é o corpo do jogador (`game/carriage/cabin_walker.gd`), e elas não entram no save. Do banco, a mão só alcança o que está perto: era o caso da lanterna no gancho e do pano da janela, que ficaram longe quando a cabine cresceu (card #128). Para ir a um posto o jogador se levanta primeiro, como entre dois postos. Um posto põe de pé quem estava agachado. Se uma regra passar a precisar disso (esconder-se de quem olha pela janela, por exemplo), vira comando e estado numa PR própria.
 - **Quem viaja dentro** (**Decidido**, Leonardo e Matheus, 22/12, card #126: é um modelo 3D; o resto é **Proposta** até o playtest) aparece sentado no banco (`game/carriage/bench_riders.gd`). A cena só mostra quem o núcleo diz que está dentro (`RunRules.travellers`), a cada mudança de estado, como no estribo. O lugar de cada um é só da tela e não entra no save. O corpo é dado do visitante (`VisitorDef.body`, um `BodyDef`), e o que ele faz sentado nunca pergunta a natureza nem os sinais.
 - **A paciência por tempo** (decidida no card #85, no código desde o #91). O `PassTime` gasta a paciência de quem está na porta, em frações de ponto, no ritmo do temperamento (`VisitorDef.seconds_per_patience`). Fora do posto da porta, o tempo para num piso: a paciência que ainda paga as ações de N depois das já feitas no encontro, mais os segundos de porta de cada uma e os da resposta (`BalanceDef.door_seconds_per_action`), calculada do catálogo e das ações, nunca da natureza, para a espera não denunciar o impostor. No posto da porta não há piso, e quem o tempo cansa vai embora; quem esgotou a paciência antes volta numa batida de uma expedição seguinte (card #94) e espera a resposta (o fato `waited_out` vem antes do `visitor_left` ou do `door_forced`). A tela mostra o tempo como suspiros (`RunRules.visitor_sighs`) e, longe da porta, em batidas mais rápidas e fortes. No cerco da Feira (card #49), o tempo gasta mais rápido (`BalanceDef.siege_wear_factor`), também de quem espera na multidão, sempre com o piso de N longe da porta.
@@ -279,6 +279,59 @@ Antes de abrir a PR de qualquer card de código, conferir:
 - **Otimizar cedo.** A 480×270 sobra desempenho. Só medimos quando algo ficar lento de verdade.
 - **Um "motor de diálogo" genérico.** As falas são chaves em dados, e o visitante segue as regras da porta. Se um dia faltar, entra como mecânica nova pela seção 15.
 
+## 17. O que a reforma da run muda
+
+**Fora do código até os cards entrarem.** A forma nova da run está em `docs/run.md`. Esta seção fixa os três contratos que ela muda, antes do código, como manda o card #152. Até cada card entrar, valem as seções acima.
+
+**Decidido** (Leonardo, 22/12, card #151): a run pode acabar em derrota no meio, e o mapa deixa de abrir de qualquer lugar. O resto desta seção é **Proposta**.
+
+### A carruagem na estrada (card #156)
+
+Hoje `TravelRoad` leva a carruagem na hora, e os 8 s da viagem são só da tela. Nada pode acontecer na estrada, nem o Apresentador se aproximar.
+
+- **Estado:** o `RunState` ganha `road` (o id da estrada; vazio, a carruagem está parada) e `road_left` (quantos passos faltam). Até a chegada, `map_node` continua sendo o ponto de onde ela saiu. O destino não é campo: é a outra ponta da estrada.
+- **Tempo:** `TravelRoad` só começa a viagem, e quem a termina é o `PassTime`. A duração é dado (`RoadDef.seconds`, uns 45 s). O `length` continua sendo o custo em óleo e em medida da expedição. A tela segue o `road_left`, e o `RIDE_SECONDS` sai.
+- **Na estrada, o núcleo recusa** outra `TravelRoad`, `ReturnToRefuge`, `StartNextDay` e tudo o que pede uma parada (buscar, pescar, chamar da multidão ou do teto). A porta e a lanterna funcionam como sempre.
+
+| Na partida | Na chegada |
+| --- | --- |
+| Quem batia fica para trás, e a multidão e o plano do ignorado acabam | `map_node` vira o destino |
+| O óleo do comprimento é gasto | Quem se perde do estribo e as maldades de quem viaja dentro |
+| A batida é sorteada, e pode cair ainda na estrada | O cerco e as regras de `stop_arrive` |
+| Grava `road_taken(road, from, lit)`, fato novo | Grava `road_travelled`, com os argumentos de hoje, antes do resto |
+
+- **Por que dois fatos:** o mapa lê `road_travelled` como "a carruagem chegou lá", e gravá-lo na partida revelaria o destino antes da hora. O que hoje o lê como "partiu" (a lanterna que um impostor apagou e volta a queimar) passa a aceitar os dois, e assim os saves antigos, que não têm `road_taken`, continuam certos.
+- **O escuro da estrada é o da partida** (`lit`), em todos os sorteios dela. Senão, bastaria acender a lanterna no último segundo.
+- **Quem bate na estrada continua à porta na chegada.** Se a chegada começa o cerco, a multidão fecha em volta, e só a batida que ainda não caiu é apagada.
+- **A chegada é mais um vencimento do `PassTime`,** ao lado da batida e do relâmpago, e a última num empate. Como ela pode apagar a lanterna no meio do comando, o óleo passa a ser contado a cada trecho, e não uma vez por comando. Um passo longo continua igual a muitos curtos.
+- **Save:** versão nova. Um save anterior abre com a carruagem parada.
+- **A rever no #156:** uma estrada de 45 s gasta óleo e soma medida duas vezes, pelo comprimento e pelo tempo. Os números do `BalanceDef` foram escolhidos com viagens de 8 s.
+
+**A bifurcação (cards #167 e #168) não pede estado novo.** Ela é um ponto do mapa sem parada, onde a carruagem espera a próxima `TravelRoad`. O tempo corre, e o núcleo nunca escolhe sozinho. O trecho curto até ela é uma estrada de `length` 0, que não gasta óleo, não sorteia batida e não derruba ninguém. Sem isso, cada escolha cobraria duas estradas.
+
+Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. Se algo parar a carruagem no meio do caminho, a hora teria de ser refeita; o que falta, não.
+
+### A derrota no meio da run (card #180)
+
+Hoje só `SpendLastNight` acaba a run, sempre no refúgio.
+
+- **Um lugar só acaba a run** no núcleo. A última noite, o Apresentador, a fome e o efeito "final" de uma regra de consequência (seção 4) passam por ele.
+- **O fato diz qual final foi:** `run_ended(ending)`, com o id do final. Continua sendo sempre o último fato, e o núcleo continua recusando todo comando depois dele. Não há campo novo no estado. Um `run_ended` antigo, sem o argumento, é a última noite.
+- **A derrota pode cair dentro de um `PassTime`.** O comando para ali, o resto dos passos é descartado, e a tela é avisada (`state_changed`).
+- **A tela pergunta** `RunRules.ending()` e escolhe a cena. `RunRules.morning()` fica só para a última noite, porque supõe a carruagem no refúgio.
+- **Nenhuma cena acaba a run.** A cena toca depois do fato. Quem fecha o jogo no meio dela volta com a run já acabada.
+
+Quais são os finais, e se o final 4 substitui a última noite, segue em aberto em `docs/run.md`, seção 10. O contrato serve às duas respostas.
+
+### O mapa que não abre de qualquer lugar (card #170)
+
+- **O mapa só mostra.** Ele deixa de mandar comandos ao núcleo: quem manda `TravelRoad` é a corda da bifurcação. O núcleo não sabe de onde o comando veio, então nada muda nele. É o que deixa barato voltar atrás, se o mapa como item não passar no teste.
+- **Ter o mapa na mão é só da tela,** como a lanterna na mão e o banco (seção 7), e não entra no save. A tela pergunta ao núcleo se há luz para ler. Se uma regra passar a depender disso, vira comando e estado numa PR própria.
+- **O que falha pela história é do núcleo.** A estrada falsa que um impostor risca e o mapa que a carruagem come são fatos, definidos no #170.
+- **Entrada:** `map_toggle` sai da lista da seção 11, e o mapa passa a ser pego com `interact`.
+
+**Em aberto, a escolher antes do código do #170:** hoje é no mapa que se parte do refúgio, se escolhe quem vai, se volta ao refúgio e se passa a última noite. Os comandos ficam os mesmos, mas falta decidir o gesto de cada um na cabine. Falta também o de sair de uma parada.
+
 ## Glossário PT → EN
 
 O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha aqui antes de virar nome no código.
@@ -299,6 +352,7 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | aplauso do Apresentador / uma palma | `applause` / `clap` |
 | espetáculo / peça (do espetáculo) / cartaz | `show` / `show_piece` / `playbill` |
 | bifurcação / ramo (do mapa) | `fork` / `branch` |
+| na estrada / quanto falta para chegar | `on_road` / `road_left` |
 | fome (da carruagem) / alimentar | `hunger` / `feed` |
 | parada | `stop` |
 | procurar (na parada) / relâmpago | `search` / `lightning` |
