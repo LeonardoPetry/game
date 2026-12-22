@@ -59,8 +59,8 @@ Os problemas que o card quer resolver:
 | Porta, cabine cheia (prancha 3) | Abrir apagado, com o motivo embaixo: "A cabine está cheia (2 de 2)". O mesmo para Deixar subir com o estribo cheio | O botão apagado sem motivo |
 | Porta, segurar (prancha 4) | Tudo sai, menos a fala do visitante e, no meio, a tecla de segurar grande, batendo, com "Segurar" embaixo e "A porta cede. Aperte sem parar!" no alto. Não aparece nenhum medidor de apertos (o preço nunca aparece) | — |
 | Janela (prancha 6) | O nome do lugar no alto à esquerda, "[Q] Erguer a lanterna" (só com ela na mão; a que não acende, uma vez por visita) e "[R] Levantar" | A placa do canto |
-| Periscópio | O anel da ocular, o nome do lugar e "[R] Levantar". O esboço não tem prancha própria: segue a da janela | — |
-| Janela e periscópio no cerco da Feira (card #49) | O nome do lugar e "[R] Levantar", sem buscas: a multidão tapa a parada. Com a mira num visitante com nome no meio da multidão (o cursor, ou o meio da vista no controle), "[E] Chamar à porta", e o rosto mirado acende. A legenda da jornada diz que a multidão cercou a carruagem | As buscas da janela, que não acham nada no cerco |
+| Periscópio | O anel da ocular, o nome do lugar e, embaixo à direita, "[Mouse] Olhar" (card #109) sobre "[R] Levantar". O esboço não tem prancha própria: segue a da janela | — |
+| Janela e periscópio no cerco da Feira (card #49) | O nome do lugar e "[R] Levantar", sem buscas: a multidão tapa a parada. Com a mira num visitante com nome no meio da multidão (o cursor, na janela; o meio da vista, no periscópio, desde o card #109, e no controle), "[E] Chamar à porta", e o rosto mirado acende. A legenda da jornada diz que a multidão cercou a carruagem | As buscas da janela, que não acham nada no cerco |
 | Escotilha, mirando (prancha 7) | O nome do lugar, "[Mouse] Mirar", "[Clique] Lançar o gancho" e "[R] Levantar", que recolhe o gancho. Ao chegar à escotilha, o gancho já sai mirando | O botão Lançar/Recolher o gancho |
 | Escotilha, corda presa (prancha 7) | "[Clique] Puxar" e "[R] Soltar a corda". Levantar não aparece enquanto a corda está presa | A placa Soltar a corda (**Decidido pelo Leonardo** em 19/12) |
 | Escotilha, sem gancho | A nota do gancho perdido e "[R] Levantar" | — |
@@ -152,7 +152,7 @@ Cada um destes tem card próprio ou fica anotado aqui:
 
 - **"fix: a conversa acaba sozinha e não diz o que houve" (#113):** é sobre o que a conversa diz quando acaba, não sobre onde as coisas ficam. A caixa da fala desta Proposta é onde esse aviso vai aparecer.
 - **"decisão: reformular o gancho" (#112):** pode mudar a linha da escotilha (seção 3).
-- **"feat: periscópio por mouse e W A S D" (#109):** quando entrar, o periscópio ganha "[Mouse] Olhar", como a escotilha.
+- **"feat: periscópio por mouse e W A S D" (#109):** entrou em 21/12, com "[Mouse] Olhar" na ocular. A dica fica no canto, e não no meio como a da escotilha: embaixo no meio ela cobriria a vista.
 - **"decisão: os diálogos definitivos dos visitantes" (#101):** a lista desta Proposta cabe as poucas opções por fala que o #101 pede.
 - **Guardar o volume entre sessões:** continua fora, porque não há arquivo de opções (`game/ui/pause.gd`).
 - **Opções de remapear teclas:** continuam fora. A HUD só lê o InputMap.

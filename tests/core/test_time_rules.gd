@@ -89,7 +89,7 @@ func test_a_post_that_is_not_in_the_cabin_is_refused() -> void:
 	assert_eq(rules.state.post, RunState.WALKING)
 
 
-# A post locks the camera and frees the cursor; the player gets up and walks to
+# A post locks the camera; the player gets up and walks to
 # the next one (docs/brainstorm.md, "Andar pela cabine e os postos").
 func test_another_post_waits_until_the_player_leaves_this_one() -> void:
 	var rules := _rules()

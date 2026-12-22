@@ -248,6 +248,7 @@ func test_the_periscope_post_raises_and_lowers_it() -> void:
 	assert_true((_stop.get_node("%Eyepiece") as Control).visible)
 	# Card #103: the eyepiece says how to get up, and the place's name shows.
 	assert_true(_stop.get_node("%Eyepiece/Leave").is_visible_in_tree(), "the periscope does not say how to get up")
+	assert_true(_stop.get_node("%Eyepiece/Look").is_visible_in_tree(), "the periscope does not say how to look")
 	assert_true(_plaque().visible, "the periscope does not name the place")
 	assert_false((_stop.get_node("%Leave") as Control).is_visible_in_tree(), "two hints of how to get up")
 	_posts().leave()
@@ -278,6 +279,29 @@ func test_only_the_camera_in_use_turns() -> void:
 	Input.action_release(&"look_left")
 	assert_eq(walker.angles, facing, "the player turned at the periscope")
 	assert_gt(_periscope().angles.y, 0.0)
+
+
+# Card #109: the mouse reaches the stop's lens through the engine, past the
+# screen of the stop, and only while it is up.
+func test_the_mouse_turns_the_stop_s_periscope() -> void:
+	_go_to_stop()
+	# The engine tells a real window that the mouse is over it; without that the
+	# world inside this one gets no motion.
+	_window.notify_mouse_entered()
+	_push_mouse(Vector2(-40.0, 0.0))
+	assert_eq(_periscope().angles, Vector2.ZERO, "it turned while it was down")
+	_enter(RunState.POST_PERISCOPE)
+	_push_mouse(Vector2(-40.0, 0.0))
+	assert_gt(_periscope().angles.y, 0.0, "the mouse does not turn it")
+
+
+func _push_mouse(by: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(_window.size) * 0.5
+	motion.global_position = motion.position
+	motion.relative = by
+	motion.screen_relative = by
+	_window.push_input(motion, true)
 
 
 # Was: Esc lowered the periscope. Since card #88 leave_post gets the player up

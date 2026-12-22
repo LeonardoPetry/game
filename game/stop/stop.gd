@@ -31,8 +31,9 @@
 # In the Feira's siege (card #49) the stop shows the crowd and nothing can be
 # searched: the window and the periscope only name the place and, while the
 # aim rests on a named visitor of the crowd, "[E] Chamar à porta", which
-# interact answers with CallFromCrowd. The aim is the cursor, or the middle of
-# the view on a controller, which turns the view with the stick.
+# interact answers with CallFromCrowd. The aim is the cursor at the window, and
+# the middle of the view at the periscope, whose lens the mouse turns (card
+# #109), and on a controller.
 # It shows only while the carriage stands at a stop with nobody at the door; a
 # knock lowers the periscope, and posts.gd gets the player up.
 # The periscope sees by the lantern's light (card #57): once the lantern is out
@@ -223,10 +224,10 @@ func _update() -> void:
 		_keep_focus()
 
 
-# Where the player aims, as a share of the view: the cursor, or the middle on a
-# controller.
+# Where the player aims, as a share of the view: the cursor, or the middle
+# through the periscope, which has no cursor, and on a controller.
 func _aim_share() -> Vector2:
-	if InputPrompts.device == InputPrompts.Device.PAD:
+	if view.periscope_up or InputPrompts.device == InputPrompts.Device.PAD:
 		return Vector2(0.5, 0.5)
 	var viewport := get_viewport()
 	return viewport.get_mouse_position() / viewport.get_visible_rect().size

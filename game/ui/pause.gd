@@ -12,7 +12,7 @@
 # twice the mix: Matheus wanted to turn it up as well as down. The ambience goes
 # on under the pause (its process_mode), so the slider is heard while it moves.
 # The cursor needs nothing on the way back: the cabin's posts catch it again on
-# their next frame if the player walks. The focus does: the slider takes it, and
+# their next frame where the mouse looks. The focus does: the slider takes it, and
 # the door and the map only look for one when their state changes, so the pause
 # hands it back to what had it, or a controller would be left on nothing
 # (review of card #38).

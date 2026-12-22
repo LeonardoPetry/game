@@ -2,7 +2,8 @@
 # postos"; docs/arquitetura.md, section 7): the player walks, aims the sight at
 # the door, the right window, the periscope or the hatch and presses interact,
 # and the camera locks there with the cursor free; leave_post gets them up
-# again. Entering and leaving are EnterPost and LeavePost for the core, which
+# again. The periscope alone keeps the cursor caught: the mouse turns its lens
+# (card #109). Entering and leaving are EnterPost and LeavePost for the core, which
 # keeps the post (section 2); the walking, the eyes and the cursor are this
 # screen's.
 #
@@ -42,7 +43,7 @@
 # is still there. Whether a post still has a use is this screen's to judge:
 # the core only keeps where the player is (the simulator does not walk).
 # The pause (game/ui/pause.gd) frees the cursor itself and stops this node with
-# the tree; the next frame after it catches the cursor again if the player walks.
+# the tree; the next frame after it catches the cursor again where the mouse looks.
 # The sight opens wider on something usable and says what using it does
 # (card #103, game/ui/crosshair.gd): the verb comes from here, which knows what
 # each thing is for.
@@ -83,6 +84,8 @@ var covered := false:
 		var uncovered := covered and not value
 		covered = value
 		walker.covered = value
+		# The stop's periscope comes down under the map; the roof's stays up.
+		carriage.call(&"hold_visitor_periscope", value)
 		if uncovered and _at == RunState.POST_PERISCOPE and not _looking_at_visitor and _at_stop():
 			stop.call(&"look_through_periscope")
 
@@ -119,10 +122,11 @@ func _process(_delta: float) -> void:
 		Input.mouse_mode = mouse_mode_wanted()
 
 
-## The cursor is captured while the player walks, for the mouse to look, and
-## free at a post and under the map.
+## The cursor is captured while the player walks and at the periscope, for the
+## mouse to look, and free at the other posts and under the map.
 func mouse_mode_wanted() -> Input.MouseMode:
-	return Input.MOUSE_MODE_CAPTURED if post() == RunState.WALKING and not covered else Input.MOUSE_MODE_VISIBLE
+	var looks := post() == RunState.WALKING or post() == RunState.POST_PERISCOPE
+	return Input.MOUSE_MODE_CAPTURED if looks and not covered else Input.MOUSE_MODE_VISIBLE
 
 
 func _unhandled_input(event: InputEvent) -> void:
