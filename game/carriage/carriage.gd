@@ -37,6 +37,9 @@
 # the fist, whichever way the head turns. The fist floats, without the arm: the
 # sleeve did not meet the glove and looked crude (Matheus, 21/12). Got up from the door with it raised, the player carries it
 # again, and raises it again back at the door: nobody held it beside the door.
+# In hand it is pulled back near a wall or the roof (card #122): 0.45 m ahead of
+# eyes that stop 0.18 m from a wall, it stood outside with its light, and the
+# cabin went dark.
 # The roots on the left
 # wall are a Proposal that waits for card #17 (what the living carriage is);
 # deleting the Roots node removes them.
@@ -107,6 +110,17 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 ## render_test_cabin_dark.gd). While a flame burns, the scene's own value holds.
 const DARK_AMBIENT := 2.0
 const DARK_RATE := 2.0
+## How far from the middle of the cabin (to each side, and up from the floor)
+## the lantern in hand may be: the relief of the walls comes in to 0.935 m and
+## the hatch down to 1.79 m, less the lantern and the fist over it (card #122).
+const HAND_ROOM := Vector3(0.86, 1.57, 0.86)
+## Pulled back by a wall farther than this, the lantern also goes down, as much
+## as it is still pulled: at the height of the eyes the fist would stand in the
+## middle of the view. Up to here the flame, where the oil is read, is in sight.
+const PULLED_LEVEL := 0.17
+## How much farther in the shoulder is then: with the two at the same wall and
+## close together, the glove's cuff slanted out through it.
+const SHOULDER_IN := 0.03
 ## How far below its place at the door the right hand waits, in metres: out of
 ## the picture (the scene's transform is where it reaches the door).
 const HAND_DROP := 0.32
@@ -436,6 +450,26 @@ static func _set_muffle(cutoff_hz: float) -> void:
 		filter.cutoff_hz = cutoff_hz
 
 
+# Where the hand holds the lantern when the walls or the roof are in the way of
+# where it would be.
+func _pulled_back(at: Vector3) -> Vector3:
+	var inside := _inside(at)
+	var pulled := Vector2(at.x - inside.x, at.z - inside.z).length()
+	# Looking up, it hangs over the head, and pulled back it would cross the sight:
+	# it comes down to where it is carried looking ahead.
+	var level := (_lantern_in_hand.get_parent() as Node3D).global_position.y + _lantern_in_hand.position.y
+	if inside.y > level:
+		inside.y = lerpf(inside.y, level, minf(pulled / PULLED_LEVEL, 1.0))
+	return inside + Vector3.DOWN * maxf(pulled - PULLED_LEVEL, 0.0)
+
+
+# The nearest point to this one that has room for the lantern, this much farther
+# from the walls, in the cabin as it stands: the siege jolts it.
+func _inside(at: Vector3, farther_in: float = 0.0) -> Vector3:
+	var room := HAND_ROOM - Vector3(farther_in, 0.0, farther_in)
+	return _cabin.to_global(_cabin.to_local(at).clamp(Vector3(-room.x, 0.0, -room.z), room))
+
+
 # In hand the lantern follows the eyes at once: settling, it would trail behind
 # every turn of the head. Let go, it is where it hangs at once too: on its way
 # there nobody would hold it.
@@ -466,10 +500,16 @@ func _settle(weight: float) -> void:
 		held = false
 	var lantern_weight := 1.0 if target == _lantern_in_hand or (_fist.visible and not held) else weight
 	var lantern := _lantern.global_transform
-	lantern.origin = lantern.origin.lerp(target.global_position, lantern_weight)
+	var shoulder := _shoulder.global_position
+	var goal := target.global_position
+	if target == _lantern_in_hand:
+		goal = _pulled_back(goal)
+		# Beside a wall the shoulder is past it too, and the cuff would follow.
+		shoulder = _inside(shoulder, SHOULDER_IN)
+	lantern.origin = lantern.origin.lerp(goal, lantern_weight)
 	_fist.visible = held
 	if held:
-		var fist := fist_transform(lantern.origin + Vector3.UP * _lantern_grip.position.y, _shoulder.global_position, _shoulder.global_basis.x)
+		var fist := fist_transform(lantern.origin + Vector3.UP * _lantern_grip.position.y, shoulder, _shoulder.global_basis.x)
 		_fist.global_transform = fist
 		# Hanging from the fist: upright, the bail along the fist's bar.
 		lantern.basis = Basis(Vector3.UP, atan2(-fist.basis.x.z, fist.basis.x.x))
