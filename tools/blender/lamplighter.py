@@ -53,6 +53,12 @@ SEAT = 0.45
 SKIN_EXPOSURE = 0.58
 CLOTH_EXPOSURE = 0.9
 PIVOT = (0.0, 440.0, 832.0)
+# The head beside the body's size, drawn in towards the top of the neck: the
+# pictures' own looked too big on the bench (Leonardo, 22/12). The hands grow a
+# little, for the sleeves they come out of.
+HEAD_SIZE = 0.86
+HEAD_BASE = np.array([0.0, 478.0, 842.0])
+HAND_SIZE = 1.16
 COLUMNS, RINGS = 88, 72
 TEXTURE = 1024
 # Where each part is in the texture: x, y, width, height, in texels, y down.
@@ -304,6 +310,10 @@ def ear(r, a):
     return np.stack([out, y, depth], axis=-1)
 
 
+def smaller(p):
+    return HEAD_BASE + (p - HEAD_BASE) * HEAD_SIZE
+
+
 def add_head(fig, front, profile, back):
     # Closed under the jaw toward the neck.
     u, v = np.meshgrid(np.linspace(0, 1, COLUMNS + 1), np.linspace(0, 1, RINGS + 1))
@@ -319,14 +329,14 @@ def add_head(fig, front, profile, back):
     gu = np.concatenate([u, u[:3]])
     gv = np.concatenate([v, np.ones((3, COLUMNS + 1))])
     middle = np.array([0.0, 340.0, 830.0])
-    fig.skin(grid, gu, gv, HEAD_RECT, {"head": 1.0}, middle)
+    fig.skin(smaller(grid), gu, gv, HEAD_RECT, {"head": 1.0}, smaller(middle))
     p = skin(*texels(HEAD_RECT), 0.0)
     fig.paint(HEAD_RECT, paint_of(p, normals(p), front, profile, back), SKIN_EXPOSURE)
 
     # The neck: skin, and at its foot the shirt's collar and the neckcloth.
     def neck(u, v):
         a = 2 * np.pi * u
-        return np.stack([60 * np.sin(a), 430 + 150 * v, 838 + 14 * v - 60 * np.cos(a)], axis=-1)
+        return np.stack([55 * np.sin(a), 430 + 150 * v, 838 + 14 * v - 55 * np.cos(a)], axis=-1)
     u, v = np.meshgrid(np.linspace(0, 1, 25), np.linspace(0, 1, 7))
     fig.skin(neck(u, v), u, v, NECK_RECT, {"neck": 1 - 0.6 * v, "chest": 0.6 * v}, np.array([0.0, 500.0, 845.0]))
     p = neck(*texels(NECK_RECT))
@@ -345,7 +355,7 @@ def add_head(fig, front, profile, back):
         for part, away in ((face, 60.0), (behind, 160.0)):
             grid = part.copy()
             grid[..., 0] *= side
-            fig.skin(grid, eu, ev, EAR_RECT, {"head": 1.0}, np.array([away * side, EAR[1], EAR[0]]))
+            fig.skin(smaller(grid), eu, ev, EAR_RECT, {"head": 1.0}, smaller(np.array([away * side, EAR[1], EAR[0]])))
     tu, tv = texels(EAR_RECT)
     s, t = (tu - 0.5) / 0.48, (tv - 0.5) / 0.48
     e = ear(np.minimum(np.hypot(s, t), 0.84), np.arctan2(t, s))
@@ -517,7 +527,7 @@ def add_limbs(fig, front, back, profile):
         # The sleeve, from inside the coat's shoulder to the cuff, and into it.
         end = ELBOW + (WRIST - ELBOW) * 0.93
         line = [SHOULDER + [-72, 6, 0], SHOULDER, ELBOW, end, ELBOW + (WRIST - ELBOW) * 0.86]
-        at = tube(np.array(line) * m, {0: 4, 0.03: 40, 0.11: 62, 0.22: 78, 0.5: 74, 0.73: 66, 0.75: 82, 0.93: 86, 0.945: 80, 1: 40})
+        at = tube(np.array(line) * m, {0: 4, 0.03: 40, 0.11: 62, 0.22: 76, 0.5: 66, 0.73: 52, 0.75: 63, 0.93: 66, 0.945: 61, 1: 38})
         u, v = np.meshgrid(np.linspace(0, 1, 21), np.unique(np.concatenate([np.linspace(0, 1, 25), [0.03, 0.73, 0.75, 0.93, 0.945]])))
         p, middle = at(u, v)
         rect = SLEEVE_RECTS[name]
@@ -548,15 +558,21 @@ def add_limbs(fig, front, back, profile):
 
 
 def add_shoe(fig, side, name):
-    """A boot along the foot, its toe turned a little out."""
-    u, a = np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 15), indexing="ij")
+    """A boot along the foot, its toe turned a little out: round toe and heel, the
+    waist drawn in between them, an instep that falls to the toe, a flat sole."""
+    # Closer together at the two ends, which are round.
+    u, a = np.meshgrid((1 - np.cos(np.linspace(0, np.pi, 23))) / 2, np.linspace(0, 1, 21), indexing="ij")
     # u from the toe (0) to the heel (1).
-    top = along({0: 24, 0.08: 46, 0.3: 60, 0.55: 92, 0.75: 120, 1: 104}, u)
-    half = along({0: 16, 0.06: 34, 0.25: 52, 0.5: 44, 0.8: 42, 0.95: 36, 1: 22}, u)
+    top = along({0: 16, 0.03: 32, 0.1: 47, 0.25: 57, 0.4: 74, 0.55: 106, 0.7: 146, 0.9: 150, 1: 124}, u)
+    half = along({0: 4, 0.02: 19, 0.06: 32, 0.14: 44, 0.28: 50, 0.42: 45, 0.6: 37, 0.8: 39, 0.92: 34, 0.98: 20, 1: 4}, u)
     angle = 2 * np.pi * a
-    x = half * np.sign(np.sin(angle)) * np.abs(np.sin(angle)) ** 0.7
-    up = top * (0.5 + 0.5 * np.sign(np.cos(angle)) * np.abs(np.cos(angle)) ** 0.7)
-    ahead = 190 - 285 * u
+    high = np.cos(angle)
+    # Widest low down; over it the upper is round, under it the sole is flat.
+    widest = 0.3 * top
+    under = 9 * bump(u, 0, (0.62, 0), (0.12, 1)) + 7 * (1 - smooth(0, 0.12, u))
+    up = np.where(high > 0, widest + (top - widest) * high, under + (widest - under) * (1 - np.abs(high) ** 0.45))
+    x = half * np.sin(angle)
+    ahead = 180 - 262 * u
     turn = np.radians(14)
     p = np.stack([side * (ANKLE[0] + x * np.cos(turn) + ahead * np.sin(turn)), SOLE - up,
                   ANKLE[2] - ahead * np.cos(turn) + x * np.sin(turn)], axis=-1)
@@ -573,10 +589,10 @@ def add_glove(fig, side, name):
     palm *= -np.sign(palm[0])
 
     def bone(points, radii, flat, rows=9, sides=11):
-        points = [WRIST + along_arm * q[0] + thumb * q[1] + palm * q[2] for q in points]
+        points = [WRIST + (along_arm * q[0] + thumb * q[1] + palm * q[2]) * HAND_SIZE for q in points]
         t = np.linspace(0, 1, rows)
         path = np.stack([np.interp(t, np.linspace(0, 1, len(points)), np.array(points)[:, k]) for k in range(3)], axis=-1)
-        r = np.interp(t, np.linspace(0, 1, len(radii)), radii)
+        r = np.interp(t, np.linspace(0, 1, len(radii)), radii) * HAND_SIZE
         # Round ends.
         r = r * np.sqrt(np.clip(1 - np.clip((t - 0.86) / 0.15, 0, 1) ** 2, 0.02, 1))
         a = np.linspace(0, 2 * np.pi, sides)
