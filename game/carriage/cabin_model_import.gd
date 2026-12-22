@@ -2,7 +2,7 @@
 # A material named "wood__frame" (tools/blender/common.py) keeps the tone the
 # .glb gives it and wears assets/graphics/cabin/surface_wood.png over it, with
 # hard pixels like the floor's. Set as the import script of the cabin's models
-# that wear one, and of the carriage outside.
+# that wear one, of the carriage outside and of the camp's models (card #97).
 #
 # Why not the texture inside the .glb: Godot extracts it to a file whose import
 # settings it owns, with mipmaps that blur the grain, once for each model (see
@@ -11,7 +11,11 @@
 @tool
 extends EditorScenePostImport
 
-const SURFACE := "res://assets/graphics/cabin/surface_%s.png"
+## Where the surfaces are: the cabin's own, and those the camp adds (card #97).
+const SURFACES: Array[String] = [
+	"res://assets/graphics/cabin/surface_%s.png",
+	"res://assets/graphics/refuge/surface_%s.png",
+]
 const MARK := "__"
 
 
@@ -22,10 +26,14 @@ func _post_import(scene: Node) -> Object:
 			var material := mesh.surface_get_material(i) as BaseMaterial3D
 			if material == null or not material.resource_name.contains(MARK):
 				continue
-			var path := SURFACE % material.resource_name.get_slice(MARK, 0)
-			var texture := load(path) as Texture2D
+			var surface := material.resource_name.get_slice(MARK, 0)
+			var texture: Texture2D = null
+			for folder: String in SURFACES:
+				if ResourceLoader.exists(folder % surface):
+					texture = load(folder % surface)
+					break
 			if texture == null:
-				push_error("%s: no surface at %s" % [material.resource_name, path])
+				push_error("%s: no surface called %s" % [material.resource_name, surface])
 				continue
 			material.albedo_texture = texture
 			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST

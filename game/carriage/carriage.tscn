@@ -552,10 +552,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.55, 0.6, 0.1)
 at_window = true
 
-[node name="Camp" parent="." node_paths=PackedStringArray("stage", "environment") instance=ExtResource("54_camp")]
+[node name="Camp" parent="." node_paths=PackedStringArray("stage", "environment", "cabin_walls") instance=ExtResource("54_camp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, -1.025)
 stage = NodePath("../Stage")
 environment = NodePath("../WorldEnvironment")
+cabin_walls = [NodePath("../Cabin/CabinWalls"), NodePath("../Cabin/DoorHinge/DoorLeaf"), NodePath("../Cabin/Floor"), NodePath("../Cabin/Ceiling"), NodePath("../Cabin/Exterior")]
 
 [node name="StepRiders" type="Node3D" parent="."]
 script = ExtResource("15_step_riders")

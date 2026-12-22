@@ -150,3 +150,29 @@ func _environment() -> Environment:
 
 func _door_angle() -> float:
 	return (_carriage.find_child("DoorHinge") as Node3D).rotation.y
+
+
+# The palette's red passes only where it is marked (docs/arquitetura.md, section
+# 9), and shows through what stands in front unless that covers it.
+func test_only_the_camps_reds_are_marked_and_the_cabin_covers_them() -> void:
+	var reds := 0
+	for node: Node in _camp().find_children("red_*", "MeshInstance3D", true, false):
+		reds += 1
+		assert_true((node as MeshInstance3D).layers & WorldView.ACCENT_LAYER != 0, "%s is not marked" % node.name)
+	assert_gt(reds, 5, "the camp has no red cloth")
+	for path: String in ["Cabin/CabinWalls", "Cabin/DoorHinge/DoorLeaf"]:
+		var covers := _carriage.get_node(path).find_children("AccentCover", "MeshInstance3D", true, false)
+		assert_gt(covers.size(), 0, "%s lets the camp's red through" % path)
+
+
+func test_on_the_road_the_cabin_drops_its_covers() -> void:
+	_set_out()
+	for node: Node in _carriage.get_node("Cabin/CabinWalls").find_children("AccentCover", "MeshInstance3D", true, false):
+		assert_false((node as MeshInstance3D).visible, "a cover stays on the road")
+
+
+# The seats and the way to them: from the steps to the fire nothing is in the way.
+func test_the_way_from_the_door_to_the_fire_is_open() -> void:
+	await _walk(&"move_forward", 240)
+	var at := _walker().position
+	assert_lt(Vector2(at.x - 0.5, at.z + 6.525).length(), 2.6, "stopped at %s" % at)

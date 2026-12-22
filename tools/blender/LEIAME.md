@@ -13,6 +13,8 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 | `hand.py` | `hand.glb` e `hand_albedo.png`, em `assets/graphics/player/` | o meio da barra da alça da lanterna, dentro do punho (card #120; ver "A mão que segura a lanterna") |
 | `open_hand.py` | `open_hand.glb` e `open_hand_albedo.png`, em `assets/graphics/player/` | o meio da mão (card #121; ver "A mão que alcança a porta") |
 
+O `camp.py` gera os 28 modelos do acampamento do refúgio (card #97), em `assets/graphics/refuge/`; ver "O acampamento do refúgio".
+
 `common.py` tem o que os scripts dividem: a paleta, os materiais, as caixas em coordenadas do jogo e a exportação.
 
 ## Como gerar
@@ -80,6 +82,23 @@ Rode `tests/game/test_lantern_fist.gd`: ele confere que o punho segura a lantern
 ```
 
 Rode `tests/game/test_reaching_hand.gd`: ele confere que a mão só aparece na porta, que sobe e desce pela borda de baixo sem sumir à vista, que a borda corta o punho, que ela não esconde o visitante nem é cortada pela porta, nem com o corpo encostado nela, que não faz sombra e que a textura não perde os tons. O `tests/render/render_test_reaching_hand.gd` confere que ela se lê com a lanterna apagada e que não fica clara demais ao lado dela erguida.
+
+## O acampamento do refúgio (card #97, Proposta)
+
+`camp.py` faz as peças do acampamento: a fogueira com o tripé, os troncos, a cerca, a carroça quebrada, barris, caixotes, sacos, a barraca do comerciante, os postes de lampião, as bandeirolas, o varal, as árvores mortas, a escada da carruagem e a Feira ao longe. A referência são as camadas pintadas do refúgio (`assets/graphics/stage/feira/near.png` e `middle.png`). Ele segue as regras acima, com três diferenças:
+
+- **Quatro superfícies a mais** (`bark`, `stone`, `cloth`, `straw`), em `assets/graphics/refuge/`. Elas vêm de ruído, e não de uma imagem gerada: `python tools/blender/camp_surfaces.py`.
+- **Sombra de contato nos vértices.** Cada canto guarda quanto céu ele vê (`occlude`), e o Godot multiplica isso pelo tom.
+- **O vermelho é peça à parte**, com o nome começando em `red_`. O modelo sai em tom de base, e a cena (`game/refuge/camp.gd`) dá o vermelho e a marca de destaque.
+
+Ele fica fora do `build.sh`. Para gerar tudo, ou só as peças cujo nome vier depois do `--`:
+
+```bash
+"$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/camp.py
+"$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/camp.py -- cart fence
+```
+
+Um modelo novo precisa do `import_script` no `.import`, como os da cabine. Rode `tests/game/test_camp_scene.gd`.
 
 ## Fora de propósito
 

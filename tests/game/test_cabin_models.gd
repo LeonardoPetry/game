@@ -275,6 +275,9 @@ func test_the_rivets_stay_in_their_flat_tone() -> void:
 	for path: String in ["%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Periscope/Body"]:
 		var plain := 0
 		for part: Node in _part(path).find_children("*", "MeshInstance3D", true, false):
+			# The accent's cover wears the same mesh and is never seen (card #97).
+			if part.name == &"AccentCover":
+				continue
 			var mesh := (part as MeshInstance3D).mesh
 			for i: int in mesh.get_surface_count():
 				var material := mesh.surface_get_material(i) as BaseMaterial3D

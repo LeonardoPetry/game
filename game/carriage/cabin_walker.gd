@@ -30,9 +30,9 @@ extends CharacterBody3D
 const SPEED := 1.3
 ## Metres per second outside the cabin, at the refuge's camp (card #97).
 const OUTSIDE_SPEED := 2.2
-## How far the cabin's walls are from its middle: past them the player is
-## outside, at the camp.
-const CABIN_HALF := 1.025
+## The cabin's walls, x and z of the carriage's space (carriage.tscn, Walls):
+## past them the player is outside, at the camp.
+const CABIN := Rect2(-1.225, -1.025, 2.45, 4.85)
 ## How near the walls' line the body is only in the doorway: the walls stop it
 ## before that.
 const DOORWAY := 0.2
@@ -133,7 +133,7 @@ func _physics_process(delta: float) -> void:
 ## Whether the body stands outside the cabin's walls, at the camp (card #97),
 ## or within margin metres of leaving them.
 func outside(margin := 0.0) -> bool:
-	return maxf(absf(position.x), absf(position.z)) > CABIN_HALF - margin
+	return not CABIN.grow(-margin).has_point(Vector2(position.x, position.z))
 
 
 ## Brings the body back to where it starts in the cabin when the way out shuts

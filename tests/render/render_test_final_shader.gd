@@ -266,3 +266,39 @@ func _quad(at: Vector3, accent: bool) -> MeshInstance3D:
 	if accent:
 		WorldView.mark_accent(quad)
 	return quad
+
+
+# Card #97: the camp's red flags showed as red specks on the cabin's boards, whose
+# tone under the lantern is near enough to red, because the mask does not see
+# what stands in front. What covers them says so (WorldView.cover_accent).
+func test_what_covers_an_accent_keeps_its_red_out() -> void:
+	_fx.build(self)
+	_flat_look()
+	var camera := Camera3D.new()
+	_fx.world.add_child(camera)
+	camera.current = true
+	var red := _plate(Color8(188, 79, 61), -4.0)
+	WorldView.mark_accent(red)
+	var board := _plate(Color8(150, 66, 50), -2.0)
+	var bare := Fixture.histogram(await _fx.render(get_tree()))
+	assert_gt(_count_of(bare, _accent), 0, "the board would not turn red: the test proves nothing")
+	WorldView.cover_accent(board)
+	var covered := Fixture.histogram(await _fx.render(get_tree()))
+	assert_eq(_count_of(covered, _accent), 0, "red through the board")
+	board.position.x = 50.0
+	var open := Fixture.histogram(await _fx.render(get_tree()))
+	assert_gt(_count_of(open, _accent), 0, "the cover stayed when the board left")
+
+
+func _plate(color: Color, z: float) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.0, 2.0)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	quad.material = material
+	var plate := MeshInstance3D.new()
+	plate.mesh = quad
+	plate.position.z = z
+	_fx.world.add_child(plate)
+	return plate
