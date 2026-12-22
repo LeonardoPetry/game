@@ -20,8 +20,12 @@ const Portrait := preload("res://game/door/portrait.gd")
 const SEATS: Array[NodePath] = [^"Right", ^"Left", ^"Middle"]
 ## Where the hips go, from the seat's place on the floor of the cabin.
 const HIPS := Vector3(0.0, 0.0, 3.45)
-## What of a rider the camera must not have in view for them to appear.
-const SEEN_AT: Array[Vector3] = [Vector3(0.0, 1.05, -0.1), Vector3(0.0, 0.6, -0.2), Vector3(0.0, 0.1, -0.4)]
+## What of a rider the camera must not have in view for them to appear: the head,
+## and both sides at the shoulders, the elbows and the feet.
+const SEEN_AT: Array[Vector3] = [
+	Vector3(0.0, 1.05, -0.1), Vector3(-0.25, 0.85, 0.0), Vector3(0.25, 0.85, 0.0), Vector3(-0.27, 0.6, -0.15),
+	Vector3(0.27, 0.6, -0.15), Vector3(-0.2, 0.05, -0.5), Vector3(0.2, 0.05, -0.5),
+]
 ## How near their knees the player's body keeps them from appearing.
 const CLEAR_OF_BODY := 0.4
 const KNEES := Vector3(0.0, 0.0, -0.4)
@@ -62,6 +66,15 @@ func shown() -> Array[StringName]:
 ## The rider of one seen on the bench, or null.
 func rider_of(visitor_id: StringName) -> SeatedRider:
 	return _riders.get(visitor_id)
+
+
+## Where on the bench someone is seen, as x in the cabin: what the player carries
+## keeps off them (game/carriage/carriage.gd).
+func places() -> Array[float]:
+	var at: Array[float] = []
+	for visitor_id: StringName in _riders:
+		at.append(_seats[visitor_id].position.x)
+	return at
 
 
 ## The seat this visitor has, also before they are seen on it, or null.

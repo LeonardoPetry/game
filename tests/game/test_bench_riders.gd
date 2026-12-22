@@ -81,6 +81,26 @@ func test_nobody_appears_on_the_bench_under_the_players_eyes() -> void:
 	assert_eq(_riders.shown(), [A])
 
 
+# REGRESSÃO — review of #126: only the middle line of the body was looked for,
+# and an arm and a leg popped in at the edge of the picture.
+func test_nobody_appears_with_an_arm_in_view() -> void:
+	_let_in(A)
+	var seat := _riders.seat_of(A)
+	var camera := _walker.eyes
+	for yaw_step: int in 120:
+		_walker.angles = Vector2(-0.1, PI + yaw_step * deg_to_rad(1.0))
+		_walker.place_eyes(0.0)
+		var arm := false
+		for side: float in [-0.21, 0.21]:
+			for at: Vector3 in [Vector3(side, 0.8, 3.45), Vector3(side, 0.6, 3.35)]:
+				arm = arm or camera.is_position_in_frustum(seat.global_transform * at)
+		if arm:
+			_riders._process(WAY_IN)
+			assert_eq(_riders.shown(), [], "appeared with an arm in view, %d° off" % yaw_step)
+			if not _riders.shown().is_empty():
+				return
+
+
 func test_nobody_appears_over_the_player_standing_there() -> void:
 	_let_in(A)
 	_walker.global_position = _riders.seat_of(A).global_position + Vector3(0.0, 0.0, 3.0)

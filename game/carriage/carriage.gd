@@ -150,6 +150,17 @@ const BENCH_SIDE := 0.68
 ## dark.
 const OVER_FLOOR := 0.14
 const OVER_SEAT := 0.59
+## Whoever rides on the bench (card #126) is a nearer wall, as the furniture is:
+## how far from the middle of their seat the lantern's middle stays, to the side;
+## where along the cabin it stops before their chest, and before their knees when
+## held as low; and the heights between which it goes from one to the other: closer
+## together, the lantern leapt.
+const RIDER_SIDE := 0.35
+const RIDER_CHEST := 3.08
+const RIDER_KNEES := 2.84
+const RIDER_LAP := Vector2(0.6, 0.9)
+## From how far to the side of them the player is beside them and not in front.
+const RIDER_BESIDE := Vector2(0.18, 0.42)
 const SEAT_NEAR := 2.92
 const SEAT_FRONT := 3.17
 ## Pulled back by a wall farther than this, the lantern also goes down, as much
@@ -269,6 +280,7 @@ var _visitor_aim := Vector2.ZERO
 @onready var _dust: CPUParticles3D = %KnockDust
 @onready var _visitor_periscope: SeatedCamera = %VisitorPeriscope
 @onready var _furniture: Array[AABB] = _furniture_boxes()
+@onready var _bench_riders: BenchRiders = $BenchRiders
 @onready var _spots: Dictionary[StringName, Node3D] = {
 	RunState.POST_DOOR: %DoorSpot,
 	RunState.POST_WINDOW: %WindowSpot,
@@ -568,7 +580,25 @@ func _in_hand_room(at: Vector3, cuff: Vector3) -> Vector3:
 	var right := lerpf(_furniture_side(place.z, 1.0), BENCH_SIDE, over_seat * low)
 	place.x = clampf(place.x, -left - minf(cuff.x, 0.0), right - maxf(cuff.x, 0.0))
 	place.y = clampf(place.y, lerpf(OVER_FLOOR, OVER_SEAT, over_seat), HAND_ROOM.y)
+	for seat: float in _bench_riders.places():
+		place = _off_a_rider(place, cuff, seat)
 	return _cabin.to_global(place)
+
+
+# The nearest place to this one clear of whoever sits at this x of the bench. The
+# player beside them has the lantern kept to their side, and one in front has it
+# kept short of them; between the two, a little of each, or it would leap.
+func _off_a_rider(place: Vector3, cuff: Vector3, seat: float) -> Vector3:
+	var off := _cabin.to_local(_walker.eyes.global_position).x - seat
+	var way := 1.0 if off >= 0.0 else -1.0
+	var stop := lerpf(RIDER_KNEES, RIDER_CHEST, smoothstep(RIDER_LAP.x, RIDER_LAP.y, place.y))
+	var beside := place
+	var past := maxf(stop - place.z, 0.0)
+	var side := RIDER_SIDE - past * HAND_OPENS + maxf(-cuff.x * way, 0.0)
+	beside.x = seat + way * maxf((place.x - seat) * way, side)
+	var before := place
+	before.z = minf(place.z, stop - maxf(cuff.z, 0.0) + maxf(absf(place.x - seat) - RIDER_SIDE, 0.0) * HAND_OPENS)
+	return before.lerp(beside, smoothstep(RIDER_BESIDE.x, RIDER_BESIDE.y, absf(off)))
 
 
 # How far to the left (-1) or the right (1) the furniture lets the lantern go at
