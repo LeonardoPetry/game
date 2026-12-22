@@ -598,7 +598,11 @@ func _feira() -> void:
 		var glass := BoxMesh.new()
 		glass.size = Vector3(0.55, 0.7, 0.2)
 		var red := index % 3 != 0
-		var placed := _put(glass, _glow(RED_LIVE if red else PARCHMENT), Vector3(0.0, top, -4.0) + lights[index] * FEIRA_SIZE, Vector3.ZERO, holder)
+		var at := Vector3(0.0, top, -4.0) + lights[index] * FEIRA_SIZE
+		# Down with the house it lights: the model follows the round hill
+		# (tools/blender/camp.py, feira).
+		at.y += minf(14.0 * sqrt(1.0 - pow(at.x / 60.0, 2.0)) - 13.6, 0.0)
+		var placed := _put(glass, _glow(RED_LIVE if red else PARCHMENT), at, Vector3.ZERO, holder)
 		if red:
 			WorldView.mark_accent(placed)
 

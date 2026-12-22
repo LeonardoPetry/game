@@ -909,9 +909,25 @@ def steps():
 
 
 def feira():
-    """The Feira on its hill, 60 m across along X, facing -Y, its ground at 0:
-    big shapes only, seen from 90 m in silhouette."""
+    """The Feira on its hill, 60 m across along X, facing -Y, its ground at 0 on
+    the crest: big shapes only, seen from 90 m in silhouette."""
     k = Kit("feira")
+
+    def crest(x, y=0.0):
+        """How far the hill falls below the crest here. The hill is the ellipsoid
+        that game/refuge/camp.gd (_feira) puts under the model, in its scale."""
+        flat = 1 - (x * 1.35 / 60) ** 2 - ((2 - y * 1.35) / 32) ** 2
+        return min((14 * math.sqrt(flat) - 13.6) / 1.35 - 0.1, 0.0)
+
+    settled = 0
+
+    def settle(x, y=0.0):
+        """Everything built since the last call goes down onto the hill as one."""
+        nonlocal settled
+        for obj in k.parts[settled:]:
+            for v in obj.data.vertices:
+                v.co.z += crest(x, y)
+        settled = len(k.parts)
 
     def tent(x, y, r, h, wall):
         n = 14
@@ -943,6 +959,7 @@ def feira():
     k.tube([(-8.4, 0, 7.1), (-8.4, 0, 7.6), (-8.4, 0, 14.0)], [2.0, 1.7, 0.03], k.dark, sides=4, smooth=False)
     k.tube([(-8.4, 0, 13.8), (-8.4, 0, 15.3)], [0.06, 0.06], k.iron, sides=4)
     k.tube([(-8.85, 0, 14.8), (-7.95, 0, 14.8)], [0.06, 0.06], k.iron, sides=4)
+    settle(-13)
     # The Ferris wheel, with two of its cabins gone.
     hub, r, n = Vector((5, 0, 7.4)), 6.0, 14
     for y in (-0.6, 0.6):
@@ -962,10 +979,10 @@ def feira():
         lean = 0.35 if j == 6 else 0.0
         k.tube([p, p + Vector((lean, 0, -0.45))], [0.05, 0.05], k.iron, sides=4)
         k.tube([p + Vector((lean, 0, -0.45)), p + Vector((lean, 0, -0.6)), p + Vector((lean, 0, -1.25))], [0.65, 0.6, 0.45], k.wood, sides=6, smooth=False)
-    tent(-22, -1, 3.4, 3.4, 1.9)
-    tent(-18.2, -2.5, 2.4, 2.4, 1.6)
-    tent(13.2, -2, 2.2, 2.0, 1.5)
-    tent(-2.6, -2.5, 1.9, 1.8, 1.4)
+    settle(5)
+    for x, y, r, h, wall in ((-22, -1, 3.4, 3.4, 1.9), (-18.2, -2.5, 2.4, 2.4, 1.6), (13.2, -2, 2.2, 2.0, 1.5), (-2.6, -2.5, 1.9, 1.8, 1.4)):
+        tent(x, y, r, h, wall)
+        settle(x, y)
     # The carousel, stopped.
     tent(-29, 0, 3.6, 2.0, 3.0)
     for obj in k.parts[-3:-2]:
@@ -977,15 +994,18 @@ def feira():
         k.tube([(-29 + math.cos(a) * 3.0, math.sin(a) * 3.0, 0), (-29 + math.cos(a) * 3.0, math.sin(a) * 3.0, 3)], [0.07, 0.07], k.pale, sides=4)
     k.tube([(-29, 0, -0.5), (-29, 0, 0.4)], [3.7, 3.7], k.dark, sides=16, smooth=False)
     k.tube([(-29, 0, 0), (-29, 0, 3)], [0.8, 0.8], k.dark, sides=8, smooth=False)
-    house(17.5, 0, 4.5, 4, 3.0, 2.6, 0.2)
-    house(24, -1, 4.0, 3.6, 4.6, 2.4, -0.25)
-    house(30, 0.5, 5.0, 4.0, 2.8, 2.4, 0.1)
-    house(-16.5, 4, 4.0, 4.0, 3.2, 2.6, 0.4)
+    # By its outer edge, the lowest: it is wide, and stands where the hill falls.
+    settle(-32.5)
+    for x, y, w, d, h, roof, turn in ((17.5, 0, 4.5, 4, 3.0, 2.6, 0.2), (24, -1, 4.0, 3.6, 4.6, 2.4, -0.25), (30, 0.5, 5.0, 4.0, 2.8, 2.4, 0.1), (-16.5, 4, 4.0, 4.0, 3.2, 2.6, 0.4)):
+        house(x, y, w, d, h, roof, turn)
+        settle(x, y)
     for x in range(-33, 35, 2):
         if x % 7 == 3:
             continue
         k.tube([(x, -5, -1), (x + k.r(-0.2, 0.2), -5, k.r(0.7, 1.2))], [0.07, 0.06], k.dark, sides=4)
-        k.tube([(x, -5, 0.6), (x + 2, -5, k.r(0.4, 0.75))], [0.05, 0.05], k.dark, sides=4)
+        settle(x, -5)
+        k.tube([(x, -5, 0.6 + crest(x, -5)), (x + 2, -5, k.r(0.4, 0.75) + crest(x + 2, -5))], [0.05, 0.05], k.dark, sides=4)
+        settled = len(k.parts)
     k.write(reach=2.0, floor=0.5)
 
 
