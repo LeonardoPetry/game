@@ -32,6 +32,8 @@
 # carriage's sway on the road, the door's lightning lighting the stage, and the
 # red accent of the layers' lanterns and moon (the marking needs a mask per
 # layer, section 9).
+# PROTOTYPE (card #184): F9 goes round three looks of the road: the painted one,
+# the same with a darker night and closer fog, and the road in 3D (road_view.gd).
 extends Node3D
 
 ## The carriage moved to another place, and the ride to it, if any, has started.
@@ -39,6 +41,7 @@ signal moved
 
 const PanelShader := preload("res://game/stage/stage_panel.gdshader")
 const SkyShader := preload("res://game/stage/stage_sky.gdshader")
+const RoadView := preload("res://game/stage/road_view.gd")
 const GroundShader := preload("res://game/stage/stage_ground.gdshader")
 ## How long the carriage rides each time it moves, in seconds.
 const RIDE_SECONDS := 8.0
@@ -84,11 +87,31 @@ var _tints: Array[Array] = []
 var _right_rows: Array[Array] = []
 var _ground_material: ShaderMaterial
 
+enum Look { PAINTED, DARK, ROAD }
+## How much of the paintings' light is left at night, in the darker looks.
+const NIGHT_DIM := Color(0.42, 0.4, 0.4)
+const SKY_DIM := Color(0.85, 0.82, 0.8)
+const FAR_DIM := Color(0.2, 0.18, 0.17)
+const HORIZON := Color("#4A362C")
+static var look := Look.ROAD
+var _road: RoadView
+var _camp_fog: Array = []
+
 
 func _ready() -> void:
 	Game.state_changed.connect(_refresh)
 	_place = _place_now()
 	_show(_stage_of(_place[0]))
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F9:
+		look = ((look + 1) % Look.size()) as Look
+		var gone := traveled
+		_show(_stage)
+		traveled = gone
+		_slide()
+		get_window().title = "Estrada: %s" % ["pintada (hoje)", "A: noite e névoa", "A+B: em 3D"][look]
 
 
 func _process(delta: float) -> void:
@@ -126,6 +149,8 @@ func ride_left() -> float:
 ## Thins out the layers that stand nearer than `reach` metres on the right of
 ## the road, where the view of a stop needs the room. 1 is the whole layer.
 func make_room(reach: float, presence: float) -> void:
+	if _road != null:
+		_road.make_room(reach, presence)
 	for entry: Array in _right_rows:
 		(entry[1] as ShaderMaterial).set_shader_parameter(&"presence", presence if entry[0] < reach else 1.0)
 
@@ -150,6 +175,8 @@ static func tone_earth(material: ShaderMaterial, ends: PackedVector4Array, tones
 
 ## Lights everything outside with this much lightning, from 0 to 1.
 func light_up(flash: float) -> void:
+	if _road != null:
+		_road.light_up(flash)
 	for entry: Array in _tints:
 		(entry[0] as ShaderMaterial).set_shader_parameter(&"tint", flashed(entry[1], flash))
 
@@ -210,6 +237,7 @@ func _stage_of(region_id: StringName) -> StageDef:
 
 func _show(stage: StageDef) -> void:
 	_stage = stage
+	_road = null
 	_rows.clear()
 	_tints.clear()
 	_right_rows.clear()
@@ -235,7 +263,71 @@ func _show(stage: StageDef) -> void:
 		# mirror each other.
 		_add_row(stage, layer, material, -1.0, 0.0, "Layer%dLeft" % index)
 		_add_row(stage, layer, right, 1.0, 0.5, "Layer%dRight" % index)
+	_dress(stage)
 	_slide()
+
+
+# The looks of the prototype, over the stage as it is today.
+func _dress(stage: StageDef) -> void:
+	_fog_outside.call_deferred()
+	if look == Look.PAINTED or _place[0] == &"":
+		return
+	for entry: Array in _tints:
+		var material: ShaderMaterial = entry[0]
+		entry[1] = (entry[1] as Color) * NIGHT_DIM
+		material.set_shader_parameter(&"tint", entry[1])
+		material.set_shader_parameter(&"fog_color", RoadView.FOG)
+		material.set_shader_parameter(&"fog_begin", 3.0)
+		material.set_shader_parameter(&"fog_end", stage.fog_end * 0.9)
+	# The sky keeps a faint glow at its foot, and what is far stands dark on it.
+	_retint((get_node("Sky") as MeshInstance3D).material_override as ShaderMaterial, SKY_DIM, HORIZON)
+	for index: int in stage.layers.size():
+		if stage.layers[index].distance < 30.0:
+			continue
+		for side: String in ["Left", "Right"]:
+			for panel: Node in get_node("Layer%d%s" % [index, side]).get_children():
+				_retint((panel as MeshInstance3D).material_override as ShaderMaterial, FAR_DIM, HORIZON)
+				((panel as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fog_end", 170.0)
+	_retint((get_node("FogDome") as MeshInstance3D).material_override as ShaderMaterial, HORIZON, HORIZON)
+	if look != Look.ROAD:
+		return
+	# Only what is past the road's 3D stays painted.
+	(get_node("Ground") as Node3D).visible = false
+	for index: int in stage.layers.size():
+		if stage.layers[index].distance < 30.0:
+			(get_node("Layer%dLeft" % index) as Node3D).visible = false
+			(get_node("Layer%dRight" % index) as Node3D).visible = false
+	_road = RoadView.new()
+	_road.name = "RoadView"
+	_road.position.y = GROUND_HEIGHT
+	add_child(_road)
+
+
+func _retint(material: ShaderMaterial, tint: Color, fog: Color) -> void:
+	for entry: Array in _tints:
+		if entry[0] == material:
+			entry[1] = tint
+	material.set_shader_parameter(&"tint", tint)
+	material.set_shader_parameter(&"fog_color", fog)
+
+
+# The fog on what is 3D is the environment's, which the camp dresses for itself:
+# its own is put back at the refuge.
+func _fog_outside() -> void:
+	var holder := get_node_or_null("../WorldEnvironment") as WorldEnvironment
+	if holder == null:
+		return
+	var env := holder.environment
+	if _camp_fog.is_empty():
+		_camp_fog = [env.fog_light_color, env.fog_depth_begin, env.fog_depth_end, env.fog_depth_curve]
+	var ours := [RoadView.FOG, RoadView.FOG_BEGIN, RoadView.FOG_END, 0.8] if _road != null else _camp_fog
+	env.fog_light_color = ours[0]
+	env.fog_depth_begin = ours[1]
+	env.fog_depth_end = ours[2]
+	env.fog_depth_curve = ours[3]
+	if _place[0] != &"":
+		env.fog_enabled = _road != null
+		env.ssao_enabled = _road != null
 
 
 # side is -1 on the left of the road as seen facing the door, 1 on the right;
@@ -265,6 +357,8 @@ func _add_row(stage: StageDef, layer: StageLayerDef, material: ShaderMaterial, s
 # right row away from it.
 func _slide() -> void:
 	_ground_material.set_shader_parameter(&"traveled", traveled)
+	if _road != null:
+		_road.slide(traveled)
 	for entry: Array in _rows:
 		var row: Node3D = entry[0]
 		var width: float = entry[1]

@@ -218,7 +218,8 @@ func _refresh() -> void:
 	if stage != null:
 		stage.visible = not at
 	for cover: MeshInstance3D in _covers:
-		cover.visible = at
+		# PROTOTYPE (#184): the road has reds of its own outside.
+		cover.visible = true
 	if environment != null and environment.environment != null:
 		var env := environment.environment
 		env.volumetric_fog_enabled = at
