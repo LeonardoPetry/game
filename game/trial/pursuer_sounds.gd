@@ -3,7 +3,8 @@
 # (game/trial/pursuer_figure.gd): one leg stamps, the other drags, something in him
 # cracks. His breath is only for who has him near, and under it all a low rumble
 # grows with him, which is of no place: it is not a sound of the road.
-# Bowing he neither walks nor claps: what is left is the breath and the cracks.
+# Bowing he does not clap: what is left is the breath, the cracks and his feet when
+# he runs to make up the road.
 # Where each came from is in creditos/sons.csv.
 class_name PursuerSounds
 extends Node3D

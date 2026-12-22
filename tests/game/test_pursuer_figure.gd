@@ -35,21 +35,24 @@ func test_his_hands_meet_in_the_clap() -> void:
 	assert_gt(apart, 0.4)
 
 
-func test_bowing_on_the_road_he_goes_with_the_ground_and_comes_back_nearer() -> void:
+func test_bowing_on_the_road_he_goes_with_the_ground_then_runs_back_without_a_leap() -> void:
 	_figure.ground_speed = 3.0
 	_show(20.0, true)
 	var before := _figure.position.z
-	var returns := 0
-	for frame: int in 300:
+	var runs := 0
+	var ran := false
+	for frame: int in 600:
 		_figure.show_at(20.0, true, 1.0 / 60.0)
 		var moved := _figure.position.z - before
 		before = _figure.position.z
-		if moved > 0.0:
-			returns += 1
-			assert_true(_figure._model.visible, "seen again where he comes back")
-		elif _figure._model.visible:
-			assert_almost_eq(moved, -3.0 / 60.0, 0.0001)
-	assert_between(returns, 2, 5)
+		assert_true(_figure._model.visible)
+		assert_between(moved, -3.0 / 60.0 - 0.0001, PursuerFigure.CATCH_UP / 60.0 + 0.0001)
+		if moved > 0.0 and not ran:
+			runs += 1
+		elif moved < 0.0:
+			assert_almost_eq(moved, -3.0 / 60.0, 0.0001, "on the ground")
+		ran = moved > 0.0
+	assert_between(runs, 3, 6)
 
 
 func test_bowing_with_the_carriage_standing_he_stays_and_is_never_gone() -> void:
@@ -78,6 +81,7 @@ func test_one_leg_stamps_and_the_other_drags_in_turn_and_neither_in_the_bow() ->
 	var stamps: int = get_signal_emit_count(_figure, "stamped")
 	assert_between(stamps, 8, 11)
 	assert_almost_eq(get_signal_emit_count(_figure, "dragged"), stamps, 1)
+	_figure.ground_speed = 0.0
 	for frame: int in 300:
 		_figure.show_at(20.0, true, 1.0 / 60.0)
 	assert_eq(get_signal_emit_count(_figure, "stamped"), stamps)
