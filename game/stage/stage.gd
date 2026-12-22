@@ -135,7 +135,7 @@ func earth_of_stops(ends: PackedVector4Array, tones: PackedVector3Array, presenc
 
 
 static func tone_earth(material: ShaderMaterial, ends: PackedVector4Array, tones: PackedVector3Array, presences: PackedFloat32Array) -> void:
-	# The arrays are copies here, filled up to the shader's two.
+	# Filled up to the shader's two in place: the callers make them for this.
 	ends.resize(2)
 	tones.resize(2)
 	presences.resize(2)

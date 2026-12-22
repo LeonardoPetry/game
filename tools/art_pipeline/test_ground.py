@@ -1,5 +1,6 @@
 # Tests for ground.py: every ground texture has the same mean, whatever the
 # picture, and each stop's data matches the earth of its own painting.
+import glob
 import os
 import re
 import unittest
@@ -11,8 +12,7 @@ import ground
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-REGION = os.path.join(REPO, "content", "regions", "feira")
-STOPS = ["camp", "carousel", "ferris_wheel", "mask_theater"]
+STOPS = sorted(glob.glob(os.path.join(REPO, "content", "regions", "*", "stop_*.tres")))
 
 
 def read(*parts):
@@ -61,13 +61,26 @@ class BuildTest(unittest.TestCase):
 
 
 class EndTest(unittest.TestCase):
+    def test_the_height_follows_the_painting_s_and_the_tone_is_the_earth_s(self):
+        rgba = np.zeros((270, 600, 4), np.uint8)
+        rgba[216:] = (51, 40, 30, 255)
+        tone, earth = ground.end_of(rgba, 10.0)
+        self.assertEqual((0.2, 0.157, 0.118), tone)
+        self.assertEqual(2.0, earth)
+
+    def test_a_painting_with_no_earth_at_its_end_is_refused(self):
+        with self.assertRaises(ValueError):
+            ground.end_of(np.zeros((270, 600, 4), np.uint8), 7.0)
+
     # REGRESSÃO — card #119: a painting made again would leave the ground beside
     # it with the old tone, and the cut would be back.
     def test_each_stop_has_the_tone_and_the_height_of_its_painted_earth(self):
+        self.assertGreaterEqual(len(STOPS), 4)
         for name in STOPS:
-            data = read("content", "regions", "feira", f"stop_{name}.tres")
+            data = read(name)
+            painting = re.search(r'path="res://(assets/graphics/stop/[^"]+)"', data).group(1)
             height = float(re.search(r"^height = ([\d.]+)", data, re.M).group(1))
-            with Image.open(os.path.join(REPO, "assets", "graphics", "stop", "feira", f"{name}.png")) as img:
+            with Image.open(os.path.join(REPO, painting)) as img:
                 tone, earth = ground.end_of(np.array(img.convert("RGBA")), height)
             written = re.search(r"^ground_color = Color\((.+)\)", data, re.M).group(1)
             for want, got in zip(tone, written.split(",")):
