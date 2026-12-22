@@ -79,6 +79,12 @@ def lantern(k, at):
 
 def mask_theater():
     k = Kit("mask_theater")
+    theater_booth(k)
+    theater_dressing(k)
+    k.write(reach=1.1, floor=0.25)
+
+
+def theater_booth(k):
     w, front, back = 2.75, -0.9, 1.3
     mats = (k.wood, k.wood, k.dark, k.pale)
     # The frame.
@@ -115,6 +121,11 @@ def mask_theater():
     for i in range(8):
         y = front - 0.25 + i * 0.36
         k.plank((-w - 0.3 + k.r(-0.1, 0.1), y, 4.45 - i * 0.05), (w + 0.3 + k.r(-0.4, 0.15), y, 4.42 - i * 0.05 + k.r(-0.05, 0.06)), 0.34, 0.04, k.rng.choice(mats), face=(0, 0, 1), chip=0.12)
+
+
+def theater_dressing(k):
+    """The curtain, the candle, the masks and the bench, before a wall at y -0.9."""
+    front = -0.9
     # The curtain, tied back to both sides, and its valance.
     for s in (-1, 1):
         def side(u, v, s=s):
@@ -143,7 +154,6 @@ def mask_theater():
             k.plank((x, y, 0.18), (x, y * 1.4, -0.28), 0.09, 0.07, k.dark, face=(1, 0, 0))
     for obj in k.parts[before:]:
         obj.matrix_world = lay @ obj.matrix_world
-    k.write(reach=1.1, floor=0.25)
 
 
 def horse(k, at, mat, trim, gallop=0.0):
