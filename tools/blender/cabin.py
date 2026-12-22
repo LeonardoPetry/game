@@ -20,8 +20,9 @@
 # head is a flat board, not the rail, so the roll sits in front of it.
 # tests/game/test_cabin_models.gd checks it.
 #
-# Left out on purpose: the floor and the roof (still the scene's boxes), textures,
-# the door's outer face, and the collision (the scene keeps its boxes).
+# Left out on purpose: the floor and the roof (still the scene's boxes), a
+# texture on the nails and behind the planks (under a pixel, or black), the
+# door's outer face, and the collision (the scene keeps its boxes).
 #
 # Run: see tools/blender/LEIAME.md.
 import math
@@ -40,12 +41,12 @@ from common import G  # noqa: E402
 WALL_RNG, DOOR_RNG, HATCH_RNG = random.Random(7), random.Random(11), random.Random(13)
 
 c.reset_scene()
-PLANKS = [c.material("plank_a", "#2D1914"), c.material("plank_b", "#362720"),
-          c.material("plank_c", "#211511"), c.material("plank_d", "#46322A")]
-FRAME = c.material("frame", "#46322A", rough=0.7)
-BEAM = c.material("beam", "#211511", rough=0.8)
+PLANKS = [c.material("plank_a", "#2D1914", surface="wood"), c.material("plank_b", "#362720", surface="wood"),
+          c.material("plank_c", "#211511", surface="wood"), c.material("plank_d", "#46322A", surface="wood")]
+FRAME = c.material("frame", "#46322A", rough=0.7, surface="wood")
+BEAM = c.material("beam", "#211511", rough=0.8, surface="wood")
 BACKING = c.material("backing", "#0D0705", rough=1.0)
-IRON = c.material("iron", "#180F0C", metallic=0.7, rough=0.55)
+IRON = c.material("iron", "#180F0C", metallic=0.7, rough=0.55, surface="iron")
 NAIL = c.material("nail", "#362720", metallic=0.8, rough=0.45)
 
 # --- Walls ------------------------------------------------------------------

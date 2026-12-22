@@ -16,6 +16,12 @@ const DOOR_OPENING := AABB(Vector3(-0.349, 0.001, -1.06), Vector3(0.698, 1.598, 
 const WINDOW_Y := Vector2(0.871, 1.429)
 const WINDOW_Z := Vector2(-0.079, 0.429)
 
+# The models that wear surfaces (card #123), and the metres one repetition of a
+# surface covers: the floor's, whose texture has as many pixels.
+const SURFACED: Array[String] = ["Cabin/CabinWalls", "%DoorHinge/DoorLeaf", "Cabin/Hatch", "Cabin/Bench"]
+const SURFACE_METRES := 2.0
+const PALETTE := "res://assets/graphics/palette/palette.png"
+
 var _carriage: Node3D
 
 
@@ -142,6 +148,133 @@ func test_the_lantern_casts_no_shadow_and_burns_the_game_s_flame() -> void:
 		for i: int in surfaces.get_surface_count():
 			var material := surfaces.surface_get_material(i) as BaseMaterial3D
 			assert_false(material.emission_enabled, "the lantern's %s glows on its own" % material.resource_name)
+
+
+# Card #123: the texture comes from the import script, by the material's name; a
+# model imported without it goes back to flat and too light tones in silence.
+func test_the_wood_the_iron_and_the_leather_wear_their_surface() -> void:
+	var worn := {}
+	for path: String in SURFACED:
+		for surface: Dictionary in _surfaces(_part(path)):
+			var material: BaseMaterial3D = surface.material
+			var kind := material.resource_name.get_slice("__", 0)
+			worn[kind] = true
+			assert_not_null(material.albedo_texture, "%s of %s has no texture" % [material.resource_name, path])
+			if material.albedo_texture == null:
+				continue
+			assert_eq(material.albedo_texture.resource_path, "res://assets/graphics/cabin/surface_%s.png" % kind)
+			assert_eq(material.texture_filter, BaseMaterial3D.TEXTURE_FILTER_NEAREST, "%s is blurred" % material.resource_name)
+			var image := material.albedo_texture.get_image()
+			assert_false(image.has_mipmaps() or image.is_compressed(), "the import changes the %s texture" % kind)
+	assert_eq_deep(worn, {"wood": true, "iron": true, "leather": true})
+
+
+# The texture darkens, and the model's tone makes up for it: on average the part
+# is a tone of the palette, as it was when flat.
+func test_under_its_surface_a_part_keeps_its_palette_tone() -> void:
+	var tones := (load(PALETTE) as Texture2D).get_image()
+	var means := {}
+	for path: String in SURFACED:
+		for surface: Dictionary in _surfaces(_part(path)):
+			var material: BaseMaterial3D = surface.material
+			var texture := material.albedo_texture
+			if not means.has(texture):
+				means[texture] = _linear_mean(texture.get_image())
+			var seen := material.albedo_color.srgb_to_linear() * float(means[texture])
+			var off := INF
+			for x: int in tones.get_width():
+				var tone := tones.get_pixel(x, 0).srgb_to_linear()
+				off = minf(off, maxf(absf(seen.r - tone.r), maxf(absf(seen.g - tone.g), absf(seen.b - tone.b))))
+			assert_lt(off, 0.002, "%s of %s is off the palette" % [material.resource_name, path])
+
+
+func test_the_surfaces_have_pixels_the_size_of_the_floor_s() -> void:
+	var floor_mesh := _part("Cabin/Floor") as MeshInstance3D
+	var floor_material := floor_mesh.get_active_material(0) as BaseMaterial3D
+	assert_almost_eq(floor_material.uv1_scale.x, 1.0 / SURFACE_METRES, 0.001)
+	for path: String in SURFACED:
+		var checked := 0
+		for surface: Dictionary in _surfaces(_part(path)):
+			assert_eq((surface.material as BaseMaterial3D).albedo_texture.get_width(), floor_material.albedo_texture.get_width())
+			for t: Dictionary in _uv_triangles(surface):
+				# Seen straight on: a slanted side is stretched, by up to 1.7.
+				if (t.normal as Vector3).abs()[(t.normal as Vector3).abs().max_axis_index()] < 0.999 or t.area < 0.0001:
+					continue
+				checked += 1
+				var ratio: float = t.uv_area * SURFACE_METRES * SURFACE_METRES / t.area
+				if absf(ratio - 1.0) > 0.05:
+					fail_test("%s: pixels off the floor's size (%.2f)" % [path, ratio])
+					return
+		assert_gt(checked, 10, "nothing measured in %s" % path)
+
+
+# The texture's vertical is the grain: it stands on the door's planks and lies
+# down on the lintel over them.
+func test_the_grain_runs_along_each_piece() -> void:
+	assert_true(_grain_follows("%DoorHinge/DoorLeaf", AABB(Vector3(-0.3, 0.1, -1.1), Vector3(0.6, 1.4, 0.2)), Vector3.UP))
+	assert_true(_grain_follows("Cabin/CabinWalls", AABB(Vector3(-0.4, 1.712, -0.95), Vector3(0.8, 0.026, 0.03)), Vector3.RIGHT))
+
+
+func _grain_follows(path: String, region: AABB, along: Vector3) -> bool:
+	var seen := 0
+	for surface: Dictionary in _surfaces(_part(path)):
+		if not (surface.material as Material).resource_name.begins_with("wood"):
+			continue
+		for t: Dictionary in _uv_triangles(surface):
+			if (t.normal as Vector3).abs().z < 0.999 or t.area < 0.001 or not region.has_point(t.middle):
+				continue
+			seen += 1
+			for i: int in 3:
+				var step: Vector3 = t.points[(i + 1) % 3] - t.points[i]
+				var v: float = absf(t.uvs[(i + 1) % 3].y - t.uvs[i].y) * SURFACE_METRES
+				if absf(v - absf(step.dot(along))) > 0.005:
+					return false
+	assert_gt(seen, 0, "no wood measured in %s" % path)
+	return seen > 0
+
+
+# The surfaces of a model that wear a texture, by the name of their material.
+func _surfaces(node: Node3D) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for part: Node in meshes:
+		var mesh := part as MeshInstance3D
+		for i: int in mesh.mesh.get_surface_count():
+			var material := mesh.mesh.surface_get_material(i)
+			if material.resource_name.contains("__"):
+				found.append({"material": material, "arrays": mesh.mesh.surface_get_arrays(i), "at": mesh.global_transform})
+	assert_false(found.is_empty(), "%s wears no surface" % node.name)
+	return found
+
+
+func _uv_triangles(surface: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var vertices: PackedVector3Array = surface.arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = surface.arrays[Mesh.ARRAY_TEX_UV]
+	var index: PackedInt32Array = surface.arrays[Mesh.ARRAY_INDEX]
+	var at: Transform3D = surface.at
+	for i: int in range(0, index.size(), 3):
+		var p: Array[Vector3] = []
+		var uv: Array[Vector2] = []
+		for k: int in 3:
+			p.append(at * vertices[index[i + k]])
+			uv.append(uvs[index[i + k]])
+		var cross := (p[1] - p[0]).cross(p[2] - p[0])
+		out.append({
+			"points": p, "uvs": uv, "normal": cross.normalized(), "area": cross.length() / 2.0,
+			"uv_area": absf((uv[1] - uv[0]).cross(uv[2] - uv[0])) / 2.0, "middle": (p[0] + p[1] + p[2]) / 3.0,
+		})
+	return out
+
+
+func _linear_mean(image: Image) -> float:
+	var total := 0.0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			total += image.get_pixel(x, y).srgb_to_linear().r
+	return total / (image.get_width() * image.get_height())
 
 
 func _part(path: String) -> Node3D:

@@ -49,6 +49,25 @@ Trocar um tom é mudar o guia e rodar o comando de novo. O shader não muda. Se 
 - **A ordem é do escuro ao claro** (pela luminância), para o pontilhado poder misturar dois tons vizinhos.
 - **O import do Godot fica sem perdas, sem mipmaps e com `detect_3d/compress_to=0`.** Sem esta última opção, o Godot passa a textura para a compressão VRAM sozinho quando ela aparece num material 3D, e a compressão muda os tons. O `tests/game/test_palette_lut.gd` confere que a textura importada tem os mesmos tons do PNG.
 
+## Superfície dos modelos da cabine (card #123)
+
+```
+python tools/art_pipeline surface <original> <saida.png> [--contraste 0.35]
+```
+
+Transforma a imagem de um material (madeira, ferro, couro, sem tábua nem prego pintado) na textura que os modelos do Blender usam por cima do tom da paleta. Os três do jogo, da raiz do repo:
+
+```
+python tools/art_pipeline surface arte/cabine/originais/cabine_madeira_lisa.jpg assets/graphics/cabin/surface_wood.png
+python tools/art_pipeline surface arte/cabine/originais/cabine_ferro.jpg assets/graphics/cabin/surface_iron.png
+python tools/art_pipeline surface arte/cabine/originais/cabine_couro_liso.jpg assets/graphics/cabin/surface_leather.png --contraste 0.2
+```
+
+- **Sai sem cor.** A cor é do modelo; uma textura colorida tiraria cada tom da paleta. O laranja da ferrugem se perde.
+- **A média é sempre a mesma** (`MEAN`, em luz linear), e o modelo divide o tom por ela: em média, a peça fica tão clara quanto era chapada. Mudar `MEAN` pede gerar as texturas e os modelos de novo; o `tests/game/test_cabin_models.gd` falha se os dois não baterem.
+- **As bordas se encontram e a luz é nivelada:** o ferro veio com emenda e um clarão num canto, que apareceriam repetidos.
+- **O couro usa contraste menor:** com o padrão, lia como sujeira por cima do capitonê.
+
 ## Retrato da porta (card #44)
 
 ```
