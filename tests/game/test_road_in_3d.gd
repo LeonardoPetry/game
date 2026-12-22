@@ -1,0 +1,225 @@
+# The road and the stops in 3D (card #184; docs/brainstorm.md, "A estrada em 3D"),
+# with the Feira's own content: what stands in the place of the paintings, and that
+# the search and the aim stay where they were.
+# Left out on purpose: how it looks, which is judged in captures
+# (tools/captura/estrada.gd); the rules of the search, which the core has
+# (tests/core) and the painted stops test (test_stop_scene.gd).
+extends GutTest
+
+const STAGE_SCENE := "res://game/stage/stage.tscn"
+const Stage := preload("res://game/stage/stage.gd")
+const RoadView := preload("res://game/stage/road_view.gd")
+const REGION := &"region.feira"
+const SIEGED := &"stop.feira.ferris_wheel"
+
+
+func test_only_what_is_past_the_road_stays_painted() -> void:
+	var def := Game.content.region(REGION).stage
+	var stage := _stage(def)
+	assert_true(stage.in_3d())
+	assert_null(stage.get_node_or_null("Ground"), "the painted ground under the road's")
+	for index: int in def.layers.size():
+		assert_eq(stage.has_node("Layer%dLeft" % index), def.layers[index].distance >= Stage.PAST_ROAD, "layer %d" % index)
+	assert_true(stage.has_node("Sky"))
+
+
+func test_a_painted_stage_after_the_road_leaves_nothing_of_it() -> void:
+	var stage := _stage(Game.content.region(REGION).stage)
+	stage._show(Game.content.refuge_stage())
+	assert_false(stage.in_3d())
+	assert_null(stage.get_node_or_null("RoadView"))
+	assert_not_null(stage.get_node_or_null("Ground"))
+
+
+# The hook and the periscope aim at the panel; in 3D it is only not drawn.
+func test_every_stop_stands_in_3d_with_its_finds_on_the_plane_of_the_aim() -> void:
+	var seen := 0
+	for stop: StopDef in _stops():
+		var painting := _painting(stop)
+		assert_not_null(painting.model, "%s is painted" % stop.id)
+		assert_null(painting.root.get_node_or_null("Layer0"), "%s: the painting stands there too" % stop.id)
+		for entry: StopFindDef in stop.finds:
+			seen += 1
+			painting.add_finds([entry.find.id] as Array[StringName], &"")
+			var panel: MeshInstance3D = painting._finds[entry.find.id]
+			assert_eq(panel.layers, 0, "%s: the flat %s shows" % [stop.id, entry.find.id])
+			assert_not_null(panel.get_node_or_null("Solid"), "%s: %s has no body" % [stop.id, entry.find.id])
+			assert_almost_eq(panel.position, Vector3(entry.model_at.x, Stage.GROUND_HEIGHT + entry.model_at.y, painting.plane()), Vector3.ONE * 0.001)
+	assert_gt(seen, 0, "no find was looked at")
+
+
+func test_the_pieces_of_a_stop_stand_on_the_relief() -> void:
+	var stage := _stage(Game.content.region(REGION).stage)
+	stage.traveled = 31.0
+	for stop: StopDef in _stops():
+		var painting := _painting(stop)
+		painting.settle(stage)
+		for index: int in stop.model.pieces.size():
+			var piece := painting.model.get_child(index) as Node3D
+			var at := painting.root.global_transform * piece.position
+			var ground: float = RoadView.hill_at(at.x, at.z + stage.traveled + stage.ride_left())
+			assert_almost_eq(piece.position.y, Stage.GROUND_HEIGHT + ground, 0.05, "%s: piece %d" % [stop.id, index])
+
+
+# What a stop holds hangs at a fixed height, so the ground under it must be level:
+# on a dip of the relief the candle and the masks hung in the air.
+func test_what_a_stop_holds_is_over_its_level_ground() -> void:
+	for stop: StopDef in _stops():
+		var held: Array[Vector2] = []
+		for entry: StopFindDef in stop.finds:
+			# Higher up it hangs on a piece, not over the ground.
+			if entry.model_at.y < 1.0:
+				held.append(Vector2(entry.model_at.x, _painting(stop).plane()))
+		for at: Vector3 in stop.model.flames:
+			held.append(Vector2(at.x, at.z))
+		for at: Vector2 in held:
+			var over := false
+			for clear: Vector3 in stop.model.clearings:
+				over = over or at.distance_to(Vector2(clear.x, clear.y)) <= clear.z
+			assert_true(over, "%s: %s is off the level ground" % [stop.id, at])
+
+
+# The ride begins 18 m from the stop, nearer than the fog: whole from the first
+# frame, the wheel popped up out of nothing.
+func test_a_stop_in_3d_comes_in_and_rides_off_into_the_fog() -> void:
+	var stage := _stage(Game.content.region(REGION).stage)
+	stage._ride_elapsed = 0.0
+	var painting := _painting(Game.content.stop(SIEGED))
+	painting.settle(stage)
+	var far: float = stage.ride_left()
+	assert_gt(far, StopView.MODEL_FADE)
+	painting.place(far)
+	assert_eq(_shown(painting), 0.0, "it pops up")
+	painting.place(far - StopView.MODEL_FADE * 0.5)
+	assert_almost_eq(_shown(painting), 0.5, 0.01)
+	painting.place(0.0)
+	assert_eq(_shown(painting), 1.0)
+	painting.leave(stage)
+	assert_eq(painting.presence(-20.0), 1.0, "it vanishes in sight")
+	assert_true(painting.gone(-StopView.MODEL_GONE_AT - 1.0))
+
+
+# Another road taken mid-ride: the stop never reached would stand through the next.
+func test_a_stop_never_reached_goes_away_before_the_next() -> void:
+	var stage := _stage(Game.content.region(REGION).stage)
+	stage._ride_elapsed = 0.0
+	var painting := _painting(Game.content.stop(SIEGED))
+	painting.settle(stage)
+	painting.place(12.0)
+	painting.leave(stage)
+	assert_eq(painting.presence(12.0), 1.0)
+	assert_false(painting.gone(12.0))
+	assert_true(painting.gone(12.0 - StopView.MODEL_FADE))
+
+
+func test_a_clearing_takes_the_road_s_things_away_little_by_little() -> void:
+	var road: RoadView = _stage(Game.content.region(REGION).stage)._road
+	var thing: Array = road._things.filter(func(one: Array) -> bool: return one[2] > 4.0)[0]
+	var node: Node3D = thing[0]
+	var circles: Array[Array] = [[Vector2(node.position.x, node.position.z), 2.0, Vector2(1.5, 0.0), 1.0]]
+	road.keep_clear(circles)
+	road._process(RoadView.FADE_SECONDS * 0.5)
+	assert_true(node.visible, "it pops out")
+	road._process(RoadView.FADE_SECONDS)
+	assert_false(node.visible, "it stands in the clearing")
+	road.keep_clear([] as Array[Array])
+	road._process(RoadView.FADE_SECONDS * 1.1)
+	assert_true(node.visible)
+	assert_true(road._shares.is_empty(), "it is still being faded")
+
+
+func test_a_stop_the_catalog_refuses_stands_painted() -> void:
+	var broken := Game.content.stop(SIEGED).duplicate() as StopDef
+	broken.model = StopModelDef.new()
+	var painting := _painting(broken)
+	assert_null(painting.model)
+	assert_not_null(painting.root.get_node_or_null("Layer0"))
+
+
+# The fog of the road is the environment's, which is the camp's too.
+func test_the_road_puts_its_fog_and_gives_the_camp_s_back() -> void:
+	var stage := _stage(Game.content.region(REGION).stage)
+	stage.environment = WorldEnvironment.new()
+	autofree(stage.environment)
+	var env := Environment.new()
+	stage.environment.environment = env
+	var camp := env.fog_depth_end
+	stage._fog_outside()
+	assert_eq(env.fog_depth_end, RoadView.FOG_END)
+	stage._show(Game.content.refuge_stage())
+	stage._fog_outside()
+	assert_eq(env.fog_depth_end, camp)
+
+
+# From the window's post, between the bodies at the glass, the named ones show.
+func test_no_body_at_the_glass_hides_who_is_called() -> void:
+	var eye := WindowCrowd.FACING
+	var painting := _painting(Game.content.stop(SIEGED))
+	# Where the outermost of four waiting stands (Crowd.show_named).
+	var side := 0.75 * Crowd.NAMED_SPREAD * StopView.Painting.size_of(painting.stop.layers[0]).x
+	painting.root.position = Vector3(0.2, 0.0, 0.7)
+	var ends: Array[float] = []
+	for x: float in [-side - 0.3, side + 0.3]:
+		ends.append(_yaw(painting.root.transform * Vector3(x, 0.0, painting.plane()) - eye))
+	for at: Vector3 in WindowCrowd.EYES:
+		var half := atan(0.27 / Vector2(at.x - eye.x, at.z - eye.z).length())
+		var yaw := _yaw(at - eye)
+		assert_true(yaw - half > ends.max() or yaw + half < ends.min(), "the body at %s hides them" % at)
+
+
+func test_the_crowd_stands_in_the_flesh_and_is_still_aimed_at() -> void:
+	var stop := Game.content.stop(SIEGED)
+	var painting := _painting(stop)
+	var crowd := Crowd.new(stop.layers[0], painting.plane(), painting.fog(), true)
+	painting.root.add_child(crowd)
+	var ids: Array[StringName] = [&"visitor.bride", &"visitor.mother"]
+	crowd.show_named(ids)
+	assert_eq(crowd._bodies.size(), Crowd.SILHOUETTES + ids.size())
+	for id: StringName in ids:
+		var figure: MeshInstance3D = crowd._figures[id]
+		assert_eq(figure.layers, 0, "the flat %s shows" % id)
+		var from := figure.global_position + figure.global_basis.z * 6.0
+		assert_eq(crowd.named_at(from, -figure.global_basis.z), id)
+		# The top of the head too: the aim is as tall as the body.
+		var body: Node3D = crowd._bodies.filter(func(entry: Array) -> bool: return entry[1] == figure)[0][0]
+		var tall := 0.0
+		for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+			if mesh.layers == WorldView.ACCENT_LAYER:
+				continue
+			tall = maxf(tall, mesh.get_aabb().end.y * body.scale.y)
+			assert_not_null(mesh.get_node_or_null("AccentCover"), "%s: a red behind shows through" % id)
+		assert_almost_eq(Crowd.BODY_AIM.y, tall, 0.05, "%s: the aim is not as tall as the body" % id)
+	# Someone goes to the door: their body goes too.
+	crowd.show_named([ids[0]] as Array[StringName])
+	assert_eq(crowd._bodies.size(), Crowd.SILHOUETTES + 1)
+
+
+func _yaw(way: Vector3) -> float:
+	return atan2(-way.x, -way.z)
+
+
+func _shown(painting: StopView.Painting) -> float:
+	return 1.0 - RefugeCamp.meshes_of(painting.model)[0].transparency
+
+
+func _stage(def: StageDef) -> Node3D:
+	var stage: Node3D = (load(STAGE_SCENE) as PackedScene).instantiate()
+	add_child_autofree(stage)
+	stage._show(def)
+	return stage
+
+
+func _painting(stop: StopDef) -> StopView.Painting:
+	var view := Node3D.new()
+	add_child_autofree(view)
+	var painting := StopView.Painting.new(stop, Game.content.region(REGION).stage)
+	view.add_child(painting.root)
+	return painting
+
+
+func _stops() -> Array[StopDef]:
+	var stops: Array[StopDef] = []
+	for node: MapNodeDef in Game.content.region(REGION).map.nodes:
+		if node.stop != null:
+			stops.append(node.stop)
+	return stops

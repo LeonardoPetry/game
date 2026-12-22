@@ -603,6 +603,10 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 			func(node: MapNodeDef) -> bool: return node != null and node.stop == stop_def)
 		if in_region and region_def.stage != null:
 			problems.append_array(_check_fog(stop_def.id, stop_def.layers, region_def.stage))
+			if region_def.stage.in_3d and stop_def.model == null:
+				problems.append("%s: the road is in 3D, and it has no model" % stop_def.id)
+	if stop_def.model != null:
+		problems.append_array(check_stop_model(stop_def))
 	if stop_def.earth_height < 0.0:
 		problems.append("%s: its earth stands under the ground" % stop_def.id)
 	elif not stop_def.layers.is_empty() and stop_def.layers[0] != null and stop_def.earth_height > stop_def.layers[0].height:
@@ -629,6 +633,30 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 		if rumors.size() > 1:
 			problems.append("%s: more than one rumor speaks of %s" % [stop_def.id, entry.find.id])
 	problems.append_array(_check_refs(stop_def.id, found))
+	return problems
+
+
+## In 3D (card #184) a missing piece is a hole in the stop, and a find with no
+## place or no model a flat picture hanging in the air. Public because the scene
+## asks it too, and shows the painting instead: the game only logs catalog errors.
+static func check_stop_model(stop_def: StopDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var model := stop_def.model
+	if model.pieces.is_empty():
+		problems.append("%s: its model has no pieces" % stop_def.id)
+	for index: int in model.pieces.size():
+		if model.pieces[index] == null or model.pieces[index].model == null:
+			problems.append("%s: piece %d of its model is empty" % [stop_def.id, index])
+	for index: int in model.lights.size():
+		if model.lights[index] == null or model.lights[index].reach <= 0.0:
+			problems.append("%s: light %d of its model lights nothing" % [stop_def.id, index])
+	for entry: StopFindDef in stop_def.finds:
+		if entry == null or entry.find == null:
+			continue
+		if entry.model_at == Vector2.INF:
+			problems.append("%s: %s has no place on its model" % [stop_def.id, entry.find.id])
+		if entry.find.model == null:
+			problems.append("%s: %s has no model, and the stop is in 3D" % [stop_def.id, entry.find.id])
 	return problems
 
 

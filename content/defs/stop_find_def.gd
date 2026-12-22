@@ -9,6 +9,10 @@ extends Resource
 @export var find: FindDef
 ## The middle of the find, in pixels of the stop's first layer.
 @export var at: Vector2i
+## Where its middle hangs on the stop in 3D (StopDef.model), in metres: along the
+## stop, and up from the ground. It stays on the plane the hook and the periscope
+## aim at, so the search is the same on both.
+@export var model_at := Vector2.INF
 ## Chance of lying there in a run. A rumor about it (RumorDef.find) decides
 ## instead.
 @export_range(0.0, 1.0) var chance: float = 0.5

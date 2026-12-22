@@ -1,5 +1,8 @@
 # The view of a stop (card #55; docs/brainstorm.md, "Paradas"): the painting the
-# carriage halts in front of, with what lies there. It stands behind the
+# carriage halts in front of, with what lies there. On a road in 3D (card #184) a
+# model stands in the painting's place (stop_model.gd), and what is said of the
+# painting here goes for it, but for the thinning out: it comes in over the first
+# metres of the ride, and goes away whole into the fog. It stands behind the
 # carriage and to its right, turned toward the seat, so the same painting shows
 # in the right window, in the gap of the door and in the periscope, which is a
 # second camera on the roof with a narrow lens.
@@ -37,6 +40,7 @@ extends Node3D
 signal periscope_moved
 
 const Stage := preload("res://game/stage/stage.gd")
+const RoadView := preload("res://game/stage/road_view.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 const PERISCOPE := &"investigation.periscope"
 const LANTERN := &"investigation.lantern"
@@ -72,6 +76,11 @@ const BANK_LENGTH := 4.5
 const BANK_SLOPE := 1.6
 const BANK_STEP := 0.1
 const BANK_ROUGH := 0.05
+## How far a stop in 3D goes before it is let go of, in the fog (card #184).
+const MODEL_GONE_AT := 50.0
+## It rides in from nearer than the fog, so it comes in over its first metres; one
+## left before the carriage got there goes away over as many.
+const MODEL_FADE := 5.0
 const PERISCOPE_TURN_SPEED := 0.45
 ## The radius of the periscope's eyepiece (drawn by stop.gd), as a share of the
 ## window's height.
@@ -132,7 +141,7 @@ func raise_periscope() -> void:
 		return
 	periscope_up = true
 	_show_roof()
-	_periscope.angles = Vector2.ZERO
+	_periscope.angles = Vector2(_first_look(), 0.0)
 	_periscope.make_current()
 	periscope_moved.emit()
 
@@ -293,6 +302,7 @@ func _arrive() -> void:
 		return
 	_here = Painting.new(stop, fog)
 	add_child(_here.root, true)
+	_here.settle(stage)
 	_here.add_finds(rules.finds_in_plain_sight(), &"")
 	_besiege(_here)
 	_aim_periscope(stop.layers[0])
@@ -309,14 +319,27 @@ func _besiege(painting: Painting) -> void:
 	if not Game.rules.siege_active():
 		return
 	if painting.crowd == null:
-		painting.crowd = Crowd.new(painting.stop.layers[0], painting.plane(), painting.fog())
+		painting.crowd = Crowd.new(painting.stop.layers[0], painting.plane(), painting.fog(), painting.model != null)
 		painting.root.add_child(painting.crowd)
 	painting.crowd.show_named(Game.rules.crowd())
+	_aim_periscope(painting.stop.layers[0])
 
 
 func _aim_periscope(layer: StageLayerDef) -> void:
 	var half := atan(tan(deg_to_rad(_periscope.fov) * 0.5) * 2.0 * EYEPIECE_RADIUS)
-	_periscope.limits = lens_limits(Painting.size_of(layer), layer.distance, _eye_over(layer), half)
+	_periscope.limits = lens_limits(Painting.size_of(layer), layer.distance, _eye_over(layer), half).expand(Vector2(_crowd_pitch(0.0), 0.0))
+
+
+# The pitch the periscope comes up with: level, or down to the crowd of a stop in
+# 3D, which stands on the ground, under the lens.
+func _first_look() -> float:
+	return _crowd_pitch(0.5)
+
+
+# To this share of the height of the crowd in 3D, or level without one.
+func _crowd_pitch(share: float) -> float:
+	var tall := crowd().tall() if crowd() != null else 0.0
+	return -atan((_eye_over(_here.stop.layers[0]) - tall * share) / absf(_here.plane())) if tall > 0.0 else 0.0
 
 
 # How high the mount stands over the foot of this layer.
@@ -334,7 +357,7 @@ func _place_all() -> void:
 	for index: int in range(_leaving.size() - 1, -1, -1):
 		var old := _leaving[index]
 		var offset := old.offset(stage)
-		if presence_at(offset) <= 0.0:
+		if old.gone(offset):
 			old.free_panels()
 			_leaving.remove_at(index)
 			continue
@@ -355,6 +378,10 @@ func _place_all() -> void:
 		room = minf(room, 1.0 - presence_at(offset))
 	if stage != null:
 		stage.make_room(reach, room)
+		var clear: Array[Array] = []
+		for painting: Painting in _leaving + ([_here] if _here != null else []):
+			clear.append_array(painting.clearings(global_position.z))
+		stage.keep_clear(clear)
 		_tone_ground()
 		stage.light_up(flash)
 
@@ -381,6 +408,11 @@ func _tone_ground() -> void:
 
 # A stop's painting on the stage: its layers and the finds shown on them.
 class Painting:
+	## Nearer than this to its place, the carriage got there.
+	const PLACE_REACHED := 1.0
+	## The clear ground about the crowd, in metres from its middle.
+	const CROWD_REACH := 5.5
+
 	var stop: StopDef
 	var root := Node3D.new()
 	## How far to the right of the road the painting reaches, in metres.
@@ -390,6 +422,9 @@ class Painting:
 	var hooked: StringName = &""
 	## The siege's crowd in front of it (card #49), or null.
 	var crowd: Crowd
+
+	## The stop in 3D, in the place of the painting, or null (card #184).
+	var model: StopModel
 
 	var _fog: StageDef
 	var _materials: Array[ShaderMaterial] = []
@@ -401,6 +436,11 @@ class Painting:
 	var _bank: ShaderMaterial
 	var _left := false
 	var _left_at := 0.0
+	# In 3D: how far it was when the ride to it began, how much of it is there now
+	# and how much was when the carriage left.
+	var _from := 0.0
+	var _share := 1.0
+	var _share_then := 1.0
 	var _traveled_then := 0.0
 
 	func _init(stop_def: StopDef, fog: StageDef) -> void:
@@ -408,6 +448,10 @@ class Painting:
 		_fog = fog
 		root.name = "Painting"
 		root.rotation.y = BEARING
+		if fog.in_3d and stop.model != null and ContentDB.check_stop_model(stop).is_empty():
+			model = StopModel.new(stop.model)
+			root.add_child(model)
+			return
 		for index: int in stop.layers.size():
 			var layer := stop.layers[index]
 			var panel := _panel(layer.texture, size_of(layer))
@@ -419,6 +463,45 @@ class Painting:
 			reach = maxf(reach, side * cos(BEARING) - layer.distance * sin(BEARING))
 		if stop.earth_height > 0.0:
 			root.add_child(_bank_panel())
+
+	## Stands the pieces on the road's relief, where the carriage will halt.
+	func settle(stage_node: Node3D) -> void:
+		if model == null or stage_node == null:
+			return
+		var rest := root.transform
+		rest.origin.z = 0.0
+		_from = stage_node.ride_left()
+		model.settle((root.get_parent() as Node3D).transform * rest, stage_node.traveled + stage_node.ride_left())
+
+	## Whether it has ridden out of sight, `at` metres from its place.
+	func gone(at: float) -> bool:
+		return presence(at) <= 0.0 if _left or model == null else false
+
+	## How much of it is there `at` metres from its place, from 0 to 1. One in 3D
+	## rides off whole into the fog, unless the carriage never got to it: it would
+	## stand by the next stop, through it.
+	func presence(at: float) -> float:
+		if model == null:
+			return StopView.presence_at(at)
+		if not _left:
+			return clampf((_from - at) / MODEL_FADE, 0.0, 1.0) if _from > 0.0 else 1.0
+		if _left_at > PLACE_REACHED:
+			return _share_then * clampf(1.0 - (_left_at - at) / MODEL_FADE, 0.0, 1.0)
+		return 1.0 if absf(at) <= MODEL_GONE_AT else 0.0
+
+	## The ground it keeps clear, in the carriage's space: the middle and radius of
+	## each circle, and where it is looked at from.
+	func clearings(view_z: float) -> Array[Array]:
+		var circles: Array[Array] = []
+		if model == null:
+			return circles
+		for clear: Vector3 in stop.model.clearings:
+			var at := root.global_transform * Vector3(clear.x, 0.0, clear.y)
+			circles.append([Vector2(at.x, at.z), clear.z, Vector2(1.5, view_z + root.position.z), _share])
+		if crowd != null:
+			var at := root.global_transform * Vector3(0.0, 0.0, plane())
+			circles.append([Vector2(at.x, at.z), CROWD_REACH, Vector2(1.5, view_z + root.position.z), _share])
+		return circles
 
 	static func size_of(layer: StageLayerDef) -> Vector2:
 		return Vector2(layer.height * layer.texture.get_width() / float(layer.texture.get_height()), layer.height)
@@ -453,6 +536,9 @@ class Painting:
 		return -stop.layers[0].distance + FIND_GAP
 
 	func spot_of(id: StringName) -> Vector3:
+		if model != null:
+			var held := _entry_of(id).model_at
+			return Vector3(held.x, Stage.GROUND_HEIGHT + held.y, plane())
 		var layer := stop.layers[0]
 		var size := size_of(layer)
 		var share := Vector2(_entry_of(id).at) / layer.texture.get_size() - Vector2.ONE * 0.5
@@ -472,6 +558,7 @@ class Painting:
 	func leave(stage_node: Node3D) -> void:
 		_left = true
 		_left_at = root.position.z
+		_share_then = _share
 		_traveled_then = stage_node.traveled if stage_node != null else 0.0
 		for id: StringName in _finds:
 			_finds[id].visible = _shown_by[id].has(&"")
@@ -479,6 +566,13 @@ class Painting:
 	# The road runs along the world's z, and the view node has no turn of its own.
 	func place(at: float) -> void:
 		root.position.z = at
+		if model != null:
+			var share := presence(at)
+			# While it changes, and once more: a find or a visitor may be new.
+			if share < 1.0 or _share < 1.0:
+				_share = share
+				model.presence = share
+				RoadView.fade(root, share)
 		for material: ShaderMaterial in _materials:
 			material.set_shader_parameter(&"presence", StopView.presence_at(at))
 		if _bank != null:
@@ -562,6 +656,11 @@ class Painting:
 		var panel := _panel(image, Vector2(height * image.get_width() / float(image.get_height()), height))
 		panel.name = String(id).replace(".", "_")
 		panel.position = spot_of(id)
+		# In 3D the picture stays, unseen, for what shows, moves and hides it; the
+		# model rides on it.
+		if model != null:
+			panel.add_child(StopModel.find_model(find))
+			panel.layers = 0
 		return panel
 
 	func _entry_of(id: StringName) -> StopFindDef:

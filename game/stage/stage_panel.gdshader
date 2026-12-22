@@ -6,7 +6,7 @@
 // fall on the walls too. The cut-out's empty part is discarded, not blended, so
 // the panels need no sorting among themselves.
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform sampler2D image : source_color, filter_nearest, hint_default_white;
 uniform vec3 tint : source_color = vec3(1.0);

@@ -233,6 +233,21 @@ func test_on_the_road_the_cabin_drops_its_covers() -> void:
 		assert_false((node as MeshInstance3D).visible, "a cover stays on the road")
 
 
+# Card #184: the road in 3D has reds of its own, which the cabin's walls have to
+# cover; the painted one has none.
+func test_on_the_road_in_3d_the_cabin_keeps_its_covers() -> void:
+	_set_out()
+	var stage: Node3D = _carriage.get_node("Stage")
+	for in_3d: bool in [true, false]:
+		var region := _saved_content.region(&"region.feira").stage.duplicate() as StageDef
+		region.in_3d = in_3d
+		stage._show(region)
+		var covers := _carriage.get_node("Cabin/CabinWalls").find_children("AccentCover", "MeshInstance3D", true, false)
+		assert_gt(covers.size(), 0, "no cover to look at")
+		for node: Node in covers:
+			assert_eq((node as MeshInstance3D).visible, in_3d, "in 3D: %s" % in_3d)
+
+
 # The seats and the way to them: from the steps to the fire nothing is in the way.
 func test_the_way_from_the_door_to_the_fire_is_open() -> void:
 	await _walk(&"move_forward", 240)

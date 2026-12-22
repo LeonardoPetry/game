@@ -41,12 +41,20 @@ func after_all() -> void:
 
 
 func before_each() -> void:
+	_start(false)
+
+
+func _start(in_3d: bool) -> void:
+	if is_instance_valid(_window):
+		_window.free()
 	var defs := ContentFixture.region_with_stop()
 	(ContentFixture.find(defs, ContentFixture.REGION) as RegionDef).mechanic = SiegeDef.new()
 	for id: StringName in [KNOCKER, SECOND]:
 		var visitor := ContentFixture.visitor(id, 0.0)
 		visitor.portrait = ContentFixture.portrait(StringName("portrait.%s" % id))
 		defs.append_array([visitor, visitor.portrait])
+	if in_3d:
+		ContentFixture.stand_in_3d(defs)
 	Game.content = ContentFixture.db(defs)
 	assert_eq(Game.content.errors, PackedStringArray())
 	ContentFixture.start_game_at_the_door(SEED)
@@ -119,9 +127,12 @@ func test_the_window_offers_no_search_in_the_siege() -> void:
 # Seen in the game on 19/12: standing at the painting's foot, the crowd was
 # below the periscope's eyepiece. The periscope turns
 # since card #109, but its first look still holds every named visitor.
-func test_the_periscope_sees_every_named_visitor_at_once() -> void:
+func test_the_periscope_sees_every_named_visitor_at_once(in_3d: bool = use_parameters([false, true])) -> void:
+	_start(in_3d)
 	_go_to_siege()
+	assert_eq(_view.crowd().tall() > 0.0, in_3d, "not the crowd to look at")
 	_enter(RunState.POST_PERISCOPE)
+	_periscope()._process(0.0)
 	_step(FRAME)
 	for id: StringName in [KNOCKER, SECOND]:
 		var share := _share_of(id)
@@ -144,7 +155,8 @@ func test_aiming_at_a_named_face_calls_them_to_the_door() -> void:
 
 # Card #109: with the mouse on the lens there is no cursor, so the middle of the
 # view aims, wherever the cursor was left; and the lens reaches each of them.
-func test_the_middle_of_the_periscope_aims_at_each_named_face() -> void:
+func test_the_middle_of_the_periscope_aims_at_each_named_face(in_3d: bool = use_parameters([false, true])) -> void:
+	_start(in_3d)
 	_go_to_siege()
 	_enter(RunState.POST_PERISCOPE)
 	_move_mouse(Vector2(0.02, 0.02))

@@ -14,3 +14,6 @@ extends Resource
 @export var texture: Texture2D
 ## How tall the image stands in the world, in metres.
 @export var height: float = 0.5
+## The thing in 3D, for the stops in 3D (card #184), as large as the image and
+## with its middle in the same place (tools/blender/finds.py).
+@export var model: PackedScene

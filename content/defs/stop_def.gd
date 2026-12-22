@@ -17,5 +17,8 @@ extends Resource
 ## How high the painted earth stands at that end, in metres: past it the stage
 ## carries it on, down to the ground.
 @export var earth_height: float = 0.0
+## The stop in 3D, shown instead of the painting on a road in 3D
+## (StageDef.in_3d). Without it the painting stands there too.
+@export var model: StopModelDef
 ## What may be found here, each find at most once.
 @export var finds: Array[StopFindDef] = []

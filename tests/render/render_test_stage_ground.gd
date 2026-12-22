@@ -24,9 +24,16 @@ const SAME_EARTH := 5.0
 
 var _window: SubViewport
 var _saved_rules: RunRules
+# The stages in 3D, painted while these run: in 3D (card #184) there is neither
+# painted ground nor a painting that ends.
+var _in_3d: Array[StageDef] = []
 
 
 func before_each() -> void:
+	for region: RegionDef in Game.content.regions():
+		if region.stage.in_3d:
+			_in_3d.append(region.stage)
+			region.stage.in_3d = false
 	_saved_rules = Game.rules
 	ContentFixture.start_game_at_the_door(SEED)
 	_window = SubViewport.new()
@@ -37,6 +44,9 @@ func before_each() -> void:
 
 func after_each() -> void:
 	_window.queue_free()
+	for stage: StageDef in _in_3d:
+		stage.in_3d = true
+	_in_3d.clear()
 	Game.rules = _saved_rules
 	await wait_process_frames(1)
 

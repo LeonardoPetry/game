@@ -22,7 +22,8 @@
 #
 # Each panel draws its own fog (stage_panel.gdshader) instead of the
 # environment's: the cabin shares the environment, and its fog would fall on
-# the walls a metre away too.
+# the walls a metre away too. On a road in 3D the environment has a fog of its
+# own, which begins past the cabin (RoadView.FOG_BEGIN).
 #
 # The view of a stop (game/stop/stop_view.gd, #55) stands among these panels: it
 # listens to `moved`, follows the same ride, asks for the near layers to make
@@ -33,13 +34,19 @@
 # carriage's sway on the road, the door's lightning lighting the stage, and the
 # red accent of the layers' lanterns and moon (the marking needs a mask per
 # layer, section 9).
+#
+# A region whose road is in 3D (StageDef.in_3d, card #184) keeps here only the
+# sky and the layers past PAST_ROAD, dark against it; the rest is road_view.gd's.
 extends Node3D
 
 ## The carriage moved to another place, and the ride to it, if any, has started.
 signal moved
+## Another stage was put up, in 3D or painted.
+signal dressed
 
 const PanelShader := preload("res://game/stage/stage_panel.gdshader")
 const SkyShader := preload("res://game/stage/stage_sky.gdshader")
+const RoadView := preload("res://game/stage/road_view.gd")
 const GroundShader := preload("res://game/stage/stage_ground.gdshader")
 ## How long the carriage rides each time it moves, in seconds.
 const RIDE_SECONDS := 8.0
@@ -67,6 +74,11 @@ const SKY_HALF_ANGLE := deg_to_rad(40.0)
 ## How much brighter the lightning makes the stage at its strongest.
 const FLASH_GAIN := 1.2
 
+## What the road in 3D puts its fog in, and the cabin's lantern, whose light falls
+## out on it. Without them it has neither.
+@export var environment: WorldEnvironment
+@export var lantern: OmniLight3D
+
 ## How far the carriage has ridden since the stage was set up, in metres.
 var traveled := 0.0
 var riding: bool:
@@ -83,6 +95,19 @@ var _tints: Array[Array] = []
 # The rows on the side of the stops: [distance from the road, material].
 var _right_rows: Array[Array] = []
 var _ground_material: ShaderMaterial
+
+## On a road in 3D: from how far a layer still shows, past everything it stands,
+## and where the fog closes on it, in metres.
+const PAST_ROAD := 30.0
+const FAR_FOG_BEGIN := 3.0
+const FAR_FOG_END := 170.0
+## The night on the sky and on what is far, and the faint glow at the sky's foot
+## it stands dark against.
+const SKY_DIM := Color(0.85, 0.82, 0.8)
+const FAR_DIM := Color(0.2, 0.18, 0.17)
+const HORIZON := Color("#4A362C")
+var _road: RoadView
+var _camp_fog: Array = []
 
 
 func _ready() -> void:
@@ -130,6 +155,17 @@ func make_room(reach: float, presence: float) -> void:
 		(entry[1] as ShaderMaterial).set_shader_parameter(&"presence", presence if entry[0] < reach else 1.0)
 
 
+## The clear ground of the stops in 3D, for the road's things to leave free.
+func keep_clear(circles: Array[Array]) -> void:
+	if _road != null:
+		_road.keep_clear(circles)
+
+
+## Whether the road is in 3D now, and so its stops.
+func in_3d() -> bool:
+	return _road != null
+
+
 ## Gives the ground the tone of the stops' earth along their paintings, two at
 ## most: the ends of each (x and z of one, then of the other), its tone in linear
 ## light and how much of it stands there. None is the region's own ground.
@@ -150,6 +186,8 @@ static func tone_earth(material: ShaderMaterial, ends: PackedVector4Array, tones
 
 ## Lights everything outside with this much lightning, from 0 to 1.
 func light_up(flash: float) -> void:
+	if _road != null:
+		_road.light_up(flash)
 	for entry: Array in _tints:
 		(entry[0] as ShaderMaterial).set_shader_parameter(&"tint", flashed(entry[1], flash))
 
@@ -210,6 +248,7 @@ func _stage_of(region_id: StringName) -> StageDef:
 
 func _show(stage: StageDef) -> void:
 	_stage = stage
+	_road = null
 	_rows.clear()
 	_tints.clear()
 	_right_rows.clear()
@@ -220,24 +259,69 @@ func _show(stage: StageDef) -> void:
 		child.queue_free()
 	if stage == null:
 		_add(_dome(BARE_DOME_RADIUS, _material(null, BARE_NIGHT, null)), "FogDome")
+		dressed.emit()
 		return
 	var sky_distance := stage.fog_end * SKY_PAST_FOG
-	_add(_ground(stage, sky_distance), "Ground")
-	var sky := sky_dome(stage, sky_distance, stage.fog_color)
+	if not stage.in_3d:
+		_add(_ground(stage, sky_distance), "Ground")
+	var sky := sky_dome(stage, sky_distance, HORIZON if stage.in_3d else stage.fog_color)
 	sky.position.y = GROUND_HEIGHT
-	_tints.append([sky.material_override, Color.WHITE])
+	var night := SKY_DIM if stage.in_3d else Color.WHITE
+	(sky.material_override as ShaderMaterial).set_shader_parameter(&"tint", night)
+	_tints.append([sky.material_override, night])
 	_add(sky, "Sky")
 	for index: int in stage.layers.size():
 		var layer := stage.layers[index]
-		var material := _material(layer.texture, Color.WHITE, stage)
+		if stage.in_3d and layer.distance < PAST_ROAD:
+			continue
+		var tint := FAR_DIM if stage.in_3d else Color.WHITE
+		var material := _material(layer.texture, tint, stage)
 		# The right side has a material of its own, for a stop to thin out.
-		var right := _material(layer.texture, Color.WHITE, stage)
+		var right := _material(layer.texture, tint, stage)
+		if stage.in_3d:
+			for far: ShaderMaterial in [material, right]:
+				far.set_shader_parameter(&"fog_color", HORIZON)
+				far.set_shader_parameter(&"fog_begin", FAR_FOG_BEGIN)
+				far.set_shader_parameter(&"fog_end", FAR_FOG_END)
 		_right_rows.append([layer.distance, right])
 		# The far side is shifted by half a panel, so the two sides do not
 		# mirror each other.
 		_add_row(stage, layer, material, -1.0, 0.0, "Layer%dLeft" % index)
 		_add_row(stage, layer, right, 1.0, 0.5, "Layer%dRight" % index)
+	if stage.in_3d:
+		_raise_road(stage)
+	_fog_outside.call_deferred()
 	_slide()
+	dressed.emit()
+
+
+# Only what is past the road's 3D stays painted.
+func _raise_road(stage: StageDef) -> void:
+	_road = RoadView.new()
+	_road.name = "RoadView"
+	_road.earth = stage.ground
+	_road.lantern = lantern
+	_road.position.y = GROUND_HEIGHT
+	add_child(_road)
+
+
+# The fog on what is 3D is the environment's, which the camp dresses for itself:
+# its own is put back at the refuge.
+func _fog_outside() -> void:
+	if environment == null:
+		return
+	var env := environment.environment
+	if _camp_fog.is_empty():
+		_camp_fog = [env.fog_light_color, env.fog_depth_begin, env.fog_depth_end, env.fog_depth_curve]
+	var ours := [RoadView.FOG, RoadView.FOG_BEGIN, RoadView.FOG_END, 0.8] if _road != null else _camp_fog
+	env.fog_light_color = ours[0]
+	env.fog_depth_begin = ours[1]
+	env.fog_depth_end = ours[2]
+	env.fog_depth_curve = ours[3]
+	if _place[0] != &"":
+		env.fog_enabled = _road != null
+		env.ssao_enabled = _road != null
+		env.volumetric_fog_enabled = _road != null
 
 
 # side is -1 on the left of the road as seen facing the door, 1 on the right;
@@ -266,7 +350,10 @@ func _add_row(stage: StageDef, layer: StageLayerDef, material: ShaderMaterial, s
 # along the road: the left row (side -1) runs toward the door with its x, the
 # right row away from it.
 func _slide() -> void:
-	_ground_material.set_shader_parameter(&"traveled", traveled)
+	if _road != null:
+		_road.slide(traveled)
+	else:
+		_ground_material.set_shader_parameter(&"traveled", traveled)
 	for entry: Array in _rows:
 		var row: Node3D = entry[0]
 		var width: float = entry[1]

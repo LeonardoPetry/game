@@ -29,6 +29,8 @@ var _stage: Node3D
 var _saved_rules: RunRules
 
 
+# These measure the painted panels: in 3D (#184) the road's own things cross the
+# horizon, and what goes round is hidden by their fog.
 func before_each() -> void:
 	_saved_rules = Game.rules
 	ContentFixture.start_game_at_the_door(SEED)
@@ -41,6 +43,9 @@ func before_each() -> void:
 	_stage = (load(STAGE_SCENE) as PackedScene).instantiate()
 	_window.add_child(_stage)
 	_stage.set_process(false)
+	var painted := Game.content.region(FEIRA).stage.duplicate() as StageDef
+	painted.in_3d = false
+	_stage._show(painted)
 	_camera = Camera3D.new()
 	_camera.fov = SLICE
 	_camera.far = 400.0
