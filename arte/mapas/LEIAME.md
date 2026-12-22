@@ -1,6 +1,6 @@
 # Mapa da Feira (card #59)
 
-O desenho do mapa da região do protótipo, gerado pelo Leonardo em 15/12/2026 no Gemini com o prompt v2 do Matheus e as pranchas 1 e 2 anexadas. É do estilo B do guia (gravura sobre pergaminho), em 4:3 (2304×1728), sem fundo verde. Está no jogo desde o card #137, por aprovação do Matheus em 22/12/2026; falta o OK do Leonardo na PR. O prompt completo está em `arte/registro.csv`.
+O desenho do mapa da região do protótipo, gerado pelo Leonardo em 15/12/2026 no Gemini com o prompt v2 do Matheus e as pranchas 1 e 2 anexadas. É do estilo B do guia (gravura sobre pergaminho), em 4:3 (2304×1728), sem fundo verde. Está no jogo desde o card #137, aprovado pelo Matheus e pelo Leonardo em 22/12/2026. O prompt completo está em `arte/registro.csv`.
 
 - `originais/mapa_feira.jpg`: como o Gemini entregou.
 - `previa_480x270/mapa_feira.png`: simulação de como o mapa fica no jogo, encaixado em 480×270 e centralizado pelo pipeline (`python tools/art_pipeline process map ...`). Depois do pipeline, cada pixel vai para o tom mais próximo da LUT do card #39 (`assets/graphics/palette/`, os 13 tons de base e os 2 vermelhos que ela tinha então), com pontilhado Bayer 4×4 (amplitude de 24 por canal), e a imagem é ampliada 4× sem suavizar, só para ver na tela. É o método da prévia do `arte/retratos/LEIAME.md` e uma aproximação do shader final (#40, `game/shaders/final.gdshader`), feito depois. O vermelho é o melhor caso: no jogo, o shader só o deixa na camada marcada como destaque, e a prévia o mostra em qualquer lugar.
