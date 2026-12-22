@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_tuning")
-start_seconds = 75.0
+start_seconds = 92.0
 bow_seconds = PackedFloat32Array(14, 10, 6, 2)
 bow_only_while_watched = true
 lead_on_leaving = 20.0
@@ -31,5 +31,5 @@ clap_near_hz = 6000.0
 tremble_far = 0.1
 tremble_near = 0.8
 road_seconds = 45.0
-knock_after = 18.0
+knock_after = 30.0
 turn_seconds = 12.0

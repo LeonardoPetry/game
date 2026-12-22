@@ -1,7 +1,7 @@
 # The trial stretch with the Apresentador (card #153): a long road, the carousel, a
-# knock, and him behind the whole time. Is it frightening? Three friends who never
-# saw the game answer that (card #155) before anything else of the run's reform is
-# built.
+# knock, and him behind the whole time. Is it frightening? Leonardo and
+# Matheus answer that by playing it (card #155) before anything else of the run's
+# reform is built.
 #   "$G" --path . res://game/trial/trial.tscn
 # A throwaway prototype on a branch that does not reach main. It plays the real
 # game (game/main.tscn, brought in as a child) and breaks the contracts on purpose where a

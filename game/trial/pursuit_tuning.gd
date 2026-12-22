@@ -6,7 +6,7 @@ extends Resource
 
 ## How far behind he starts, in the seconds he takes to reach the carriage, and
 ## where he is again once he has taken someone.
-@export var start_seconds := 75.0
+@export var start_seconds := 92.0
 ## How long each look holds him, one after the other until the carriage leaves.
 @export var bow_seconds := PackedFloat32Array([14.0, 10.0, 6.0, 2.0])
 ## Whether the bow ends as the door shuts. Off, one second's look buys all of it
@@ -51,6 +51,6 @@ extends Resource
 ## How long each road takes, in seconds.
 @export var road_seconds := 45.0
 ## Seconds at the carousel before someone knocks.
-@export var knock_after := 18.0
+@export var knock_after := 30.0
 ## Seconds the carousel takes to turn once, in the dark.
 @export var turn_seconds := 12.0

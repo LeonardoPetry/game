@@ -27,6 +27,17 @@ func test_he_comes_nearer_with_the_time_and_arrives() -> void:
 	assert_eq(_pursuer.distance, 0.0)
 
 
+# The numbers as they are played, not the ones above: whoever never looks back and
+# waits for the mask with the lantern out must still hear the knock before he comes,
+# or he takes the passenger with nobody at the door.
+func test_he_does_not_arrive_before_the_knock() -> void:
+	var played: PursuitTuning = load("res://game/trial/pursuit_tuning.tres")
+	var pursuer := Pursuer.new(played)
+	pursuer.advance(played.road_seconds, false)
+	pursuer.advance(played.knock_after, false, true)
+	assert_gt(pursuer.distance, 3.0)
+
+
 func test_each_look_holds_him_for_less_and_the_fifth_for_nothing() -> void:
 	for seconds: float in [14.0, 10.0, 6.0, 2.0, 0.0]:
 		var before := _pursuer.distance
