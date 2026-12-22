@@ -92,8 +92,15 @@ func test_the_mask_rides_the_white_horse_and_a_throw_near_it_is_ready() -> void:
 	assert_true(await _until(func() -> bool: return hook.phase == HookView.Phase.AIM))
 	assert_true(await _until(func() -> bool: return _trial._view.find_spot(TrialScene.MASK) != StopView.OUT_OF_REACH))
 	var spot := _trial._view.find_spot(TrialScene.MASK)
-	var white: MeshInstance3D = _trial._view._here.rides._horses[0]
-	assert_almost_eq(spot.x, (_trial._view._here.rides.position + white.position).x, 0.05)
+	var here := _trial._view._here
+	if here.model != null and here.model.visible:
+		var carrier := here.model.find_child(TrialCarousel.CARRIER, true, false) as Node3D
+		var over := here.root.global_transform * spot - carrier.global_position
+		assert_lt(Vector2(over.x, over.z).length(), 0.15, "on that horse's pole")
+		assert_false(here.rides._horses[0].visible, "no painted horse over the model")
+	else:
+		var white: MeshInstance3D = here.rides._horses[0]
+		assert_almost_eq(spot.x, (here.rides.position + white.position).x, 0.05)
 	hook._lens.angles = _trial._view.angles_to(spot) + Vector2(0.04, 0.0)
 	assert_true(await _until(func() -> bool: return hook.ready_to_catch()))
 	hook.pull()
@@ -118,11 +125,20 @@ func test_the_mask_is_tied_to_the_pole_and_turns_with_the_carousel() -> void:
 		here.turned = wrapf(TAU * step / 12.0 + 0.1, -PI, PI)
 		here.rides.turn(here.turned, 0.0)
 		_trial._view._process(0.0)
+		var solid := here.model != null and here.model.visible
 		var pole := here.rides.position + here.rides._poles[0].position
-		assert_almost_eq(mask.position.x, pole.x, 0.001, "on the pole")
-		assert_almost_eq(mask.position.z, pole.z, 0.001, "on the pole")
+		if solid:
+			var carrier := here.model.find_child(TrialCarousel.CARRIER, true, false) as Node3D
+			pole = here.root.global_transform.affine_inverse() * carrier.global_position
+		assert_almost_eq(mask.position.x, pole.x, 0.12 if solid else 0.001, "on the pole")
+		assert_almost_eq(mask.position.z, pole.z, 0.12 if solid else 0.001, "on the pole")
 		assert_almost_eq(mask.position, here.rides.position + here.rides._straps.position, Vector3.ONE * 0.001, "in its straps")
-		assert_gt(Vector2(mask.basis.z.x, mask.basis.z.z / TrialCarousel.PRESSED).normalized().dot(Vector2(sin(here.turned), cos(here.turned))), 0.99, "facing out")
+		assert_gt(Vector2(mask.basis.z.x, mask.basis.z.z / (1.0 if solid else TrialCarousel.PRESSED)).normalized().dot(Vector2(sin(here.turned), cos(here.turned))), 0.99, "facing out")
+		if solid:
+			var middle := here.model.position + (here.rides._ring as Node3D).position
+			var out := Vector2(mask.position.x - middle.x, mask.position.z - middle.z).normalized()
+			assert_gt(out.dot(Vector2(sin(here.turned), cos(here.turned))), 0.97, "the horse is where the turn says")
+			continue
 		# Pressed as it is, no part of it goes through the painting.
 		var box := mask.transform * mask.get_aabb()
 		var plane := here.rides.position.z

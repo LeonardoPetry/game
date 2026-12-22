@@ -1020,7 +1020,7 @@ msgstr "Ele levou alguém: {who}."
 
 #. Trecho de teste, no alto: com o gancho na mão.
 msgid "ui.trial.goal_throw"
-msgstr "A máscara gira com o cavalo branco. Quando o gancho acender, lance."
+msgstr "A máscara gira com um dos cavalos. Quando o gancho acender, lance."
 
 #. Trecho de teste, no alto: na estrada de saída, com a máscara.
 msgid "ui.trial.goal_road_angry"

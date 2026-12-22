@@ -5,6 +5,9 @@
 # tied to the white one's pole at the height of a rider's face: it goes round facing
 # outward and rises with the horse. StopView shows it, as any find; the rope that
 # holds it is here, and what is wound on the pole stays when the hook takes it.
+# With the road in 3D (card #184) the painted horses go, and the whole model turns:
+# floor, poles and horses, with the mask tied to the pole of the horse that rests
+# behind. Stopped, it is exactly the model as #184 made it.
 class_name TrialCarousel
 extends Node3D
 
@@ -37,6 +40,20 @@ const TIED_HEIGHT := 74.0
 ## Where the mask hangs from the hook that took it, in metres.
 const FROM_HOOK := Vector3(0.0, -0.27, -0.06)
 
+## In 3D: the horse with the mask and the one fallen on the ground, which stays, how
+## high over the horse's hooves the mask is, its size (it hangs farther than the
+## painting, and must look as large), and how far a horse rises.
+const CARRIER := "tripo_horse_pale_2"
+const FALLEN := "tripo_horse_pale_9"
+const RIDER_FACE := 2.0
+const SOLID_SIZE := 1.25
+const RISE := 0.09
+
+var _model: StopModel
+var _ring: Node3D
+# What turns: [node, where it rests on the ring, how it rises].
+var _turning: Array[Array] = []
+var _angle := PI
 var _metres: float
 var _size: Vector2
 var _horses: Array[MeshInstance3D] = []
@@ -74,6 +91,8 @@ func _init(panel: Callable, rope: Material, metres: float, size: Vector2) -> voi
 ## How far round it is, in radians, with the white horse in front at 0, and how
 ## fast it goes, from 0 to 1 of its full speed.
 func turn(angle: float, speed: float) -> void:
+	_angle = angle
+	_turn_model()
 	for index: int in HORSES:
 		var at := angle + TAU * index / HORSES
 		var ahead := cos(at)
@@ -96,14 +115,50 @@ func turn(angle: float, speed: float) -> void:
 		_creak.playing = speed > 0.02
 
 
+## Shows the model's horses or, with null, the painted ones.
+func stand(model: StopModel) -> void:
+	_model = model
+	_turning.clear()
+	for picture: MeshInstance3D in _horses + _poles:
+		picture.visible = model == null
+	if model == null:
+		return
+	_ring = model.find_child("carousel*", false, false) as Node3D
+	for node: Node in _ring.get_children():
+		if node.name != FALLEN:
+			var horse := String(node.name).begins_with("tripo_horse")
+			_turning.append([node, (node as Node3D).transform, float(node.get_index()) * 2.1 if horse else NAN])
+	_turn_model()
+
+
+func _turn_model() -> void:
+	if _model == null:
+		return
+	var spin := Transform3D(Basis(Vector3.UP, _angle - PI))
+	for entry: Array in _turning:
+		var node: Node3D = entry[0]
+		node.transform = spin * (entry[1] as Transform3D)
+		var phase: float = entry[2]
+		if not is_nan(phase):
+			node.position.y += RISE * (sin(_angle * 3.0 + phase) - sin(PI * 3.0 + phase))
+	_model.carry_lights(_ring.position, _angle - PI)
+	for rope: MeshInstance3D in [_straps, _knots]:
+		tie(rope, _angle)
+
+
 ## Where the mask is tied to the white horse's pole.
 func tied_at(angle: float) -> Vector3:
+	if _model != null:
+		return _ring.transform * ((_ring.get_node(CARRIER) as Node3D).transform * Vector3(0.0, RIDER_FACE, 0.0)) - position
 	return _point(MIDDLE.x + RADIUS * sin(angle), foot_of(angle) - TIED_HEIGHT * near_size(angle) + _bob(angle, 0), _poles[0].position.z)
 
 
 ## Puts a piece of the mask on the pole, facing out of the carousel.
 func tie(mesh: MeshInstance3D, angle: float) -> void:
-	face(mesh, angle, near_size(angle), PRESSED)
+	if _model != null:
+		face(mesh, angle, SOLID_SIZE)
+	else:
+		face(mesh, angle, near_size(angle), PRESSED)
 	mesh.position = tied_at(angle)
 
 

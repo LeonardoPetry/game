@@ -9,7 +9,7 @@
 // The foot goes into the fog, as the ground and the layers do at the road's end.
 // Left out on purpose: the red accent of the moon (docs/arquitetura.md, 9).
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform sampler2D image : source_color, filter_nearest;
 // The lightning's light, as in stage_panel.gdshader.

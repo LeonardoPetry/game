@@ -235,8 +235,11 @@ func _measure() -> void:
 	_target = &""
 	var nearest := INF
 	for id: StringName in Game.rules.finds_to_hook():
-		var miss := _view.find_spot(id).distance_to(_landing)
+		var spot := _view.find_spot(id)
+		var at := _view.aimed_at(_lens, spot.z if spot != StopView.OUT_OF_REACH else NAN)
+		var miss := spot.distance_to(at)
 		if miss < nearest:
+			_landing = at
 			nearest = miss
 			_target = id
 			_quality = aim_quality(miss, Game.content.find(id).height)
