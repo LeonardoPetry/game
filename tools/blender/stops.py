@@ -166,6 +166,7 @@ def horse(k, at, mat, trim, gallop=0.0):
 
 
 def carousel():
+    """Built by carousel.py, which stands Tripo's horse where horse() is called."""
     k = Kit("carousel")
     far, n = 3.9, 18
 
@@ -406,7 +407,7 @@ def banner_pole():
     k.write(reach=0.7)
 
 
-PROPS = {"lost_mask": lost_mask, "banner_pole": banner_pole, "mask_theater": mask_theater, "carousel": carousel, "ferris_wheel": ferris_wheel, "booth": booth,
+PROPS = {"lost_mask": lost_mask, "banner_pole": banner_pole, "mask_theater": mask_theater, "ferris_wheel": ferris_wheel, "booth": booth,
          "wagon": lambda: wagon(False), "wagon_lit": lambda: wagon(True)}
 
 if __name__ == "__main__":
