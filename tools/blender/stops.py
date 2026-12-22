@@ -78,6 +78,7 @@ def lantern(k, at):
 
 
 def mask_theater():
+    """Built by theater.py, which hangs Tripo's mask where face_mask() is called."""
     k = Kit("mask_theater")
     theater_booth(k)
     theater_dressing(k)
@@ -417,7 +418,7 @@ def banner_pole():
     k.write(reach=0.7)
 
 
-PROPS = {"lost_mask": lost_mask, "banner_pole": banner_pole, "mask_theater": mask_theater, "ferris_wheel": ferris_wheel, "booth": booth,
+PROPS = {"lost_mask": lost_mask, "banner_pole": banner_pole, "ferris_wheel": ferris_wheel, "booth": booth,
          "wagon": lambda: wagon(False), "wagon_lit": lambda: wagon(True)}
 
 if __name__ == "__main__":

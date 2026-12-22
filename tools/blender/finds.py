@@ -1,4 +1,4 @@
-# PROTOTYPE (card #184), not for main: the six finds of the Feira in 3D, after
+# PROTOTYPE (card #184), not for main: the finds of the Feira in 3D, after
 # their pictures (assets/graphics/finds/), for the stops in 3D. Each is as large
 # as its picture is drawn (FindDef.height), its origin is the picture's middle and
 # it faces -Y (the game's +Z, toward the carriage), so the hook aims at the same
@@ -16,12 +16,12 @@ from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(__file__))
 import camp  # noqa: E402
 import common as c  # noqa: E402
-import stops  # noqa: E402
 from camp import Kit  # noqa: E402
 
 camp.FOLDER = os.path.join(c.ROOT, "assets", "graphics", "finds")
 T, R = Matrix.Translation, Matrix.Rotation
 STAND = R(math.pi / 2, 4, "X")
+LEAN = R(-0.12, 4, "X")
 
 
 def finish(k):
@@ -34,23 +34,11 @@ def lathe(k, at, profile, mat, sides=14):
     return k.tube([(x, y, z + h) for _, h in profile], [r for r, _ in profile], mat, sides=sides)
 
 
-def mask():
-    """The grinning one: longer and wider awake than the theatre's own."""
-    k = Kit("mask")
-    lean = R(-0.12, 4, "X")
-    stops.face_mask(k, lean @ STAND, 1.95)
-    front = lean @ STAND @ Matrix.Scale(1.95, 4)
-    k.tube([front @ Vector(p) for p in ((0, 0.05, 0.07), (0, 0.0, 0.092), (0, -0.022, 0.098), (0, -0.03, 0.074))], [0.012, 0.022, 0.028, 0.012], k.mask, sides=7)
+def ribbons(k):
+    """Of the mask to take, whose face is Tripo's (theater.py builds it)."""
     for s in (-1, 1):
-        brow = [front @ Vector(p) for p in ((s * 0.012, 0.062, 0.079), (s * 0.045, 0.082, 0.072), (s * 0.08, 0.062, 0.05))]
-        k.tube(brow, [0.013, 0.018, 0.008], k.mask, sides=6)
-        k.tube([front @ Vector(p) for p in ((s * 0.03, -0.02, 0.078), (s * 0.062, -0.03, 0.062), (s * 0.066, -0.055, 0.052))], [0.01, 0.02, 0.008], k.mask, sides=6)
         ribbon = lambda u, v, s=s: Vector((s * (0.19 + 0.05 * v + 0.02 * math.sin(v * 5)) + (u - 0.5) * 0.03, 0.03, 0.05 - v * 0.3))  # noqa: E731
         k.sheet(ribbon, 1, 8, k.cloth_dark)
-    # A crack from the brow down.
-    crack = [front @ Vector(p) for p in ((0.03, 0.135, 0.036), (0.022, 0.11, 0.054), (0.04, 0.09, 0.064), (0.032, 0.066, 0.076))]
-    k.tube(crack, [0.004, 0.006, 0.006, 0.003], k.black, sides=4)
-    finish(k)
 
 
 def page():
@@ -149,7 +137,7 @@ def food():
     finish(k)
 
 
-FINDS = {"mask": mask, "page": page, "medicine": medicine, "candles": candles, "lamp_oil": lamp_oil, "food": food}
+FINDS = {"page": page, "medicine": medicine, "candles": candles, "lamp_oil": lamp_oil, "food": food}
 
 if __name__ == "__main__":
     named = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
