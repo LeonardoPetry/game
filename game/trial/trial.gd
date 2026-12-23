@@ -49,9 +49,9 @@ const DUST_FROM := 0.65
 ## When he takes someone unseen: how long the light is low, and how long the words
 ## that say who it was stay.
 const DIM := 1.4
-## Whoever is watched at the door as he takes them goes in a blink of black: in the
-## gloom alone they would vanish before the player's eyes. Too short to be read as
-## the player's own end.
+## Whoever is at the door goes in a blink of black: in the gloom alone they would
+## vanish before the eyes of a player at the gap, at the periscope or just facing the
+## door left ajar. Too short to be read as the player's own end.
 const BLINK := 0.25
 ## Clicks of the ratchet in all of the rope, and how strained it is when the words
 ## at the top say to let go.
@@ -488,7 +488,9 @@ func _take_someone(delta: float) -> void:
 		_note("levou quem batia: %s" % at_door)
 		_stop_waiting()
 		_dim_the_light()
-		_carriage.set(&"blackout", _posts.post() == RunState.POST_DOOR)
+		_carriage.set(&"blackout", true)
+		# The carriage has already drawn its light for this frame, and the figure goes now.
+		_carriage.call(&"_process", 0.0)
 		_lose(at_door)
 		return
 	var on_step := Game.rules.travellers(VisitorInstance.ON_STEP)
@@ -535,8 +537,8 @@ func _stop_waiting() -> void:
 		_give_back_the_screen()
 
 
-# The one outside is out of the player's sight: the light sinks, and there is a scream.
-# Never all black, which is the player's own end: Leonardo took it for his (22/12).
+# He takes the one outside, with no scene to show it: the light sinks, and there is a
+# scream. Not all black for as long as this: Leonardo took it for his own end (22/12).
 func _dim_the_light() -> void:
 	_dim_left = DIM
 	_carriage.set(&"dimmed", true)

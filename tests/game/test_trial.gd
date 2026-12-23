@@ -197,21 +197,21 @@ func test_leaving_with_the_mask_ends_the_stretch() -> void:
 	await _to_the_stop()
 	_take_the_mask()
 	_trial.pursuer.distance = 20.0
-	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_leave_the_carousel()
 	assert_eq(_trial.part, Part.ROAD_OUT)
 	assert_almost_eq(_trial.pursuer.distance, 20.0 + _trial.tuning.lead_on_leaving, 1.0, "leaving gains some road on him")
 	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
 	assert_eq(_trial._end_text.text, "ui.trial.end_with_mask")
 
 
-# Leonardo's game on 22/12: he took the lamplighter 0.3 s before the road ran out, and
+# REGRESSÃO — Leonardo's game on 22/12: he took the lamplighter 0.3 s before the road ran out, and
 # the words of the end came over the scene.
 func test_the_end_of_the_road_waits_for_the_one_being_taken() -> void:
 	await _to_the_stop()
-	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_leave_the_carousel()
 	_trial.pursuer.distance = 0.01
 	assert_true(await _until(func() -> bool: return _trial._taking))
-	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	_end_the_road()
 	var cut := [false]
 	assert_true(await _until(func() -> bool:
 		cut[0] = cut[0] or (_trial.part == Part.OVER and _trial._taken_scene.playing())
@@ -220,13 +220,15 @@ func test_the_end_of_the_road_waits_for_the_one_being_taken() -> void:
 	assert_eq(_trial._end_text.text, "ui.trial.end_without_mask", "and then the stretch ends")
 
 
+# REGRESSÃO — review of #153's fixes, down to the blink of dark: the end covered the words,
+# or never came, and the light went the wrong way.
 func test_what_became_of_the_one_taken_can_be_read_before_the_end() -> void:
 	await _to_the_stop()
-	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_leave_the_carousel()
 	_someone_on_the_step()
 	_trial.pursuer.distance = 0.01
 	assert_true(await _until(func() -> bool: return _trial._dim_left > 0.0))
-	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	_end_the_road()
 	assert_true(await _until(func() -> bool: return _trial._said.has("ui.trial.says_taken")))
 	var said_at := _trial._time
 	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
@@ -235,10 +237,10 @@ func test_what_became_of_the_one_taken_can_be_read_before_the_end() -> void:
 
 func test_after_the_scene_the_words_say_who_was_taken_before_the_end() -> void:
 	await _to_the_stop()
-	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_leave_the_carousel()
 	_trial.pursuer.distance = 0.01
 	assert_true(await _until(func() -> bool: return _trial._taking))
-	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	_end_the_road()
 	assert_true(await _until(func() -> bool: return not _trial._taking))
 	var back_at := _trial._time
 	assert_string_contains(_trial.goal(), tr("visitor.lamplighter.name"))
@@ -248,9 +250,9 @@ func test_after_the_scene_the_words_say_who_was_taken_before_the_end() -> void:
 
 func test_nobody_is_taken_once_the_stretch_is_over() -> void:
 	await _to_the_stop()
-	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_leave_the_carousel()
 	_trial.pursuer.distance = 0.01
-	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	_end_the_road()
 	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
 	assert_false(_trial._taken_scene.playing(), "not in the frame the end came either")
 
@@ -275,14 +277,16 @@ func test_with_the_lantern_lit_the_cabin_does_not_brighten_as_he_takes_someone()
 	assert_lte(ambient.ambient_light_energy, lit)
 
 
-func test_whoever_is_watched_at_the_door_goes_in_a_blink_of_dark() -> void:
+func test_whoever_is_at_the_door_goes_in_a_blink_of_dark() -> void:
+	var ambient: Environment = _trial._carriage.get(&"_ambient")
 	await _to_the_stop()
 	_trial._at_stop = 2000.0
 	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == TrialScene.KNOCKER))
-	assert_true(_trial._posts.enter(RunState.POST_DOOR))
+	# On foot: the gap and the periscope show them as well as the door's post.
 	_trial.pursuer.distance = 0.01
 	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == &""))
 	assert_true(_trial._carriage.get(&"blackout"), "nobody sees them vanish")
+	assert_eq(ambient.ambient_light_energy, 0.0, "dark in the very frame they go")
 	assert_true(await _until(func() -> bool: return not _trial._carriage.get(&"blackout")))
 	assert_true(_trial._carriage.get(&"dimmed"), "a blink, and then the gloom")
 
@@ -312,15 +316,15 @@ func test_the_goal_goes_from_the_look_to_the_way_out() -> void:
 	assert_eq(_trial.goal(), tr("ui.trial.goal_fish"))
 
 
-# Leonardo's game on 22/12: with the lantern out, the bride was taken in a picture all
+# REGRESSÃO — Leonardo's game on 22/12: with the lantern out, the bride was taken in a picture all
 # black, as at the player's own end, and he thought he had died.
-func test_whoever_is_outside_is_taken_in_the_gloom_and_never_in_the_black() -> void:
+func test_whoever_is_outside_is_taken_in_the_gloom_and_not_in_the_black() -> void:
 	assert_true(Game.submit(PutOutLantern.new()))
 	var ambient: Environment = _trial._carriage.get(&"_ambient")
 	assert_true(await _until(func() -> bool: return ambient.ambient_light_energy > 1.0), "the eyes are used to the dark")
 	_trial._dim_the_light()
 	await wait_process_frames(2)
-	assert_false(_trial._carriage.get(&"blackout"), "the black is only the player's end")
+	assert_false(_trial._carriage.get(&"blackout"), "a gloom, not the black he took for his own end")
 	assert_between(ambient.ambient_light_energy, 0.7, 0.95, "darker than with the lantern out, and still a cabin")
 	assert_true(await _until(func() -> bool: return ambient.ambient_light_energy > 1.0), "the light comes back")
 
@@ -366,6 +370,14 @@ func _someone_on_the_step() -> void:
 	knocker.knock_again()
 	assert_true(Game.submit(OpenDoor.new(TrialScene.KNOCKER)))
 	knocker.place = VisitorInstance.ON_STEP
+
+
+func _leave_the_carousel() -> void:
+	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+
+
+func _end_the_road() -> void:
+	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
 
 
 func _take_the_mask() -> void:
