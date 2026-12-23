@@ -116,6 +116,25 @@ func test_the_glints_blink_with_the_eyes_and_go_with_the_lantern() -> void:
 	_carriage.call(&"approach_door", true)
 	_carriage.call(&"approach_door", false)
 	assert_false(_glints_seen(), "shining at a lantern carried away")
+	# Back at the door the lantern goes up again (review of #73).
+	_carriage.call(&"approach_door", true)
+	assert_true(_glints_seen(), "dark under a lantern raised again")
+
+
+# REGRESSÃO — review of #73: the glints are fixed to the planks, so whoever was
+# turned away walked off and left their eyes shining on the door for seconds.
+func test_the_glints_go_as_the_visitor_walks_away() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	Game.submit(HoldDoor.new(TEST_VISITOR))
+	var portrait := _carriage.get_node("Portrait") as Portrait
+	portrait.set(&"_blink_left", 0.0)
+	assert_eq(portrait.leave_offset(), Vector3.ZERO, "already walking")
+	assert_true(_glints_seen(), "gone before they moved")
+	var total: float = portrait.get(&"_leaving_total")
+	portrait.set(&"_leaving_left", total * 0.1)
+	assert_ne(portrait.leave_offset(), Vector3.ZERO, "not walking yet")
+	assert_false(_glints_seen(), "eyes left behind on the door")
 
 
 # The closed door muffles whoever speaks beyond it, and the gap lets the voice

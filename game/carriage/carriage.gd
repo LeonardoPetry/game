@@ -366,7 +366,7 @@ func _process(delta: float) -> void:
 	_lantern_flame.scale = Vector3.ONE * size
 	_lantern_flame.position.y = _flame_base + _flame_half_height * size
 	# Ajar, the eyes themselves are in sight, and a lantern carried off lights none.
-	_eye_glints.visible = _portrait.eyes_glint() and _raised_beside_door() and door_swing() == 0.0 and not blackout
+	_eye_glints.visible = _portrait.eyes_glint() and _lantern_beside_door() and door_swing() == 0.0 and not blackout
 	# Relit, the flame's light is alone at once: the two together would show more
 	# oil than there is.
 	if blackout:
@@ -436,6 +436,12 @@ func lantern_can_be_taken() -> bool:
 # never carried it away from the door.
 func _raised_beside_door() -> bool:
 	return _lantern_raised and not _raise_carried_off
+
+
+# Whether the lantern is up beside the door now, held there by the player at the
+# door or left there by the core's raise: where _settle takes it.
+func _lantern_beside_door() -> bool:
+	return _lantern_raised and _at_door if lantern_in_hand else _raised_beside_door()
 
 
 ## How far open the door is going, in radians: 0 shut, more ajar, most wide open.
