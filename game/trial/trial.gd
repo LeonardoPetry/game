@@ -362,9 +362,16 @@ func _watch_the_road() -> void:
 	if part == Part.ROAD_IN and _view.halted():
 		part = Part.STOP
 		_note("chegou ao carrossel, ele a %.0f s" % pursuer.distance)
-	elif part == Part.ROAD_OUT and not _stage.riding:
+	elif part == Part.ROAD_OUT and not _stage.riding and not _someone_is_going():
 		var with_mask := Game.rules.state.facts.count(FactTypes.FIND_COLLECTED, {"find": MASK}) > 0
 		_finish("ui.trial.end_with_mask" if with_mask else "ui.trial.end_without_mask")
+
+
+# The end waits for it: in Leonardo's game (22/12) the road ran out 0.3 s after he took
+# the lamplighter, and its words covered the scene. _waited: he is at the door, and
+# the scene cannot begin yet.
+func _someone_is_going() -> bool:
+	return _taking or _dim_left > 0.0 or _waited > 0.0
 
 
 func _be_at_the_stop(delta: float) -> void:

@@ -204,6 +204,33 @@ func test_leaving_with_the_mask_ends_the_stretch() -> void:
 	assert_eq(_trial._end_text.text, "ui.trial.end_with_mask")
 
 
+# Leonardo's game on 22/12: he took the lamplighter 0.3 s before the road ran out, and
+# the words of the end came over the scene.
+func test_the_end_of_the_road_waits_for_the_one_being_taken() -> void:
+	await _to_the_stop()
+	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial._taking))
+	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	var cut := [false]
+	assert_true(await _until(func() -> bool:
+		cut[0] = cut[0] or (_trial.part == Part.OVER and _trial._taken_scene.playing())
+		return _trial.part == Part.OVER))
+	assert_false(cut[0], "the scene plays to its end")
+	assert_eq(_trial._end_text.text, "ui.trial.end_without_mask", "and then the stretch ends")
+
+
+func test_the_end_of_the_road_waits_for_the_light_to_come_back() -> void:
+	await _to_the_stop()
+	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_trial._dim_the_light()
+	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	await wait_process_frames(2)
+	assert_eq(_trial.part, Part.ROAD_OUT, "not over the scream")
+	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
+	assert_false(_trial._carriage.get(&"dimmed"))
+
+
 # Matheus's game on 22/12: he took the mask and left before the knock, and played the
 # stretch without its door.
 func test_whoever_is_quick_with_the_mask_still_hears_the_knock() -> void:
