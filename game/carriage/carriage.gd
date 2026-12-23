@@ -132,7 +132,8 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 const DARK_AMBIENT := 1.1
 const DARK_RATE := 2.0
 ## The ambient light while the light is dimmed (card #153). Picked by the picture: at
-## 0.4, with the lantern out, it still looked all black.
+## 0.4, with the lantern out, it still looked all black. With a flame, the flame alone
+## sinks: this is far more than the cabin's light with one.
 const DIMMED_AMBIENT := 0.8
 ## How far from the middle of the cabin (to each side, and up from the floor)
 ## the lantern in hand may be: the relief of the walls comes in to 1.135 m and
@@ -362,7 +363,7 @@ func _process(delta: float) -> void:
 	# oil than there is.
 	if blackout:
 		_ambient.ambient_light_energy = 0.0
-	elif dimmed:
+	elif dimmed and _flame == RunRules.FLAME_OUT:
 		_ambient.ambient_light_energy = DIMMED_AMBIENT
 	elif _flame == RunRules.FLAME_OUT:
 		_ambient.ambient_light_energy = lerpf(_ambient.ambient_light_energy, DARK_AMBIENT, 1.0 - exp(-DARK_RATE * delta))

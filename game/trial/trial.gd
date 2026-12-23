@@ -49,11 +49,17 @@ const DUST_FROM := 0.65
 ## When he takes someone unseen: how long the light is low, and how long the words
 ## that say who it was stay.
 const DIM := 1.4
+## Whoever is watched at the door as he takes them goes in a blink of black: in the
+## gloom alone they would vanish before the player's eyes. Too short to be read as
+## the player's own end.
+const BLINK := 0.25
 ## Clicks of the ratchet in all of the rope, and how strained it is when the words
 ## at the top say to let go.
 const TEETH := 80.0
 const LET_GO_FROM := 0.35
 const TOLD := 6.0
+## The same after the bench's scene, which already showed it.
+const TOLD_AFTER_SCENE := 3.0
 ## Seconds the stretch waits for a moment in which the scene can play (the player
 ## on the way to a seat, a rider not yet on theirs) before taking them unseen.
 const PATIENCE := 4.0
@@ -207,6 +213,8 @@ func _process(delta: float) -> void:
 		_end_the_player(delta)
 		return
 	_watch_the_road()
+	if part == Part.OVER:
+		return
 	_bring_the_light_back(delta)
 	if peeking:
 		_peeked += delta
@@ -368,10 +376,11 @@ func _watch_the_road() -> void:
 
 
 # The end waits for it: in Leonardo's game (22/12) the road ran out 0.3 s after he took
-# the lamplighter, and its words covered the scene. _waited: he is at the door, and
-# the scene cannot begin yet.
+# the lamplighter, and its words covered the scene. It waits too for the words that say
+# who was taken to be read, and while he is at the door and the scene cannot begin
+# yet (_waited).
 func _someone_is_going() -> bool:
-	return _taking or _dim_left > 0.0 or _waited > 0.0
+	return _taking or _told_left > 0.0 or _waited > 0.0
 
 
 func _be_at_the_stop(delta: float) -> void:
@@ -477,12 +486,15 @@ func _take_someone(delta: float) -> void:
 	var at_door := Game.rules.visitor_at_door()
 	if at_door != &"":
 		_note("levou quem batia: %s" % at_door)
+		_stop_waiting()
 		_dim_the_light()
+		_carriage.set(&"blackout", _posts.post() == RunState.POST_DOOR)
 		_lose(at_door)
 		return
 	var on_step := Game.rules.travellers(VisitorInstance.ON_STEP)
 	if not on_step.is_empty():
 		_note("levou do estribo: %s" % on_step[0])
+		_stop_waiting()
 		_dim_the_light()
 		_lose(on_step[0])
 		return
@@ -515,6 +527,14 @@ func _take_someone(delta: float) -> void:
 		_give_back_the_screen()
 
 
+# He took someone else while the bench's scene could not begin: the screen it had
+# cleared goes back, and the road may end.
+func _stop_waiting() -> void:
+	if _waited > 0.0:
+		_waited = 0.0
+		_give_back_the_screen()
+
+
 # The one outside is out of the player's sight: the light sinks, and there is a scream.
 # Never all black, which is the player's own end: Leonardo took it for his (22/12).
 func _dim_the_light() -> void:
@@ -528,6 +548,8 @@ func _bring_the_light_back(delta: float) -> void:
 	if _dim_left <= 0.0:
 		return
 	_dim_left -= delta
+	if _dim_left <= DIM - BLINK:
+		_carriage.set(&"blackout", false)
 	if _dim_left <= 0.0:
 		_carriage.set(&"dimmed", false)
 		_say("ui.trial.says_taken")
@@ -574,6 +596,7 @@ func _give_back_the_screen() -> void:
 
 func _on_scene_ended() -> void:
 	_taking = false
+	_told_left = TOLD_AFTER_SCENE
 	_give_back_the_screen()
 
 
