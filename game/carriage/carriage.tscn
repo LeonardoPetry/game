@@ -167,6 +167,14 @@ material = SubResource("StandardMaterial3D_flame")
 radius = 0.015
 height = 0.04
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eye_glint"]
+shading_mode = 0
+albedo_color = Color(0.96, 0.9, 0.78, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_eye_glint"]
+material = SubResource("StandardMaterial3D_eye_glint")
+size = Vector2(0.01, 0.016)
+
 [node name="Carriage" type="Node3D"]
 script = ExtResource("1_carriage")
 
@@ -269,6 +277,20 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0, -1.025)
 
 [node name="DoorLeaf" parent="Cabin/DoorHinge" instance=ExtResource("21_door_model")]
+
+[node name="EyeGlints" type="Node3D" parent="Cabin/DoorHinge"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Left" type="MeshInstance3D" parent="Cabin/DoorHinge/EyeGlints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 1.25, 0.024)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_eye_glint")
+
+[node name="Right" type="MeshInstance3D" parent="Cabin/DoorHinge/EyeGlints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.355, 1.25, 0.024)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_eye_glint")
 
 [node name="LanternRest" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true

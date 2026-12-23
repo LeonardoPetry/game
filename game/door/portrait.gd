@@ -177,6 +177,12 @@ func _process(delta: float) -> void:
 	_apply()
 
 
+## Whether the eyes catch the lantern now, from where the visitor stood at the
+## door: they shine, are not in a blink, and the visitor has not walked off.
+func eyes_glint() -> bool:
+	return eyes_shine and _blink_left <= 0.0 and leave_offset() == Vector3.ZERO
+
+
 ## The lightning's light `seconds` after the strike.
 static func flash_at(seconds: float) -> float:
 	if seconds < 0.0 or seconds >= FLASH_STEPS[-1].x:

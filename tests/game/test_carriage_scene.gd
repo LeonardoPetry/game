@@ -18,6 +18,7 @@ const TEST_VISITOR := &"visitor.test_knocker"
 const DOOR_GAP := &"investigation.door_gap"
 const LANTERN := &"investigation.lantern"
 const WAIT := &"investigation.wait"
+const EYE_SHINE := &"tell.eye_shine"
 const Carriage := preload("res://game/carriage/carriage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 const DOOR_CONTENT: Array[String] = ["res://content/door", "res://content/balance"]
@@ -75,6 +76,94 @@ func test_the_gap_shuts_when_the_visitor_leaves_the_door() -> void:
 	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME), FRAME)
 	_settle()
 	assert_almost_eq(_door_angle(), 0.0, 0.001)
+
+
+# REGRESSÃO — card #73: raised at a shut door, the lantern counted the shine as
+# seen while the player saw nothing. It now glints between the planks.
+func test_the_lantern_at_the_shut_door_shows_the_eyes_shine_between_the_planks() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	_settle()
+	assert_false(_glints_seen(), "shining before the lantern")
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	assert_has(Game.rules.seen_tells(TEST_VISITOR), EYE_SHINE)
+	assert_true(_glints_seen(), "the core counted a shine nobody saw")
+
+
+func test_eyes_that_do_not_shine_show_nothing_between_the_planks() -> void:
+	_let_the_visitor_show([&"tell.no_breath"])
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	assert_false(_glints_seen(), "a lantern alone tells nothing")
+
+
+# Ajar, the player sees the eyes themselves: the glints would be a second pair.
+func test_the_gap_takes_the_glints_off_the_planks() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	assert_eq(Game.rules.visitor_at_door(), TEST_VISITOR, "gone before the gap could show")
+	assert_false(_glints_seen(), "two pairs of eyes")
+
+
+func test_the_glints_blink_with_the_eyes_and_go_with_the_lantern() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	var portrait := _carriage.get_node("Portrait") as Portrait
+	portrait.set(&"_blink_left", Portrait.BLINK_TIME)
+	assert_false(_glints_seen(), "open while the eyes are shut")
+	portrait.set(&"_blink_left", 0.0)
+	assert_true(_glints_seen())
+	_carriage.set(&"lantern_in_hand", true)
+	_carriage.call(&"approach_door", true)
+	_carriage.call(&"approach_door", false)
+	assert_false(_glints_seen(), "shining at a lantern carried away")
+
+
+# REGRESSÃO — review of #73: back at the door the lantern went up again, but the
+# eyes stayed dark for the rest of the encounter.
+func test_the_glints_come_back_with_the_lantern_raised_again() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	_carriage.set(&"lantern_in_hand", true)
+	_carriage.call(&"approach_door", true)
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_carriage.call(&"approach_door", false)
+	_carriage.call(&"approach_door", true)
+	assert_true(_glints_seen(), "dark under a lantern raised again")
+
+
+# REGRESSÃO — checklist of #73: the hands take the lantern down to hold the map,
+# and the eyes went on shining at a light that was no longer there.
+func test_the_glints_go_while_the_hands_hold_the_map() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	_carriage.set(&"lantern_in_hand", true)
+	_carriage.call(&"approach_door", true)
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_carriage.set(&"hands_on_map", true)
+	assert_false(_glints_seen(), "shining at a lowered lantern")
+	_carriage.set(&"hands_on_map", false)
+	assert_true(_glints_seen(), "dark after the map")
+
+
+func test_the_blackout_puts_the_glints_out() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_carriage.set(&"blackout", true)
+	assert_false(_glints_seen(), "a light in the blackout")
+
+
+# REGRESSÃO — review of #73: the glints are fixed to the planks, so whoever was
+# turned away walked off and left their eyes shining on the door for seconds.
+func test_the_glints_go_as_the_visitor_walks_away() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	Game.submit(HoldDoor.new(TEST_VISITOR))
+	var portrait := _carriage.get_node("Portrait") as Portrait
+	portrait.set(&"_blink_left", 0.0)
+	assert_eq(portrait.leave_offset(), Vector3.ZERO, "already walking")
+	assert_true(_glints_seen(), "gone before they moved")
+	var total: float = portrait.get(&"_leaving_total")
+	portrait.set(&"_leaving_left", total * 0.1)
+	assert_ne(portrait.leave_offset(), Vector3.ZERO, "not walking yet")
+	assert_false(_glints_seen(), "eyes left behind on the door")
 
 
 # The closed door muffles whoever speaks beyond it, and the gap lets the voice
@@ -638,6 +727,19 @@ func _door_cutoff() -> float:
 
 func _cutoff(bus: StringName) -> float:
 	return (AudioServer.get_bus_effect(AudioServer.get_bus_index(bus), 0) as AudioEffectLowPassFilter).cutoff_hz
+
+
+# The visitor at the door as an impostor drawn with these tells.
+func _let_the_visitor_show(tells: Array[StringName]) -> void:
+	var visitor: VisitorInstance = Game.rules.state.visitors[TEST_VISITOR]
+	visitor.nature = VisitorInstance.IMPOSTOR
+	visitor.tells = tells
+
+
+# Asked after one short frame, which is too little for the eyes to blink again.
+func _glints_seen() -> bool:
+	_carriage.call(&"_process", 0.001)
+	return (_carriage.find_child("EyeGlints") as Node3D).is_visible_in_tree()
 
 
 func _door_angle() -> float:
