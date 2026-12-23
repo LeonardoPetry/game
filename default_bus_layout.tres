@@ -1,10 +1,10 @@
 [gd_resource type="AudioBusLayout" format=3 uid="uid://c8gscy1ycihu6"]
 
-[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_j3pel"]
-cutoff_hz = 800.0
-
 [sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_outside"]
 cutoff_hz = 1200.0
+
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_j3pel"]
+cutoff_hz = 800.0
 
 [sub_resource type="AudioEffectReverb" id="AudioEffectReverb_voices"]
 predelay_msec = 40.0
