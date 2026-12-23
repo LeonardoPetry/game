@@ -1,5 +1,8 @@
 [gd_resource type="AudioBusLayout" format=3 uid="uid://c8gscy1ycihu6"]
 
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_outside"]
+cutoff_hz = 1200.0
+
 [sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_j3pel"]
 cutoff_hz = 800.0
 
@@ -25,6 +28,8 @@ bus/2/mute = false
 bus/2/bypass_fx = false
 bus/2/volume_db = 0.0
 bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("AudioEffectLowPassFilter_outside")
+bus/2/effect/0/enabled = true
 bus/3/name = &"Interior"
 bus/3/solo = false
 bus/3/mute = false

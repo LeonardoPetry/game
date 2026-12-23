@@ -88,6 +88,11 @@ func test_the_muffle_opens_with_the_door() -> void:
 	assert_almost_eq(halfway, sqrt(Carriage.MUFFLE_SHUT_HZ * Carriage.MUFFLE_GAP_HZ), 0.01, "halfway in degrees is halfway in octaves")
 	assert_almost_eq(Carriage.muffle_cutoff(-0.2), Carriage.MUFFLE_SHUT_HZ, 0.01, "a knock's shake past shut")
 	assert_almost_eq(Carriage.muffle_cutoff(Carriage.OPEN_ANGLE + 0.2), Carriage.MUFFLE_OPEN_HZ, 0.01, "a shake past open")
+	# The outside starts from its own cutoff and meets the voice's at the gap.
+	var shut := Carriage.OUTSIDE_SHUT_HZ
+	assert_almost_eq(Carriage.muffle_cutoff(0.0, shut), shut, 0.01)
+	assert_almost_eq(Carriage.muffle_cutoff(Carriage.GAP_ANGLE * 0.5, shut), sqrt(shut * Carriage.MUFFLE_GAP_HZ), 0.01)
+	assert_almost_eq(Carriage.muffle_cutoff(Carriage.GAP_ANGLE, shut), Carriage.MUFFLE_GAP_HZ, 0.01)
 
 
 func test_the_gap_lets_the_voice_through_and_shut_muffles_it_again() -> void:
@@ -110,6 +115,28 @@ func test_a_carriage_that_leaves_muffles_the_door_again() -> void:
 	_settle()
 	_carriage.free()
 	assert_almost_eq(_door_cutoff(), Carriage.MUFFLE_SHUT_HZ, 1.0)
+
+
+# REGRESSÃO — card #189: the rain and the wind sounded with the door shut as with
+# it open. They come in by the same door, dulled less than the voice: the steps on
+# the roof and the scream are heard with it shut.
+func test_the_outside_is_muffled_until_the_door_opens() -> void:
+	_settle()
+	assert_almost_eq(_cutoff(&"Exterior"), Carriage.OUTSIDE_SHUT_HZ, 1.0)
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	assert_gt(_cutoff(&"Exterior"), Carriage.MUFFLE_GAP_HZ * 0.9, "the gap did not let the outside in")
+	Game.submit(HoldDoor.new(TEST_VISITOR))
+	simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME), FRAME)
+	_settle()
+	assert_almost_eq(_cutoff(&"Exterior"), Carriage.OUTSIDE_SHUT_HZ, 1.0)
+
+
+func test_a_carriage_that_leaves_muffles_the_outside_again() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	_settle()
+	_carriage.free()
+	assert_almost_eq(_cutoff(&"Exterior"), Carriage.OUTSIDE_SHUT_HZ, 1.0)
 
 
 func test_the_lantern_is_raised_toward_the_door_and_lowered_after() -> void:
@@ -606,8 +633,11 @@ func _flame_base(flame: MeshInstance3D) -> float:
 
 
 func _door_cutoff() -> float:
-	var bus := AudioServer.get_bus_index(&"Door")
-	return (AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter).cutoff_hz
+	return _cutoff(&"Door")
+
+
+func _cutoff(bus: StringName) -> float:
+	return (AudioServer.get_bus_effect(AudioServer.get_bus_index(bus), 0) as AudioEffectLowPassFilter).cutoff_hz
 
 
 func _door_angle() -> float:
