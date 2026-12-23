@@ -197,11 +197,98 @@ func test_leaving_with_the_mask_ends_the_stretch() -> void:
 	await _to_the_stop()
 	_take_the_mask()
 	_trial.pursuer.distance = 20.0
-	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_leave_the_carousel()
 	assert_eq(_trial.part, Part.ROAD_OUT)
 	assert_almost_eq(_trial.pursuer.distance, 20.0 + _trial.tuning.lead_on_leaving, 1.0, "leaving gains some road on him")
 	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
 	assert_eq(_trial._end_text.text, "ui.trial.end_with_mask")
+
+
+# REGRESSÃO — Leonardo's game on 22/12: he took the lamplighter 0.3 s before the road ran out, and
+# the words of the end came over the scene.
+func test_the_end_of_the_road_waits_for_the_one_being_taken() -> void:
+	await _to_the_stop()
+	_leave_the_carousel()
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial._taking))
+	_end_the_road()
+	var cut := [false]
+	assert_true(await _until(func() -> bool:
+		cut[0] = cut[0] or (_trial.part == Part.OVER and _trial._taken_scene.playing())
+		return _trial.part == Part.OVER))
+	assert_false(cut[0], "the scene plays to its end")
+	assert_eq(_trial._end_text.text, "ui.trial.end_without_mask", "and then the stretch ends")
+
+
+# REGRESSÃO — review of #153's fixes, down to the blink of dark: the end covered the words,
+# or never came, and the light went the wrong way.
+func test_what_became_of_the_one_taken_can_be_read_before_the_end() -> void:
+	await _to_the_stop()
+	_leave_the_carousel()
+	_someone_on_the_step()
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial._dim_left > 0.0))
+	_end_the_road()
+	assert_true(await _until(func() -> bool: return _trial._said.has("ui.trial.says_taken")))
+	var said_at := _trial._time
+	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
+	assert_gt(_trial._time - said_at, 2.5, "the passenger's line has time")
+
+
+func test_after_the_scene_the_words_say_who_was_taken_before_the_end() -> void:
+	await _to_the_stop()
+	_leave_the_carousel()
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial._taking))
+	_end_the_road()
+	assert_true(await _until(func() -> bool: return not _trial._taking))
+	var back_at := _trial._time
+	assert_string_contains(_trial.goal(), tr("visitor.lamplighter.name"))
+	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
+	assert_gt(_trial._time - back_at, 2.0)
+
+
+func test_nobody_is_taken_once_the_stretch_is_over() -> void:
+	await _to_the_stop()
+	_leave_the_carousel()
+	_trial.pursuer.distance = 0.01
+	_end_the_road()
+	assert_true(await _until(func() -> bool: return _trial.part == Part.OVER))
+	assert_false(_trial._taken_scene.playing(), "not in the frame the end came either")
+
+
+func test_a_wait_for_the_scene_ends_when_he_takes_someone_else() -> void:
+	await _to_the_stop()
+	_trial._clear_the_screen()
+	_trial._waited = 1.0
+	_someone_on_the_step()
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial._dim_left > 0.0))
+	assert_eq(_trial._waited, 0.0, "or the road would never end")
+	assert_true(_trial._posts.is_processing(), "the player has the cabin back")
+
+
+func test_with_the_lantern_lit_the_cabin_does_not_brighten_as_he_takes_someone() -> void:
+	var ambient: Environment = _trial._carriage.get(&"_ambient")
+	await wait_process_frames(2)
+	var lit := ambient.ambient_light_energy
+	_trial._dim_the_light()
+	await wait_process_frames(2)
+	assert_lte(ambient.ambient_light_energy, lit)
+
+
+func test_whoever_is_at_the_door_goes_in_a_blink_of_dark() -> void:
+	var ambient: Environment = _trial._carriage.get(&"_ambient")
+	await _to_the_stop()
+	_trial._at_stop = 2000.0
+	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == TrialScene.KNOCKER))
+	# On foot: the gap and the periscope show them as well as the door's post.
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == &""))
+	assert_true(_trial._carriage.get(&"blackout"), "nobody sees them vanish")
+	assert_eq(ambient.ambient_light_energy, 0.0, "dark in the very frame they go")
+	assert_true(await _until(func() -> bool: return not _trial._carriage.get(&"blackout")))
+	assert_true(_trial._carriage.get(&"dimmed"), "a blink, and then the gloom")
 
 
 # Matheus's game on 22/12: he took the mask and left before the knock, and played the
@@ -229,10 +316,30 @@ func test_the_goal_goes_from_the_look_to_the_way_out() -> void:
 	assert_eq(_trial.goal(), tr("ui.trial.goal_fish"))
 
 
-func test_the_light_goes_and_comes_back_when_he_takes_whoever_is_outside() -> void:
-	_trial._go_dark()
-	assert_true(_trial._carriage.get(&"blackout"))
-	assert_true(await _until(func() -> bool: return not _trial._carriage.get(&"blackout")))
+# REGRESSÃO — Leonardo's game on 22/12: with the lantern out, the bride was taken in a picture all
+# black, as at the player's own end, and he thought he had died.
+func test_whoever_is_outside_is_taken_in_the_gloom_and_not_in_the_black() -> void:
+	assert_true(Game.submit(PutOutLantern.new()))
+	var ambient: Environment = _trial._carriage.get(&"_ambient")
+	assert_true(await _until(func() -> bool: return ambient.ambient_light_energy > 1.0), "the eyes are used to the dark")
+	_trial._dim_the_light()
+	await wait_process_frames(2)
+	assert_false(_trial._carriage.get(&"blackout"), "a gloom, not the black he took for his own end")
+	assert_between(ambient.ambient_light_energy, 0.7, 0.95, "darker than with the lantern out, and still a cabin")
+	assert_true(await _until(func() -> bool: return ambient.ambient_light_energy > 1.0), "the light comes back")
+
+
+func test_the_passenger_says_it_was_not_us_once_the_light_is_back() -> void:
+	await _to_the_stop()
+	_trial._at_stop = 2000.0
+	assert_true(await _until(func() -> bool: return Game.rules.visitor_at_door() == TrialScene.KNOCKER))
+	_trial.pursuer.distance = 0.01
+	assert_true(await _until(func() -> bool: return _trial._carriage.get(&"dimmed")))
+	assert_false(_trial._said.has("ui.trial.says_taken"), "not over the scream")
+	assert_true(await _until(func() -> bool: return _trial._said.has("ui.trial.says_taken")))
+	assert_false(_trial._carriage.get(&"dimmed"))
+	assert_string_contains(_trial.goal(), tr("visitor.bride.name"))
+	assert_eq(_trial.part, Part.STOP, "the game goes on")
 
 
 func test_the_map_is_shut_on_the_road_and_open_at_the_stop() -> void:
@@ -255,6 +362,22 @@ func test_it_gives_back_what_it_borrowed() -> void:
 
 func _to_the_stop() -> void:
 	assert_true(await _until(func() -> bool: return _trial.part == Part.STOP), "the carriage reaches the carousel")
+
+
+# In by the door, as in any run, and then out on the step.
+func _someone_on_the_step() -> void:
+	var knocker: VisitorInstance = Game.rules.state.visitors[TrialScene.KNOCKER]
+	knocker.knock_again()
+	assert_true(Game.submit(OpenDoor.new(TrialScene.KNOCKER)))
+	knocker.place = VisitorInstance.ON_STEP
+
+
+func _leave_the_carousel() -> void:
+	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+
+
+func _end_the_road() -> void:
+	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
 
 
 func _take_the_mask() -> void:

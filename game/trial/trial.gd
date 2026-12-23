@@ -46,14 +46,20 @@ const PEEK_FROM := Vector3(0.0, 1.45, -0.55)
 const PEEK_FOV := 50.0
 ## Nearer than this (from 0, far, to 1, at the door), his claps bring dust down.
 const DUST_FROM := 0.65
-## When he takes someone unseen: how long there is no light, and how long the words
+## When he takes someone unseen: how long the light is low, and how long the words
 ## that say who it was stay.
-const DARK := 1.4
+const DIM := 1.4
+## Whoever is at the door goes in a blink of black: in the gloom alone they would
+## vanish before the eyes of a player at the gap, at the periscope or just facing the
+## door left ajar. Too short to be read as the player's own end.
+const BLINK := 0.25
 ## Clicks of the ratchet in all of the rope, and how strained it is when the words
 ## at the top say to let go.
 const TEETH := 80.0
 const LET_GO_FROM := 0.35
 const TOLD := 6.0
+## The same after the bench's scene, which already showed it.
+const TOLD_AFTER_SCENE := 3.0
 ## Seconds the stretch waits for a moment in which the scene can play (the player
 ## on the way to a seat, a rider not yet on theirs) before taking them unseen.
 const PATIENCE := 4.0
@@ -80,7 +86,7 @@ var _was_flame := true
 var _taking := false
 # The chance and the step of something holding the rope, to give back.
 var _hold_was := Vector2.ZERO
-var _dark_left := 0.0
+var _dim_left := 0.0
 var _told_left := 0.0
 var _taken_name := ""
 var _goal := Label.new()
@@ -207,6 +213,8 @@ func _process(delta: float) -> void:
 		_end_the_player(delta)
 		return
 	_watch_the_road()
+	if part == Part.OVER:
+		return
 	_bring_the_light_back(delta)
 	if peeking:
 		_peeked += delta
@@ -248,7 +256,7 @@ func _be_nervous(delta: float) -> void:
 	var fear := 0.0
 	if _time >= tuning.claps_after:
 		var strain := _winch.strain if _view.hook().phase == HookView.Phase.WIND else 0.0
-		fear = Nerves.wanted(pursuer.nearness(), pursuer.bowing(), not Game.rules.lantern_burns(), strain, _taking or _dark_left > 0.0 or part == Part.TAKEN)
+		fear = Nerves.wanted(pursuer.nearness(), pursuer.bowing(), not Game.rules.lantern_burns(), strain, _taking or _dim_left > 0.0 or part == Part.TAKEN)
 	_nerves.follow(fear, not _nobody_at_door(), delta)
 	_nerves.shake(_walker.eyes)
 
@@ -362,9 +370,17 @@ func _watch_the_road() -> void:
 	if part == Part.ROAD_IN and _view.halted():
 		part = Part.STOP
 		_note("chegou ao carrossel, ele a %.0f s" % pursuer.distance)
-	elif part == Part.ROAD_OUT and not _stage.riding:
+	elif part == Part.ROAD_OUT and not _stage.riding and not _someone_is_going():
 		var with_mask := Game.rules.state.facts.count(FactTypes.FIND_COLLECTED, {"find": MASK}) > 0
 		_finish("ui.trial.end_with_mask" if with_mask else "ui.trial.end_without_mask")
+
+
+# The end waits for it: in Leonardo's game (22/12) the road ran out 0.3 s after he took
+# the lamplighter, and its words covered the scene. It waits too for the words that say
+# who was taken to be read, and while he is at the door and the scene cannot begin
+# yet (_waited).
+func _someone_is_going() -> bool:
+	return _taking or _told_left > 0.0 or _waited > 0.0
 
 
 func _be_at_the_stop(delta: float) -> void:
@@ -470,13 +486,18 @@ func _take_someone(delta: float) -> void:
 	var at_door := Game.rules.visitor_at_door()
 	if at_door != &"":
 		_note("levou quem batia: %s" % at_door)
-		_go_dark()
+		_stop_waiting()
+		_dim_the_light()
+		_carriage.set(&"blackout", true)
+		# The carriage has already drawn its light for this frame, and the figure goes now.
+		_carriage.call(&"_process", 0.0)
 		_lose(at_door)
 		return
 	var on_step := Game.rules.travellers(VisitorInstance.ON_STEP)
 	if not on_step.is_empty():
 		_note("levou do estribo: %s" % on_step[0])
-		_go_dark()
+		_stop_waiting()
+		_dim_the_light()
 		_lose(on_step[0])
 		return
 	var inside := Game.rules.travellers(VisitorInstance.INSIDE)
@@ -508,20 +529,32 @@ func _take_someone(delta: float) -> void:
 		_give_back_the_screen()
 
 
-# The one outside is out of the player's sight: the light goes, and there is a scream.
-func _go_dark() -> void:
-	_dark_left = DARK
-	_carriage.set(&"blackout", true)
+# He took someone else while the bench's scene could not begin: the screen it had
+# cleared goes back, and the road may end.
+func _stop_waiting() -> void:
+	if _waited > 0.0:
+		_waited = 0.0
+		_give_back_the_screen()
+
+
+# He takes the one outside, with no scene to show it: the light sinks, and there is a
+# scream. Not all black for as long as this: Leonardo took it for his own end (22/12).
+func _dim_the_light() -> void:
+	_dim_left = DIM
+	_carriage.set(&"dimmed", true)
 	_sounds.play(GameSounds.SCREAM, GameSounds.BEHIND)
 
 
 func _bring_the_light_back(delta: float) -> void:
 	_told_left = maxf(_told_left - delta, 0.0)
-	if _dark_left <= 0.0:
+	if _dim_left <= 0.0:
 		return
-	_dark_left -= delta
-	if _dark_left <= 0.0:
+	_dim_left -= delta
+	if _dim_left <= DIM - BLINK:
 		_carriage.set(&"blackout", false)
+	if _dim_left <= 0.0:
+		_carriage.set(&"dimmed", false)
+		_say("ui.trial.says_taken")
 
 
 func _lose(visitor_id: StringName) -> void:
@@ -565,6 +598,7 @@ func _give_back_the_screen() -> void:
 
 func _on_scene_ended() -> void:
 	_taking = false
+	_told_left = TOLD_AFTER_SCENE
 	_give_back_the_screen()
 
 

@@ -131,6 +131,10 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 ## bench of the longer one (card #128), and putting it out lit that end up.
 const DARK_AMBIENT := 1.1
 const DARK_RATE := 2.0
+## The ambient light while the light is dimmed (card #153). Picked by the picture: at
+## 0.4, with the lantern out, it still looked all black. With a flame, the flame alone
+## sinks: this is far more than the cabin's light with one.
+const DIMMED_AMBIENT := 0.8
 ## How far from the middle of the cabin (to each side, and up from the floor)
 ## the lantern in hand may be: the relief of the walls comes in to 1.135 m and
 ## the hatch down to 1.79 m, less the lantern and the fist over it (card #122).
@@ -237,6 +241,9 @@ var staged_door := false
 var staged_look := false
 var staged_flame := false
 var blackout := false
+## The light sinks and the cabin still shows (card #153): all black reads as the
+## player's own death.
+var dimmed := false
 
 var _gap_open := false
 var _door_open := false
@@ -344,7 +351,7 @@ func _process(delta: float) -> void:
 	# Decoration only (section 6): a steady wobble, no generator, so it never
 	# touches a rule.
 	_flicker_time += delta
-	var flame := RunRules.FLAME_DYING if staged_flame and _flame != RunRules.FLAME_OUT else _flame
+	var flame := RunRules.FLAME_DYING if (staged_flame or dimmed) and _flame != RunRules.FLAME_OUT else _flame
 	var look := Vector3.ZERO if blackout else FLAME_LOOKS[flame]
 	var flicker := (0.06 * sin(_flicker_time * 11.0) + 0.04 * sin(_flicker_time * 6.3)) * look.z
 	_lantern_light.light_energy = _light_energy * look.y * (1.0 + flicker)
@@ -356,6 +363,8 @@ func _process(delta: float) -> void:
 	# oil than there is.
 	if blackout:
 		_ambient.ambient_light_energy = 0.0
+	elif dimmed and _flame == RunRules.FLAME_OUT:
+		_ambient.ambient_light_energy = DIMMED_AMBIENT
 	elif _flame == RunRules.FLAME_OUT:
 		_ambient.ambient_light_energy = lerpf(_ambient.ambient_light_energy, DARK_AMBIENT, 1.0 - exp(-DARK_RATE * delta))
 	else:
