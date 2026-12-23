@@ -439,9 +439,10 @@ func _raised_beside_door() -> bool:
 
 
 # Whether the lantern is up beside the door now, held there by the player at the
-# door or left there by the core's raise: where _settle takes it.
+# door or left there by the core's raise: where _settle takes it. The hands
+# holding the map take a carried one down.
 func _lantern_beside_door() -> bool:
-	return _lantern_raised and _at_door if lantern_in_hand else _raised_beside_door()
+	return _lantern_raised and _at_door and not hands_on_map if lantern_in_hand else _raised_beside_door()
 
 
 ## How far open the door is going, in radians: 0 shut, more ajar, most wide open.
@@ -716,11 +717,9 @@ func _settle(weight: float) -> void:
 	# lantern hangs beside the door with nobody holding it.
 	if hands_on_map and lantern_in_hand:
 		target = _lantern_in_hand
-	elif _lantern_raised and _at_door and lantern_in_hand:
+	elif _lantern_beside_door():
 		target = _lantern_at_door
-	elif _raised_beside_door() and not lantern_in_hand:
-		target = _lantern_at_door
-		held = false
+		held = lantern_in_hand
 	elif _lantern_at_window:
 		target = _lantern_held_out if at_window else _lantern_window
 		held = at_window

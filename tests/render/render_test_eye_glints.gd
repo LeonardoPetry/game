@@ -56,8 +56,6 @@ func test_both_glints_stand_out_from_the_door_beside_the_raised_lantern() -> voi
 	var dark := await _fixture.render(get_tree())
 	glints.visible = true
 	var lit := await _fixture.render(get_tree())
-	if OS.has_environment("GLINTS_SHOT"):
-		lit.save_png(OS.get_environment("GLINTS_SHOT"))
 	for glint: Node3D in glints.get_children():
 		var at := Vector2i(walker.eyes.unproject_position(glint.global_position))
 		var pixels := 0

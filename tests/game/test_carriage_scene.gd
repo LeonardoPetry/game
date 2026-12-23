@@ -116,9 +116,38 @@ func test_the_glints_blink_with_the_eyes_and_go_with_the_lantern() -> void:
 	_carriage.call(&"approach_door", true)
 	_carriage.call(&"approach_door", false)
 	assert_false(_glints_seen(), "shining at a lantern carried away")
-	# Back at the door the lantern goes up again (review of #73).
+
+
+# REGRESSÃO — review of #73: back at the door the lantern went up again, but the
+# eyes stayed dark for the rest of the encounter.
+func test_the_glints_come_back_with_the_lantern_raised_again() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	_carriage.set(&"lantern_in_hand", true)
+	_carriage.call(&"approach_door", true)
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_carriage.call(&"approach_door", false)
 	_carriage.call(&"approach_door", true)
 	assert_true(_glints_seen(), "dark under a lantern raised again")
+
+
+# REGRESSÃO — checklist of #73: the hands take the lantern down to hold the map,
+# and the eyes went on shining at a light that was no longer there.
+func test_the_glints_go_while_the_hands_hold_the_map() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	_carriage.set(&"lantern_in_hand", true)
+	_carriage.call(&"approach_door", true)
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_carriage.set(&"hands_on_map", true)
+	assert_false(_glints_seen(), "shining at a lowered lantern")
+	_carriage.set(&"hands_on_map", false)
+	assert_true(_glints_seen(), "dark after the map")
+
+
+func test_the_blackout_puts_the_glints_out() -> void:
+	_let_the_visitor_show([EYE_SHINE])
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_carriage.set(&"blackout", true)
+	assert_false(_glints_seen(), "a light in the blackout")
 
 
 # REGRESSÃO — review of #73: the glints are fixed to the planks, so whoever was
