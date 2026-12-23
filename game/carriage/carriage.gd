@@ -78,6 +78,10 @@
 # section 12), opens as the door swings, so the gap lets the voice in. What sounds
 # outside, on the Exterior bus, opens with it too, and at the hatch, where the
 # head is over the roof (card #189).
+# With the lantern raised at the shut door, eyes that catch its light glint
+# between the planks (card #73): the core counts that shine as seen, and the
+# player saw nothing. Asking for the open gap instead made the tell cost two
+# actions, and impostors ran out of patience before showing their N.
 # In the Feira's siege (card #49) the crowd's hands bang on the door, quicker
 # and harder than a knock, while nobody is at it, and each bang jolts the cabin
 # around the player: the carriage rocks with the crowd.
@@ -284,6 +288,8 @@ var _visitor_aim := Vector2.ZERO
 
 @onready var _door_hinge: Node3D = %DoorHinge
 @onready var _doorway: CollisionShape3D = %Doorway
+@onready var _portrait: Portrait = $Portrait
+@onready var _eye_glints: Node3D = %EyeGlints
 @onready var _cabin: Node3D = $Cabin
 @onready var _walker: CabinWalker = $Walker
 @onready var _cabin_rest: Vector3 = _cabin.position
@@ -359,6 +365,8 @@ func _process(delta: float) -> void:
 	var size := maxf(look.x * (1.0 + flicker), 0.01)
 	_lantern_flame.scale = Vector3.ONE * size
 	_lantern_flame.position.y = _flame_base + _flame_half_height * size
+	# Ajar, the eyes themselves are in sight, and a lantern carried off lights none.
+	_eye_glints.visible = _portrait.eyes_glint() and _raised_beside_door() and door_swing() == 0.0 and not blackout
 	# Relit, the flame's light is alone at once: the two together would show more
 	# oil than there is.
 	if blackout:
