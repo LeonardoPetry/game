@@ -8,6 +8,7 @@ Este documento diz o que o jogador tenta fazer numa run do protótipo, do refúg
 
 - **Decidido:** as respostas do Leonardo no [card #151](https://trello.com/c/4JO8r8d6), em 22/12.
 - **Proposta:** o detalhe que veio dos cards, citado pelo número. Pode ser trocado sem custo.
+- **O que veio do `/critico` de 23/12** está marcado com o card [#191](https://trello.com/c/FBTMYbZa). O Matheus escolheu fazer a run inteira, sem corte, antes de chamar de jogável. O detalhe é Proposta, à espera do Leonardo.
 
 **Nada disto está no jogo ainda.** Na `main` só existem o som do aplauso (#154) e a cena de quem é levado (#150), e nada os dispara. O código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
 
@@ -89,7 +90,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 | A distância | Contada em segundos até a carruagem. Cai com o tempo, e nenhuma tela mostra o número |
 | Olhar o segura | Visto pela fresta, ele para e faz uma reverência, mais curta a cada olhada na mesma parada: 14, 10, 6 e 2 s. Ela acaba mesmo se ele estiver sendo visto. Partir zera a conta e o deixa para trás |
 | Saber onde ele está | O aplauso muda de volume, brilho e ritmo com a distância, e a poeira da porta treme no mesmo ritmo, para quem joga sem som. Ele nunca surge do nada |
-| Quando alcança | Leva alguém de dentro ou do estribo. Sem ninguém, leva o jogador |
+| Quando alcança | Leva alguém de dentro ou do estribo. Sem ninguém, leva o jogador. Quem escolhe a pessoa é o jogador (#191, abaixo) |
 | Folga | Depois de um pico, de 30 a 45 s sem ameaça nova |
 | Por expedição | Na 1, aparece longe, na volta, e não alcança ninguém. Na 2, começa com o dobro da distância. Na 3, já está na estrada na partida |
 
@@ -100,9 +101,21 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 **Falta resolver:** quando ele leva outra pessoa, precisa ficar claro que não foi o jogador. Em 22/12, o Leonardo viu a noiva ser levada da porta, a luz apagou e ele achou que tinha morrido.
 
+**Escolha alguém (Proposta, #191):** hoje ele levaria quem está mais perto, e gente a bordo viraria só escudo.
+
+1. O aplauso para, e a mão enluvada entra pela fresta.
+2. O jogador aponta quem vai, com poucos segundos para decidir. Se não aponta, ele leva o jogador.
+3. Um impostor não o satisfaz: ele volta mais cedo. O jogo não explica por quê, e é assim que o jogador pode deduzir quem entregou.
+
+- **Por que não é a mesma decisão da fome** (seção 5): aqui é no susto, e só serve uma pessoa. A carruagem cobra no refúgio, com calma, e aceita um objeto.
+- **Como isso responde à queixa acima:** quem apontou sabe que foi outra pessoa.
+- **O que o simulador precisa mostrar:** deixar todo mundo entrar não pode ser a melhor jogada em todas as runs.
+
+**A batida que é ele (Proposta, #191):** uma vez por run, na volta da expedição 2, o aplauso para sem o jogador estar olhando e logo batem à porta. É ele. Fora dali, o aplauso só para quando ele é visto, no cerco ou quando já alcançou, e esse silêncio sem motivo é a pista. Abrir é ser alcançado; olhar pela fresta provoca a reverência; segurar é a disputa de sempre.
+
 **Vigiar a estrada:**
 
-- **Proposta** (#158): a fresta abre sem ninguém batendo. Quem bate tapa a vista.
+- **Proposta** (#158): a fresta abre sem ninguém batendo. Quem bate tapa a vista: enquanto o jogador interroga, não segura o Apresentador com o olhar. É o que dá preço a cada pergunta, sem barra nenhuma (#191).
 - **Proposta** (#162): dá para pedir a quem está no banco que vigie. A pessoa só avisa, não provoca a reverência, e pode errar. O impostor erra mais, mas nenhum erro sozinho entrega ninguém.
 
 ## 5. A fome da carruagem
@@ -114,6 +127,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 - Ela cobra uma vez a cada volta ao refúgio. Não há medidor.
 - Na expedição 1, come sozinha um achado que foi de alguém. A partir da 2, o jogador escolhe um objeto ou uma pessoa. Se não escolher, ela escolhe.
 - Dar uma pessoa é a acusação do jogador, e ele pode errar. O jogo nunca diz se ela era humana.
+- Se o Apresentador já levou alguém nesta expedição, a carruagem sempre aceita um objeto, e há um ao alcance: duas perdas seguidas sem escolha seriam só castigo (#191).
 - Na tela, a porta não fecha, a madeira do chão se abre, e um recrutado diz: "Ela quer uma coisa que foi de alguém".
 
 **Os dois enxertos (Proposta, #164):**
@@ -151,6 +165,8 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
   2. O jogador veste a máscara, lê a última fala e puxa a corda, na mesma disputa do gancho, de costas para a porta.
   3. O pano desce aos poucos, e o aplauso chega mais perto.
   4. Se o Apresentador chega antes, leva alguém, e o jogador ainda pode puxar. Sem ninguém, leva o jogador.
+- **A plateia (#191):** quem o jogador perdeu ou entregou está na primeira fila, sorrindo. Baixar o pano encerra o espetáculo para eles também. É o motivo para querer terminar, e reaproveita as silhuetas do cerco.
+- **Palmas aqui dentro (#191):** se há um impostor a bordo, ele começa a aplaudir no ritmo do Apresentador, que vem mais rápido. O jogador está de costas: ou segue puxando, ou larga a corda e se vira para achar quem é e entregá-lo. É onde o erro na porta cobra. As mãos também se movem, para quem joga sem som.
 
 ## 7. Como a run acaba
 
@@ -163,11 +179,14 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 3. O Apresentador leva você.
 4. O impostor toma o seu lugar. É a verdade que `docs/lore.md` guarda em "O ciclo entre as runs".
 
+**Quando o final 4 acontece (Proposta, #191):** o pano desce, mas só sobrou impostor a bordo. Se ainda há um humano, o impostor leva esse humano, como na última noite de hoje, e o final é o 1.
+
 **As cutscenes (Decidido):** entram no jogo, mas depois; não se faz nenhuma agora. **Proposta:** até lá, a única que toma a câmera é a cena já pronta do #150, só na primeira vez que o Apresentador leva alguém (#160).
 
 ## 8. A porta e os achados
 
 - **Os sinais do impostor** (**Proposta**, #178): espalhá-los entre as ações da porta, para as duas ações grátis não bastarem. Depende da saída escolhida no [#70](https://trello.com/c/Sdo9YYon). Todo impostor continua mostrando o mínimo de sinais.
+- **Só vale o sinal que se percebe** (**Proposta**, #190 e #191): os três sinais de voz contam como vistos, mas ainda não soam. Pela regra do sorteio, uns 30% dos impostores têm menos de dois sinais perceptíveis, fora os do clima (conta, sem simular). Entram primeiro a voz no lugar errado e a fala que se repete. O que não aparece sai do sorteio até ficar pronto.
 - **Os achados** (**Proposta**, #177): cada um cura a mão, serve de troca, alimenta a carruagem ou é uma peça. O mesmo pode servir a mais de um fim.
 
 ## 9. A ordem de construção
@@ -183,13 +202,25 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 **Congelado até o teste passar (Decidido):** as cenas da manhã, o uso dos móveis e a tela de título. A estrada e as paradas em 3D (#184) **não** congelam.
 
+**Gente de fora em cada etapa (Proposta, #191).** Os dois autores já conhecem as regras e o trecho, e cada pessoa só joga pela primeira vez uma vez. Os 10 a 12 amigos se dividem, um por vez e sem explicação:
+
+| Quando | Quantos | O que se quer saber |
+| --- | --- | --- |
+| O trecho de teste, já | 2 ou 3 | Dá medo? Entendem que olhar o segura? |
+| Fim da etapa 1 | 2 ou 3 | A porta e o Apresentador juntos fazem hesitar? |
+| Fim da etapa 2 | 2 | A fome é uma decisão ou uma taxa? |
+| A run inteira (#183) | os outros | Dizem o objetivo sem ajuda? Contam uma decisão que doeu e um medo específico? Querem jogar de novo? |
+
+Quem é de fora precisa de um executável com uma tela mínima de começar e o volume. O projeto ainda não tem exportação configurada, e a tela de título segue congelada até o trecho passar.
+
 **Duração:** de 35 a 45 minutos por run é um orçamento de tempo, ainda não medido. Quem mede é o playtest da run inteira (#183).
 
 ## 10. Em aberto
 
-- **A última noite ou o final 4?** A última noite (#50) já fecha a run de hoje, e nela o impostor leva outro humano. O final 4 a substitui ou só acontece quando não sobra ninguém? (#180)
+- **A última noite ou o final 4?** A última noite (#50) já fecha a run de hoje, e nela o impostor leva outro humano. O final 4 a substitui ou só acontece quando não sobra ninguém? A seção 7 propõe uma resposta (#180, #191)
 - **Porão em grade (#58) ou poucos espaços sem grade (#177)?**
 - **A reverência dura sem ninguém olhar?** (seção 4)
 - **As três opções do mapa 2** (seção 3)
-- **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. Até ser escolhido, vale o Decidido de hoje.
+- **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. As palmas no teatro (seção 6) são uma resposta possível (#191). Até ser escolhido, vale o Decidido de hoje.
 - **O playtest da run inteira (#183) substitui o #53?**
+- **Quatro visitantes enchem três expedições?** Na terceira, o jogador já conhece todos. Ou quem foi recusado volta mudado pelo que passou lá fora, ou entra um quinto visitante, com o custo de arte e falas. O playtest da etapa 2 ajuda a responder (#191)
