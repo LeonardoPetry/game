@@ -252,8 +252,9 @@ func test_ignored_they_reach_in_for_the_lantern_and_put_it_out() -> void:
 
 func test_the_look_drives_the_arm_out_too() -> void:
 	_ignored_until_the_arm()
-	for step: int in 10:
-		_scares.advance(STEP)
+	# Deep in the cabin, away from the face: the hand alone is in sight.
+	_scares._hand = _scares.to_local(_trial._walker.eyes.global_position) + Vector3(0.6, -0.1, 0.6)
+	_scares._lantern.global_position = _scares.to_global(_scares._hand + Vector3(0.0, 0.0, 0.8))
 	_face(_scares._hand)
 	_scares.advance(Scares.SEEN_AFTER + 0.01)
 	assert_eq(_scares.window, Scares.AtWindow.LEAVING)
