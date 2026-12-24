@@ -6,8 +6,8 @@
 # render_test_*.gd, the headless GUT run skips them and tools/test.sh runs them
 # in a windowed pass.
 #
-# The cabin's clock is stopped and moved by hand, so the flame's flicker is the
-# same in every picture. The Game autoload is shared by every test file, so its
+# The cabin's clock is stopped and moved by hand, and the flame is held at the least
+# it gives with little oil (card #206), so it is the same in every picture. The Game autoload is shared by every test file, so its
 # run is put back after each test.
 extends GutTest
 
@@ -41,6 +41,7 @@ func before_each() -> void:
 	_carriage = (load(CARRIAGE_SCENE) as PackedScene).instantiate()
 	_fixture.world.add_child(_carriage)
 	_carriage.set_process(false)
+	_carriage.set(&"_flicker", LowestFlame.new())
 
 
 func after_each() -> void:
@@ -104,3 +105,10 @@ func _mean_luma(image: Image) -> float:
 	for color: Color in counts:
 		total += (0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b) * int(counts[color])
 	return total / (image.get_width() * image.get_height())
+
+
+class LowestFlame:
+	extends FlameFlicker
+
+	func advance(_delta: float, _waver := 1.0, _riding := 0.0) -> void:
+		light = LEAST_DYING
