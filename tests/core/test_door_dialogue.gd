@@ -45,6 +45,29 @@ func test_a_line_said_in_pages_comes_whole() -> void:
 	assert_eq(rules.line_pages(HUMAN), ["human.is_ok.answer.1", "human.is_ok.answer.2"] as Array[String])
 
 
+# The slip in the text (card #192): said only by an impostor whose draw holds the
+# line's tell, so the plain answer never proves a human.
+func test_a_line_slips_only_for_an_impostor_who_shows_its_tell() -> void:
+	var rules := _rules()
+	var said := ContentFixture.line(["plain"] as Array[String])
+	said.slip_page_keys = ["slip"] as Array[String]
+	said.slip_tell = ContentFixture.tell(NO_BREATH, [])
+	assert_eq(rules.pages_of(said, HUMAN), ["plain"] as Array[String], "a human")
+	rules.state.visitors[IMPOSTOR].tells = [NO_BREATH] as Array[StringName]
+	assert_eq(rules.pages_of(said, IMPOSTOR), ["slip"] as Array[String], "an impostor with the tell")
+	rules.state.visitors[IMPOSTOR].tells = [&"tell.other"] as Array[StringName]
+	assert_eq(rules.pages_of(said, IMPOSTOR), ["plain"] as Array[String], "an impostor without it")
+
+
+func test_the_talk_at_the_door_says_the_slip() -> void:
+	var rules := _rules()
+	var greeting := rules._content.visitor(IMPOSTOR).greeting
+	greeting.slip_page_keys = ["slip"] as Array[String]
+	greeting.slip_tell = ContentFixture.tell(NO_BREATH, [])
+	rules.state.visitors[IMPOSTOR].tells = [NO_BREATH] as Array[StringName]
+	assert_eq(rules.line_pages(IMPOSTOR), ["slip"] as Array[String])
+
+
 func test_an_option_that_costs_patience_is_asking_with_its_tone() -> void:
 	var rules := _rules()
 	rules.submit(Choose.new(HUMAN, _id(HUMAN, ALONE)))

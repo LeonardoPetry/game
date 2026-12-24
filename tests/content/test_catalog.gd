@@ -556,6 +556,28 @@ func test_a_line_that_says_nothing_is_an_error() -> void:
 	_assert_error([visitor], "visitor.a: a line of the talk says nothing")
 
 
+# The slip of an impostor (card #192) needs its text and the tell it shows.
+func test_half_a_slip_is_an_error() -> void:
+	var visitor := _talker()
+	visitor.greeting.slip_page_keys = ["line.a.slip"]
+	_assert_error([visitor], "visitor.a: a line's slip needs both its pages and its tell")
+	visitor = _talker()
+	visitor.greeting.slip_tell = ContentFixture.tell(ContentFixture.NO_BREATH, [])
+	_assert_error([visitor], "visitor.a: a line's slip needs both its pages and its tell")
+
+
+func test_a_slip_without_its_translation_is_an_error() -> void:
+	var visitor := _talker()
+	var defs: Array[Resource] = [visitor]
+	var door := ContentFixture.door()
+	defs.append_array(door)
+	var translation := _translation_for(visitor)
+	ContentFixture.add_dialogue_keys(visitor, translation)
+	visitor.greeting.slip_page_keys = ["line.a.slip.not_translated"]
+	visitor.greeting.slip_tell = (door[4] as BalanceDef).impostor_tells[0]
+	_assert_has_error(ContentDB.from_defs(defs, translation), "visitor.a: translation key 'line.a.slip.not_translated' is missing")
+
+
 func test_an_unknown_tone_or_effect_is_an_error() -> void:
 	var visitor := _talker()
 	visitor.greeting.choices[0].tone = "pity"

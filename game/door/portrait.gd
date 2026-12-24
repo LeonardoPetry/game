@@ -257,7 +257,7 @@ static func parting_text(rules: RunRules, visitor_id: StringName) -> String:
 	if option == null or option.next == null:
 		return ""
 	var pages := PackedStringArray()
-	for key: String in option.next.page_keys:
+	for key: String in rules.pages_of(option.next, visitor_id):
 		pages.append(TranslationServer.translate(key))
 	return " ".join(pages)
 

@@ -10,8 +10,8 @@
 # nothing, shows no tell and does not count for the insistence, so a short
 # reply does not wear out a visitor of little patience.
 # Left out on purpose: giving an item, which waits for the hold (#58), and the
-# impostor's distorted speech in the text, left to card #101: the text is the
-# same for a human and an impostor, whose tells come from the actions.
+# impostor's distorted speech over the text: a line changes for an impostor only
+# where its author wrote the slip (LineDef.slip_page_keys, card #192).
 class_name ChoiceDef
 extends Resource
 

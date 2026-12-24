@@ -752,6 +752,12 @@ func _check_dialogue(visitor: VisitorDef, translation: Translation) -> PackedStr
 			problems.append("%s: a line of the talk says nothing" % visitor.id)
 		for key: String in said.page_keys:
 			problems.append_array(_check_key(visitor.id, key, translation))
+		if said.slip_page_keys.is_empty() != (said.slip_tell == null):
+			problems.append("%s: a line's slip needs both its pages and its tell" % visitor.id)
+		for key: String in said.slip_page_keys:
+			problems.append_array(_check_key(visitor.id, key, translation))
+		if said.slip_tell != null:
+			problems.append_array(_check_refs(visitor.id, [said.slip_tell]))
 		var waits := false
 		for option: ChoiceDef in said.choices:
 			if option == null:

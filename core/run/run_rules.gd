@@ -566,8 +566,17 @@ func line_pages(visitor_id: StringName) -> Array[String]:
 	var said := _line_now(visitor_id)
 	var pages: Array[String] = []
 	if said != null:
-		pages.assign(said.page_keys)
+		pages.assign(pages_of(said, visitor_id))
 	return pages
+
+
+## A line as this visitor says it: with the slip in its place for an impostor
+## whose draw holds the slip's tell (card #192). A human's quirk never slips.
+func pages_of(said: LineDef, visitor_id: StringName) -> Array[String]:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	if said.slip_tell != null and visitor != null and visitor.tells.has(said.slip_tell.id):
+		return said.slip_page_keys
+	return said.page_keys
 
 
 ## The options of the dialogue the player can choose now, in the line's order:

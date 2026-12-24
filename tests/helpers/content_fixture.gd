@@ -354,7 +354,7 @@ static func fact_count(
 # Every page and option of the visitor's conversation, translated.
 static func add_dialogue_keys(visitor: VisitorDef, translation: Translation) -> void:
 	for said: LineDef in ContentDB.lines_of(visitor):
-		for key: String in said.page_keys:
+		for key: String in said.page_keys + said.slip_page_keys:
 			translation.add_message(key, "fala")
 		for option: ChoiceDef in said.choices:
 			if option != null:

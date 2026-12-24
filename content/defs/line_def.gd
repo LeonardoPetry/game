@@ -13,6 +13,11 @@ extends Resource
 
 ## The line in parts, as translation keys: one page at a time.
 @export var page_keys: Array[String] = []
+## What an impostor says in its place, when their draw holds slip_tell (card
+## #192): the same line with the tell in the words. Only then, or asking this
+## would settle every encounter. Both or neither.
+@export var slip_page_keys: Array[String] = []
+@export var slip_tell: TellDef
 ## The options offered after the last page, in this order. Empty: the talk ends
 ## with this line.
 @export var choices: Array[ChoiceDef] = []
