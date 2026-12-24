@@ -26,12 +26,12 @@ Cada visitante funciona como humano e como impostor, porque a natureza é sortea
 | O acendedor | 4 | Esperar | Confrontar e encarar pela fresta | Pisca demais (`tell.blink_rhythm`) |
 | A noiva | 5 | Abrir a fresta | Esperar calado, sem fresta | Repete frases (`tell.distorted_speech`) |
 | O menino da máscara | 3 | Olhar pelo periscópio | Acolher, sem examinar | A voz falha (`tell.pitch_slips`) |
-| O homem de chapéu (**novo**) | 5 | Erguer a lanterna | Confrontar, sem lanterna | Pisca demais, de sono (`tell.blink_rhythm`) |
-| A moça do capuz (**nova**) | 4 | Abrir a fresta | Acolher, sem fresta | A voz vem de outro lado (`tell.voice_misplaced`) |
+| O homem de chapéu (**novo**) | 5 | Erguer a lanterna | Confrontar, sem lanterna | Cochila de pé, de olhos parados (`tell.still_eyes`, sinal novo) |
+| A moça do capuz (**nova**) | 4 | Abrir a fresta | Acolher, sem fresta | Sabe o que não devia, porque leu nas cartas (`tell.distorted_speech`) |
 
 Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam sinais diferentes. Assim, nenhuma ação vira a resposta certa para todo mundo.
 
-Isso vale para os quatro que estão no jogo. Com os dois novos, dois pontos sensíveis e uma mania se repetem, porque só há cinco ações na porta. É de propósito: quem decora "lanterna é a mãe" erra com o homem de chapéu.
+Isso vale para os quatro que estão no jogo. Com os dois novos, dois pontos sensíveis se repetem, porque só há cinco ações na porta. É de propósito: quem decora "lanterna é a mãe" erra com o homem de chapéu. A moça divide o sinal da noiva, mas por outro caminho: uma repete, a outra sabe demais.
 
 ## Como ler cada ficha
 
@@ -329,7 +329,11 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 
 **Ponto sensível:** erguer a lanterna. Os olhos dele ardem de sono. "Tira essa luz. Meus olhos já ardem."
 
-**Mania:** pisca demais, porque luta contra o sono. Imita o sinal "pisca demais" e usa o mesmo efeito do acendedor, sem arte nova. "Nunca pisca" ficou de fora: o Matheus decidiu em 16/12 que o sinal é piscar demais.
+**Mania:** cochila de pé. Os olhos ficam abertos e parados, sem piscar, por uns 10 s. De repente se fecham por 2 ou 3 s, e ele acorda num susto: "Falta um." Imita um **sinal novo do impostor: os olhos parados**, que nunca piscam.
+
+- **O que isso faz na porta:** nos primeiros segundos, ele parece impostor. Quem tem paciência vê o cochilo, que o impostor não faz. A certeza existe, mas custa tempo, e o tempo é do Apresentador.
+- **O que muda no jogo (⚠️ regra nova):** entra o sinal `tell.still_eyes`. Em 16/12 o sinal de piscar ficou só como "pisca demais"; a proposta é ter os dois, um para cada lado. Não pede arte, porque os olhos fechados já existem. Pede código no retrato e o simulador de novo.
+- **A conferir na fresta:** se dá para notar olhos parados em 10 s a 480×270.
 
 **Falas:**
 
@@ -353,7 +357,7 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 **Condição da abertura:** perguntar "Quem você deixou pra trás?" e não erguer a lanterna. Ele carrega culpa e só fala com quem a nomeia, sem pôr luz na cara dele.
 
 **Impostor:**
-- não pisca demais (não copia a mania);
+- os olhos ficam parados e nunca se fecham (copia o olhar, não o sono);
 - repete "Só estou contando.";
 - sabe o seu nome, e o põe na conta: "Falta você, [nome].";
 - responde ao que não foi perguntado: "Os cavalos estão bem."
@@ -378,11 +382,11 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 
 | Quem conta | Rumor | Verdade |
 | --- | --- | --- |
-| Humano | "O homem de chapéu pisca o tempo todo. É sono. Ele não dorme." | Verdade (a mania) |
+| Humano | "O homem de chapéu dorme de pé, de olho aberto. Espera, que ele cochila." | Verdade (a mania) |
 | Humano | "Não põe luz na cara do homem de chapéu. Ele perde a paciência." | Verdade (o ponto sensível) |
-| Impostor | "O homem de chapéu tem o olhar parado. Se piscar muito, não abre." | Mentira sobre a mania |
+| Impostor | "O homem de chapéu nunca cochila. Se fechar os olhos, não abre." | Mentira sobre a mania |
 
-O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já falava dele: quer dizer que ele não dorme.
+O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já falava dele, sem ninguém ter planejado.
 
 **Voz:** sussurrada, grave e arrastada, mais lenta que a do acendedor.
 
@@ -398,13 +402,19 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 
 **Ponto sensível:** abrir a fresta. Ela acha que alguém vai pôr a mão na bolsa. "Não mexe na bolsa. Carta é só de quem recebe."
 
-**Mania:** fala virada para a estrada, conferindo o caminho, e a voz chega de outro lado. Imita o sinal "voz no lugar errado". **Depende do card #190:** esse sinal ainda não soa no jogo. Até lá, ela não mostra sinal falso nenhum.
+**Mania:** sabe o que não devia. Ela passou por todas as portas e lê o que está escrito por fora dos envelopes. "Aqui diz: pra quem conduz a carruagem." Imita o lado mais assustador da "fala distorcida": saber algo de você que ninguém contou.
+
+- **O que separa as duas:** a humana sempre diz de onde tirou ("Está escrito aqui."). A impostora sabe e não explica.
+- **O que isso faz na porta:** o sinal que mais assusta no jogo ganha uma explicação inocente. O jogador precisa ouvir *como* ela sabe, não só que ela sabe.
+- **O que muda no jogo (⚠️ regra nova):** hoje a conversa é igual para humano e impostor. Aqui, uma ou duas falas mudam com a natureza. É texto, então funciona para quem joga sem som e não espera os sinais de voz do card #190.
 
 **Falas:**
 
 | Momento | Fala |
 | --- | --- |
 | Abertura | "Carta. Não sei se é aqui." / "O endereço apagou." |
+| A mania (humana) | "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." |
+| A mania (impostora) | "É pra quem conduz a carruagem. É pra você." |
 | Impaciência | "Ainda tem muita casa hoje." |
 | Fresta (ponto sensível) | "Não mexe na bolsa. Carta é só de quem recebe." |
 | Desistência (humana) | "Tento na próxima casa." |
@@ -422,8 +432,8 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 **Condição da abertura:** perguntar "Quer parar um pouco?" e não abrir a fresta. Ela só fala da carta com quem se importa com ela, e não com a bolsa.
 
 **Impostora:**
-- a voz vem do lugar certo (não copia a mania);
-- sabe o seu nome: "Tem uma aqui no seu nome, [nome].";
+- sabe coisas de você e nunca diz onde leu (copia o saber, não a carta);
+- sabe o seu nome: "Esta é sua, [nome].";
 - responde ao que não foi perguntado: "Eu não li nenhuma.";
 - repete "Carta. Não sei se é aqui."
 
@@ -447,9 +457,9 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 
 | Quem conta | Rumor | Verdade |
 | --- | --- | --- |
-| Humano | "A moça do capuz fala olhando pra estrada. A voz chega torta." | Verdade (a mania) |
+| Humano | "A moça do capuz sabe coisa demais. Lê tudo nos envelopes." | Verdade (a mania) |
 | Humano | "Não abre a fresta pra moça do capuz. Ela agarra a bolsa e vai." | Verdade (o ponto sensível) |
-| Impostor | "A moça do capuz fala de frente. Se a voz vier de lado, não abre." | Mentira sobre a mania |
+| Impostor | "A moça do capuz não sabe nada de ninguém. Se souber, não abre." | Mentira sobre a mania |
 
 **Voz:** sussurrada, média e cansada, entre a da mãe e a da noiva.
 
@@ -499,7 +509,7 @@ Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (ca
 - "Quem é você?" → "Eu? Só entrego as cartas." → "Cartas de quem?" [livre] ("De quem escreveu. Eu não abro." → "Quer parar um pouco?"), "Quer parar um pouco?", "Não tem mais ninguém pra receber."
 - "Quer parar um pouco?" (acolher) → "Quando a bolsa esvaziar." → "Tem uma que você nunca entrega?" [abertura], "Falta muito?" [livre] ("Hoje saí com vinte. Ainda tenho vinte." → "Tem uma que você nunca entrega?" [abertura])
 - "Não tem mais ninguém pra receber." (confrontar) → "Tem nome no envelope. Então tem alguém." (fim da conversa útil)
-- "Pra quem é essa?" [livre] → "Não dá mais pra ler. Pensei que você soubesse." → "Quem é você?", "Quer parar um pouco?"
+- "Pra quem é essa?" [livre] → a fala da mania, que muda com a natureza: "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." ou "É pra quem conduz a carruagem. É pra você." → "Quem é você?", "Quer parar um pouco?"
 - A abertura: "Uma. No fundo da bolsa. Ninguém conhece essa moça." / "A letra parece com a minha."
 
 ## Prompts dos retratos
@@ -715,11 +725,13 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 **Cânone usado:**
 - vestígio de uma função, rotas que as comunidades mantinham, esquecer partes da vida, o destino da perda — `docs/lore.md`
 - o aplauso como som do Apresentador — `docs/run.md`, seção 4
-- o sinal é "pisca demais", e não "nunca pisca" (Matheus, 16/12) — `game/door/portrait.gd`
+- o piscar do retrato e a variante de olhos fechados — `game/door/portrait.gd`
 - 1 sinal falso por humano — `content/defs/balance_def.gd`
 - os retratos aprovados em 16/12 — `arte/registro.csv`
 
 **Novos elementos (Proposta):** a diligência da linha da Feira e os doze passageiros; as cartas sem destinatário e a carta que ela escreveu para si mesma; os ofícios de consertar o gancho e de trazer um rumor a mais.
+
+**⚠️ Mudam uma regra:** o sinal novo dos olhos parados, que revê a escolha de 16/12 (só "pisca demais"), e a fala que muda com a natureza, que revê o "nenhuma fala distorce no impostor" do card #89.
 
 **Fios:** avançados: o mundo que retém funções, o destino da perda, o Apresentador (leva gente desde antes da run). Aberto: o que houve com os doze passageiros. A resposta proposta é que o Apresentador os levou, e eles são parte da plateia do teatro (`docs/run.md`, seção 6).
 
@@ -731,4 +743,4 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 **Dúvidas para os dois:**
 - O cocheiro ouviu o aplauso antes da run. O Apresentador já existia antes de o jogador chegar à Feira?
 - A cartola cabe na cabine e no banco? Conferir quando houver modelo.
-- A mania da moça depende do card #190. Se ele demorar, ela entra sem sinal falso ou troca de mania?
+- A carta "pra quem conduz a carruagem" existe mesmo na versão humana. Quem a escreveu? Sem uma resposta de vocês, ela não é aberta no jogo.
