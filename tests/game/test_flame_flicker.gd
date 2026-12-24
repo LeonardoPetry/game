@@ -50,12 +50,33 @@ func test_a_full_flame_is_never_taken_for_a_low_one() -> void:
 	assert_lt(spent / (60.0 * 120.0), 0.02, "and a gust is over at once")
 
 
-func test_dying_it_still_burns() -> void:
-	for step: int in 60 * 120:
-		_flicker.advance(STEP, _look(RunRules.FLAME_DYING).z, 1.0)
-		assert_gt(_flicker.light, 0.3)
-		if is_failing():
-			return
+# REGRESSÃO — review of #206: a gust over little oil left the cabin darker than with the
+# flame out, whose ambient light is measured against this one (card #116).
+func test_little_oil_never_dips_below_the_dark() -> void:
+	for own_seed: int in range(1, 21):
+		var flicker := FlameFlicker.new(own_seed)
+		var least := INF
+		var most := 0.0
+		for step: int in 60 * 60:
+			flicker.advance(STEP, _look(RunRules.FLAME_DYING).z, 1.0)
+			least = minf(least, flicker.light)
+			most = maxf(most, flicker.light)
+		assert_gte(least, FlameFlicker.LEAST_DYING, "seed %d" % own_seed)
+		assert_gt(most, least + 0.2, "and it still flickers")
+
+
+# REGRESSÃO — review of #206: held against a wall (card #122) the lantern's middle is
+# 7.5 cm from it, and the light swayed into the wood.
+func test_the_light_never_sways_into_the_wall() -> void:
+	for own_seed: int in range(1, 21):
+		var flicker := FlameFlicker.new(own_seed)
+		var far := 0.0
+		for step: int in 60 * 60:
+			if step % 60 == 0:
+				flicker.blow(1.0)
+			flicker.advance(STEP, 1.0, 1.0)
+			far = maxf(far, flicker.sway.length())
+		assert_lt(far, 0.065, "seed %d" % own_seed)
 
 
 # Three flashes a second is where it harms (WCAG 2.3.1): a flash is a fall of a tenth

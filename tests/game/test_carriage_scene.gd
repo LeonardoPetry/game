@@ -280,6 +280,8 @@ func test_a_new_run_shuts_the_gap() -> void:
 # Card #57: the flame is where the player reads the oil. The catalog here has
 # no map to burn it on, so the oil of the run is set by hand.
 func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
+	# The size and the wick are read here, not how the flame flickers (card #206).
+	_carriage.set(&"_flicker", StillFlame.new())
 	_settle()
 	var flame := _carriage.find_child("LanternFlame") as MeshInstance3D
 	var light := _carriage.find_child("LanternLight") as OmniLight3D
@@ -625,3 +627,10 @@ func assert_lantern_at(marker: String) -> void:
 	var lantern := _carriage.find_child("Lantern") as Node3D
 	var at := _carriage.find_child(marker) as Node3D
 	assert_almost_eq(lantern.global_position, at.global_position, Vector3.ONE * 0.01, "lantern not at %s" % marker)
+
+
+class StillFlame:
+	extends FlameFlicker
+
+	func advance(_delta: float, _waver := 1.0, _riding := 0.0) -> void:
+		pass

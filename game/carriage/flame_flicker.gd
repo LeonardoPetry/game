@@ -22,6 +22,12 @@ const TREMBLE_RATE := 4.0
 const LEANS := 0.036
 const LEAN_RATE := 0.8
 const ROAD_LEANS := 0.8
+## The least light with little oil: the dark's ambient light is set just under a dying
+## flame's (card #116), and any lower the lantern out would light more. And the farthest
+## the light goes from the wick: against a wall it has 7.5 cm (card #122).
+const LEAST_DYING := 0.98
+const DYING_FLARES := 0.17
+const SWAYS_TO := 0.06
 ## A draught: how much light it takes, how far it bends the flame, how long until the
 ## next, and the least between two whatever blows them.
 const GUST_TAKES := 0.24
@@ -70,12 +76,16 @@ func advance(delta: float, waver := 1.0, riding := 0.0) -> void:
 		_until_gust = _rng.randf_range(GUST_EVERY.x, GUST_EVERY.y)
 		blow(_rng.randf_range(0.35, 1.0))
 	var gust := _gust()
-	# Little oil widens the slow part; the quick one, made wide, would flash.
-	light = 1.0 + BREATHES * waver * _wave(BREATH_RATE, 0.0) + TREMBLES * _wave(TREMBLE_RATE, 40.0) - GUST_TAKES * gust
+	# With little oil it flares up from its least, where it would otherwise stay still;
+	# only the slow part widens: the quick one, made wide, would flash.
+	var little := clampf((waver - 1.0) / 2.0, 0.0, 1.0)
+	light = 1.0 + DYING_FLARES * little + BREATHES * (1.0 + 0.35 * little) * _wave(BREATH_RATE, 0.0) + TREMBLES * _wave(TREMBLE_RATE, 40.0) - GUST_TAKES * gust
+	light = maxf(light, LEAST_DYING * little)
 	size = 1.0 + clampf((light - 1.0) * 0.5, -0.1, 0.06)
 	var leans := LEANS * (1.0 + ROAD_LEANS * _road)
 	sway = Vector3(_wave(LEAN_RATE, 80.0) * leans, 0.0, _wave(LEAN_RATE, 120.0) * leans) + _gust_way * GUST_LEANS * gust
 	sway.y = (light - 1.0) * 0.02
+	sway = sway.limit_length(SWAYS_TO)
 
 
 ## A draught or a jolt bends it, this hard, from 0 to 1. Too soon after another, nothing.
