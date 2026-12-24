@@ -333,7 +333,7 @@ func test_the_flame_knows_how_the_lantern_moves() -> void:
 	assert_almost_eq(still.carried.x, 0.05 / FRAME, 0.01)
 	lantern.position.x = 1.0
 	_carriage.call(&"_carry_the_flame", FRAME)
-	assert_almost_eq(still.carried.length(), Carriage.CARRIED_AT_MOST, 0.001, "put elsewhere, not swung")
+	assert_eq(still.carried, Vector3.ZERO, "put elsewhere, not swung")
 
 
 func test_a_knock_blows_on_the_flame() -> void:
