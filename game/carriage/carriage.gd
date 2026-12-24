@@ -138,6 +138,9 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 ## leans for each metre its light does (card #206).
 const LOW_LIGHT := Color(1.0, 0.6, 0.32)
 const FLAME_LEAN := 9.0
+## The fastest the lantern counts as carried, in metres a second: put elsewhere at once, it
+## was not swung there.
+const CARRIED_AT_MOST := 2.5
 ## The ambient light with the flame out (card #116), and how quickly the eyes get
 ## used to it. Picked by the picture: the shapes and the boards show, and
 ## the picture as a whole is still darker than with a dying flame (tests/render/
@@ -271,6 +274,7 @@ var _raise_carried_off := false
 var _lantern_at_window := false
 var _flame := RunRules.FLAME_FULL
 var _flicker := FlameFlicker.new()
+var _lantern_was := Vector3.INF
 var _at_door := false
 # The visitor whose knocks the door shows, and the seconds to their next knock
 # and left of the current shake.
@@ -364,6 +368,7 @@ func _process(delta: float) -> void:
 	_settle(1.0 - exp(-SETTLE_RATE * delta))
 	var flame := RunRules.FLAME_DYING if staged_flame and _flame != RunRules.FLAME_OUT else _flame
 	var look := Vector3.ZERO if blackout else FLAME_LOOKS[flame]
+	_carry_the_flame(delta)
 	_flicker.advance(delta, look.z, _stage.pace())
 	_lantern_light.light_energy = _light_energy * look.y * _flicker.light
 	_lantern_light.position = _light_place + _flicker.sway
@@ -462,6 +467,14 @@ func door_swing() -> float:
 ## Whether a knock is shaking the door now.
 func knock_shaking() -> bool:
 	return _shaking > 0.0
+
+
+# How the lantern moves through the air.
+func _carry_the_flame(delta: float) -> void:
+	var at := _lantern.position
+	var way := at - _lantern_was if _lantern_was.is_finite() and delta > 0.0 else Vector3.ZERO
+	_lantern_was = at
+	_flicker.carried = _lantern.basis.inverse() * (way / maxf(delta, 0.001)).limit_length(CARRIED_AT_MOST)
 
 
 ## How hard the last knock shook the door, 1 for a calm visitor's.

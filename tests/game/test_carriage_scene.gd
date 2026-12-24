@@ -438,6 +438,20 @@ func test_the_flicker_moves_and_dims_the_light_and_bends_the_flame() -> void:
 	assert_gt(flame.basis.y.normalized().x, 0.2, "it leans to where its light went")
 
 
+func test_the_flame_knows_how_the_lantern_moves() -> void:
+	var still := StillFlame.new()
+	_carriage.set(&"_flicker", still)
+	var lantern := _carriage.get_node("%Lantern") as Node3D
+	lantern.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, 1.0))
+	_carriage.call(&"_carry_the_flame", FRAME)
+	lantern.position.x = 0.05
+	_carriage.call(&"_carry_the_flame", FRAME)
+	assert_almost_eq(still.carried.x, 0.05 / FRAME, 0.01)
+	lantern.position.x = 1.0
+	_carriage.call(&"_carry_the_flame", FRAME)
+	assert_almost_eq(still.carried.length(), Carriage.CARRIED_AT_MOST, 0.001, "put elsewhere, not swung")
+
+
 func test_a_knock_blows_on_the_flame() -> void:
 	var still := StillFlame.new()
 	_carriage.set(&"_flicker", still)
