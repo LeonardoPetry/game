@@ -13,31 +13,33 @@ class_name FlameFlicker
 extends RefCounted
 
 ## How far the light goes from its own strength: slowly, and trembling.
-const BREATHES := 0.2
-const TREMBLES := 0.06
+const BREATHES := 0.18
+const TREMBLES := 0.04
 ## How often each turns, in turns a second, more or less.
 const BREATH_RATE := 1.1
 const TREMBLE_RATE := 4.0
 ## How far the light leans, in metres, standing; and this much more on the road.
-const LEANS := 0.055
-const LEAN_RATE := 0.9
-const ROAD_LEANS := 0.8
+const LEANS := 0.024
+const LEAN_RATE := 1.2
+const ROAD_LEANS := 0.5
 ## The least light with little oil: the dark's ambient light is set just under a dying
 ## flame's (card #116), and any lower the lantern out would light more. And the farthest
-## the light goes from where it rests: the glass is 6 cm away, and out of it the lantern
+## the light goes from where it rests: the glass is 4.1 cm away, and out of it the lantern
 ## itself went from white to black. Nor does it reach a wall it leans on (card #122).
 const LEAST_DYING := 0.98
 const DYING_FLARES := 0.17
-const SWAYS_TO := 0.045
-## How far the air draws it back, in metres for each metre a second, and how quickly.
-const AIR_LEANS := 0.045
+const SWAYS_TO := 0.036
+## How far the air draws it back, in metres for each metre a second, and how quickly; and the
+## most of it, so that walking leaves room for the rest.
+const AIR_LEANS := 0.012
+const AIR_MOST := 0.016
 const AIR_RATE := 7.0
 ## A draught: how much light it takes, how far it bends the flame, how long until the
 ## next, and the least between two whatever blows them.
-const GUST_TAKES := 0.28
-const GUST_LEANS := 0.07
+const GUST_TAKES := 0.26
+const GUST_LEANS := 0.03
 const GUST_EVERY := Vector2(2.5, 7.0)
-const GUST_REST := 1.0
+const GUST_REST := 1.3
 const GUST_FALLS_IN := 0.12
 const GUST_PASSES := 3.4
 
@@ -92,7 +94,9 @@ func advance(delta: float, waver := 1.0, riding := 0.0) -> void:
 	var leans := LEANS * (1.0 + ROAD_LEANS * _road)
 	sway = Vector3(_wave(LEAN_RATE, 80.0) * leans, 0.0, _wave(LEAN_RATE, 120.0) * leans) + _gust_way * GUST_LEANS * gust
 	_drawn = _drawn.lerp(-carried * AIR_LEANS, 1.0 - exp(-AIR_RATE * delta))
-	sway += Vector3(_drawn.x, 0.0, _drawn.z)
+	# Cut only here, evened out: the speed comes in spikes where the screen draws faster
+	# than the player moves.
+	sway += Vector3(_drawn.x, 0.0, _drawn.z).limit_length(AIR_MOST)
 	sway.y = (light - 1.0) * 0.02
 	# Slower the nearer it is, so that it never stops dead there.
 	var far := sway.length()

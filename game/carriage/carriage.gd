@@ -138,9 +138,8 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 ## leans for each metre its light does (card #206).
 const LOW_LIGHT := Color(1.0, 0.6, 0.32)
 const FLAME_LEAN := 9.0
-## The fastest the lantern counts as carried, in metres a second: put elsewhere at once, it
-## was not swung there.
-const CARRIED_AT_MOST := 2.5
+## Farther than this in one frame, in metres, the lantern was put elsewhere, not swung there.
+const PUT_ELSEWHERE := 0.15
 ## The ambient light with the flame out (card #116), and how quickly the eyes get
 ## used to it. Picked by the picture: the shapes and the boards show, and
 ## the picture as a whole is still darker than with a dying flame (tests/render/
@@ -474,7 +473,9 @@ func _carry_the_flame(delta: float) -> void:
 	var at := _lantern.position
 	var way := at - _lantern_was if _lantern_was.is_finite() and delta > 0.0 else Vector3.ZERO
 	_lantern_was = at
-	_flicker.carried = _lantern.basis.inverse() * (way / maxf(delta, 0.001)).limit_length(CARRIED_AT_MOST)
+	if way.length() > PUT_ELSEWHERE:
+		way = Vector3.ZERO
+	_flicker.carried = _lantern.basis.inverse() * way / maxf(delta, 0.001)
 
 
 ## How hard the last knock shook the door, 1 for a calm visitor's.
