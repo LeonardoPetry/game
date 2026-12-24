@@ -150,11 +150,11 @@ func test_the_fright_stays_in_the_body_for_some_seconds_and_passes() -> void:
 	_trial._be_nervous(STEP)
 	assert_lt(_trial._nerves.level, 0.5)
 	_scares._gasp()
-	for second: int in int(Scares.STARTLED_FOR) - 1:
+	for second: int in 5:
 		_scares.advance(1.0)
 		_trial._be_nervous(1.0)
 		assert_almost_eq(_trial._nerves.level, TrialScene.STARTLED, 0.01)
-	_scares.advance(2.0)
+	_scares.advance(Scares.STARTLED_FOR)
 	_trial._be_nervous(3.0)
 	assert_lt(_trial._nerves.level, TrialScene.STARTLED - 0.1, "it passes")
 
