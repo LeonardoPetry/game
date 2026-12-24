@@ -411,3 +411,42 @@ static func _body() -> BodyDef:
 	body.albedo = load("res://assets/graphics/visitors/lamplighter_albedo.png")
 	body.eyes_closed = load("res://assets/graphics/visitors/lamplighter_eyes_closed.png")
 	return body
+
+
+# Card #198: her shovel stands by her hand as she sits. On her feet nobody holds
+# it, and it would stand alone beside her at the window and on the road.
+func test_the_gravediggers_shovel_is_only_there_when_she_sits() -> void:
+	var def := ContentDB.load_dir().visitor(&"visitor.gravedigger").body
+	var rider := SeatedRider.of(def)
+	add_child_autofree(rider)
+	var body := Crowd.body_in(def, StandardMaterial3D.new(), Color.WHITE)
+	add_child_autofree(body)
+	Crowd.pose_arms(body, 0)
+	for figure: Node3D in [rider, body]:
+		var bones := figure.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var at := bones.find_bone(Crowd.LEANT)
+		assert_gt(at, -1, "no shovel")
+		assert_eq(bones.get_bone_pose_scale(at).x > 0.5, figure == rider, "seated: %s" % (figure == rider))
+
+
+# REGRESSÃO — review of #198: the blade went through the left foot of whoever sat
+# on her right, and the player beside her sat in the shaft. The seats are 0.5 m
+# apart: the others' feet come to 0.29 m of her, and the player's body to 0.32.
+# Modelled as she sits, so the mesh's own points are where the shovel is.
+func test_the_gravediggers_shovel_stays_out_of_the_next_seat() -> void:
+	var model := ContentDB.load_dir().visitor(&"visitor.gravedigger").body.model.instantiate()
+	add_child_autofree(model)
+	var farthest := 0.0
+	var points := 0
+	for body: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var arrays := body.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var each := bones.size() / at.size()
+		for index: int in bones.size():
+			if weights[index] > 0.5 and body.skin.get_bind_name(bones[index]) == Crowd.LEANT:
+				farthest = maxf(farthest, absf(at[index / each].x))
+				points += 1
+	assert_gt(points, 0, "no shovel")
+	assert_lt(farthest, 0.28)

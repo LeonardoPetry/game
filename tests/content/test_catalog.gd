@@ -425,6 +425,16 @@ func test_every_visitor_of_the_game_has_a_knock_of_their_own() -> void:
 		heard.append(visitor.knock)
 
 
+# Card #198: only the gravedigger has a shovel to hit the door with.
+func test_the_gravedigger_ends_her_patience_with_the_shovel() -> void:
+	for visitor: VisitorDef in ContentDB.load_dir().visitors():
+		if visitor.id == &"visitor.gravedigger":
+			assert_not_null(visitor.last_knock, "no shovel")
+			assert_ne(visitor.last_knock, visitor.knock)
+		else:
+			assert_null(visitor.last_knock, "%s" % visitor.id)
+
+
 # REGRESSÃO — card #111: the four sounded alike. Each has a murmur of its own.
 func test_no_two_visitors_share_a_voice() -> void:
 	var heard: Array[AudioStream] = []

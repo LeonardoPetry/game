@@ -39,6 +39,11 @@ big_lamp = 24
 
 [waist_overrides]
 tall_man = 0.75
+leaning = 0.75
+
+[height_overrides]
+leaning = 200
+lamp = 200
 """
 
 
@@ -99,6 +104,13 @@ class ApplyMoldTest(unittest.TestCase):
         # 300×400 cut at 0.75 is 300×300, then 160×160.
         out = load().apply("portrait", opaque(300, 400), "tall_man")
         self.assertEqual((160, 160), out.shape[:2])
+
+    def test_height_override_keeps_a_lower_cut_from_shrinking_the_figure(self):
+        # 300×400 cut at 0.75 is 300×300, then 200×200 instead of 160×160.
+        self.assertEqual((200, 200), load().apply("portrait", opaque(300, 400), "leaning").shape[:2])
+        self.assertEqual((160, 160), load().apply("portrait", opaque(300, 400), "tall_man").shape[:2])
+        # Of the portrait alone: the same name in another kind keeps that kind's size.
+        self.assertEqual(270, load().apply("scenery", opaque(300, 400), "lamp").shape[0])
 
     def test_box_trims_the_empty_border_and_centers_the_object(self):
         src = np.zeros((400, 400, 4), dtype=np.uint8)

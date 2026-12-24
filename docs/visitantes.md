@@ -489,7 +489,8 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 - **Ela nunca é prova.** A humana acusa quem reconhece, humano ou impostor. A impostora prefere acusar um humano, se houver.
 - **Com o banco vazio,** ela não acusa ninguém.
 - **Como ficou no jogo (24/12):** a impostora só erra a mania quando "a história não bate" saiu no sorteio de sinais dela. Se não saiu, ela conta a verdadeira, como a humana. Descartado: errar sempre, porque uma pergunta só resolveria a coveira em toda run. Com dois no banco, a escolha é sempre a mesma pessoa, sem sorteio.
-- **O que ainda não está no jogo:** o ofício, saber o seu nome, a fala do periscópio, a pá no pé da porta e a fileira de covas.
+- **A pá (card #198, Proposta):** aparece no retrato da porta, em pé ao lado dela no banco e fincada no chão na fogueira. No limite da paciência, a batida dela passa a ser a da pá, no pé da porta, na humana e na impostora. No cerco e na estrada, com ela de pé, a pá não aparece: ninguém a estaria segurando.
+- **O que ainda não está no jogo:** o ofício, saber o seu nome, a fala do periscópio e a fileira de covas.
 
 **Falas:**
 

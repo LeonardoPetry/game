@@ -56,6 +56,10 @@ const MOST_PATIENCE := 20
 ## it says who it is, never what. Optional for the catalog; every visitor of the
 ## game has one (tests/content/test_catalog.gd).
 @export var knock: AudioStream
+## How they knock at the limit of their patience, low on the door (card #198): the
+## gravedigger's shovel. The same for a human and an impostor. Optional: whoever
+## has none goes on with `knock`, only harder.
+@export var last_knock: AudioStream
 ## The whole figure, seen on the bench when they ride inside (card #126).
 ## Optional: whoever has none yet rides unseen.
 @export var body: BodyDef

@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/gravedigger.wav" id="21_murmur"]
 [ext_resource type="AudioStream" path="res://assets/audio/door/knock_gravedigger.wav" id="22_knock"]
+[ext_resource type="AudioStream" path="res://assets/audio/door/knock_gravedigger_shovel.wav" id="26_last_knock"]
 [ext_resource type="Script" path="res://content/defs/body_def.gd" id="22_body"]
 [ext_resource type="PackedScene" path="res://assets/graphics/visitors/gravedigger.glb" id="23_model"]
 [ext_resource type="Texture2D" path="res://assets/graphics/visitors/gravedigger_albedo.png" id="24_albedo"]
@@ -173,6 +174,7 @@ quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
 portrait = ExtResource("9_portrait")
 voice = SubResource("Resource_voice")
 knock = ExtResource("22_knock")
+last_knock = ExtResource("26_last_knock")
 body = SubResource("Resource_body")
 fire_lines = Array[String](["line.gravedigger.fire.1", "line.gravedigger.fire.2", "line.gravedigger.fire.3", "line.gravedigger.fire.4", "line.gravedigger.fire.5"])
 morning_key = "line.gravedigger.morning"

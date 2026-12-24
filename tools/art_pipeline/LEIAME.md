@@ -145,7 +145,7 @@ Os tamanhos ficam em `moldes.toml` e são **Proposta**: nenhum documento os fixa
 
 Ficam de fora, de propósito, os outros tipos do guia: criatura e carta de enxerto. Nenhum deles tem tamanho decidido, e as cartas de enxerto estão fora do protótipo (`docs/prototipo.md`). Quando um deles for usado, ele ganha um molde aqui; até lá, o pipeline recusa o tipo com uma mensagem.
 
-**Corte na cintura:** o prompt não conseguiu o corte em dois lotes (#65, pergunta 2), então o pipeline corta. Antes, a margem vazia em volta da figura sai, para que o verde a mais que o gerador deixou não mude o tamanho da figura. O padrão é uma fração da altura da figura, contada a partir do topo da cabeça (`waist = 0.70`). Quando o cinto de uma imagem cair longe do padrão, ela ganha um valor próprio em `[waist_overrides]`, pelo nome do arquivo sem extensão.
+**Corte na cintura:** o prompt não conseguiu o corte em dois lotes (#65, pergunta 2), então o pipeline corta. Antes, a margem vazia em volta da figura sai, para que o verde a mais que o gerador deixou não mude o tamanho da figura. O padrão é uma fração da altura da figura, contada a partir do topo da cabeça (`waist = 0.70`). Quando o cinto de uma imagem cair longe do padrão, ela ganha um valor próprio em `[waist_overrides]`, pelo nome do arquivo sem extensão. Um corte mais baixo encolhe a figura ao lado das outras; `[height_overrides]` dá a esse retrato uma altura maior, para compensar (a coveira, card #198).
 
 ## Escolhas que parecem erro
 

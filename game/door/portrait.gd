@@ -366,7 +366,8 @@ func _show(portrait: PortraitDef) -> void:
 	_figure_material.set_shader_parameter(&"eye_points", Vector4(eyes[0].x, eyes[0].y, eyes[1].x, eyes[1].y))
 	_figure_material.set_shader_parameter(&"shoulders", portrait.shoulders)
 	# The quads grow from the waist, at this node's origin, so every portrait
-	# stands at the same height whatever its width.
+	# stands at the same height whatever its width. The gravedigger's is cut lower,
+	# at her shovel, and taller to make up for it (tools/art_pipeline/moldes.toml).
 	var quad_size := Vector2(size.x, size.y + HEADROOM) * PIXEL_SIZE
 	for mesh_instance: MeshInstance3D in [_figure, _shadow]:
 		(mesh_instance.mesh as QuadMesh).size = quad_size

@@ -85,6 +85,26 @@ func test_a_placed_sound_never_passes_its_own_volume() -> void:
 	assert_gt(harder.max_db, calm.max_db + 2.0)
 
 
+# Card #198: the gravedigger's shovel against the foot of the door, once nothing
+# more is left of her patience, and only then.
+func test_at_the_limit_a_visitor_may_knock_another_way_and_lower() -> void:
+	var last: AudioStream = load("res://assets/audio/door/knock_boy.wav")
+	Game.content.visitor(A).last_knock = last
+	_step(FRAME)
+	var calm := _last_player() as AudioStreamPlayer3D
+	assert_eq(calm.stream, Game.content.visitor(A).knock, "still calm")
+	Game.rules.state.visitors[A].patience_spent = Game.content.visitor(A).patience
+	assert_eq(Game.rules.visitor_mood(A), RunRules.MOOD_AT_LIMIT)
+	_carriage.emit_signal(&"knocked", A, 2.2)
+	var hit := _last_player() as AudioStreamPlayer3D
+	assert_eq(hit.stream, last)
+	assert_lt(hit.position.y, 0.2, "not at the foot of the door")
+	assert_eq(Vector2(hit.position.x, hit.position.z), Vector2(calm.position.x, calm.position.z))
+	Game.content.visitor(A).last_knock = null
+	_carriage.emit_signal(&"knocked", A, 2.2)
+	assert_eq((_last_player() as AudioStreamPlayer3D).stream, Game.content.visitor(A).knock, "without one, the same knock")
+
+
 func test_a_visitor_without_a_knock_is_silent() -> void:
 	Game.content.visitor(A).knock = null
 	_step(FRAME)
