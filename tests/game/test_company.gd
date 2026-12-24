@@ -107,6 +107,18 @@ func test_the_carriage_creaks_and_only_then_it_comes() -> void:
 	assert_true(came[0])
 
 
+# In a run played by a script (24/12) it creaked for a spy who came half a minute later,
+# for someone was still on the roof.
+func test_it_does_not_creak_for_who_cannot_come_yet() -> void:
+	_trial.part = Part.ROAD_OUT
+	_trial._roof.come(TrialScene.SPY)
+	_trial._be_spied_on(100.0)
+	assert_false(_trial._omen.busy())
+	_trial._roof.call_off()
+	_trial._be_spied_on(STEP)
+	assert_true(_trial._omen.busy())
+
+
 func test_without_the_scares_nothing_warns() -> void:
 	_trial._scares.on = false
 	var came := [false]

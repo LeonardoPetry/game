@@ -328,7 +328,7 @@ func _be_spied_on(delta: float) -> void:
 			_spied.append(part)
 			_until_spy = randf_range(SPY_ON_ROAD_OUT.x, SPY_ON_ROAD_OUT.y)
 	_until_spy -= delta
-	if _until_spy <= 0.0:
+	if _until_spy <= 0.0 and _scares.allowed and _scares.rest <= 0.0:
 		_until_spy = INF
 		_warn(func() -> void: _scares.send(_spy))
 	_scares.advance(delta)
