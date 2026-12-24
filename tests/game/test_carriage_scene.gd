@@ -396,6 +396,8 @@ func test_a_new_run_shuts_the_gap() -> void:
 # Card #57: the flame is where the player reads the oil. The catalog here has
 # no map to burn it on, so the oil of the run is set by hand.
 func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
+	# The size and the wick are read here, not how the flame flickers (card #206).
+	_carriage.set(&"_flicker", StillFlame.new())
 	_settle()
 	var flame := _carriage.find_child("LanternFlame") as MeshInstance3D
 	var light := _carriage.find_child("LanternLight") as OmniLight3D
@@ -415,6 +417,33 @@ func test_the_flame_shrinks_with_the_oil_and_goes_out() -> void:
 	assert_eq(Game.rules.flame(), RunRules.FLAME_OUT)
 	assert_false(flame.visible, "the flame burns with no oil")
 	assert_eq(light.light_energy, 0.0)
+
+
+# Card #206: what the flicker says is what the lantern does.
+func test_the_flicker_moves_and_dims_the_light_and_bends_the_flame() -> void:
+	var flame := _carriage.find_child("LanternFlame") as MeshInstance3D
+	var light := _carriage.find_child("LanternLight") as OmniLight3D
+	var still := StillFlame.new()
+	_carriage.set(&"_flicker", still)
+	_carriage._process(FRAME)
+	var energy := light.light_energy
+	var place := light.position
+	var red := light.light_color.b
+	still.light = 0.7
+	still.sway = Vector3(0.05, 0.0, 0.0)
+	_carriage._process(FRAME)
+	assert_almost_eq(light.light_energy, energy * 0.7, 0.001)
+	assert_almost_eq(light.position.x, place.x + 0.05, 0.001)
+	assert_lt(light.light_color.b, red, "weaker, it burns redder")
+	assert_gt(flame.basis.y.normalized().x, 0.2, "it leans to where its light went")
+
+
+func test_a_knock_blows_on_the_flame() -> void:
+	var still := StillFlame.new()
+	_carriage.set(&"_flicker", still)
+	_carriage._process(FRAME)
+	assert_true(_carriage.call(&"knock_shaking"))
+	assert_gt(still.blown, 0.0)
 
 
 # Card #116: with the flame out the eyes get used to the dark, and with it lit
@@ -757,3 +786,15 @@ func assert_lantern_at(marker: String) -> void:
 	var lantern := _carriage.find_child("Lantern") as Node3D
 	var at := _carriage.find_child(marker) as Node3D
 	assert_almost_eq(lantern.global_position, at.global_position, Vector3.ONE * 0.01, "lantern not at %s" % marker)
+
+
+class StillFlame:
+	extends FlameFlicker
+
+	var blown := 0.0
+
+	func blow(force: float) -> void:
+		blown = force
+
+	func advance(_delta: float, _waver := 1.0, _riding := 0.0) -> void:
+		pass
