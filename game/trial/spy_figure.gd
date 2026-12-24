@@ -1,12 +1,12 @@
 # The body of whoever spies in the trial stretch (card #199, game/trial/scares.gd):
 # a visitor's model moved bone by bone. The first one was the model held stiff and
 # turned whole, and looked like a paper figure stuck through the wall (Matheus, 24/12).
-# It stands outside, square to the window, and bends to it from the back; the hands
-# lie on the glass; the head follows the eyes of the player. Nothing in it is smooth:
+# It stands outside, square to the window, and bends to it from the back; the window
+# has no glass, so the hands hold its wood, the sill and the posts, fingers in; the head follows the eyes of the player. Nothing in it is smooth:
 # it changes pose a few times a second, as the Apresentador does, and the more
 # agitated the further the head snaps, the shoulders jump and the hands slap.
-# Spaces: the model faces -Z, its left on -X. `glass` is what it leans on: a transform
-# whose origin is the middle of the window and whose -Z goes in to the player.
+# Spaces: the model faces -Z, its left on -X. `glass` is where it leans: a transform whose
+# origin is the middle of the window (or of the periscope's lens, which has glass) and whose -Z goes in to the player.
 # Left out on purpose: the fingers, which have no bones.
 class_name SpyFigure
 extends Node3D
@@ -16,6 +16,10 @@ const Paint := preload("res://game/trial/spy.gdshader")
 const POSES := 13.0
 ## Only this light falls on it (Scares), besides the cabin's.
 const LIT_BY := 1 << 9
+const WOOD := Vector2(0.255, 0.28)
+## Half a hand's thickness, and how far out of the wall the wrist stays.
+const PALM := 0.028
+const WRIST_OUT := 0.035
 const ARM_SIDES: Array[String] = ["L", "R"]
 ## How far the head turns to follow, in radians.
 const NECK := Vector2(1.1, 0.6)
@@ -28,6 +32,8 @@ var agitation := 0.0:
 			_until_snap = 0.0
 			_until_pose = 0.0
 		agitation = value
+## Whether it holds a window's frame (half of the opening: WOOD) or lies on the glass.
+var framed := false
 ## Where its eyes go, from the glass; where each hand lies on it (across, up); and
 ## what it looks at, in the world.
 var eyes := Vector3(0.0, 0.04, 0.16)
@@ -50,6 +56,9 @@ var _until_snap := 0.0
 var _shrug := 0.0
 var _off: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _lifted: Array[float] = [0.0, 0.0]
+# In a frame: on the sill or on its own post, and where along it.
+var _on_sill: Array[bool] = [true, false]
+var _along: Array[float] = [0.15, -0.02]
 var _rng := RandomNumberGenerator.new()
 
 
@@ -113,6 +122,8 @@ func _be_erratic() -> void:
 			var hand := _rng.randi() % 2
 			_off[hand] = Vector2(_rng.randf_range(-0.05, 0.05), _rng.randf_range(-0.05, 0.22))
 			_lifted[hand] = 1.0
+			_on_sill[hand] = _rng.randf() < 0.5
+			_along[hand] = _rng.randf_range(0.08, 0.2) if _on_sill[hand] else _rng.randf_range(-0.16, 0.14)
 	for hand: int in 2:
 		_lifted[hand] = maxf(_lifted[hand] - 0.5, 0.0)
 		# Slides down by its own weight.
@@ -149,8 +160,7 @@ func _look(head: int, skull: Vector3, shiver: Vector3) -> void:
 	_skeleton.set_bone_global_pose(head, Transform3D(turn * _skeleton.get_bone_global_rest(head).basis.orthonormalized(), skull))
 
 
-# Two bones to the palm's place on the glass, the elbow out and down, and the hand
-# flat on it, fingers up.
+# Two bones to where the palm holds, the elbow out, and the hand flat there.
 func _reach(side: int) -> void:
 	var out := -1.0 if side == 0 else 1.0
 	var letter := ARM_SIDES[side]
@@ -159,16 +169,16 @@ func _reach(side: int) -> void:
 	var hand := _bone("hand." + letter)
 	var parent := _skeleton.get_bone_parent(upper)
 	var shoulder := (_skeleton.get_bone_global_pose(parent) * _skeleton.get_bone_rest(upper)).origin + Vector3(0.0, 0.03 * _shrug * out, 0.0)
-	var on_glass := hands[side] + _off[side]
 	var to_model := _model.global_transform.affine_inverse() * _glass.global_transform
-	var wrist := to_model * Vector3(on_glass.x, on_glass.y, 0.035 + 0.12 * _lifted[side])
+	var hold := _hold(side, out)
+	var wrist := to_model * hold.origin
 	var long_a := _rest(upper).distance_to(_rest(fore))
 	var long_b := _rest(fore).distance_to(_rest(hand))
 	var way := wrist - shoulder
 	var far := clampf(way.length(), absf(long_a - long_b) + 0.01, (long_a + long_b) * 0.995)
 	way = way.normalized()
 	var along := (long_a * long_a - long_b * long_b + far * far) / (2.0 * far)
-	var pole := Vector3(out * 0.9, -1.0, 0.35)
+	var pole := Vector3(out, 0.45, 0.7) if framed else Vector3(out * 0.9, -1.0, 0.35)
 	pole = (pole - way * pole.dot(way)).normalized()
 	var elbow := shoulder + way * along + pole * sqrt(maxf(long_a * long_a - along * along, 0.0))
 	_skeleton.set_bone_global_pose(upper, Transform3D(_aimed(upper, fore, elbow - shoulder), shoulder))
@@ -178,10 +188,25 @@ func _reach(side: int) -> void:
 	var fingers := (_rest(hand) - _rest(fore)).normalized()
 	var palm := Vector3(-out, 0.0, 0.0)
 	palm = (palm - fingers * palm.dot(fingers)).normalized()
-	var up := Vector3(out * (0.12 + 0.5 * _off[side].x), 1.0, 0.0).normalized()
-	var there := Basis(up.cross(Vector3.FORWARD), up, Vector3.FORWARD)
 	var here := Basis(fingers.cross(palm), fingers, palm)
-	_skeleton.set_bone_global_pose(hand, Transform3D(there * here.inverse() * _skeleton.get_bone_global_rest(hand).basis.orthonormalized(), end))
+	_skeleton.set_bone_global_pose(hand, Transform3D(hold.basis * here.inverse() * _skeleton.get_bone_global_rest(hand).basis.orthonormalized(), end))
+
+
+# Where a wrist goes, from the glass, and how the hand lies: y along the fingers, z out
+# of the palm.
+func _hold(side: int, out: float) -> Transform3D:
+	var fingers := Vector3(out * (0.12 + 0.5 * _off[side].x), 1.0, 0.0).normalized()
+	var palm := Vector3.FORWARD
+	var at := Vector3(hands[side].x + _off[side].x, hands[side].y + _off[side].y, 0.035)
+	if framed and _on_sill[side]:
+		palm = Vector3.DOWN
+		fingers = Vector3(-out * 0.25, 0.0, -1.0).normalized()
+		at = Vector3(out * _along[side], PALM - WOOD.y, WRIST_OUT)
+	elif framed:
+		palm = Vector3(out, 0.0, 0.0)
+		fingers = Vector3(0.0, 0.45, -1.0).normalized()
+		at = Vector3(out * (WOOD.x - PALM), _along[side], WRIST_OUT)
+	return Transform3D(Basis(fingers.cross(palm), fingers, palm), at - palm * 0.12 * _lifted[side])
 
 
 ## Where a hand is now, in the world. For the tests.

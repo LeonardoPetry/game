@@ -44,7 +44,7 @@ func _run() -> void:
 		for index: int in 8:
 			var way: Vector3 = trial._carriage.to_global(Vector3(-1.225 if scares._left else 1.225, 1.1, 0.175)) - walker.eyes.global_position
 			walker.angles = Vector2(atan2(way.y, Vector2(way.x, way.z).length()) - 0.08, atan2(-way.x, -way.z))
-			await create_timer(0.1).timeout
+			await create_timer(0.06).timeout
 			await _shot("%d" % index)
 	else:
 		trial._stage._ride_elapsed = 1000.0
@@ -55,6 +55,6 @@ func _run() -> void:
 		while scares.hush <= 0.0:
 			await process_frame
 		for index: int in 7:
-			await create_timer(0.1).timeout
+			await create_timer(0.06).timeout
 			await _shot("2_rosto_%d" % index)
 	quit(0)

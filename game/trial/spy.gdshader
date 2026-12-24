@@ -11,7 +11,7 @@ uniform mat4 to_cabin;
 // Where the outer face of the wall is, and the middle and half size of the opening
 // (along the wall, and up).
 uniform float wall = 1.27;
-uniform vec4 opening = vec4(0.175, 1.15, 0.275, 0.3);
+uniform vec4 opening = vec4(0.175, 1.15, 0.262, 0.287);
 varying vec3 at;
 
 void vertex() {

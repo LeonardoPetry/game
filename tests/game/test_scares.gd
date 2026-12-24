@@ -37,7 +37,7 @@ func after_each() -> void:
 
 
 func test_they_come_while_the_player_looks_away_and_slip_away_when_seen() -> void:
-	_face(Scares.GLASS)
+	_face(Scares.OPENING)
 	_scares.send(TrialScene.SPY)
 	_scares.advance(STEP)
 	assert_eq(_scares.window, Scares.AtWindow.SPYING)
@@ -79,7 +79,7 @@ func test_someone_at_the_door_sends_them_off_until_later() -> void:
 
 
 func test_a_covered_window_has_nobody() -> void:
-	_face(Scares.GLASS)
+	_face(Scares.OPENING)
 	assert_true(Game.submit(CoverWindow.new(true)))
 	_scares.send(TrialScene.SPY)
 	_scares.advance(STEP)
@@ -88,9 +88,9 @@ func test_a_covered_window_has_nobody() -> void:
 
 func test_only_through_the_opening_are_they_seen() -> void:
 	var inside := Vector3(0.0, 1.2, 0.3)
-	assert_true(Scares.through_the_glass(inside, FACE, false))
-	assert_true(Scares.through_the_glass(inside, Scares._mirrored(FACE, true), true))
-	assert_false(Scares.through_the_glass(Vector3(1.0, 1.2, 3.5), FACE, false), "the wall is in the way")
+	assert_true(Scares.through_the_opening(inside, FACE, false))
+	assert_true(Scares.through_the_opening(inside, Scares._mirrored(FACE, true), true))
+	assert_false(Scares.through_the_opening(Vector3(1.0, 1.2, 3.5), FACE, false), "the wall is in the way")
 
 
 func test_the_lens_has_a_face_once() -> void:
@@ -165,7 +165,7 @@ func test_the_fright_stays_in_the_body_for_some_seconds_and_passes() -> void:
 # Matheus, 24/12: a face held still was a paper figure. The snaps begin with the look,
 # not when the quiet one's wait is over.
 func test_whoever_is_seen_thrashes_at_once() -> void:
-	_face(Scares.GLASS)
+	_face(Scares.OPENING)
 	_scares.send(TrialScene.SPY)
 	_scares.advance(STEP)
 	_face(_scares.face_at())
@@ -186,8 +186,10 @@ func _the_body_is_outside() -> void:
 		assert_gt(absf(at.x), Scares.PANE, "%s is outside" % name_)
 	for side: int in 2:
 		var hand := _scares._pane.to_local(_scares._body.hand_at(side))
-		assert_lt(absf(hand.x), 0.3, "a hand in the window")
-		assert_between(hand.z, 0.0, 0.2, "and on the glass")
+		assert_between(hand.z, 0.0, 0.1, "a hand at the outer edge of the wood")
+		# There is no glass (Matheus, 24/12): the sill or a post, or just lifted off it.
+		var off := minf(absf(hand.y + SpyFigure.WOOD.y), absf(absf(hand.x) - SpyFigure.WOOD.x))
+		assert_lt(off, SpyFigure.PALM + 0.07, "which holds the frame")
 
 
 # From the file: the import packs the samples.

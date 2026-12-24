@@ -1,7 +1,7 @@
 # Who spies on the player in the trial stretch (card #199, Matheus's idea from The
 # Mortuary Assistant), to feel in the hand whether it frightens. Throwaway, as the
 # whole of game/trial.
-# At the window: someone stands at the edge of the glass, put there only while the
+# At the window (an opening, with a cloth and no glass): someone stands at its edge, put there only while the
 # player does not look. Unnoticed, they tap on it. Seen, they
 # freeze, thrash, and are pulled away behind the frame (game/trial/spy_figure.gd). No leap at the player: Matheus had it out (24/12), what
 # frightens there is having been watched.
@@ -29,16 +29,16 @@ const HUSH := 0.8
 ## How long the fright stays in the player's body, before it begins to pass.
 const STARTLED_FOR := 6.0
 ## The right window, in the cabin's space: the left one mirrors it.
-const GLASS := Vector3(1.225, 1.15, 0.175)
-const GLASS_HALF := Vector2(0.29, 0.28)
-## Where their hands lie, on the outer side of the wall, and where their eyes are from
-## there (across, up, out): then where they are pulled away to.
+const OPENING := Vector3(1.225, 1.15, 0.175)
+const OPENING_HALF := Vector2(0.29, 0.28)
+## The outer side of the wall, and where their eyes are from there (across, up, out), then
+## where they are pulled away to.
 const PANE := 1.27
 const SPY_EYES := Vector3(0.03, 0.09, 0.11)
 const GONE_EYES := Vector3(0.75, -0.35, 0.5)
 ## Larger than anyone is.
 const SPY_SIZE := 1.6
-## The night behind them, in metres from the glass: against the lit Feira they were
+## The night behind them, in metres from the wall: against the lit Feira they were
 ## one more brown thing. Not all black: a black hole made them a paper figure.
 const NIGHT_BEHIND := 1.1
 const NIGHT := Color(0.006, 0.006, 0.007, 0.82)
@@ -53,9 +53,9 @@ const TAPS_EVERY := 3.5
 const TAPS_DB := 2.0
 ## Once seen: stock still for a moment, then thrashing until so many seconds, and how
 ## long they take to be gone.
-const FROZEN := 0.2
-const STAYS := 1.15
-const SLIPS_IN := 0.16
+const FROZEN := 0.12
+const STAYS := 0.65
+const SLIPS_IN := 0.13
 const RESTLESS := 0.12
 ## The light on them, from below and from one side, so the face has depth.
 const SPY_GLOW := 2.2
@@ -63,8 +63,8 @@ const GLOW_AT := Vector3(-0.02, -0.24, -0.22)
 ## At the lens, in the same way: from the camera to where the hands lie, and from there
 ## to the eyes.
 const LENS_CLEAR := 0.12
-const LENS_FROZEN := 0.25
-const LENS_FACE := 1.1
+const LENS_FROZEN := 0.15
+const LENS_FACE := 0.7
 const LENS_DOWN_IN := 0.14
 const LENS_PANE := 0.42
 const LENS_EYES := Vector3(0.0, 0.0, 0.16)
@@ -174,13 +174,13 @@ func has_the_screen() -> bool:
 
 
 ## Whether these eyes see this spot through the opening of the window.
-static func through_the_glass(from: Vector3, to: Vector3, left: bool) -> bool:
+static func through_the_opening(from: Vector3, to: Vector3, left: bool) -> bool:
 	var side := -1.0 if left else 1.0
-	var glass := GLASS.x * side
-	if from.x * side >= GLASS.x or to.x * side <= GLASS.x:
+	var plane := OPENING.x * side
+	if from.x * side >= OPENING.x or to.x * side <= OPENING.x:
 		return false
-	var at := from.lerp(to, (glass - from.x) / (to.x - from.x))
-	return absf(at.z - GLASS.z) <= GLASS_HALF.x and absf(at.y - GLASS.y) <= GLASS_HALF.y
+	var at := from.lerp(to, (plane - from.x) / (to.x - from.x))
+	return absf(at.z - OPENING.z) <= OPENING_HALF.x and absf(at.y - OPENING.y) <= OPENING_HALF.y
 
 
 static func _mirrored(spot: Vector3, left: bool) -> Vector3:
@@ -192,7 +192,7 @@ func _at_the_window(delta: float) -> void:
 		AtWindow.WAITING:
 			if allowed and _walker.eyes.current:
 				for left: bool in [true, false]:
-					if not _covered(left) and _angle_to(_mirrored(GLASS, left)) > UNSEEN_BEYOND:
+					if not _covered(left) and _angle_to(_mirrored(OPENING, left)) > UNSEEN_BEYOND:
 						_come(left)
 						break
 		AtWindow.SPYING:
@@ -202,7 +202,7 @@ func _at_the_window(delta: float) -> void:
 			_body.eyes = SPY_EYES + Vector3(0.015 * sin(_time * 0.9), 0.01 * sin(_time * 1.7), 0.0)
 			_move(_body, delta, RESTLESS)
 			var face := face_at()
-			var looks := _walker.eyes.current and _angle_to(face) < SEEN_WITHIN and through_the_glass(_eyes_here(), face, _left)
+			var looks := _walker.eyes.current and _angle_to(face) < SEEN_WITHIN and through_the_opening(_eyes_here(), face, _left)
 			_seen = _seen + delta if looks else 0.0
 			if _seen >= SEEN_AFTER:
 				window = AtWindow.LEAVING
@@ -214,7 +214,7 @@ func _at_the_window(delta: float) -> void:
 			if _until_tap <= 0.0 and _walker.eyes.current:
 				_until_tap = TAPS_EVERY
 				_body.slap()
-				_sounds.play(GameSounds.SIEGE_HAND, _mirrored(GLASS, _left), TAPS_DB)
+				_sounds.play(GameSounds.SIEGE_HAND, _mirrored(OPENING, _left), TAPS_DB)
 		AtWindow.LEAVING:
 			_seen += delta
 			var away := clampf((_seen - STAYS) / SLIPS_IN, 0.0, 1.0)
@@ -230,9 +230,10 @@ func _come(left: bool) -> void:
 	if def == null:
 		window = AtWindow.NOBODY
 		return
-	_pane.position = _mirrored(Vector3(PANE, GLASS.y, GLASS.z), left)
+	_pane.position = _mirrored(Vector3(PANE, OPENING.y, OPENING.z), left)
 	_pane.rotation.y = -PI * 0.5 if left else PI * 0.5
 	_body = SpyFigure.at(_pane, def, SPY_SIZE, self)
+	_body.framed = true
 	_body.eyes = SPY_EYES
 	_move(_body, 1.0, RESTLESS)
 	window = AtWindow.SPYING
