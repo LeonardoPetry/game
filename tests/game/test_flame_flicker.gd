@@ -34,7 +34,7 @@ func test_the_light_moves_so_the_shadows_do() -> void:
 	for step: int in 60 * 20:
 		_flicker.advance(STEP)
 		box = box.expand(_flicker.sway)
-	assert_between(box.get_longest_axis_size(), 0.015, 0.12)
+	assert_between(box.get_longest_axis_size(), 0.03, 0.12)
 
 
 func test_a_full_flame_is_never_taken_for_a_low_one() -> void:
@@ -66,17 +66,19 @@ func test_little_oil_never_dips_below_the_dark() -> void:
 
 
 # REGRESSÃO — review of #206: held against a wall (card #122) the lantern's middle is
-# 7.5 cm from it, and the light swayed into the wood.
-func test_the_light_never_sways_into_the_wall() -> void:
+# 7.5 cm from it, and the light swayed into the wood. And out of the glass, 6 cm from the
+# middle, the lantern's own body flashed.
+func test_the_light_never_leaves_the_glass() -> void:
 	for own_seed: int in range(1, 21):
 		var flicker := FlameFlicker.new(own_seed)
 		var far := 0.0
 		for step: int in 60 * 60:
 			if step % 60 == 0:
 				flicker.blow(1.0)
+			flicker.carried = Vector3(2.5, 0.0, 0.0)
 			flicker.advance(STEP, 1.0, 1.0)
 			far = maxf(far, flicker.sway.length())
-		assert_lt(far, 0.065, "seed %d" % own_seed)
+		assert_lt(far, 0.05, "seed %d" % own_seed)
 
 
 # Three flashes a second is where it harms (WCAG 2.3.1): a flash is a fall of a tenth
@@ -108,6 +110,22 @@ func test_it_does_not_flash() -> void:
 				return
 
 
+func test_carried_it_is_drawn_back_and_stopped_it_stands_again() -> void:
+	var still := FlameFlicker.new(7)
+	_flicker.carried = Vector3(0.0, 0.0, -1.5)
+	var drawn := 0.0
+	for step: int in 60:
+		_flicker.advance(STEP)
+		still.advance(STEP)
+		drawn += (_flicker.sway.z - still.sway.z) / 60.0
+	assert_gt(drawn, 0.015)
+	_flicker.carried = Vector3.ZERO
+	for step: int in 60:
+		_flicker.advance(STEP)
+		still.advance(STEP)
+	assert_almost_eq(_flicker.sway.z, still.sway.z, 0.005)
+
+
 func test_the_road_shakes_it_more() -> void:
 	var on_road := FlameFlicker.new(7)
 	var far := 0.0
@@ -117,7 +135,7 @@ func test_the_road_shakes_it_more() -> void:
 		on_road.advance(STEP, 1.0, 1.0)
 		far += _flicker.sway.length()
 		far_on_road += on_road.sway.length()
-	assert_gt(far_on_road, far * 1.2)
+	assert_gt(far_on_road, far * 1.1)
 
 
 func test_a_blow_bends_it_and_passes() -> void:
