@@ -4,7 +4,7 @@ Dec 17, 2026 · Matheus, com o Claude
 
 ## Status deste documento
 
-**Cinco visitantes novos** (card #192, 23/12): o homem de chapéu, a moça do capuz vermelho, a coveira, o velho de terno e o encapuzado. Os dois autores decidiram passar de quatro visitantes (card #191) e aprovaram as cinco fichas, com as regras que elas mudam, em 23/12. As fichas são **Decidido**; os textos das falas ainda passam pelo card dos diálogos definitivos (#101), como os dos outros quatro. **Nada delas está no jogo.** Os retratos do homem de chapéu, da moça, da coveira e do velho estão aprovados; o do encapuzado precisa ser refeito. Onde este documento diz "os quatro", fala dos que estão no jogo.
+**Cinco visitantes novos** (card #192, 23/12): o homem de chapéu, a moça do capuz vermelho, a coveira, o velho de terno e o encapuzado. Os dois autores decidiram passar de quatro visitantes (card #191) e aprovaram as cinco fichas, com as regras que elas mudam, em 23/12. As fichas são **Decidido**; os textos das falas ainda passam pelo card dos diálogos definitivos (#101), como os dos outros quatro. **A moça já está no jogo** (`visitor_courier.tres`), com porta, banco e fogueira; as outras quatro, não. Os retratos do homem de chapéu, da moça, da coveira e do velho estão aprovados; o do encapuzado precisa ser refeito. Onde este documento diz "os quatro", fala dos quatro primeiros.
 
 O que é dos quatro primeiros é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
 
@@ -409,7 +409,9 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 
 - **O que separa as duas:** a humana sempre diz de onde tirou ("Está escrito aqui."). A impostora sabe e não explica.
 - **O que isso faz na porta:** o sinal que mais assusta no jogo ganha uma explicação inocente. O jogador precisa ouvir *como* ela sabe, não só que ela sabe.
-- **O que muda no jogo (⚠️ regra nova):** hoje a conversa é igual para humano e impostor. Aqui, uma ou duas falas mudam com a natureza. É texto, então funciona para quem joga sem som e não espera os sinais de voz do card #190.
+- **O que muda no jogo (⚠️ regra nova, feita em 23/12):** a conversa é igual para humano e impostor, menos nesta fala, que muda com a natureza. É texto, então funciona para quem joga sem som e não espera os sinais de voz do card #190.
+- **Não é prova certa:** a impostora só escorrega quando a "fala distorcida" saiu no sorteio de sinais dela. Se não saiu, ela copia a fala da humana inteira. Ouvir "Está escrito aqui" não inocenta ninguém, senão uma pergunta só resolveria a moça em toda run. Pelo mesmo motivo, a pergunta "Pra quem é essa?" custa 1 de paciência, e não é livre.
+- **O que ainda não está no jogo:** saber o seu nome, responder ao que não foi perguntado, o rumor a mais por volta, a bolsa de envelopes em branco e a figura na parada.
 
 **Falas:**
 
@@ -732,7 +734,7 @@ Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (ca
 - "Quem é você?" → "Eu? Só entrego as cartas." → "Cartas de quem?" [livre] ("De quem escreveu. Eu não abro." → "Quer parar um pouco?"), "Quer parar um pouco?", "Não tem mais ninguém pra receber."
 - "Quer parar um pouco?" (acolher) → "Quando a bolsa esvaziar." → "Tem uma que você nunca entrega?" [abertura], "Falta muito?" [livre] ("Hoje saí com vinte. Ainda tenho vinte." → "Tem uma que você nunca entrega?" [abertura])
 - "Não tem mais ninguém pra receber." (confrontar) → "Tem nome no envelope. Então tem alguém." (fim da conversa útil)
-- "Pra quem é essa?" [livre] → a fala da mania, que muda com a natureza: "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." ou "É pra quem conduz a carruagem. É pra você." → "Quem é você?", "Quer parar um pouco?"
+- "Pra quem é essa?" (custa 1) → a fala da mania; a impostora só diz a segunda quando a "fala distorcida" saiu no sorteio dela: "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." ou "É pra quem conduz a carruagem. É pra você." → "Quem é você?", "Quer parar um pouco?"
 - A abertura: "Uma. No fundo da bolsa. Ninguém conhece essa moça." / "A letra parece com a minha."
 
 **A coveira.** "Abre. Não vim buscar ninguém." (com alguém no banco: "Esse aí eu já enterrei.")

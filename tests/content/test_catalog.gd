@@ -105,7 +105,7 @@ func test_a_missing_held_line_is_an_error() -> void:
 # (cards #126, #135 and #148).
 func test_every_visitor_has_their_own_body() -> void:
 	var db := ContentDB.load_dir()
-	assert_eq(db.visitors().size(), 4)
+	assert_eq(db.visitors().size(), 5)
 	for visitor: VisitorDef in db.visitors():
 		var id := visitor.id
 		var body := visitor.body
@@ -177,8 +177,8 @@ func test_every_visitor_has_the_three_rumors() -> void:
 # (review of #130).
 func test_every_rumor_says_whom_it_is_about() -> void:
 	var known_as := {
-		"pt_BR": {&"visitor.mother": "boneca", &"visitor.lamplighter": "lampiões", &"visitor.bride": "noiva", &"visitor.masked_boy": "menino"},
-		"en": {&"visitor.mother": "doll", &"visitor.lamplighter": "lamps", &"visitor.bride": "bride", &"visitor.masked_boy": "boy"},
+		"pt_BR": {&"visitor.mother": "boneca", &"visitor.lamplighter": "lampiões", &"visitor.bride": "noiva", &"visitor.masked_boy": "menino", &"visitor.courier": "capuz"},
+		"en": {&"visitor.mother": "doll", &"visitor.lamplighter": "lamps", &"visitor.bride": "bride", &"visitor.masked_boy": "boy", &"visitor.courier": "hood"},
 	}
 	for language: String in known_as:
 		var translation := load("res://i18n/%s.po" % language) as Translation
@@ -289,6 +289,7 @@ func test_the_real_catalog_holds_the_decided_reactions_to_the_held_door() -> voi
 	assert_eq(db.visitor(&"visitor.mother").held_reaction, VisitorDef.HELD_SAD)
 	assert_eq(db.visitor(&"visitor.bride").held_reaction, VisitorDef.HELD_BLAMES)
 	assert_eq(db.visitor(&"visitor.masked_boy").held_reaction, VisitorDef.HELD_SAD)
+	assert_eq(db.visitor(&"visitor.courier").held_reaction, VisitorDef.HELD_BLAMES, "card #192")
 
 
 func test_the_investigations_come_in_id_order() -> void:
@@ -696,7 +697,7 @@ func test_the_real_catalog_gives_every_visitor_a_talk_with_an_opening_and_a_sile
 		assert_gt(openings, 0, "%s has no opening" % visitor.id)
 		var silence := StringName("choice.%s.silence" % String(visitor.id).trim_prefix("visitor."))
 		assert_has(_ids_of(visitor.greeting.choices), silence, "%s: the greeting offers no silence" % visitor.id)
-	assert_eq(db.visitors().size(), 4, "the four visitors of docs/visitantes.md")
+	assert_eq(db.visitors().size(), 5, "the visitors of docs/visitantes.md")
 
 
 # The questions of the script before #89 are options now, with their ids,

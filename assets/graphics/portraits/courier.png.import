@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cp5xabdr67im6"
-path="res://.godot/imported/hooded_woman_eyes_closed.png-e93700010a339b713f22bcf5f6eaffd6.ctex"
+uid="uid://plkgjig0ri2j"
+path="res://.godot/imported/courier.png-669d9aea3a4ccedc089e923ed30180ce.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/fixtures/portraits/hooded_woman_eyes_closed.png"
-dest_files=["res://.godot/imported/hooded_woman_eyes_closed.png-e93700010a339b713f22bcf5f6eaffd6.ctex"]
+source_file="res://assets/graphics/portraits/courier.png"
+dest_files=["res://.godot/imported/courier.png-669d9aea3a4ccedc089e923ed30180ce.ctex"]
 
 [params]
 

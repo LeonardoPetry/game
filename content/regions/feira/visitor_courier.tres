@@ -1,0 +1,177 @@
+[gd_resource type="Resource" script_class="VisitorDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
+[ext_resource type="Script" path="res://content/defs/choice_def.gd" id="2_choice"]
+[ext_resource type="Script" path="res://content/defs/fact_count_def.gd" id="3_fact_count"]
+[ext_resource type="Script" path="res://content/defs/all_of_def.gd" id="4_all_of"]
+[ext_resource type="Script" path="res://content/defs/condition_def.gd" id="5_condition"]
+[ext_resource type="Script" path="res://content/defs/tell_def.gd" id="6_tell"]
+[ext_resource type="Resource" path="res://content/door/investigation_door_gap.tres" id="7_sore_point"]
+[ext_resource type="Resource" path="res://content/door/tell_distorted_speech.tres" id="8_quirk"]
+[ext_resource type="Resource" path="res://content/regions/feira/portrait_courier.tres" id="9_portrait"]
+[ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
+[ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/courier.wav" id="21_murmur"]
+[ext_resource type="AudioStream" path="res://assets/audio/door/knock_courier.wav" id="22_knock"]
+[ext_resource type="Script" path="res://content/defs/body_def.gd" id="22_body"]
+[ext_resource type="PackedScene" path="res://assets/graphics/visitors/courier.glb" id="23_model"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/courier_albedo.png" id="24_albedo"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/courier_eyes_closed.png" id="25_eyes_closed"]
+
+[sub_resource type="Resource" id="Resource_c0"]
+script = ExtResource("3_fact_count")
+fact_type = &"question_asked"
+filter = {
+"tone": "welcome"
+}
+comparison = 0
+count = 1
+
+[sub_resource type="Resource" id="Resource_c1"]
+script = ExtResource("3_fact_count")
+fact_type = &"investigated"
+filter = {
+"action": &"investigation.door_gap"
+}
+comparison = 2
+count = 0
+
+[sub_resource type="Resource" id="Resource_opening"]
+script = ExtResource("4_all_of")
+conditions = Array[ExtResource("5_condition")]([SubResource("Resource_c0"), SubResource("Resource_c1")])
+
+[sub_resource type="Resource" id="Choice_silence"]
+script = ExtResource("2_choice")
+id = &"choice.courier.silence"
+text_key = "ui.door.say_nothing"
+effect = "wait"
+
+[sub_resource type="Resource" id="Choice_end"]
+script = ExtResource("2_choice")
+id = &"choice.courier.end"
+text_key = "ui.door.end_talk"
+effect = "end"
+patience_cost = 0
+
+[sub_resource type="Resource" id="Line_undelivered"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.courier.undelivered.answer", "line.courier.undelivered.2"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_undelivered"]
+script = ExtResource("2_choice")
+id = &"question.courier.undelivered"
+text_key = "question.courier.undelivered.text"
+next = SubResource("Line_undelivered")
+condition = SubResource("Resource_opening")
+opening = true
+
+[sub_resource type="Resource" id="Line_much"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.courier.much_left"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_undelivered"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_much"]
+script = ExtResource("2_choice")
+id = &"choice.courier.much_left"
+text_key = "choice.courier.much_left.text"
+patience_cost = 0
+next = SubResource("Line_much")
+
+[sub_resource type="Resource" id="Line_nobody"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.courier.nobody_left.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_nobody"]
+script = ExtResource("2_choice")
+id = &"question.courier.nobody_left"
+text_key = "question.courier.nobody_left.text"
+tone = "confront"
+next = SubResource("Line_nobody")
+
+[sub_resource type="Resource" id="Line_rest"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.courier.rest.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_undelivered"), SubResource("Choice_much"), SubResource("Choice_nobody"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_rest"]
+script = ExtResource("2_choice")
+id = &"question.courier.rest"
+text_key = "question.courier.rest.text"
+tone = "welcome"
+next = SubResource("Line_rest")
+
+[sub_resource type="Resource" id="Line_whose"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.courier.whose_letters"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_rest"), SubResource("Choice_undelivered"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_whose"]
+script = ExtResource("2_choice")
+id = &"choice.courier.whose_letters"
+text_key = "choice.courier.whose_letters.text"
+patience_cost = 0
+next = SubResource("Line_whose")
+
+[sub_resource type="Resource" id="Line_who"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.courier.who.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_whose"), SubResource("Choice_rest"), SubResource("Choice_nobody"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_who"]
+script = ExtResource("2_choice")
+id = &"question.courier.who"
+text_key = "question.courier.who.text"
+next = SubResource("Line_who")
+
+[sub_resource type="Resource" id="Line_for_whom"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.courier.for_whom.answer"])
+slip_page_keys = Array[String](["question.courier.for_whom.slip"])
+slip_tell = ExtResource("8_quirk")
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_who"), SubResource("Choice_rest"), SubResource("Choice_undelivered"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_for_whom"]
+script = ExtResource("2_choice")
+id = &"question.courier.for_whom"
+text_key = "question.courier.for_whom.text"
+next = SubResource("Line_for_whom")
+
+[sub_resource type="Resource" id="Line_greeting"]
+script = ExtResource("10_line")
+page_keys = Array[String](["visitor.courier.greeting", "line.courier.greeting.2"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_who"), SubResource("Choice_rest"), SubResource("Choice_nobody"), SubResource("Choice_for_whom"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Resource_voice"]
+script = ExtResource("20_voice")
+murmur = ExtResource("21_murmur")
+volume_db = 0.0
+
+[sub_resource type="Resource" id="Resource_body"]
+script = ExtResource("22_body")
+model = ExtResource("23_model")
+albedo = ExtResource("24_albedo")
+eyes_closed = ExtResource("25_eyes_closed")
+
+[resource]
+script = ExtResource("1_visitor")
+id = &"visitor.courier"
+name_key = "visitor.courier.name"
+held_reaction = &"blames"
+held_line_key = "visitor.courier.held"
+impostor_chance = 0.5
+patience = 4
+seconds_per_patience = 45.0
+sore_point = ExtResource("7_sore_point")
+quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
+portrait = ExtResource("9_portrait")
+voice = SubResource("Resource_voice")
+knock = ExtResource("22_knock")
+body = SubResource("Resource_body")
+fire_lines = Array[String](["line.courier.fire.1", "line.courier.fire.2", "line.courier.fire.3", "line.courier.fire.4", "line.courier.fire.5"])
+morning_key = "line.courier.morning"
+quirk_rumor_key = "rumor.courier.quirk"
+sore_rumor_key = "rumor.courier.sore"
+lie_rumor_key = "rumor.courier.lie"
+greeting = SubResource("Line_greeting")

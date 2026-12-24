@@ -35,7 +35,7 @@ const CROUCHED_AT: Array[Vector2] = [
 
 ## Everyone who may ride there: what one holds before them reaches further than
 ## another's chest (card #135).
-const BODIES: Array[StringName] = [&"lamplighter", &"bride", &"mother", &"masked_boy"]
+const BODIES: Array[StringName] = [&"lamplighter", &"bride", &"mother", &"masked_boy", &"courier"]
 
 var _carriage: Node3D
 var _walker: CabinWalker

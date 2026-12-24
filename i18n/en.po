@@ -949,3 +949,119 @@ msgstr "The mask lies on the ground, face up, smiling."
 #. Map, at the refuge, after pressing Spend the night: the second press ends the run.
 msgid "ui.map.end_journey"
 msgstr "End the journey"
+
+#. Door visitor (docs/visitantes.md, card #192): as named on the plaque.
+msgid "visitor.courier.name"
+msgstr "The girl in the hood"
+
+#. What the girl in the hood says first, when the player turns to talk.
+msgid "visitor.courier.greeting"
+msgstr "Letter. I don't know if this is the place."
+
+#. The girl in the hood: second part of the greeting.
+msgid "line.courier.greeting.2"
+msgstr "The address has faded."
+
+#. What the girl in the hood says when the player holds the door against her.
+msgid "visitor.courier.held"
+msgstr "Then it goes undelivered. Because of you."
+
+#. The girl in the hood: question, neutral tone.
+msgid "question.courier.who.text"
+msgstr "Who are you?"
+
+#. Answer.
+msgid "question.courier.who.answer"
+msgstr "Me? I only bring the letters."
+
+#. The girl in the hood: question, welcome tone.
+msgid "question.courier.rest.text"
+msgstr "Do you want to stop for a while?"
+
+#. Answer.
+msgid "question.courier.rest.answer"
+msgstr "When the bag is empty."
+
+#. The girl in the hood: question, confront tone.
+msgid "question.courier.nobody_left.text"
+msgstr "There's nobody left to get them."
+
+#. Answer.
+msgid "question.courier.nobody_left.answer"
+msgstr "There's a name on the envelope. So there's someone."
+
+#. The girl in the hood: question, neutral tone, the one that shows her mania.
+msgid "question.courier.for_whom.text"
+msgstr "Who is this one for?"
+
+#. Answer: she knows because she read it, and says where (the mania). An impostor without the speech tell says the same.
+msgid "question.courier.for_whom.answer"
+msgstr "It says: to whoever drives the carriage. It's written here."
+
+#. The same answer from an impostor who shows the speech tell: it knows, and does not say how.
+msgid "question.courier.for_whom.slip"
+msgstr "It's for whoever drives the carriage. It's for you."
+
+#. The girl in the hood: opening question, unlocked by the posture (welcome her and leave the gap shut).
+msgid "question.courier.undelivered.text"
+msgstr "Is there one you never deliver?"
+
+#. Answer.
+msgid "question.courier.undelivered.answer"
+msgstr "One. At the bottom of the bag. Nobody knows that girl."
+
+#. The girl in the hood: second part of the opening answer.
+msgid "line.courier.undelivered.2"
+msgstr "The handwriting looks like mine."
+
+#. The girl in the hood: neutral option, free.
+msgid "choice.courier.whose_letters.text"
+msgstr "Letters from whom?"
+
+#. The girl in the hood: answer.
+msgid "line.courier.whose_letters"
+msgstr "From whoever wrote them. I don't open them."
+
+#. The girl in the hood: neutral option, free.
+msgid "choice.courier.much_left.text"
+msgstr "Many left?"
+
+#. The girl in the hood: answer.
+msgid "line.courier.much_left"
+msgstr "I left with twenty today. I still have twenty."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 1 of 5.
+msgid "line.courier.fire.1"
+msgstr "I sort them by street. The streets are gone, but it helps."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 2 of 5.
+msgid "line.courier.fire.2"
+msgstr "Further from the fire, please. Paper catches easily."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 3 of 5.
+msgid "line.courier.fire.3"
+msgstr "This one smells of bread. It must be the baker's."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 4 of 5.
+msgid "line.courier.fire.4"
+msgstr "If anyone remembers a name, any name, tell me."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 5 of 5.
+msgid "line.courier.fire.5"
+msgstr "There's a handwriting I know. I can't tell from where."
+
+#. Rumor told at the refuge's fire about: The girl in the hood (the mania, true).
+msgid "rumor.courier.quirk"
+msgstr "The girl in the hood knows too much. She reads it all off the envelopes."
+
+#. Rumor told at the refuge's fire about: The girl in the hood (the sore point, true).
+msgid "rumor.courier.sore"
+msgstr "Don't open the gap for the girl in the hood. She grabs her bag and goes."
+
+#. Rumor told at the refuge's fire about: The girl in the hood (the impostor's lie about the mania).
+msgid "rumor.courier.lie"
+msgstr "The girl in the hood knows nothing about anyone. If she does, don't open."
+
+#. What the impostor of the girl in the hood leaves on the last night.
+msgid "line.courier.morning"
+msgstr "The bag lies open by the fire. The envelopes are blank."

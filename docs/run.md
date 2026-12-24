@@ -202,7 +202,7 @@ O repo tem seis retratos além dos quatro visitantes do jogo, parados desde 14/1
 | Quem | O que já existe | O que falta na arte da porta |
 | --- | --- | --- |
 | O homem de chapéu | Ficha, retrato, olhos fechados e relevo, aprovados pelos dois em 16/12. Hoje só servem aos testes | Nada |
-| A moça de capuz vermelho | O mesmo | Nada |
+| A moça de capuz vermelho | **No jogo** desde 23/12: porta, conversa, voz, banco e fogueira | Nada |
 | O velho de terno | Retrato aprovado em 23/12 e ficha | Gerar os olhos fechados |
 | A coveira | Retrato aprovado em 23/12 e ficha | Gerar os olhos fechados |
 | O encapuzado | Ficha, e um retrato de referência com os olhos brilhando | Gerar de novo sem os olhos, porque o brilho é sinal de impostor |

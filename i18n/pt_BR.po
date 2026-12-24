@@ -948,3 +948,119 @@ msgstr "A máscara está no chão, virada para cima, sorrindo."
 #. Mapa, no refúgio, depois de apertar Passar a noite: o segundo aperto termina a run.
 msgid "ui.map.end_journey"
 msgstr "Terminar a viagem"
+
+#. Visitante da porta (docs/visitantes.md, card #192): como aparece na placa.
+msgid "visitor.courier.name"
+msgstr "A moça do capuz"
+
+#. O que a moça do capuz diz primeiro, quando o jogador puxa conversa.
+msgid "visitor.courier.greeting"
+msgstr "Carta. Não sei se é aqui."
+
+#. A moça do capuz: segunda parte do cumprimento.
+msgid "line.courier.greeting.2"
+msgstr "O endereço apagou."
+
+#. O que a moça do capuz diz quando o jogador segura a porta contra ela.
+msgid "visitor.courier.held"
+msgstr "Então ela fica sem entregar. Por sua causa."
+
+#. A moça do capuz: pergunta de tom neutral.
+msgid "question.courier.who.text"
+msgstr "Quem é você?"
+
+#. Resposta.
+msgid "question.courier.who.answer"
+msgstr "Eu? Só entrego as cartas."
+
+#. A moça do capuz: pergunta de tom welcome.
+msgid "question.courier.rest.text"
+msgstr "Quer parar um pouco?"
+
+#. Resposta.
+msgid "question.courier.rest.answer"
+msgstr "Quando a bolsa esvaziar."
+
+#. A moça do capuz: pergunta de tom confront.
+msgid "question.courier.nobody_left.text"
+msgstr "Não tem mais ninguém pra receber."
+
+#. Resposta.
+msgid "question.courier.nobody_left.answer"
+msgstr "Tem nome no envelope. Então tem alguém."
+
+#. A moça do capuz: pergunta de tom neutral, a que mostra a mania dela.
+msgid "question.courier.for_whom.text"
+msgstr "Pra quem é essa?"
+
+#. Resposta: ela sabe porque leu, e diz onde (a mania). O impostor sem o sinal da fala diz o mesmo.
+msgid "question.courier.for_whom.answer"
+msgstr "Aqui diz: pra quem conduz a carruagem. Está escrito aqui."
+
+#. A mesma resposta no impostor que mostra o sinal da fala: ele sabe e não diz de onde.
+msgid "question.courier.for_whom.slip"
+msgstr "É pra quem conduz a carruagem. É pra você."
+
+#. A moça do capuz: pergunta de abertura, destravada pela postura (acolher e não abrir a fresta).
+msgid "question.courier.undelivered.text"
+msgstr "Tem uma que você nunca entrega?"
+
+#. Resposta.
+msgid "question.courier.undelivered.answer"
+msgstr "Uma. No fundo da bolsa. Ninguém conhece essa moça."
+
+#. A moça do capuz, conversa: segunda parte da resposta da abertura.
+msgid "line.courier.undelivered.2"
+msgstr "A letra parece com a minha."
+
+#. A moça do capuz, conversa: opção neutra, sem custo.
+msgid "choice.courier.whose_letters.text"
+msgstr "Cartas de quem?"
+
+#. A moça do capuz, conversa: resposta.
+msgid "line.courier.whose_letters"
+msgstr "De quem escreveu. Eu não abro."
+
+#. A moça do capuz, conversa: opção neutra, sem custo.
+msgid "choice.courier.much_left.text"
+msgstr "Falta muito?"
+
+#. A moça do capuz, conversa: resposta.
+msgid "line.courier.much_left"
+msgstr "Hoje saí com vinte. Ainda tenho vinte."
+
+#. A moça do capuz, já recrutada, sentada no fogo do refúgio: fala 1 de 5.
+msgid "line.courier.fire.1"
+msgstr "Separo por rua. As ruas acabaram, mas ajuda."
+
+#. A moça do capuz, já recrutada, sentada no fogo do refúgio: fala 2 de 5.
+msgid "line.courier.fire.2"
+msgstr "Mais longe do fogo, por favor. Papel pega fácil."
+
+#. A moça do capuz, já recrutada, sentada no fogo do refúgio: fala 3 de 5.
+msgid "line.courier.fire.3"
+msgstr "Esta aqui cheira a pão. Deve ser do padeiro."
+
+#. A moça do capuz, já recrutada, sentada no fogo do refúgio: fala 4 de 5.
+msgid "line.courier.fire.4"
+msgstr "Se alguém lembrar de um nome, qualquer nome, me diz."
+
+#. A moça do capuz, já recrutada, sentada no fogo do refúgio: fala 5 de 5.
+msgid "line.courier.fire.5"
+msgstr "Tem uma letra que eu conheço. Não sei de onde."
+
+#. Rumor que um recrutado conta no fogo do refúgio sobre: A moça do capuz (a mania, verdade).
+msgid "rumor.courier.quirk"
+msgstr "A moça do capuz sabe coisa demais. Lê tudo nos envelopes."
+
+#. Rumor que um recrutado conta no fogo do refúgio sobre: A moça do capuz (o ponto sensível, verdade).
+msgid "rumor.courier.sore"
+msgstr "Não abre a fresta pra moça do capuz. Ela agarra a bolsa e vai."
+
+#. Rumor que um recrutado conta no fogo do refúgio sobre: A moça do capuz (a mentira do impostor sobre a mania).
+msgid "rumor.courier.lie"
+msgstr "A moça do capuz não sabe nada de ninguém. Se souber, não abre."
+
+#. O que o impostor da moça do capuz deixa na última noite.
+msgid "line.courier.morning"
+msgstr "A bolsa está aberta perto do fogo. Os envelopes estão em branco."
