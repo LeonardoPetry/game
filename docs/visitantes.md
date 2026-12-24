@@ -4,7 +4,9 @@ Dec 17, 2026 · Matheus, com o Claude
 
 ## Status deste documento
 
-Tudo aqui é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
+**Cinco visitantes novos** (card #192, 23/12): o homem de chapéu, a moça do capuz vermelho, a coveira, o velho de terno e o encapuzado. Os dois autores decidiram passar de quatro visitantes (card #191) e aprovaram as cinco fichas, com as regras que elas mudam, em 23/12. As fichas são **Decidido**; os textos das falas ainda passam pelo card dos diálogos definitivos (#101), como os dos outros quatro. **Nada delas está no jogo.** Os retratos do homem de chapéu, da moça, da coveira e do velho estão aprovados; o do encapuzado precisa ser refeito. Onde este documento diz "os quatro", fala dos que estão no jogo.
+
+O que é dos quatro primeiros é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
 
 Os quatro seguem a regra da abertura decidida em `docs/brainstorm.md` ("O lado individual de cada visitante"), que está no código desde o card #79. Cada visitante é um `.tres` em `content/regions/feira/`, com as perguntas, o tom de cada uma (acolher é `welcome`, confrontar é `confront`, neutro é `neutral`) e a condição da abertura. Os textos estão em `i18n/`.
 
@@ -24,15 +26,22 @@ Cada visitante funciona como humano e como impostor, porque a natureza é sortea
 | O acendedor | 4 | Esperar | Confrontar e encarar pela fresta | Pisca demais (`tell.blink_rhythm`) |
 | A noiva | 5 | Abrir a fresta | Esperar calado, sem fresta | Repete frases (`tell.distorted_speech`) |
 | O menino da máscara | 3 | Olhar pelo periscópio | Acolher, sem examinar | A voz falha (`tell.pitch_slips`) |
+| O homem de chapéu (**novo**) | 5 | Erguer a lanterna | Confrontar, sem lanterna | Cochila de pé, de olhos parados (`tell.still_eyes`, sinal novo) |
+| A moça do capuz (**nova**) | 4 | Abrir a fresta | Acolher, sem fresta | Sabe o que não devia, porque leu nas cartas (`tell.distorted_speech`) |
+| A coveira (**nova**) | 5 | Olhar pelo periscópio | Acolher, sem periscópio | Prende a respiração, por ofício (`tell.no_breath`) |
+| O velho de terno (**novo**) | 4 | Perguntar | Acolher, sem confrontar | A história muda (`tell.story_changes`, sinal novo) |
+| O encapuzado (**novo**) | 4 | Erguer a lanterna | Esperar calado, sem lanterna | A chuva não molha a capa encerada (`tell.rain_does_not_wet`) |
 
 Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam sinais diferentes. Assim, nenhuma ação vira a resposta certa para todo mundo.
+
+Isso vale para os quatro que estão no jogo. Com os cinco novos, pontos sensíveis e manias se repetem, porque só há cinco ações na porta. É de propósito: quem decora "lanterna é a mãe" erra com o homem de chapéu. A moça divide o sinal da noiva, mas por outro caminho: uma repete, a outra sabe demais.
 
 ## Como ler cada ficha
 
 - **Segredo:** a verdade que só os autores sabem. O jogo nunca a explica; ela orienta as falas e as pistas.
 - **Perguntas:** as opções da conversa com o visitante, com o tom escondido de cada uma. A pergunta destravada aparece entre as outras quando a condição da abertura é cumprida, sem nenhum indicativo. Desde 18/12 a conversa é uma árvore de falas e opções (`docs/brainstorm.md`, "O diálogo com os visitantes"). As perguntas abaixo estão espalhadas por ela, cada uma no ramo que faz sentido, e a árvore inteira, escrita pelo Claude no card #89 como Proposta, está em "A conversa na porta", depois das fichas.
 - **Rumores:** o que quem está no fogo do refúgio conta sobre ele (`docs/brainstorm.md`, "Rumores do refúgio"). Cada um diz de quem fala, porque na tela só aparece o nome de quem conta, e porque um nome só na versão verdadeira denunciaria a mentira. Quem conta o quê vai pela volta ao refúgio; os temas próprios de cada um, em "Se entra", ainda não estão no jogo.
-- **Impostor:** só distorções que já estão na tabela de sinais. Nenhum sinal novo.
+- **Impostor:** só distorções que já estão na tabela de sinais. As fichas novas do card #192 trazem dois sinais novos, marcados com ⚠️.
 - **Erro com atraso:** como o impostor que entrou se revela no refúgio. Desde o card #50, a tela que fecha a run conta essa cena em uma frase (`docs/brainstorm.md`, "A última noite"); montá-la em 3D no acampamento fica para depois.
 
 ---
@@ -313,6 +322,372 @@ De propósito, ele bate com a mão, não com a vara. Uma batida no alto da porta
 
 ---
 
+## O homem de chapéu
+
+**Como é chamado:** "o cocheiro", por ele mesmo. Os outros o chamam de "o homem de chapéu". Id: `visitor.coachman`.
+
+**Segredo:** ele conduzia a diligência da linha da Feira, com doze passageiros. Na última viagem, parou na estrada para descansar e dormiu nas rédeas. Os passageiros desceram para esticar as pernas. Ele acordou com palmas atrás da carruagem, teve medo e tocou os cavalos sem olhar. Só contou os lugares quando clareou: doze, todos vazios. Desde então não dorme, e conta todo mundo que encontra. É o vestígio de uma função, levar gente até o fim da viagem, numa viagem que nunca terminou (`docs/lore.md`). As palmas são as do Apresentador (`docs/run.md`, seção 4). A ficha não diz o que ele é nem o que houve com os doze.
+
+**Temperamento:** paciência 5; a espera gasta um ponto a cada 60 s. Ele fala devagar e aguenta esperar, como quem passou a vida na boleia. Quando acaba, as batidas ficam espaçadas e pesadas. O humano segue a pé; o impostor força a porta.
+
+**Ponto sensível:** erguer a lanterna. Os olhos dele ardem de sono. "Tira essa luz. Meus olhos já ardem."
+
+**Mania:** cochila de pé. Os olhos ficam abertos e parados, sem piscar, por uns 10 s. De repente se fecham por 2 ou 3 s, e ele acorda num susto: "Falta um." Imita um **sinal novo do impostor: os olhos parados**, que nunca piscam.
+
+- **O que isso faz na porta:** nos primeiros segundos, ele parece impostor. Quem tem paciência vê o cochilo, que o impostor não faz. A certeza existe, mas custa tempo, e o tempo é do Apresentador.
+- **O que muda no jogo (⚠️ regra nova):** entra o sinal `tell.still_eyes`. Em 16/12 o sinal de piscar ficou só como "pisca demais"; a proposta é ter os dois, um para cada lado. Não pede arte, porque os olhos fechados já existem. Pede código no retrato e o simulador de novo.
+- **A conferir na fresta:** se dá para notar olhos parados em 10 s a 480×270.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Boa noite. Quantos vão aí dentro?" / "Só estou contando." |
+| Impaciência | "Falta um. Sempre falta um." |
+| Lanterna (ponto sensível) | "Tira essa luz. Meus olhos já ardem." |
+| Desistência (humano) | "Eu sigo a pé. Conheço a estrada." |
+| Segurado (força a porta) | "Cocheiro não viaja do lado de fora." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Conduzia a diligência. Linha da Feira." |
+| "Quer descansar?" | acolher | "Não. Da última vez que descansei, custou caro." |
+| "Quem você deixou pra trás?" | confrontar | "Agora eu conto. Conto todo mundo." |
+| *Destravada:* "Quantos desceram com você?" | — | "Doze lugares. Cheguei com os doze vazios." |
+
+**Condição da abertura:** perguntar "Quem você deixou pra trás?" e não erguer a lanterna. Ele carrega culpa e só fala com quem a nomeia, sem pôr luz na cara dele.
+
+**Impostor:**
+- os olhos ficam parados e nunca se fecham (copia o olhar, não o sono);
+- repete "Só estou contando.";
+- sabe o seu nome, e o põe na conta: "Falta você, [nome].";
+- responde ao que não foi perguntado: "Os cavalos estão bem."
+
+**Na fogueira:** no molde das do acendedor, iguais para o humano e o impostor, sem contar sinal nem rumor.
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Já contei quem está aqui. Daqui a pouco conto de novo." | A conta que ele não larga |
+| "Se alguém for sair de noite, me avisa primeiro." | Os que desceram sem avisar |
+| "Esta corda era das malas. Ainda aguenta peso." | A corda na cintura, e o ofício |
+| "Tinha um que cantava. Parou depois da curva. Achei que tinha dormido." | O segredo: ele não olhou |
+| "Doze lugares. Eu ainda deixo a porta aberta um pouco mais." | A viagem que não terminou |
+
+**Se entra (ofício):** conserta o gancho com a corda que traz na cintura. É um dos serviços que a troca da fogueira já previa. Os rumores dele são sobre quem ele viu subir e descer. Quando quem viaja dentro puder vigiar a estrada (`docs/run.md`, seção 4), ele é o candidato natural: não dorme.
+
+**Se fica de fora:** numa estrada depois, uma figura alta de cartola caminha no mesmo sentido da carruagem, de costas. Ela não acena.
+
+**Erro com atraso:** de manhã, o chapéu está no banco da carruagem, no lugar de quem falta. O homem não está mais lá.
+
+**Rumores sobre ele:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "O homem de chapéu dorme de pé, de olho aberto. Espera, que ele cochila." | Verdade (a mania) |
+| Humano | "Não põe luz na cara do homem de chapéu. Ele perde a paciência." | Verdade (o ponto sensível) |
+| Impostor | "O homem de chapéu nunca cochila. Se fechar os olhos, não abre." | Mentira sobre a mania |
+
+O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já falava dele, sem ninguém ter planejado.
+
+**Voz:** sussurrada, grave e arrastada, mais lenta que a do acendedor.
+
+---
+
+## A moça do capuz
+
+**Como é chamada:** "só a das cartas", por ela mesma. Os outros a chamam de "a moça do capuz vermelho". Id: `visitor.courier`.
+
+**Segredo:** ela entregava cartas entre as vilas e continua entregando, embora as casas não existam mais. É o vestígio de uma função, como as rotas que as comunidades mantinham (`docs/lore.md`). Quando começou a esquecer partes da vida, escreveu uma carta para si mesma, com o próprio nome no envelope, contando quem era. Depois esqueceu o nome. A carta está no fundo da bolsa, e ela a mostra em toda porta, procurando a dona. É o destino da perda da lore: o nome sobrou, e quem o reconheceria não.
+
+**Temperamento:** paciência 4; a espera gasta um ponto a cada 45 s. Ela é educada e cansada. Quando acaba, bate duas vezes, curtas, como quem já vai para a próxima casa. A humana vai embora; a impostora força a porta.
+
+**Ponto sensível:** abrir a fresta. Ela acha que alguém vai pôr a mão na bolsa. "Não mexe na bolsa. Carta é só de quem recebe."
+
+**Mania:** sabe o que não devia. Ela passou por todas as portas e lê o que está escrito por fora dos envelopes. "Aqui diz: pra quem conduz a carruagem." Imita o lado mais assustador da "fala distorcida": saber algo de você que ninguém contou.
+
+- **O que separa as duas:** a humana sempre diz de onde tirou ("Está escrito aqui."). A impostora sabe e não explica.
+- **O que isso faz na porta:** o sinal que mais assusta no jogo ganha uma explicação inocente. O jogador precisa ouvir *como* ela sabe, não só que ela sabe.
+- **O que muda no jogo (⚠️ regra nova):** hoje a conversa é igual para humano e impostor. Aqui, uma ou duas falas mudam com a natureza. É texto, então funciona para quem joga sem som e não espera os sinais de voz do card #190.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Carta. Não sei se é aqui." / "O endereço apagou." |
+| A mania (humana) | "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." |
+| A mania (impostora) | "É pra quem conduz a carruagem. É pra você." |
+| Impaciência | "Ainda tem muita casa hoje." |
+| Fresta (ponto sensível) | "Não mexe na bolsa. Carta é só de quem recebe." |
+| Desistência (humana) | "Tento na próxima casa." |
+| Segurada (culpa você) | "Então ela fica sem entregar. Por sua causa." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Eu? Só entrego as cartas." |
+| "Quer parar um pouco?" | acolher | "Quando a bolsa esvaziar." |
+| "Não tem mais ninguém pra receber." | confrontar | "Tem nome no envelope. Então tem alguém." (recuo forte) |
+| *Destravada:* "Tem uma que você nunca entrega?" | — | "Uma. No fundo da bolsa. Ninguém conhece essa moça." |
+
+**Condição da abertura:** perguntar "Quer parar um pouco?" e não abrir a fresta. Ela só fala da carta com quem se importa com ela, e não com a bolsa.
+
+**Impostora:**
+- sabe coisas de você e nunca diz onde leu (copia o saber, não a carta);
+- sabe o seu nome: "Esta é sua, [nome].";
+- responde ao que não foi perguntado: "Eu não li nenhuma.";
+- repete "Carta. Não sei se é aqui."
+
+**Na fogueira:** no molde das do acendedor, iguais para a humana e a impostora, sem contar sinal nem rumor.
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Separo por rua. As ruas acabaram, mas ajuda." | A função que continua |
+| "Mais longe do fogo, por favor. Papel pega fácil." | O cuidado com a bolsa |
+| "Esta aqui cheira a pão. Deve ser do padeiro." | As vidas que ela carrega |
+| "Se alguém lembrar de um nome, qualquer nome, me diz." | A dona que ela procura |
+| "Tem uma letra que eu conheço. Não sei de onde." | O segredo: a letra é dela |
+
+**Se entra (ofício):** traz um rumor a mais por volta ao refúgio, porque passou por todas as portas. É um dos serviços que a troca da fogueira já previa. Se for impostora, o rumor a mais pode mentir sobre uma mania, como qualquer outro.
+
+**Se fica de fora:** numa parada depois, uma figura de capuz vermelho, de costas, bate numa porta que não tem casa atrás.
+
+**Erro com atraso:** de manhã, a bolsa está aberta perto do fogo, e todos os envelopes estão em branco. A impostora copiou o gesto, não as cartas.
+
+**Rumores sobre ela:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "A moça do capuz sabe coisa demais. Lê tudo nos envelopes." | Verdade (a mania) |
+| Humano | "Não abre a fresta pra moça do capuz. Ela agarra a bolsa e vai." | Verdade (o ponto sensível) |
+| Impostor | "A moça do capuz não sabe nada de ninguém. Se souber, não abre." | Mentira sobre a mania |
+
+**Voz:** sussurrada, média e cansada, entre a da mãe e a da noiva.
+
+---
+
+## A coveira
+
+**Como é chamada:** "a coveira", por ela mesma e pelos outros. Id: `visitor.gravedigger`.
+
+**Segredo:** ela enterrou a vila inteira, um por um. A última cova que abriu é a dela, e continua aberta, porque não sobrou quem a feche. É o vestígio de uma função num mundo que esqueceu como terminar (`docs/lore.md`): ela termina os outros e não consegue terminar.
+
+**Temperamento:** paciência 5; a espera gasta um ponto a cada 60 s. Seca, prática, sem pressa. Quando acaba, a batida vem de baixo, no pé da porta: é a pá. A humana vai embora; a impostora força a porta.
+
+**Ponto sensível:** olhar pelo periscópio. "Não me olha de cima. De cima se olha cova."
+
+**Mania:** prende a respiração perto de gente, hábito de quem trabalhou perto de corpo. Imita "não respira", como a mãe. Ela solta o ar quando a conversa muda para os vivos.
+
+**A acusação (⚠️ regra nova):** se há alguém no banco da carruagem, ela olha e diz: "Esse aí eu já enterrei."
+
+- **O que ela diz depois é o que vale.** Perguntada "Como você sabe?", ela descreve quem enterrou. A humana conta a **mania verdadeira** da pessoa; a impostora conta a mania errada, como nos rumores.
+- **O jogador confere no banco.** "O que eu enterrei piscava sem parar." Se o acendedor ao seu lado não pisca demais, a suspeita é dele. Se pisca, talvez ela tenha enterrado só alguém parecido.
+- **Ela nunca é prova.** A humana acusa quem reconhece, humano ou impostor. A impostora prefere acusar um humano, se houver.
+- **Com o banco vazio,** ela não acusa ninguém.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Abre. Não vim buscar ninguém." |
+| Acusação (alguém no banco) | "Esse aí eu já enterrei." |
+| Impaciência | "O chão está mole hoje. Bom pra cavar." |
+| Periscópio (ponto sensível) | "Não me olha de cima. De cima se olha cova." |
+| Desistência (humana) | "Tudo bem. No fim, todo mundo me chama." |
+| Segurada (força a porta) | "Já empurrei terra mais pesada." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Eu enterrava. Agora só cavo." |
+| "Quem cuida de você?" | acolher | "Ninguém. Sobrei." |
+| "Então por que não está enterrada?" | confrontar | "Falta quem jogue a terra." (recuo forte) |
+| "Como você sabe?" (só com a acusação) | neutro | A mania da pessoa: verdadeira na humana, errada na impostora |
+| *Destravada:* "Pra quem é a última cova?" | — | "Pra mim. Está aberta faz tempo." |
+
+**Condição da abertura:** perguntar "Quem cuida de você?" e não usar o periscópio.
+
+**Impostora:**
+- respira normalmente (não copia a mania);
+- erra a mania de quem acusa;
+- sabe o seu nome: "A sua eu ainda não abri, [nome].";
+- repete "Não vim buscar ninguém."
+
+**Na fogueira:**
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Dorme de lado. De costas parece que já foi." | O ofício que não larga |
+| "Eu punha uma pedra com o nome. Depois faltou nome." | O mundo que esquece |
+| "Terra boa tem cheiro. Esta não tem." | A Feira que não termina nada |
+| "Se eu parar de falar, me sacode." | O medo dela |
+| "Enterrei uma mulher duas vezes. Na segunda, ela agradeceu." | As cópias, sem explicar |
+
+**Se entra (ofício):** desenterra um achado que o gancho não alcança, uma vez por expedição. Se for impostora, às vezes diz que não havia nada.
+
+**Se fica de fora:** numa estrada depois, uma fileira de covas abertas. A última tem uma pá fincada ao lado. Se alguém da run se perdeu, uma das covas está fechada.
+
+**Erro com atraso:** de manhã, há uma cova rasa ao lado da fogueira, do tamanho de quem falta. Está vazia.
+
+**Rumores sobre ela:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "A coveira prende o ar perto da gente. Costume de quem enterra." | Verdade (a mania) |
+| Humano | "Não espia a coveira de cima. Ela odeia." | Verdade (o ponto sensível) |
+| Impostor | "A coveira respira alto. Se ficar quieta demais, não abre." | Mentira sobre a mania |
+
+**Voz:** sussurrada, grave e seca, quase sem subir nem descer.
+
+---
+
+## O velho de terno
+
+**Como é chamado:** ele se apresenta de um jeito diferente a cada vez. Os outros o chamam de "o velho de terno". Id: `visitor.ticket_seller`.
+
+**Segredo:** era o bilheteiro da Feira. Na última noite, vendeu doze lugares numa diligência e disse a quem ficou na fila que vinha outra. Não vinha, e ele sabia. São os doze passageiros do homem de chapéu. Ele mente sobre quem foi por vergonha, não por maldade.
+
+**Temperamento:** paciência 4; a espera gasta um ponto a cada 45 s. Educado, ofendido com facilidade. Quando acaba, bate com os nós dos dedos, cada vez mais formal. O humano pede desculpas e sai; o impostor força a porta.
+
+**Ponto sensível:** perguntar. Cada pergunta paga custa o dobro, porque cada resposta é uma mentira a mais para sustentar. As opções livres continuam livres.
+
+**Mania:** a história muda. Foi médico, depois professor, depois dono do teatro. Imita um **sinal novo do impostor: a história que não bate** (`tell.story_changes`).
+
+- **O que separa os dois:** o humano mente sobre **uma coisa só**, quem ele foi. Pego na mentira, ele se cala ou admite. O impostor muda o que **não teria por que mudar**, como por onde veio ou quem estava com ele, e nega ter dito a versão anterior.
+- **O que isso faz na porta:** mentir deixa de ser prova. O jogador precisa perguntar *por que* alguém mentiria sobre aquilo.
+- **O que muda no jogo (⚠️ regra nova):** um sinal a mais, só de texto. Outros impostores também podem mostrá-lo, com uma fala trocada em cada conversa.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Boa noite. Sou médico. Podem precisar de um." |
+| Impaciência | "Não costumo esperar em portas." |
+| Pergunta (ponto sensível) | "Isso é um interrogatório?" |
+| Desistência (humano) | "Desculpe o incômodo. Vem outra logo atrás." |
+| Segurado (fica triste) | "Eu entendo. Também já fechei uma porta." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Médico de onde?" | neutro | "Da escola. Eu ensinava. Médico, sim." |
+| "Não precisa me dizer quem foi." | acolher | "Obrigado. Ninguém nunca disse isso." |
+| "Você está mentindo." | confrontar | "Estou velho. É diferente." (recuo forte) |
+| *Destravada:* "O que você vendia?" | — | "Lugares. Vendi doze. Disse que vinha outra." |
+
+**Condição da abertura:** dizer "Não precisa me dizer quem foi." e não confrontar. Só para de mentir quem não precisa mais.
+
+**Impostor:**
+- mantém a profissão, sem mudar nada nela (não copia a mania);
+- muda o resto: "Vim pela ponte." e depois "Que ponte?";
+- sabe o seu nome: "Reservei o seu lugar, [nome].";
+- repete "Podem precisar de um."
+
+**Na fogueira:**
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Quando fui capitão, comia-se melhor." | A mentira que continua |
+| "Alguém aqui pagou? Não, claro. Que pergunta." | A bilheteria |
+| "O relógio parou às nove. Eu dou corda assim mesmo." | A última noite |
+| "Uma fila é uma coisa horrível. Todos olham pra você." | Os que ficaram |
+| "Aquele cocheiro me conhece? Ele olhou muito pra cá." | O homem de chapéu, com ele a bordo ou não |
+
+**Se os dois viajam juntos:** o homem de chapéu diz "Foi você que vendeu os lugares." Só entre humanos. Se um deles for impostor, a conversa não acontece, e a falta dela é uma pista para quem já conhece os dois.
+
+**Se entra (ofício):** conhece a Feira por dentro. Numa volta ao refúgio, marca no mapa uma parada que ainda tem achado. O impostor marca uma parada vazia.
+
+**Se fica de fora:** numa parada depois, um guichê aceso, com ele de costas dentro. Não há fila.
+
+**Erro com atraso:** de manhã, há um bilhete no lugar de quem falta. Está picotado.
+
+**Rumores sobre ele:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "O velho de terno já foi tudo na vida. Tem vergonha do que foi mesmo." | Verdade (a mania) |
+| Humano | "Não enche o velho de terno de pergunta. Ele se ofende e vai." | Verdade (o ponto sensível) |
+| Impostor | "O velho de terno é médico, sempre foi. Se disser outra coisa, não abre." | Mentira sobre a mania |
+
+**Voz:** sussurrada, fina e educada, com pausas antes das mentiras.
+
+---
+
+## O encapuzado
+
+**Como é chamado:** "ninguém", por ele mesmo. Os outros o chamam de "o encapuzado". Id: `visitor.hooded_one`.
+
+**Segredo:** ele tem um rosto comum, e ninguém consegue guardá-lo. Quem olha esquece. É o destino da perda (`docs/lore.md`) visto por dentro: o último vínculo se foi, e ele está se apagando do lado de fora primeiro. Cobriu a cabeça para não ver mais ninguém o esquecer.
+
+**A graça dele:** o rosto nunca aparece, nem para o humano nem para o impostor. **Você decide pelo que ouve.** É a pergunta do jogo sem a parte fácil.
+
+**Temperamento:** paciência 4; a espera gasta um ponto a cada 60 s. Quieto. Quando acaba, ele para de bater e continua ali. O humano some sem som; o impostor força a porta.
+
+**Ponto sensível:** erguer a lanterna. Ele vira o rosto. "Não. Você vai esquecer."
+
+**Mania:** a chuva escorre pela capa encerada e não molha. Imita "a chuva não molha". Sem chuva, não mostra mania nenhuma.
+
+**Os sinais dele (⚠️ regra nova):** os sinais dos olhos (piscar, brilhar, ficar parado) **não entram no sorteio** quando ele é impostor, porque ninguém os veria. Sobram a respiração, que mexe o pano no peito, a sombra no relâmpago, a fala, a história e a voz. O simulador precisa confirmar que ainda dá o mínimo de sinais. Ele fica bem mais justo depois que os sinais de voz soarem (card #190), e deve entrar no jogo depois deles.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Você não me conhece. Ninguém conhece." |
+| Impaciência | "Ainda estou aqui. Sei que é difícil lembrar." |
+| Lanterna (ponto sensível) | "Não. Você vai esquecer." |
+| Desistência (humano) | (silêncio; quando você olha, não há ninguém) |
+| Segurado (culpa você) | "Sem rosto é mais fácil, não é?" |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Eu dizia um nome. Ninguém guardava." |
+| "Fica o tempo que quiser." | acolher | "Você fala como se eu fosse alguém." |
+| "Tira o capuz." | confrontar | "Já tirei. Você não lembra." |
+| *Destravada:* "Do que você se lembra?" | — | "De todos. É isso que é ruim." |
+
+**Condição da abertura:** ficar calado e esperar, sem erguer a lanterna. Ele fala quando alguém fica.
+
+**Impostor:**
+- a chuva molha a capa (não copia a mania), mas outros sinais dele aparecem;
+- sabe o seu nome, e isso é terrível nele: "Eu lembro de você, [nome].";
+- responde ao que não foi perguntado: "Meu rosto está bem.";
+- repete "Ninguém conhece."
+
+**Na fogueira:**
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Pode me perguntar o nome de novo. Todos perguntam." | Ninguém o guarda |
+| "Contei as vozes. Hoje tem uma a mais." | O ouvido dele, sem dizer quem |
+| "Você já me viu sem o capuz. Foi gentil." | A dúvida: viu mesmo? |
+| "Eu sento longe do fogo. Aqui ninguém se assusta." | A solidão |
+| "Se eu sumir, não vai doer. Essa é a parte boa." | O segredo |
+
+**Se entra (ofício):** fica junto da porta e escuta. Uma vez por expedição, diz se quem bate respira, sem gastar a paciência do visitante. O impostor pode mentir.
+
+**Se fica de fora:** nada aparece. Numa parada depois, o diário tem uma linha riscada que o jogador não escreveu: "Bateu alguém."
+
+**Erro com atraso:** de manhã, a capa está dobrada no lugar de quem falta. Ninguém no refúgio lembra de quem era.
+
+**Rumores sobre ele:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "A capa do encapuzado é encerada. A chuva escorre e ele fica seco." | Verdade (a mania) |
+| Humano | "Não põe luz no encapuzado. Ele vai embora." | Verdade (o ponto sensível) |
+| Impostor | "O encapuzado vive encharcado. Se vier seco, não abre." | Mentira sobre a mania |
+
+**Voz:** sussurrada, sem idade, mais baixa que todas as outras. O jogador precisa chegar perto da porta.
+
+---
+
 ## A conversa na porta (Proposta do card #89)
 
 Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (card #101, os diálogos definitivos). A fonte é o `.tres` de cada visitante, com o texto em `i18n/`; este resumo é para ler a conversa de uma vez, e quem mudar o `.tres` atualiza o resumo. Cada fala abaixo mostra as opções que vêm depois dela; **[livre]** marca a opção que não custa paciência (não mostra sinal nem conta para a insistência), **[abertura]**, a que aparece quando a condição da ficha é cumprida, e o tom vai entre parênteses quando não é neutro. Toda fala com opções oferece também o "…" (esperar calado, que custa paciência e deixa a fala como está) e "Chega de conversa." (encerra, e o visitante segue esperando a resposta). Nenhuma fala distorce no impostor: os sinais vêm das ações, como antes.
@@ -343,6 +718,43 @@ Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (ca
 - "Tira essa máscara." (confrontar) → "Não pode."
 - "Quantos anos você tem?" [livre] → "Treze. No palco, eu tenho a idade do papel." → "Quem é você?", "Cadê seu pai?"
 - A abertura: "Até o pano descer. O pano nunca desce." / "Se eu tirar antes, estrago o espetáculo."
+
+**As dos cinco novos** (card #192, texto inicial até o #101) ainda não têm `.tres`: por enquanto, a fonte é este texto.
+
+**O homem de chapéu.** "Boa noite. Quantos vão aí dentro? Só estou contando."
+- "Quem é você?" → "Conduzia a diligência. Linha da Feira." → "Cadê a diligência?" [livre] ("Ficou na estrada. Os cavalos não quiseram seguir." → "Quem você deixou pra trás?"), "Quer descansar?", "Quem você deixou pra trás?"
+- "Quer descansar?" (acolher) → "Não. Da última vez que descansei, custou caro." → "Custou o quê?" [livre] ("Gente." → "Quem você deixou pra trás?"), "Quem você deixou pra trás?"
+- "Quem você deixou pra trás?" (confrontar) → "Agora eu conto. Conto todo mundo." → "Quantos desceram com você?" [abertura]
+- "Por que quer saber quantos somos?" [livre] → "Pra chegar com a mesma conta." → "Quem é você?", "Quem você deixou pra trás?"
+- A abertura: "Doze lugares. Cheguei com os doze vazios." / "Acordei com palmas. Toquei os cavalos e não olhei."
+
+**A moça do capuz.** "Carta. Não sei se é aqui. O endereço apagou."
+- "Quem é você?" → "Eu? Só entrego as cartas." → "Cartas de quem?" [livre] ("De quem escreveu. Eu não abro." → "Quer parar um pouco?"), "Quer parar um pouco?", "Não tem mais ninguém pra receber."
+- "Quer parar um pouco?" (acolher) → "Quando a bolsa esvaziar." → "Tem uma que você nunca entrega?" [abertura], "Falta muito?" [livre] ("Hoje saí com vinte. Ainda tenho vinte." → "Tem uma que você nunca entrega?" [abertura])
+- "Não tem mais ninguém pra receber." (confrontar) → "Tem nome no envelope. Então tem alguém." (fim da conversa útil)
+- "Pra quem é essa?" [livre] → a fala da mania, que muda com a natureza: "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." ou "É pra quem conduz a carruagem. É pra você." → "Quem é você?", "Quer parar um pouco?"
+- A abertura: "Uma. No fundo da bolsa. Ninguém conhece essa moça." / "A letra parece com a minha."
+
+**A coveira.** "Abre. Não vim buscar ninguém." (com alguém no banco: "Esse aí eu já enterrei.")
+- "Quem é você?" → "Eu enterrava. Agora só cavo." → "Cava pra quem?" [livre] ("Pra quem vier." → "Quem cuida de você?"), "Quem cuida de você?", "Então por que não está enterrada?"
+- "Quem cuida de você?" (acolher) → "Ninguém. Sobrei." → "Pra quem é a última cova?" [abertura]
+- "Então por que não está enterrada?" (confrontar) → "Falta quem jogue a terra." (fim da conversa útil)
+- "Como você sabe?" (só com a acusação) → a mania de quem está no banco: "O que eu enterrei piscava sem parar." → "E se for outro?" [livre] ("Cara se repete. Jeito, não.")
+- A abertura: "Pra mim. Está aberta faz tempo." / "Se eu cair nela, fecha. Combinado?"
+
+**O velho de terno.** "Boa noite. Sou médico. Podem precisar de um."
+- "Médico de onde?" → "Da escola. Eu ensinava. Médico, sim." → "Médico ou professor?" [livre] ("Os dois. Na época podia." → "Não precisa me dizer quem foi."), "Você está mentindo."
+- "Não precisa me dizer quem foi." (acolher) → "Obrigado. Ninguém nunca disse isso." → "O que você vendia?" [abertura]
+- "Você está mentindo." (confrontar) → "Estou velho. É diferente." (fim da conversa útil)
+- "Veio por onde?" [livre] → "Pela ponte." → "Veio sozinho?" [livre] (humano: "Sozinho. Pela ponte, como eu disse."; impostor: "Que ponte?")
+- A abertura: "Lugares. Vendi doze. Disse que vinha outra." / "Eu sabia que não vinha."
+
+**O encapuzado.** "Você não me conhece. Ninguém conhece."
+- "Quem é você?" → "Eu dizia um nome. Ninguém guardava." → "Diz de novo." [livre] ("Acabei de dizer."), "Fica o tempo que quiser.", "Tira o capuz."
+- "Fica o tempo que quiser." (acolher) → "Você fala como se eu fosse alguém." → "Quem é você?"
+- "Tira o capuz." (confrontar) → "Já tirei. Você não lembra."
+- Depois de esperar calado, sem lanterna: "Do que você se lembra?" [abertura]
+- A abertura: "De todos. É isso que é ruim." / "Me lembro até de quem você deixou lá fora."
 
 ## Prompts dos retratos
 
@@ -424,6 +836,184 @@ vertical 3:4 image, plain background with no writing anywhere. The mask must rea
 | A noiva | `Edit the image you just made: change only her eyes behind the veil to eyes closed, same face, same lighting. Do not change the veil. Keep everything else exactly identical: pose, clothes, colors, framing and the green background.` |
 | O menino | `Edit the image you just made: change only his eyes inside the mask's eye holes to eyes closed. Do not change the mask. Keep everything else exactly identical: pose, clothes, colors, framing and the green background.` |
 
+### Os três da segunda leva (card #192)
+
+- **A coveira e o velho de terno:** retratos aprovados pelos dois autores em 23/12 (`arte/retratos/originais/coveira.webp` e `velho_terno.webp`). Falta só a variante de olhos fechados, com o retrato anexado. No velho, confira se as pálpebras aparecem atrás das lentes.
+- **O encapuzado** precisa de retrato novo. O atual tem os olhos acesos, que é sinal de impostor. No novo, o rosto some no escuro para os dois, e não há variante de olhos fechados.
+- **Nomes:** `arte/retratos/originais/coveira_olhos_fechados.jpg`, `velho_terno_olhos_fechados.jpg` e `encapuzado_sem_olhos.jpg`.
+
+**A coveira, olhos fechados** (anexar `coveira.webp`):
+
+```
+Edit the attached image: change only the woman's eyes to fully closed, eyelids completely shut and relaxed, no iris or white of the eye visible. Same face, same head position, same lighting. Keep everything else exactly identical: face, pose, clothes, the headscarf, the shovel, colors, framing and the green background.
+```
+
+**O velho de terno, olhos fechados** (anexar `velho_terno.webp`):
+
+```
+Edit the attached image: change only the man's eyes to fully closed, eyelids completely shut and relaxed, no iris or white of the eye visible. His eyelids must be visible through the lenses. Do not change the glasses or the cracked lens. Same face, same head position, same lighting. Keep everything else exactly identical: face, pose, clothes, the glasses, the watch chain, colors, framing and the green background.
+```
+
+**O encapuzado, retrato-base** (anexar o retrato atual):
+
+```
+Edit the attached image: remove the two glowing eyes completely, so that the inside of the hood is only deep, soft, near-black shadow, with no eyes, no light, no reflection and no facial features at all, only a barely visible hint of a chin. The hood and the cloak are heavy waxed canvas, stiff, patched and frayed. Keep everything else exactly identical: the pose, the wrapped hands folded in front, the crimson red knot at the collar as the only red in the image, the framing and the solid flat pure green (#00FF00) background.
+
+dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
+
+vertical 3:4 image, plain background with no writing anywhere. Avoid: glowing eyes, visible eyes, skull, mask, frames, borders, watermark, blue, purple, photorealism, 3D render, anime, cartoon.
+```
+
+### Corpo inteiro, para o modelo 3D (card #192)
+
+Os retratos do homem de chapéu e da moça do capuz já existem e estão aprovados: `arte/retratos/originais/homem_chapeu_pintado.jpg` e `moca_capuz_vermelho_pintado.jpg`, com as variantes de olhos fechados. O que falta é o corpo, para o banco e a fogueira: três imagens de cada um, na mesma conversa. Os prompts seguem os do menino (card #148, `arte/registro.csv`).
+
+- **Anexos do primeiro prompt, nesta ordem:** o retrato e as pranchas 1 e 2 de `arte/referencia/`.
+- **Confira antes de aceitar:** as três na mesma altura, mãos vazias, e o perfil com o corpo todo de lado. No menino, só a cabeça virou.
+- **Uma diferença acidental entre o corpo e o retrato vira pista falsa de impostor.** Compare o chapéu, a barba, a cicatriz e o lado da bolsa.
+- **Nomes:** `arte/visitantes/originais/chapeu_frente.jpg`, `chapeu_perfil.jpg` e `chapeu_costas.jpg`, e o mesmo com `capuz_`, `coveira_`, `velho_` e `encapuzado_`.
+- **Coveira, velho e encapuzado:** os retratos estão aprovados; no encapuzado, anexe o retrato novo, sem os olhos.
+
+**O homem de chapéu, frente:**
+
+```
+The first attached image is the character. Use the other two ONLY as a style reference: copy their color palette and mood. Do NOT copy their panel layout, borders, frames or titles.
+
+Vertical 3:4 image. The same character as in the first attached image, now seen in full body from head to boots, as a character model sheet, front view. A tall broad man in his fifties. Keep exactly the same head: battered black top hat with a frayed curled brim and a wide band, dark shaggy hair over his ears, short dark beard streaked with grey, tired eyes open and clearly visible under the brim, looking straight at the viewer. Keep the same clothes: a long dark wool greatcoat with wide lapels, patched with mismatched leather and coarse stitches, stained with soot, a torn buttoned waistcoat over a dim collarless shirt, a faded crimson red neckerchief knotted at the throat, a worn leather belt with a brass buckle, a small leather pouch hanging from the belt on the left side of the image and a coil of rope on the right side of the image. Below the waist: dark worn trousers and heavy scuffed leather boots. The coat hangs open at the front and ends just below the knees, so both legs are clearly visible and separate from each other.
+
+Pose: standing upright and symmetrical in a relaxed A-pose, arms straight and held about 45 degrees away from the body, clear empty space between the arms and the coat, both hands empty and open with the fingers slightly apart, feet shoulder-width apart, facing the viewer exactly. His hands do not touch the coat or the belt.
+
+Camera at chest height, straight on, no perspective distortion, the whole figure centered with a margin above the head and below the boots.
+
+Even, flat, neutral lighting from all sides, no strong shadows, no highlights. Dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, muted and desaturated. The neckerchief is the only red in the image. The shirt must be dim yellowed sepia, darkened by soot and age, never white.
+
+Isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no cast shadow, no ground, plain background with no writing anywhere.
+```
+
+**O homem de chapéu, perfil:**
+
+```
+The same character as in the image you just made, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from his left side in full profile, 90 degrees, head AND body both turned, facing the left edge of the image. The top hat, its brim, the beard and the nose are clearly visible in profile. The coil of rope hangs at the hip that faces the viewer. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O homem de chapéu, costas:**
+
+```
+The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the top hat, the shaggy hair, the raised coat collar and the patched back of the greatcoat, with a slit from the waist to the hem. No red anywhere, except a thin line of the neckerchief if it shows above the collar. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**A moça do capuz, frente:**
+
+```
+The first attached image is the character. Use the other two ONLY as a style reference: copy their color palette and mood. Do NOT copy their panel layout, borders, frames or titles.
+
+Vertical 3:4 image. The same character as in the first attached image, now seen in full body from head to boots, as a character model sheet, front view. A slim young woman in her twenties. Keep exactly the same head: a frayed crimson red hood over dark loose hair, a pale tired face with a thin healed scar across the nose and one cheek, dark rings under her eyes, both eyes open and clearly visible, looking straight at the viewer. Keep the same clothes: the crimson red shawl wrapped around her neck, its frayed end falling over the shoulder on the left side of the image, a long dark brown Victorian coat cinched at the waist by a leather belt with one loose end, torn and mended with coarse stitches, dark fingerless wool gloves, and a scuffed leather satchel resting against the hip on the left side of the image, its strap crossing her chest from the shoulder on the right side of the image. Below the waist: the coat ends at mid-calf and is slit at the front, over dark worn trousers and scuffed laced boots, so both legs are clearly visible and separate from each other.
+
+Pose: standing upright and symmetrical in a relaxed A-pose, arms straight and held about 45 degrees away from the body, clear empty space between the arms and the coat, both hands empty and open with the fingers slightly apart, feet shoulder-width apart, facing the viewer exactly. Her hands do not touch the coat, the belt or the satchel.
+
+Camera at chest height, straight on, no perspective distortion, the whole figure centered with a margin above the head and below the boots.
+
+Even, flat, neutral lighting from all sides, no strong shadows, no highlights. Dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, muted and desaturated. The hood and the shawl are the only red in the image, one single piece of cloth. No lighter than old parchment anywhere, never white.
+
+Isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no cast shadow, no ground, plain background with no writing anywhere.
+```
+
+**A moça do capuz, perfil:**
+
+```
+The same character as in the image you just made, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from her left side in full profile, 90 degrees, head AND body both turned, facing the left edge of the image. The hood, the nose and a few strands of hair are clearly visible in profile. The strap goes over the shoulder that faces the viewer, and the satchel is on the far hip, mostly hidden behind the body. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**A moça do capuz, costas:**
+
+```
+The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the crimson red hood and shawl, the mended back of the coat with the belt at the waist, and the strap crossing the back. The satchel hangs at the hip on the right side of the image. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**A coveira, frente:**
+
+```
+The first attached image is the character. Use the other two ONLY as a style reference: copy their color palette and mood. Do NOT copy their panel layout, borders, frames or titles.
+
+Vertical 3:4 image. The same character as in the first attached image, now seen in full body from head to boots, as a character model sheet, front view. A lean weathered woman in her forties. Keep exactly the same head: a dim yellowed sepia headscarf tied over dark hair with a few loose strands, a gaunt lined face, tired eyes open and clearly visible, looking straight at the viewer. Keep the same clothes: a faded crimson red neckerchief knotted at the throat, a dark coarse work dress with the sleeves rolled up above bare dirty forearms, and a heavy canvas apron stained with earth, tied at the waist, with one pocket on the left side of the image. She does NOT carry the shovel. Below the waist: the dark skirt ends just above the ankles, over heavy mud-caked leather boots, both boots clearly visible.
+
+Pose: standing upright and symmetrical in a relaxed A-pose, arms straight and held about 45 degrees away from the body, clear empty space between the arms and the dress, both hands empty and open with the fingers slightly apart, feet shoulder-width apart, facing the viewer exactly. Her hands do not touch the dress or the apron.
+
+Camera at chest height, straight on, no perspective distortion, the whole figure centered with a margin above the head and below the boots.
+
+Even, flat, neutral lighting from all sides, no strong shadows, no highlights. Dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, muted and desaturated. The neckerchief is the only red in the image. The headscarf must be dim yellowed sepia, never white.
+
+Isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no cast shadow, no ground, plain background with no writing anywhere.
+```
+
+**A coveira, perfil:**
+
+```
+The same character as in the image you just made, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from her left side in full profile, 90 degrees, head AND body both turned, facing the left edge of the image. The headscarf, its knot and the nose are clearly visible in profile. No shovel. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**A coveira, costas:**
+
+```
+The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the headscarf with its knot, the back of the work dress and the apron strings tied at the waist. No shovel. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O velho de terno, frente:**
+
+```
+The first attached image is the character. Use the other two ONLY as a style reference: copy their color palette and mood. Do NOT copy their panel layout, borders, frames or titles.
+
+Vertical 3:4 image. The same character as in the first attached image, now seen in full body from head to boots, as a character model sheet, front view. A thin upright man in his seventies. Keep exactly the same head: thin combed-back grey hair, a long deeply wrinkled face, grey stubble, round wire glasses with one cracked lens, eyes open and clearly visible behind the lenses, looking straight at the viewer. Keep the same clothes: a worn dark brown Victorian suit jacket, frayed and patched, hanging open, a buttoned waistcoat with a thin brass watch chain, a dim yellowed sepia shirt with a wing collar, and a dark crimson red cravat at the throat. Below the waist: dark worn suit trousers and old scuffed leather shoes. The jacket ends at mid-thigh, so both legs are clearly visible and separate from each other.
+
+Pose: standing upright and symmetrical in a relaxed A-pose, arms straight and held about 45 degrees away from the body, clear empty space between the arms and the jacket, both hands empty and open with the fingers slightly apart, feet shoulder-width apart, facing the viewer exactly. His hands do not touch the jacket or the watch chain.
+
+Camera at chest height, straight on, no perspective distortion, the whole figure centered with a margin above the head and below the boots.
+
+Even, flat, neutral lighting from all sides, no strong shadows, no highlights. Dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, muted and desaturated. The cravat is the only red in the image. The shirt must be dim yellowed sepia, darkened by soot and age, never white.
+
+Isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no cast shadow, no ground, plain background with no writing anywhere.
+```
+
+**O velho de terno, perfil:**
+
+```
+The same character as in the image you just made, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from his left side in full profile, 90 degrees, head AND body both turned, facing the left edge of the image. The glasses, the nose and the straight back are clearly visible in profile. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O velho de terno, costas:**
+
+```
+The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the thin grey hair, the shirt collar and the worn, patched back of the suit jacket. No red anywhere, except a thin line of the cravat if it shows at the collar. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O encapuzado, frente:**
+
+```
+The first attached image is the character. Use the other two ONLY as a style reference: copy their color palette and mood. Do NOT copy their panel layout, borders, frames or titles.
+
+Vertical 3:4 image. The same character as in the first attached image, now seen in full body from head to boots, as a character model sheet, front view. A figure of average height whose face is never visible. Keep exactly the same head: a heavy, stiff, patched waxed canvas hood, the inside only deep, soft, near-black shadow, with no eyes, no light and no facial features. Keep the same clothes: a short ragged cape over the shoulders with torn edges and coarse stitches, a crimson red knot of cloth at the collar on the right side of the image, a long patched dark robe tied at the waist with a cloth belt, wide torn sleeves, and hands and wrists wrapped in dirty strips of cloth. Below the waist: the robe ends just above the ankles, over old leather boots wrapped in strips of cloth, both boots clearly visible.
+
+Pose: standing upright and symmetrical in a relaxed A-pose, arms straight and held about 45 degrees away from the body, clear empty space between the arms and the robe, both hands empty and open with the fingers slightly apart, feet shoulder-width apart, facing the viewer exactly. The hands do not touch the robe.
+
+Camera at chest height, straight on, no perspective distortion, the whole figure centered with a margin above the head and below the boots.
+
+Even, flat, neutral lighting from all sides, no strong shadows, no highlights. Dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, muted and desaturated. The knot at the collar is the only red in the image. No glowing eyes, no visible face.
+
+Isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no cast shadow, no ground, plain background with no writing anywhere.
+```
+
+**O encapuzado, perfil:**
+
+```
+The same character as in the image you just made, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from the figure's left side in full profile, 90 degrees, head AND body both turned, facing the left edge of the image. Only the outline of the hood is visible in profile, with no nose, no chin and no face showing past its edge. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O encapuzado, costas:**
+
+```
+The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the hood, the ragged cape and the patched robe with the cloth belt at the waist. No red anywhere. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
 ### Reencontros de longe (anexar o retrato-base aprovado)
 
 Molde do guia: `the same character as in the attached portrait, [POSE], keep exactly the same clothes, colors and silhouette, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject`
@@ -434,6 +1024,10 @@ Molde do guia: `the same character as in the attached portrait, [POSE], keep exa
 | O acendedor | `full body seen from behind, walking away, small in frame, holding the long pole upright with the small flame at its tip` |
 | A noiva | `full body standing still in the distance, seen from behind, facing away, the long veil hanging down her back, small in frame` |
 | O menino | `full body standing still in the distance, the smiling mask turned toward the viewer, small in frame` |
+| O homem de chapéu | `full body seen from behind, walking away along a road, small in frame, the top hat and the long greatcoat in silhouette` |
+| A moça do capuz | `full body seen from behind, one hand raised as if knocking, small in frame, the crimson red hood and the satchel at her hip` |
+| A coveira | `full body seen from behind, standing still beside an upright shovel, small in frame, the pale headscarf and the apron strings` |
+| O velho de terno | `upper body seen from behind, sitting very straight, small in frame, the thin grey hair and the worn dark suit` |
 
 ### Objetos deixados para trás (1:1)
 
@@ -452,6 +1046,10 @@ square 1:1 image, plain background with no writing anywhere. Avoid: frames, bord
 | A boneca | `unsettling old porcelain doll swaddled like an infant in a stained grey blanket, a deep crack across one porcelain cheek and one glass eye missing, leaving a dark hollow empty socket, a small faded crimson red ribbon on its lace bonnet` |
 | O véu | `torn sheer lace bridal veil in dim yellowed sepia, darkened by soot and age, with a few wilted fabric flowers on its comb, hanging limp` |
 | A máscara | `cracked papier-mache theatre mask lying face up, a fixed wide painted grin in faded crimson red, two round empty eye holes` |
+| O chapéu | `battered black Victorian top hat with a frayed curled brim and a wide band, standing upright` |
+| A bolsa | `scuffed leather satchel lying open, several blank yellowed sepia envelopes spilling out, no writing on them` |
+| O bilhete | `small old paper ticket in dim yellowed sepia, punched with one round hole, creased and stained, no writing on it` |
+| A capa | `heavy waxed canvas hooded cloak, patched and frayed, neatly folded into a square` |
 
 O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio apagadas.
 
@@ -482,3 +1080,49 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 **Escopo:** a porta, os rumores e o erro com atraso cabem no protótipo. A boneca como comida da carruagem fica de fora dele.
 
 **Dúvidas para o Leonardo:** a regra da abertura (brainstorm) e os quatro visitantes.
+
+### Continuidade dos dois novos (card #192)
+
+**Cânone usado:**
+- vestígio de uma função, rotas que as comunidades mantinham, esquecer partes da vida, o destino da perda — `docs/lore.md`
+- o aplauso como som do Apresentador — `docs/run.md`, seção 4
+- o piscar do retrato e a variante de olhos fechados — `game/door/portrait.gd`
+- 1 sinal falso por humano — `content/defs/balance_def.gd`
+- os retratos aprovados em 16/12 — `arte/registro.csv`
+
+**Novos elementos (Decidido, 23/12):** a diligência da linha da Feira e os doze passageiros; as cartas sem destinatário e a carta que ela escreveu para si mesma; os ofícios de consertar o gancho e de trazer um rumor a mais.
+
+**⚠️ Mudam uma regra:** o sinal novo dos olhos parados, que revê a escolha de 16/12 (só "pisca demais"), e a fala que muda com a natureza, que revê o "nenhuma fala distorce no impostor" do card #89.
+
+**Fios:** avançados: o mundo que retém funções, o destino da perda, o Apresentador (leva gente desde antes da run). Aberto: o que houve com os doze passageiros. A resposta proposta é que o Apresentador os levou, e eles são parte da plateia do teatro (`docs/run.md`, seção 6).
+
+**Produção:**
+- imagens: 6 de corpo inteiro, 2 reencontros e 2 objetos;
+- som: 2 vozes e 2 batidas;
+- dados: 2 `VisitorDef`, com o simulador da porta conferindo se todo impostor ainda mostra N sinais.
+
+**Dúvidas para os dois:**
+- O cocheiro ouviu o aplauso antes da run. O Apresentador já existia antes de o jogador chegar à Feira?
+- A cartola cabe na cabine e no banco? Conferir quando houver modelo.
+- A carta "pra quem conduz a carruagem" existe mesmo na versão humana. Quem a escreveu? Sem uma resposta de vocês, ela não é aberta no jogo.
+
+### Continuidade da segunda leva (card #192)
+
+**Cânone usado:**
+- o mundo que esqueceu como terminar; o destino da perda; as cópias que convivem — `docs/lore.md`
+- só o impostor mente nos rumores, e mente sobre manias — `docs/brainstorm.md` (card #70). A acusação da coveira segue a mesma regra
+- os retratos de referência de 14/12 — `arte/retratos/originais/`
+
+**Novos elementos (Decidido, 23/12):** a vila que a coveira enterrou e a cova dela; a bilheteria da Feira e a fila da última noite; o rosto que ninguém guarda; os ofícios de desenterrar, marcar uma parada e escutar a porta.
+
+**⚠️ Mudam uma regra:** a acusação de quem está no banco; o sinal novo da história que não bate; os sinais dos olhos fora do sorteio do encapuzado.
+
+**Fios:** avançado: os doze passageiros, agora por dois lados (quem vendeu e quem conduziu). Nenhum aberto sem resposta.
+
+**Produção:**
+- imagens: 1 retrato refeito, 2 variantes de olhos fechados, 9 de corpo inteiro, 2 reencontros e 2 objetos;
+- cenário: a fileira de covas, a cova ao lado da fogueira e o guichê aceso;
+- som: 3 vozes e 3 batidas;
+- dados: 3 `VisitorDef` e o simulador.
+
+**Decidido pelos dois em 23/12:** foi o velho quem vendeu os lugares da diligência do cocheiro.
