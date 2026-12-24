@@ -31,7 +31,57 @@ func _run() -> void:
 	scares.on = true
 	var walker: Node = trial._walker
 	await create_timer(3.0).timeout
-	if args[2].begins_with("janela"):
+	if args[2] == "teto":
+		walker.global_position = trial._carriage.to_global(Vector3(0.5, 0.0, 0.75))
+		trial.set_process(false)
+		walker.angles = Vector2(0.75, 0.0)
+		trial._roof.come(StringName(args[1]))
+		trial._roof.doing = 2
+		for open: float in [0.0, 0.2, 0.5, 0.85]:
+			trial._roof.open = open
+			trial._roof._until = 9.0
+			trial._roof.advance(0.01)
+			await _shot("%d" % int(open * 10.0))
+		trial._roof._break_in()
+		for index: int in 4:
+			for step: int in 6:
+				trial._roof.advance(0.03)
+			await _shot("9%d" % index)
+	elif args[2] == "pe":
+		walker.global_position = trial._carriage.to_global(Vector3(-0.1, 0.0, 0.9))
+		trial.set_process(false)
+		var restless: Node = trial._restless
+		walker.angles = Vector2(-0.1, 0.0)
+		restless.advance(0.1)
+		for way: int in 3:
+			walker.angles = Vector2(-0.1, 0.0)
+			await create_timer(0.3).timeout
+			restless.allowed = true
+			restless.way = way
+			restless.hurry()
+			for step: int in 30:
+				restless.advance(0.1)
+			walker.angles = Vector2(-0.12, PI)
+			await create_timer(1.2).timeout
+			await _shot("%d" % way)
+			restless.undo()
+	elif args[2] == "braco":
+		walker.global_position = trial._carriage.to_global(Vector3(-0.35, 0.0, 1.9))
+		trial.set_process(false)
+		scares._who = StringName(args[1])
+		scares.allowed = true
+		scares._come(false)
+		scares._there = 99.0
+		walker.angles = Vector2(-0.12, -0.72 if args[1] == "visitor.bride" else -1.35)
+		await create_timer(0.3).timeout
+		for index: int in 8:
+			for step: int in 24:
+				scares._there += 1.0 / 60.0
+				scares._grope(1.0 / 60.0)
+				if scares._hand.is_finite():
+					scares._move(scares._body, 1.0 / 60.0, 0.12)
+			await _shot("%d" % index)
+	elif args[2].begins_with("janela"):
 		# janela<x>,<z>: where the player stands. A window at a time, a frame every 0.15 s.
 		var at := args[2].trim_prefix("janela").split(",")
 		walker.global_position = trial._carriage.to_global(Vector3(float(at[0]), 0.0, float(at[1])))

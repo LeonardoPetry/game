@@ -88,6 +88,7 @@
 # the rain and the wind with the door: the Exterior bus has no filter yet.
 extends Node3D
 
+const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 ## The door shook under a knock (by the visitor's id), a shove of the contest
 ## (SHOVE) or the siege's hands (HANDS), this hard against a calm knock's:
@@ -123,6 +124,10 @@ const FLAME_LOOKS: Dictionary[StringName, Vector3] = {
 	RunRules.FLAME_DYING: Vector3(0.45, 0.3, 3.0),
 	RunRules.FLAME_OUT: Vector3.ZERO,
 }
+## The light's colour as a draught takes the flame down, and how much the flame itself
+## leans for each metre its light does (card #206).
+const LOW_LIGHT := Color(1.0, 0.6, 0.32)
+const FLAME_LEAN := 9.0
 ## The ambient light with the flame out (card #116), and how quickly the eyes get
 ## used to it. Picked by the picture: the shapes and the boards show, and
 ## the picture as a whole is still darker than with a dying flame (tests/render/
@@ -264,7 +269,7 @@ var _lantern_raised := false
 var _raise_carried_off := false
 var _lantern_at_window := false
 var _flame := RunRules.FLAME_FULL
-var _flicker_time := 0.0
+var _flicker := FlameFlicker.new()
 var _at_door := false
 # The visitor whose knocks the door shows, and the seconds to their next knock
 # and left of the current shake.
@@ -292,13 +297,16 @@ var _visitor_aim := Vector2.ZERO
 @onready var _lantern_flame: MeshInstance3D = %LanternFlame
 # The flame stands on the candle's wick (card #117): it shrinks down onto it.
 @onready var _flame_half_height: float = (_lantern_flame.mesh as SphereMesh).height / 2.0
-@onready var _flame_base: float = _lantern_flame.position.y - _flame_half_height
+@onready var _wick: Vector3 = _lantern_flame.position + Vector3.DOWN * _flame_half_height
 @onready var _lantern_rest: Marker3D = %LanternRest
 @onready var _lantern_window: Marker3D = %LanternWindow
 @onready var _lantern_held_out: Marker3D = %LanternHeldOut
 @onready var _lantern_carried_at_window: Marker3D = %LanternCarriedAtWindow
 @onready var _lantern_at_door: Marker3D = %LanternAtDoor
 @onready var _light_energy: float = _lantern_light.light_energy
+@onready var _light_color: Color = _lantern_light.light_color
+@onready var _light_place: Vector3 = _lantern_light.position
+@onready var _stage: Stage = $Stage
 @onready var _ambient: Environment = ($WorldEnvironment as WorldEnvironment).environment
 @onready var _lit_ambient: float = _ambient.ambient_light_energy
 @onready var _lantern_in_hand: Marker3D = %LanternInHand
@@ -348,17 +356,18 @@ func _process(delta: float) -> void:
 	# (review of #115); who is turned away walks out of it.
 	_visitor_periscope.sway = _aim_at_figure() - _visitor_aim if _door_open else Vector2.ZERO
 	_settle(1.0 - exp(-SETTLE_RATE * delta))
-	# Decoration only (section 6): a steady wobble, no generator, so it never
-	# touches a rule.
-	_flicker_time += delta
 	var flame := RunRules.FLAME_DYING if (staged_flame or dimmed) and _flame != RunRules.FLAME_OUT else _flame
 	var look := Vector3.ZERO if blackout else FLAME_LOOKS[flame]
-	var flicker := (0.06 * sin(_flicker_time * 11.0) + 0.04 * sin(_flicker_time * 6.3)) * look.z
-	_lantern_light.light_energy = _light_energy * look.y * (1.0 + flicker)
+	_flicker.advance(delta, look.z, _stage.pace())
+	_lantern_light.light_energy = _light_energy * look.y * _flicker.light
+	_lantern_light.position = _light_place + _flicker.sway
+	# Weaker, it burns redder.
+	_lantern_light.light_color = _light_color.lerp(LOW_LIGHT, clampf((1.0 - _flicker.light) * 1.5, 0.0, 1.0))
 	_lantern_flame.visible = look.x > 0.0
-	var size := maxf(look.x * (1.0 + flicker), 0.01)
-	_lantern_flame.scale = Vector3.ONE * size
-	_lantern_flame.position.y = _flame_base + _flame_half_height * size
+	var size := maxf(look.x * _flicker.size, 0.01)
+	var lean := Basis(Quaternion(Vector3.UP, (Vector3.UP + _flicker.sway * FLAME_LEAN).normalized()))
+	_lantern_flame.basis = lean.scaled_local(Vector3.ONE * size)
+	_lantern_flame.position = _wick + lean.y * _flame_half_height * size
 	# Relit, the flame's light is alone at once: the two together would show more
 	# oil than there is.
 	if blackout:
@@ -503,6 +512,7 @@ func _knock_on(delta: float) -> void:
 		_knock_strength = PUSH_STRENGTH if _pushed else pace.y
 		_siege_bang = besieged and not _pushed
 		_shaking = KNOCK_SECONDS
+		_flicker.blow(0.4 + 0.4 * _knock_strength)
 		_dust.restart()
 		knocked.emit(SHOVE if _pushed else HANDS if besieged else _knocker, _knock_strength)
 
