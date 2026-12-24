@@ -189,6 +189,23 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 - **Só vale o sinal que se percebe** (**Proposta**, #190 e #191): os três sinais de voz contam como vistos, mas ainda não soam. Pela regra do sorteio, uns 30% dos impostores têm menos de dois sinais perceptíveis, fora os do clima (conta, sem simular). Entram primeiro a voz no lugar errado e a fala que se repete. O que não aparece sai do sorteio até ficar pronto.
 - **Os achados** (**Proposta**, #177): cada um cura a mão, serve de troca, alimenta a carruagem ou é uma peça. O mesmo pode servir a mais de um fim.
 
+### Mais gente na porta (**Proposta**, #191)
+
+O repo tem seis retratos além dos quatro visitantes do jogo, parados desde 14/12. Com mais gente do que cabe numa run, cada run sorteia quem aparece, e a segunda não repete a primeira.
+
+| Quem | O que já existe | O que falta na arte da porta |
+| --- | --- | --- |
+| O homem de chapéu | Retrato, olhos fechados e relevo, aprovados pelos dois em 16/12. Hoje só servem aos testes | Nada |
+| A moça de capuz vermelho | O mesmo | Nada |
+| O velho de terno | Retrato de referência | Aprovar e gerar os olhos fechados |
+| A coveira | Retrato de referência | Aprovar e gerar os olhos fechados |
+| O encapuzado | Retrato de referência, com os olhos brilhando | Gerar de novo: o brilho é sinal de impostor, e o rosto no escuro esconde o piscar |
+| O médico da peste | Retrato de referência | Decidir: a máscara esconde os olhos, e dois sinais somem |
+
+- **A ordem:** primeiro o homem de chapéu e a moça, depois o velho e a coveira. Os dois últimos ficam para quando houver sinais que não dependam dos olhos.
+- **O que cada um ainda pede, além do retrato:** ficha (segredo, mania, ponto sensível, abertura e ofício), a conversa e os rumores, a voz e o corpo em 3D para o banco e a fogueira, que parte de três imagens (frente, perfil e costas).
+- **As manias vão se repetir** entre visitantes, e isso ajuda: decorar quem tem qual deixa de bastar.
+
 ## 9. A ordem de construção
 
 **Decidido:** as etapas 2 e 3 só começam se o trecho de teste passar (#155).
@@ -223,4 +240,4 @@ Quem é de fora precisa de um executável com uma tela mínima de começar e o v
 - **As três opções do mapa 2** (seção 3)
 - **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. As palmas no teatro (seção 6) são uma resposta possível (#191). Até ser escolhido, vale o Decidido de hoje.
 - **O playtest da run inteira (#183) substitui o #53?**
-- **Quatro visitantes enchem três expedições?** Na terceira, o jogador já conhece todos. Ou quem foi recusado volta mudado pelo que passou lá fora, ou entra um quinto visitante, com o custo de arte e falas. O playtest da etapa 2 ajuda a responder (#191)
+- **Quantos visitantes entram na run?** Hoje são quatro, pelo Decidido de `docs/prototipo.md` ("3 a 4"), e na terceira expedição o jogador já conhece todos. A seção 8 propõe chegar a oito, e isso pede o acordo dos dois (#191)
