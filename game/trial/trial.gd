@@ -353,10 +353,11 @@ func _be_walked_over(delta: float) -> void:
 
 # What comes, after the carriage has felt it; with the scares off, at once.
 func _warn(what: Callable) -> void:
-	if not _scares.on or not _omen.of(what):
+	if not _scares.on:
 		what.call()
-	else:
-		_note("a carruagem rangeu")
+		return
+	_omen.of(what)
+	_note("a carruagem avisa")
 
 
 func _be_warned(delta: float) -> void:
@@ -575,7 +576,8 @@ func _be_at_the_stop(delta: float) -> void:
 	# Whoever it is, and never later for it: quick with the mask, the knock comes unannounced.
 	if not _knocked and not _knock_warned and _at_stop >= tuning.knock_after - Omen.WARNS:
 		_knock_warned = true
-		_warn(func() -> void: pass)
+		if not _omen.busy():
+			_warn(func() -> void: pass)
 	if not _knocked and _at_stop >= minf(tuning.knock_after, _mask_at + tuning.knock_after_mask):
 		_knocked = true
 		Game.rules.state.next_knock = Game.rules.state.time_of_day + 1
