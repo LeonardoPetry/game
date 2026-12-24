@@ -14,6 +14,8 @@ const WALLS: Array[Vector3] = [Vector3(-1.2, 1.0, 2.6), Vector3(1.2, 1.0, 1.4), 
 const GUST := 0.9
 
 var _what := Callable()
+# Asked for while one is on its way: each has its own warning, after it.
+var _next: Array[Callable] = []
 var _time := 0.0
 var _creaked := 0
 var _sounds: GameSounds
@@ -30,16 +32,17 @@ func busy() -> bool:
 
 
 ## Warns, then does it. What was already on its way comes first.
-func of(what: Callable) -> bool:
+func of(what: Callable) -> void:
 	if busy():
-		return false
+		_next.append(what)
+		return
 	_what = what
 	_time = 0.0
 	_creaked = 0
-	return true
 
 
 func call_off() -> void:
+	_next.clear()
 	_what = Callable()
 
 
@@ -58,3 +61,5 @@ func advance(delta: float) -> void:
 		var what := _what
 		_what = Callable()
 		what.call()
+		if not _next.is_empty():
+			of(_next.pop_front())

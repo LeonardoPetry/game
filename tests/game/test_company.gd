@@ -119,6 +119,20 @@ func test_it_does_not_creak_for_who_cannot_come_yet() -> void:
 	assert_true(_trial._omen.busy())
 
 
+# F5 pressed twice (Matheus, 24/12): the second came with no warning at all.
+func test_two_at_once_are_each_warned_of() -> void:
+	var came := [0]
+	for index: int in 2:
+		_trial._warn(func() -> void: came[0] += 1)
+	assert_eq(came[0], 0)
+	_trial._be_warned(Omen.WARNS)
+	assert_eq(came[0], 1)
+	_trial._be_warned(Omen.WARNS - STEP)
+	assert_eq(came[0], 1)
+	_trial._be_warned(STEP * 2.0)
+	assert_eq(came[0], 2)
+
+
 func test_without_the_scares_nothing_warns() -> void:
 	_trial._scares.on = false
 	var came := [false]
