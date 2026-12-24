@@ -34,6 +34,8 @@ var agitation := 0.0:
 		agitation = value
 ## Whether it holds a window's frame (half of the opening: WOOD) or lies on the glass.
 var framed := false
+## Hanging upside down through a hatch (RoofWalker): the hands hold its rim.
+var hanging := false
 ## Where its eyes go, from the glass; where each hand lies on it (across, up); and
 ## what it looks at, in the world.
 var eyes := Vector3(0.0, 0.04, 0.16)
@@ -206,6 +208,10 @@ func _hold(side: int, out: float) -> Transform3D:
 		palm = Vector3(out, 0.0, 0.0)
 		fingers = Vector3(0.0, 0.45, -1.0).normalized()
 		at = Vector3(out * (WOOD.x - PALM), _along[side], WRIST_OUT)
+	elif hanging:
+		palm = Vector3(out, 0.0, 0.0)
+		fingers = Vector3(0.0, 1.0, -0.35).normalized()
+		at = Vector3(out * 0.2, -0.03, 0.04)
 	return Transform3D(Basis(fingers.cross(palm), fingers, palm), at - palm * 0.12 * _lifted[side])
 
 

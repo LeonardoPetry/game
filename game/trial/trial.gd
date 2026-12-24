@@ -17,6 +17,8 @@
 # The stretch ends with the road that leaves the carousel, by whichever way.
 # Someone spies on the player at the windows, and once at the periscope
 # (game/trial/scares.gd, card #199).
+# Someone walks on the roof and tries the hatch (game/trial/roof_walker.gd, card #200).
+# Both only with `-- --com-sustos`.
 # F3 shows the numbers to whoever tunes them (game/trial/pursuit_tuning.tres), and
 # what happened, with the time of each thing, goes to user://trecho_153.log.
 extends Node
@@ -49,6 +51,8 @@ const SPY_AFTER_LOOK := Vector2(4.0, 8.0)
 ## Without a look back, the first road's one is called for by then all the same.
 const SPY_WITHOUT_LOOK := 26.0
 const SPY_ON_ROAD_OUT := Vector2(8.0, 16.0)
+## Seconds on the road that leaves the stop before someone walks on the roof.
+const ROOF_AFTER := Vector2(3.0, 6.0)
 ## Seconds the door takes to open enough for the road to be seen.
 const LOOK_AFTER := 0.35
 ## Seconds after the first clap in which the passenger speaks of it, and tells the
@@ -119,6 +123,9 @@ var _spy := SPY
 # Seconds to the next one at a window: INF while nothing has called for it.
 var _until_spy := INF
 var _spied: Array[Part] = []
+# The same for the steps on the roof.
+var _until_roof := INF
+var _roofed := false
 # Straight to the chase (-- --perto): he starts near and is heard at once.
 var _near_from := 45.0 if "--perto" in OS.get_cmdline_user_args() else 0.0
 var _until_click := 0.0
@@ -140,6 +147,7 @@ var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 @onready var _posts: CabinPosts = $Main/Posts
 @onready var _interface: CanvasLayer = $Main/Interface
 @onready var _scares := Scares.new(_walker, _view, _sounds)
+@onready var _roof := RoofWalker.new(_walker, _sounds)
 @onready var _map: Control = $Main/Interface/Map
 @onready var _end: Control = $Curtain/End
 @onready var _end_text: Label = $Curtain/End/Lines/Text
@@ -180,6 +188,10 @@ func _ready() -> void:
 	add_child(_nerves)
 	_carriage.add_child(_scares)
 	_scares.noted.connect(_note)
+	_carriage.add_child(_roof)
+	_roof.build(_carriage.get_node("Cabin/Hatch") as Node3D, _carriage.get(&"_dust") as CPUParticles3D)
+	_roof.noted.connect(_note)
+	_roof.broke_in.connect(_on_broken_in)
 	_view.periscope_moved.connect(_on_periscope_moved)
 	_view.turn_seconds = tuning.turn_seconds
 	_view.hook().give_winch(_winch)
@@ -230,6 +242,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if part == Part.OVER:
 		return
+	_be_walked_over(delta)
 	_be_spied_on(delta)
 	_be_nervous(delta)
 	if part == Part.TAKEN:
@@ -276,7 +289,7 @@ func _process(delta: float) -> void:
 
 # Never with someone at the door: it would pass for a clue about them.
 func _be_spied_on(delta: float) -> void:
-	_scares.allowed = part != Part.TAKEN and not _taking and _dim_left <= 0.0 and _waited <= 0.0 and not _map.visible and _nobody_at_door()
+	_scares.allowed = part != Part.TAKEN and not _taking and _dim_left <= 0.0 and _waited <= 0.0 and not _map.visible and _nobody_at_door() and not _roof.busy()
 	if not _scares.allowed:
 		_scares.call_off()
 	if not _spied.has(part):
@@ -291,6 +304,38 @@ func _be_spied_on(delta: float) -> void:
 		_until_spy = INF
 		_scares.send(_spy)
 	_scares.advance(delta)
+
+
+# One at a time with whoever spies, and never at a stop: the hatch is the hook's there.
+func _be_walked_over(delta: float) -> void:
+	if part == Part.TAKEN or part == Part.STOP or _taking or _waited > 0.0:
+		if _roof.busy():
+			_roof.call_off()
+		return
+	if part == Part.ROAD_OUT and not _roofed and _scares.on:
+		_roofed = true
+		_until_roof = randf_range(ROOF_AFTER.x, ROOF_AFTER.y)
+	_until_roof -= delta
+	if _until_roof <= 0.0 and _scares.rest <= 0.0:
+		_until_roof = INF
+		_roof.come(_spy)
+	_roof.held = can_hold_the_hatch() and Input.is_action_pressed(&"interact")
+	_roof.advance(delta)
+
+
+## Whether the sight is on the hatch while someone shoves it.
+func can_hold_the_hatch() -> bool:
+	if not _roof.wants_hands() or peeking or _map.visible or _posts.post() != RunState.WALKING or not _walker.settled() or _walker.seated:
+		return false
+	var aimed := _walker.aimed()
+	return aimed != null and aimed.get_meta(&"use", &"") == RunState.POST_HATCH
+
+
+func _on_broken_in() -> void:
+	_scares.frighten()
+	if Game.rules.lantern_burns():
+		Game.submit(PutOutLantern.new())
+	_carriage.call(&"tremble", 1.0, false)
 
 
 func _on_periscope_moved() -> void:
@@ -321,6 +366,9 @@ func _input(event: InputEvent) -> void:
 		_note("nervosismo %s" % ("ligado" if _nerves.on else "desligado"))
 	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F5:
 		_until_spy = 0.0
+		_scares.rest = 0.0
+	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F6:
+		_until_roof = 0.0
 		_scares.rest = 0.0
 	elif part == Part.OVER:
 		if event.is_action_pressed(&"interact"):
@@ -684,6 +732,7 @@ func _finish(text: String) -> void:
 	_music.stop()
 	_nerves.quiet()
 	_scares.quiet()
+	_roof.call_off()
 	stop_peeking()
 	_clear_the_screen()
 	_walker.walking = false
@@ -714,6 +763,9 @@ func _show_words() -> void:
 	if peekable:
 		_posts.crosshair.lit = true
 		_posts.crosshair.verb_key = "ui.trial.peek"
+	elif can_hold_the_hatch():
+		_posts.crosshair.lit = true
+		_posts.crosshair.verb_key = "ui.trial.hold_hatch"
 	if peeking:
 		_posts.crosshair.hide()
 	_corner.visible = peeking
@@ -742,6 +794,8 @@ func goal() -> String:
 		return tr("ui.trial.goal_taken").format({"who": tr(_taken_name)})
 	if not _nobody_at_door():
 		return tr("ui.trial.goal_knock")
+	if _roof.wants_hands():
+		return tr("ui.trial.goal_hatch")
 	if peeking:
 		return tr("ui.trial.goal_bowing" if pursuer.bowing() else "ui.trial.goal_not_bowing")
 	if part == Part.ROAD_IN and _time < tuning.claps_after and pursuer.bows_given == 0:

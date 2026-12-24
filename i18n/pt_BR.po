@@ -978,6 +978,12 @@ msgstr "Jogar de novo"
 msgid "ui.trial.goal_look"
 msgstr "Alguém segue a carruagem. Vá até a porta e olhe para trás."
 
+msgid "ui.trial.hold_hatch"
+msgstr "Segurar (não solte)"
+
+msgid "ui.trial.goal_hatch"
+msgstr "Estão forçando a escotilha, no teto. Segure a tampa."
+
 #. Trecho de teste, no alto: na estrada, depois de espiar.
 msgid "ui.trial.goal_road"
 msgstr "Ele vem aí. Só para enquanto você olha, e cada vez por menos tempo."

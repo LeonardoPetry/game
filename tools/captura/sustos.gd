@@ -31,7 +31,23 @@ func _run() -> void:
 	scares.on = true
 	var walker: Node = trial._walker
 	await create_timer(3.0).timeout
-	if args[2].begins_with("janela"):
+	if args[2] == "teto":
+		walker.global_position = trial._carriage.to_global(Vector3(0.5, 0.0, 0.75))
+		trial.set_process(false)
+		walker.angles = Vector2(0.75, 0.0)
+		trial._roof.come(StringName(args[1]))
+		trial._roof.doing = 2
+		for open: float in [0.0, 0.2, 0.5, 0.85]:
+			trial._roof.open = open
+			trial._roof._until = 9.0
+			trial._roof.advance(0.01)
+			await _shot("%d" % int(open * 10.0))
+		trial._roof._break_in()
+		for index: int in 4:
+			for step: int in 6:
+				trial._roof.advance(0.03)
+			await _shot("9%d" % index)
+	elif args[2].begins_with("janela"):
 		# janela<x>,<z>: where the player stands. A window at a time, a frame every 0.15 s.
 		var at := args[2].trim_prefix("janela").split(",")
 		walker.global_position = trial._carriage.to_global(Vector3(float(at[0]), 0.0, float(at[1])))

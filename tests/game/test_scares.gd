@@ -159,7 +159,7 @@ func test_whoever_never_looks_back_has_one_on_the_first_road_too() -> void:
 # And then two in 6 seconds: one spends the other.
 func test_after_a_fright_the_next_waits() -> void:
 	_face(Scares.OPENING)
-	_scares._gasp()
+	_scares.frighten()
 	_scares.send(TrialScene.SPY)
 	_scares.advance(Scares.REST - 1.0)
 	assert_eq(_scares.window, Scares.AtWindow.WAITING)
@@ -171,7 +171,7 @@ func test_after_a_fright_the_lens_waits_and_is_not_spent() -> void:
 	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
 	_trial.part = Part.STOP
 	assert_true(await _until(func() -> bool: return _trial._view.halted()))
-	_scares._gasp()
+	_scares.frighten()
 	_trial._view.raise_periscope()
 	_scares.advance(Scares.REST - 1.0)
 	assert_eq(_scares.lens, Scares.Lens.CLEAR, "nothing yet")
@@ -192,7 +192,7 @@ func test_the_gasp_begins_with_the_sight_and_does_not_clip() -> void:
 func test_the_fright_stays_in_the_body_for_some_seconds_and_passes() -> void:
 	_trial._be_nervous(STEP)
 	assert_lt(_trial._nerves.level, 0.5)
-	_scares._gasp()
+	_scares.frighten()
 	for second: int in 5:
 		_scares.advance(1.0)
 		_trial._be_nervous(1.0)

@@ -979,6 +979,12 @@ msgstr "Play again"
 msgid "ui.trial.goal_look"
 msgstr "Someone is following the carriage. Go to the door and look back."
 
+msgid "ui.trial.hold_hatch"
+msgstr "Hold it down (keep holding)"
+
+msgid "ui.trial.goal_hatch"
+msgstr "Someone is forcing the hatch in the roof. Hold the lid."
+
 #. Trial stretch, at the top: road.
 msgid "ui.trial.goal_road"
 msgstr "He is coming. He stops only while you watch, for less each time."

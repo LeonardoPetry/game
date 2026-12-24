@@ -213,7 +213,7 @@ func _at_the_window(delta: float) -> void:
 			if _seen >= SEEN_AFTER:
 				window = AtWindow.LEAVING
 				_seen = 0.0
-				_gasp()
+				frighten()
 				noted.emit("o jogador viu quem espiava")
 				return
 			_until_tap -= delta
@@ -302,7 +302,7 @@ func _at_the_lens(delta: float) -> void:
 		if window == AtWindow.SPYING:
 			_take_away()
 			window = AtWindow.WAITING
-		_gasp()
+		frighten()
 		_glow.reparent(_lens_pane, false)
 		_glow.position = LENS_GLOW_AT
 		_glow.light_energy = LENS_GLOW
@@ -335,7 +335,7 @@ func _exit_tree() -> void:
 		_lens_pane.free()
 
 
-func _gasp() -> void:
+func frighten() -> void:
 	hush = HUSH
 	startled = STARTLED_FOR
 	rest = REST
