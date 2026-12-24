@@ -47,7 +47,7 @@ func _run() -> void:
 			await process_frame
 		await create_timer(0.05).timeout
 		await _shot("2_visto")
-		await create_timer(0.3).timeout
+		await create_timer(0.6).timeout
 		await _shot("3_saindo")
 		await create_timer(0.5).timeout
 		await _shot("4_depois")
@@ -57,8 +57,6 @@ func _run() -> void:
 			await process_frame
 		await create_timer(0.5).timeout
 		trial._posts.enter(load("res://core/run/run_state.gd").POST_PERISCOPE)
-		await create_timer(0.5).timeout
-		await _shot("1_antes")
 		while scares.hush <= 0.0:
 			await process_frame
 		for index: int in 3:

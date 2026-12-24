@@ -40,8 +40,9 @@ const KNOCKER := &"visitor.bride"
 ## Who spies (card #199): this one, until the player leaves someone at the door; then
 ## the one who was left.
 const SPY := &"visitor.masked_boy"
-## How nervous seeing them leaves the player at once: the heart, with no tremble.
-const STARTLED := 0.55
+## How nervous seeing them leaves the player at once (Scares.STARTLED_FOR): racing heart,
+## short breath and a tremble.
+const STARTLED := 0.92
 ## Seconds on each road before someone comes to a window: on the first, only after the
 ## player has looked back once and knows that much.
 const SPY_AFTER_LOOK := Vector2(4.0, 8.0)
@@ -301,7 +302,7 @@ func _be_nervous(delta: float) -> void:
 	if _time >= tuning.claps_after:
 		var strain := _winch.strain if _view.hook().phase == HookView.Phase.WIND else 0.0
 		fear = Nerves.wanted(pursuer.nearness(), pursuer.bowing(), not Game.rules.lantern_burns(), strain, _taking or _dim_left > 0.0 or part == Part.TAKEN)
-	if _scares.hush > 0.0:
+	if _scares.startled > 0.0:
 		fear = maxf(fear, STARTLED)
 		_nerves.level = maxf(_nerves.level, STARTLED)
 	# The breath under the gasp is held in: two at once would be two people.
@@ -318,8 +319,6 @@ func _input(event: InputEvent) -> void:
 		_note("nervosismo %s" % ("ligado" if _nerves.on else "desligado"))
 	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F5:
 		_until_spy = 0.0
-	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F6:
-		_scares.next_gasp()
 	elif part == Part.OVER:
 		if event.is_action_pressed(&"interact"):
 			get_viewport().set_input_as_handled()

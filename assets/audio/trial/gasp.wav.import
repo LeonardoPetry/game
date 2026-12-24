@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://2twromk2mnhj"
-path="res://.godot/imported/gasp_3.wav-0f29e6037c841a0d14ef56a64d64a8fa.sample"
+uid="uid://erpp6pxmxxo5"
+path="res://.godot/imported/gasp.wav-012f13f1eceb23cf9706f1f6d6dc1de1.sample"
 
 [deps]
 
-source_file="res://assets/audio/trial/gasp_3.wav"
-dest_files=["res://.godot/imported/gasp_3.wav-0f29e6037c841a0d14ef56a64d64a8fa.sample"]
+source_file="res://assets/audio/trial/gasp.wav"
+dest_files=["res://.godot/imported/gasp.wav-012f13f1eceb23cf9706f1f6d6dc1de1.sample"]
 
 [params]
 

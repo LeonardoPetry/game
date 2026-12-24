@@ -55,10 +55,11 @@ func test_they_come_while_the_player_looks_away_and_slip_away_when_seen() -> voi
 	var fov := _trial._walker.eyes.fov
 	_scares.advance(Scares.STAYS * 0.5)
 	assert_eq(_scares.window, Scares.AtWindow.LEAVING, "long enough to be a face")
-	_scares.advance(Scares.STAYS * 0.5 + Scares.SLIPS_IN)
+	_scares.advance(Scares.STAYS * 0.5 + Scares.SLIPS_IN + STEP)
 	assert_eq(_scares.window, Scares.AtWindow.NOBODY)
 	assert_null(_scares._body)
 	assert_false(_scares._glow.visible)
+	assert_false(_scares._night.visible, "the road is back in the window")
 	assert_eq(_trial._walker.angles, angles, "the sight stays the player's")
 	assert_eq(_trial._walker.eyes.fov, fov)
 
@@ -100,7 +101,7 @@ func test_the_lens_has_a_face_once() -> void:
 	_scares.advance(Scares.LENS_CLEAR * 0.2)
 	assert_eq(_scares.lens, Scares.Lens.FACE)
 	assert_true(_scares._breath.playing)
-	_scares.advance(Scares.LENS_UP_IN + Scares.LENS_FACE + Scares.LENS_DOWN_IN)
+	_scares.advance(Scares.LENS_FACE + Scares.LENS_DOWN_IN)
 	assert_eq(_scares.lens, Scares.Lens.SPENT)
 	assert_null(_scares._lens_body)
 	_trial._view.lower_periscope()
@@ -113,7 +114,7 @@ func test_leaving_the_lens_before_the_face_ends_it_in_silence() -> void:
 	_trial.part = Part.STOP
 	assert_true(await _until(func() -> bool: return _trial._view.halted()))
 	_trial._view.raise_periscope()
-	_scares.advance(0.3)
+	_scares.advance(Scares.LENS_CLEAR * 0.5)
 	_trial._view.lower_periscope()
 	_scares.advance(STEP)
 	assert_eq(_scares.lens, Scares.Lens.SPENT)
@@ -140,14 +141,22 @@ func test_one_comes_on_each_road_and_on_the_first_only_after_a_look_back() -> vo
 	assert_ne(_scares.window, Scares.AtWindow.NOBODY, "and one on the next")
 
 
-func test_every_gasp_begins_with_the_sight_and_does_not_clip() -> void:
-	for index: int in Scares.GASPS.size():
-		var stream := Scares.GASPS[index] as AudioStreamWAV
-		assert_gt(_peak(stream, 0.15), _peak(stream, INF) * 0.3, "gasp %d comes late" % (index + 1))
-		assert_lt(_peak(stream, INF) * db_to_linear(Scares.GASP_DB), 1.0)
-		assert_eq(_scares.gasp, index)
-		_scares.next_gasp()
-	assert_eq(_scares.gasp, 0, "round again")
+func test_the_gasp_begins_with_the_sight_and_does_not_clip() -> void:
+	assert_gt(_peak(Scares.GASP, 0.15), _peak(Scares.GASP, INF) * 0.3)
+	assert_lt(_peak(Scares.GASP, INF) * db_to_linear(Scares.GASP_DB), 1.0)
+
+
+func test_the_fright_stays_in_the_body_for_some_seconds_and_passes() -> void:
+	_trial._be_nervous(STEP)
+	assert_lt(_trial._nerves.level, 0.5)
+	_scares._gasp()
+	for second: int in int(Scares.STARTLED_FOR) - 1:
+		_scares.advance(1.0)
+		_trial._be_nervous(1.0)
+		assert_almost_eq(_trial._nerves.level, TrialScene.STARTLED, 0.01)
+	_scares.advance(2.0)
+	_trial._be_nervous(3.0)
+	assert_lt(_trial._nerves.level, TrialScene.STARTLED - 0.1, "it passes")
 
 
 # From the file: the import packs the samples.

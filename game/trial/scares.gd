@@ -5,13 +5,14 @@
 # player does not look. Unnoticed, they tap on it. Seen, they
 # slip away behind the frame. No leap at the player: Matheus had it out (24/12), what
 # frightens there is having been watched.
-# At the periscope, once: a face comes up before the lens, and goes.
+# At the periscope, once: the lens goes up on a face, which goes.
+# In both the face is large, lit and still: small and quick it was only a stain
+# (Matheus, 24/12). It leaves the player's heart racing for some seconds (startled).
 # The only sound is the player's own: a breath caught at the sight. A scream and strings
 # were tried first, and frightened, but were not of this game (Matheus, 24/12).
 # It is never the Apresentador: a look holds him, and drives this one away. It says
 # nothing of who is an impostor, and nothing of it is in the core.
-#   F5 brings the next one at the window now; F6 goes to the next gasp, to choose;
-#   -- --sem-sustos plays without any.
+#   F5 brings the next one at the window now; -- --sem-sustos plays without any.
 # Left out on purpose: anything that harms the player, and sanity (card #25).
 class_name Scares
 extends Node3D
@@ -21,22 +22,31 @@ signal noted(what: String)
 enum AtWindow { NOBODY, WAITING, SPYING, LEAVING }
 enum Lens { UNUSED, CLEAR, FACE, SPENT }
 
-const GASPS: Array[AudioStream] = [
-	preload("res://assets/audio/trial/gasp_1.wav"),
-	preload("res://assets/audio/trial/gasp_2.wav"),
-	preload("res://assets/audio/trial/gasp_3.wav"),
-	preload("res://assets/audio/trial/gasp_4.wav"),
-]
+const GASP := preload("res://assets/audio/trial/gasp.wav")
 const GASP_DB := 0.0
 ## How long his claps and the music leave the gasp alone.
 const HUSH := 0.8
+## How long the fright stays in the player's body, before it begins to pass.
+const STARTLED_FOR := 6.0
 ## The right window, in the cabin's space: the left one mirrors it.
 const GLASS := Vector3(1.225, 1.15, 0.175)
 const GLASS_HALF := Vector2(0.29, 0.28)
-## Where the eyes of whoever spies are: at the edge, half behind the frame, and where
+## Where the eyes of whoever spies are: at the glass, by its edge, and where
 ## they slip away to, behind the wall.
-const SPY_EYES := Vector3(1.42, 1.17, -0.02)
-const GONE_EYES := Vector3(1.6, 1.1, -0.75)
+const SPY_EYES := Vector3(1.4, 1.2, 0.12)
+const GONE_EYES := Vector3(1.5, 1.05, -0.8)
+## Larger than anyone is.
+const SPY_SIZE := 1.5
+## Seen, the head goes slowly over to one side: from, to, and in how long.
+const SPY_TILT := deg_to_rad(4.0)
+const SEEN_TILT := deg_to_rad(30.0)
+const TILTS_IN := 0.7
+## The night behind them, in metres from their eyes: against the lit Feira they were
+## one more brown thing.
+const NIGHT_BEHIND := 0.55
+## How much their paint shows by itself, without the lantern.
+const PALE := 0.95
+const PALE_AT_LENS := 0.5
 ## How far from the middle of the sight they count as seen, and for how long: a
 ## glimpse in passing is not a look.
 const SEEN_WITHIN := deg_to_rad(24.0)
@@ -47,17 +57,17 @@ const TAPS_AFTER := 5.0
 const TAPS_EVERY := 3.5
 const TAPS_DB := 2.0
 ## Once seen: how long they stay, and how long they take to slip away.
-const STAYS := 0.2
+const STAYS := 0.75
 const SLIPS_IN := 0.18
 ## How much light their face has, so it is a face and not a stain.
-const SPY_GLOW := 0.3
-## At the lens: the stop as it always is, then the face, up from below and away.
-const LENS_CLEAR := 0.9
-const LENS_UP_IN := 0.07
-const LENS_FACE := 0.3
-const LENS_DOWN_IN := 0.12
-const LENS_AT := 0.5
+const SPY_GLOW := 0.9
+## At the lens: how soon the face is there, how long it stays, and how it goes.
+const LENS_CLEAR := 0.12
+const LENS_FACE := 0.85
+const LENS_DOWN_IN := 0.14
+const LENS_AT := 0.56
 const LENS_BELOW := 0.45
+const LENS_TILT := deg_to_rad(12.0)
 const TALL_TO_EYES := 0.92
 
 ## Off: nobody comes.
@@ -66,8 +76,8 @@ var on := not "--sem-sustos" in OS.get_cmdline_user_args()
 var allowed := false
 var window := AtWindow.NOBODY
 var lens := Lens.UNUSED
-## Which of GASPS the player has.
-var gasp := 0
+## Seconds left of the fright at its worst.
+var startled := 0.0
 ## Seconds left in which the other sounds are silent.
 var hush := 0.0
 
@@ -79,6 +89,7 @@ var _until_tap := 0.0
 var _body: Node3D
 var _tall := 0.0
 var _glow := OmniLight3D.new()
+var _night := MeshInstance3D.new()
 var _lens_body: Node3D
 var _lens_time := 0.0
 var _breath := AudioStreamPlayer.new()
@@ -96,12 +107,25 @@ func _init(walker: CabinWalker, view: StopView, sounds: GameSounds) -> void:
 func _ready() -> void:
 	_breath.bus = &"Interior"
 	_breath.volume_db = GASP_DB
+	_breath.stream = GASP
 	add_child(_breath)
 	_glow.light_color = Color(1.0, 0.82, 0.6)
 	_glow.omni_range = 1.4
 	_glow.shadow_enabled = false
 	_glow.visible = false
 	add_child(_glow)
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.cull_mode = BaseMaterial3D.CULL_DISABLED
+	black.albedo_color = Color(0.006, 0.006, 0.007)
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(6.0, 4.0)
+	_night.mesh = sheet
+	_night.material_override = black
+	_night.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_night.rotation.y = PI * 0.5
+	_night.visible = false
+	add_child(_night)
 
 
 ## This one will spy by a window as soon as the player looks away from one.
@@ -114,6 +138,7 @@ func send(visitor_id: StringName) -> void:
 
 func advance(delta: float) -> void:
 	hush = maxf(hush - delta, 0.0)
+	startled = maxf(startled - delta, 0.0)
 	_time += delta
 	_at_the_window(delta)
 	_at_the_lens(delta)
@@ -169,7 +194,7 @@ func _at_the_window(delta: float) -> void:
 				return
 			var eyes := _mirrored(SPY_EYES, _left)
 			# A slow lean, so what the corner of the eye has is alive.
-			_stand(_body, eyes + Vector3(0.0, 0.012 * sin(_time * 1.7), 0.02 * sin(_time * 0.9)), _eyes_here())
+			_stand(_body, eyes + Vector3(0.0, 0.012 * sin(_time * 1.7), 0.02 * sin(_time * 0.9)), _eyes_here(), SPY_TILT * (-1.0 if _left else 1.0), SPY_SIZE)
 			var looks := _walker.eyes.current and _angle_to(eyes) < SEEN_WITHIN and through_the_glass(_eyes_here(), eyes, _left)
 			_seen = _seen + delta if looks else 0.0
 			if _seen >= SEEN_AFTER:
@@ -185,7 +210,7 @@ func _at_the_window(delta: float) -> void:
 		AtWindow.LEAVING:
 			_seen += delta
 			var away := clampf((_seen - STAYS) / SLIPS_IN, 0.0, 1.0)
-			_stand(_body, _mirrored(SPY_EYES.lerp(GONE_EYES, away * away), _left), _eyes_here())
+			_stand(_body, _mirrored(SPY_EYES.lerp(GONE_EYES, away * away), _left), _eyes_here(), lerpf(SPY_TILT, SEEN_TILT, smoothstep(0.0, TILTS_IN, _seen)) * (-1.0 if _left else 1.0), SPY_SIZE)
 			if away >= 1.0:
 				_end_the_window()
 
@@ -199,10 +224,12 @@ func _come(left: bool) -> void:
 	window = AtWindow.SPYING
 	_seen = 0.0
 	_until_tap = TAPS_AFTER
-	_stand(_body, _mirrored(SPY_EYES, left), _eyes_here())
+	_stand(_body, _mirrored(SPY_EYES, left), _eyes_here(), SPY_TILT * (-1.0 if _left else 1.0), SPY_SIZE)
 	_glow.position = _mirrored(SPY_EYES + Vector3(-0.12, -0.12, 0.3), left)
 	_glow.light_energy = SPY_GLOW
 	_glow.visible = true
+	_night.position = _mirrored(SPY_EYES + Vector3(NIGHT_BEHIND, 0.0, 0.0), left)
+	_night.visible = true
 	noted.emit("alguém espia pela janela %s: %s" % ["esquerda" if left else "direita", _who])
 
 
@@ -213,6 +240,7 @@ func _end_the_window() -> void:
 
 func _take_away() -> void:
 	_glow.visible = false
+	_night.visible = false
 	if _body != null:
 		_body.queue_free()
 		_body = null
@@ -245,14 +273,14 @@ func _at_the_lens(delta: float) -> void:
 		_lens_body.visible = true
 		_gasp()
 		_glow.reparent(_lens_body.get_parent(), false)
-		_glow.position = Vector3(0.05, -0.12, 0.18 - LENS_AT)
+		_glow.position = Vector3(0.03, -0.2, 0.3 - LENS_AT)
 		_glow.light_energy = 1.0
 		_glow.visible = true
 		noted.emit("um rosto apareceu no periscópio")
 	if lens == Lens.FACE:
-		var up := minf(_lens_time / LENS_UP_IN, 1.0) - clampf((_lens_time - LENS_UP_IN - LENS_FACE) / LENS_DOWN_IN, 0.0, 1.0)
-		_stand(_lens_body, Vector3(0.0, -LENS_BELOW * (1.0 - up), -LENS_AT), Vector3(0.0, -LENS_BELOW * (1.0 - up), 0.0))
-		if _lens_time >= LENS_UP_IN + LENS_FACE + LENS_DOWN_IN:
+		var up := 1.0 - clampf((_lens_time - LENS_FACE) / LENS_DOWN_IN, 0.0, 1.0)
+		_stand(_lens_body, Vector3(0.0, -LENS_BELOW * (1.0 - up), -LENS_AT), Vector3(0.0, -LENS_BELOW * (1.0 - up), 0.0), LENS_TILT)
+		if _lens_time >= LENS_FACE + LENS_DOWN_IN:
 			_end_the_lens()
 
 
@@ -266,16 +294,9 @@ func _end_the_lens() -> void:
 		_lens_body = null
 
 
-## The next gasp, heard at once.
-func next_gasp() -> void:
-	gasp = (gasp + 1) % GASPS.size()
-	_gasp()
-	noted.emit("respiro %d de %d" % [gasp + 1, GASPS.size()])
-
-
 func _gasp() -> void:
 	hush = HUSH
-	_breath.stream = GASPS[gasp]
+	startled = STARTLED_FOR
 	_breath.play()
 
 
@@ -296,7 +317,13 @@ func _make_body(under: Node) -> Node3D:
 	var def := BenchRiders.body_of(_who)
 	if def == null:
 		return null
-	var body := Crowd.body_in(def, StandardMaterial3D.new(), Color(0.62, 0.6, 0.6))
+	var paint := StandardMaterial3D.new()
+	paint.emission_enabled = true
+	paint.emission_texture = def.albedo
+	paint.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	paint.emission = Color.WHITE
+	paint.emission_energy_multiplier = PALE if under == self else PALE_AT_LENS
+	var body := Crowd.body_in(def, paint, Color(0.62, 0.6, 0.6))
 	_tall = 0.0
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		# Only the cabin's own light, as the siege's faces at the window.
@@ -306,11 +333,16 @@ func _make_body(under: Node) -> Node3D:
 	under.add_child(body)
 	# Only in the tree: put off, it would come after a body already sent away.
 	Crowd.pose_arms(body, 1)
+	# Hands behind: hanging, the bride's flowers came in through the wall.
+	for bones: Skeleton3D in body.find_children("*", "Skeleton3D", true, false):
+		for side: String in ["L", "R"]:
+			Crowd._aim_bone(bones, "upperarm." + side, "forearm." + side, Vector3(0.0, -1.0, 0.6))
+			Crowd._aim_bone(bones, "forearm." + side, "hand." + side, Vector3(0.0, -1.0, 0.8))
 	return body
 
 
 # With its eyes at this spot, its face to that one. The models face -Z.
-func _stand(body: Node3D, eyes: Vector3, toward: Vector3) -> void:
+func _stand(body: Node3D, eyes: Vector3, toward: Vector3, tilt := 0.0, large := 1.0) -> void:
 	var way := toward - eyes
-	body.rotation = Vector3(0.0, atan2(-way.x, -way.z), 0.0)
-	body.position = eyes - Vector3(0.0, _tall * TALL_TO_EYES, 0.0)
+	body.basis = Basis(Vector3.UP, atan2(-way.x, -way.z)) * Basis(Vector3.BACK, tilt).scaled(Vector3.ONE * large)
+	body.position = eyes - body.basis * Vector3(0.0, _tall * TALL_TO_EYES, 0.0)
