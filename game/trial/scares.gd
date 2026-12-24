@@ -3,7 +3,7 @@
 # whole of game/trial.
 # At the window: someone stands at the edge of the glass, put there only while the
 # player does not look. Unnoticed, they tap on it. Seen, they
-# slip away behind the frame. No leap at the player: Matheus had it out (24/12), what
+# freeze, thrash, and are pulled away behind the frame (game/trial/spy_figure.gd). No leap at the player: Matheus had it out (24/12), what
 # frightens there is having been watched.
 # At the periscope, once: the lens goes up on a face, which goes.
 # In both the face is large, lit and still: small and quick it was only a stain
@@ -31,44 +31,47 @@ const STARTLED_FOR := 6.0
 ## The right window, in the cabin's space: the left one mirrors it.
 const GLASS := Vector3(1.225, 1.15, 0.175)
 const GLASS_HALF := Vector2(0.29, 0.28)
-## Where the eyes of whoever spies are: at the glass, by its edge, and where
-## they slip away to, behind the wall.
-const SPY_EYES := Vector3(1.4, 1.2, 0.12)
-const GONE_EYES := Vector3(1.5, 1.05, -0.8)
+## Where their hands lie, on the outer side of the wall, and where their eyes are from
+## there (across, up, out): then where they are pulled away to.
+const PANE := 1.27
+const SPY_EYES := Vector3(0.03, 0.09, 0.11)
+const GONE_EYES := Vector3(0.75, -0.35, 0.5)
 ## Larger than anyone is.
-const SPY_SIZE := 1.5
-## Seen, the head goes slowly over to one side: from, to, and in how long.
-const SPY_TILT := deg_to_rad(4.0)
-const SEEN_TILT := deg_to_rad(30.0)
-const TILTS_IN := 0.7
-## The night behind them, in metres from their eyes: against the lit Feira they were
-## one more brown thing.
-const NIGHT_BEHIND := 0.55
-## How much their paint shows by itself, without the lantern.
-const PALE := 0.95
-const PALE_AT_LENS := 0.5
+const SPY_SIZE := 1.6
+## The night behind them, in metres from the glass: against the lit Feira they were
+## one more brown thing. Not all black: a black hole made them a paper figure.
+const NIGHT_BEHIND := 1.1
+const NIGHT := Color(0.006, 0.006, 0.007, 0.82)
 ## How far from the middle of the sight they count as seen, and for how long: a
 ## glimpse in passing is not a look.
-const SEEN_WITHIN := deg_to_rad(24.0)
+const SEEN_WITHIN := deg_to_rad(32.0)
 const SEEN_AFTER := 0.12
 ## They come only while the window is at least this far from the sight.
 const UNSEEN_BEYOND := deg_to_rad(65.0)
 const TAPS_AFTER := 5.0
 const TAPS_EVERY := 3.5
 const TAPS_DB := 2.0
-## Once seen: how long they stay, and how long they take to slip away.
-const STAYS := 0.75
-const SLIPS_IN := 0.18
-## How much light their face has, so it is a face and not a stain.
-const SPY_GLOW := 0.9
-## At the lens: how soon the face is there, how long it stays, and how it goes.
+## Once seen: stock still for a moment, then thrashing until so many seconds, and how
+## long they take to be gone.
+const FROZEN := 0.2
+const STAYS := 1.15
+const SLIPS_IN := 0.16
+const RESTLESS := 0.12
+## The light on them, from below and from one side, so the face has depth.
+const SPY_GLOW := 2.2
+const GLOW_AT := Vector3(-0.02, -0.24, -0.22)
+## At the lens, in the same way: from the camera to where the hands lie, and from there
+## to the eyes.
 const LENS_CLEAR := 0.12
-const LENS_FACE := 0.85
+const LENS_FROZEN := 0.25
+const LENS_FACE := 1.1
 const LENS_DOWN_IN := 0.14
-const LENS_AT := 0.56
-const LENS_BELOW := 0.45
-const LENS_TILT := deg_to_rad(12.0)
-const TALL_TO_EYES := 0.92
+const LENS_PANE := 0.42
+const LENS_EYES := Vector3(0.0, 0.0, 0.16)
+const LENS_GONE := Vector3(0.1, -0.6, 0.3)
+const LENS_HANDS: Array[Vector2] = [Vector2(-0.13, -0.1), Vector2(0.135, -0.13)]
+const LENS_GLOW := 0.7
+const LENS_GLOW_AT := Vector3(-0.05, 0.1, -0.2)
 
 ## Off: nobody comes.
 var on := not "--sem-sustos" in OS.get_cmdline_user_args()
@@ -86,11 +89,12 @@ var _left := false
 var _time := 0.0
 var _seen := 0.0
 var _until_tap := 0.0
-var _body: Node3D
-var _tall := 0.0
+var _body: SpyFigure
+var _pane := Node3D.new()
 var _glow := OmniLight3D.new()
 var _night := MeshInstance3D.new()
-var _lens_body: Node3D
+var _lens_body: SpyFigure
+var _lens_pane := Node3D.new()
 var _lens_time := 0.0
 var _breath := AudioStreamPlayer.new()
 var _walker: CabinWalker
@@ -111,21 +115,24 @@ func _ready() -> void:
 	add_child(_breath)
 	_glow.light_color = Color(1.0, 0.82, 0.6)
 	_glow.omni_range = 1.4
-	_glow.shadow_enabled = false
+	_glow.shadow_enabled = true
+	_glow.light_cull_mask = SpyFigure.LIT_BY
 	_glow.visible = false
 	add_child(_glow)
+	add_child(_pane)
 	var black := StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	black.cull_mode = BaseMaterial3D.CULL_DISABLED
-	black.albedo_color = Color(0.006, 0.006, 0.007)
+	black.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	black.albedo_color = NIGHT
 	var sheet := QuadMesh.new()
 	sheet.size = Vector2(6.0, 4.0)
 	_night.mesh = sheet
 	_night.material_override = black
 	_night.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_night.rotation.y = PI * 0.5
+	_night.position.z = NIGHT_BEHIND
 	_night.visible = false
-	add_child(_night)
+	_pane.add_child(_night)
 
 
 ## This one will spy by a window as soon as the player looks away from one.
@@ -192,10 +199,10 @@ func _at_the_window(delta: float) -> void:
 			if not allowed or _covered(_left):
 				call_off()
 				return
-			var eyes := _mirrored(SPY_EYES, _left)
-			# A slow lean, so what the corner of the eye has is alive.
-			_stand(_body, eyes + Vector3(0.0, 0.012 * sin(_time * 1.7), 0.02 * sin(_time * 0.9)), _eyes_here(), SPY_TILT * (-1.0 if _left else 1.0), SPY_SIZE)
-			var looks := _walker.eyes.current and _angle_to(eyes) < SEEN_WITHIN and through_the_glass(_eyes_here(), eyes, _left)
+			_body.eyes = SPY_EYES + Vector3(0.015 * sin(_time * 0.9), 0.01 * sin(_time * 1.7), 0.0)
+			_move(_body, delta, RESTLESS)
+			var face := face_at()
+			var looks := _walker.eyes.current and _angle_to(face) < SEEN_WITHIN and through_the_glass(_eyes_here(), face, _left)
 			_seen = _seen + delta if looks else 0.0
 			if _seen >= SEEN_AFTER:
 				window = AtWindow.LEAVING
@@ -206,29 +213,34 @@ func _at_the_window(delta: float) -> void:
 			_until_tap -= delta
 			if _until_tap <= 0.0 and _walker.eyes.current:
 				_until_tap = TAPS_EVERY
+				_body.slap()
 				_sounds.play(GameSounds.SIEGE_HAND, _mirrored(GLASS, _left), TAPS_DB)
 		AtWindow.LEAVING:
 			_seen += delta
 			var away := clampf((_seen - STAYS) / SLIPS_IN, 0.0, 1.0)
-			_stand(_body, _mirrored(SPY_EYES.lerp(GONE_EYES, away * away), _left), _eyes_here(), lerpf(SPY_TILT, SEEN_TILT, smoothstep(0.0, TILTS_IN, _seen)) * (-1.0 if _left else 1.0), SPY_SIZE)
+			_body.eyes = SPY_EYES.lerp(GONE_EYES, away * away)
+			_move(_body, delta, 0.0 if _seen < FROZEN else 1.0)
 			if away >= 1.0:
 				_end_the_window()
 
 
 func _come(left: bool) -> void:
 	_left = left
-	_body = _make_body(self)
-	if _body == null:
+	var def := BenchRiders.body_of(_who)
+	if def == null:
 		window = AtWindow.NOBODY
 		return
+	_pane.position = _mirrored(Vector3(PANE, GLASS.y, GLASS.z), left)
+	_pane.rotation.y = -PI * 0.5 if left else PI * 0.5
+	_body = SpyFigure.at(_pane, def, SPY_SIZE, self)
+	_body.eyes = SPY_EYES
+	_move(_body, 1.0, RESTLESS)
 	window = AtWindow.SPYING
 	_seen = 0.0
 	_until_tap = TAPS_AFTER
-	_stand(_body, _mirrored(SPY_EYES, left), _eyes_here(), SPY_TILT * (-1.0 if _left else 1.0), SPY_SIZE)
-	_glow.position = _mirrored(SPY_EYES + Vector3(-0.12, -0.12, 0.3), left)
+	_glow.position = _pane.transform * GLOW_AT
 	_glow.light_energy = SPY_GLOW
 	_glow.visible = true
-	_night.position = _mirrored(SPY_EYES + Vector3(NIGHT_BEHIND, 0.0, 0.0), left)
 	_night.visible = true
 	noted.emit("alguém espia pela janela %s: %s" % ["esquerda" if left else "direita", _who])
 
@@ -252,9 +264,16 @@ func meet_at_the_lens(visitor_id: StringName) -> void:
 		return
 	var camera := _view.get_viewport().get_camera_3d()
 	_who = visitor_id if window == AtWindow.NOBODY else _who
-	_lens_body = _make_body(camera)
-	if _lens_body == null:
+	var def := BenchRiders.body_of(_who)
+	if def == null:
 		return
+	camera.add_child(_lens_pane)
+	_lens_pane.position = Vector3(0.0, 0.0, -LENS_PANE)
+	_lens_pane.rotation.y = PI
+	_lens_body = SpyFigure.at(_lens_pane, def, 1.0)
+	_lens_body.eyes = LENS_EYES
+	_lens_body.hands = LENS_HANDS.duplicate()
+	_lens_body.bend = 0.2
 	lens = Lens.CLEAR
 	_lens_time = 0.0
 	_lens_body.visible = false
@@ -272,14 +291,17 @@ func _at_the_lens(delta: float) -> void:
 		_lens_time = 0.0
 		_lens_body.visible = true
 		_gasp()
-		_glow.reparent(_lens_body.get_parent(), false)
-		_glow.position = Vector3(0.03, -0.2, 0.3 - LENS_AT)
-		_glow.light_energy = 1.0
+		_glow.reparent(_lens_pane, false)
+		_glow.position = LENS_GLOW_AT
+		_glow.light_energy = LENS_GLOW
 		_glow.visible = true
 		noted.emit("um rosto apareceu no periscópio")
 	if lens == Lens.FACE:
-		var up := 1.0 - clampf((_lens_time - LENS_FACE) / LENS_DOWN_IN, 0.0, 1.0)
-		_stand(_lens_body, Vector3(0.0, -LENS_BELOW * (1.0 - up), -LENS_AT), Vector3(0.0, -LENS_BELOW * (1.0 - up), 0.0), LENS_TILT)
+		var away := clampf((_lens_time - LENS_FACE) / LENS_DOWN_IN, 0.0, 1.0)
+		_lens_body.eyes = LENS_EYES.lerp(LENS_GONE, away * away)
+		_lens_body.watched = _lens_pane.get_parent_node_3d().global_position
+		_lens_body.agitation = 0.0 if _lens_time < LENS_FROZEN else 1.0
+		_lens_body.advance(delta)
 		if _lens_time >= LENS_FACE + LENS_DOWN_IN:
 			_end_the_lens()
 
@@ -292,6 +314,13 @@ func _end_the_lens() -> void:
 	if _lens_body != null:
 		_lens_body.queue_free()
 		_lens_body = null
+	if _lens_pane.get_parent() != null:
+		_lens_pane.get_parent().remove_child(_lens_pane)
+
+
+func _exit_tree() -> void:
+	if _lens_pane.get_parent() == null:
+		_lens_pane.free()
 
 
 func _gasp() -> void:
@@ -313,36 +342,12 @@ func _angle_to(spot: Vector3) -> float:
 	return (-eyes.global_basis.z).angle_to(to_global(spot) - eyes.global_position)
 
 
-func _make_body(under: Node) -> Node3D:
-	var def := BenchRiders.body_of(_who)
-	if def == null:
-		return null
-	var paint := StandardMaterial3D.new()
-	paint.emission_enabled = true
-	paint.emission_texture = def.albedo
-	paint.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	paint.emission = Color.WHITE
-	paint.emission_energy_multiplier = PALE if under == self else PALE_AT_LENS
-	var body := Crowd.body_in(def, paint, Color(0.62, 0.6, 0.6))
-	_tall = 0.0
-	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		# Only the cabin's own light, as the siege's faces at the window.
-		mesh.layers = 1
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_tall = maxf(_tall, mesh.get_aabb().end.y)
-	under.add_child(body)
-	# Only in the tree: put off, it would come after a body already sent away.
-	Crowd.pose_arms(body, 1)
-	# Hands behind: hanging, the bride's flowers came in through the wall.
-	for bones: Skeleton3D in body.find_children("*", "Skeleton3D", true, false):
-		for side: String in ["L", "R"]:
-			Crowd._aim_bone(bones, "upperarm." + side, "forearm." + side, Vector3(0.0, -1.0, 0.6))
-			Crowd._aim_bone(bones, "forearm." + side, "hand." + side, Vector3(0.0, -1.0, 0.8))
-	return body
+## Where the face of whoever spies is, in the cabin's space.
+func face_at() -> Vector3:
+	return _pane.transform * _body.eyes
 
 
-# With its eyes at this spot, its face to that one. The models face -Z.
-func _stand(body: Node3D, eyes: Vector3, toward: Vector3, tilt := 0.0, large := 1.0) -> void:
-	var way := toward - eyes
-	body.basis = Basis(Vector3.UP, atan2(-way.x, -way.z)) * Basis(Vector3.BACK, tilt).scaled(Vector3.ONE * large)
-	body.position = eyes - body.basis * Vector3(0.0, _tall * TALL_TO_EYES, 0.0)
+func _move(body: SpyFigure, delta: float, agitation: float) -> void:
+	body.watched = _walker.eyes.global_position
+	body.agitation = agitation
+	body.advance(delta)

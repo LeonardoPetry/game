@@ -19,7 +19,7 @@ func _shot(name: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(args[0])
-	_out = args[0].path_join("%s_%s" % [args[2], args[1].get_slice(".", 1)])
+	_out = args[0].path_join("%s_%s" % [args[2].replace(",", "_"), args[1].get_slice(".", 1)])
 	DisplayServer.window_set_size(Vector2i(960, 540))
 	await process_frame
 	var trial: Node = load("res://game/trial/trial.tscn").instantiate()
@@ -30,27 +30,22 @@ func _run() -> void:
 	var scares: Node = trial._scares
 	var walker: Node = trial._walker
 	await create_timer(3.0).timeout
-	if args[2] == "janela":
-		walker.angles = Vector2(0.0, PI)
-		await create_timer(0.3).timeout
-		trial._until_spy = 0.0
-		await create_timer(0.5).timeout
-		scares.set(&"_until_tap", 99.0)
-		# On the way to the face: still outside what counts as seen.
-		var side := -1.0 if scares._left else 1.0
-		walker.angles = Vector2(-0.05, -side * (PI * 0.5 - 0.62))
+	if args[2].begins_with("janela"):
+		# janela<x>,<z>: where the player stands. A window at a time, a frame every 0.15 s.
+		var at := args[2].trim_prefix("janela").split(",")
+		walker.global_position = trial._carriage.to_global(Vector3(float(at[0]), 0.0, float(at[1])))
+		trial._figure.visible = false
+		var here: Vector3 = walker.eyes.global_position
+		scares.window = 1
+		scares._who = StringName(args[1])
 		scares.allowed = true
-		await create_timer(0.1).timeout
-		await _shot("1_espia")
-		walker.angles = Vector2(-0.02, -side * (PI * 0.5 - 0.3))
-		while scares.hush <= 0.0:
-			await process_frame
-		await create_timer(0.05).timeout
-		await _shot("2_visto")
-		await create_timer(0.6).timeout
-		await _shot("3_saindo")
-		await create_timer(0.5).timeout
-		await _shot("4_depois")
+		scares._come(float(at[0]) >= 0.0)
+		scares._until_tap = 99.0
+		for index: int in 8:
+			var way: Vector3 = trial._carriage.to_global(Vector3(-1.225 if scares._left else 1.225, 1.1, 0.175)) - walker.eyes.global_position
+			walker.angles = Vector2(atan2(way.y, Vector2(way.x, way.z).length()) - 0.08, atan2(-way.x, -way.z))
+			await create_timer(0.1).timeout
+			await _shot("%d" % index)
 	else:
 		trial._stage._ride_elapsed = 1000.0
 		while trial.part != 1:
@@ -59,9 +54,7 @@ func _run() -> void:
 		trial._posts.enter(load("res://core/run/run_state.gd").POST_PERISCOPE)
 		while scares.hush <= 0.0:
 			await process_frame
-		for index: int in 3:
-			await create_timer(0.05 + 0.18 * index).timeout
+		for index: int in 7:
+			await create_timer(0.1).timeout
 			await _shot("2_rosto_%d" % index)
-		await create_timer(0.7).timeout
-		await _shot("3_depois")
 	quit(0)

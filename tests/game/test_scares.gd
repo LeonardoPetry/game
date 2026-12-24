@@ -7,6 +7,7 @@ const TRIAL := "res://game/trial/trial.tscn"
 const TrialScene := preload("res://game/trial/trial.gd")
 const Part := TrialScene.Part
 const STEP := 0.05
+const FACE := Vector3(1.42, 1.17, -0.02)
 
 var _saved_content: ContentDB
 var _saved_rules: RunRules
@@ -45,7 +46,7 @@ func test_they_come_while_the_player_looks_away_and_slip_away_when_seen() -> voi
 		_scares.advance(STEP)
 	assert_eq(_scares.window, Scares.AtWindow.SPYING, "unseen, they stay")
 	assert_eq(_scares.hush, 0.0, "and nothing warns")
-	_face(Scares._mirrored(Scares.SPY_EYES, true))
+	_face(_scares.face_at())
 	_scares.advance(0.05)
 	assert_false(_scares._breath.playing, "a glimpse is not a look")
 	_scares.advance(0.1)
@@ -53,7 +54,9 @@ func test_they_come_while_the_player_looks_away_and_slip_away_when_seen() -> voi
 	assert_true(_scares._breath.playing, "the sound comes with the sight")
 	var angles := _trial._walker.angles
 	var fov := _trial._walker.eyes.fov
+	_the_body_is_outside()
 	_scares.advance(Scares.STAYS * 0.5)
+	_the_body_is_outside()
 	assert_eq(_scares.window, Scares.AtWindow.LEAVING, "long enough to be a face")
 	_scares.advance(Scares.STAYS * 0.5 + Scares.SLIPS_IN + STEP)
 	assert_eq(_scares.window, Scares.AtWindow.NOBODY)
@@ -85,9 +88,9 @@ func test_a_covered_window_has_nobody() -> void:
 
 func test_only_through_the_opening_are_they_seen() -> void:
 	var inside := Vector3(0.0, 1.2, 0.3)
-	assert_true(Scares.through_the_glass(inside, Scares.SPY_EYES, false))
-	assert_true(Scares.through_the_glass(inside, Scares._mirrored(Scares.SPY_EYES, true), true))
-	assert_false(Scares.through_the_glass(Vector3(1.0, 1.2, 3.5), Scares.SPY_EYES, false), "the wall is in the way")
+	assert_true(Scares.through_the_glass(inside, FACE, false))
+	assert_true(Scares.through_the_glass(inside, Scares._mirrored(FACE, true), true))
+	assert_false(Scares.through_the_glass(Vector3(1.0, 1.2, 3.5), FACE, false), "the wall is in the way")
 
 
 func test_the_lens_has_a_face_once() -> void:
@@ -157,6 +160,34 @@ func test_the_fright_stays_in_the_body_for_some_seconds_and_passes() -> void:
 	_scares.advance(Scares.STARTLED_FOR)
 	_trial._be_nervous(3.0)
 	assert_lt(_trial._nerves.level, TrialScene.STARTLED - 0.1, "it passes")
+
+
+# Matheus, 24/12: a face held still was a paper figure. The snaps begin with the look,
+# not when the quiet one's wait is over.
+func test_whoever_is_seen_thrashes_at_once() -> void:
+	_face(Scares.GLASS)
+	_scares.send(TrialScene.SPY)
+	_scares.advance(STEP)
+	_face(_scares.face_at())
+	_scares.advance(Scares.SEEN_AFTER + 0.01)
+	_scares.advance(Scares.FROZEN + STEP)
+	var rolls := {}
+	for step: int in 10:
+		_scares.advance(STEP)
+		rolls[_scares._body._roll] = true
+	assert_gt(rolls.size(), 2, "the head goes from one wrong angle to another")
+
+
+# Matheus's picture of 24/12: bent as one piece, the legs came in through the wall.
+func _the_body_is_outside() -> void:
+	var bones := _scares._body._skeleton
+	for name_: String in ["hips", "foot.L", "foot.R", "chest"]:
+		var at := _scares.to_local(bones.global_transform * bones.get_bone_global_pose(bones.find_bone(name_)).origin)
+		assert_gt(absf(at.x), Scares.PANE, "%s is outside" % name_)
+	for side: int in 2:
+		var hand := _scares._pane.to_local(_scares._body.hand_at(side))
+		assert_lt(absf(hand.x), 0.3, "a hand in the window")
+		assert_between(hand.z, 0.0, 0.2, "and on the glass")
 
 
 # From the file: the import packs the samples.
