@@ -201,10 +201,10 @@ O repo tem seis retratos além dos quatro visitantes do jogo, parados desde 14/1
 
 | Quem | O que já existe | O que falta na arte da porta |
 | --- | --- | --- |
-| O homem de chapéu | Retrato, olhos fechados e relevo, aprovados pelos dois em 16/12. Hoje só servem aos testes | Nada |
+| O homem de chapéu | Ficha, retrato, olhos fechados e relevo, aprovados pelos dois em 16/12. Hoje só servem aos testes | Nada |
 | A moça de capuz vermelho | O mesmo | Nada |
-| O velho de terno | Retrato de referência e ficha | Aprovar e gerar os olhos fechados |
-| A coveira | Retrato de referência e ficha | Aprovar e gerar os olhos fechados |
+| O velho de terno | Retrato aprovado em 23/12 e ficha | Gerar os olhos fechados |
+| A coveira | Retrato aprovado em 23/12 e ficha | Gerar os olhos fechados |
 | O encapuzado | Ficha, e um retrato de referência com os olhos brilhando | Gerar de novo sem os olhos, porque o brilho é sinal de impostor |
 | O médico da peste | Retrato de referência | Decidir: a máscara esconde os olhos, e dois sinais somem |
 
@@ -212,9 +212,9 @@ O repo tem seis retratos além dos quatro visitantes do jogo, parados desde 14/1
 - **O que cada um ainda pede, além do retrato:** ficha (segredo, mania, ponto sensível, abertura e ofício), a conversa e os rumores, a voz e o corpo em 3D para o banco e a fogueira, que parte de três imagens (frente, perfil e costas).
 - **As manias vão se repetir** entre visitantes, e isso ajuda: decorar quem tem qual deixa de bastar.
 
-### Três acontecimentos na porta (**Proposta**, #192)
+### Três acontecimentos na porta (**Decidido**, #192)
 
-O Matheus aprovou as três ideias em 23/12; falta o Leonardo. Cada uma acontece **no máximo uma vez por run**, e nenhuma na expedição 1, em que o jogador ainda aprende a porta.
+O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máximo uma vez por run**, e nenhuma na expedição 1, em que o jogador ainda aprende a porta.
 
 **1. Dois batem juntos.** Duas pessoas na porta, e só cabe uma. Uma acusa a outra.
 - **As naturezas:** podem ser dois humanos ou um humano e um impostor. O jogo nunca avisa qual dos casos é. Se fosse sempre um de cada, bastaria achar um sinal para saber dos dois.

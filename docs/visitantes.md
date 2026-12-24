@@ -4,9 +4,9 @@ Dec 17, 2026 · Matheus, com o Claude
 
 ## Status deste documento
 
-**Cinco visitantes novos** (card #192, 23/12): o homem de chapéu, a moça do capuz vermelho, a coveira, o velho de terno e o encapuzado. Os dois autores decidiram passar de quatro visitantes (card #191), mas as fichas são **Proposta** do Claude, à espera do Matheus e do Leonardo, e **nada delas está no jogo**. Os retratos do homem de chapéu e da moça foram aprovados pelos dois em 16/12; a coveira e o velho têm retrato de referência, sem aprovação; o do encapuzado precisa ser refeito. Onde este documento diz "os quatro", fala dos que estão no jogo.
+**Cinco visitantes novos** (card #192, 23/12): o homem de chapéu, a moça do capuz vermelho, a coveira, o velho de terno e o encapuzado. Os dois autores decidiram passar de quatro visitantes (card #191) e aprovaram as cinco fichas, com as regras que elas mudam, em 23/12. As fichas são **Decidido**; os textos das falas ainda passam pelo card dos diálogos definitivos (#101), como os dos outros quatro. **Nada delas está no jogo.** Os retratos do homem de chapéu, da moça, da coveira e do velho estão aprovados; o do encapuzado precisa ser refeito. Onde este documento diz "os quatro", fala dos que estão no jogo.
 
-Tudo aqui é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
+O que é dos quatro primeiros é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
 
 Os quatro seguem a regra da abertura decidida em `docs/brainstorm.md` ("O lado individual de cada visitante"), que está no código desde o card #79. Cada visitante é um `.tres` em `content/regions/feira/`, com as perguntas, o tom de cada uma (acolher é `welcome`, confrontar é `confront`, neutro é `neutral`) e a condição da abertura. Os textos estão em `i18n/`.
 
@@ -41,7 +41,7 @@ Isso vale para os quatro que estão no jogo. Com os cinco novos, pontos sensíve
 - **Segredo:** a verdade que só os autores sabem. O jogo nunca a explica; ela orienta as falas e as pistas.
 - **Perguntas:** as opções da conversa com o visitante, com o tom escondido de cada uma. A pergunta destravada aparece entre as outras quando a condição da abertura é cumprida, sem nenhum indicativo. Desde 18/12 a conversa é uma árvore de falas e opções (`docs/brainstorm.md`, "O diálogo com os visitantes"). As perguntas abaixo estão espalhadas por ela, cada uma no ramo que faz sentido, e a árvore inteira, escrita pelo Claude no card #89 como Proposta, está em "A conversa na porta", depois das fichas.
 - **Rumores:** o que quem está no fogo do refúgio conta sobre ele (`docs/brainstorm.md`, "Rumores do refúgio"). Cada um diz de quem fala, porque na tela só aparece o nome de quem conta, e porque um nome só na versão verdadeira denunciaria a mentira. Quem conta o quê vai pela volta ao refúgio; os temas próprios de cada um, em "Se entra", ainda não estão no jogo.
-- **Impostor:** só distorções que já estão na tabela de sinais. As fichas novas do card #192 propõem dois sinais novos, marcados com ⚠️.
+- **Impostor:** só distorções que já estão na tabela de sinais. As fichas novas do card #192 trazem dois sinais novos, marcados com ⚠️.
 - **Erro com atraso:** como o impostor que entrou se revela no refúgio. Desde o card #50, a tela que fecha a run conta essa cena em uma frase (`docs/brainstorm.md`, "A última noite"); montá-la em 3D no acampamento fica para depois.
 
 ---
@@ -719,7 +719,7 @@ Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (ca
 - "Quantos anos você tem?" [livre] → "Treze. No palco, eu tenho a idade do papel." → "Quem é você?", "Cadê seu pai?"
 - A abertura: "Até o pano descer. O pano nunca desce." / "Se eu tirar antes, estrago o espetáculo."
 
-**As dos cinco novos** (**Proposta** do card #192) ainda não têm `.tres`: por enquanto, a fonte é este texto.
+**As dos cinco novos** (card #192, texto inicial até o #101) ainda não têm `.tres`: por enquanto, a fonte é este texto.
 
 **O homem de chapéu.** "Boa noite. Quantos vão aí dentro? Só estou contando."
 - "Quem é você?" → "Conduzia a diligência. Linha da Feira." → "Cadê a diligência?" [livre] ("Ficou na estrada. Os cavalos não quiseram seguir." → "Quem você deixou pra trás?"), "Quer descansar?", "Quem você deixou pra trás?"
@@ -838,9 +838,21 @@ vertical 3:4 image, plain background with no writing anywhere. The mask must rea
 
 ### Os três da segunda leva (card #192)
 
-- **A coveira e o velho de terno** já têm retrato: `arte/retratos/originais/coveira.webp` e `velho_terno.webp`. Primeiro os dois autores aprovam. Depois sai a variante de olhos fechados, com o prompt da seção acima e o retrato anexado. No velho, os óculos têm uma lente trincada: confira se as pálpebras aparecem atrás das lentes.
+- **A coveira e o velho de terno:** retratos aprovados pelos dois autores em 23/12 (`arte/retratos/originais/coveira.webp` e `velho_terno.webp`). Falta só a variante de olhos fechados, com o retrato anexado. No velho, confira se as pálpebras aparecem atrás das lentes.
 - **O encapuzado** precisa de retrato novo. O atual tem os olhos acesos, que é sinal de impostor. No novo, o rosto some no escuro para os dois, e não há variante de olhos fechados.
-- Os corpos inteiros dos três vêm depois do retrato aprovado, no molde da seção seguinte.
+- **Nomes:** `arte/retratos/originais/coveira_olhos_fechados.jpg`, `velho_terno_olhos_fechados.jpg` e `encapuzado_sem_olhos.jpg`.
+
+**A coveira, olhos fechados** (anexar `coveira.webp`):
+
+```
+Edit the attached image: change only the woman's eyes to fully closed, eyelids completely shut and relaxed, no iris or white of the eye visible. Same face, same head position, same lighting. Keep everything else exactly identical: face, pose, clothes, the headscarf, the shovel, colors, framing and the green background.
+```
+
+**O velho de terno, olhos fechados** (anexar `velho_terno.webp`):
+
+```
+Edit the attached image: change only the man's eyes to fully closed, eyelids completely shut and relaxed, no iris or white of the eye visible. His eyelids must be visible through the lenses. Do not change the glasses or the cracked lens. Same face, same head position, same lighting. Keep everything else exactly identical: face, pose, clothes, the glasses, the watch chain, colors, framing and the green background.
+```
 
 **O encapuzado, retrato-base** (anexar o retrato atual):
 
@@ -859,7 +871,8 @@ Os retratos do homem de chapéu e da moça do capuz já existem e estão aprovad
 - **Anexos do primeiro prompt, nesta ordem:** o retrato e as pranchas 1 e 2 de `arte/referencia/`.
 - **Confira antes de aceitar:** as três na mesma altura, mãos vazias, e o perfil com o corpo todo de lado. No menino, só a cabeça virou.
 - **Uma diferença acidental entre o corpo e o retrato vira pista falsa de impostor.** Compare o chapéu, a barba, a cicatriz e o lado da bolsa.
-- **Nomes:** `arte/visitantes/originais/chapeu_frente.jpg`, `chapeu_perfil.jpg` e `chapeu_costas.jpg`, e o mesmo com `capuz_`.
+- **Nomes:** `arte/visitantes/originais/chapeu_frente.jpg`, `chapeu_perfil.jpg` e `chapeu_costas.jpg`, e o mesmo com `capuz_`, `coveira_`, `velho_` e `encapuzado_`.
+- **Coveira, velho e encapuzado:** os retratos estão aprovados; no encapuzado, anexe o retrato novo, sem os olhos.
 
 **O homem de chapéu, frente:**
 
@@ -915,6 +928,90 @@ The same character as in the image you just made, same A-pose, same clothes, sam
 
 ```
 The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the crimson red hood and shawl, the mended back of the coat with the belt at the waist, and the strap crossing the back. The satchel hangs at the hip on the right side of the image. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**A coveira, frente:**
+
+```
+The first attached image is the character. Use the other two ONLY as a style reference: copy their color palette and mood. Do NOT copy their panel layout, borders, frames or titles.
+
+Vertical 3:4 image. The same character as in the first attached image, now seen in full body from head to boots, as a character model sheet, front view. A lean weathered woman in her forties. Keep exactly the same head: a dim yellowed sepia headscarf tied over dark hair with a few loose strands, a gaunt lined face, tired eyes open and clearly visible, looking straight at the viewer. Keep the same clothes: a faded crimson red neckerchief knotted at the throat, a dark coarse work dress with the sleeves rolled up above bare dirty forearms, and a heavy canvas apron stained with earth, tied at the waist, with one pocket on the left side of the image. She does NOT carry the shovel. Below the waist: the dark skirt ends just above the ankles, over heavy mud-caked leather boots, both boots clearly visible.
+
+Pose: standing upright and symmetrical in a relaxed A-pose, arms straight and held about 45 degrees away from the body, clear empty space between the arms and the dress, both hands empty and open with the fingers slightly apart, feet shoulder-width apart, facing the viewer exactly. Her hands do not touch the dress or the apron.
+
+Camera at chest height, straight on, no perspective distortion, the whole figure centered with a margin above the head and below the boots.
+
+Even, flat, neutral lighting from all sides, no strong shadows, no highlights. Dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, muted and desaturated. The neckerchief is the only red in the image. The headscarf must be dim yellowed sepia, never white.
+
+Isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no cast shadow, no ground, plain background with no writing anywhere.
+```
+
+**A coveira, perfil:**
+
+```
+The same character as in the image you just made, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from her left side in full profile, 90 degrees, head AND body both turned, facing the left edge of the image. The headscarf, its knot and the nose are clearly visible in profile. No shovel. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**A coveira, costas:**
+
+```
+The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the headscarf with its knot, the back of the work dress and the apron strings tied at the waist. No shovel. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O velho de terno, frente:**
+
+```
+The first attached image is the character. Use the other two ONLY as a style reference: copy their color palette and mood. Do NOT copy their panel layout, borders, frames or titles.
+
+Vertical 3:4 image. The same character as in the first attached image, now seen in full body from head to boots, as a character model sheet, front view. A thin upright man in his seventies. Keep exactly the same head: thin combed-back grey hair, a long deeply wrinkled face, grey stubble, round wire glasses with one cracked lens, eyes open and clearly visible behind the lenses, looking straight at the viewer. Keep the same clothes: a worn dark brown Victorian suit jacket, frayed and patched, hanging open, a buttoned waistcoat with a thin brass watch chain, a dim yellowed sepia shirt with a wing collar, and a dark crimson red cravat at the throat. Below the waist: dark worn suit trousers and old scuffed leather shoes. The jacket ends at mid-thigh, so both legs are clearly visible and separate from each other.
+
+Pose: standing upright and symmetrical in a relaxed A-pose, arms straight and held about 45 degrees away from the body, clear empty space between the arms and the jacket, both hands empty and open with the fingers slightly apart, feet shoulder-width apart, facing the viewer exactly. His hands do not touch the jacket or the watch chain.
+
+Camera at chest height, straight on, no perspective distortion, the whole figure centered with a margin above the head and below the boots.
+
+Even, flat, neutral lighting from all sides, no strong shadows, no highlights. Dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, muted and desaturated. The cravat is the only red in the image. The shirt must be dim yellowed sepia, darkened by soot and age, never white.
+
+Isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no cast shadow, no ground, plain background with no writing anywhere.
+```
+
+**O velho de terno, perfil:**
+
+```
+The same character as in the image you just made, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from his left side in full profile, 90 degrees, head AND body both turned, facing the left edge of the image. The glasses, the nose and the straight back are clearly visible in profile. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O velho de terno, costas:**
+
+```
+The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the thin grey hair, the shirt collar and the worn, patched back of the suit jacket. No red anywhere, except a thin line of the cravat if it shows at the collar. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O encapuzado, frente:**
+
+```
+The first attached image is the character. Use the other two ONLY as a style reference: copy their color palette and mood. Do NOT copy their panel layout, borders, frames or titles.
+
+Vertical 3:4 image. The same character as in the first attached image, now seen in full body from head to boots, as a character model sheet, front view. A figure of average height whose face is never visible. Keep exactly the same head: a heavy, stiff, patched waxed canvas hood, the inside only deep, soft, near-black shadow, with no eyes, no light and no facial features. Keep the same clothes: a short ragged cape over the shoulders with torn edges and coarse stitches, a crimson red knot of cloth at the collar on the right side of the image, a long patched dark robe tied at the waist with a cloth belt, wide torn sleeves, and hands and wrists wrapped in dirty strips of cloth. Below the waist: the robe ends just above the ankles, over old leather boots wrapped in strips of cloth, both boots clearly visible.
+
+Pose: standing upright and symmetrical in a relaxed A-pose, arms straight and held about 45 degrees away from the body, clear empty space between the arms and the robe, both hands empty and open with the fingers slightly apart, feet shoulder-width apart, facing the viewer exactly. The hands do not touch the robe.
+
+Camera at chest height, straight on, no perspective distortion, the whole figure centered with a margin above the head and below the boots.
+
+Even, flat, neutral lighting from all sides, no strong shadows, no highlights. Dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, muted and desaturated. The knot at the collar is the only red in the image. No glowing eyes, no visible face.
+
+Isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no cast shadow, no ground, plain background with no writing anywhere.
+```
+
+**O encapuzado, perfil:**
+
+```
+The same character as in the image you just made, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from the figure's left side in full profile, 90 degrees, head AND body both turned, facing the left edge of the image. Only the outline of the hood is visible in profile, with no nose, no chin and no face showing past its edge. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
+```
+
+**O encapuzado, costas:**
+
+```
+The same character as in the front view, same A-pose, same clothes, same proportions and same size in the frame, now seen exactly from behind, the face not visible. Only the back of the hood, the ragged cape and the patched robe with the cloth belt at the waist. No red anywhere. Same flat neutral lighting, same solid flat pure green (#00FF00) background, no cast shadow, no writing anywhere.
 ```
 
 ### Reencontros de longe (anexar o retrato-base aprovado)
@@ -993,7 +1090,7 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 - 1 sinal falso por humano — `content/defs/balance_def.gd`
 - os retratos aprovados em 16/12 — `arte/registro.csv`
 
-**Novos elementos (Proposta):** a diligência da linha da Feira e os doze passageiros; as cartas sem destinatário e a carta que ela escreveu para si mesma; os ofícios de consertar o gancho e de trazer um rumor a mais.
+**Novos elementos (Decidido, 23/12):** a diligência da linha da Feira e os doze passageiros; as cartas sem destinatário e a carta que ela escreveu para si mesma; os ofícios de consertar o gancho e de trazer um rumor a mais.
 
 **⚠️ Mudam uma regra:** o sinal novo dos olhos parados, que revê a escolha de 16/12 (só "pisca demais"), e a fala que muda com a natureza, que revê o "nenhuma fala distorce no impostor" do card #89.
 
@@ -1016,7 +1113,7 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 - só o impostor mente nos rumores, e mente sobre manias — `docs/brainstorm.md` (card #70). A acusação da coveira segue a mesma regra
 - os retratos de referência de 14/12 — `arte/retratos/originais/`
 
-**Novos elementos (Proposta):** a vila que a coveira enterrou e a cova dela; a bilheteria da Feira e a fila da última noite; o rosto que ninguém guarda; os ofícios de desenterrar, marcar uma parada e escutar a porta.
+**Novos elementos (Decidido, 23/12):** a vila que a coveira enterrou e a cova dela; a bilheteria da Feira e a fila da última noite; o rosto que ninguém guarda; os ofícios de desenterrar, marcar uma parada e escutar a porta.
 
 **⚠️ Mudam uma regra:** a acusação de quem está no banco; o sinal novo da história que não bate; os sinais dos olhos fora do sorteio do encapuzado.
 
@@ -1028,4 +1125,4 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 - som: 3 vozes e 3 batidas;
 - dados: 3 `VisitorDef` e o simulador.
 
-**Dúvida para os dois:** o velho ter vendido os lugares da diligência do cocheiro aproxima bem os dois, ou deixa o mundo pequeno demais?
+**Decidido pelos dois em 23/12:** foi o velho quem vendeu os lugares da diligência do cocheiro.
