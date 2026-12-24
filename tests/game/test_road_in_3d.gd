@@ -155,12 +155,14 @@ func test_the_road_puts_its_fog_and_gives_the_camp_s_back() -> void:
 func test_no_body_at_the_glass_hides_who_is_called() -> void:
 	var eye := WindowCrowd.FACING
 	var painting := _painting(Game.content.stop(SIEGED))
-	# Where the outermost of four waiting stands (Crowd.show_named).
-	var side := 0.75 * Crowd.NAMED_SPREAD * StopView.Painting.size_of(painting.stop.layers[0]).x
 	painting.root.position = Vector3(0.2, 0.0, 0.7)
 	var ends: Array[float] = []
-	for x: float in [-side - 0.3, side + 0.3]:
-		ends.append(_yaw(painting.root.transform * Vector3(x, 0.0, painting.plane()) - eye))
+	var count := Game.content.visitors().size()
+	var width := StopView.Painting.size_of(painting.stop.layers[0]).x
+	for index: int in count:
+		var place := Crowd.named_place(index, count, true)
+		for half: float in [-0.3, 0.3]:
+			ends.append(_yaw(painting.root.transform * Vector3(place.x * width + half, 0.0, painting.plane() + place.y) - eye))
 	for at: Vector3 in WindowCrowd.EYES:
 		var half := atan(0.27 / Vector2(at.x - eye.x, at.z - eye.z).length())
 		var yaw := _yaw(at - eye)
@@ -192,6 +194,24 @@ func test_the_crowd_stands_in_the_flesh_and_is_still_aimed_at() -> void:
 	# Someone goes to the door: their body goes too.
 	crowd.show_named([ids[0]] as Array[StringName])
 	assert_eq(crowd._bodies.size(), Crowd.SILHOUETTES + 1)
+
+
+# REGRESSÃO — review of #192: with five waiting their boxes overlapped, and the
+# aim at one's side called the neighbour.
+func test_the_aim_calls_whoever_it_is_nearest_to() -> void:
+	var stop := Game.content.stop(SIEGED)
+	var painting := _painting(stop)
+	var crowd := Crowd.new(stop.layers[0], painting.plane(), painting.fog(), true)
+	painting.root.add_child(crowd)
+	var ids: Array[StringName] = []
+	for def: VisitorDef in Game.content.visitors():
+		ids.append(def.id)
+	crowd.show_named(ids)
+	for id: StringName in ids:
+		var figure: MeshInstance3D = crowd._figures[id]
+		for off: float in [-0.14, 0.0, 0.14]:
+			var from := figure.global_position + figure.global_basis.z * 6.0 + figure.global_basis.x * off
+			assert_eq(crowd.named_at(from, -figure.global_basis.z), id, "%s, %.2f off its middle" % [id, off])
 
 
 func _yaw(way: Vector3) -> float:

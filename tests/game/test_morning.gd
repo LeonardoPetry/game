@@ -132,12 +132,21 @@ func test_the_fullest_page_fits_the_screen() -> void:
 	var locale := TranslationServer.get_locale()
 	for language: String in ["pt_BR", "en"]:
 		TranslationServer.set_locale(language)
-		_back_with({MOTHER: VisitorInstance.IMPOSTOR, LAMPLIGHTER: VisitorInstance.IMPOSTOR, BRIDE: VisitorInstance.IMPOSTOR, BOY: VisitorInstance.IMPOSTOR})
+		# Everyone the catalog has, all taken in and all impostors.
+		var everyone := {}
+		for def: VisitorDef in Game.content.visitors():
+			everyone[def.id] = VisitorInstance.IMPOSTOR
+		_back_with(everyone)
 		var page := _page()
 		Game.submit(SpendLastNight.new())
 		await _frames(3)
 		var box := (page.get_node("Page/Box") as Control).get_global_rect()
 		assert_true(Rect2(0, 0, 480, 270).encloses(box), "%s: %s" % [language, box])
+		var scroll := page.get_node("%Scroll") as ScrollContainer
+		var last := (page.get_node("%Rows") as Control).get_children().back() as Control
+		scroll.ensure_control_visible(last)
+		await _frames(2)
+		assert_lte(last.get_global_rect().end.y, scroll.get_global_rect().end.y + 1.0, "%s: the last row is out of reach" % language)
 		get_tree().paused = false
 		page.free()
 	TranslationServer.set_locale(locale)

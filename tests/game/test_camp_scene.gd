@@ -309,6 +309,25 @@ func test_the_player_sits_on_a_log_facing_the_fire() -> void:
 		_walker().place_eyes(5.0)
 
 
+# REGRESSÃO — review of #192: with a fifth visitor the logs stood inside each other.
+func test_no_log_stands_in_another() -> void:
+	# Everyone the game has: the other tests have a single visitor.
+	Game.content = _saved_content
+	var carriage := (load(CARRIAGE_SCENE) as PackedScene).instantiate() as Node3D
+	add_child_autofree(carriage)
+	var boxes: Array[PackedVector2Array] = []
+	for seat: Node3D in carriage.get_node("Camp").find_children("LogSeat*", "Area3D", true, false):
+		var size := ((seat.get_node("Pick") as CollisionShape3D).shape as BoxShape3D).size * 0.5
+		var corners := PackedVector2Array()
+		for corner: Vector3 in [Vector3(-size.x, 0, -size.z), Vector3(size.x, 0, -size.z), Vector3(size.x, 0, size.z), Vector3(-size.x, 0, size.z)]:
+			var at := seat.transform * corner
+			corners.append(Vector2(at.x, at.z))
+		for other: PackedVector2Array in boxes:
+			assert_eq(Geometry2D.intersect_polygons(corners, other).size(), 0, "%s stands in another" % seat.name)
+		boxes.append(corners)
+	assert_eq(boxes.size(), Game.content.visitors().size() + 1)
+
+
 func test_setting_out_gets_the_player_up_from_the_log() -> void:
 	_walker().sit_on(_camp().find_children("LogSeat*", "Area3D", true, false)[0] as Node3D)
 	_set_out()

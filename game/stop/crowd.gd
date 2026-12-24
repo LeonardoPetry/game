@@ -23,6 +23,14 @@ const SILHOUETTES := 14
 ## its very edges, and the named ones in its middle, where the window looks.
 const SPREAD := 0.3
 const NAMED_SPREAD := 0.08
+# More than this stand in two rows, one in the other's gaps: any wider, and the
+# bodies at the glass would hide the ends (WindowCrowd.EYES). The second stands
+# behind, for the first already hides what lies on the ground.
+const NAMED_ROW := 4
+const ROW_GAP := 0.45
+const PAINTED_ROW_GAP := 0.015
+# The dark ones in the middle, behind both rows.
+const DARK_BEHIND := 0.8
 ## How much bigger than at the door they stand, for the painting's scale (7 m
 ## tall at 8 m in the Feira): at the door's size they were specks.
 const FIGURE_SCALE := 1.8
@@ -124,7 +132,7 @@ func _embody(figure: MeshInstance3D) -> void:
 	var nearer := 0.35 + 1.5 * absf(sin(index * 2.4)) if index >= 0 else 0.0
 	# Never before the named ones, whom the player has to see and aim at.
 	if index >= 0 and absf(_rest[figure].x) < 2.4:
-		nearer = -0.35
+		nearer = -DARK_BEHIND
 	body.position = Vector3(_rest[figure].x, Stage.GROUND_HEIGHT, _rest[figure].z + nearer)
 	body.rotation.y = PI + 0.35 * sin(index * 3.7)
 	# The named ones all as tall as the aim (BODY_AIM).
@@ -217,8 +225,8 @@ func show_named(ids: Array[StringName]) -> void:
 		var def := Game.content.visitor(_named[index]) if Game.content != null else null
 		if def == null or def.portrait == null or def.portrait.texture == null:
 			continue
-		var share := lerpf(-NAMED_SPREAD, NAMED_SPREAD, (index + 0.5) / _named.size())
-		var figure := _figure(def.portrait.texture, share, _plane + NAMED_GAP)
+		var place := named_place(index, _named.size(), _solid)
+		var figure := _figure(def.portrait.texture, place.x, _plane + NAMED_GAP + place.y)
 		figure.name = String(_named[index]).replace(".", "_")
 		_figures[_named[index]] = figure
 		_place(figure, index * 1.7)
@@ -227,14 +235,29 @@ func show_named(ids: Array[StringName]) -> void:
 	light(_light)
 
 
-## The named visitor this ray meets first, or &"" when it meets none of them.
+## Where this one of so many named stands: the share of the painting's width, and
+## the metres nearer than the front row, below zero for the second.
+static func named_place(index: int, count: int, solid: bool) -> Vector2:
+	var nearer := 0.0
+	if count > NAMED_ROW and index % 2 == 1:
+		nearer = -ROW_GAP if solid else -PAINTED_ROW_GAP
+	return Vector2(lerpf(-NAMED_SPREAD, NAMED_SPREAD, (index + 0.5) / count), nearer)
+
+
+## The named visitor this ray meets, or &"" when it meets none of them. They stand
+## side by side and their boxes overlap: of the ones met, the one whose middle the
+## ray passes nearest.
 func named_at(origin: Vector3, direction: Vector3) -> StringName:
 	var nearest := INF
 	var hit: StringName = &""
 	for id: StringName in _figures:
-		var distance := distance_to(_figures[id], origin, direction)
-		if distance < nearest:
-			nearest = distance
+		var figure := _figures[id]
+		var distance := distance_to(figure, origin, direction)
+		if distance == INF:
+			continue
+		var off := absf(figure.to_local(origin + direction * distance).x)
+		if off < nearest:
+			nearest = off
 			hit = id
 	return hit
 

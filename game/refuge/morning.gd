@@ -25,14 +25,20 @@ const FATE_KEYS: Dictionary[StringName, String] = {
 ## How long the dark lasts alone, and what is written takes to come up after it.
 const DARK_SECONDS := 1.5
 const WORDS_SECONDS := 0.8
+## The rows' room between the title and the plank. More people than fit in it
+## scroll, by the wheel or by up and down (review of #192).
+const ROWS_HEIGHT := 184.0
+const SCROLL_RATE := 120.0
 ## The tones of the talk box (game/map/map.tscn, WhoGoes): names in the lighter.
 const NAME_TONE := Color("#dab491")
 const TEXT_TONE := Color("#b68f75")
 
 var _tween: Tween
+var _scrolled := 0.0
 
 @onready var _page: Control = %Page
 @onready var _rows: VBoxContainer = %Rows
+@onready var _scroll: ScrollContainer = %Scroll
 @onready var _again: Button = %AgainButton
 @onready var _key: KeyCap = %Key
 
@@ -41,6 +47,9 @@ func _ready() -> void:
 	hide()
 	_again.pressed.connect(func() -> void: again.emit())
 	_page.add_child(PlaquePointer.new())
+	# As tall as its rows, whose texts wrap only once they have their width.
+	_rows.minimum_size_changed.connect(_fit)
+	_scroll.get_v_scroll_bar().modulate = TEXT_TONE
 	Game.state_changed.connect(_refresh)
 	# A run loaded after its end opens on this page.
 	_refresh()
@@ -55,6 +64,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Never the mouse, whose left button is interact too: it clicks the plank.
 	if event.is_action_pressed(&"interact") and not event is InputEventMouseButton and _again.has_focus():
 		_again.pressed.emit()
+
+
+func _process(delta: float) -> void:
+	if visible:
+		_scrolled += Input.get_axis(&"ui_up", &"ui_down") * SCROLL_RATE * delta
+		# Whole pixels at a time, and the rest waits: a scroll only takes integers.
+		_scroll.scroll_vertical += int(_scrolled)
+		_scrolled -= int(_scrolled)
+
+
+func _fit() -> void:
+	_scroll.custom_minimum_size.y = minf(_rows.get_combined_minimum_size().y, ROWS_HEIGHT)
 
 
 func _refresh() -> void:

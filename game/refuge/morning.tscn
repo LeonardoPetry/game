@@ -38,9 +38,15 @@ theme_override_font_sizes/font_size = 22
 text = "ui.morning.title"
 horizontal_alignment = 1
 
-[node name="Rows" type="VBoxContainer" parent="Page/Box"]
+[node name="Scroll" type="ScrollContainer" parent="Page/Box"]
 unique_name_in_owner = true
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Page/Box/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 7
 
 [node name="Planks" type="HBoxContainer" parent="Page/Box"]
