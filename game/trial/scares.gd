@@ -2,11 +2,10 @@
 # Mortuary Assistant), to feel in the hand whether it frightens. Throwaway, as the
 # whole of game/trial.
 # At the window: someone stands at the edge of the glass, put there only while the
-# player does not look. Unnoticed, they tap on it. The moment they are seen they throw
-# themselves in through it with a scream, the sight is wrenched to them, and the light
-# goes: when it is back there is nobody.
-# At the periscope, once: the lens goes up into black, and the black draws back. It was
-# a face against the glass.
+# player does not look. Unnoticed, they tap on it. Seen, there is the sound, and they
+# slip away behind the frame. No leap at the player: Matheus had it out (24/12), what
+# frightens there is having been watched.
+# At the periscope, once: a face comes up before the lens, and goes.
 # The sound comes at the very frame of the sight, never before: it answers the
 # player's own look (Matheus, 24/12), and a sound that warned would spend it.
 # It is never the Apresentador: a look holds him, and drives this one away. It says
@@ -18,10 +17,9 @@ extends Node3D
 
 signal noted(what: String)
 
-enum AtWindow { NOBODY, WAITING, SPYING, LUNGE, DARK }
-enum Lens { UNUSED, BLACK, FACE, SPENT }
+enum AtWindow { NOBODY, WAITING, SPYING, LEAVING }
+enum Lens { UNUSED, CLEAR, FACE, SPENT }
 
-const Carriage := preload("res://game/carriage/carriage.gd")
 const SCREAM := preload("res://assets/audio/trial/scare_scream.wav")
 const PIANO := preload("res://assets/audio/trial/scare_piano.wav")
 const VIOLIN := preload("res://assets/audio/trial/scare_violin.wav")
@@ -35,10 +33,10 @@ const HUSH := 2.6
 ## The right window, in the cabin's space: the left one mirrors it.
 const GLASS := Vector3(1.225, 1.15, 0.175)
 const GLASS_HALF := Vector2(0.29, 0.28)
-## Where the eyes of whoever spies are: at the edge, half behind the frame, and then
-## in through the window: against the glass the face was small and far.
+## Where the eyes of whoever spies are: at the edge, half behind the frame, and where
+## they slip away to, behind the wall.
 const SPY_EYES := Vector3(1.42, 1.17, -0.02)
-const LUNGE_EYES := Vector3(0.98, 1.17, 0.175)
+const GONE_EYES := Vector3(1.6, 1.1, -0.75)
 ## How far from the middle of the sight they count as seen, and for how long: a
 ## glimpse in passing is not a look.
 const SEEN_WITHIN := deg_to_rad(24.0)
@@ -48,20 +46,18 @@ const UNSEEN_BEYOND := deg_to_rad(65.0)
 const TAPS_AFTER := 5.0
 const TAPS_EVERY := 3.5
 const TAPS_DB := 2.0
-## Seconds of the throw at the glass, of the face there, of the black, of the low light.
-const LUNGE_IN := 0.08
-const LUNGE_SECONDS := 0.6
-const BLACK := 0.3
-const DIM := 1.6
-## How narrow the sight gets on the face, in degrees, from however far away: the face
-## is this many metres tall in it.
-const PUNCH_TALL := 0.32
-## At the lens: the black, then the face there. The distances are from the glass.
-const LENS_BLACK := 1.5
-const LENS_FACE := 0.75
-const LENS_BACK_IN := 0.1
-const LENS_NEAR := 0.3
-const LENS_FAR := 0.62
+## Once seen: how long they stay, and how long they take to slip away.
+const STAYS := 0.35
+const SLIPS_IN := 0.22
+## How much light their face has, so it is a face and not a stain.
+const SPY_GLOW := 0.3
+## At the lens: the stop as it always is, then the face, up from below and away.
+const LENS_CLEAR := 0.9
+const LENS_UP_IN := 0.07
+const LENS_FACE := 0.5
+const LENS_DOWN_IN := 0.12
+const LENS_AT := 0.5
+const LENS_BELOW := 0.45
 const TALL_TO_EYES := 0.92
 
 ## Off: nobody comes.
@@ -82,17 +78,14 @@ var _body: Node3D
 var _tall := 0.0
 var _glow := OmniLight3D.new()
 var _lens_body: Node3D
-var _lens_black := MeshInstance3D.new()
 var _lens_time := 0.0
 var _players: Array[AudioStreamPlayer] = []
-var _carriage: Node3D
 var _walker: CabinWalker
 var _view: StopView
 var _sounds: GameSounds
 
 
-func _init(carriage: Node3D, walker: CabinWalker, view: StopView, sounds: GameSounds) -> void:
-	_carriage = carriage
+func _init(walker: CabinWalker, view: StopView, sounds: GameSounds) -> void:
 	_walker = walker
 	_view = view
 	_sounds = sounds
@@ -109,14 +102,6 @@ func _ready() -> void:
 	_glow.shadow_enabled = false
 	_glow.visible = false
 	add_child(_glow)
-	var black := StandardMaterial3D.new()
-	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	black.albedo_color = Color(0.004, 0.004, 0.004)
-	var sheet := QuadMesh.new()
-	sheet.size = Vector2.ONE * 0.4
-	_lens_black.mesh = sheet
-	_lens_black.material_override = black
-	_lens_black.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## This one will spy by a window as soon as the player looks away from one.
@@ -127,7 +112,6 @@ func send(visitor_id: StringName) -> void:
 	window = AtWindow.WAITING
 
 
-## After the walker has placed the eyes this frame: the sight is wrenched over that.
 func advance(delta: float) -> void:
 	hush = maxf(hush - delta, 0.0)
 	_time += delta
@@ -142,7 +126,7 @@ func call_off() -> void:
 		window = AtWindow.WAITING
 	elif window != AtWindow.NOBODY:
 		_end_the_window()
-	if lens == Lens.BLACK or lens == Lens.FACE:
+	if lens == Lens.CLEAR or lens == Lens.FACE:
 		_end_the_lens()
 
 
@@ -153,10 +137,9 @@ func quiet() -> void:
 		player.stop()
 
 
-## Whether the face, or what comes just before and after it, has the screen: no words
-## then.
+## Whether a face has the lens: no words over it.
 func has_the_screen() -> bool:
-	return window == AtWindow.LUNGE or window == AtWindow.DARK or lens == Lens.BLACK or lens == Lens.FACE
+	return lens == Lens.FACE
 
 
 ## Whether these eyes see this spot through the opening of the window.
@@ -191,19 +174,20 @@ func _at_the_window(delta: float) -> void:
 			var looks := _walker.eyes.current and _angle_to(eyes) < SEEN_WITHIN and through_the_glass(_eyes_here(), eyes, _left)
 			_seen = _seen + delta if looks else 0.0
 			if _seen >= SEEN_AFTER:
-				_lunge()
+				window = AtWindow.LEAVING
+				_seen = 0.0
+				_shout(VIOLIN, VIOLIN_DB, PIANO_UNDER_VIOLIN_DB)
+				noted.emit("o jogador viu quem espiava")
 				return
 			_until_tap -= delta
 			if _until_tap <= 0.0 and _walker.eyes.current:
 				_until_tap = TAPS_EVERY
 				_sounds.play(GameSounds.SIEGE_HAND, _mirrored(GLASS, _left), TAPS_DB)
-		AtWindow.LUNGE:
-			_time_in_lunge(delta)
-		AtWindow.DARK:
+		AtWindow.LEAVING:
 			_seen += delta
-			if _seen >= BLACK:
-				_carriage.set(&"blackout", false)
-			if _seen >= BLACK + DIM:
+			var away := clampf((_seen - STAYS) / SLIPS_IN, 0.0, 1.0)
+			_stand(_body, _mirrored(SPY_EYES.lerp(GONE_EYES, away * away), _left), _eyes_here())
+			if away >= 1.0:
 				_end_the_window()
 
 
@@ -217,50 +201,14 @@ func _come(left: bool) -> void:
 	_seen = 0.0
 	_until_tap = TAPS_AFTER
 	_stand(_body, _mirrored(SPY_EYES, left), _eyes_here())
-	noted.emit("alguém espia pela janela %s: %s" % ["esquerda" if left else "direita", _who])
-
-
-func _lunge() -> void:
-	window = AtWindow.LUNGE
-	_seen = 0.0
-	_shout(SCREAM, SCREAM_DB, PIANO_DB)
+	_glow.position = _mirrored(SPY_EYES + Vector3(-0.12, -0.12, 0.3), left)
+	_glow.light_energy = SPY_GLOW
 	_glow.visible = true
-	noted.emit("o jogador viu quem espiava")
-
-
-func _time_in_lunge(delta: float) -> void:
-	_seen += delta
-	var there := minf(_seen / LUNGE_IN, 1.0)
-	var eyes := _mirrored(SPY_EYES.lerp(LUNGE_EYES, there), _left)
-	var shiver := Vector3(0.0, sin(_seen * 95.0), sin(_seen * 71.0)) * 0.006
-	_stand(_body, eyes + shiver, _eyes_here())
-	_glow.position = eyes + (_eyes_here() - eyes).normalized() * 0.3 + Vector3(0.0, -0.14, 0.0)
-	_glow.light_energy = 1.1 + 0.5 * sin(_seen * 60.0)
-	if _walker.eyes.current:
-		var way := to_global(eyes) - _walker.eyes.global_position
-		if not _walker.seated:
-			var share := 1.0 - exp(-22.0 * delta)
-			_walker.angles = Vector2(
-				lerpf(_walker.angles.x, atan2(way.y, Vector2(way.x, way.z).length()), share),
-				lerp_angle(_walker.angles.y, atan2(-way.x, -way.z), share)
-			)
-		var close := rad_to_deg(2.0 * atan(PUNCH_TALL * 0.5 / maxf(way.length(), 0.1)))
-		_walker.eyes.fov = lerpf(_walker.eyes.fov, minf(close, _walker.eyes.fov), there)
-	if _seen >= LUNGE_SECONDS:
-		_take_away()
-		window = AtWindow.DARK
-		_seen = 0.0
-		_carriage.set(&"blackout", true)
-		_carriage.set(&"dimmed", true)
-		# The carriage has already drawn its light for this frame.
-		_carriage.call(&"_process", 0.0)
+	noted.emit("alguém espia pela janela %s: %s" % ["esquerda" if left else "direita", _who])
 
 
 func _end_the_window() -> void:
 	_take_away()
-	if window == AtWindow.DARK:
-		_carriage.set(&"blackout", false)
-		_carriage.set(&"dimmed", false)
 	window = AtWindow.NOBODY
 
 
@@ -271,7 +219,7 @@ func _take_away() -> void:
 		_body = null
 
 
-## The next look through the lens at a stop finds a face against it.
+## A face will come up before the lens the player has just raised.
 func meet_at_the_lens(visitor_id: StringName) -> void:
 	if not on or not allowed or lens != Lens.UNUSED or not _view.periscope_up:
 		return
@@ -280,36 +228,32 @@ func meet_at_the_lens(visitor_id: StringName) -> void:
 	_lens_body = _make_body(camera)
 	if _lens_body == null:
 		return
-	lens = Lens.BLACK
+	lens = Lens.CLEAR
 	_lens_time = 0.0
-	camera.add_child(_lens_black)
-	_lens_black.position = Vector3(0.0, 0.0, -0.09)
 	_lens_body.visible = false
-	noted.emit("alguém está encostado no periscópio")
 
 
 func _at_the_lens(delta: float) -> void:
-	if lens != Lens.BLACK and lens != Lens.FACE:
+	if lens != Lens.CLEAR and lens != Lens.FACE:
 		return
 	if not _view.periscope_up:
 		_end_the_lens()
 		return
 	_lens_time += delta
-	if lens == Lens.BLACK and _lens_time >= LENS_BLACK:
+	if lens == Lens.CLEAR and _lens_time >= LENS_CLEAR:
 		lens = Lens.FACE
 		_lens_time = 0.0
-		_lens_black.visible = false
 		_lens_body.visible = true
-		_shout(VIOLIN, VIOLIN_DB, PIANO_UNDER_VIOLIN_DB)
+		_shout(SCREAM, SCREAM_DB, PIANO_DB)
 		_glow.reparent(_lens_body.get_parent(), false)
+		_glow.position = Vector3(0.05, -0.12, 0.18 - LENS_AT)
+		_glow.light_energy = 1.0
 		_glow.visible = true
-		noted.emit("o rosto se afastou da lente")
+		noted.emit("um rosto apareceu no periscópio")
 	if lens == Lens.FACE:
-		var back := lerpf(LENS_NEAR, LENS_FAR, minf(_lens_time / LENS_BACK_IN, 1.0))
-		_stand(_lens_body, Vector3(sin(_lens_time * 83.0) * 0.003, 0.0, -back), Vector3.ZERO)
-		_glow.position = Vector3(0.05, -0.12, 0.18 - back)
-		_glow.light_energy = 0.8 + 0.4 * sin(_lens_time * 60.0)
-		if _lens_time >= LENS_FACE:
+		var up := minf(_lens_time / LENS_UP_IN, 1.0) - clampf((_lens_time - LENS_UP_IN - LENS_FACE) / LENS_DOWN_IN, 0.0, 1.0)
+		_stand(_lens_body, Vector3(0.0, -LENS_BELOW * (1.0 - up), -LENS_AT), Vector3(0.0, -LENS_BELOW * (1.0 - up), 0.0))
+		if _lens_time >= LENS_UP_IN + LENS_FACE + LENS_DOWN_IN:
 			_end_the_lens()
 
 
@@ -318,16 +262,9 @@ func _end_the_lens() -> void:
 	_glow.visible = false
 	if _glow.get_parent() != self:
 		_glow.reparent(self, false)
-	if _lens_black.get_parent() != null:
-		_lens_black.get_parent().remove_child(_lens_black)
 	if _lens_body != null:
 		_lens_body.queue_free()
 		_lens_body = null
-
-
-func _exit_tree() -> void:
-	if not _lens_black.is_inside_tree():
-		_lens_black.free()
 
 
 func _shout(loud: AudioStream, loud_db: float, under_db: float) -> void:

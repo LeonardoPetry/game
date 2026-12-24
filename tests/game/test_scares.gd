@@ -35,7 +35,7 @@ func after_each() -> void:
 	Game.rules = _saved_rules
 
 
-func test_they_come_while_the_player_looks_away_and_leap_when_seen() -> void:
+func test_they_come_while_the_player_looks_away_and_slip_away_when_seen() -> void:
 	_face(Scares.GLASS)
 	_scares.send(TrialScene.SPY)
 	_scares.advance(STEP)
@@ -49,14 +49,18 @@ func test_they_come_while_the_player_looks_away_and_leap_when_seen() -> void:
 	_scares.advance(0.05)
 	assert_false(_scares._players[0].playing, "a glimpse is not a look")
 	_scares.advance(0.1)
-	assert_eq(_scares.window, Scares.AtWindow.LUNGE)
-	assert_true(_scares._players[0].playing, "the scream comes with the sight")
-	for step: int in 60:
-		_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.LEAVING)
+	assert_true(_scares._players[0].playing, "the sound comes with the sight")
+	var angles := _trial._walker.angles
+	var fov := _trial._walker.eyes.fov
+	_scares.advance(Scares.STAYS * 0.5)
+	assert_eq(_scares.window, Scares.AtWindow.LEAVING, "long enough to be a face")
+	_scares.advance(Scares.STAYS * 0.5 + Scares.SLIPS_IN)
 	assert_eq(_scares.window, Scares.AtWindow.NOBODY)
 	assert_null(_scares._body)
-	assert_false(_trial._carriage.get(&"blackout"))
-	assert_false(_trial._carriage.get(&"dimmed"))
+	assert_false(_scares._glow.visible)
+	assert_eq(_trial._walker.angles, angles, "the sight stays the player's")
+	assert_eq(_trial._walker.eyes.fov, fov)
 
 
 func test_someone_at_the_door_sends_them_off_until_later() -> void:
@@ -90,22 +94,21 @@ func test_the_lens_has_a_face_once() -> void:
 	_trial.part = Part.STOP
 	assert_true(await _until(func() -> bool: return _trial._view.halted()))
 	_trial._view.raise_periscope()
-	assert_eq(_scares.lens, Scares.Lens.BLACK)
-	_scares.advance(Scares.LENS_BLACK * 0.9)
-	assert_eq(_scares.hush, 0.0, "the black says nothing")
-	_scares.advance(Scares.LENS_BLACK * 0.2)
+	assert_eq(_scares.lens, Scares.Lens.CLEAR)
+	_scares.advance(Scares.LENS_CLEAR * 0.9)
+	assert_eq(_scares.hush, 0.0, "nothing warns")
+	_scares.advance(Scares.LENS_CLEAR * 0.2)
 	assert_eq(_scares.lens, Scares.Lens.FACE)
 	assert_true(_scares._players[0].playing)
-	_scares.advance(Scares.LENS_FACE)
+	_scares.advance(Scares.LENS_UP_IN + Scares.LENS_FACE + Scares.LENS_DOWN_IN)
 	assert_eq(_scares.lens, Scares.Lens.SPENT)
 	assert_null(_scares._lens_body)
-	assert_null(_scares._lens_black.get_parent())
 	_trial._view.lower_periscope()
 	_trial._view.raise_periscope()
 	assert_eq(_scares.lens, Scares.Lens.SPENT, "never again")
 
 
-func test_leaving_the_lens_in_the_black_ends_it_in_silence() -> void:
+func test_leaving_the_lens_before_the_face_ends_it_in_silence() -> void:
 	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
 	_trial.part = Part.STOP
 	assert_true(await _until(func() -> bool: return _trial._view.halted()))

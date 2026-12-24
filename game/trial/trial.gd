@@ -40,6 +40,8 @@ const KNOCKER := &"visitor.bride"
 ## Who spies (card #199): this one, until the player leaves someone at the door; then
 ## the one who was left.
 const SPY := &"visitor.masked_boy"
+## How nervous seeing them leaves the player at once: the heart, with no tremble.
+const STARTLED := 0.55
 ## Seconds on each road before someone comes to a window: on the first, only after the
 ## player has looked back once and knows that much.
 const SPY_AFTER_LOOK := Vector2(4.0, 8.0)
@@ -134,7 +136,7 @@ var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 @onready var _walker: CabinWalker = $Main/WorldView/World/Carriage/Walker
 @onready var _posts: CabinPosts = $Main/Posts
 @onready var _interface: CanvasLayer = $Main/Interface
-@onready var _scares := Scares.new(_carriage, _walker, _view, _sounds)
+@onready var _scares := Scares.new(_walker, _view, _sounds)
 @onready var _map: Control = $Main/Interface/Map
 @onready var _end: Control = $Curtain/End
 @onready var _end_text: Label = $Curtain/End/Lines/Text
@@ -300,8 +302,8 @@ func _be_nervous(delta: float) -> void:
 		var strain := _winch.strain if _view.hook().phase == HookView.Phase.WIND else 0.0
 		fear = Nerves.wanted(pursuer.nearness(), pursuer.bowing(), not Game.rules.lantern_burns(), strain, _taking or _dim_left > 0.0 or part == Part.TAKEN)
 	if _scares.hush > 0.0:
-		fear = 1.0
-		_nerves.level = 1.0
+		fear = maxf(fear, STARTLED)
+		_nerves.level = maxf(_nerves.level, STARTLED)
 	_nerves.follow(fear, not _nobody_at_door(), delta)
 	_nerves.shake(_walker.eyes)
 

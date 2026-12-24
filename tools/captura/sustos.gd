@@ -42,15 +42,14 @@ func _run() -> void:
 		scares.allowed = true
 		await create_timer(0.1).timeout
 		await _shot("1_espia")
-		walker.angles = Vector2(-0.02, -side * (PI * 0.5 + 0.2))
+		walker.angles = Vector2(-0.02, -side * (PI * 0.5 - 0.3))
 		while scares.hush <= 0.0:
 			await process_frame
-		for index: int in 3:
-			await create_timer(0.05 + 0.18 * index).timeout
-			await _shot("2_bote_%d" % index)
-		await create_timer(0.35).timeout
-		await _shot("3_escuro")
-		await create_timer(2.2).timeout
+		await create_timer(0.05).timeout
+		await _shot("2_visto")
+		await create_timer(0.3).timeout
+		await _shot("3_saindo")
+		await create_timer(0.5).timeout
 		await _shot("4_depois")
 	else:
 		trial._stage._ride_elapsed = 1000.0
@@ -58,8 +57,8 @@ func _run() -> void:
 			await process_frame
 		await create_timer(0.5).timeout
 		trial._posts.enter(load("res://core/run/run_state.gd").POST_PERISCOPE)
-		await create_timer(0.8).timeout
-		await _shot("1_preto")
+		await create_timer(0.5).timeout
+		await _shot("1_antes")
 		while scares.hush <= 0.0:
 			await process_frame
 		for index: int in 3:
