@@ -108,6 +108,18 @@ func test_it_does_not_flash() -> void:
 				return
 
 
+func test_the_road_shakes_it_more() -> void:
+	var on_road := FlameFlicker.new(7)
+	var far := 0.0
+	var far_on_road := 0.0
+	for step: int in 60 * 60:
+		_flicker.advance(STEP, 1.0, 0.0)
+		on_road.advance(STEP, 1.0, 1.0)
+		far += _flicker.sway.length()
+		far_on_road += on_road.sway.length()
+	assert_gt(far_on_road, far * 1.2)
+
+
 func test_a_blow_bends_it_and_passes() -> void:
 	for step: int in 30:
 		_flicker.advance(STEP)
