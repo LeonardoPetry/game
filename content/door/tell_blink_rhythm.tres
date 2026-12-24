@@ -9,3 +9,4 @@
 script = ExtResource("1_tell")
 id = &"tell.blink_rhythm"
 revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_door_gap"), ExtResource("4_periscope")])
+told_key = "tell.blink_rhythm.told"

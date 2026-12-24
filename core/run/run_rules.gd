@@ -566,8 +566,58 @@ func line_pages(visitor_id: StringName) -> Array[String]:
 	var said := _line_now(visitor_id)
 	var pages: Array[String] = []
 	if said != null:
-		pages.assign(said.page_keys)
+		pages.assign(pages_of(said, visitor_id))
 	return pages
+
+
+## A line as this visitor says it: with the slip in its place for an impostor
+## whose draw holds the slip's tell (card #192). A human's quirk never slips.
+func pages_of(said: LineDef, visitor_id: StringName) -> Array[String]:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	if said.slip_tell != null and not said.slip_page_keys.is_empty() and visitor != null and visitor.tells.has(said.slip_tell.id):
+		return said.slip_page_keys
+	if said.bench_page_keys.is_empty() and not said.tells_mania:
+		return said.page_keys
+	var pages := said.page_keys.duplicate()
+	var accused := accused_by(visitor_id)
+	if accused != &"":
+		pages.append_array(said.bench_page_keys)
+		if said.tells_mania:
+			var errs := said.slip_tell != null and visitor != null and visitor.tells.has(said.slip_tell.id)
+			pages.append(_mania_told(accused, errs))
+	return pages
+
+
+## Whom a visitor at the door may say they already buried (card #194): someone who
+## rides on the bench and has a mania to tell of, the first in id order; an impostor
+## goes for a human when there is one. &"" with nobody to accuse. It never says
+## what the accused is.
+func accused_by(visitor_id: StringName) -> StringName:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	var riding := travellers(VisitorInstance.INSIDE).filter(func(id: StringName) -> bool: return id != visitor_id and _mania_told(id, false) != "")
+	if riding.is_empty():
+		return &""
+	if visitor != null and visitor.nature == VisitorInstance.IMPOSTOR:
+		for id: StringName in riding:
+			if state.visitors[id].nature == VisitorInstance.HUMAN:
+				return id
+	return riding[0]
+
+
+# The mania of this visitor as it is told, or the next one of the catalog's that is
+# not theirs. The same each time it is asked, so nobody hears two versions.
+func _mania_told(visitor_id: StringName, wrong: bool) -> String:
+	var known: Array[String] = []
+	for def: VisitorDef in _content.visitors():
+		for quirk: TellDef in def.quirks:
+			if quirk.told_key != "" and not known.has(quirk.told_key):
+				known.append(quirk.told_key)
+	known.sort()
+	var own := ""
+	for quirk: TellDef in _content.visitor(visitor_id).quirks:
+		if own == "":
+			own = quirk.told_key
+	return known[(known.find(own) + 1) % known.size()] if wrong and own != "" else own
 
 
 ## The options of the dialogue the player can choose now, in the line's order:
@@ -590,6 +640,8 @@ func choices_offered(visitor_id: StringName) -> Array[StringName]:
 		if not again and encounter.count(FactTypes.QUESTION_ASKED, {"question": option.id}) > 0:
 			continue
 		if option.condition != null and not Conditions.holds(option.condition, encounter):
+			continue
+		if option.about_bench and accused_by(visitor_id) == &"":
 			continue
 		if effect == ChoiceDef.GIVE_OIL and (balance == null or oil_left() < option.oil):
 			continue

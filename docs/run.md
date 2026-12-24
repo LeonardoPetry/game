@@ -197,18 +197,18 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 **Decidido** (Leonardo e Matheus, 23/12): o jogo passa de quatro visitantes. Chegar a oito, a ordem e o sorteio são **Proposta**.
 
-O repo tem seis retratos além dos quatro visitantes do jogo, parados desde 14/12. Com mais gente do que cabe numa run, cada run sorteia quem aparece, e a segunda não repete a primeira.
+A porta tem sete visitantes: os quatro primeiros, a moça, o velho e a coveira. O repo tem retratos para mais três, abaixo. Com mais gente do que cabe numa run, cada run sorteia quem aparece, e a segunda não repete a primeira.
 
 | Quem | O que já existe | O que falta na arte da porta |
 | --- | --- | --- |
 | O homem de chapéu | Ficha, retrato, olhos fechados e relevo, aprovados pelos dois em 16/12. Hoje só servem aos testes | Nada |
-| A moça de capuz vermelho | O mesmo | Nada |
-| O velho de terno | Retrato aprovado em 23/12 e ficha | Gerar os olhos fechados |
-| A coveira | Retrato aprovado em 23/12 e ficha | Gerar os olhos fechados |
+| A moça de capuz vermelho | **No jogo** desde 23/12: porta, conversa, voz, banco e fogueira | Nada |
+| O velho de terno | **No jogo** desde 24/12: porta, conversa, voz, banco e fogueira | Nada |
+| A coveira | **No jogo** desde 24/12: porta, conversa com a acusação, voz, banco e fogueira | Nada |
 | O encapuzado | Ficha, e um retrato de referência com os olhos brilhando | Gerar de novo sem os olhos, porque o brilho é sinal de impostor |
 | O médico da peste | Retrato de referência | Decidir: a máscara esconde os olhos, e dois sinais somem |
 
-- **A ordem:** primeiro o homem de chapéu e a moça, depois o velho e a coveira. O encapuzado vem quando os sinais de voz soarem (#190), porque nele o jogador decide pelo que ouve. O médico da peste fica por último.
+- **A ordem:** entraram a moça, o velho e a coveira. O próximo é o homem de chapéu, que espera as três imagens do corpo. O encapuzado vem quando os sinais de voz soarem (#190), porque nele o jogador decide pelo que ouve. O médico da peste fica por último.
 - **O que cada um ainda pede, além do retrato:** ficha (segredo, mania, ponto sensível, abertura e ofício), a conversa e os rumores, a voz e o corpo em 3D para o banco e a fogueira, que parte de três imagens (frente, perfil e costas).
 - **As manias vão se repetir** entre visitantes, e isso ajuda: decorar quem tem qual deixa de bastar.
 

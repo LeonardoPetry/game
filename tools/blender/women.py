@@ -212,6 +212,10 @@ def hair_and_face(w, p, n, views):
     ahead, up = -n[..., 2], -n[..., 1]
     eyes = bump(np.abs(x), y, (w["eyes"] - 2, w["marks"][1]), (36, 26), 4)
     w_front = smooth(0.42, 0.62, ahead + 0.4 * eyes)
+    if "full_face" in w:
+        # Under a hood the profile has the cloth's edge and hair over the cheek: this
+        # far from the middle the face is all the front's.
+        w_front = np.maximum(w_front, smooth(w["full_face"] + 6, w["full_face"] - 6, np.abs(x)) * (depth < 800))
     w_back = smooth(0.55, 0.8, -ahead)
     w_side = np.maximum(1 - w_front - w_back, 0)
     top = smooth(0.25, 0.75, up) * smooth(740, 790, depth)
@@ -251,7 +255,7 @@ def add_head(fig, w, views):
     # eyes went blank and pale, like an impostor's sign (review of #135).
     around = (np.abs(np.hypot(t, (y - eye) / 17) - 1.05) < 0.15) & (p[..., 2] < 800)
     brow = front.paint(MIDDLE + x * 0.6, w["marks"][0] - 26 + 4 * down)
-    lid = brow / brow[share > 0.5].mean(axis=0) * face[around].mean(axis=0) * LID_LIGHT
+    lid = brow / brow[share > 0.5].mean(axis=0) * face[around].mean(axis=0) * w.get("lid", LID_LIGHT)
     lid = lid * (0.94 + 0.12 * down[..., None]) * (1 - 0.7 * lash)
     fig.shut = (face + (lid - face) * share[..., None]) * w["skin"]
 

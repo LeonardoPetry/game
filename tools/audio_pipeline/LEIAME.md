@@ -62,7 +62,7 @@ python tools/audio_pipeline phrase <original> <saida.wav> --start S --end S [--f
 python tools/audio_pipeline voice <quem> <saida.wav> [--originais PASTA] [--slow R] [--seconds S]
 ```
 
-- `<quem>` é `lamplighter`, `mother`, `bride` ou `masked_boy`. A receita de cada um (original, garganta, tamanho dos pedaços) está em `bank_voice.py`, em `VOICES`.
+- `<quem>` é `lamplighter`, `mother`, `bride`, `courier`, `ticket_seller`, `gravedigger` ou `masked_boy`. A receita de cada um (original, garganta, tamanho dos pedaços) está em `bank_voice.py`, em `VOICES`.
 - Estica a gravação sem mudar o tom, corta onde há som, embaralha os pedaços, inverte parte deles e emenda sem pausa. É para não se entender nenhuma palavra: os pedaços têm até uns 0,4 s da gravação. Nivela pelo que passa na porta fechada, corta os agudos (1,8 kHz) e segura os picos.
 - `--slow` experimenta outro ritmo (o da receita é 1,7; um número maior é mais lento). Para valer no jogo, mude o `slow` na receita.
 - Os originais ficam em `som/vozes/`. A mesma receita dá sempre o mesmo arquivo. Se a saída já existir, nada é gravado.

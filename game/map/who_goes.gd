@@ -24,14 +24,22 @@ const ROOM_KEYS: Dictionary[StringName, String] = {
 ## The order a press goes through.
 const PLACES: Array[StringName] = [ChooseTraveller.STAYS, VisitorInstance.INSIDE, VisitorInstance.ON_STEP]
 
+## The rows' room, clear of Set out below. More people than fit scroll, by the
+## wheel or with the focus; the last row in sight is cut, so the rest is guessed.
+const ROWS_HEIGHT := 138.0
+const BAR_TONE := Color("#b68f75")
+
 var _buttons: Dictionary[StringName, Button] = {}
 
 @onready var _rows: VBoxContainer = %Rows
+@onready var _scroll: ScrollContainer = %Scroll
 @onready var _rooms: Dictionary[StringName, Label] = {VisitorInstance.INSIDE: %RoomInside, VisitorInstance.ON_STEP: %RoomOnStep}
 
 
 func _ready() -> void:
 	hide()
+	_rows.minimum_size_changed.connect(_fit)
+	_scroll.get_v_scroll_bar().modulate = BAR_TONE
 	Game.state_changed.connect(_refresh)
 
 
@@ -63,6 +71,10 @@ static func next_place(visitor_id: StringName) -> StringName:
 		if Game.rules.can_choose_traveller(visitor_id, place):
 			return place
 	return &""
+
+
+func _fit() -> void:
+	_scroll.custom_minimum_size.y = minf(_rows.get_combined_minimum_size().y, ROWS_HEIGHT)
 
 
 func _refresh() -> void:

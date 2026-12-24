@@ -86,7 +86,8 @@ class GameTakesTest(unittest.TestCase):
     # sound starts.
     def test_what_answers_something_on_screen_hits_at_once(self):
         for name in (
-            "door/knock_boy", "door/knock_bride", "door/knock_lamplighter", "door/knock_mother",
+            "door/knock_boy", "door/knock_bride", "door/knock_courier", "door/knock_gravedigger", "door/knock_ticket_seller",
+            "door/knock_lamplighter", "door/knock_mother",
             "door/shove_1", "door/shove_2", "door/shove_3", "cabin/lantern_snuffed", "hook/snap",
         ):
             with self.subTest(name):

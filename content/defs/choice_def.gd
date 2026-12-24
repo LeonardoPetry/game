@@ -10,8 +10,8 @@
 # nothing, shows no tell and does not count for the insistence, so a short
 # reply does not wear out a visitor of little patience.
 # Left out on purpose: giving an item, which waits for the hold (#58), and the
-# impostor's distorted speech in the text, left to card #101: the text is the
-# same for a human and an impostor, whose tells come from the actions.
+# impostor's distorted speech over the text: a line changes for an impostor only
+# where its author wrote the slip (LineDef.slip_page_keys, card #192).
 class_name ChoiceDef
 extends Resource
 
@@ -50,6 +50,8 @@ const EFFECTS: Array[StringName] = [SAY, WAIT, END, GIVE_OIL]
 ## Offered only while this holds over the facts of the current encounter (the
 ## opening, #79). The option comes and goes with no sign. Optional.
 @export var condition: ConditionDef
+## Offered only while there is someone on the bench to accuse (card #194).
+@export var about_bench := false
 ## Choosing it is the visitor opening up: it costs BalanceDef.opening_discount
 ## less, and its answer is the longest of the script. Needs a condition.
 @export var opening := false

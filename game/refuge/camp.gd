@@ -103,6 +103,14 @@ const FLAGS_SPAN := 6.0
 ## are: over the log, a little ahead of its middle, so the body gets up clear of
 ## it.
 const SEAT_REACH := 2.3
+# The logs share the far side of the fire: with more visitors each is cut shorter,
+# down to a seat for one, and then they stand farther out.
+const SEATS_FROM := -165.0
+const SEATS_TO := -15.0
+const LOG_LENGTH := 1.36
+const LOG_DEPTH := 0.5
+const LOG_SHORTEST := 0.72
+const LOG_GAP := 0.06
 const SEAT_EYES := Vector3(0.0, 0.9, -0.12)
 const FEIRA_SIZE := 1.35
 const GRASS_TUFTS := 1400
@@ -394,8 +402,15 @@ func _embers() -> void:
 # own on the near side.
 func _seats() -> void:
 	var count := maxi(Game.content.visitors().size() if Game.content != null else 4, 1)
+	var step := deg_to_rad(SEATS_TO - SEATS_FROM) / count
+	# Each log's share of the ring at its inner edge, where the neighbours meet,
+	# for each metre from the fire. One alone has it all.
+	var share := 2.0 * tan(minf(step, PI * 0.5) * 0.5)
+	var inner := maxf(SEAT_REACH - LOG_DEPTH * 0.5, (LOG_LENGTH * LOG_SHORTEST + LOG_GAP) / share)
+	var length := minf(1.0, (share * inner - LOG_GAP) / LOG_LENGTH)
+	var reach := inner + LOG_DEPTH * 0.5
 	for index: int in count:
-		_seat_log(lerpf(deg_to_rad(-165.0), deg_to_rad(-15.0), (index + 0.5) / count), index)
+		_seat_log(deg_to_rad(SEATS_FROM) + step * (index + 0.5), index, reach, length)
 	_seat_log(deg_to_rad(125.0), count)
 	# The log at 125 degrees stays the player's. The others go from the one that
 	# faces the door out to the sides, so whoever is alone is seen from it.
@@ -405,11 +420,11 @@ func _seats() -> void:
 	add_child(circle)
 
 
-func _seat_log(angle: float, index: int) -> void:
-	var at := FIRE + Vector3(cos(angle), 0.0, sin(angle)) * SEAT_REACH
+func _seat_log(angle: float, index: int, reach := SEAT_REACH, length := 1.0) -> void:
+	var at := FIRE + Vector3(cos(angle), 0.0, sin(angle)) * reach
 	var turn := -angle + PI * 0.5
-	_model(LOGS[index % LOGS.size()], at, turn)
-	_block(Vector3(1.3, 0.4, 0.42), at + Vector3(0.0, 0.2, 0.0), Vector3(0.0, turn, 0.0))
+	_model(LOGS[index % LOGS.size()], at, turn).scale.x = length
+	_block(Vector3(1.3 * length, 0.4, 0.42), at + Vector3(0.0, 0.2, 0.0), Vector3(0.0, turn, 0.0))
 	var seat := Area3D.new()
 	seat.name = "LogSeat%d" % index
 	seat.position = at
@@ -421,7 +436,7 @@ func _seat_log(angle: float, index: int) -> void:
 	seat.set_meta(&"use", CabinPosts.LOG_SEAT)
 	var box := BoxShape3D.new()
 	# Over the log all round: the sight meets the seat before the log's body.
-	box.size = Vector3(1.36, 0.5, 0.5)
+	box.size = Vector3(LOG_LENGTH * length, 0.5, LOG_DEPTH)
 	var pick := CollisionShape3D.new()
 	pick.name = "Pick"
 	pick.shape = box

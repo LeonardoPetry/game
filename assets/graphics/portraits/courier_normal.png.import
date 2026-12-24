@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfgofu4og2m18"
-path="res://.godot/imported/hooded_woman_normal.png-931d6ad52ba743439f90dafb8a45d359.ctex"
+path="res://.godot/imported/courier_normal.png-91e1f0be8858b6b9a6415c6999481936.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/fixtures/portraits/hooded_woman_normal.png"
-dest_files=["res://.godot/imported/hooded_woman_normal.png-931d6ad52ba743439f90dafb8a45d359.ctex"]
+source_file="res://assets/graphics/portraits/courier_normal.png"
+dest_files=["res://.godot/imported/courier_normal.png-91e1f0be8858b6b9a6415c6999481936.ctex"]
 
 [params]
 

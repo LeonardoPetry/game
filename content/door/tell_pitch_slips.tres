@@ -8,3 +8,4 @@
 script = ExtResource("1_tell")
 id = &"tell.pitch_slips"
 revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_ask")])
+told_key = "tell.pitch_slips.told"

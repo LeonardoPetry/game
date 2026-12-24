@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://content/defs/tell_def.gd" id="6_tell"]
 [ext_resource type="Resource" path="res://content/door/investigation_periscope.tres" id="7_sore_point"]
 [ext_resource type="Resource" path="res://content/door/tell_pitch_slips.tres" id="8_quirk"]
+[ext_resource type="Resource" path="res://content/door/tell_story_changes.tres" id="30_story"]
 [ext_resource type="Resource" path="res://content/regions/feira/portrait_masked_boy.tres" id="9_portrait"]
 [ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
@@ -78,6 +79,8 @@ opening = true
 [sub_resource type="Resource" id="Line_mask"]
 script = ExtResource("10_line")
 page_keys = Array[String](["question.masked_boy.take_off_mask.answer"])
+slip_page_keys = Array[String](["question.masked_boy.take_off_mask.slip"])
+slip_tell = ExtResource("30_story")
 choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
 
 [sub_resource type="Resource" id="Choice_take_off_mask"]

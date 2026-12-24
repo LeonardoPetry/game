@@ -168,7 +168,7 @@ func test_a_controller_reaches_every_row_and_sets_out() -> void:
 	assert_eq(Game.rules.travellers(VisitorInstance.INSIDE), [A] as Array[StringName])
 
 
-# The longest of the real names, in both languages, all four at once: the list
+# The longest of the real names, in both languages, everyone at once: the list
 # stays on the screen and clear of the keys below.
 func test_the_list_of_the_real_visitors_fits_the_screen() -> void:
 	_window.free()
@@ -192,6 +192,11 @@ func test_the_list_of_the_real_visitors_fits_the_screen() -> void:
 		var box := _who_goes().get_global_rect()
 		assert_true(Rect2(Vector2.ZERO, WorldView.WORLD_SIZE).encloses(box), "%s: %s runs off the screen" % [language, box])
 		assert_false(box.intersects((_map.get_node("Actions") as Control).get_global_rect()), "%s: it covers Set out" % language)
+	# Whoever does not fit is still reached (review of #192).
+	var last := _place(everyone[-1])
+	last.grab_focus()
+	await wait_process_frames(2)
+	assert_true((_map.get_node("%Scroll") as Control).get_global_rect().encloses(last.get_global_rect()), "the last row stays out of sight")
 
 
 func _recruit(ids: Array[StringName]) -> void:

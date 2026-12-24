@@ -1,0 +1,177 @@
+[gd_resource type="Resource" script_class="VisitorDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
+[ext_resource type="Script" path="res://content/defs/choice_def.gd" id="2_choice"]
+[ext_resource type="Script" path="res://content/defs/fact_count_def.gd" id="3_fact_count"]
+[ext_resource type="Script" path="res://content/defs/all_of_def.gd" id="4_all_of"]
+[ext_resource type="Script" path="res://content/defs/condition_def.gd" id="5_condition"]
+[ext_resource type="Script" path="res://content/defs/tell_def.gd" id="6_tell"]
+[ext_resource type="Resource" path="res://content/door/investigation_ask.tres" id="7_sore_point"]
+[ext_resource type="Resource" path="res://content/door/tell_story_changes.tres" id="8_quirk"]
+[ext_resource type="Resource" path="res://content/regions/feira/portrait_ticket_seller.tres" id="9_portrait"]
+[ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
+[ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/ticket_seller.wav" id="21_murmur"]
+[ext_resource type="AudioStream" path="res://assets/audio/door/knock_ticket_seller.wav" id="22_knock"]
+[ext_resource type="Script" path="res://content/defs/body_def.gd" id="22_body"]
+[ext_resource type="PackedScene" path="res://assets/graphics/visitors/ticket_seller.glb" id="23_model"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/ticket_seller_albedo.png" id="24_albedo"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/ticket_seller_eyes_closed.png" id="25_eyes_closed"]
+
+[sub_resource type="Resource" id="Resource_c0"]
+script = ExtResource("3_fact_count")
+fact_type = &"question_asked"
+filter = {
+"tone": "welcome"
+}
+comparison = 0
+count = 1
+
+[sub_resource type="Resource" id="Resource_c1"]
+script = ExtResource("3_fact_count")
+fact_type = &"question_asked"
+filter = {
+"tone": "confront"
+}
+comparison = 2
+count = 0
+
+[sub_resource type="Resource" id="Resource_opening"]
+script = ExtResource("4_all_of")
+conditions = Array[ExtResource("5_condition")]([SubResource("Resource_c0"), SubResource("Resource_c1")])
+
+[sub_resource type="Resource" id="Choice_silence"]
+script = ExtResource("2_choice")
+id = &"choice.ticket_seller.silence"
+text_key = "ui.door.say_nothing"
+effect = "wait"
+
+[sub_resource type="Resource" id="Choice_end"]
+script = ExtResource("2_choice")
+id = &"choice.ticket_seller.end"
+text_key = "ui.door.end_talk"
+effect = "end"
+patience_cost = 0
+
+[sub_resource type="Resource" id="Line_sold"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.ticket_seller.sold.answer", "line.ticket_seller.sold.2"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_sold"]
+script = ExtResource("2_choice")
+id = &"question.ticket_seller.sold"
+text_key = "question.ticket_seller.sold.text"
+next = SubResource("Line_sold")
+condition = SubResource("Resource_opening")
+opening = true
+
+[sub_resource type="Resource" id="Line_no_need"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.ticket_seller.no_need.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_sold"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_no_need"]
+script = ExtResource("2_choice")
+id = &"question.ticket_seller.no_need"
+text_key = "question.ticket_seller.no_need.text"
+tone = "welcome"
+next = SubResource("Line_no_need")
+
+[sub_resource type="Resource" id="Line_lying"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.ticket_seller.lying.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_lying"]
+script = ExtResource("2_choice")
+id = &"question.ticket_seller.lying"
+text_key = "question.ticket_seller.lying.text"
+tone = "confront"
+next = SubResource("Line_lying")
+
+[sub_resource type="Resource" id="Line_doctor_or_teacher"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.ticket_seller.doctor_or_teacher"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_no_need"), SubResource("Choice_lying"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_doctor_or_teacher"]
+script = ExtResource("2_choice")
+id = &"choice.ticket_seller.doctor_or_teacher"
+text_key = "choice.ticket_seller.doctor_or_teacher.text"
+patience_cost = 0
+next = SubResource("Line_doctor_or_teacher")
+
+[sub_resource type="Resource" id="Line_where_from"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.ticket_seller.where_from.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_doctor_or_teacher"), SubResource("Choice_no_need"), SubResource("Choice_lying"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_where_from"]
+script = ExtResource("2_choice")
+id = &"question.ticket_seller.where_from"
+text_key = "question.ticket_seller.where_from.text"
+next = SubResource("Line_where_from")
+
+[sub_resource type="Resource" id="Line_alone"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.ticket_seller.alone.answer"])
+slip_page_keys = Array[String](["question.ticket_seller.alone.slip"])
+slip_tell = ExtResource("8_quirk")
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_where_from"), SubResource("Choice_no_need"), SubResource("Choice_sold"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_alone"]
+script = ExtResource("2_choice")
+id = &"question.ticket_seller.alone"
+text_key = "question.ticket_seller.alone.text"
+next = SubResource("Line_alone")
+
+[sub_resource type="Resource" id="Line_which_way"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.ticket_seller.which_way"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_alone"), SubResource("Choice_where_from"), SubResource("Choice_no_need"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_which_way"]
+script = ExtResource("2_choice")
+id = &"choice.ticket_seller.which_way"
+text_key = "choice.ticket_seller.which_way.text"
+patience_cost = 0
+next = SubResource("Line_which_way")
+
+[sub_resource type="Resource" id="Line_greeting"]
+script = ExtResource("10_line")
+page_keys = Array[String](["visitor.ticket_seller.greeting", "line.ticket_seller.greeting.2"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_where_from"), SubResource("Choice_which_way"), SubResource("Choice_no_need"), SubResource("Choice_lying"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Resource_voice"]
+script = ExtResource("20_voice")
+murmur = ExtResource("21_murmur")
+volume_db = 0.0
+
+[sub_resource type="Resource" id="Resource_body"]
+script = ExtResource("22_body")
+model = ExtResource("23_model")
+albedo = ExtResource("24_albedo")
+eyes_closed = ExtResource("25_eyes_closed")
+
+[resource]
+script = ExtResource("1_visitor")
+id = &"visitor.ticket_seller"
+name_key = "visitor.ticket_seller.name"
+held_reaction = &"sad"
+held_line_key = "visitor.ticket_seller.held"
+impostor_chance = 0.5
+patience = 4
+seconds_per_patience = 45.0
+sore_point = ExtResource("7_sore_point")
+quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
+portrait = ExtResource("9_portrait")
+voice = SubResource("Resource_voice")
+knock = ExtResource("22_knock")
+body = SubResource("Resource_body")
+fire_lines = Array[String](["line.ticket_seller.fire.1", "line.ticket_seller.fire.2", "line.ticket_seller.fire.3", "line.ticket_seller.fire.4", "line.ticket_seller.fire.5"])
+morning_key = "line.ticket_seller.morning"
+quirk_rumor_key = "rumor.ticket_seller.quirk"
+sore_rumor_key = "rumor.ticket_seller.sore"
+lie_rumor_key = "rumor.ticket_seller.lie"
+greeting = SubResource("Line_greeting")

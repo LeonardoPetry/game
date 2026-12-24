@@ -1,0 +1,182 @@
+[gd_resource type="Resource" script_class="VisitorDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/visitor_def.gd" id="1_visitor"]
+[ext_resource type="Script" path="res://content/defs/choice_def.gd" id="2_choice"]
+[ext_resource type="Script" path="res://content/defs/fact_count_def.gd" id="3_fact_count"]
+[ext_resource type="Script" path="res://content/defs/all_of_def.gd" id="4_all_of"]
+[ext_resource type="Script" path="res://content/defs/condition_def.gd" id="5_condition"]
+[ext_resource type="Script" path="res://content/defs/tell_def.gd" id="6_tell"]
+[ext_resource type="Resource" path="res://content/door/investigation_periscope.tres" id="7_sore_point"]
+[ext_resource type="Resource" path="res://content/door/tell_no_breath.tres" id="8_quirk"]
+[ext_resource type="Resource" path="res://content/door/tell_story_changes.tres" id="30_story"]
+[ext_resource type="Resource" path="res://content/regions/feira/portrait_gravedigger.tres" id="9_portrait"]
+[ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
+[ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/gravedigger.wav" id="21_murmur"]
+[ext_resource type="AudioStream" path="res://assets/audio/door/knock_gravedigger.wav" id="22_knock"]
+[ext_resource type="Script" path="res://content/defs/body_def.gd" id="22_body"]
+[ext_resource type="PackedScene" path="res://assets/graphics/visitors/gravedigger.glb" id="23_model"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/gravedigger_albedo.png" id="24_albedo"]
+[ext_resource type="Texture2D" path="res://assets/graphics/visitors/gravedigger_eyes_closed.png" id="25_eyes_closed"]
+
+[sub_resource type="Resource" id="Resource_c0"]
+script = ExtResource("3_fact_count")
+fact_type = &"question_asked"
+filter = {
+"tone": "welcome"
+}
+comparison = 0
+count = 1
+
+[sub_resource type="Resource" id="Resource_c1"]
+script = ExtResource("3_fact_count")
+fact_type = &"investigated"
+filter = {
+"action": &"investigation.periscope"
+}
+comparison = 2
+count = 0
+
+[sub_resource type="Resource" id="Resource_opening"]
+script = ExtResource("4_all_of")
+conditions = Array[ExtResource("5_condition")]([SubResource("Resource_c0"), SubResource("Resource_c1")])
+
+[sub_resource type="Resource" id="Choice_silence"]
+script = ExtResource("2_choice")
+id = &"choice.gravedigger.silence"
+text_key = "ui.door.say_nothing"
+effect = "wait"
+
+[sub_resource type="Resource" id="Choice_end"]
+script = ExtResource("2_choice")
+id = &"choice.gravedigger.end"
+text_key = "ui.door.end_talk"
+effect = "end"
+patience_cost = 0
+
+[sub_resource type="Resource" id="Line_last_grave"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.gravedigger.last_grave.answer", "line.gravedigger.last_grave.2"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_last_grave"]
+script = ExtResource("2_choice")
+id = &"question.gravedigger.last_grave"
+text_key = "question.gravedigger.last_grave.text"
+next = SubResource("Line_last_grave")
+condition = SubResource("Resource_opening")
+opening = true
+
+[sub_resource type="Resource" id="Line_who_cares"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.gravedigger.who_cares.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_last_grave"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_who_cares"]
+script = ExtResource("2_choice")
+id = &"question.gravedigger.who_cares"
+text_key = "question.gravedigger.who_cares.text"
+tone = "welcome"
+next = SubResource("Line_who_cares")
+
+[sub_resource type="Resource" id="Line_not_buried"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.gravedigger.not_buried.answer"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_not_buried"]
+script = ExtResource("2_choice")
+id = &"question.gravedigger.not_buried"
+text_key = "question.gravedigger.not_buried.text"
+tone = "confront"
+next = SubResource("Line_not_buried")
+
+[sub_resource type="Resource" id="Line_dig_for"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.gravedigger.dig_for"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_who_cares"), SubResource("Choice_last_grave"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_dig_for"]
+script = ExtResource("2_choice")
+id = &"choice.gravedigger.dig_for"
+text_key = "choice.gravedigger.dig_for.text"
+patience_cost = 0
+next = SubResource("Line_dig_for")
+
+[sub_resource type="Resource" id="Line_who"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.gravedigger.who.answer"])
+slip_page_keys = Array[String](["question.gravedigger.who.slip"])
+slip_tell = ExtResource("30_story")
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_dig_for"), SubResource("Choice_who_cares"), SubResource("Choice_not_buried"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_who"]
+script = ExtResource("2_choice")
+id = &"question.gravedigger.who"
+text_key = "question.gravedigger.who.text"
+next = SubResource("Line_who")
+
+[sub_resource type="Resource" id="Line_someone_else"]
+script = ExtResource("10_line")
+page_keys = Array[String](["line.gravedigger.someone_else"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_who"), SubResource("Choice_who_cares"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_someone_else"]
+script = ExtResource("2_choice")
+id = &"choice.gravedigger.someone_else"
+text_key = "choice.gravedigger.someone_else.text"
+patience_cost = 0
+next = SubResource("Line_someone_else")
+
+[sub_resource type="Resource" id="Line_how_know"]
+script = ExtResource("10_line")
+page_keys = Array[String](["question.gravedigger.how_know.answer"])
+slip_tell = ExtResource("30_story")
+tells_mania = true
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_someone_else"), SubResource("Choice_who"), SubResource("Choice_who_cares"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Choice_how_know"]
+script = ExtResource("2_choice")
+id = &"question.gravedigger.how_know"
+text_key = "question.gravedigger.how_know.text"
+next = SubResource("Line_how_know")
+about_bench = true
+
+[sub_resource type="Resource" id="Line_greeting"]
+script = ExtResource("10_line")
+page_keys = Array[String](["visitor.gravedigger.greeting"])
+bench_page_keys = Array[String](["line.gravedigger.accuses"])
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_who"), SubResource("Choice_how_know"), SubResource("Choice_who_cares"), SubResource("Choice_not_buried"), SubResource("Choice_silence"), SubResource("Choice_end")])
+
+[sub_resource type="Resource" id="Resource_voice"]
+script = ExtResource("20_voice")
+murmur = ExtResource("21_murmur")
+volume_db = 0.0
+
+[sub_resource type="Resource" id="Resource_body"]
+script = ExtResource("22_body")
+model = ExtResource("23_model")
+albedo = ExtResource("24_albedo")
+eyes_closed = ExtResource("25_eyes_closed")
+
+[resource]
+script = ExtResource("1_visitor")
+id = &"visitor.gravedigger"
+name_key = "visitor.gravedigger.name"
+held_reaction = &"forces"
+held_line_key = "visitor.gravedigger.held"
+impostor_chance = 0.5
+patience = 5
+seconds_per_patience = 60.0
+sore_point = ExtResource("7_sore_point")
+quirks = Array[ExtResource("6_tell")]([ExtResource("8_quirk")])
+portrait = ExtResource("9_portrait")
+voice = SubResource("Resource_voice")
+knock = ExtResource("22_knock")
+body = SubResource("Resource_body")
+fire_lines = Array[String](["line.gravedigger.fire.1", "line.gravedigger.fire.2", "line.gravedigger.fire.3", "line.gravedigger.fire.4", "line.gravedigger.fire.5"])
+morning_key = "line.gravedigger.morning"
+quirk_rumor_key = "rumor.gravedigger.quirk"
+sore_rumor_key = "rumor.gravedigger.sore"
+lie_rumor_key = "rumor.gravedigger.lie"
+greeting = SubResource("Line_greeting")

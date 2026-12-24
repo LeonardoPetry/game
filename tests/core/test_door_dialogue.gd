@@ -45,6 +45,93 @@ func test_a_line_said_in_pages_comes_whole() -> void:
 	assert_eq(rules.line_pages(HUMAN), ["human.is_ok.answer.1", "human.is_ok.answer.2"] as Array[String])
 
 
+# The slip in the text (card #192): said only by an impostor whose draw holds the
+# line's tell, so the plain answer never proves a human.
+func test_a_line_slips_only_for_an_impostor_who_shows_its_tell() -> void:
+	var rules := _rules()
+	var said := ContentFixture.line(["plain"] as Array[String])
+	said.slip_page_keys = ["slip"] as Array[String]
+	said.slip_tell = ContentFixture.tell(NO_BREATH, [])
+	assert_eq(rules.pages_of(said, HUMAN), ["plain"] as Array[String], "a human")
+	rules.state.visitors[IMPOSTOR].tells = [NO_BREATH] as Array[StringName]
+	assert_eq(rules.pages_of(said, IMPOSTOR), ["slip"] as Array[String], "an impostor with the tell")
+	rules.state.visitors[IMPOSTOR].tells = [&"tell.other"] as Array[StringName]
+	assert_eq(rules.pages_of(said, IMPOSTOR), ["plain"] as Array[String], "an impostor without it")
+	said.slip_page_keys = [] as Array[String]
+	rules.state.visitors[IMPOSTOR].tells = [NO_BREATH] as Array[StringName]
+	assert_eq(rules.pages_of(said, IMPOSTOR), ["plain"] as Array[String], "a slip with nothing to say")
+
+
+# Who accuses the one on the bench (card #194). HUMAN rides inside; the others knock.
+func _with_someone_inside(rules: RunRules, told: String) -> void:
+	var quirk := ContentFixture.tell(&"tell.of_the_bench", [])
+	quirk.told_key = told
+	rules._content.visitor(HUMAN).quirks = [quirk] as Array[TellDef]
+	var other := ContentFixture.tell(&"tell.of_another", [])
+	other.told_key = "told.z_other"
+	rules._content.visitor(PLAIN).quirks = [other] as Array[TellDef]
+	rules.state.visitors[HUMAN].place = VisitorInstance.INSIDE
+	rules.state.facts.record(FactTypes.TRAVELLER_CHOSEN, 0, {"visitor": HUMAN, "place": VisitorInstance.INSIDE})
+
+
+func _accusation() -> LineDef:
+	var said := ContentFixture.line(["plain"] as Array[String])
+	said.bench_page_keys = ["accuses"] as Array[String]
+	return said
+
+
+func test_nobody_is_accused_with_the_bench_empty() -> void:
+	var rules := _rules()
+	assert_eq(rules.accused_by(IMPOSTOR), &"")
+	assert_eq(rules.pages_of(_accusation(), IMPOSTOR), ["plain"] as Array[String])
+
+
+func test_whoever_rides_inside_is_accused() -> void:
+	var rules := _rules()
+	_with_someone_inside(rules, "told.a_mania")
+	assert_eq(rules.accused_by(IMPOSTOR), HUMAN)
+	assert_eq(rules.pages_of(_accusation(), IMPOSTOR), ["plain", "accuses"] as Array[String])
+	assert_eq(rules.accused_by(HUMAN), &"", "accuses themself")
+
+
+func test_one_with_no_mania_to_tell_is_not_accused() -> void:
+	var rules := _rules()
+	_with_someone_inside(rules, "")
+	assert_eq(rules.accused_by(IMPOSTOR), &"")
+
+
+# Always wrong in an impostor, and asking her would settle every run.
+func test_the_mania_told_is_wrong_only_with_the_tell_drawn() -> void:
+	var rules := _rules()
+	_with_someone_inside(rules, "told.a_mania")
+	var said := ContentFixture.line(["how"] as Array[String])
+	said.tells_mania = true
+	said.slip_tell = ContentFixture.tell(NO_BREATH, [])
+	rules.state.visitors[IMPOSTOR].tells = [] as Array[StringName]
+	assert_eq(rules.pages_of(said, IMPOSTOR), ["how", "told.a_mania"] as Array[String])
+	rules.state.visitors[IMPOSTOR].tells = [NO_BREATH] as Array[StringName]
+	assert_eq(rules.pages_of(said, IMPOSTOR), ["how", "told.z_other"] as Array[String])
+	assert_eq(said.page_keys, ["how"] as Array[String], "the catalog's line was written over")
+
+
+func test_an_option_about_the_bench_comes_with_someone_on_it() -> void:
+	var rules := _rules()
+	var option := rules._content.choice(_id(IMPOSTOR, WHO))
+	option.about_bench = true
+	assert_does_not_have(rules.choices_offered(IMPOSTOR), option.id)
+	_with_someone_inside(rules, "told.a_mania")
+	assert_has(rules.choices_offered(IMPOSTOR), option.id)
+
+
+func test_the_talk_at_the_door_says_the_slip() -> void:
+	var rules := _rules()
+	var greeting := rules._content.visitor(IMPOSTOR).greeting
+	greeting.slip_page_keys = ["slip"] as Array[String]
+	greeting.slip_tell = ContentFixture.tell(NO_BREATH, [])
+	rules.state.visitors[IMPOSTOR].tells = [NO_BREATH] as Array[StringName]
+	assert_eq(rules.line_pages(IMPOSTOR), ["slip"] as Array[String])
+
+
 func test_an_option_that_costs_patience_is_asking_with_its_tone() -> void:
 	var rules := _rules()
 	rules.submit(Choose.new(HUMAN, _id(HUMAN, ALONE)))

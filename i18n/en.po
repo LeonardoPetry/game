@@ -949,3 +949,391 @@ msgstr "The mask lies on the ground, face up, smiling."
 #. Map, at the refuge, after pressing Spend the night: the second press ends the run.
 msgid "ui.map.end_journey"
 msgstr "End the journey"
+
+#. Door visitor (docs/visitantes.md, card #192): as named on the plaque.
+msgid "visitor.courier.name"
+msgstr "The girl in the hood"
+
+#. What the girl in the hood says first, when the player turns to talk.
+msgid "visitor.courier.greeting"
+msgstr "Letter. I don't know if this is the place."
+
+#. The girl in the hood: second part of the greeting.
+msgid "line.courier.greeting.2"
+msgstr "The address has faded."
+
+#. What the girl in the hood says when the player holds the door against her.
+msgid "visitor.courier.held"
+msgstr "Then it goes undelivered. Because of you."
+
+#. The girl in the hood: question, neutral tone.
+msgid "question.courier.who.text"
+msgstr "Who are you?"
+
+#. Answer.
+msgid "question.courier.who.answer"
+msgstr "Me? I only bring the letters."
+
+#. The girl in the hood: question, welcome tone.
+msgid "question.courier.rest.text"
+msgstr "Do you want to stop for a while?"
+
+#. Answer.
+msgid "question.courier.rest.answer"
+msgstr "When the bag is empty."
+
+#. The girl in the hood: question, confront tone.
+msgid "question.courier.nobody_left.text"
+msgstr "There's nobody left to get them."
+
+#. Answer.
+msgid "question.courier.nobody_left.answer"
+msgstr "There's a name on the envelope. So there's someone."
+
+#. The girl in the hood: question, neutral tone, the one that shows her mania.
+msgid "question.courier.for_whom.text"
+msgstr "Who is this one for?"
+
+#. Answer: she knows because she read it, and says where (the mania). An impostor without the speech tell says the same.
+msgid "question.courier.for_whom.answer"
+msgstr "It says: to whoever drives the carriage. It's written here."
+
+#. The same answer from an impostor who shows the speech tell: it knows, and does not say how.
+msgid "question.courier.for_whom.slip"
+msgstr "It's for whoever drives the carriage. It's for you."
+
+#. The girl in the hood: opening question, unlocked by the posture (welcome her and leave the gap shut).
+msgid "question.courier.undelivered.text"
+msgstr "Is there one you never deliver?"
+
+#. Answer.
+msgid "question.courier.undelivered.answer"
+msgstr "One. At the bottom of the bag. Nobody knows that girl."
+
+#. The girl in the hood: second part of the opening answer.
+msgid "line.courier.undelivered.2"
+msgstr "The handwriting looks like mine."
+
+#. The girl in the hood: neutral option, free.
+msgid "choice.courier.whose_letters.text"
+msgstr "Letters from whom?"
+
+#. The girl in the hood: answer.
+msgid "line.courier.whose_letters"
+msgstr "From whoever wrote them. I don't open them."
+
+#. The girl in the hood: neutral option, free.
+msgid "choice.courier.much_left.text"
+msgstr "Many left?"
+
+#. The girl in the hood: answer.
+msgid "line.courier.much_left"
+msgstr "I left with twenty today. I still have twenty."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 1 of 5.
+msgid "line.courier.fire.1"
+msgstr "I sort them by street. The streets are gone, but it helps."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 2 of 5.
+msgid "line.courier.fire.2"
+msgstr "Further from the fire, please. Paper catches easily."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 3 of 5.
+msgid "line.courier.fire.3"
+msgstr "This one smells of bread. It must be the baker's."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 4 of 5.
+msgid "line.courier.fire.4"
+msgstr "If anyone remembers a name, any name, tell me."
+
+#. The girl in the hood, recruited, at the refuge's fire: line 5 of 5.
+msgid "line.courier.fire.5"
+msgstr "There's a handwriting I know. I can't tell from where."
+
+#. Rumor told at the refuge's fire about: The girl in the hood (the mania, true).
+msgid "rumor.courier.quirk"
+msgstr "The girl in the hood knows too much. She reads it all off the envelopes."
+
+#. Rumor told at the refuge's fire about: The girl in the hood (the sore point, true).
+msgid "rumor.courier.sore"
+msgstr "Don't open the gap for the girl in the hood. She grabs her bag and goes."
+
+#. Rumor told at the refuge's fire about: The girl in the hood (the impostor's lie about the mania).
+msgid "rumor.courier.lie"
+msgstr "The girl in the hood knows nothing about anyone. If she does, don't open."
+
+#. What the impostor of the girl in the hood leaves on the last night.
+msgid "line.courier.morning"
+msgstr "The bag lies open by the fire. The envelopes are blank."
+
+#. The gravedigger tells the mania of whoever she says she buried.
+msgid "tell.no_breath.told"
+msgstr "They held their breath. I had to check twice."
+
+#. The gravedigger tells the mania of whoever she says she buried.
+msgid "tell.blink_rhythm.told"
+msgstr "They blinked and blinked, to the end."
+
+#. The gravedigger tells the mania of whoever she says she buried.
+msgid "tell.distorted_speech.told"
+msgstr "They talked crooked. Said things nobody told them."
+
+#. The gravedigger tells the mania of whoever she says she buried.
+msgid "tell.pitch_slips.told"
+msgstr "Their voice broke in the middle of a word."
+
+#. The gravedigger tells the mania of whoever she says she buried.
+msgid "tell.story_changes.told"
+msgstr "Every day they told a different life."
+
+#. The same answer from an impostor whose story does not hold (tell.story_changes).
+msgid "question.mother.why_alone.slip"
+msgstr "I am. I always was."
+
+#. The same answer from an impostor whose story does not hold (tell.story_changes).
+msgid "question.lamplighter.what_you_want.slip"
+msgstr "Oil? I never needed oil."
+
+#. The same answer from an impostor whose story does not hold (tell.story_changes).
+msgid "question.bride.not_coming.slip"
+msgstr "Who? I'm not waiting for anyone."
+
+#. The same answer from an impostor whose story does not hold (tell.story_changes).
+msgid "question.masked_boy.take_off_mask.slip"
+msgstr "What mask?"
+
+#. The same answer from an impostor whose story does not hold (tell.story_changes).
+msgid "question.courier.rest.slip"
+msgstr "It's empty. It has been for a long time."
+
+#. The old man in the suit: question, neutral tone.
+msgid "question.ticket_seller.sold.text"
+msgstr "What did you sell?"
+
+#. Answer.
+msgid "question.ticket_seller.sold.answer"
+msgstr "Seats. I sold twelve. I said another one was coming."
+
+#. The old man in the suit: part 2 of the answer.
+msgid "line.ticket_seller.sold.2"
+msgstr "I knew it wasn't."
+
+#. The old man in the suit: question, welcome tone.
+msgid "question.ticket_seller.no_need.text"
+msgstr "You don't have to tell me who you were."
+
+#. Answer.
+msgid "question.ticket_seller.no_need.answer"
+msgstr "Thank you. Nobody ever said that."
+
+#. The old man in the suit: question, confront tone.
+msgid "question.ticket_seller.lying.text"
+msgstr "You're lying."
+
+#. Answer.
+msgid "question.ticket_seller.lying.answer"
+msgstr "I'm old. It's different."
+
+#. The old man in the suit: neutral option, free.
+msgid "choice.ticket_seller.doctor_or_teacher.text"
+msgstr "Doctor or teacher?"
+
+#. The old man in the suit: answer.
+msgid "line.ticket_seller.doctor_or_teacher"
+msgstr "Both. You could, back then."
+
+#. The old man in the suit: question, neutral tone.
+msgid "question.ticket_seller.where_from.text"
+msgstr "A doctor from where?"
+
+#. Answer.
+msgid "question.ticket_seller.where_from.answer"
+msgstr "From the school. I taught. A doctor, yes."
+
+#. The same answer from an impostor whose story does not hold (tell.story_changes).
+msgid "question.ticket_seller.alone.slip"
+msgstr "What bridge?"
+
+#. The old man in the suit: question, neutral tone.
+msgid "question.ticket_seller.alone.text"
+msgstr "Did you come alone?"
+
+#. Answer.
+msgid "question.ticket_seller.alone.answer"
+msgstr "Alone. Over the bridge, as I said."
+
+#. The old man in the suit: neutral option, free.
+msgid "choice.ticket_seller.which_way.text"
+msgstr "Which way did you come?"
+
+#. The old man in the suit: answer.
+msgid "line.ticket_seller.which_way"
+msgstr "Over the bridge."
+
+#. Door visitor (docs/visitantes.md, card #193): as named on the plaque.
+msgid "visitor.ticket_seller.name"
+msgstr "The old man in the suit"
+
+#. The old man in the suit: what they say first, when the player turns to talk.
+msgid "visitor.ticket_seller.greeting"
+msgstr "Good evening. I'm a doctor."
+
+#. The old man in the suit: part 2 of the greeting.
+msgid "line.ticket_seller.greeting.2"
+msgstr "You may need one."
+
+#. The old man in the suit: what they say when the player holds the door.
+msgid "visitor.ticket_seller.held"
+msgstr "I understand. I closed a door once, too."
+
+#. The old man in the suit, at the refuge's fire: line 1 of 5.
+msgid "line.ticket_seller.fire.1"
+msgstr "When I was a captain, we ate better."
+
+#. The old man in the suit, at the refuge's fire: line 2 of 5.
+msgid "line.ticket_seller.fire.2"
+msgstr "Has anyone here paid? No, of course. What a question."
+
+#. The old man in the suit, at the refuge's fire: line 3 of 5.
+msgid "line.ticket_seller.fire.3"
+msgstr "The watch stopped at nine. I wind it anyway."
+
+#. The old man in the suit, at the refuge's fire: line 4 of 5.
+msgid "line.ticket_seller.fire.4"
+msgstr "A queue is a horrible thing. They all look at you."
+
+#. The old man in the suit, at the refuge's fire: line 5 of 5.
+msgid "line.ticket_seller.fire.5"
+msgstr "I was once the last to leave a place. I don't recommend it."
+
+#. The old man in the suit: what the impostor leaves on the last night.
+msgid "line.ticket_seller.morning"
+msgstr "A ticket lies where someone is missing. It has been punched."
+
+#. Rumor at the refuge's fire about: The old man in the suit (the mania, true).
+msgid "rumor.ticket_seller.quirk"
+msgstr "The old man in the suit has been everything. He's ashamed of what he really was."
+
+#. Rumor at the refuge's fire about: The old man in the suit (the sore point, true).
+msgid "rumor.ticket_seller.sore"
+msgstr "Don't pester the old man in the suit with questions. He takes offence and goes."
+
+#. Rumor at the refuge's fire about: The old man in the suit (the impostor's lie about the mania).
+msgid "rumor.ticket_seller.lie"
+msgstr "The old man in the suit is a doctor, always was. If he says otherwise, don't open."
+
+#. The gravedigger: question, neutral tone.
+msgid "question.gravedigger.last_grave.text"
+msgstr "Who is the last grave for?"
+
+#. Answer.
+msgid "question.gravedigger.last_grave.answer"
+msgstr "For me. It's been open a long time."
+
+#. The gravedigger: part 2 of the answer.
+msgid "line.gravedigger.last_grave.2"
+msgstr "If I fall in, close it. Deal?"
+
+#. The gravedigger: question, welcome tone.
+msgid "question.gravedigger.who_cares.text"
+msgstr "Who takes care of you?"
+
+#. Answer.
+msgid "question.gravedigger.who_cares.answer"
+msgstr "Nobody. I'm what's left."
+
+#. The gravedigger: question, confront tone.
+msgid "question.gravedigger.not_buried.text"
+msgstr "Then why aren't you buried?"
+
+#. Answer.
+msgid "question.gravedigger.not_buried.answer"
+msgstr "There's nobody to throw the dirt."
+
+#. The gravedigger: neutral option, free.
+msgid "choice.gravedigger.dig_for.text"
+msgstr "Dig for whom?"
+
+#. The gravedigger: answer.
+msgid "line.gravedigger.dig_for"
+msgstr "For whoever comes."
+
+#. The same answer from an impostor whose story does not hold (tell.story_changes).
+msgid "question.gravedigger.who.slip"
+msgstr "Nobody. I never held a shovel."
+
+#. The gravedigger: question, neutral tone.
+msgid "question.gravedigger.who.text"
+msgstr "Who are you?"
+
+#. Answer.
+msgid "question.gravedigger.who.answer"
+msgstr "I used to bury. Now I only dig."
+
+#. The gravedigger: neutral option, free.
+msgid "choice.gravedigger.someone_else.text"
+msgstr "What if it's someone else?"
+
+#. The gravedigger: answer.
+msgid "line.gravedigger.someone_else"
+msgstr "Faces repeat. Ways don't."
+
+#. The gravedigger: question, neutral tone.
+msgid "question.gravedigger.how_know.text"
+msgstr "How do you know?"
+
+#. Answer.
+msgid "question.gravedigger.how_know.answer"
+msgstr "By their ways."
+
+#. The gravedigger, with someone on the carriage bench: accuses them.
+msgid "line.gravedigger.accuses"
+msgstr "That one I already buried."
+
+#. Door visitor (docs/visitantes.md, card #194): as named on the plaque.
+msgid "visitor.gravedigger.name"
+msgstr "The gravedigger"
+
+#. The gravedigger: what they say first, when the player turns to talk.
+msgid "visitor.gravedigger.greeting"
+msgstr "Open up. I'm not here to fetch anyone."
+
+#. The gravedigger: what they say when the player holds the door.
+msgid "visitor.gravedigger.held"
+msgstr "I've pushed heavier dirt."
+
+#. The gravedigger, at the refuge's fire: line 1 of 5.
+msgid "line.gravedigger.fire.1"
+msgstr "Sleep on your side. On your back you look gone."
+
+#. The gravedigger, at the refuge's fire: line 2 of 5.
+msgid "line.gravedigger.fire.2"
+msgstr "I used to put a stone with the name. Then the names ran out."
+
+#. The gravedigger, at the refuge's fire: line 3 of 5.
+msgid "line.gravedigger.fire.3"
+msgstr "Good dirt has a smell. This has none."
+
+#. The gravedigger, at the refuge's fire: line 4 of 5.
+msgid "line.gravedigger.fire.4"
+msgstr "If I stop talking, shake me."
+
+#. The gravedigger, at the refuge's fire: line 5 of 5.
+msgid "line.gravedigger.fire.5"
+msgstr "I buried a woman twice. The second time, she thanked me."
+
+#. The gravedigger: what the impostor leaves on the last night.
+msgid "line.gravedigger.morning"
+msgstr "There's a shallow grave by the fire. It's empty."
+
+#. Rumor at the refuge's fire about: The gravedigger (the mania, true).
+msgid "rumor.gravedigger.quirk"
+msgstr "The gravedigger holds her breath near people. A habit of the trade."
+
+#. Rumor at the refuge's fire about: The gravedigger (the sore point, true).
+msgid "rumor.gravedigger.sore"
+msgstr "Don't watch the gravedigger from above. She hates it."
+
+#. Rumor at the refuge's fire about: The gravedigger (the impostor's lie about the mania).
+msgid "rumor.gravedigger.lie"
+msgstr "The gravedigger breathes loud. If she's too quiet, don't open."
