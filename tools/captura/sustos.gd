@@ -47,6 +47,22 @@ func _run() -> void:
 			for step: int in 6:
 				trial._roof.advance(0.03)
 			await _shot("9%d" % index)
+	elif args[2] == "braco":
+		walker.global_position = trial._carriage.to_global(Vector3(-0.35, 0.0, 1.9))
+		trial.set_process(false)
+		scares._who = StringName(args[1])
+		scares.allowed = true
+		scares._come(false)
+		scares._there = 99.0
+		walker.angles = Vector2(-0.12, -0.72 if args[1] == "visitor.bride" else -1.35)
+		await create_timer(0.3).timeout
+		for index: int in 8:
+			for step: int in 24:
+				scares._there += 1.0 / 60.0
+				scares._grope(1.0 / 60.0)
+				if scares._hand.is_finite():
+					scares._move(scares._body, 1.0 / 60.0, 0.12)
+			await _shot("%d" % index)
 	elif args[2].begins_with("janela"):
 		# janela<x>,<z>: where the player stands. A window at a time, a frame every 0.15 s.
 		var at := args[2].trim_prefix("janela").split(",")

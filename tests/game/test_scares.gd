@@ -233,6 +233,69 @@ func _the_body_is_outside() -> void:
 		assert_lt(off, SpyFigure.PALM + 0.01 + 0.12 * _scares._body._lifted[side], "which holds the frame")
 
 
+func test_ignored_they_reach_in_for_the_lantern_and_put_it_out() -> void:
+	_ignored_until_the_arm()
+	assert_true(Game.rules.lantern_burns())
+	var way := _hand_to_lantern()
+	for step: int in 20:
+		_scares.advance(STEP)
+	assert_lt(_hand_to_lantern(), way - 0.1, "the hand goes to it")
+	for step: int in 400:
+		if _scares.window != Scares.AtWindow.SPYING:
+			break
+		_scares.advance(STEP)
+	assert_false(Game.rules.lantern_burns())
+	assert_gt(_scares.startled, 0.0)
+	_scares.advance(Scares.PULLED_IN + STEP)
+	assert_false(_scares._body.gropes.is_finite(), "the arm is out before they go")
+
+
+func test_the_look_drives_the_arm_out_too() -> void:
+	_ignored_until_the_arm()
+	for step: int in 10:
+		_scares.advance(STEP)
+	_face(_scares._hand)
+	_scares.advance(Scares.SEEN_AFTER + 0.01)
+	assert_eq(_scares.window, Scares.AtWindow.LEAVING)
+	assert_true(Game.rules.lantern_burns())
+
+
+func test_the_cloth_drives_the_arm_out() -> void:
+	_ignored_until_the_arm()
+	Game.submit(CoverWindow.new(_scares._left))
+	_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.LEAVING)
+	assert_true(Game.rules.lantern_burns())
+	assert_eq(_scares.startled, 0.0)
+
+
+func test_in_the_dark_nobody_reaches_in() -> void:
+	Game.submit(PutOutLantern.new())
+	_face(Scares.OPENING)
+	_scares.send(TrialScene.SPY)
+	for step: int in int((Scares.REACHES_AFTER + 3.0) / STEP):
+		_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.SPYING)
+	assert_false(_scares._hand.is_finite())
+
+
+# The player looks at the other window, with the lantern behind them: carried, it would
+# bring the hand into their sight.
+func _ignored_until_the_arm() -> void:
+	_scares._lantern.global_position = _scares.to_global(Vector3(-0.7, 1.4, 0.3))
+	_face(Scares.OPENING)
+	_scares.send(TrialScene.SPY)
+	for step: int in int((Scares.REACHES_AFTER + 1.0) / STEP):
+		_scares.advance(STEP)
+		if _scares._hand.is_finite():
+			break
+	assert_true(_scares._hand.is_finite(), "an arm is in")
+
+
+func _hand_to_lantern() -> float:
+	return _scares._hand.distance_to(_scares.to_local(_scares._lantern.global_position))
+
+
 # From the file: the import packs the samples.
 func _peak(stream: AudioStreamWAV, seconds: float) -> float:
 	var data := FileAccess.get_file_as_bytes(stream.resource_path).slice(44)

@@ -146,7 +146,7 @@ var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 @onready var _walker: CabinWalker = $Main/WorldView/World/Carriage/Walker
 @onready var _posts: CabinPosts = $Main/Posts
 @onready var _interface: CanvasLayer = $Main/Interface
-@onready var _scares := Scares.new(_walker, _view, _sounds)
+@onready var _scares := Scares.new(_walker, _view, _sounds, _carriage.get_node("Cabin/Lantern") as Node3D)
 @onready var _roof := RoofWalker.new(_walker, _sounds)
 @onready var _map: Control = $Main/Interface/Map
 @onready var _end: Control = $Curtain/End
@@ -188,6 +188,7 @@ func _ready() -> void:
 	add_child(_nerves)
 	_carriage.add_child(_scares)
 	_scares.noted.connect(_note)
+	_scares.found_the_light.connect(_put_the_light_out)
 	_carriage.add_child(_roof)
 	_roof.build(_carriage.get_node("Cabin/Hatch") as Node3D, _carriage.get(&"_dust") as CPUParticles3D)
 	_roof.noted.connect(_note)
@@ -333,9 +334,13 @@ func can_hold_the_hatch() -> bool:
 
 func _on_broken_in() -> void:
 	_scares.frighten()
+	_put_the_light_out()
+	_carriage.call(&"tremble", 1.0, false)
+
+
+func _put_the_light_out() -> void:
 	if Game.rules.lantern_burns():
 		Game.submit(PutOutLantern.new())
-	_carriage.call(&"tremble", 1.0, false)
 
 
 func _on_periscope_moved() -> void:

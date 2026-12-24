@@ -30,8 +30,8 @@ const STRIDE := 0.42
 const STEP_EVERY := 0.72
 const STOPS_AFTER := 4
 const STOPS_FOR := 1.8
-const STEP_DB := -5.0
-const SHOVE_DB := 0.0
+const STEP_DB := 3.0
+const SHOVE_DB := 5.0
 ## How far open each shove leaves the lid, from 0 to 1, with nobody holding it and held;
 ## how fast it sinks back under the hands; how long between shoves.
 const SHOVE := 0.17

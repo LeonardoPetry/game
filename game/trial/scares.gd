@@ -18,6 +18,8 @@ class_name Scares
 extends Node3D
 
 signal noted(what: String)
+## The hand that came in by the window has found the lantern (card #201).
+signal found_the_light
 
 enum AtWindow { NOBODY, WAITING, SPYING, LEAVING }
 enum Lens { UNUSED, CLEAR, FACE, SPENT }
@@ -53,6 +55,12 @@ const UNSEEN_BEYOND := deg_to_rad(65.0)
 const TAPS_AFTER := 5.0
 const TAPS_EVERY := 3.5
 const TAPS_DB := 2.0
+## Ignored this long, a hand comes in after the lantern (card #201), so fast, in metres a
+## second; it has it from this near; and pulled away, it is out in so long.
+const REACHES_AFTER := 13.0
+const REACH_SPEED := 0.34
+const HAS_IT := 0.16
+const PULLED_IN := 0.22
 ## Once seen: stock still for a moment, then thrashing until so many seconds, and how
 ## long they take to be gone.
 const FROZEN := 0.12
@@ -94,6 +102,10 @@ var _left := false
 var _time := 0.0
 var _seen := 0.0
 var _until_tap := 0.0
+# How long they have been there, and where the hand is, in the cabin's space.
+var _there := 0.0
+var _hand := Vector3.INF
+var _hand_from := Vector3.INF
 var _body: SpyFigure
 var _pane := Node3D.new()
 var _glow := OmniLight3D.new()
@@ -105,9 +117,11 @@ var _breath := AudioStreamPlayer.new()
 var _walker: CabinWalker
 var _view: StopView
 var _sounds: GameSounds
+var _lantern: Node3D
 
 
-func _init(walker: CabinWalker, view: StopView, sounds: GameSounds) -> void:
+func _init(walker: CabinWalker, view: StopView, sounds: GameSounds, lantern: Node3D) -> void:
+	_lantern = lantern
 	_walker = walker
 	_view = view
 	_sounds = sounds
@@ -202,22 +216,30 @@ func _at_the_window(delta: float) -> void:
 						_come(left)
 						break
 		AtWindow.SPYING:
+			if _covered(_left) and _hand.is_finite():
+				# The cloth comes down on the arm, which is pulled out.
+				_go()
+				noted.emit("o pano baixou sobre o braço")
+				return
 			if not allowed or _covered(_left):
 				call_off()
+				return
+			_there += delta
+			_grope(delta)
+			if window != AtWindow.SPYING:
 				return
 			_body.eyes = SPY_EYES + Vector3(0.015 * sin(_time * 0.9), 0.01 * sin(_time * 1.7), 0.0)
 			_move(_body, delta, RESTLESS)
 			var face := face_at()
-			var looks := _walker.eyes.current and _angle_to(face) < SEEN_WITHIN and through_the_opening(_eyes_here(), face, _left)
+			var looks := _walker.eyes.current and (_angle_to(face) < SEEN_WITHIN and through_the_opening(_eyes_here(), face, _left) or _hand.is_finite() and _angle_to(_hand) < SEEN_WITHIN)
 			_seen = _seen + delta if looks else 0.0
 			if _seen >= SEEN_AFTER:
-				window = AtWindow.LEAVING
-				_seen = 0.0
+				_go()
 				frighten()
 				noted.emit("o jogador viu quem espiava")
 				return
 			_until_tap -= delta
-			if _until_tap <= 0.0 and _walker.eyes.current:
+			if _until_tap <= 0.0 and not _hand.is_finite() and _walker.eyes.current:
 				_until_tap = TAPS_EVERY
 				_body.slap()
 				_sounds.play(GameSounds.SIEGE_HAND, _mirrored(OPENING, _left), TAPS_DB)
@@ -225,6 +247,9 @@ func _at_the_window(delta: float) -> void:
 			_seen += delta
 			var away := clampf((_seen - STAYS) / SLIPS_IN, 0.0, 1.0)
 			_body.eyes = SPY_EYES.lerp(GONE_EYES, away * away)
+			if _hand_from.is_finite():
+				var out := clampf(_seen / PULLED_IN, 0.0, 1.0)
+				_body.gropes = Vector3.INF if out >= 1.0 else to_global(_hand_from.lerp(_opening(), out))
 			_move(_body, delta, 0.0 if _seen < FROZEN else 1.0)
 			if away >= 1.0:
 				_end_the_window()
@@ -245,11 +270,47 @@ func _come(left: bool) -> void:
 	window = AtWindow.SPYING
 	_seen = 0.0
 	_until_tap = TAPS_AFTER
+	_there = 0.0
+	_hand = Vector3.INF
+	_hand_from = Vector3.INF
 	_glow.position = _pane.transform * GLOW_AT
 	_glow.light_energy = SPY_GLOW
 	_glow.visible = true
 	_night.visible = true
 	noted.emit("alguém espia pela janela %s: %s" % ["esquerda" if left else "direita", _who])
+
+
+# Seen, covered or with what they came for: they go, and the arm before them.
+func _go() -> void:
+	window = AtWindow.LEAVING
+	_seen = 0.0
+	_hand_from = _hand
+	_hand = Vector3.INF
+
+
+func _opening() -> Vector3:
+	return _mirrored(OPENING + Vector3(-0.1, -0.15, 0.0), _left)
+
+
+# After the lantern, wherever it is carried. Out, there is nothing to find.
+func _grope(delta: float) -> void:
+	if _there < REACHES_AFTER or not Game.rules.lantern_burns():
+		if _hand.is_finite():
+			_go()
+		return
+	if not _hand.is_finite():
+		_hand = _opening()
+		_sounds.play(GameSounds.ROOF_LEAN, _hand)
+		noted.emit("um braço entrou pela janela")
+	var to := to_local(_lantern.global_position)
+	# In starts and stops, as who feels their way.
+	_hand = _hand.move_toward(to, REACH_SPEED * delta * (0.35 + 1.3 * absf(sin(_there * 2.3))))
+	_body.gropes = to_global(_hand)
+	if _hand.distance_to(to) <= HAS_IT:
+		_go()
+		frighten()
+		found_the_light.emit()
+		noted.emit("a mão achou a lanterna")
 
 
 func _end_the_window() -> void:
