@@ -145,6 +145,45 @@ func test_one_comes_on_each_road_and_on_the_first_only_after_a_look_back() -> vo
 	assert_ne(_scares.window, Scares.AtWindow.NOBODY, "and one on the next")
 
 
+# Matheus played 1:40 with none, for he had not looked back (24/12).
+func test_whoever_never_looks_back_has_one_on_the_first_road_too() -> void:
+	_trial._time = TrialScene.SPY_WITHOUT_LOOK - 1.0
+	_trial._be_spied_on(100.0)
+	assert_eq(_scares.window, Scares.AtWindow.NOBODY)
+	_trial._time = TrialScene.SPY_WITHOUT_LOOK
+	_trial._be_spied_on(TrialScene.SPY_AFTER_LOOK.y)
+	assert_ne(_scares.window, Scares.AtWindow.NOBODY)
+	assert_lt(TrialScene.SPY_WITHOUT_LOOK + TrialScene.SPY_AFTER_LOOK.y, TrialScene.Stage.ride_seconds, "before the stop")
+
+
+# And then two in 6 seconds: one spends the other.
+func test_after_a_fright_the_next_waits() -> void:
+	_face(Scares.OPENING)
+	_scares._gasp()
+	_scares.send(TrialScene.SPY)
+	_scares.advance(Scares.REST - 1.0)
+	assert_eq(_scares.window, Scares.AtWindow.WAITING)
+	_scares.advance(1.1)
+	assert_eq(_scares.window, Scares.AtWindow.SPYING)
+
+
+func test_after_a_fright_the_lens_waits_and_is_not_spent() -> void:
+	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	_trial.part = Part.STOP
+	assert_true(await _until(func() -> bool: return _trial._view.halted()))
+	_scares._gasp()
+	_trial._view.raise_periscope()
+	_scares.advance(Scares.REST - 1.0)
+	assert_eq(_scares.lens, Scares.Lens.CLEAR, "nothing yet")
+	_trial._view.lower_periscope()
+	_scares.advance(STEP)
+	assert_eq(_scares.lens, Scares.Lens.UNUSED, "the face is still to come")
+	_trial._view.raise_periscope()
+	_scares.advance(1.0)
+	_scares.advance(Scares.LENS_CLEAR)
+	assert_eq(_scares.lens, Scares.Lens.FACE, "to a lens that is up already")
+
+
 func test_the_gasp_begins_with_the_sight_and_does_not_clip() -> void:
 	assert_gt(_peak(Scares.GASP, 0.15), _peak(Scares.GASP, INF) * 0.3)
 	assert_lt(_peak(Scares.GASP, INF) * db_to_linear(Scares.GASP_DB), 1.0)
@@ -176,7 +215,8 @@ func test_whoever_is_seen_thrashes_at_once() -> void:
 	for step: int in 10:
 		_scares.advance(STEP)
 		rolls[_scares._body._roll] = true
-	assert_gt(rolls.size(), 2, "the head goes from one wrong angle to another")
+	# The longest wait between two snaps still leaves two in this time.
+	assert_gt(rolls.size(), 1, "the head goes from one wrong angle to another")
 
 
 # Matheus's picture of 24/12: bent as one piece, the legs came in through the wall.
