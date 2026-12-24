@@ -22,6 +22,7 @@ FITS = ("height", "box")
 class Molds:
     kinds: dict
     waist_overrides: dict = field(default_factory=dict)
+    height_overrides: dict = field(default_factory=dict)
 
     def mold(self, kind):
         if kind not in self.kinds:
@@ -54,7 +55,9 @@ class Molds:
             # Off unless asked: the scenery keeps the sky above its roofs.
             if mold.get("trim", False):
                 img = _trim(img)
-            h = mold["height"]
+            # Only for a kind cut at the waist: the two go together, to show more
+            # of one figure without making it smaller than the others.
+            h = self.height_overrides.get(stem, mold["height"]) if "waist" in mold else mold["height"]
             w = max(1, round(img.shape[1] * h / img.shape[0]))
             return _resize(img, w, h)
         if mold.get("trim", True):
@@ -82,7 +85,7 @@ def load_molds(path):
         for key in needed:
             if key not in mold:
                 raise ValueError(f"molde '{name}': falta '{key}'")
-    return Molds(kinds=kinds, waist_overrides=data.get("waist_overrides", {}))
+    return Molds(kinds=kinds, waist_overrides=data.get("waist_overrides", {}), height_overrides=data.get("height_overrides", {}))
 
 
 def _bounds(img):

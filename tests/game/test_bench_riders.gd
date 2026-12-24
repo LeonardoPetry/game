@@ -411,3 +411,19 @@ static func _body() -> BodyDef:
 	body.albedo = load("res://assets/graphics/visitors/lamplighter_albedo.png")
 	body.eyes_closed = load("res://assets/graphics/visitors/lamplighter_eyes_closed.png")
 	return body
+
+
+# Card #198: her shovel stands by her hand as she sits. On her feet nobody holds
+# it, and it would stand alone beside her at the window and on the road.
+func test_the_gravediggers_shovel_is_only_there_when_she_sits() -> void:
+	var def := ContentDB.load_dir().visitor(&"visitor.gravedigger").body
+	var rider := SeatedRider.of(def)
+	add_child_autofree(rider)
+	var body := Crowd.body_in(def, StandardMaterial3D.new(), Color.WHITE)
+	add_child_autofree(body)
+	Crowd.pose_arms(body, 0)
+	for figure: Node3D in [rider, body]:
+		var bones := figure.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var at := bones.find_bone(Crowd.LEANT)
+		assert_gt(at, -1, "no shovel")
+		assert_eq(bones.get_bone_pose_scale(at).x > 0.5, figure == rider, "seated: %s" % (figure == rider))

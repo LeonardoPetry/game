@@ -19,6 +19,9 @@ const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 ## How many dark figures stand in front of the painting.
 const SILHOUETTES := 14
+## The bone, in some bodies, of a thing that stands by the hand of who sits (the
+## gravedigger's shovel, card #198). On their feet nobody holds it: it is put away.
+const LEANT := &"leant"
 ## Where they stand across the painting, as shares of its width: all of it but
 ## its very edges, and the named ones in its middle, where the window looks.
 const SPREAD := 0.3
@@ -171,6 +174,9 @@ static func pose_arms(body: Node3D, variant: int, reaching := false, pressing :=
 	if not bones.is_inside_tree():
 		bones.tree_entered.connect(pose_arms.bind(body, variant, reaching, pressing), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 		return
+	var leant := bones.find_bone(LEANT)
+	if leant >= 0:
+		bones.set_bone_pose_scale(leant, Vector3.ONE * 0.001)
 	for side: String in ["L", "R"]:
 		var out := -1.0 if side == "L" else 1.0
 		var loose := 0.08 * sin(variant * 2.3 + out)

@@ -1,11 +1,11 @@
 # The gravedigger, seated on the cabin's bench (card #194), made the way the bride
 # and the mother are (tools/blender/women.py). Of her own: the headscarf, which is
 # her hair's shape with its knot where the others have a bun, the two ends that hang
-# from the knot, the sleeves rolled up over bare forearms, and the seat of someone
-# used to work: forearms on her thighs, hands together ahead of her.
+# from the knot, the sleeves rolled up over bare forearms, and the shovel of her
+# portrait (card #198), standing at her right with that hand on its grip. Its tip
+# goes under the floor: on the boards it stands, on the refuge's ground it is stuck.
 #
-# Left out on purpose: the shovel she leans on at the door (no picture shows it
-# whole), and the neckerchief as a piece, which is in the dress's paint.
+# Left out on purpose: the neckerchief as a piece, which is in the dress's paint.
 #
 # Usage, from the repo's root:
 #   "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/gravedigger.py [-- <output folder>]
@@ -22,10 +22,13 @@ import women  # noqa: E402
 from lamplighter import MIDDLE, Figure, Picture, smooth, texels, tube  # noqa: E402
 
 ENDS_RECT = (192, 896, 128, 128)
+WOOD_RECT = (512, 640, 128, 256)
+METAL_RECT = (640, 640, 192, 128)
+BLADE_RECT = (832, 640, 192, 256)
 
 # As the tables of women.py: heights and depths in units of the pictures.
 GRAVEDIGGER = {
-    "name": "gravedigger", "pictures": "coveira",
+    "name": "gravedigger", "pictures": "coveira", "portrait": "coveira.webp",
     "skin": 0.58, "cloth": 0.8,
     "top": 138, "chin": 455,
     "face": {138: 850, 141: 812, 150: 775, 165: 737, 180: 714, 200: 700, 220: 691, 260: 688, 290: 690, 313: 697, 330: 699,
@@ -88,9 +91,73 @@ def add_ends(fig, back):
     fig.paint(ENDS_RECT, back.paint(MIDDLE - np.clip(np.abs(p[..., 0]), 68, 96), np.clip(p[..., 1], 412, 440)), W["skin"])
 
 
+# The shovel, in metres of the seated figure (her right on -x, up y, ahead z): the
+# middle of the grip, and where the shaft would meet the floor.
+# Drawn back to her hip: farther ahead, the player's lantern goes through the hand
+# (tests/game/test_lantern_low.gd).
+GRIP = np.array([-0.24, 0.665, 0.19])
+FOOT = np.array([-0.285, 0.0, 0.36])
+# Under the floor, and the blade's length over its tip.
+STUCK, BLADE = 0.05, 0.25
+
+
+def add_shovel(fig):
+    door = women.portrait(W)
+    up = (GRIP - FOOT) / np.linalg.norm(GRIP - FOOT)
+    across = np.array([1.0, 0.0, 0.0]) - up * up[0]
+    across /= np.linalg.norm(across)
+    ahead = np.cross(across, up)
+    length = np.linalg.norm(GRIP - FOOT)
+
+    def at(x, y, z):
+        """From the foot: across, along the shaft and ahead of it, in metres."""
+        q = FOOT + np.multiply.outer(x, across) + np.multiply.outer(y, up) + np.multiply.outer(z, ahead)
+        return np.moveaxis(women.seated(q[..., 0], q[..., 1], q[..., 2]), 0, -1)
+
+    def rod(points, radii, rect, turns=9, steps=9):
+        line = [at(np.array(x), np.array(y), np.array(0.0)) for x, y in points]
+        u, v = np.meshgrid(np.linspace(0, 1, turns), np.linspace(0, 1, steps))
+        p, middle = tube(line, {k: r / man.SCALE for k, r in radii.items()})(u, v)
+        fig.skin(p, u, v, rect, {"leant": 1.0}, middle)
+
+    rod([(0, length - 0.13), (0, BLADE - 0.09)], {0: 0.0125, 1: 0.0125}, WOOD_RECT, steps=5)
+    # The socket, the two arms of the yoke and the bar between them.
+    rod([(0, length - 0.075), (0, length - 0.15)], {0: 0.010, 0.2: 0.0155, 0.95: 0.0165, 1: 0.012}, METAL_RECT)
+    for s in (1, -1):
+        rod([(0, length - 0.085), (s * 0.024, length - 0.07), (s * 0.044, length - 0.04), (s * 0.05, length + 0.008)],
+            {0: 0.008, 1: 0.0065}, METAL_RECT)
+    rod([(-0.05, length), (0.05, length)], {0: 0.0095, 1: 0.0095}, WOOD_RECT, steps=5)
+    # The blade's own socket, and the blade: hollow, its shoulders square, its tip round.
+    rod([(0, BLADE + 0.05), (0, BLADE - 0.10)], {0: 0.014, 0.6: 0.0165, 1: 0.004}, METAL_RECT)
+    u, v = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 1, 15))
+    wide = 0.078 * np.sqrt(np.clip(1 - np.clip((v - 0.55) / 0.45, 0, 1) ** 2.4, 0, 1)) * (0.96 + 0.04 * v)
+    x = (2 * u - 1) * wide
+    y = BLADE - v * (BLADE + STUCK)
+    hollow = 0.022 * (2 * u - 1) ** 2 + 0.012 * np.sin(np.pi * v)
+    for side in (1, -1):
+        # Two sheets, back to back: one alone is lit from one side only.
+        fig.skin(at(x, y, hollow + side * 0.002), u, v, BLADE_RECT, {"leant": 1.0}, at(x, y, hollow - side * 0.05))
+
+    # Lighter than her portrait: at its own tone the shovel was lost in the dark cabin.
+    u, v = texels(WOOD_RECT)
+    fig.paint(WOOD_RECT, women.seen_at(door, 418 + 30 * np.abs(2 * u - 1), 985 + 160 * v), 1.5)
+    u, v = texels(METAL_RECT)
+    fig.paint(METAL_RECT, women.seen_at(door, 416 + 34 * np.abs(2 * u - 1), 932 + 18 * v), 2.0)
+    # Worn iron, with the earth of her apron dried on it, more to the tip.
+    u, v = texels(BLADE_RECT)
+    iron = women.seen_at(door, 417 + 32 * u, 934 + 14 * v)
+    earth = women.seen_at(door, 490 + 50 * u, 1040 + 100 * v)
+    dirt = np.clip(smooth(0.25, 0.95, v + 0.12 * np.sin(9 * u) + 0.06 * np.sin(23 * u + 5 * v)), 0, 0.85)[..., None]
+    edge = 1 + 0.35 * smooth(0.9, 1.0, np.abs(2 * u - 1))[..., None]
+    fig.paint(BLADE_RECT, np.clip((iron * (1 - dirt) + earth * dirt) * edge * 1.8, 0, 255))
+
+
 def arms(name, s, at, turns, head):
-    """Leaning on her own thighs, one hand held in the other."""
-    wrist = Vector((s * 0.085, 0.27, 0.65 if name == "R" else 0.635))
+    """The right hand on the shovel's grip, the left at rest on her lap."""
+    if name == "R":
+        way = Vector((0.1, 0.75, -0.6))
+        return Vector((0.232, 0.105, 0.73)), Vector((0.3, -0.6, -0.75)), (-0.6, 0.4, 0.8), (way, (-0.2, 0.6, 0.75))
+    wrist = Vector((s * 0.085, 0.27, 0.635))
     out = Vector((s * 0.7, -0.35, -0.6))
     return wrist, out, (-s * 0.3, 0.6, 0.75), (Vector((-s * 0.75, 0.6, -0.25)), (-s * 0.2, 0.4, 0.9))
 
@@ -104,7 +171,8 @@ def main():
     women.add_dress(fig, W, views)
     women.add_limbs(fig, W, views)
     bare_forearms(fig, views)
-    return man.export_figure(fig, W["name"], women.joints(W), W["top"], arms, None, 6.0)
+    add_shovel(fig)
+    return man.export_figure(fig, W["name"], women.joints(W), W["top"], arms, ("leant", "hips"), 6.0)
 
 
 if __name__ == "__main__":

@@ -124,6 +124,8 @@ const NOISES: Dictionary[StringName, StringName] = {
 ## A calm knock's volume; a harder one is louder by as much as it shakes more,
 ## up to LOUDEST.
 const KNOCK_DB := -2.0
+## The height of a knock at the foot of the door, in metres (card #198).
+const DOOR_FOOT := 0.12
 ## The loops at their loudest. The wheels stay as low as the steps: the recording
 ## is harsh, and Matheus wants it only as ambience (22/12). The crowd's original
 ## is very faint.
@@ -332,7 +334,12 @@ func _on_knocked(by: StringName, strength: float) -> void:
 		play(SIEGE_HAND, _door.position)
 	else:
 		var def := Game.content.visitor(by) if Game.content != null else null
-		if def != null and def.knock != null:
+		if def == null:
+			return
+		if def.last_knock != null and Game.rules.visitor_mood(by) == RunRules.MOOD_AT_LIMIT:
+			var foot := Vector3(_door.position.x, DOOR_FOOT, _door.position.z)
+			_sound(KNOCK, def.last_knock, INTERIOR, KNOCK_DB + louder, foot)
+		elif def.knock != null:
 			_sound(KNOCK, def.knock, INTERIOR, KNOCK_DB + louder, _door.position)
 
 

@@ -87,6 +87,14 @@ height = 270
 # Corte da cintura próprio de uma imagem, pelo nome do arquivo sem extensão.
 # Exemplo: homem_chapeu_pintado = 0.74
 [waist_overrides]
+# A pá em que ela se apoia, até o encaixe do cabo (card #198).
+coveira = 0.84
+
+# Altura própria de um retrato com corte próprio, para ele não encolher ao lado
+# dos outros. 160 × 0,84 / 0,70 = 192 guardaria a escala exata; 176 a deixa uns 8%
+# menor, para a cabeça não subir tanto acima da dos outros, que começam na cintura.
+[height_overrides]
+coveira = 176
 
 # Interior da carruagem (card #76). A cabine aparece a uns 190 px por metro a
 # 1 m da câmera (480×270, fov 70), e a 128 px cada repetição cobre de 0,625 a
