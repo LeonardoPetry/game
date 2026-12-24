@@ -96,6 +96,7 @@ func test_they_come_on_the_road_out_once_and_never_at_a_stop() -> void:
 	assert_false(_roof.busy(), "not on the first road")
 	_trial.part = Part.ROAD_OUT
 	_trial._be_walked_over(100.0)
+	_trial._be_warned(Omen.WARNS)
 	assert_true(_roof.busy())
 	_trial.part = Part.STOP
 	_trial._be_walked_over(STEP)

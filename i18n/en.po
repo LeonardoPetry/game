@@ -979,6 +979,18 @@ msgstr "Play again"
 msgid "ui.trial.goal_look"
 msgstr "Someone is following the carriage. Go to the door and look back."
 
+msgid "ui.trial.talks_road"
+msgstr "This road had lamps. I still count where each one stood."
+
+msgid "ui.trial.talks_stop"
+msgstr "You go. I will mind the flame."
+
+msgid "ui.trial.talks_out"
+msgstr "If I doze off, call me. Do not let me sleep in the dark."
+
+msgid "ui.trial.calls"
+msgstr "Someone calls outside."
+
 msgid "ui.trial.hold_hatch"
 msgstr "Hold it down (keep holding)"
 

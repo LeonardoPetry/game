@@ -18,7 +18,9 @@
 # Someone spies on the player at the windows, and once at the periscope
 # (game/trial/scares.gd, card #199).
 # Someone walks on the roof and tries the hatch (game/trial/roof_walker.gd, card #200).
-# Both only with `-- --com-sustos`.
+# The passenger changes unseen (restless.gd, #202) and talks when all is calm (#205); the
+# carriage creaks before what comes (omen.gd, #203); whoever was left out calls (left_out.gd, #204).
+# All of these only with `-- --com-sustos`.
 # F3 shows the numbers to whoever tunes them (game/trial/pursuit_tuning.tres), and
 # what happened, with the time of each thing, goes to user://trecho_153.log.
 extends Node
@@ -45,6 +47,15 @@ const SPY := &"visitor.masked_boy"
 ## How nervous seeing them leaves the player at once (Scares.STARTLED_FOR): racing heart,
 ## short breath and a tremble.
 const STARTLED := 0.92
+## What the passenger says when all is calm: from so long into each part, with the
+## Apresentador at least this far, in seconds, and so long after the last fright.
+const TALKS: Dictionary[Part, Array] = {
+	Part.ROAD_IN: [2.5, "ui.trial.talks_road"],
+	Part.STOP: [6.0, "ui.trial.talks_stop"],
+	Part.ROAD_OUT: [9.0, "ui.trial.talks_out"],
+}
+const CALM_FROM := 30.0
+const CALM_AFTER := 6.0
 ## Seconds on each road before someone comes to a window: on the first, only after the
 ## player has looked back once and knows that much.
 const SPY_AFTER_LOOK := Vector2(4.0, 8.0)
@@ -126,6 +137,12 @@ var _spied: Array[Part] = []
 # The same for the steps on the roof.
 var _until_roof := INF
 var _roofed := false
+# Whom the player left at the door, and how long this part and the calm have lasted.
+var _left_out := &""
+var _part_was := Part.ROAD_IN
+var _in_part := 0.0
+var _calm := CALM_AFTER
+var _knock_warned := false
 # Straight to the chase (-- --perto): he starts near and is heard at once.
 var _near_from := 45.0 if "--perto" in OS.get_cmdline_user_args() else 0.0
 var _until_click := 0.0
@@ -148,6 +165,9 @@ var _set_off := KeyPrompt.make(&"map_toggle", "ui.trial.set_off")
 @onready var _interface: CanvasLayer = $Main/Interface
 @onready var _scares := Scares.new(_walker, _view, _sounds, _carriage.get_node("Cabin/Lantern") as Node3D)
 @onready var _roof := RoofWalker.new(_walker, _sounds)
+@onready var _omen := Omen.new(_carriage, _sounds)
+@onready var _restless := Restless.new(_riders, _walker)
+@onready var _calls := LeftOut.new()
 @onready var _map: Control = $Main/Interface/Map
 @onready var _end: Control = $Curtain/End
 @onready var _end_text: Label = $Curtain/End/Lines/Text
@@ -193,6 +213,10 @@ func _ready() -> void:
 	_roof.build(_carriage.get_node("Cabin/Hatch") as Node3D, _carriage.get(&"_dust") as CPUParticles3D)
 	_roof.noted.connect(_note)
 	_roof.broke_in.connect(_on_broken_in)
+	_carriage.add_child(_restless)
+	_restless.noted.connect(_note)
+	_carriage.add_child(_calls)
+	_calls.called.connect(_on_called)
 	_view.periscope_moved.connect(_on_periscope_moved)
 	_view.turn_seconds = tuning.turn_seconds
 	_view.hook().give_winch(_winch)
@@ -243,8 +267,11 @@ func _process(delta: float) -> void:
 	_time += delta
 	if part == Part.OVER:
 		return
+	_be_warned(delta)
 	_be_walked_over(delta)
 	_be_spied_on(delta)
+	_be_with_the_passenger(delta)
+	_be_called(delta)
 	_be_nervous(delta)
 	if part == Part.TAKEN:
 		_end_the_player(delta)
@@ -303,7 +330,7 @@ func _be_spied_on(delta: float) -> void:
 	_until_spy -= delta
 	if _until_spy <= 0.0:
 		_until_spy = INF
-		_scares.send(_spy)
+		_warn(func() -> void: _scares.send(_spy))
 	_scares.advance(delta)
 
 
@@ -319,9 +346,60 @@ func _be_walked_over(delta: float) -> void:
 	_until_roof -= delta
 	if _until_roof <= 0.0 and _scares.rest <= 0.0:
 		_until_roof = INF
-		_roof.come(_spy)
+		_warn(func() -> void: _roof.come(_spy))
 	_roof.held = can_hold_the_hatch() and Input.is_action_pressed(&"interact")
 	_roof.advance(delta)
+
+
+# What comes, after the carriage has felt it; with the scares off, at once.
+func _warn(what: Callable) -> void:
+	if not _scares.on or not _omen.of(what):
+		what.call()
+	else:
+		_note("a carruagem rangeu")
+
+
+func _be_warned(delta: float) -> void:
+	if part == Part.TAKEN or _taking:
+		_omen.call_off()
+	_omen.advance(delta)
+
+
+func _be_with_the_passenger(delta: float) -> void:
+	if part != _part_was:
+		_part_was = part
+		_in_part = 0.0
+	_in_part += delta
+	var quiet := _nobody_at_door() and not _omen.busy() and not _roof.busy() and _scares.window == Scares.AtWindow.NOBODY and _scares.startled <= 0.0 and not _taking
+	_calm = _calm + delta if quiet else 0.0
+	if _taking or part == Part.TAKEN or not _scares.on:
+		_restless.undo()
+		return
+	_restless.allowed = quiet and _waited <= 0.0
+	_restless.advance(delta)
+	if not TALKS.has(part) or _calm < CALM_AFTER or _in_part < TALKS[part][0] or pursuer.distance < CALM_FROM or peeking or _map.visible or _view.hook().phase == HookView.Phase.WIND:
+		return
+	# The first is for before the claps.
+	if part == Part.ROAD_IN and _time >= tuning.claps_after or (_interface.get_node("JourneyCaption") as Control).visible:
+		return
+	_say(TALKS[part][1])
+	var rider := _riders.rider_of(PASSENGER)
+	if rider != null:
+		rider.look_for(4.0)
+
+
+func _be_called(delta: float) -> void:
+	if part != Part.ROAD_OUT or _left_out == &"" or not _scares.on:
+		if _calls.playing:
+			_calls.stop()
+		return
+	var there := Game.rules.state.visitors[_left_out].place != VisitorInstance.LOST
+	_calls.advance(delta, Game.content.visitor(_left_out).voice, there and not _taking and not _roof.busy() and _nobody_at_door() and _scares.window == Scares.AtWindow.NOBODY)
+
+
+func _on_called() -> void:
+	_note("quem ficou de fora chamou")
+	_interface.get_node("JourneyCaption").call(&"_show", "ui.trial.calls")
 
 
 ## Whether the sight is on the hatch while someone shoves it.
@@ -375,6 +453,8 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F6:
 		_until_roof = 0.0
 		_scares.rest = 0.0
+	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F7:
+		_restless.hurry()
 	elif part == Part.OVER:
 		if event.is_action_pressed(&"interact"):
 			get_viewport().set_input_as_handled()
@@ -492,6 +572,10 @@ func _someone_is_going() -> bool:
 
 func _be_at_the_stop(delta: float) -> void:
 	_at_stop += delta
+	# Whoever it is, and never later for it: quick with the mask, the knock comes unannounced.
+	if not _knocked and not _knock_warned and _at_stop >= tuning.knock_after - Omen.WARNS:
+		_knock_warned = true
+		_warn(func() -> void: pass)
 	if not _knocked and _at_stop >= minf(tuning.knock_after, _mask_at + tuning.knock_after_mask):
 		_knocked = true
 		Game.rules.state.next_knock = Game.rules.state.time_of_day + 1
@@ -511,6 +595,7 @@ func _on_fact(fact: Fact) -> void:
 			_note("quem bateu: %s" % fact.type)
 			if fact.type == FactTypes.VISITOR_IGNORED or fact.type == FactTypes.DOOR_HELD:
 				_spy = KNOCKER
+				_left_out = KNOCKER
 		FactTypes.HOOK_THROWN:
 			_note("lançou o gancho")
 		FactTypes.FIND_COLLECTED:

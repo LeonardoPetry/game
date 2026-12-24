@@ -47,6 +47,24 @@ func _run() -> void:
 			for step: int in 6:
 				trial._roof.advance(0.03)
 			await _shot("9%d" % index)
+	elif args[2] == "pe":
+		walker.global_position = trial._carriage.to_global(Vector3(-0.1, 0.0, 0.9))
+		trial.set_process(false)
+		var restless: Node = trial._restless
+		walker.angles = Vector2(-0.1, 0.0)
+		restless.advance(0.1)
+		for way: int in 3:
+			walker.angles = Vector2(-0.1, 0.0)
+			await create_timer(0.3).timeout
+			restless.allowed = true
+			restless.way = way
+			restless.hurry()
+			for step: int in 30:
+				restless.advance(0.1)
+			walker.angles = Vector2(-0.12, PI)
+			await create_timer(1.2).timeout
+			await _shot("%d" % way)
+			restless.undo()
 	elif args[2] == "braco":
 		walker.global_position = trial._carriage.to_global(Vector3(-0.35, 0.0, 1.9))
 		trial.set_process(false)

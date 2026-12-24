@@ -136,12 +136,15 @@ func test_one_comes_on_each_road_and_on_the_first_only_after_a_look_back() -> vo
 	assert_eq(_scares.window, Scares.AtWindow.NOBODY, "the player has not looked back yet")
 	_trial.pursuer.bows_given = 1
 	_trial._be_spied_on(100.0)
+	assert_eq(_scares.window, Scares.AtWindow.NOBODY, "the carriage warns first (card #203)")
+	_trial._be_warned(Omen.WARNS)
 	assert_ne(_scares.window, Scares.AtWindow.NOBODY)
 	_scares.quiet()
 	_trial._be_spied_on(100.0)
 	assert_eq(_scares.window, Scares.AtWindow.NOBODY, "one on this road")
 	_trial.part = Part.ROAD_OUT
 	_trial._be_spied_on(100.0)
+	_trial._be_warned(Omen.WARNS)
 	assert_ne(_scares.window, Scares.AtWindow.NOBODY, "and one on the next")
 
 
@@ -152,8 +155,9 @@ func test_whoever_never_looks_back_has_one_on_the_first_road_too() -> void:
 	assert_eq(_scares.window, Scares.AtWindow.NOBODY)
 	_trial._time = TrialScene.SPY_WITHOUT_LOOK
 	_trial._be_spied_on(TrialScene.SPY_AFTER_LOOK.y)
+	_trial._be_warned(Omen.WARNS)
 	assert_ne(_scares.window, Scares.AtWindow.NOBODY)
-	assert_lt(TrialScene.SPY_WITHOUT_LOOK + TrialScene.SPY_AFTER_LOOK.y, TrialScene.Stage.ride_seconds, "before the stop")
+	assert_lt(TrialScene.SPY_WITHOUT_LOOK + TrialScene.SPY_AFTER_LOOK.y + Omen.WARNS, TrialScene.Stage.ride_seconds, "before the stop")
 
 
 # And then two in 6 seconds: one spends the other.
