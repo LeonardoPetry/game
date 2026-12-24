@@ -203,14 +203,45 @@ O repo tem seis retratos além dos quatro visitantes do jogo, parados desde 14/1
 | --- | --- | --- |
 | O homem de chapéu | Retrato, olhos fechados e relevo, aprovados pelos dois em 16/12. Hoje só servem aos testes | Nada |
 | A moça de capuz vermelho | O mesmo | Nada |
-| O velho de terno | Retrato de referência | Aprovar e gerar os olhos fechados |
-| A coveira | Retrato de referência | Aprovar e gerar os olhos fechados |
-| O encapuzado | Retrato de referência, com os olhos brilhando | Gerar de novo: o brilho é sinal de impostor, e o rosto no escuro esconde o piscar |
+| O velho de terno | Retrato de referência e ficha | Aprovar e gerar os olhos fechados |
+| A coveira | Retrato de referência e ficha | Aprovar e gerar os olhos fechados |
+| O encapuzado | Ficha, e um retrato de referência com os olhos brilhando | Gerar de novo sem os olhos, porque o brilho é sinal de impostor |
 | O médico da peste | Retrato de referência | Decidir: a máscara esconde os olhos, e dois sinais somem |
 
-- **A ordem:** primeiro o homem de chapéu e a moça, depois o velho e a coveira. Os dois últimos ficam para quando houver sinais que não dependam dos olhos.
+- **A ordem:** primeiro o homem de chapéu e a moça, depois o velho e a coveira. O encapuzado vem quando os sinais de voz soarem (#190), porque nele o jogador decide pelo que ouve. O médico da peste fica por último.
 - **O que cada um ainda pede, além do retrato:** ficha (segredo, mania, ponto sensível, abertura e ofício), a conversa e os rumores, a voz e o corpo em 3D para o banco e a fogueira, que parte de três imagens (frente, perfil e costas).
 - **As manias vão se repetir** entre visitantes, e isso ajuda: decorar quem tem qual deixa de bastar.
+
+### Três acontecimentos na porta (**Proposta**, #192)
+
+O Matheus aprovou as três ideias em 23/12; falta o Leonardo. Cada uma acontece **no máximo uma vez por run**, e nenhuma na expedição 1, em que o jogador ainda aprende a porta.
+
+**1. Dois batem juntos.** Duas pessoas na porta, e só cabe uma. Uma acusa a outra.
+- **As naturezas:** podem ser dois humanos ou um humano e um impostor. O jogo nunca avisa qual dos casos é. Se fosse sempre um de cada, bastaria achar um sinal para saber dos dois.
+- **A acusação** segue a regra dos rumores: o humano diz a mania verdadeira do outro, e o impostor mente sobre ela.
+- **O custo:** a paciência é uma só para os dois. Examinar um gasta a do outro.
+- **As saídas:** abrir para um, ou para nenhum. Quem fica de fora viu você escolher.
+- **A carruagem já cheia:** a cena não acontece.
+- **O que pede:** dois retratos lado a lado na fresta e a escolha de quem examinar. É a mais cara das três.
+
+**2. Quem você recusou volta copiado.** Um humano recusado pode bater de novo na expedição seguinte, e já não ser ele.
+- **A pista é a mágoa que falta.** Quem foi recusado volta com menos paciência, regra que o jogo já tem para quem o jogador ignorou. A cópia volta gentil, como se fosse a primeira vez.
+- **A segunda pista é a memória.** O humano cita o que você fez: "Da outra vez você ergueu a lanterna." A cópia não sabe, ou erra.
+- **Além disso,** a cópia mostra os sinais de um impostor comum.
+- **O que ela ensina:** recusar também tem preço. O "não" deixa de ser a resposta segura.
+- **O que muda (⚠️ regra nova):** hoje a natureza é sorteada no começo da run e não muda. Aqui ela pode mudar uma vez, só fora da carruagem, e a troca vira um fato no registro da run.
+
+**3. O impostor que não sabe que é um.** Ele tem medo de impostores e quer ajudar a achá-los.
+- **Na porta,** ele mostra os sinais como qualquer impostor, então a dedução continua justa. O que muda é o comportamento: ele não força a porta e não mente nos rumores.
+- **No refúgio,** ele começa a notar. "Hoje não senti o frio." / "Você me viu respirar?"
+- **Na última noite,** ele pede que você decida: "Se eu não responder amanhã, não abre." O jogador escolhe entre deixá-lo ficar e pedir que vá.
+  - **Se fica,** ele toma o lugar de alguém, como qualquer impostor, sem querer.
+  - **Se vai,** ninguém se perde naquela noite, e a run perde quem mais ajudava.
+- **Por que é a mais forte (segredo dos autores):** pela lore, quem joga a run depois do final do impostor já é o impostor que tomou o lugar do jogador, e não sabe (`docs/lore.md`, "O ciclo entre as runs"). Ele é o jogador visto de fora. O jogo nunca diz isso.
+
+**A ordem:** primeiro o recusado que volta, que reusa quase tudo; depois o impostor que não sabe, que é texto e uma escolha; por último os dois juntos.
+
+**O teste mais barato:** as três cabem no teste de papel (#166), com cartas de natureza.
 
 ## 9. A ordem de construção
 

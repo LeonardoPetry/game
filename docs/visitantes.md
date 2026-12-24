@@ -4,7 +4,7 @@ Dec 17, 2026 · Matheus, com o Claude
 
 ## Status deste documento
 
-**Dois visitantes novos** (card #192, 23/12): o homem de chapéu e a moça do capuz vermelho. Os dois autores decidiram passar de quatro visitantes (card #191), mas as fichas são **Proposta** do Claude, à espera do Matheus e do Leonardo, e **nada delas está no jogo**. Só os retratos já existem, aprovados pelos dois em 16/12. Onde este documento diz "os quatro", fala dos que estão no jogo.
+**Cinco visitantes novos** (card #192, 23/12): o homem de chapéu, a moça do capuz vermelho, a coveira, o velho de terno e o encapuzado. Os dois autores decidiram passar de quatro visitantes (card #191), mas as fichas são **Proposta** do Claude, à espera do Matheus e do Leonardo, e **nada delas está no jogo**. Os retratos do homem de chapéu e da moça foram aprovados pelos dois em 16/12; a coveira e o velho têm retrato de referência, sem aprovação; o do encapuzado precisa ser refeito. Onde este documento diz "os quatro", fala dos que estão no jogo.
 
 Tudo aqui é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
 
@@ -28,17 +28,20 @@ Cada visitante funciona como humano e como impostor, porque a natureza é sortea
 | O menino da máscara | 3 | Olhar pelo periscópio | Acolher, sem examinar | A voz falha (`tell.pitch_slips`) |
 | O homem de chapéu (**novo**) | 5 | Erguer a lanterna | Confrontar, sem lanterna | Cochila de pé, de olhos parados (`tell.still_eyes`, sinal novo) |
 | A moça do capuz (**nova**) | 4 | Abrir a fresta | Acolher, sem fresta | Sabe o que não devia, porque leu nas cartas (`tell.distorted_speech`) |
+| A coveira (**nova**) | 5 | Olhar pelo periscópio | Acolher, sem periscópio | Prende a respiração, por ofício (`tell.no_breath`) |
+| O velho de terno (**novo**) | 4 | Perguntar | Acolher, sem confrontar | A história muda (`tell.story_changes`, sinal novo) |
+| O encapuzado (**novo**) | 4 | Erguer a lanterna | Esperar calado, sem lanterna | A chuva não molha a capa encerada (`tell.rain_does_not_wet`) |
 
 Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam sinais diferentes. Assim, nenhuma ação vira a resposta certa para todo mundo.
 
-Isso vale para os quatro que estão no jogo. Com os dois novos, dois pontos sensíveis se repetem, porque só há cinco ações na porta. É de propósito: quem decora "lanterna é a mãe" erra com o homem de chapéu. A moça divide o sinal da noiva, mas por outro caminho: uma repete, a outra sabe demais.
+Isso vale para os quatro que estão no jogo. Com os cinco novos, pontos sensíveis e manias se repetem, porque só há cinco ações na porta. É de propósito: quem decora "lanterna é a mãe" erra com o homem de chapéu. A moça divide o sinal da noiva, mas por outro caminho: uma repete, a outra sabe demais.
 
 ## Como ler cada ficha
 
 - **Segredo:** a verdade que só os autores sabem. O jogo nunca a explica; ela orienta as falas e as pistas.
 - **Perguntas:** as opções da conversa com o visitante, com o tom escondido de cada uma. A pergunta destravada aparece entre as outras quando a condição da abertura é cumprida, sem nenhum indicativo. Desde 18/12 a conversa é uma árvore de falas e opções (`docs/brainstorm.md`, "O diálogo com os visitantes"). As perguntas abaixo estão espalhadas por ela, cada uma no ramo que faz sentido, e a árvore inteira, escrita pelo Claude no card #89 como Proposta, está em "A conversa na porta", depois das fichas.
 - **Rumores:** o que quem está no fogo do refúgio conta sobre ele (`docs/brainstorm.md`, "Rumores do refúgio"). Cada um diz de quem fala, porque na tela só aparece o nome de quem conta, e porque um nome só na versão verdadeira denunciaria a mentira. Quem conta o quê vai pela volta ao refúgio; os temas próprios de cada um, em "Se entra", ainda não estão no jogo.
-- **Impostor:** só distorções que já estão na tabela de sinais. Nenhum sinal novo.
+- **Impostor:** só distorções que já estão na tabela de sinais. As fichas novas do card #192 propõem dois sinais novos, marcados com ⚠️.
 - **Erro com atraso:** como o impostor que entrou se revela no refúgio. Desde o card #50, a tela que fecha a run conta essa cena em uma frase (`docs/brainstorm.md`, "A última noite"); montá-la em 3D no acampamento fica para depois.
 
 ---
@@ -465,6 +468,226 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 
 ---
 
+## A coveira
+
+**Como é chamada:** "a coveira", por ela mesma e pelos outros. Id: `visitor.gravedigger`.
+
+**Segredo:** ela enterrou a vila inteira, um por um. A última cova que abriu é a dela, e continua aberta, porque não sobrou quem a feche. É o vestígio de uma função num mundo que esqueceu como terminar (`docs/lore.md`): ela termina os outros e não consegue terminar.
+
+**Temperamento:** paciência 5; a espera gasta um ponto a cada 60 s. Seca, prática, sem pressa. Quando acaba, a batida vem de baixo, no pé da porta: é a pá. A humana vai embora; a impostora força a porta.
+
+**Ponto sensível:** olhar pelo periscópio. "Não me olha de cima. De cima se olha cova."
+
+**Mania:** prende a respiração perto de gente, hábito de quem trabalhou perto de corpo. Imita "não respira", como a mãe. Ela solta o ar quando a conversa muda para os vivos.
+
+**A acusação (⚠️ regra nova):** se há alguém no banco da carruagem, ela olha e diz: "Esse aí eu já enterrei."
+
+- **O que ela diz depois é o que vale.** Perguntada "Como você sabe?", ela descreve quem enterrou. A humana conta a **mania verdadeira** da pessoa; a impostora conta a mania errada, como nos rumores.
+- **O jogador confere no banco.** "O que eu enterrei piscava sem parar." Se o acendedor ao seu lado não pisca demais, a suspeita é dele. Se pisca, talvez ela tenha enterrado só alguém parecido.
+- **Ela nunca é prova.** A humana acusa quem reconhece, humano ou impostor. A impostora prefere acusar um humano, se houver.
+- **Com o banco vazio,** ela não acusa ninguém.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Abre. Não vim buscar ninguém." |
+| Acusação (alguém no banco) | "Esse aí eu já enterrei." |
+| Impaciência | "O chão está mole hoje. Bom pra cavar." |
+| Periscópio (ponto sensível) | "Não me olha de cima. De cima se olha cova." |
+| Desistência (humana) | "Tudo bem. No fim, todo mundo me chama." |
+| Segurada (força a porta) | "Já empurrei terra mais pesada." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Eu enterrava. Agora só cavo." |
+| "Quem cuida de você?" | acolher | "Ninguém. Sobrei." |
+| "Então por que não está enterrada?" | confrontar | "Falta quem jogue a terra." (recuo forte) |
+| "Como você sabe?" (só com a acusação) | neutro | A mania da pessoa: verdadeira na humana, errada na impostora |
+| *Destravada:* "Pra quem é a última cova?" | — | "Pra mim. Está aberta faz tempo." |
+
+**Condição da abertura:** perguntar "Quem cuida de você?" e não usar o periscópio.
+
+**Impostora:**
+- respira normalmente (não copia a mania);
+- erra a mania de quem acusa;
+- sabe o seu nome: "A sua eu ainda não abri, [nome].";
+- repete "Não vim buscar ninguém."
+
+**Na fogueira:**
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Dorme de lado. De costas parece que já foi." | O ofício que não larga |
+| "Eu punha uma pedra com o nome. Depois faltou nome." | O mundo que esquece |
+| "Terra boa tem cheiro. Esta não tem." | A Feira que não termina nada |
+| "Se eu parar de falar, me sacode." | O medo dela |
+| "Enterrei uma mulher duas vezes. Na segunda, ela agradeceu." | As cópias, sem explicar |
+
+**Se entra (ofício):** desenterra um achado que o gancho não alcança, uma vez por expedição. Se for impostora, às vezes diz que não havia nada.
+
+**Se fica de fora:** numa estrada depois, uma fileira de covas abertas. A última tem uma pá fincada ao lado. Se alguém da run se perdeu, uma das covas está fechada.
+
+**Erro com atraso:** de manhã, há uma cova rasa ao lado da fogueira, do tamanho de quem falta. Está vazia.
+
+**Rumores sobre ela:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "A coveira prende o ar perto da gente. Costume de quem enterra." | Verdade (a mania) |
+| Humano | "Não espia a coveira de cima. Ela odeia." | Verdade (o ponto sensível) |
+| Impostor | "A coveira respira alto. Se ficar quieta demais, não abre." | Mentira sobre a mania |
+
+**Voz:** sussurrada, grave e seca, quase sem subir nem descer.
+
+---
+
+## O velho de terno
+
+**Como é chamado:** ele se apresenta de um jeito diferente a cada vez. Os outros o chamam de "o velho de terno". Id: `visitor.ticket_seller`.
+
+**Segredo:** era o bilheteiro da Feira. Na última noite, vendeu doze lugares numa diligência e disse a quem ficou na fila que vinha outra. Não vinha, e ele sabia. São os doze passageiros do homem de chapéu. Ele mente sobre quem foi por vergonha, não por maldade.
+
+**Temperamento:** paciência 4; a espera gasta um ponto a cada 45 s. Educado, ofendido com facilidade. Quando acaba, bate com os nós dos dedos, cada vez mais formal. O humano pede desculpas e sai; o impostor força a porta.
+
+**Ponto sensível:** perguntar. Cada pergunta paga custa o dobro, porque cada resposta é uma mentira a mais para sustentar. As opções livres continuam livres.
+
+**Mania:** a história muda. Foi médico, depois professor, depois dono do teatro. Imita um **sinal novo do impostor: a história que não bate** (`tell.story_changes`).
+
+- **O que separa os dois:** o humano mente sobre **uma coisa só**, quem ele foi. Pego na mentira, ele se cala ou admite. O impostor muda o que **não teria por que mudar**, como por onde veio ou quem estava com ele, e nega ter dito a versão anterior.
+- **O que isso faz na porta:** mentir deixa de ser prova. O jogador precisa perguntar *por que* alguém mentiria sobre aquilo.
+- **O que muda no jogo (⚠️ regra nova):** um sinal a mais, só de texto. Outros impostores também podem mostrá-lo, com uma fala trocada em cada conversa.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Boa noite. Sou médico. Podem precisar de um." |
+| Impaciência | "Não costumo esperar em portas." |
+| Pergunta (ponto sensível) | "Isso é um interrogatório?" |
+| Desistência (humano) | "Desculpe o incômodo. Vem outra logo atrás." |
+| Segurado (fica triste) | "Eu entendo. Também já fechei uma porta." |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Médico de onde?" | neutro | "Da escola. Eu ensinava. Médico, sim." |
+| "Não precisa me dizer quem foi." | acolher | "Obrigado. Ninguém nunca disse isso." |
+| "Você está mentindo." | confrontar | "Estou velho. É diferente." (recuo forte) |
+| *Destravada:* "O que você vendia?" | — | "Lugares. Vendi doze. Disse que vinha outra." |
+
+**Condição da abertura:** dizer "Não precisa me dizer quem foi." e não confrontar. Só para de mentir quem não precisa mais.
+
+**Impostor:**
+- mantém a profissão, sem mudar nada nela (não copia a mania);
+- muda o resto: "Vim pela ponte." e depois "Que ponte?";
+- sabe o seu nome: "Reservei o seu lugar, [nome].";
+- repete "Podem precisar de um."
+
+**Na fogueira:**
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Quando fui capitão, comia-se melhor." | A mentira que continua |
+| "Alguém aqui pagou? Não, claro. Que pergunta." | A bilheteria |
+| "O relógio parou às nove. Eu dou corda assim mesmo." | A última noite |
+| "Uma fila é uma coisa horrível. Todos olham pra você." | Os que ficaram |
+| "Aquele cocheiro me conhece? Ele olhou muito pra cá." | O homem de chapéu, com ele a bordo ou não |
+
+**Se os dois viajam juntos:** o homem de chapéu diz "Foi você que vendeu os lugares." Só entre humanos. Se um deles for impostor, a conversa não acontece, e a falta dela é uma pista para quem já conhece os dois.
+
+**Se entra (ofício):** conhece a Feira por dentro. Numa volta ao refúgio, marca no mapa uma parada que ainda tem achado. O impostor marca uma parada vazia.
+
+**Se fica de fora:** numa parada depois, um guichê aceso, com ele de costas dentro. Não há fila.
+
+**Erro com atraso:** de manhã, há um bilhete no lugar de quem falta. Está picotado.
+
+**Rumores sobre ele:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "O velho de terno já foi tudo na vida. Tem vergonha do que foi mesmo." | Verdade (a mania) |
+| Humano | "Não enche o velho de terno de pergunta. Ele se ofende e vai." | Verdade (o ponto sensível) |
+| Impostor | "O velho de terno é médico, sempre foi. Se disser outra coisa, não abre." | Mentira sobre a mania |
+
+**Voz:** sussurrada, fina e educada, com pausas antes das mentiras.
+
+---
+
+## O encapuzado
+
+**Como é chamado:** "ninguém", por ele mesmo. Os outros o chamam de "o encapuzado". Id: `visitor.hooded_one`.
+
+**Segredo:** ele tem um rosto comum, e ninguém consegue guardá-lo. Quem olha esquece. É o destino da perda (`docs/lore.md`) visto por dentro: o último vínculo se foi, e ele está se apagando do lado de fora primeiro. Cobriu a cabeça para não ver mais ninguém o esquecer.
+
+**A graça dele:** o rosto nunca aparece, nem para o humano nem para o impostor. **Você decide pelo que ouve.** É a pergunta do jogo sem a parte fácil.
+
+**Temperamento:** paciência 4; a espera gasta um ponto a cada 60 s. Quieto. Quando acaba, ele para de bater e continua ali. O humano some sem som; o impostor força a porta.
+
+**Ponto sensível:** erguer a lanterna. Ele vira o rosto. "Não. Você vai esquecer."
+
+**Mania:** a chuva escorre pela capa encerada e não molha. Imita "a chuva não molha". Sem chuva, não mostra mania nenhuma.
+
+**Os sinais dele (⚠️ regra nova):** os sinais dos olhos (piscar, brilhar, ficar parado) **não entram no sorteio** quando ele é impostor, porque ninguém os veria. Sobram a respiração, que mexe o pano no peito, a sombra no relâmpago, a fala, a história e a voz. O simulador precisa confirmar que ainda dá o mínimo de sinais. Ele fica bem mais justo depois que os sinais de voz soarem (card #190), e deve entrar no jogo depois deles.
+
+**Falas:**
+
+| Momento | Fala |
+| --- | --- |
+| Abertura | "Você não me conhece. Ninguém conhece." |
+| Impaciência | "Ainda estou aqui. Sei que é difícil lembrar." |
+| Lanterna (ponto sensível) | "Não. Você vai esquecer." |
+| Desistência (humano) | (silêncio; quando você olha, não há ninguém) |
+| Segurado (culpa você) | "Sem rosto é mais fácil, não é?" |
+
+**Perguntas:**
+
+| Pergunta | Tom | Resposta |
+| --- | --- | --- |
+| "Quem é você?" | neutro | "Eu dizia um nome. Ninguém guardava." |
+| "Fica o tempo que quiser." | acolher | "Você fala como se eu fosse alguém." |
+| "Tira o capuz." | confrontar | "Já tirei. Você não lembra." |
+| *Destravada:* "Do que você se lembra?" | — | "De todos. É isso que é ruim." |
+
+**Condição da abertura:** ficar calado e esperar, sem erguer a lanterna. Ele fala quando alguém fica.
+
+**Impostor:**
+- a chuva molha a capa (não copia a mania), mas outros sinais dele aparecem;
+- sabe o seu nome, e isso é terrível nele: "Eu lembro de você, [nome].";
+- responde ao que não foi perguntado: "Meu rosto está bem.";
+- repete "Ninguém conhece."
+
+**Na fogueira:**
+
+| Fala | O que ela puxa |
+| --- | --- |
+| "Pode me perguntar o nome de novo. Todos perguntam." | Ninguém o guarda |
+| "Contei as vozes. Hoje tem uma a mais." | O ouvido dele, sem dizer quem |
+| "Você já me viu sem o capuz. Foi gentil." | A dúvida: viu mesmo? |
+| "Eu sento longe do fogo. Aqui ninguém se assusta." | A solidão |
+| "Se eu sumir, não vai doer. Essa é a parte boa." | O segredo |
+
+**Se entra (ofício):** fica junto da porta e escuta. Uma vez por expedição, diz se quem bate respira, sem gastar a paciência do visitante. O impostor pode mentir.
+
+**Se fica de fora:** nada aparece. Numa parada depois, o diário tem uma linha riscada que o jogador não escreveu: "Bateu alguém."
+
+**Erro com atraso:** de manhã, a capa está dobrada no lugar de quem falta. Ninguém no refúgio lembra de quem era.
+
+**Rumores sobre ele:**
+
+| Quem conta | Rumor | Verdade |
+| --- | --- | --- |
+| Humano | "A capa do encapuzado é encerada. A chuva escorre e ele fica seco." | Verdade (a mania) |
+| Humano | "Não põe luz no encapuzado. Ele vai embora." | Verdade (o ponto sensível) |
+| Impostor | "O encapuzado vive encharcado. Se vier seco, não abre." | Mentira sobre a mania |
+
+**Voz:** sussurrada, sem idade, mais baixa que todas as outras. O jogador precisa chegar perto da porta.
+
+---
+
 ## A conversa na porta (Proposta do card #89)
 
 Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (card #101, os diálogos definitivos). A fonte é o `.tres` de cada visitante, com o texto em `i18n/`; este resumo é para ler a conversa de uma vez, e quem mudar o `.tres` atualiza o resumo. Cada fala abaixo mostra as opções que vêm depois dela; **[livre]** marca a opção que não custa paciência (não mostra sinal nem conta para a insistência), **[abertura]**, a que aparece quando a condição da ficha é cumprida, e o tom vai entre parênteses quando não é neutro. Toda fala com opções oferece também o "…" (esperar calado, que custa paciência e deixa a fala como está) e "Chega de conversa." (encerra, e o visitante segue esperando a resposta). Nenhuma fala distorce no impostor: os sinais vêm das ações, como antes.
@@ -496,7 +719,7 @@ Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (ca
 - "Quantos anos você tem?" [livre] → "Treze. No palco, eu tenho a idade do papel." → "Quem é você?", "Cadê seu pai?"
 - A abertura: "Até o pano descer. O pano nunca desce." / "Se eu tirar antes, estrago o espetáculo."
 
-**As dos dois novos** (**Proposta** do card #192) ainda não têm `.tres`: por enquanto, a fonte é este texto.
+**As dos cinco novos** (**Proposta** do card #192) ainda não têm `.tres`: por enquanto, a fonte é este texto.
 
 **O homem de chapéu.** "Boa noite. Quantos vão aí dentro? Só estou contando."
 - "Quem é você?" → "Conduzia a diligência. Linha da Feira." → "Cadê a diligência?" [livre] ("Ficou na estrada. Os cavalos não quiseram seguir." → "Quem você deixou pra trás?"), "Quer descansar?", "Quem você deixou pra trás?"
@@ -511,6 +734,27 @@ Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (ca
 - "Não tem mais ninguém pra receber." (confrontar) → "Tem nome no envelope. Então tem alguém." (fim da conversa útil)
 - "Pra quem é essa?" [livre] → a fala da mania, que muda com a natureza: "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." ou "É pra quem conduz a carruagem. É pra você." → "Quem é você?", "Quer parar um pouco?"
 - A abertura: "Uma. No fundo da bolsa. Ninguém conhece essa moça." / "A letra parece com a minha."
+
+**A coveira.** "Abre. Não vim buscar ninguém." (com alguém no banco: "Esse aí eu já enterrei.")
+- "Quem é você?" → "Eu enterrava. Agora só cavo." → "Cava pra quem?" [livre] ("Pra quem vier." → "Quem cuida de você?"), "Quem cuida de você?", "Então por que não está enterrada?"
+- "Quem cuida de você?" (acolher) → "Ninguém. Sobrei." → "Pra quem é a última cova?" [abertura]
+- "Então por que não está enterrada?" (confrontar) → "Falta quem jogue a terra." (fim da conversa útil)
+- "Como você sabe?" (só com a acusação) → a mania de quem está no banco: "O que eu enterrei piscava sem parar." → "E se for outro?" [livre] ("Cara se repete. Jeito, não.")
+- A abertura: "Pra mim. Está aberta faz tempo." / "Se eu cair nela, fecha. Combinado?"
+
+**O velho de terno.** "Boa noite. Sou médico. Podem precisar de um."
+- "Médico de onde?" → "Da escola. Eu ensinava. Médico, sim." → "Médico ou professor?" [livre] ("Os dois. Na época podia." → "Não precisa me dizer quem foi."), "Você está mentindo."
+- "Não precisa me dizer quem foi." (acolher) → "Obrigado. Ninguém nunca disse isso." → "O que você vendia?" [abertura]
+- "Você está mentindo." (confrontar) → "Estou velho. É diferente." (fim da conversa útil)
+- "Veio por onde?" [livre] → "Pela ponte." → "Veio sozinho?" [livre] (humano: "Sozinho. Pela ponte, como eu disse."; impostor: "Que ponte?")
+- A abertura: "Lugares. Vendi doze. Disse que vinha outra." / "Eu sabia que não vinha."
+
+**O encapuzado.** "Você não me conhece. Ninguém conhece."
+- "Quem é você?" → "Eu dizia um nome. Ninguém guardava." → "Diz de novo." [livre] ("Acabei de dizer."), "Fica o tempo que quiser.", "Tira o capuz."
+- "Fica o tempo que quiser." (acolher) → "Você fala como se eu fosse alguém." → "Quem é você?"
+- "Tira o capuz." (confrontar) → "Já tirei. Você não lembra."
+- Depois de esperar calado, sem lanterna: "Do que você se lembra?" [abertura]
+- A abertura: "De todos. É isso que é ruim." / "Me lembro até de quem você deixou lá fora."
 
 ## Prompts dos retratos
 
@@ -592,6 +836,22 @@ vertical 3:4 image, plain background with no writing anywhere. The mask must rea
 | A noiva | `Edit the image you just made: change only her eyes behind the veil to eyes closed, same face, same lighting. Do not change the veil. Keep everything else exactly identical: pose, clothes, colors, framing and the green background.` |
 | O menino | `Edit the image you just made: change only his eyes inside the mask's eye holes to eyes closed. Do not change the mask. Keep everything else exactly identical: pose, clothes, colors, framing and the green background.` |
 
+### Os três da segunda leva (card #192)
+
+- **A coveira e o velho de terno** já têm retrato: `arte/retratos/originais/coveira.webp` e `velho_terno.webp`. Primeiro os dois autores aprovam. Depois sai a variante de olhos fechados, com o prompt da seção acima e o retrato anexado. No velho, os óculos têm uma lente trincada: confira se as pálpebras aparecem atrás das lentes.
+- **O encapuzado** precisa de retrato novo. O atual tem os olhos acesos, que é sinal de impostor. No novo, o rosto some no escuro para os dois, e não há variante de olhos fechados.
+- Os corpos inteiros dos três vêm depois do retrato aprovado, no molde da seção seguinte.
+
+**O encapuzado, retrato-base** (anexar o retrato atual):
+
+```
+Edit the attached image: remove the two glowing eyes completely, so that the inside of the hood is only deep, soft, near-black shadow, with no eyes, no light, no reflection and no facial features at all, only a barely visible hint of a chin. The hood and the cloak are heavy waxed canvas, stiff, patched and frayed. Keep everything else exactly identical: the pose, the wrapped hands folded in front, the crimson red knot at the collar as the only red in the image, the framing and the solid flat pure green (#00FF00) background.
+
+dark fantasy horror, dark painterly illustration with a gritty, coarse, textured finish, limited palette of warm sepia browns and near-black like a faded Victorian photograph, a single accent of deep crimson red used only on light sources and small cloth details, heavy film grain and old paper texture, muted and desaturated, strong dark silhouettes, gothic Victorian 19th-century setting, quiet and ominous mood
+
+vertical 3:4 image, plain background with no writing anywhere. Avoid: glowing eyes, visible eyes, skull, mask, frames, borders, watermark, blue, purple, photorealism, 3D render, anime, cartoon.
+```
+
 ### Corpo inteiro, para o modelo 3D (card #192)
 
 Os retratos do homem de chapéu e da moça do capuz já existem e estão aprovados: `arte/retratos/originais/homem_chapeu_pintado.jpg` e `moca_capuz_vermelho_pintado.jpg`, com as variantes de olhos fechados. O que falta é o corpo, para o banco e a fogueira: três imagens de cada um, na mesma conversa. Os prompts seguem os do menino (card #148, `arte/registro.csv`).
@@ -669,6 +929,8 @@ Molde do guia: `the same character as in the attached portrait, [POSE], keep exa
 | O menino | `full body standing still in the distance, the smiling mask turned toward the viewer, small in frame` |
 | O homem de chapéu | `full body seen from behind, walking away along a road, small in frame, the top hat and the long greatcoat in silhouette` |
 | A moça do capuz | `full body seen from behind, one hand raised as if knocking, small in frame, the crimson red hood and the satchel at her hip` |
+| A coveira | `full body seen from behind, standing still beside an upright shovel, small in frame, the pale headscarf and the apron strings` |
+| O velho de terno | `upper body seen from behind, sitting very straight, small in frame, the thin grey hair and the worn dark suit` |
 
 ### Objetos deixados para trás (1:1)
 
@@ -689,6 +951,8 @@ square 1:1 image, plain background with no writing anywhere. Avoid: frames, bord
 | A máscara | `cracked papier-mache theatre mask lying face up, a fixed wide painted grin in faded crimson red, two round empty eye holes` |
 | O chapéu | `battered black Victorian top hat with a frayed curled brim and a wide band, standing upright` |
 | A bolsa | `scuffed leather satchel lying open, several blank yellowed sepia envelopes spilling out, no writing on them` |
+| O bilhete | `small old paper ticket in dim yellowed sepia, punched with one round hole, creased and stained, no writing on it` |
+| A capa | `heavy waxed canvas hooded cloak, patched and frayed, neatly folded into a square` |
 
 O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio apagadas.
 
@@ -744,3 +1008,24 @@ O acendedor não pede objeto: o erro com atraso dele são as luzes do refúgio a
 - O cocheiro ouviu o aplauso antes da run. O Apresentador já existia antes de o jogador chegar à Feira?
 - A cartola cabe na cabine e no banco? Conferir quando houver modelo.
 - A carta "pra quem conduz a carruagem" existe mesmo na versão humana. Quem a escreveu? Sem uma resposta de vocês, ela não é aberta no jogo.
+
+### Continuidade da segunda leva (card #192)
+
+**Cânone usado:**
+- o mundo que esqueceu como terminar; o destino da perda; as cópias que convivem — `docs/lore.md`
+- só o impostor mente nos rumores, e mente sobre manias — `docs/brainstorm.md` (card #70). A acusação da coveira segue a mesma regra
+- os retratos de referência de 14/12 — `arte/retratos/originais/`
+
+**Novos elementos (Proposta):** a vila que a coveira enterrou e a cova dela; a bilheteria da Feira e a fila da última noite; o rosto que ninguém guarda; os ofícios de desenterrar, marcar uma parada e escutar a porta.
+
+**⚠️ Mudam uma regra:** a acusação de quem está no banco; o sinal novo da história que não bate; os sinais dos olhos fora do sorteio do encapuzado.
+
+**Fios:** avançado: os doze passageiros, agora por dois lados (quem vendeu e quem conduziu). Nenhum aberto sem resposta.
+
+**Produção:**
+- imagens: 1 retrato refeito, 2 variantes de olhos fechados, 9 de corpo inteiro, 2 reencontros e 2 objetos;
+- cenário: a fileira de covas, a cova ao lado da fogueira e o guichê aceso;
+- som: 3 vozes e 3 batidas;
+- dados: 3 `VisitorDef` e o simulador.
+
+**Dúvida para os dois:** o velho ter vendido os lugares da diligência do cocheiro aproxima bem os dois, ou deixa o mundo pequeno demais?
