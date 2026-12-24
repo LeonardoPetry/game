@@ -123,6 +123,20 @@ func test_whoever_is_left_at_the_door_is_the_next_to_spy() -> void:
 	assert_eq(_trial._spy, TrialScene.KNOCKER)
 
 
+func test_one_comes_on_each_road_and_on_the_first_only_after_a_look_back() -> void:
+	_trial._be_spied_on(100.0)
+	assert_eq(_scares.window, Scares.AtWindow.NOBODY, "the player has not looked back yet")
+	_trial.pursuer.bows_given = 1
+	_trial._be_spied_on(100.0)
+	assert_ne(_scares.window, Scares.AtWindow.NOBODY)
+	_scares.quiet()
+	_trial._be_spied_on(100.0)
+	assert_eq(_scares.window, Scares.AtWindow.NOBODY, "one on this road")
+	_trial.part = Part.ROAD_OUT
+	_trial._be_spied_on(100.0)
+	assert_ne(_scares.window, Scares.AtWindow.NOBODY, "and one on the next")
+
+
 func test_the_sounds_strike_at_once_and_do_not_clip() -> void:
 	var sounds := {Scares.SCREAM: Scares.SCREAM_DB, Scares.VIOLIN: Scares.VIOLIN_DB}
 	var under := {Scares.SCREAM: Scares.PIANO_DB, Scares.VIOLIN: Scares.PIANO_UNDER_VIOLIN_DB}
