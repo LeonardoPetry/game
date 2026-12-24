@@ -46,6 +46,8 @@ const STARTLED := 0.92
 ## Seconds on each road before someone comes to a window: on the first, only after the
 ## player has looked back once and knows that much.
 const SPY_AFTER_LOOK := Vector2(4.0, 8.0)
+## Without a look back, the first road's one is called for by then all the same.
+const SPY_WITHOUT_LOOK := 26.0
 const SPY_ON_ROAD_OUT := Vector2(8.0, 16.0)
 ## Seconds the door takes to open enough for the road to be seen.
 const LOOK_AFTER := 0.35
@@ -278,7 +280,7 @@ func _be_spied_on(delta: float) -> void:
 	if not _scares.allowed:
 		_scares.call_off()
 	if not _spied.has(part):
-		if part == Part.ROAD_IN and pursuer.bows_given > 0 and not peeking:
+		if part == Part.ROAD_IN and not peeking and (pursuer.bows_given > 0 or _time >= SPY_WITHOUT_LOOK):
 			_spied.append(part)
 			_until_spy = randf_range(SPY_AFTER_LOOK.x, SPY_AFTER_LOOK.y)
 		elif part == Part.ROAD_OUT:
@@ -319,6 +321,7 @@ func _input(event: InputEvent) -> void:
 		_note("nervosismo %s" % ("ligado" if _nerves.on else "desligado"))
 	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F5:
 		_until_spy = 0.0
+		_scares.rest = 0.0
 	elif part == Part.OVER:
 		if event.is_action_pressed(&"interact"):
 			get_viewport().set_input_as_handled()

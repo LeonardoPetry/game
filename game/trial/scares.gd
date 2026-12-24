@@ -28,6 +28,8 @@ const GASP_DB := 0.0
 const HUSH := 0.8
 ## How long the fright stays in the player's body, before it begins to pass.
 const STARTLED_FOR := 6.0
+## After a fright, so long without another: two in a row spend each other.
+const REST := 20.0
 ## The right window, in the cabin's space: the left one mirrors it.
 const OPENING := Vector3(1.225, 1.15, 0.175)
 const OPENING_HALF := Vector2(0.29, 0.28)
@@ -82,6 +84,8 @@ var window := AtWindow.NOBODY
 var lens := Lens.UNUSED
 ## Seconds left of the fright at its worst.
 var startled := 0.0
+## Seconds left before another may come.
+var rest := 0.0
 ## Seconds left in which the other sounds are silent.
 var hush := 0.0
 
@@ -147,6 +151,7 @@ func send(visitor_id: StringName) -> void:
 func advance(delta: float) -> void:
 	hush = maxf(hush - delta, 0.0)
 	startled = maxf(startled - delta, 0.0)
+	rest = maxf(rest - delta, 0.0)
 	_time += delta
 	_at_the_window(delta)
 	_at_the_lens(delta)
@@ -191,7 +196,7 @@ static func _mirrored(spot: Vector3, left: bool) -> Vector3:
 func _at_the_window(delta: float) -> void:
 	match window:
 		AtWindow.WAITING:
-			if allowed and _walker.eyes.current:
+			if allowed and rest <= 0.0 and _walker.eyes.current:
 				for left: bool in [true, false]:
 					if not _covered(left) and _angle_to(_mirrored(OPENING, left)) > UNSEEN_BEYOND:
 						_come(left)
@@ -277,7 +282,8 @@ func meet_at_the_lens(visitor_id: StringName) -> void:
 	_lens_body.hands = LENS_HANDS.duplicate()
 	_lens_body.bend = 0.2
 	lens = Lens.CLEAR
-	_lens_time = 0.0
+	# After a fright the lens is only a lens for a while, and then has its face.
+	_lens_time = -rest
 	_lens_body.visible = false
 
 
@@ -292,6 +298,10 @@ func _at_the_lens(delta: float) -> void:
 		lens = Lens.FACE
 		_lens_time = 0.0
 		_lens_body.visible = true
+		# Whoever is at a window unseen comes back later: one at a time.
+		if window == AtWindow.SPYING:
+			_take_away()
+			window = AtWindow.WAITING
 		_gasp()
 		_glow.reparent(_lens_pane, false)
 		_glow.position = LENS_GLOW_AT
@@ -309,7 +319,7 @@ func _at_the_lens(delta: float) -> void:
 
 
 func _end_the_lens() -> void:
-	lens = Lens.SPENT
+	lens = Lens.UNUSED if lens == Lens.CLEAR and _lens_time < 0.0 else Lens.SPENT
 	_glow.visible = false
 	if _glow.get_parent() != self:
 		_glow.reparent(self, false)
@@ -328,6 +338,7 @@ func _exit_tree() -> void:
 func _gasp() -> void:
 	hush = HUSH
 	startled = STARTLED_FOR
+	rest = REST
 	_breath.play()
 
 
