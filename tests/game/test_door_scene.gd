@@ -1579,6 +1579,25 @@ func test_the_oil_given_is_thanked_as_the_visitor_goes() -> void:
 	assert_eq(_label("Greeting").text, tr("line.lamplighter.thanks"))
 
 
+# REGRESSÃO — review of #192: the parting read the line's own pages, and a slip in
+# it would never have been said.
+func test_the_thanks_of_an_impostor_can_slip() -> void:
+	_meet_the_mother(["lamplighter"])
+	_door.set_process(false)
+	_read_the_line()
+	_reply_button("choice.lamplighter.give_oil.text").pressed.emit()
+	var visitor: VisitorInstance = Game.rules.state.visitors[&"visitor.lamplighter"]
+	var thanks := Game.content.choice(&"choice.lamplighter.give_oil").next
+	thanks.slip_page_keys = ["line.lamplighter.no_oil"] as Array[String]
+	thanks.slip_tell = Game.content.tell(&"tell.story_changes")
+	visitor.nature = VisitorInstance.IMPOSTOR
+	visitor.tells = [&"tell.story_changes"] as Array[StringName]
+	var said := Portrait.parting_text(Game.rules, &"visitor.lamplighter")
+	thanks.slip_page_keys = [] as Array[String]
+	thanks.slip_tell = null
+	assert_eq(said, tr("line.lamplighter.no_oil"))
+
+
 func test_the_talk_is_translated() -> void:
 	for language: String in ["pt_BR", "en"]:
 		var translation := load("res://i18n/%s.po" % language) as Translation

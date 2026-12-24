@@ -50,6 +50,8 @@ const EFFECTS: Array[StringName] = [SAY, WAIT, END, GIVE_OIL]
 ## Offered only while this holds over the facts of the current encounter (the
 ## opening, #79). The option comes and goes with no sign. Optional.
 @export var condition: ConditionDef
+## Offered only while there is someone on the bench to accuse (card #194).
+@export var about_bench := false
 ## Choosing it is the visitor opening up: it costs BalanceDef.opening_discount
 ## less, and its answer is the longest of the script. Needs a condition.
 @export var opening := false

@@ -4,7 +4,7 @@ Dec 17, 2026 · Matheus, com o Claude
 
 ## Status deste documento
 
-**Cinco visitantes novos** (card #192, 23/12): o homem de chapéu, a moça do capuz vermelho, a coveira, o velho de terno e o encapuzado. Os dois autores decidiram passar de quatro visitantes (card #191) e aprovaram as cinco fichas, com as regras que elas mudam, em 23/12. As fichas são **Decidido**; os textos das falas ainda passam pelo card dos diálogos definitivos (#101), como os dos outros quatro. **A moça já está no jogo** (`visitor_courier.tres`), com porta, banco e fogueira; as outras quatro, não. Os retratos do homem de chapéu, da moça, da coveira e do velho estão aprovados; o do encapuzado precisa ser refeito. Onde este documento diz "os quatro", fala dos quatro primeiros.
+**Cinco visitantes novos** (card #192, 23/12): o homem de chapéu, a moça do capuz vermelho, a coveira, o velho de terno e o encapuzado. Os dois autores decidiram passar de quatro visitantes (card #191) e aprovaram as cinco fichas, com as regras que elas mudam, em 23/12. As fichas são **Decidido**; os textos das falas ainda passam pelo card dos diálogos definitivos (#101), como os dos outros quatro. **A moça, a coveira e o velho já estão no jogo** (`visitor_courier.tres`, `visitor_gravedigger.tres` e `visitor_ticket_seller.tres`), com porta, banco e fogueira; o homem de chapéu e o encapuzado, não. Os retratos do homem de chapéu, da moça, da coveira e do velho estão aprovados; o do encapuzado precisa ser refeito. Onde este documento diz "os quatro", fala dos quatro primeiros.
 
 O que é dos quatro primeiros é **Proposta** (card #47), à espera do Leonardo, menos o trecho **Decidido** sobre o olho da boneca, na ficha da mãe. A ideia da mãe com a boneca é do Matheus; o acendedor, a noiva e o menino são do Claude, aprovados pelo Matheus na conversa.
 
@@ -34,7 +34,7 @@ Cada visitante funciona como humano e como impostor, porque a natureza é sortea
 
 Os quatro pontos sensíveis são ações diferentes, e as quatro manias imitam sinais diferentes. Assim, nenhuma ação vira a resposta certa para todo mundo.
 
-Isso vale para os quatro que estão no jogo. Com os cinco novos, pontos sensíveis e manias se repetem, porque só há cinco ações na porta. É de propósito: quem decora "lanterna é a mãe" erra com o homem de chapéu. A moça divide o sinal da noiva, mas por outro caminho: uma repete, a outra sabe demais.
+Isso vale para os quatro primeiros. Com os cinco novos, pontos sensíveis e manias se repetem, porque só há cinco ações na porta. É de propósito: quem decora "lanterna é a mãe" erra com o homem de chapéu. A moça divide o sinal da noiva, mas por outro caminho: uma repete, a outra sabe demais.
 
 ## Como ler cada ficha
 
@@ -411,7 +411,7 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 - **O que isso faz na porta:** o sinal que mais assusta no jogo ganha uma explicação inocente. O jogador precisa ouvir *como* ela sabe, não só que ela sabe.
 - **O que muda no jogo (⚠️ regra nova, feita em 23/12):** a conversa é igual para humano e impostor, menos nesta fala, que muda com a natureza. É texto, então funciona para quem joga sem som e não espera os sinais de voz do card #190.
 - **Não é prova certa:** a impostora só escorrega quando a "fala distorcida" saiu no sorteio de sinais dela. Se não saiu, ela copia a fala da humana inteira. Ouvir "Está escrito aqui" não inocenta ninguém, senão uma pergunta só resolveria a moça em toda run. Pelo mesmo motivo, a pergunta "Pra quem é essa?" custa 1 de paciência, e não é livre.
-- **O que ainda não está no jogo:** saber o seu nome, responder ao que não foi perguntado, o rumor a mais por volta, a bolsa de envelopes em branco e a figura na parada.
+- **O que ainda não está no jogo:** saber o seu nome, responder ao que não foi perguntado, o rumor a mais por volta e a figura na parada.
 
 **Falas:**
 
@@ -488,6 +488,8 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 - **O jogador confere no banco.** "O que eu enterrei piscava sem parar." Se o acendedor ao seu lado não pisca demais, a suspeita é dele. Se pisca, talvez ela tenha enterrado só alguém parecido.
 - **Ela nunca é prova.** A humana acusa quem reconhece, humano ou impostor. A impostora prefere acusar um humano, se houver.
 - **Com o banco vazio,** ela não acusa ninguém.
+- **Como ficou no jogo (24/12):** a impostora só erra a mania quando "a história não bate" saiu no sorteio de sinais dela. Se não saiu, ela conta a verdadeira, como a humana. Descartado: errar sempre, porque uma pergunta só resolveria a coveira em toda run. Com dois no banco, a escolha é sempre a mesma pessoa, sem sorteio.
+- **O que ainda não está no jogo:** o ofício, saber o seu nome, a fala do periscópio, a pá no pé da porta e a fileira de covas.
 
 **Falas:**
 
@@ -561,6 +563,8 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 - **O que separa os dois:** o humano mente sobre **uma coisa só**, quem ele foi. Pego na mentira, ele se cala ou admite. O impostor muda o que **não teria por que mudar**, como por onde veio ou quem estava com ele, e nega ter dito a versão anterior.
 - **O que isso faz na porta:** mentir deixa de ser prova. O jogador precisa perguntar *por que* alguém mentiria sobre aquilo.
 - **O que muda no jogo (⚠️ regra nova):** um sinal a mais, só de texto. Outros impostores também podem mostrá-lo, com uma fala trocada em cada conversa.
+- **Como ficou no jogo (24/12):** o sinal entrou no sorteio de todo impostor, e cada visitante do jogo tem uma fala que muda (ver "A conversa de cada um"). A do velho é "Veio sozinho?", que custa 1 de paciência: livre, uma pergunta sem preço resolveria a porta. Só escorrega quem teve o sinal sorteado, então ouvir a resposta certa não inocenta ninguém.
+- **O que ainda não está no jogo:** o ofício, saber o seu nome, a fala "Isso é um interrogatório?", a conversa com o homem de chapéu e o guichê aceso.
 
 **Falas:**
 
@@ -597,7 +601,7 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 | "Alguém aqui pagou? Não, claro. Que pergunta." | A bilheteria |
 | "O relógio parou às nove. Eu dou corda assim mesmo." | A última noite |
 | "Uma fila é uma coisa horrível. Todos olham pra você." | Os que ficaram |
-| "Aquele cocheiro me conhece? Ele olhou muito pra cá." | O homem de chapéu, com ele a bordo ou não |
+| "Aquele cocheiro me conhece? Ele olhou muito pra cá." | O homem de chapéu, com ele a bordo ou não. Entra quando ele entrar; até lá, "Já fui o último a sair de um lugar. Não recomendo." |
 
 **Se os dois viajam juntos:** o homem de chapéu diz "Foi você que vendeu os lugares." Só entre humanos. Se um deles for impostor, a conversa não acontece, e a falta dela é uma pista para quem já conhece os dois.
 
@@ -721,7 +725,19 @@ Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (ca
 - "Quantos anos você tem?" [livre] → "Treze. No palco, eu tenho a idade do papel." → "Quem é você?", "Cadê seu pai?"
 - A abertura: "Até o pano descer. O pano nunca desce." / "Se eu tirar antes, estrago o espetáculo."
 
-**As dos cinco novos** (card #192, texto inicial até o #101) ainda não têm `.tres`: por enquanto, a fonte é este texto.
+**A fala que muda quando a história não bate** (`tell.story_changes`, só no impostor que teve o sinal sorteado; texto inicial até o #101):
+
+| Quem | Pergunta | Pessoa | Impostor com o sinal |
+| --- | --- | --- | --- |
+| A mãe | "Por que está sozinha?" | "Não estou sozinha." | "Estou. Sempre estive." |
+| O acendedor | "O que você quer, de verdade?" | "Óleo. E um teto até clarear." | "Óleo? Nunca precisei de óleo." |
+| A noiva | "Ele não vem, não é?" | "Ele já vem." | "Quem? Não espero ninguém." |
+| O menino | "Tira essa máscara." | "Não pode." | "Que máscara?" |
+| A moça | "Quer parar um pouco?" | "Quando a bolsa esvaziar." | "Já esvaziou. Faz tempo." |
+| A coveira | "Quem é você?" | "Eu enterrava. Agora só cavo." | "Ninguém. Nunca peguei numa pá." |
+| O velho | "Veio sozinho?" | "Sozinho. Pela ponte, como eu disse." | "Que ponte?" |
+
+**As dos cinco novos** (card #192, texto inicial até o #101). As da moça, da coveira e do velho estão nos `.tres`; as do homem de chapéu e do encapuzado, por enquanto, só aqui.
 
 **O homem de chapéu.** "Boa noite. Quantos vão aí dentro? Só estou contando."
 - "Quem é você?" → "Conduzia a diligência. Linha da Feira." → "Cadê a diligência?" [livre] ("Ficou na estrada. Os cavalos não quiseram seguir." → "Quem você deixou pra trás?"), "Quer descansar?", "Quem você deixou pra trás?"
@@ -734,21 +750,21 @@ Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (ca
 - "Quem é você?" → "Eu? Só entrego as cartas." → "Cartas de quem?" [livre] ("De quem escreveu. Eu não abro." → "Quer parar um pouco?"), "Quer parar um pouco?", "Não tem mais ninguém pra receber."
 - "Quer parar um pouco?" (acolher) → "Quando a bolsa esvaziar." → "Tem uma que você nunca entrega?" [abertura], "Falta muito?" [livre] ("Hoje saí com vinte. Ainda tenho vinte." → "Tem uma que você nunca entrega?" [abertura])
 - "Não tem mais ninguém pra receber." (confrontar) → "Tem nome no envelope. Então tem alguém." (fim da conversa útil)
-- "Pra quem é essa?" (custa 1) → a fala da mania; a impostora só diz a segunda quando a "fala distorcida" saiu no sorteio dela: "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." ou "É pra quem conduz a carruagem. É pra você." → "Quem é você?", "Quer parar um pouco?"
+- "Pra quem é essa?" (custa 1) → a fala da mania; a impostora só diz a segunda quando a "fala distorcida" saiu no sorteio dela: "Aqui diz: pra quem conduz a carruagem. Está escrito aqui." ou "É pra quem conduz a carruagem. É pra você." → "Quem é você?", "Quer parar um pouco?", "Tem uma que você nunca entrega?" [abertura]
 - A abertura: "Uma. No fundo da bolsa. Ninguém conhece essa moça." / "A letra parece com a minha."
 
 **A coveira.** "Abre. Não vim buscar ninguém." (com alguém no banco: "Esse aí eu já enterrei.")
 - "Quem é você?" → "Eu enterrava. Agora só cavo." → "Cava pra quem?" [livre] ("Pra quem vier." → "Quem cuida de você?"), "Quem cuida de você?", "Então por que não está enterrada?"
 - "Quem cuida de você?" (acolher) → "Ninguém. Sobrei." → "Pra quem é a última cova?" [abertura]
 - "Então por que não está enterrada?" (confrontar) → "Falta quem jogue a terra." (fim da conversa útil)
-- "Como você sabe?" (só com a acusação) → a mania de quem está no banco: "O que eu enterrei piscava sem parar." → "E se for outro?" [livre] ("Cara se repete. Jeito, não.")
+- "Como você sabe?" (só com a acusação) → "Pelo jeito." e a mania de quem está no banco: "Prendia o ar. Precisei conferir duas vezes." (mãe e coveira), "Piscava sem parar, até o fim." (acendedor), "Falava torto. Dizia o que ninguém contou." (noiva e moça), "A voz falhava no meio da palavra." (menino) ou "Cada dia contava uma vida diferente." (velho) → "E se for outro?" [livre] ("Cara se repete. Jeito, não.")
 - A abertura: "Pra mim. Está aberta faz tempo." / "Se eu cair nela, fecha. Combinado?"
 
 **O velho de terno.** "Boa noite. Sou médico. Podem precisar de um."
 - "Médico de onde?" → "Da escola. Eu ensinava. Médico, sim." → "Médico ou professor?" [livre] ("Os dois. Na época podia." → "Não precisa me dizer quem foi."), "Você está mentindo."
 - "Não precisa me dizer quem foi." (acolher) → "Obrigado. Ninguém nunca disse isso." → "O que você vendia?" [abertura]
 - "Você está mentindo." (confrontar) → "Estou velho. É diferente." (fim da conversa útil)
-- "Veio por onde?" [livre] → "Pela ponte." → "Veio sozinho?" [livre] (humano: "Sozinho. Pela ponte, como eu disse."; impostor: "Que ponte?")
+- "Veio por onde?" [livre] → "Pela ponte." → "Veio sozinho?" (custa 1; humano: "Sozinho. Pela ponte, como eu disse."; impostor: "Que ponte?")
 - A abertura: "Lugares. Vendi doze. Disse que vinha outra." / "Eu sabia que não vinha."
 
 **O encapuzado.** "Você não me conhece. Ninguém conhece."
@@ -840,9 +856,9 @@ vertical 3:4 image, plain background with no writing anywhere. The mask must rea
 
 ### Os três da segunda leva (card #192)
 
-- **A coveira e o velho de terno:** retratos aprovados pelos dois autores em 23/12 (`arte/retratos/originais/coveira.webp` e `velho_terno.webp`). Falta só a variante de olhos fechados, com o retrato anexado. No velho, confira se as pálpebras aparecem atrás das lentes.
+- **A coveira e o velho de terno:** retratos aprovados pelos dois autores em 23/12 (`arte/retratos/originais/coveira.webp` e `velho_terno.webp`). Os olhos fechados dos dois são pintados por script (`tools/art_pipeline/lids.py`), a pedido do Matheus em 24/12: no tamanho do jogo, o olho tem uns sete pixels. Os prompts abaixo ficam para quem quiser trocar pela versão gerada.
 - **O encapuzado** precisa de retrato novo. O atual tem os olhos acesos, que é sinal de impostor. No novo, o rosto some no escuro para os dois, e não há variante de olhos fechados.
-- **Nomes:** `arte/retratos/originais/coveira_olhos_fechados.jpg`, `velho_terno_olhos_fechados.jpg` e `encapuzado_sem_olhos.jpg`.
+- **Nomes:** `arte/retratos/originais/coveira_olhos_fechados.png`, `velho_terno_olhos_fechados.png` e `encapuzado_sem_olhos.jpg`.
 
 **A coveira, olhos fechados** (anexar `coveira.webp`):
 

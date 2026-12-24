@@ -105,7 +105,7 @@ func test_a_missing_held_line_is_an_error() -> void:
 # (cards #126, #135 and #148).
 func test_every_visitor_has_their_own_body() -> void:
 	var db := ContentDB.load_dir()
-	assert_eq(db.visitors().size(), 5)
+	assert_eq(db.visitors().size(), 7)
 	for visitor: VisitorDef in db.visitors():
 		var id := visitor.id
 		var body := visitor.body
@@ -177,8 +177,8 @@ func test_every_visitor_has_the_three_rumors() -> void:
 # (review of #130).
 func test_every_rumor_says_whom_it_is_about() -> void:
 	var known_as := {
-		"pt_BR": {&"visitor.mother": "boneca", &"visitor.lamplighter": "lampiões", &"visitor.bride": "noiva", &"visitor.masked_boy": "menino", &"visitor.courier": "capuz"},
-		"en": {&"visitor.mother": "doll", &"visitor.lamplighter": "lamps", &"visitor.bride": "bride", &"visitor.masked_boy": "boy", &"visitor.courier": "hood"},
+		"pt_BR": {&"visitor.mother": "boneca", &"visitor.lamplighter": "lampiões", &"visitor.bride": "noiva", &"visitor.masked_boy": "menino", &"visitor.courier": "capuz", &"visitor.ticket_seller": "terno", &"visitor.gravedigger": "coveira"},
+		"en": {&"visitor.mother": "doll", &"visitor.lamplighter": "lamps", &"visitor.bride": "bride", &"visitor.masked_boy": "boy", &"visitor.courier": "hood", &"visitor.ticket_seller": "suit", &"visitor.gravedigger": "gravedigger"},
 	}
 	for language: String in known_as:
 		var translation := load("res://i18n/%s.po" % language) as Translation
@@ -290,6 +290,8 @@ func test_the_real_catalog_holds_the_decided_reactions_to_the_held_door() -> voi
 	assert_eq(db.visitor(&"visitor.bride").held_reaction, VisitorDef.HELD_BLAMES)
 	assert_eq(db.visitor(&"visitor.masked_boy").held_reaction, VisitorDef.HELD_SAD)
 	assert_eq(db.visitor(&"visitor.courier").held_reaction, VisitorDef.HELD_BLAMES, "card #192")
+	assert_eq(db.visitor(&"visitor.ticket_seller").held_reaction, VisitorDef.HELD_SAD, "card #193")
+	assert_eq(db.visitor(&"visitor.gravedigger").held_reaction, VisitorDef.HELD_FORCES, "card #194")
 
 
 func test_the_investigations_come_in_id_order() -> void:
@@ -697,7 +699,7 @@ func test_the_real_catalog_gives_every_visitor_a_talk_with_an_opening_and_a_sile
 		assert_gt(openings, 0, "%s has no opening" % visitor.id)
 		var silence := StringName("choice.%s.silence" % String(visitor.id).trim_prefix("visitor."))
 		assert_has(_ids_of(visitor.greeting.choices), silence, "%s: the greeting offers no silence" % visitor.id)
-	assert_eq(db.visitors().size(), 5, "the visitors of docs/visitantes.md")
+	assert_eq(db.visitors().size(), 7, "the visitors of docs/visitantes.md")
 
 
 # The questions of the script before #89 are options now, with their ids,
@@ -789,3 +791,27 @@ func _assert_has_error(db: ContentDB, expected: String) -> void:
 			pass_test(error)
 			return
 	fail_test("no error mentions %s; errors: %s" % [expected, db.errors])
+
+
+# Each one's story can fail to hold (card #193), and the girl's letter can slip
+# (card #192): a tell nobody can say would count for N and never be heard.
+func test_every_visitor_has_a_line_where_the_story_changes() -> void:
+	var db := ContentDB.load_dir()
+	for visitor: VisitorDef in db.visitors():
+		var told := ContentDB.lines_of(visitor).filter(func(said: LineDef) -> bool: return said.slip_tell != null and said.slip_tell.id == &"tell.story_changes" and not said.slip_page_keys.is_empty())
+		assert_gt(told.size(), 0, "%s: no line changes" % visitor.id)
+	var letter: LineDef = db.choice(&"question.courier.for_whom").next
+	assert_eq(letter.slip_tell.id, &"tell.distorted_speech")
+	assert_eq(letter.slip_page_keys, ["question.courier.for_whom.slip"] as Array[String])
+
+
+# Whoever rides on the bench can be accused by the gravedigger (card #194).
+func test_every_mania_can_be_told_by_the_gravedigger() -> void:
+	var db := ContentDB.load_dir()
+	for visitor: VisitorDef in db.visitors():
+		for quirk: TellDef in visitor.quirks:
+			assert_ne(quirk.told_key, "", "%s, of %s" % [quirk.id, visitor.id])
+	var how: ChoiceDef = db.choice(&"question.gravedigger.how_know")
+	assert_true(how.about_bench and how.next.tells_mania)
+	assert_gt(how.patience_cost, 0, "asked for free it is asked every time")
+	assert_eq(db.visitor(&"visitor.gravedigger").greeting.bench_page_keys, ["line.gravedigger.accuses"] as Array[String])

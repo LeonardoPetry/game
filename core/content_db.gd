@@ -371,6 +371,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		if tell.revealed_by.is_empty() and not tell.shown_by_lightning:
 			problems.append("%s: no action reveals it" % tell.id)
 		problems.append_array(_check_refs(tell.id, tell.revealed_by))
+		if tell.told_key != "":
+			problems.append_array(_check_key(tell.id, tell.told_key, translation))
 	elif def is BalanceDef:
 		var numbers := def as BalanceDef
 		problems.append_array(_check_refs(numbers.id, numbers.impostor_tells))
@@ -752,9 +754,9 @@ func _check_dialogue(visitor: VisitorDef, translation: Translation) -> PackedStr
 			problems.append("%s: a line of the talk says nothing" % visitor.id)
 		for key: String in said.page_keys:
 			problems.append_array(_check_key(visitor.id, key, translation))
-		if said.slip_page_keys.is_empty() != (said.slip_tell == null):
+		if said.slip_page_keys.is_empty() != (said.slip_tell == null) and not (said.tells_mania and said.slip_page_keys.is_empty()):
 			problems.append("%s: a line's slip needs both its pages and its tell" % visitor.id)
-		for key: String in said.slip_page_keys:
+		for key: String in said.slip_page_keys + said.bench_page_keys:
 			problems.append_array(_check_key(visitor.id, key, translation))
 		if said.slip_tell != null:
 			problems.append_array(_check_refs(visitor.id, [said.slip_tell]))

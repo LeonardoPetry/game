@@ -18,6 +18,13 @@ extends Resource
 ## would settle every encounter. Both or neither.
 @export var slip_page_keys: Array[String] = []
 @export var slip_tell: TellDef
+## Said after the pages when there is someone on the bench to accuse
+## (RunRules.accused_by, card #194).
+@export var bench_page_keys: Array[String] = []
+## The line ends with the mania of whoever is accused (TellDef.told_key), and with
+## somebody else's for an impostor whose draw holds slip_tell. Such a line may have
+## the tell without slip_page_keys.
+@export var tells_mania := false
 ## The options offered after the last page, in this order. Empty: the talk ends
 ## with this line.
 @export var choices: Array[ChoiceDef] = []

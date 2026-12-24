@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://content/defs/tell_def.gd" id="6_tell"]
 [ext_resource type="Resource" path="res://content/door/investigation_door_gap.tres" id="7_sore_point"]
 [ext_resource type="Resource" path="res://content/door/tell_distorted_speech.tres" id="8_quirk"]
+[ext_resource type="Resource" path="res://content/door/tell_story_changes.tres" id="30_story"]
 [ext_resource type="Resource" path="res://content/regions/feira/portrait_bride.tres" id="9_portrait"]
 [ext_resource type="Script" path="res://content/defs/line_def.gd" id="10_line"]
 [ext_resource type="Script" path="res://content/defs/voice_def.gd" id="20_voice"]
@@ -78,6 +79,8 @@ opening = true
 [sub_resource type="Resource" id="Line_not_coming"]
 script = ExtResource("10_line")
 page_keys = Array[String](["question.bride.not_coming.answer"])
+slip_page_keys = Array[String](["question.bride.not_coming.slip"])
+slip_tell = ExtResource("30_story")
 choices = Array[ExtResource("2_choice")]([SubResource("Choice_silence"), SubResource("Choice_end")])
 
 [sub_resource type="Resource" id="Choice_not_coming"]

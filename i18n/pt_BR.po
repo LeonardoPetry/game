@@ -1064,3 +1064,275 @@ msgstr "A moça do capuz não sabe nada de ninguém. Se souber, não abre."
 #. O que o impostor da moça do capuz deixa na última noite.
 msgid "line.courier.morning"
 msgstr "A bolsa está aberta perto do fogo. Os envelopes estão em branco."
+
+#. A coveira conta a mania de quem ela diz que já enterrou.
+msgid "tell.no_breath.told"
+msgstr "Prendia o ar. Precisei conferir duas vezes."
+
+#. A coveira conta a mania de quem ela diz que já enterrou.
+msgid "tell.blink_rhythm.told"
+msgstr "Piscava sem parar, até o fim."
+
+#. A coveira conta a mania de quem ela diz que já enterrou.
+msgid "tell.distorted_speech.told"
+msgstr "Falava torto. Dizia o que ninguém contou."
+
+#. A coveira conta a mania de quem ela diz que já enterrou.
+msgid "tell.pitch_slips.told"
+msgstr "A voz falhava no meio da palavra."
+
+#. A coveira conta a mania de quem ela diz que já enterrou.
+msgid "tell.story_changes.told"
+msgstr "Cada dia contava uma vida diferente."
+
+#. A mesma resposta no impostor cuja história não bate (tell.story_changes).
+msgid "question.mother.why_alone.slip"
+msgstr "Estou. Sempre estive."
+
+#. A mesma resposta no impostor cuja história não bate (tell.story_changes).
+msgid "question.lamplighter.what_you_want.slip"
+msgstr "Óleo? Nunca precisei de óleo."
+
+#. A mesma resposta no impostor cuja história não bate (tell.story_changes).
+msgid "question.bride.not_coming.slip"
+msgstr "Quem? Não espero ninguém."
+
+#. A mesma resposta no impostor cuja história não bate (tell.story_changes).
+msgid "question.masked_boy.take_off_mask.slip"
+msgstr "Que máscara?"
+
+#. A mesma resposta no impostor cuja história não bate (tell.story_changes).
+msgid "question.courier.rest.slip"
+msgstr "Já esvaziou. Faz tempo."
+
+#. O velho de terno: pergunta de tom neutral.
+msgid "question.ticket_seller.sold.text"
+msgstr "O que você vendia?"
+
+#. Resposta.
+msgid "question.ticket_seller.sold.answer"
+msgstr "Lugares. Vendi doze. Disse que vinha outra."
+
+#. O velho de terno, conversa: parte 2 da resposta.
+msgid "line.ticket_seller.sold.2"
+msgstr "Eu sabia que não vinha."
+
+#. O velho de terno: pergunta de tom welcome.
+msgid "question.ticket_seller.no_need.text"
+msgstr "Não precisa me dizer quem foi."
+
+#. Resposta.
+msgid "question.ticket_seller.no_need.answer"
+msgstr "Obrigado. Ninguém nunca disse isso."
+
+#. O velho de terno: pergunta de tom confront.
+msgid "question.ticket_seller.lying.text"
+msgstr "Você está mentindo."
+
+#. Resposta.
+msgid "question.ticket_seller.lying.answer"
+msgstr "Estou velho. É diferente."
+
+#. O velho de terno, conversa: opção neutra, sem custo.
+msgid "choice.ticket_seller.doctor_or_teacher.text"
+msgstr "Médico ou professor?"
+
+#. O velho de terno, conversa: resposta.
+msgid "line.ticket_seller.doctor_or_teacher"
+msgstr "Os dois. Na época podia."
+
+#. O velho de terno: pergunta de tom neutral.
+msgid "question.ticket_seller.where_from.text"
+msgstr "Médico de onde?"
+
+#. Resposta.
+msgid "question.ticket_seller.where_from.answer"
+msgstr "Da escola. Eu ensinava. Médico, sim."
+
+#. A mesma resposta no impostor cuja história não bate (tell.story_changes).
+msgid "question.ticket_seller.alone.slip"
+msgstr "Que ponte?"
+
+#. O velho de terno: pergunta de tom neutral.
+msgid "question.ticket_seller.alone.text"
+msgstr "Veio sozinho?"
+
+#. Resposta.
+msgid "question.ticket_seller.alone.answer"
+msgstr "Sozinho. Pela ponte, como eu disse."
+
+#. O velho de terno, conversa: opção neutra, sem custo.
+msgid "choice.ticket_seller.which_way.text"
+msgstr "Veio por onde?"
+
+#. O velho de terno, conversa: resposta.
+msgid "line.ticket_seller.which_way"
+msgstr "Pela ponte."
+
+#. Visitante da porta (docs/visitantes.md, card #193): como aparece na placa.
+msgid "visitor.ticket_seller.name"
+msgstr "O velho de terno"
+
+#. O velho de terno: o que diz primeiro, quando o jogador puxa conversa.
+msgid "visitor.ticket_seller.greeting"
+msgstr "Boa noite. Sou médico."
+
+#. O velho de terno: parte 2 do cumprimento.
+msgid "line.ticket_seller.greeting.2"
+msgstr "Podem precisar de um."
+
+#. O velho de terno: o que diz quando o jogador segura a porta.
+msgid "visitor.ticket_seller.held"
+msgstr "Eu entendo. Também já fechei uma porta."
+
+#. O velho de terno, no fogo do refúgio: fala 1 de 5.
+msgid "line.ticket_seller.fire.1"
+msgstr "Quando fui capitão, comia-se melhor."
+
+#. O velho de terno, no fogo do refúgio: fala 2 de 5.
+msgid "line.ticket_seller.fire.2"
+msgstr "Alguém aqui pagou? Não, claro. Que pergunta."
+
+#. O velho de terno, no fogo do refúgio: fala 3 de 5.
+msgid "line.ticket_seller.fire.3"
+msgstr "O relógio parou às nove. Eu dou corda assim mesmo."
+
+#. O velho de terno, no fogo do refúgio: fala 4 de 5.
+msgid "line.ticket_seller.fire.4"
+msgstr "Uma fila é uma coisa horrível. Todos olham pra você."
+
+#. O velho de terno, no fogo do refúgio: fala 5 de 5.
+msgid "line.ticket_seller.fire.5"
+msgstr "Já fui o último a sair de um lugar. Não recomendo."
+
+#. O velho de terno: o que o impostor deixa na última noite.
+msgid "line.ticket_seller.morning"
+msgstr "Há um bilhete no lugar de quem falta. Está picotado."
+
+#. Rumor no fogo do refúgio sobre: O velho de terno (a mania, verdade).
+msgid "rumor.ticket_seller.quirk"
+msgstr "O velho de terno já foi tudo na vida. Tem vergonha do que foi mesmo."
+
+#. Rumor no fogo do refúgio sobre: O velho de terno (o ponto sensível, verdade).
+msgid "rumor.ticket_seller.sore"
+msgstr "Não enche o velho de terno de pergunta. Ele se ofende e vai."
+
+#. Rumor no fogo do refúgio sobre: O velho de terno (a mentira do impostor sobre a mania).
+msgid "rumor.ticket_seller.lie"
+msgstr "O velho de terno é médico, sempre foi. Se disser outra coisa, não abre."
+
+#. A coveira: pergunta de tom neutral.
+msgid "question.gravedigger.last_grave.text"
+msgstr "Pra quem é a última cova?"
+
+#. Resposta.
+msgid "question.gravedigger.last_grave.answer"
+msgstr "Pra mim. Está aberta faz tempo."
+
+#. A coveira, conversa: parte 2 da resposta.
+msgid "line.gravedigger.last_grave.2"
+msgstr "Se eu cair nela, fecha. Combinado?"
+
+#. A coveira: pergunta de tom welcome.
+msgid "question.gravedigger.who_cares.text"
+msgstr "Quem cuida de você?"
+
+#. Resposta.
+msgid "question.gravedigger.who_cares.answer"
+msgstr "Ninguém. Sobrei."
+
+#. A coveira: pergunta de tom confront.
+msgid "question.gravedigger.not_buried.text"
+msgstr "Então por que não está enterrada?"
+
+#. Resposta.
+msgid "question.gravedigger.not_buried.answer"
+msgstr "Falta quem jogue a terra."
+
+#. A coveira, conversa: opção neutra, sem custo.
+msgid "choice.gravedigger.dig_for.text"
+msgstr "Cava pra quem?"
+
+#. A coveira, conversa: resposta.
+msgid "line.gravedigger.dig_for"
+msgstr "Pra quem vier."
+
+#. A mesma resposta no impostor cuja história não bate (tell.story_changes).
+msgid "question.gravedigger.who.slip"
+msgstr "Ninguém. Nunca peguei numa pá."
+
+#. A coveira: pergunta de tom neutral.
+msgid "question.gravedigger.who.text"
+msgstr "Quem é você?"
+
+#. Resposta.
+msgid "question.gravedigger.who.answer"
+msgstr "Eu enterrava. Agora só cavo."
+
+#. A coveira, conversa: opção neutra, sem custo.
+msgid "choice.gravedigger.someone_else.text"
+msgstr "E se for outro?"
+
+#. A coveira, conversa: resposta.
+msgid "line.gravedigger.someone_else"
+msgstr "Cara se repete. Jeito, não."
+
+#. A coveira: pergunta de tom neutral.
+msgid "question.gravedigger.how_know.text"
+msgstr "Como você sabe?"
+
+#. Resposta.
+msgid "question.gravedigger.how_know.answer"
+msgstr "Pelo jeito."
+
+#. A coveira, quando há alguém no banco da carruagem: acusa quem está lá.
+msgid "line.gravedigger.accuses"
+msgstr "Esse aí eu já enterrei."
+
+#. Visitante da porta (docs/visitantes.md, card #194): como aparece na placa.
+msgid "visitor.gravedigger.name"
+msgstr "A coveira"
+
+#. A coveira: o que diz primeiro, quando o jogador puxa conversa.
+msgid "visitor.gravedigger.greeting"
+msgstr "Abre. Não vim buscar ninguém."
+
+#. A coveira: o que diz quando o jogador segura a porta.
+msgid "visitor.gravedigger.held"
+msgstr "Já empurrei terra mais pesada."
+
+#. A coveira, no fogo do refúgio: fala 1 de 5.
+msgid "line.gravedigger.fire.1"
+msgstr "Dorme de lado. De costas parece que já foi."
+
+#. A coveira, no fogo do refúgio: fala 2 de 5.
+msgid "line.gravedigger.fire.2"
+msgstr "Eu punha uma pedra com o nome. Depois faltou nome."
+
+#. A coveira, no fogo do refúgio: fala 3 de 5.
+msgid "line.gravedigger.fire.3"
+msgstr "Terra boa tem cheiro. Esta não tem."
+
+#. A coveira, no fogo do refúgio: fala 4 de 5.
+msgid "line.gravedigger.fire.4"
+msgstr "Se eu parar de falar, me sacode."
+
+#. A coveira, no fogo do refúgio: fala 5 de 5.
+msgid "line.gravedigger.fire.5"
+msgstr "Enterrei uma mulher duas vezes. Na segunda, ela agradeceu."
+
+#. A coveira: o que o impostor deixa na última noite.
+msgid "line.gravedigger.morning"
+msgstr "Há uma cova rasa ao lado da fogueira. Está vazia."
+
+#. Rumor no fogo do refúgio sobre: A coveira (a mania, verdade).
+msgid "rumor.gravedigger.quirk"
+msgstr "A coveira prende o ar perto da gente. Costume de quem enterra."
+
+#. Rumor no fogo do refúgio sobre: A coveira (o ponto sensível, verdade).
+msgid "rumor.gravedigger.sore"
+msgstr "Não espia a coveira de cima. Ela odeia."
+
+#. Rumor no fogo do refúgio sobre: A coveira (a mentira do impostor sobre a mania).
+msgid "rumor.gravedigger.lie"
+msgstr "A coveira respira alto. Se ficar quieta demais, não abre."

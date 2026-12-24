@@ -34,7 +34,7 @@
 #       sound without pauses, made to repeat (card #111, murmur.py; out of the
 #       game since card #149).
 #       Refuses to write over a file.
-# voice: makes the voice of a character (lamplighter, mother, bride, courier, masked_boy)
+# voice: makes the voice of a character (lamplighter, mother, bride, courier, ticket_seller, gravedigger, masked_boy)
 #       from a bank recording of som/vozes, by the recipe in bank_voice.py
 #       (card #149). --slow tries another pace. Refuses to write over a file.
 #

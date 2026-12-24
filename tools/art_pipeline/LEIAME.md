@@ -161,3 +161,16 @@ Ficam de fora, de propósito, os outros tipos do guia: criatura e carta de enxer
 Rodado nas 12 imagens do lote #36, o `report` fica a no máximo 0,4 dos números publicados em `arte/cenarios/feira/LEIAME.md` e `arte/itens/LEIAME.md`.
 
 Os testes ficam ao lado do código (`test_*.py`) e rodam no `tools/test.sh`.
+
+## Olhos fechados pintados (cards #193 e #194)
+
+```
+python tools/art_pipeline/lids.py <retrato> <saida.png> x0,y0,x1,y1[,glass] x0,y0,x1,y1[,glass]
+```
+
+Faz a variante de olhos fechados sem gerar outra imagem: pinta uma pálpebra, com a cor da maçã do rosto e a linha dos cílios, sobre cada caixa dada em pixels do original. Com `glass`, o risco claro da lente fica na frente. Os dois do jogo, da raiz do repo:
+
+```
+python tools/art_pipeline/lids.py arte/retratos/originais/coveira.webp arte/retratos/originais/coveira_olhos_fechados.png 382,198,416,216 448,198,483,216
+python tools/art_pipeline/lids.py arte/retratos/originais/velho_terno.webp arte/retratos/originais/velho_terno_olhos_fechados.png 374,215,408,233,glass 454,215,488,233
+```

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TellDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/tell_def.gd" id="1_tell"]
+[ext_resource type="Script" path="res://content/defs/investigation_def.gd" id="2_investigation"]
+[ext_resource type="Resource" path="res://content/door/investigation_ask.tres" id="3_ask"]
+
+[resource]
+script = ExtResource("1_tell")
+id = &"tell.story_changes"
+revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_ask")])
+told_key = "tell.story_changes.told"

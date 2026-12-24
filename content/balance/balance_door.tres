@@ -10,9 +10,10 @@
 [ext_resource type="Resource" path="res://content/door/tell_distorted_speech.tres" id="8_distorted_speech"]
 [ext_resource type="Resource" path="res://content/door/tell_voice_misplaced.tres" id="9_voice_misplaced"]
 [ext_resource type="Resource" path="res://content/door/tell_pitch_slips.tres" id="10_pitch_slips"]
+[ext_resource type="Resource" path="res://content/door/tell_story_changes.tres" id="11_story_changes"]
 
 [resource]
 script = ExtResource("1_balance")
 id = &"balance.door"
-impostor_tells = Array[ExtResource("2_tell")]([ExtResource("3_no_breath"), ExtResource("4_rain_does_not_wet"), ExtResource("5_no_shadow_in_lightning"), ExtResource("6_eye_shine"), ExtResource("7_blink_rhythm"), ExtResource("8_distorted_speech"), ExtResource("9_voice_misplaced"), ExtResource("10_pitch_slips")])
+impostor_tells = Array[ExtResource("2_tell")]([ExtResource("3_no_breath"), ExtResource("4_rain_does_not_wet"), ExtResource("5_no_shadow_in_lightning"), ExtResource("6_eye_shine"), ExtResource("7_blink_rhythm"), ExtResource("8_distorted_speech"), ExtResource("9_voice_misplaced"), ExtResource("10_pitch_slips"), ExtResource("11_story_changes")])
 stowaway_chance = 0.25

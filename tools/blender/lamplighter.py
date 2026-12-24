@@ -384,6 +384,8 @@ def add_head(fig, front, profile, back):
 # The coat's body, down it: half width, front, back.
 TORSO_WIDTH = {478: 72, 500: 118, 530: 172, 560: 208, 600: 226, 700: 228, 900: 224, 1050: 226, 1150: 222, 1230: 190}
 TORSO_FACE = {478: 782, 500: 768, 560: 738, 620: 714, 700: 700, 850: 692, 1050: 694, 1150: 704, 1230: 740}
+# What hangs from his strap stands out of the coat; 0 for whoever wears no strap.
+HUNG = 1.0
 TORSO_BACK = {478: 922, 500: 946, 560: 988, 620: 1010, 700: 1020, 850: 1012, 1000: 996, 1150: 1006, 1230: 980}
 
 
@@ -403,6 +405,7 @@ def torso(u, v):
     # The can leans to his right; the wicks hang beside it.
     out = 44 * bump(x + 0.25 * (y - 890), y, (10, 890), (46, 78), 5)
     out += 22 * bump(x, y, (124, 930), (24, 74), 4)
+    out *= HUNG
     # The waistcoat lies under the coat's edges.
     opening = along({478: 60, 560: 70, 860: 82, 1150: 95, 1230: 95}, y)
     out -= 14 * (1 - smooth(opening - 8, opening + 4, np.abs(x))) * smooth(560, 640, y)
@@ -486,7 +489,7 @@ ANKLE = np.array([150.0, 1190 + 765 * LEG, 862.0])
 SOLE = 1190 + 888 * LEG
 
 
-def add_coat(fig, front, profile, back):
+def add_torso(fig, front, back):
     u, v = np.meshgrid(np.linspace(0, 1, 57), np.linspace(0, 1, 41))
     p = torso(u, v)
     y = p[..., 1]
@@ -500,6 +503,8 @@ def add_coat(fig, front, profile, back):
     fig.paint(TORSO_RECT, front.paint(MIDDLE + x, p[..., 1]) * ahead + back.paint(MIDDLE - x, p[..., 1]) * (1 - ahead),
               CLOTH_EXPOSURE)
 
+
+def add_skirt(fig, front, profile, back):
     u, v = np.meshgrid(np.linspace(0, 1, 61), np.linspace(0, 1, 25))
     p = skirt(u, v)
     # Each half goes with its thigh, and past the knee with the shin.
@@ -526,6 +531,8 @@ def add_coat(fig, front, profile, back):
               + back.paint(MIDDLE - np.clip(x, -limit, limit), row) * w_back[..., None]
               + flank * (1 - w_front - w_back)[..., None], CLOTH_EXPOSURE)
 
+
+def add_collar(fig, front, profile, back):
     u, v = np.meshgrid(np.linspace(0, 1, 41), np.linspace(0, 1, 7))
     p = collar(u, v)
     fig.skin(p, u, v, COLLAR_RECT, {"chest": 1.0}, np.stack([0 * v, 0 * v + 640, 0 * v + 862], axis=-1))
@@ -818,7 +825,9 @@ def main():
     front, profile, back = (Picture(f"acendedor_{v}.jpg") for v in ("frente", "perfil", "costas"))
     fig = Figure()
     add_head(fig, front, profile, back)
-    add_coat(fig, front, profile, back)
+    add_torso(fig, front, back)
+    add_skirt(fig, front, profile, back)
+    add_collar(fig, front, profile, back)
     add_limbs(fig, front, back, profile)
     return export_figure(fig, "lamplighter", JOINTS, TOP)
 

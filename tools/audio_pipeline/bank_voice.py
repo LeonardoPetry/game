@@ -65,6 +65,8 @@ VOICES = {
     "mother": Voice(_WOMAN, seed=5, speed=0.88, longest=0.4, edge_db=-24.0, low_cut=250.0),
     "bride": Voice(_WOMAN, seed=5, speed=1.06, longest=0.35, edge_db=-24.0, low_cut=250.0),
     "courier": Voice(_WOMAN, seed=11, speed=0.97, longest=0.5, edge_db=-24.0, low_cut=250.0),
+    "ticket_seller": Voice(_FAINT, seed=7, speed=0.95, longest=0.45, edge_db=-22.0, low_cut=240.0),
+    "gravedigger": Voice(_WOMAN, seed=8, speed=0.78, longest=0.3, edge_db=-24.0, low_cut=220.0),
     "masked_boy": Voice(_FAINT, seed=12, speed=1.18, longest=0.3, edge_db=-22.0, low_cut=320.0),
 }
 

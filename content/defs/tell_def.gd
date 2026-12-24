@@ -18,6 +18,9 @@ extends Resource
 ## Shows when a lightning falls while the player sees the visitor: from the door
 ## with the gap open, or from the periscope (card #90). No action calls it.
 @export var shown_by_lightning := false
+## How the gravedigger tells of this one as someone's mania (card #194), as a
+## translation key. Optional: whoever has only manias without it is never accused.
+@export var told_key: String
 
 
 ## Whether the weather decides if this tell can show: luck, which the player
