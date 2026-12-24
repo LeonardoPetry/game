@@ -1,0 +1,156 @@
+# Whoever spies on the player in the trial stretch (card #199, game/trial/scares.gd):
+# when they come, what counts as seeing them, and that nothing stays behind.
+# Left out on purpose: whether it frightens, which only playing tells.
+extends GutTest
+
+const TRIAL := "res://game/trial/trial.tscn"
+const TrialScene := preload("res://game/trial/trial.gd")
+const Part := TrialScene.Part
+const STEP := 0.05
+
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+var _trial: TrialScene
+var _scares: Scares
+
+
+func before_each() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+	Game.content = ContentDB.load_dir()
+	_trial = (load(TRIAL) as PackedScene).instantiate() as TrialScene
+	_trial.tuning = _trial.tuning.duplicate() as PursuitTuning
+	_trial.tuning.knock_after = 1000.0
+	add_child(_trial)
+	_trial._posts.drives_mouse = false
+	_scares = _trial._scares
+	# Time by hand: the trial neither calls anyone nor moves them.
+	_trial.set_process(false)
+	_scares.allowed = true
+
+
+func after_each() -> void:
+	_trial.free()
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+
+
+func test_they_come_while_the_player_looks_away_and_leap_when_seen() -> void:
+	_face(Scares.GLASS)
+	_scares.send(TrialScene.SPY)
+	_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.SPYING)
+	assert_true(_scares._left, "at the window the player does not look at")
+	for step: int in 20:
+		_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.SPYING, "unseen, they stay")
+	assert_eq(_scares.hush, 0.0, "and nothing warns")
+	_face(Scares._mirrored(Scares.SPY_EYES, true))
+	_scares.advance(0.05)
+	assert_false(_scares._players[0].playing, "a glimpse is not a look")
+	_scares.advance(0.1)
+	assert_eq(_scares.window, Scares.AtWindow.LUNGE)
+	assert_true(_scares._players[0].playing, "the scream comes with the sight")
+	for step: int in 60:
+		_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.NOBODY)
+	assert_null(_scares._body)
+	assert_false(_trial._carriage.get(&"blackout"))
+	assert_false(_trial._carriage.get(&"dimmed"))
+
+
+func test_someone_at_the_door_sends_them_off_until_later() -> void:
+	_scares.send(TrialScene.SPY)
+	_scares.advance(STEP)
+	_scares.allowed = false
+	_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.WAITING)
+	assert_null(_scares._body)
+	_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.WAITING, "not while it lasts")
+
+
+func test_a_covered_window_has_nobody() -> void:
+	_face(Scares.GLASS)
+	assert_true(Game.submit(CoverWindow.new(true)))
+	_scares.send(TrialScene.SPY)
+	_scares.advance(STEP)
+	assert_eq(_scares.window, Scares.AtWindow.WAITING)
+
+
+func test_only_through_the_opening_are_they_seen() -> void:
+	var inside := Vector3(0.0, 1.2, 0.3)
+	assert_true(Scares.through_the_glass(inside, Scares.SPY_EYES, false))
+	assert_true(Scares.through_the_glass(inside, Scares._mirrored(Scares.SPY_EYES, true), true))
+	assert_false(Scares.through_the_glass(Vector3(1.0, 1.2, 3.5), Scares.SPY_EYES, false), "the wall is in the way")
+
+
+func test_the_lens_has_a_face_once() -> void:
+	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	_trial.part = Part.STOP
+	assert_true(await _until(func() -> bool: return _trial._view.halted()))
+	_trial._view.raise_periscope()
+	assert_eq(_scares.lens, Scares.Lens.BLACK)
+	_scares.advance(Scares.LENS_BLACK * 0.9)
+	assert_eq(_scares.hush, 0.0, "the black says nothing")
+	_scares.advance(Scares.LENS_BLACK * 0.2)
+	assert_eq(_scares.lens, Scares.Lens.FACE)
+	assert_true(_scares._players[0].playing)
+	_scares.advance(Scares.LENS_FACE)
+	assert_eq(_scares.lens, Scares.Lens.SPENT)
+	assert_null(_scares._lens_body)
+	assert_null(_scares._lens_black.get_parent())
+	_trial._view.lower_periscope()
+	_trial._view.raise_periscope()
+	assert_eq(_scares.lens, Scares.Lens.SPENT, "never again")
+
+
+func test_leaving_the_lens_in_the_black_ends_it_in_silence() -> void:
+	_trial._stage._ride_elapsed = TrialScene.Stage.ride_seconds
+	_trial.part = Part.STOP
+	assert_true(await _until(func() -> bool: return _trial._view.halted()))
+	_trial._view.raise_periscope()
+	_scares.advance(0.3)
+	_trial._view.lower_periscope()
+	_scares.advance(STEP)
+	assert_eq(_scares.lens, Scares.Lens.SPENT)
+	assert_eq(_scares.hush, 0.0)
+
+
+func test_whoever_is_left_at_the_door_is_the_next_to_spy() -> void:
+	assert_eq(_trial._spy, TrialScene.SPY)
+	_trial._on_fact(Fact.new(FactTypes.VISITOR_IGNORED, 0, {"visitor": TrialScene.KNOCKER}))
+	assert_eq(_trial._spy, TrialScene.KNOCKER)
+
+
+func test_the_sounds_strike_at_once_and_do_not_clip() -> void:
+	var sounds := {Scares.SCREAM: Scares.SCREAM_DB, Scares.VIOLIN: Scares.VIOLIN_DB}
+	var under := {Scares.SCREAM: Scares.PIANO_DB, Scares.VIOLIN: Scares.PIANO_UNDER_VIOLIN_DB}
+	for stream: AudioStreamWAV in sounds:
+		var peak := _peak(stream, INF) * db_to_linear(sounds[stream])
+		assert_gt(_peak(stream, 0.03), _peak(stream, INF) * 0.4, "it strikes with the sight")
+		assert_lt(peak + _peak(Scares.PIANO, INF) * db_to_linear(under[stream]), 1.0, "at worst, both peaks at once")
+
+
+# From the file: the import packs the samples.
+func _peak(stream: AudioStreamWAV, seconds: float) -> float:
+	var data := FileAccess.get_file_as_bytes(stream.resource_path).slice(44)
+	var most := 0.0
+	for at: int in range(0, mini(data.size(), int(minf(seconds, 60.0) * stream.mix_rate) * 2) - 1, 2):
+		most = maxf(most, absf(data.decode_s16(at) / 32768.0))
+	return most
+
+
+func _face(spot: Vector3) -> void:
+	var eyes := _trial._walker.eyes
+	var way := _scares.to_global(spot) - eyes.global_position
+	_trial._walker.angles = Vector2(atan2(way.y, Vector2(way.x, way.z).length()), atan2(-way.x, -way.z))
+	_trial._walker.place_eyes(0.0)
+
+
+func _until(done: Callable) -> bool:
+	for frame: int in 120:
+		if done.call():
+			return true
+		await get_tree().process_frame
+	return false
