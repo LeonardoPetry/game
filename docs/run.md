@@ -8,7 +8,7 @@ Este documento diz o que o jogador tenta fazer numa run do protótipo, do refúg
 
 - **Decidido:** as respostas do Leonardo no [card #151](https://trello.com/c/4JO8r8d6), em 22/12.
 - **Proposta:** o detalhe que veio dos cards, citado pelo número. Pode ser trocado sem custo.
-- **O que veio do `/critico` de 23/12** está marcado com o card [#191](https://trello.com/c/FBTMYbZa). O Matheus escolheu fazer a run inteira, sem corte, antes de chamar de jogável. O detalhe é Proposta, à espera do Leonardo.
+- **O que veio do `/critico` de 23/12** está marcado com o card [#191](https://trello.com/c/FBTMYbZa). O Matheus escolheu fazer a run inteira, sem corte, antes de chamar de jogável. Em 23/12 os dois decidiram que o jogador escolhe quem o Apresentador leva e que o jogo passa de quatro visitantes. O resto é Proposta.
 
 **Nada disto está no jogo ainda.** Na `main` só existem o som do aplauso (#154) e a cena de quem é levado (#150), e nada os dispara. O código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
 
@@ -101,7 +101,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 **Falta resolver:** quando ele leva outra pessoa, precisa ficar claro que não foi o jogador. Em 22/12, o Leonardo viu a noiva ser levada da porta, a luz apagou e ele achou que tinha morrido.
 
-**Escolha alguém (Proposta, #191):** hoje ele levaria quem está mais perto, e gente a bordo viraria só escudo.
+**Escolha alguém:** quem o Apresentador leva é o jogador que escolhe (**Decidido**, Leonardo e Matheus, 23/12, #191). Se ele levasse quem está mais perto, gente a bordo viraria só escudo. Os detalhes abaixo são Proposta:
 
 1. O aplauso para, e a mão enluvada entra pela fresta.
 2. O jogador aponta quem vai, com poucos segundos para decidir. Se não aponta, ele leva o jogador.
@@ -166,7 +166,11 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
   3. O pano desce aos poucos, e o aplauso chega mais perto.
   4. Se o Apresentador chega antes, leva alguém, e o jogador ainda pode puxar. Sem ninguém, leva o jogador.
 - **A plateia (#191):** quem o jogador perdeu ou entregou está na primeira fila, sorrindo. Baixar o pano encerra o espetáculo para eles também. É o motivo para querer terminar, e reaproveita as silhuetas do cerco.
-- **Palmas aqui dentro (#191):** se há um impostor a bordo, ele começa a aplaudir no ritmo do Apresentador, que vem mais rápido. O jogador está de costas: ou segue puxando, ou larga a corda e se vira para achar quem é e entregá-lo. É onde o erro na porta cobra. As mãos também se movem, para quem joga sem som.
+- **Palmas aqui dentro (#191, só entra se passar num teste):** se há um impostor a bordo, alguém aplaude no ritmo do Apresentador, que vem mais rápido. O jogador está de costas: ou segue puxando, ou larga a corda e se vira.
+  - **A ressalva do Leonardo (23/12):** um impostor que se revela sozinho quebraria a dedução, que é o centro do jogo.
+  - **A versão a testar:** as palmas dizem que há um, nunca quem. Param quando o jogador se vira, e ninguém é apontado. Quem ele entrega sai do que viu na porta, nos rumores e na estrada, e ele pode errar.
+  - **Passa se** quem joga acusa por algo que lembrava, e não no chute, e se a porta continua importando na run seguinte.
+  - **Se não passar,** sai. O impostor a bordo segue pesando contra o jogador na estrada, sem aviso nenhum.
 
 ## 7. Como a run acaba
 
@@ -189,7 +193,9 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 - **Só vale o sinal que se percebe** (**Proposta**, #190 e #191): os três sinais de voz contam como vistos, mas ainda não soam. Pela regra do sorteio, uns 30% dos impostores têm menos de dois sinais perceptíveis, fora os do clima (conta, sem simular). Entram primeiro a voz no lugar errado e a fala que se repete. O que não aparece sai do sorteio até ficar pronto.
 - **Os achados** (**Proposta**, #177): cada um cura a mão, serve de troca, alimenta a carruagem ou é uma peça. O mesmo pode servir a mais de um fim.
 
-### Mais gente na porta (**Proposta**, #191)
+### Mais gente na porta (#191, #192)
+
+**Decidido** (Leonardo e Matheus, 23/12): o jogo passa de quatro visitantes. Chegar a oito, a ordem e o sorteio são **Proposta**.
 
 O repo tem seis retratos além dos quatro visitantes do jogo, parados desde 14/12. Com mais gente do que cabe numa run, cada run sorteia quem aparece, e a segunda não repete a primeira.
 
@@ -238,6 +244,6 @@ Quem é de fora precisa de um executável com uma tela mínima de começar e o v
 - **Porão em grade (#58) ou poucos espaços sem grade (#177)?**
 - **A reverência dura sem ninguém olhar?** (seção 4)
 - **As três opções do mapa 2** (seção 3)
-- **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. As palmas no teatro (seção 6) são uma resposta possível (#191). Até ser escolhido, vale o Decidido de hoje.
+- **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. As palmas no teatro (seção 6) avisam que há um, sem dizer quem, e só entram se passarem num teste (#191). Até ser escolhido, vale o Decidido de hoje.
 - **O playtest da run inteira (#183) substitui o #53?**
-- **Quantos visitantes entram na run?** Hoje são quatro, pelo Decidido de `docs/prototipo.md` ("3 a 4"), e na terceira expedição o jogador já conhece todos. A seção 8 propõe chegar a oito, e isso pede o acordo dos dois (#191)
+- **Quantos visitantes aparecem em cada run?** O jogo passa de quatro (seção 8), e a run sorteia entre eles. Falta o número, que o simulador e o playtest ajudam a escolher (#192)
