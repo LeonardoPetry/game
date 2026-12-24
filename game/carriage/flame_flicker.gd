@@ -24,7 +24,7 @@ const LEAN_RATE := 0.8
 const ROAD_LEANS := 0.8
 ## The least light with little oil: the dark's ambient light is set just under a dying
 ## flame's (card #116), and any lower the lantern out would light more. And the farthest
-## the light goes from the wick: against a wall it has 7.5 cm (card #122).
+## the light goes from where it rests: against a wall it has 7.5 cm (card #122).
 const LEAST_DYING := 0.98
 const DYING_FLARES := 0.17
 const SWAYS_TO := 0.06
@@ -37,7 +37,7 @@ const GUST_REST := 1.0
 const GUST_FALLS_IN := 0.12
 const GUST_PASSES := 3.4
 
-## Against the flame's own: its light, its size and its place, from the wick, in metres.
+## Against the flame's own: its light, its size and its place, from where it rests, in metres.
 var light := 1.0
 var size := 1.0
 var sway := Vector3.ZERO

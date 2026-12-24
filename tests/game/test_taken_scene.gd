@@ -60,6 +60,8 @@ func before_each() -> void:
 	_taken.set_process(false)
 	_riders = _carriage.get_node("BenchRiders") as BenchRiders
 	_walker = _carriage.get_node("Walker") as CabinWalker
+	# What the scene does to the light, not how the flame flickers (card #206).
+	_carriage.set(&"_flicker", StillFlame.new())
 	_light = _carriage.get_node("%LanternLight") as OmniLight3D
 	_heard = []
 	(_carriage.get_node("Sounds") as GameSounds).played.connect(func(sound: StringName) -> void: _heard.append(sound))
@@ -190,3 +192,10 @@ func _play_until(second: float) -> void:
 		_taken.advance(FRAME)
 		_walker.place_eyes(FRAME)
 		_carriage._process(FRAME)
+
+
+class StillFlame:
+	extends FlameFlicker
+
+	func advance(_delta: float, _waver := 1.0, _riding := 0.0) -> void:
+		pass
