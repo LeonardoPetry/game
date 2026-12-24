@@ -124,7 +124,7 @@ Proporção **3:4**. É o asset mais importante do jogo.
 waist-up portrait of [FICHA DO PERSONAGEM], standing still and facing the viewer, centered, camera at eye level, the frame cuts at the waist, both shoulders visible, [MÃOS], neutral expression, soft dim frontal lighting with no strong directional light, isolated on a solid flat pure green (#00FF00) background, no green light spill on the subject, no environment, no cast shadow on the background
 ```
 
-**O corte é na cintura em todos os retratos.** O retrato aparece na fresta da porta sempre no mesmo molde; um personagem cortado na coxa pareceria menor que os outros. Por isso `[MÃOS]` põe as mãos na altura da cintura: no primeiro teste, o modelo pedia "mãos visíveis" com os braços caídos, e a IA abriu o quadro até a coxa para mostrá-las.
+**O corte é na cintura em todos os retratos.** (Exceção no jogo desde o card #198: a coveira é cortada mais baixo, para a pá aparecer, e ganha altura própria no pipeline para não encolher. O prompt não muda.) O retrato aparece na fresta da porta sempre no mesmo molde; um personagem cortado na coxa pareceria menor que os outros. Por isso `[MÃOS]` põe as mãos na altura da cintura: no primeiro teste, o modelo pedia "mãos visíveis" com os braços caídos, e a IA abriu o quadro até a coxa para mostrá-las.
 
 A luz fica neutra de propósito: a lanterna e o relâmpago são desenhados pelo jogo por cima do retrato. Uma luz forte já pintada na imagem brigaria com eles.
 

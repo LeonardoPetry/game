@@ -95,8 +95,11 @@ def add_ends(fig, back):
 # middle of the grip, and where the shaft would meet the floor.
 # Drawn back to her hip: farther ahead, the player's lantern goes through the hand
 # (tests/game/test_lantern_low.gd).
-GRIP = np.array([-0.24, 0.665, 0.19])
-FOOT = np.array([-0.285, 0.0, 0.36])
+# And close to her side, turned half edge-on: the next seat is 0.5 m away, and
+# wider it goes through the neighbour's foot (tests/game/test_bench_riders.gd).
+GRIP = np.array([-0.235, 0.665, 0.19])
+FOOT = np.array([-0.245, 0.0, 0.30])
+TWIST = np.radians(-50)
 # Under the floor, and the blade's length over its tip.
 STUCK, BLADE = 0.05, 0.25
 
@@ -107,6 +110,7 @@ def add_shovel(fig):
     across = np.array([1.0, 0.0, 0.0]) - up * up[0]
     across /= np.linalg.norm(across)
     ahead = np.cross(across, up)
+    across, ahead = (across * np.cos(TWIST) + ahead * np.sin(TWIST), ahead * np.cos(TWIST) - across * np.sin(TWIST))
     length = np.linalg.norm(GRIP - FOOT)
 
     def at(x, y, z):
@@ -156,7 +160,7 @@ def arms(name, s, at, turns, head):
     """The right hand on the shovel's grip, the left at rest on her lap."""
     if name == "R":
         way = Vector((0.1, 0.75, -0.6))
-        return Vector((0.232, 0.105, 0.73)), Vector((0.3, -0.6, -0.75)), (-0.6, 0.4, 0.8), (way, (-0.2, 0.6, 0.75))
+        return Vector((0.227, 0.105, 0.73)), Vector((0.3, -0.6, -0.75)), (-0.6, 0.4, 0.8), (way, (-0.2, 0.6, 0.75))
     wrist = Vector((s * 0.085, 0.27, 0.635))
     out = Vector((s * 0.7, -0.35, -0.6))
     return wrist, out, (-s * 0.3, 0.6, 0.75), (Vector((-s * 0.75, 0.6, -0.25)), (-s * 0.2, 0.4, 0.9))
