@@ -27,6 +27,7 @@ func before_each() -> void:
 	_scares = _trial._scares
 	# Time by hand: the trial neither calls anyone nor moves them.
 	_trial.set_process(false)
+	_scares.on = true
 	_scares.allowed = true
 
 
@@ -189,7 +190,7 @@ func _the_body_is_outside() -> void:
 		assert_between(hand.z, 0.0, 0.1, "a hand at the outer edge of the wood")
 		# There is no glass (Matheus, 24/12): the sill or a post, or just lifted off it.
 		var off := minf(absf(hand.y + SpyFigure.WOOD.y), absf(absf(hand.x) - SpyFigure.WOOD.x))
-		assert_lt(off, SpyFigure.PALM + 0.07, "which holds the frame")
+		assert_lt(off, SpyFigure.PALM + 0.01 + 0.12 * _scares._body._lifted[side], "which holds the frame")
 
 
 # From the file: the import packs the samples.

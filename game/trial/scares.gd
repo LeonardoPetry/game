@@ -12,7 +12,7 @@
 # were tried first, and frightened, but were not of this game (Matheus, 24/12).
 # It is never the Apresentador: a look holds him, and drives this one away. It says
 # nothing of who is an impostor, and nothing of it is in the core.
-#   F5 brings the next one at the window now; -- --sem-sustos plays without any.
+#   F5 brings the next one at the window now; nobody spies without -- --com-sustos.
 # Left out on purpose: anything that harms the player, and sanity (card #25).
 class_name Scares
 extends Node3D
@@ -73,8 +73,9 @@ const LENS_HANDS: Array[Vector2] = [Vector2(-0.13, -0.1), Vector2(0.135, -0.13)]
 const LENS_GLOW := 0.7
 const LENS_GLOW_AT := Vector3(-0.05, 0.1, -0.2)
 
-## Off: nobody comes.
-var on := not "--sem-sustos" in OS.get_cmdline_user_args()
+## Off: nobody comes. Asked for with `-- --com-sustos`: whether the stretch frightens by
+## itself (card #155) is played without them first.
+var on := "--com-sustos" in OS.get_cmdline_user_args()
 ## Whether the moment allows one: nobody at the door, no scene, no map.
 var allowed := false
 var window := AtWindow.NOBODY

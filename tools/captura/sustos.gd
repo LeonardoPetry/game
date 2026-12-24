@@ -28,6 +28,7 @@ func _run() -> void:
 	trial._main.find_child("Pause", true, false).free()
 	trial._spy = StringName(args[1])
 	var scares: Node = trial._scares
+	scares.on = true
 	var walker: Node = trial._walker
 	await create_timer(3.0).timeout
 	if args[2].begins_with("janela"):
