@@ -304,7 +304,8 @@ func _be_nervous(delta: float) -> void:
 	if _scares.hush > 0.0:
 		fear = maxf(fear, STARTLED)
 		_nerves.level = maxf(_nerves.level, STARTLED)
-	_nerves.follow(fear, not _nobody_at_door(), delta)
+	# The breath under the gasp is held in: two at once would be two people.
+	_nerves.follow(fear, not _nobody_at_door() or _scares.hush > 0.0, delta)
 	_nerves.shake(_walker.eyes)
 
 
@@ -317,6 +318,8 @@ func _input(event: InputEvent) -> void:
 		_note("nervosismo %s" % ("ligado" if _nerves.on else "desligado"))
 	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F5:
 		_until_spy = 0.0
+	elif event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode == KEY_F6:
+		_scares.next_gasp()
 	elif part == Part.OVER:
 		if event.is_action_pressed(&"interact"):
 			get_viewport().set_input_as_handled()

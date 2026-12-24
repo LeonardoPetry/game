@@ -2,15 +2,16 @@
 # Mortuary Assistant), to feel in the hand whether it frightens. Throwaway, as the
 # whole of game/trial.
 # At the window: someone stands at the edge of the glass, put there only while the
-# player does not look. Unnoticed, they tap on it. Seen, there is the sound, and they
+# player does not look. Unnoticed, they tap on it. Seen, they
 # slip away behind the frame. No leap at the player: Matheus had it out (24/12), what
 # frightens there is having been watched.
 # At the periscope, once: a face comes up before the lens, and goes.
-# The sound comes at the very frame of the sight, never before: it answers the
-# player's own look (Matheus, 24/12), and a sound that warned would spend it.
+# The only sound is the player's own: a breath caught at the sight. A scream and strings
+# were tried first, and frightened, but were not of this game (Matheus, 24/12).
 # It is never the Apresentador: a look holds him, and drives this one away. It says
 # nothing of who is an impostor, and nothing of it is in the core.
-#   F5 brings the next one at the window now; -- --sem-sustos plays without any.
+#   F5 brings the next one at the window now; F6 goes to the next gasp, to choose;
+#   -- --sem-sustos plays without any.
 # Left out on purpose: anything that harms the player, and sanity (card #25).
 class_name Scares
 extends Node3D
@@ -20,16 +21,15 @@ signal noted(what: String)
 enum AtWindow { NOBODY, WAITING, SPYING, LEAVING }
 enum Lens { UNUSED, CLEAR, FACE, SPENT }
 
-const SCREAM := preload("res://assets/audio/trial/scare_scream.wav")
-const PIANO := preload("res://assets/audio/trial/scare_piano.wav")
-const VIOLIN := preload("res://assets/audio/trial/scare_violin.wav")
-## In decibels. Together they stay under 0 dBFS (tests/game/test_scares.gd), some 15
-## over his claps: the rest is hushed meanwhile (HUSH), so nothing adds to them.
-const SCREAM_DB := 4.0
-const PIANO_DB := -3.0
-const VIOLIN_DB := 2.0
-const PIANO_UNDER_VIOLIN_DB := -6.0
-const HUSH := 2.6
+const GASPS: Array[AudioStream] = [
+	preload("res://assets/audio/trial/gasp_1.wav"),
+	preload("res://assets/audio/trial/gasp_2.wav"),
+	preload("res://assets/audio/trial/gasp_3.wav"),
+	preload("res://assets/audio/trial/gasp_4.wav"),
+]
+const GASP_DB := 0.0
+## How long his claps and the music leave the gasp alone.
+const HUSH := 0.8
 ## The right window, in the cabin's space: the left one mirrors it.
 const GLASS := Vector3(1.225, 1.15, 0.175)
 const GLASS_HALF := Vector2(0.29, 0.28)
@@ -47,14 +47,14 @@ const TAPS_AFTER := 5.0
 const TAPS_EVERY := 3.5
 const TAPS_DB := 2.0
 ## Once seen: how long they stay, and how long they take to slip away.
-const STAYS := 0.35
-const SLIPS_IN := 0.22
+const STAYS := 0.2
+const SLIPS_IN := 0.18
 ## How much light their face has, so it is a face and not a stain.
 const SPY_GLOW := 0.3
 ## At the lens: the stop as it always is, then the face, up from below and away.
 const LENS_CLEAR := 0.9
 const LENS_UP_IN := 0.07
-const LENS_FACE := 0.5
+const LENS_FACE := 0.3
 const LENS_DOWN_IN := 0.12
 const LENS_AT := 0.5
 const LENS_BELOW := 0.45
@@ -66,6 +66,8 @@ var on := not "--sem-sustos" in OS.get_cmdline_user_args()
 var allowed := false
 var window := AtWindow.NOBODY
 var lens := Lens.UNUSED
+## Which of GASPS the player has.
+var gasp := 0
 ## Seconds left in which the other sounds are silent.
 var hush := 0.0
 
@@ -79,7 +81,7 @@ var _tall := 0.0
 var _glow := OmniLight3D.new()
 var _lens_body: Node3D
 var _lens_time := 0.0
-var _players: Array[AudioStreamPlayer] = []
+var _breath := AudioStreamPlayer.new()
 var _walker: CabinWalker
 var _view: StopView
 var _sounds: GameSounds
@@ -92,11 +94,9 @@ func _init(walker: CabinWalker, view: StopView, sounds: GameSounds) -> void:
 
 
 func _ready() -> void:
-	for index: int in 3:
-		var player := AudioStreamPlayer.new()
-		player.bus = &"Interior"
-		add_child(player)
-		_players.append(player)
+	_breath.bus = &"Interior"
+	_breath.volume_db = GASP_DB
+	add_child(_breath)
 	_glow.light_color = Color(1.0, 0.82, 0.6)
 	_glow.omni_range = 1.4
 	_glow.shadow_enabled = false
@@ -133,8 +133,7 @@ func call_off() -> void:
 func quiet() -> void:
 	call_off()
 	window = AtWindow.NOBODY
-	for player: AudioStreamPlayer in _players:
-		player.stop()
+	_breath.stop()
 
 
 ## Whether a face has the lens: no words over it.
@@ -176,7 +175,7 @@ func _at_the_window(delta: float) -> void:
 			if _seen >= SEEN_AFTER:
 				window = AtWindow.LEAVING
 				_seen = 0.0
-				_shout(VIOLIN, VIOLIN_DB, PIANO_UNDER_VIOLIN_DB)
+				_gasp()
 				noted.emit("o jogador viu quem espiava")
 				return
 			_until_tap -= delta
@@ -244,7 +243,7 @@ func _at_the_lens(delta: float) -> void:
 		lens = Lens.FACE
 		_lens_time = 0.0
 		_lens_body.visible = true
-		_shout(SCREAM, SCREAM_DB, PIANO_DB)
+		_gasp()
 		_glow.reparent(_lens_body.get_parent(), false)
 		_glow.position = Vector3(0.05, -0.12, 0.18 - LENS_AT)
 		_glow.light_energy = 1.0
@@ -267,13 +266,17 @@ func _end_the_lens() -> void:
 		_lens_body = null
 
 
-func _shout(loud: AudioStream, loud_db: float, under_db: float) -> void:
+## The next gasp, heard at once.
+func next_gasp() -> void:
+	gasp = (gasp + 1) % GASPS.size()
+	_gasp()
+	noted.emit("respiro %d de %d" % [gasp + 1, GASPS.size()])
+
+
+func _gasp() -> void:
 	hush = HUSH
-	for entry: Array in [[_players[0], loud, loud_db], [_players[1], PIANO, under_db]]:
-		var player: AudioStreamPlayer = entry[0]
-		player.stream = entry[1]
-		player.volume_db = entry[2]
-		player.play()
+	_breath.stream = GASPS[gasp]
+	_breath.play()
 
 
 func _covered(left: bool) -> bool:

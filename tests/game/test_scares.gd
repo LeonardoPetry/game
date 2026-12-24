@@ -47,10 +47,10 @@ func test_they_come_while_the_player_looks_away_and_slip_away_when_seen() -> voi
 	assert_eq(_scares.hush, 0.0, "and nothing warns")
 	_face(Scares._mirrored(Scares.SPY_EYES, true))
 	_scares.advance(0.05)
-	assert_false(_scares._players[0].playing, "a glimpse is not a look")
+	assert_false(_scares._breath.playing, "a glimpse is not a look")
 	_scares.advance(0.1)
 	assert_eq(_scares.window, Scares.AtWindow.LEAVING)
-	assert_true(_scares._players[0].playing, "the sound comes with the sight")
+	assert_true(_scares._breath.playing, "the sound comes with the sight")
 	var angles := _trial._walker.angles
 	var fov := _trial._walker.eyes.fov
 	_scares.advance(Scares.STAYS * 0.5)
@@ -99,7 +99,7 @@ func test_the_lens_has_a_face_once() -> void:
 	assert_eq(_scares.hush, 0.0, "nothing warns")
 	_scares.advance(Scares.LENS_CLEAR * 0.2)
 	assert_eq(_scares.lens, Scares.Lens.FACE)
-	assert_true(_scares._players[0].playing)
+	assert_true(_scares._breath.playing)
 	_scares.advance(Scares.LENS_UP_IN + Scares.LENS_FACE + Scares.LENS_DOWN_IN)
 	assert_eq(_scares.lens, Scares.Lens.SPENT)
 	assert_null(_scares._lens_body)
@@ -140,13 +140,14 @@ func test_one_comes_on_each_road_and_on_the_first_only_after_a_look_back() -> vo
 	assert_ne(_scares.window, Scares.AtWindow.NOBODY, "and one on the next")
 
 
-func test_the_sounds_strike_at_once_and_do_not_clip() -> void:
-	var sounds := {Scares.SCREAM: Scares.SCREAM_DB, Scares.VIOLIN: Scares.VIOLIN_DB}
-	var under := {Scares.SCREAM: Scares.PIANO_DB, Scares.VIOLIN: Scares.PIANO_UNDER_VIOLIN_DB}
-	for stream: AudioStreamWAV in sounds:
-		var peak := _peak(stream, INF) * db_to_linear(sounds[stream])
-		assert_gt(_peak(stream, 0.03), _peak(stream, INF) * 0.4, "it strikes with the sight")
-		assert_lt(peak + _peak(Scares.PIANO, INF) * db_to_linear(under[stream]), 1.0, "at worst, both peaks at once")
+func test_every_gasp_begins_with_the_sight_and_does_not_clip() -> void:
+	for index: int in Scares.GASPS.size():
+		var stream := Scares.GASPS[index] as AudioStreamWAV
+		assert_gt(_peak(stream, 0.15), _peak(stream, INF) * 0.3, "gasp %d comes late" % (index + 1))
+		assert_lt(_peak(stream, INF) * db_to_linear(Scares.GASP_DB), 1.0)
+		assert_eq(_scares.gasp, index)
+		_scares.next_gasp()
+	assert_eq(_scares.gasp, 0, "round again")
 
 
 # From the file: the import packs the samples.
