@@ -138,8 +138,12 @@ const RINGMASTER_APPEARED := &"ringmaster_appeared"
 ## because the bow was over or the carriage left (card #157). No args.
 const RINGMASTER_BOWED := &"ringmaster_bowed"
 const RINGMASTER_BOW_ENDED := &"ringmaster_bow_ended"
-## He reached the carriage (card #157). Whom he takes is card #160. No args.
+## He reached the carriage (card #157). No args.
 const RINGMASTER_REACHED := &"ringmaster_reached"
+## The player pointed at someone and he took them (card #160): this is all that
+## keeps who he has. Args: visitor, place (where they rode: VisitorInstance.INSIDE
+## or ON_STEP). The expedition is told by the region_entered before it.
+const RINGMASTER_TOOK := &"ringmaster_took"
 
 ## On the last night (card #50), an impostor who sat at the refuge's fire is
 ## gone, and the morning shows what they were. Args: visitor.
@@ -147,8 +151,14 @@ const IMPOSTOR_REVEALED := &"impostor_revealed"
 ## On the last night, an impostor took a human who sat at the fire. Args:
 ## visitor (the human), by (the impostor).
 const VISITOR_TAKEN := &"visitor_taken"
-## The last night is over, and the run with it: the last fact of any run. No args.
+## The run is over: its last fact, always. Args: ending, one of ENDINGS.
 const RUN_ENDED := &"run_ended"
+
+## The endings of a run (card #180): the last night passed, or the Apresentador
+## took the player (card #160).
+const LAST_NIGHT := &"last_night"
+const PLAYER_TAKEN := &"player_taken"
+const ENDINGS: Array[StringName] = [LAST_NIGHT, PLAYER_TAKEN]
 
 ## The values of the lit arg: every arg of a fact is a name, never a bool.
 const LIT := &"yes"
@@ -167,7 +177,7 @@ const ALL: Array[StringName] = [
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
 	STOWAWAY_CLIMBED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
-	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
+	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -217,9 +227,10 @@ const ARGS: Dictionary[StringName, Array] = {
 	RINGMASTER_BOWED: [],
 	RINGMASTER_BOW_ENDED: [],
 	RINGMASTER_REACHED: [],
+	RINGMASTER_TOOK: ["visitor", "place"],
 	IMPOSTOR_REVEALED: ["visitor"],
 	VISITOR_TAKEN: ["visitor", "by"],
-	RUN_ENDED: [],
+	RUN_ENDED: ["ending"],
 }
 
 

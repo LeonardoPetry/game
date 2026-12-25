@@ -181,7 +181,10 @@ extends Resource
 ## How long each look holds him, one after the other until the carriage sets off;
 ## the last one holds for every look past it.
 @export var bow_seconds := PackedFloat32Array([14.0, 10.0, 6.0, 2.0])
-## Seconds with no threat of his after he reached the carriage, drawn between
+## How long he waits at the carriage to be pointed whom he takes (card #160),
+## before he takes the player.
+@export_range(0.1, 60.0) var pursuit_taking_seconds: float = 8.0
+## Seconds with no threat of his after he took someone, drawn between
 ## these two.
 @export_range(0.1, 600.0) var pursuit_rest_least: float = 30.0
 @export_range(0.1, 600.0) var pursuit_rest_most: float = 45.0

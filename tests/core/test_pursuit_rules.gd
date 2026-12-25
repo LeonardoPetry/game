@@ -1,6 +1,6 @@
 # The Apresentador behind the carriage (card #157; docs/run.md, section 4): when
 # he comes in each expedition, how he walks, bows, reaches the carriage and rests.
-# Left out on purpose: whom he takes (card #160), the gap on the screen (#158), and
+# Left out on purpose: whom he takes (tests/core/test_taken_rules.gd), the gap on the screen (#158), and
 # the save's own refusals (tests/save/test_run_save.gd).
 extends GutTest
 
@@ -8,6 +8,8 @@ const SEED := 20261226
 const GATE_NEAR := ContentFixture.GATE_NEAR
 const NEAR_FAR := ContentFixture.NEAR_FAR
 const START := 920
+## Two who ride inside in every run, or being reached would end it.
+const RIDERS: Array[StringName] = [&"visitor.r", &"visitor.s"]
 
 
 func test_the_first_expedition_brings_him_from_afar_on_the_way_back_only() -> void:
@@ -201,6 +203,9 @@ func test_he_reaches_once_rests_and_comes_again_from_his_usual_distance() -> voi
 	rules.submit(PassTime.new(1))
 	assert_eq(_count(rules, FactTypes.RINGMASTER_REACHED), 1)
 	assert_signal_emit_count(rules, "state_changed", 1)
+	assert_true(rules.ringmaster_waits())
+	assert_lt(rules.ringmaster_proximity(), 0.0, "he claps while he waits")
+	assert_true(rules.submit(PointOut.new(RIDERS[0])))
 	assert_eq(rules.state.pursuit.phase, Pursuit.RESTING)
 	assert_lt(rules.ringmaster_proximity(), 0.0)
 	var rest := rules.state.pursuit.left
@@ -241,6 +246,9 @@ func test_he_reaches_before_the_carriage_arrives_in_the_same_step() -> void:
 	rules.submit(TravelRoad.new(GATE_NEAR))
 	rules.state.pursuit.come(rules.state.road_left)
 	Ride.arrive(rules)
+	assert_eq(_count(rules, FactTypes.ROAD_TRAVELLED), 0, "the carriage arrived while he waits")
+	rules.submit(PointOut.new(RIDERS[0]))
+	assert_false(rules.on_road())
 	var types := rules.state.facts.entries().map(func(fact: Fact) -> StringName: return fact.type)
 	assert_gt(types.find(FactTypes.RINGMASTER_REACHED), -1)
 	assert_gt(types.find(FactTypes.ROAD_TRAVELLED), types.find(FactTypes.RINGMASTER_REACHED))
@@ -257,9 +265,13 @@ func test_one_long_step_ends_as_many_short_ones() -> void:
 				Ride.take(rules, GATE_NEAR)
 				rules.submit(TravelRoad.new(GATE_NEAR))
 				_look(rules)
-			long.submit(PassTime.new(4000))
-			for step: int in 4000:
-				short.submit(PassTime.new(1))
+			# Given the last one, he is back for the player before the end.
+			for stretch: int in [2500, 40, 1500]:
+				long.submit(PassTime.new(stretch))
+				for step: int in stretch:
+					short.submit(PassTime.new(1))
+				for rules: RunRules in [long, short]:
+					rules.submit(PointOut.new(RIDERS[0]))
 			assert_eq_deep(long.state.to_dict(), short.state.to_dict())
 			assert_eq(_count(long, FactTypes.RINGMASTER_REACHED) > 0, expedition > 1)
 
@@ -273,7 +285,8 @@ func test_a_run_saved_in_any_phase_goes_on_the_same() -> void:
 		if phase == Pursuit.BOWING:
 			_look(played)
 		elif phase == Pursuit.RESTING:
-			played.submit(PassTime.new(START * 2 + 10))
+			played.submit(PassTime.new(START * 2))
+			assert_true(played.submit(PointOut.new(RIDERS[0])))
 		assert_eq(played.state.pursuit.phase, phase)
 		var back := RunSave.from_text(RunSave.to_text(played.state))
 		assert_not_null(back, phase)
@@ -324,7 +337,10 @@ func test_the_pursuit_follows_other_numbers() -> void:
 	second._content.balance().pursuit_rest_least = 50.0
 	second._content.balance().pursuit_rest_most = 50.0
 	second.state.pursuit.come(10)
+	second._content.balance().pursuit_taking_seconds = 3.0
 	second.submit(PassTime.new(10))
+	assert_eq(second.state.pursuit.left, 30)
+	second.submit(PointOut.new(RIDERS[0]))
 	assert_eq(second.state.pursuit.left, 500)
 
 
@@ -332,7 +348,7 @@ func test_numbers_that_break_the_pursuit_are_refused_by_the_catalog() -> void:
 	for case: Array in [
 		["pursuit_start_seconds", -1.0], ["pursuit_lead_seconds", -1.0], ["pursuit_far_factor", 0.5],
 		["pursuit_first_nearest", 0.0], ["pursuit_wait_least", 99.0], ["pursuit_wait_least", -1.0],
-		["pursuit_rest_least", 99.0], ["pursuit_rest_least", 0.0],
+		["pursuit_taking_seconds", 0.0], ["pursuit_rest_least", 99.0], ["pursuit_rest_least", 0.0],
 		["bow_seconds", PackedFloat32Array()], ["bow_seconds", PackedFloat32Array([14.0, 0.0])],
 	]:
 		var defs := ContentFixture.region_with_stop()
@@ -353,7 +369,8 @@ func _look(rules: RunRules) -> void:
 
 func _rules(run_seed := SEED) -> RunRules:
 	var defs := ContentFixture.region_with_stop()
-	defs.append(ContentFixture.visitor(&"visitor.a"))
+	for id: StringName in [&"visitor.a"] + RIDERS:
+		defs.append(ContentFixture.visitor(id))
 	for def: Resource in defs:
 		if def is RoadDef:
 			(def as RoadDef).seconds = 45
@@ -370,6 +387,9 @@ func _out(expedition: int, run_seed := SEED) -> RunRules:
 	for time: int in expedition:
 		if time > 0:
 			rules.submit(ReturnToRefuge.new())
+		for id: StringName in RIDERS:
+			rules.state.visitors[id].place = VisitorInstance.INSIDE
+			rules.state.facts.record(FactTypes.TRAVELLER_CHOSEN, 1, {"visitor": id, "place": VisitorInstance.INSIDE})
 		rules.submit(EnterRegion.new(ContentFixture.REGION))
 	return rules
 

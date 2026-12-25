@@ -1249,6 +1249,50 @@ func test_a_pursuit_that_cannot_be_is_rejected() -> void:
 	assert_null(RunSave.from_text(var_to_str(home)))
 
 
+# Card #160: he may wait at the carriage with the road just over, and nowhere else
+# may a road have nothing left. Card #180: a run says how it ended.
+func test_a_wait_at_the_carriage_that_cannot_be_is_rejected() -> void:
+	var rules := RunRules.start(_map_content(), BIG_SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	rules.state.pursuit.reach(80, 920)
+	rules.state.road_left = 0
+	var waiting := RunSave.to_text(rules.state)
+	assert_not_null(RunSave.from_text(waiting))
+	rules.state.pursuit.left = 0
+	rules.state.facts.record(FactTypes.RUN_ENDED, 1, {"ending": FactTypes.PLAYER_TAKEN})
+	var ended := RunSave.to_text(rules.state)
+	assert_not_null(RunSave.from_text(ended))
+	for case: Array in [[waiting, "left", 0], [waiting, "distance", 0], [waiting, "phase", "resting"], [ended, "phase", "resting"]]:
+		var data: Dictionary = str_to_var(case[0])
+		data["run"]["pursuit"][case[1]] = case[2]
+		assert_null(RunSave.from_text(var_to_str(data)), "%s = %s was accepted" % [case[1], case[2]])
+	for args: Dictionary in [{}, {"ending": "nothing"}, {"ending": 3}]:
+		var data: Dictionary = str_to_var(ended)
+		data["run"]["facts"][-1]["args"] = args
+		assert_null(RunSave.from_text(var_to_str(data)), "%s was accepted" % args)
+
+
+func test_a_version_18_run_ended_by_the_last_night_and_goes_on_being_pursued() -> void:
+	var rules := RunRules.start(_map_content(), BIG_SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.state.pursuit.come(500)
+	var coming: Dictionary = str_to_var(RunSave.to_text(rules.state))
+	coming["save_version"] = 18
+	var back := RunSave.from_text(var_to_str(coming))
+	assert_not_null(back)
+	assert_eq(back.pursuit.distance, 500)
+	rules.submit(ReturnToRefuge.new())
+	rules.state.facts.record(FactTypes.RUN_ENDED, 1, {"ending": FactTypes.LAST_NIGHT})
+	var over: Dictionary = str_to_var(RunSave.to_text(rules.state))
+	over["save_version"] = 18
+	over["run"]["facts"][-1]["args"] = {}
+	back = RunSave.from_text(var_to_str(over))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(RunRules.new(_map_content(), back).ending(), FactTypes.LAST_NIGHT)
+
+
 # REGRESSÃO — review of #157: a visitor the catalog no longer has stays at the door
 # in the state, and covers nothing for the rules. The save refused a look then, and
 # the run was lost.

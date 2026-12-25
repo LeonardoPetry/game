@@ -167,7 +167,7 @@ static func nature_for(roll: float, impostor_chance: float) -> StringName:
 ## when the command does not fit the state (a visitor who is not at the door).
 func submit(command: Command) -> bool:
 	# An ended run is only read (card #50): not even the time passes in it.
-	if run_ended():
+	if run_ended() or (ringmaster_waits() and not _taken_while_he_waits(command)):
 		return false
 	var applied := false
 	_perceived = false
@@ -219,6 +219,8 @@ func submit(command: Command) -> bool:
 		applied = _watch_road()
 	elif command is StopWatchingRoad:
 		applied = _stop_watching_road()
+	elif command is PointOut:
+		applied = _point_out((command as PointOut).visitor_id)
 	elif command is TakeLanternDown:
 		applied = _take_lantern_down()
 	elif command is CallFromCrowd:
@@ -241,6 +243,12 @@ func submit(command: Command) -> bool:
 	if applied and (_perceived or not command is PassTime):
 		state_changed.emit()
 	return applied
+
+
+# While the Apresentador waits at the carriage (card #160). The last two only stop
+# what the player was at: the screen sends them to put it away.
+static func _taken_while_he_waits(command: Command) -> bool:
+	return command is PassTime or command is PointOut or command is LeavePost or command is StopWatchingRoad
 
 
 ## The visitor knocking now, or &"" when nobody is: the first one outside in id
@@ -402,28 +410,35 @@ func can_spend_last_night() -> bool:
 	return state.region == &"" and _content.balance() != null and expeditions_left() == 0 and not run_ended()
 
 
-## Whether the last night has passed: the run takes no command any more.
+## Whether the run is over, by the last night or by a defeat: it takes no command
+## any more.
 func run_ended() -> bool:
 	# Always the last fact, and asked at every command: no walk through the log.
 	var last := state.facts.last()
 	return last != null and last.type == FactTypes.RUN_ENDED
 
 
+## How the run ended, one of FactTypes.ENDINGS, or &"" while it goes on: which page
+## the screen closes it on.
+func ending() -> StringName:
+	return StringName(state.facts.last().args["ending"]) if run_ended() else &""
+
+
 ## What the morning after the last night shows (card #50), or [] before it: for
 ## each one the carriage took in, [id, fate], where the fate is the type of the
 ## fact that took them, or &"" for one still at the fire. First the impostors who
 ## were at the fire, each followed by whom they took; then who stayed; then who
-## was lost on the roads. It is the first time a nature is told, and only of who
+## was lost on the roads or to the Apresentador. It is the first time a nature is told, and only of who
 ## slept at the refuge: whether one turned away was human stays unknown.
 func morning() -> Array[Array]:
 	var fates: Array[Array] = []
-	if not run_ended():
+	if ending() != FactTypes.LAST_NIGHT:
 		return fates
 	var lost: Array[Array] = []
 	for fact: Fact in state.facts.entries():
 		if fact.type == FactTypes.IMPOSTOR_REVEALED or fact.type == FactTypes.VISITOR_TAKEN:
 			fates.append([StringName(fact.args["visitor"]), fact.type])
-		elif fact.type == FactTypes.VISITOR_FELL or fact.type == FactTypes.VISITOR_FLED:
+		elif fact.type in [FactTypes.VISITOR_FELL, FactTypes.VISITOR_FLED, FactTypes.RINGMASTER_TOOK]:
 			lost.append([StringName(fact.args["visitor"]), fact.type])
 	for id: StringName in at_fire():
 		fates.append([id, &""])
@@ -1239,18 +1254,7 @@ func can_throw_hook() -> bool:
 func hold_chance() -> float:
 	var balance := _content.balance()
 	var throws := state.facts.count(FactTypes.HOOK_THROWN, {"stop": current_stop()})
-	var base := clampf(balance.hook_hold_chance + balance.hook_hold_step * throws, 0.0, 1.0)
-	return lerpf(base, 1.0, _ringmaster_at_the_rope())
-
-
-# How much the Apresentador's nearness weighs on the hook at this stop, from 0:
-# only his last StopDef.approach_seconds do. It stands in for being taken, and
-# goes when that comes (card #160).
-func _ringmaster_at_the_rope() -> float:
-	var stop := _stop_here()
-	if stop == null or stop.approach_seconds <= 0 or siege_active() or not state.pursuit.is_behind():
-		return 0.0
-	return clampf(1.0 - state.pursuit.distance / float(stop.approach_seconds * PassTime.STEPS_PER_SECOND), 0.0, 1.0)
+	return clampf(balance.hook_hold_chance + balance.hook_hold_step * throws, 0.0, 1.0)
 
 
 ## What holds the rope now (SNAG or ALIVE), or &"" when nothing does.
@@ -1744,8 +1748,14 @@ func _spend_last_night() -> bool:
 		humans.erase(taken)
 		state.visitors[taken].place = VisitorInstance.LOST
 		_record(FactTypes.VISITOR_TAKEN, {"visitor": taken, "by": id})
-	_record(FactTypes.RUN_ENDED)
+	_end_run(FactTypes.LAST_NIGHT)
 	return true
+
+
+# The only place a run ends, whatever ended it.
+func _end_run(how: StringName) -> void:
+	_perceived = true
+	_record(FactTypes.RUN_ENDED, {"ending": how})
 
 
 func _enter_region(region_id: StringName) -> bool:
@@ -2099,10 +2109,6 @@ func _check_stop_arrival() -> void:
 	if stop == null:
 		return
 	_besiege(stop)
-	# Today's map lets the first expedition reach the wheel, where he belongs
-	# (card #174), before his own time to come.
-	if stop.approach_seconds > 0 and _pursuit_start() > 0 and not siege_active() and [Pursuit.AWAY, Pursuit.AWAITED].has(state.pursuit.phase):
-		_appear(stop.approach_seconds * PassTime.STEPS_PER_SECOND)
 	_check_rules(Checkpoints.STOP_ARRIVE)
 
 
@@ -2591,6 +2597,26 @@ func ringmaster_bows() -> bool:
 	return state.pursuit.phase == Pursuit.BOWING
 
 
+## Whether he reached the carriage and waits to be pointed whom he takes (card
+## #160): until then nothing else of the run moves.
+func ringmaster_waits() -> bool:
+	return state.pursuit.phase == Pursuit.TAKING and not run_ended()
+
+
+## How much of his patience is left, from 1, as he reaches the carriage, to 0, when
+## he takes the player; 0 too while he does not wait.
+func ringmaster_patience() -> float:
+	if not ringmaster_waits():
+		return 0.0
+	return clampf(state.pursuit.left / float(maxi(1, _steps(_content.balance().pursuit_taking_seconds))), 0.0, 1.0)
+
+
+## Whom he may be given: who rides the carriage, inside and then on the step, each
+## in id order. Not who stayed at the fire, nor who is only at the door.
+func within_his_reach() -> Array[StringName]:
+	return travellers(VisitorInstance.INSIDE) + travellers(VisitorInstance.ON_STEP)
+
+
 ## Whether nothing stands between the door and the road behind: out of the refuge,
 ## with nobody at the door and no crowd around to cover it.
 func road_behind_clear() -> bool:
@@ -2687,10 +2713,26 @@ func _pursue_on() -> void:
 			_perceived = true
 			_be_seen()
 		Pursuit.COMING:
-			var balance := _content.balance()
-			state.pursuit.rest(_draw_seconds(balance.pursuit_rest_least, balance.pursuit_rest_most), _pursuit_start())
+			state.pursuit.reach(_steps(_content.balance().pursuit_taking_seconds), _pursuit_start())
 			_perceived = true
 			_record(FactTypes.RINGMASTER_REACHED)
+			if within_his_reach().is_empty():
+				_end_run(FactTypes.PLAYER_TAKEN)
+
+
+# He goes off with this one, and the run goes on from the instant it stopped at:
+# what fell due in it, as the arrival, comes now.
+func _point_out(visitor_id: StringName) -> bool:
+	if not ringmaster_waits() or not within_his_reach().has(visitor_id):
+		return false
+	var visitor := state.visitors[visitor_id]
+	var place := visitor.place
+	visitor.place = VisitorInstance.LOST
+	var balance := _content.balance()
+	state.pursuit.rest(_draw_seconds(balance.pursuit_rest_least, balance.pursuit_rest_most), _pursuit_start())
+	_record(FactTypes.RINGMASTER_TOOK, {"visitor": visitor_id, "place": place})
+	_fall_due()
+	return true
 
 
 func _watch_road() -> bool:
@@ -2737,6 +2779,14 @@ func _pass_time(steps: int) -> bool:
 	while true:
 		_fall_due()
 		_drop_the_look()
+		if run_ended():
+			break
+		# He holds the whole run while he waits, and only his patience runs out.
+		if ringmaster_waits():
+			state.pursuit.pass_time(left, 0)
+			if state.pursuit.left <= 0:
+				_end_run(FactTypes.PLAYER_TAKEN)
+			break
 		# Asked each time: the carriage may have arrived in this very step.
 		var stop := _stop_here()
 		var watching := _waiting_for_flash(stop)
@@ -2813,7 +2863,7 @@ func _burn_time(steps: int) -> void:
 # an ignored visitor comes before the lightning too, which then lights the face
 # at the window (card #98).
 func _fall_due() -> void:
-	while true:
+	while not (run_ended() or ringmaster_waits()):
 		var lightning := state.next_lightning if state.next_lightning != RunState.NO_LIGHTNING and state.time_of_day >= state.next_lightning else -1
 		var knock := state.next_knock if state.next_knock != RunState.NO_KNOCK and state.time_of_day >= state.next_knock else -1
 		var ignored := state.ignored_due if state.ignored_due != RunState.NOTHING_DUE and state.time_of_day >= state.ignored_due else -1

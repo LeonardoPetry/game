@@ -31,7 +31,9 @@ extends RefCounted
 ## some saves of version 16 already carry (#174).
 ## 18: the Apresentador's generator and pursuit (#157), which takes the place of
 ## the wheel's approach.
-const SAVE_VERSION := 18
+## 19: he may wait at the carriage to be given someone (#160), and the end of a run
+## says which ending it was (#180).
+const SAVE_VERSION := 19
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -140,6 +142,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_16_to_17(run)
 	if version < 18:
 		run = _from_17_to_18(run)
+	if version < 19:
+		run = _from_18_to_19(run)
 	return run
 
 
@@ -408,6 +412,16 @@ static func nesting_depth(text: String) -> int:
 	return deepest
 
 
+# Until version 18 only the last night ended a run.
+static func _from_18_to_19(run: Variant) -> Variant:
+	if not (run is Dictionary and (run as Dictionary).get("facts") is Array):
+		return run
+	for fact: Variant in run["facts"]:
+		if fact is Dictionary and fact.get("type") == String(FactTypes.RUN_ENDED) and fact.get("args") is Dictionary:
+			fact["args"]["ending"] = String(FactTypes.LAST_NIGHT)
+	return run
+
+
 static func _is_run(run: Variant) -> bool:
 	if not run is Dictionary:
 		return false
@@ -499,12 +513,15 @@ static func _is_run(run: Variant) -> bool:
 		for key: String in carried:
 			if not (args.get(key) is String or args.get(key) is StringName):
 				return false
+		if type == FactTypes.RUN_ENDED and not FactTypes.ENDINGS.has(StringName(args["ending"])):
+			return false
 	return true
 
 
 # Either standing, with nothing left of any road, or on a road out in a region,
 # to a point other than the one it left and with some of the road still to go: a
-# road with nothing left would have arrived.
+# road with nothing left would have arrived, unless the Apresentador reached the
+# carriage in that same instant.
 static func _is_road(data: Dictionary) -> bool:
 	if not (_has_strings(data, ["road", "road_to"]) and _is_count(data.get("road_steps")) and _is_count(data.get("road_left")) and data.get("road_lit") is bool):
 		return false
@@ -512,12 +529,21 @@ static func _is_road(data: Dictionary) -> bool:
 		return data["road_to"] == "" and data["road_steps"] == 0 and data["road_left"] == 0 and not data["road_lit"]
 	if data["region"] == "" or data["road_to"] == "" or data["road_to"] == data["map_node"]:
 		return false
-	return data["road_left"] > 0 and data["road_left"] <= data["road_steps"] and data["road_steps"] <= MOST_TIME_OF_DAY
+	if data["road_left"] == 0 and not _stands_still(data):
+		return false
+	return data["road_left"] <= data["road_steps"] and data["road_steps"] <= MOST_TIME_OF_DAY
+
+
+# Whether the run stopped at an instant with things still due in it, as the end of
+# the road: the Apresentador waits, or he took the player (card #160).
+static func _stands_still(data: Dictionary) -> bool:
+	var pursuit: Variant = data.get("pursuit")
+	return pursuit is Dictionary and pursuit.get("phase") == String(Pursuit.TAKING)
 
 
 # Nobody behind the carriage, or the Apresentador out in a region with a way still
 # to go, and time left in each phase that waits for it: one with none left would be
-# in the next. A look is from the door's post; whether somebody at the door covers it
+# in the next, and after his patience with the player there is none. A look is from the door's post; whether somebody at the door covers it
 # is the rules' to say, which know who is still in the catalog.
 static func _is_pursuit(data: Dictionary) -> bool:
 	var pursuit: Variant = data.get("pursuit")
@@ -535,7 +561,16 @@ static func _is_pursuit(data: Dictionary) -> bool:
 		return false
 	if phase == Pursuit.BOWING and pursuit["bows"] == 0:
 		return false
+	if phase == Pursuit.TAKING and pursuit["left"] == 0:
+		return _ended(data)
 	return (pursuit["left"] > 0) == Pursuit.COUNTED.has(phase)
+
+
+static func _ended(data: Dictionary) -> bool:
+	var facts: Variant = data.get("facts")
+	if not facts is Array or (facts as Array).is_empty() or not (facts as Array)[-1] is Dictionary:
+		return false
+	return (facts as Array)[-1].get("type") == String(FactTypes.RUN_ENDED)
 
 
 # Either no plan at all, or a pending plan of a visitor of the run, due ahead of
