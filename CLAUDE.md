@@ -81,11 +81,12 @@ Se a pessoa quiser seguir mesmo assim, peça que ela participe do card e o mova 
 
 ## Trabalho a dois no GitHub
 
+- **Um não aprova o trabalho do outro.** O que o Leonardo faz não espera o OK do Matheus, nem o contrário: código, arte, som, texto e decisão de design. Não escreva "falta o OK" ou "à espera do" outro em card, PR, documento ou nota, e não peça a um a aprovação do que o outro fez. Os "à espera do OK" que ainda estão nos documentos não valem mais.
 - Uma branch por tarefa a partir da `main`, com PR para a `main`. Quem abre a PR revisa o próprio diff na PR e faz o merge, sem esperar o outro. O outro pode comentar na linha da PR quando quiser, mesmo depois do merge.
 - Nome da branch: `<tipo>/<número do card>-<descrição curta sem acento>`, com o tipo do card. Exemplo: `feat/27-porta-tres-acoes`.
 - A descrição da PR cita o card: "Card #<número>" com o link. Assim quem está no GitHub chega ao card, e o comentário de PR aberta leva quem está no card à PR.
 - Commits convencionais em português (`docs: ...`, `feat: ...`).
-- Nos documentos de design, cada trecho é marcado como **Decidido** ou **Proposta**. Uma Proposta pode ser trocada sem custo. Um Decidido só muda com o outro de acordo, combinado na PR ou no card.
+- Nos documentos de design, cada trecho é marcado como **Decidido** ou **Proposta**. Uma Proposta pode ser trocada sem custo. Um Decidido também pode ser mudado por qualquer um dos dois: quem muda diz na PR e no card o que mudou e por quê.
 
 ## Documentos de design
 
