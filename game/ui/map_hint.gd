@@ -38,7 +38,7 @@ func _process(_delta: float) -> void:
 
 func _nothing_to_do() -> bool:
 	var rules := Game.rules
-	if rules == null or map.visible or posts.post() != RunState.WALKING:
+	if rules == null or map.visible or posts.covered or posts.post() != RunState.WALKING:
 		return false
 	if posts.walker.outside():
 		return false

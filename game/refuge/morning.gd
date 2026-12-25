@@ -3,6 +3,8 @@
 # one the carriage took in says what became of them, with the scene an impostor
 # left behind under theirs. It shows what the core answers (RunRules.morning) and
 # keeps nothing; the main scene starts the next run when asked.
+# When the Apresentador took the player (card #160) it is the same page with one
+# line and nobody's fate: a defeat tells no nature.
 # It stops the tree as the pause does, since nothing of the run is left to play,
 # and takes every key while it is up, so neither the pause nor the map opens over
 # it.
@@ -21,6 +23,7 @@ const FATE_KEYS: Dictionary[StringName, String] = {
 	FactTypes.VISITOR_TAKEN: "ui.morning.taken",
 	FactTypes.VISITOR_FELL: "ui.morning.fell",
 	FactTypes.VISITOR_FLED: "ui.morning.fled",
+	FactTypes.RINGMASTER_TOOK: "ui.morning.given",
 }
 ## How long the dark lasts alone, and what is written takes to come up after it.
 const DARK_SECONDS := 1.5
@@ -37,6 +40,7 @@ var _tween: Tween
 var _scrolled := 0.0
 
 @onready var _page: Control = %Page
+@onready var _title: Label = %Title
 @onready var _rows: VBoxContainer = %Rows
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _again: Button = %AgainButton
@@ -112,6 +116,13 @@ func _write() -> void:
 	for row: Node in _rows.get_children():
 		_rows.remove_child(row)
 		row.queue_free()
+	var defeat := Game.rules.ending() == FactTypes.PLAYER_TAKEN
+	_title.text = "ui.defeat.taken" if defeat else "ui.morning.title"
+	if defeat:
+		var line := _label("ui.defeat.taken_line", TEXT_TONE)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_rows.add_child(line)
+		return
 	var fates := Game.rules.morning()
 	if fates.is_empty():
 		_rows.add_child(_label("ui.morning.nobody", TEXT_TONE))

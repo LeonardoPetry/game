@@ -10,7 +10,7 @@ Este documento diz o que o jogador tenta fazer numa run do protótipo, do refúg
 - **Proposta:** o detalhe que veio dos cards, citado pelo número. Pode ser trocado sem custo.
 - **O que veio do `/critico` de 23/12** está marcado com o card [#191](https://trello.com/c/FBTMYbZa). O Matheus escolheu fazer a run inteira, sem corte, antes de chamar de jogável. Em 23/12 os dois decidiram que o jogador escolhe quem o Apresentador leva e que o jogo passa de quatro visitantes. O resto é Proposta.
 
-**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158) e o Apresentador nela, com o aplauso e a poeira (#159). Ele ainda não leva ninguém: a cena de quem é levado (#150) existe, e nada a dispara. No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
+**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158), o Apresentador nela, com o aplauso e a poeira (#159), e a escolha de quem ele leva, com a derrota quando não sobra ninguém (#160). No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
 
 ## 1. A run em uma página
 
@@ -99,13 +99,13 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 - No #157, a reverência dura mesmo sem ninguém olhar, e é assim que está no núcleo. No trecho, ele só para **enquanto é visto**. Quem escolhe entre as duas é o playtest.
 - No trecho, a corda do gancho vem numa manivela. Se for para o jogo, pede card próprio.
 
-**Falta resolver:** quando ele leva outra pessoa, precisa ficar claro que não foi o jogador. Em 22/12, o Leonardo viu a noiva ser levada da porta, a luz apagou e ele achou que tinha morrido.
+**Resolvido no #160 (Proposta):** quando ele leva outra pessoa, precisa ficar claro que não foi o jogador. Em 22/12, o Leonardo viu a noiva ser levada da porta, a luz apagou e ele achou que tinha morrido. Agora o jogador aponta a pessoa e, quando a luz volta, a legenda diz o nome dela.
 
 **Escolha alguém:** quem o Apresentador leva é o jogador que escolhe (**Decidido**, Leonardo e Matheus, 23/12, #191). Se ele levasse quem está mais perto, gente a bordo viraria só escudo. Os detalhes abaixo são Proposta:
 
 1. O aplauso para, e a mão enluvada entra pela fresta.
-2. O jogador aponta quem vai, com poucos segundos para decidir. Se não aponta, ele leva o jogador.
-3. Um impostor não o satisfaz: ele volta mais cedo. O jogo não explica por quê, e é assim que o jogador pode deduzir quem entregou.
+2. O jogador aponta quem vai, com 8 s para decidir. Nenhum número aparece: a mão avança para o rosto do jogador conforme o tempo acaba. Se não aponta, ele leva o jogador.
+3. Um impostor não o satisfaz: ele volta mais cedo. O jogo não explica por quê, e é assim que o jogador pode deduzir quem entregou. Fora do código: é hipótese de balanceamento, para medir no playtest.
 
 - **Por que não é a mesma decisão da fome** (seção 5): aqui é no susto, e só serve uma pessoa. A carruagem cobra no refúgio, com calma, e aceita um objeto.
 - **Como isso responde à queixa acima:** quem apontou sabe que foi outra pessoa.

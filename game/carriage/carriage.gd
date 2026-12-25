@@ -277,8 +277,23 @@ var watching_road := false:
 ## the flame burns as one dying, and the cabin has no light at all. Put back, the
 ## door and the flame are again what the core says.
 var staged_door := false
+## The same scene's door ajar, while he asks for someone (card #160).
+var staged_gap := false
 var staged_flame := false
-var blackout := false
+var blackout := false:
+	set(value):
+		blackout = value
+		# It has a glow of its own, to be read in a cabin with the lantern out.
+		(_cabin.get_node(^"Playbill") as Node3D).visible = not value
+
+## The Apresentador holds the carriage, from reaching it until who he takes is gone
+## (card #160): it stands still, and whoever knocks waits out of sight, or the door
+## he opens would show their face for free.
+var held := false:
+	set(value):
+		held = value
+		_portrait.visible = not value
+		_stage.held = value
 
 var _gap_open := false
 var _door_open := false
@@ -420,7 +435,7 @@ func _process(delta: float) -> void:
 	_lantern_flame.basis = lean.scaled_local(Vector3.ONE * size)
 	_lantern_flame.position = _wick + lean.y * _flame_half_height * size
 	# Ajar, the eyes themselves are in sight, and a lantern carried off lights none.
-	_eye_glints.visible = _portrait.eyes_glint() and _lantern_beside_door() and door_swing() == 0.0 and not blackout
+	_eye_glints.visible = _portrait.eyes_glint() and _lantern_beside_door() and door_swing() == 0.0 and not blackout and not held
 	# Relit, the flame's light is alone at once: the two together would show more
 	# oil than there is.
 	if blackout:
@@ -511,6 +526,8 @@ func _lantern_down() -> bool:
 
 ## How far open the door is going, in radians: 0 shut, more ajar, most wide open.
 func door_swing() -> float:
+	if held:
+		return OPEN_ANGLE if staged_door else GAP_ANGLE if staged_gap else 0.0
 	if _door_open or _refuge_open or staged_door:
 		return OPEN_ANGLE
 	if watching_road and _shown_visitor == &"":
@@ -577,6 +594,8 @@ func _on_clapped(near: float) -> void:
 func _knock_on(delta: float) -> void:
 	_clap_left = maxf(_clap_left - delta, 0.0)
 	_shaking = maxf(_shaking - delta, 0.0)
+	if held:
+		return
 	var visitor := Game.rules.visitor_at_door() if Game.rules != null else &""
 	if visitor != _knocker:
 		_knocker = visitor

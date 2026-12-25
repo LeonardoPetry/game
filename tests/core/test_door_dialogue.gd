@@ -94,6 +94,21 @@ func test_whoever_rides_inside_is_accused() -> void:
 	assert_eq(rules.accused_by(HUMAN), &"", "accuses themself")
 
 
+# REGRESSÃO — review of #160: the Apresentador took the accused in the middle of the
+# talk, and the visitor went on about somebody else, or about nobody.
+func test_the_accused_stays_the_same_when_he_takes_them_in_the_talk() -> void:
+	var rules := _rules()
+	_with_someone_inside(rules, "told.a_mania")
+	rules.state.visitors[IMPOSTOR].encounter_from = rules.state.facts.size()
+	rules.state.visitors[HUMAN].place = VisitorInstance.LOST
+	rules.state.facts.record(FactTypes.RINGMASTER_TOOK, 0, {"visitor": HUMAN, "place": VisitorInstance.INSIDE})
+	assert_eq(rules.accused_by(IMPOSTOR), HUMAN)
+	assert_eq(rules.pages_of(_accusation(), IMPOSTOR), ["plain", "accuses"] as Array[String])
+	# Whoever knocks afterwards never saw them.
+	rules.state.visitors[IMPOSTOR].encounter_from = rules.state.facts.size()
+	assert_eq(rules.accused_by(IMPOSTOR), &"")
+
+
 func test_one_with_no_mania_to_tell_is_not_accused() -> void:
 	var rules := _rules()
 	_with_someone_inside(rules, "")

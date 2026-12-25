@@ -93,7 +93,6 @@ clearings = PackedVector3Array(1.9, -14.0, 6.4, -2.6, -9.0, 2.4)
 script = ExtResource("1_stop")
 id = &"stop.feira.ferris_wheel"
 flash_after_seconds = 6
-approach_seconds = 30
 layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
 ground_color = Color(0.144, 0.102, 0.079, 1)
 earth_height = 1.3

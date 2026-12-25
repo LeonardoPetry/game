@@ -938,6 +938,8 @@ static func _check_pursuit(numbers: BalanceDef) -> PackedStringArray:
 		problems.append("%s: the first expedition must keep the Apresentador off the carriage" % numbers.id)
 	if numbers.pursuit_wait_least < 0.0 or numbers.pursuit_wait_least > numbers.pursuit_wait_most:
 		problems.append("%s: the Apresentador must come between least and most seconds" % numbers.id)
+	if numbers.pursuit_taking_seconds <= 0.0:
+		problems.append("%s: the Apresentador must give the player time to point at someone" % numbers.id)
 	if numbers.pursuit_rest_least <= 0.0 or numbers.pursuit_rest_least > numbers.pursuit_rest_most:
 		problems.append("%s: the Apresentador must rest between least and most seconds" % numbers.id)
 	if numbers.bow_seconds.is_empty() or Array(numbers.bow_seconds).any(func(seconds: float) -> bool: return seconds <= 0.0):

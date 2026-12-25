@@ -105,6 +105,10 @@ msgstr "A scream, outside."
 msgid "ui.journey.siege"
 msgstr "The crowd closes in on the carriage. Hands bang on the walls."
 
+#. Caption once the light is back and the Apresentador took someone (card #160). {who} is the name of who went.
+msgid "ui.journey.taken"
+msgstr "{who}. That is who he took."
+
 #. Caption of the noise of whoever climbed onto the roof unseen (card #99), until there is sound (#38). Does not say somebody is there.
 msgid "ui.journey.noise_steps"
 msgstr "Steps on the roof."
@@ -852,6 +856,18 @@ msgstr "On the step"
 msgid "ui.who_goes.stays"
 msgstr "Stays"
 
+#. The Apresentador reached the carriage: title of the list of whom the player may point at to go with him (card #160).
+msgid "ui.point_out.title"
+msgstr "Who goes with him?"
+
+#. Under the list of who goes with the Apresentador: what happens if the player points at nobody.
+msgid "ui.point_out.or_you"
+msgstr "If nobody goes, you do."
+
+#. Beside the interact key, in the list of who goes with the Apresentador: points at the focused one.
+msgid "ui.point_out.point"
+msgstr "Point"
+
 #. Rumor a recruit tells by the refuge's fire about: The mother (the mania, true).
 msgid "rumor.mother.quirk"
 msgstr "The woman with the doll holds her breath when she listens. Ever since he stopped crying."
@@ -927,6 +943,18 @@ msgstr "Fell on the road"
 #. End of the run, beside the name: gone from the step on a road, without a sound.
 msgid "ui.morning.fled"
 msgstr "Vanished on the road"
+
+#. End of the run, beside the name: whom the player pointed at for the Apresentador to take.
+msgid "ui.morning.given"
+msgstr "You gave them away on the road"
+
+#. Title of the screen that ends the run when the Apresentador takes the player.
+msgid "ui.defeat.taken"
+msgstr "He took you"
+
+#. Under the title of the defeat by the Apresentador.
+msgid "ui.defeat.taken_line"
+msgstr "The applause has stopped."
 
 #. End of the run, when nobody was let into the carriage.
 msgid "ui.morning.nobody"

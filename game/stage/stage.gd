@@ -119,6 +119,9 @@ const FAR_FOG_END := 170.0
 const SKY_DIM := Color(0.85, 0.82, 0.8)
 const FAR_DIM := Color(0.2, 0.18, 0.17)
 const HORIZON := Color("#4A362C")
+## The carriage stands where it is, whatever the ride (card #160): the road goes on
+## from there.
+var held := false
 var _road: RoadView
 var _camp_fog: Array = []
 
@@ -132,7 +135,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not riding:
+	if not riding or held:
 		return
 	if _following:
 		_follow(delta)
@@ -235,7 +238,7 @@ static func flashed(color: Color, flash: float) -> Color:
 
 ## How fast the carriage rides now, from 0 (halted) to 1 (TOP_SPEED).
 func pace() -> float:
-	return ride_speed(_ride_elapsed, _ride_seconds) / TOP_SPEED
+	return 0.0 if held else ride_speed(_ride_elapsed, _ride_seconds) / TOP_SPEED
 
 
 ## How fast the carriage rides `elapsed` seconds into a ride of `seconds`: it

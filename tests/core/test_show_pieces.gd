@@ -119,6 +119,7 @@ func _at_wheel() -> RunRules:
 	Ride.take(rules, ROADS[1])
 	rules.state.next_knock = RunState.NO_KNOCK
 	rules.state.next_lightning = RunState.NO_LIGHTNING
+	rules.state.pursuit.come(700)
 	return rules
 
 
@@ -135,8 +136,8 @@ func test_waiting_for_the_flash_costs_distance_even_in_dry_weather() -> void:
 	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
 	rules.submit(PassTime.new(21))
 	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK, {"stop": &"stop.feira.ferris_wheel"}), 1)
-	assert_eq(rules.state.pursuit.distance, 150, "the wait did not cost distance")
-	assert_gt(rules.hold_chance(), risk)
+	assert_eq(rules.state.pursuit.distance, 700 - 150, "the wait did not cost distance")
+	assert_eq(rules.hold_chance(), risk, "his nearness weighs on the hook")
 	assert_has(rules.finds_to_hook(), PROPS[1])
 	rules.submit(PullHook.new(PROPS[1], 1.0))
 	if rules.held_by() != &"":
@@ -150,23 +151,26 @@ func test_lantern_reveals_the_rope_immediately_for_oil() -> void:
 	rules.submit(SearchStop.new(&"investigation.lantern"))
 	assert_eq(rules.oil_left(), oil - 1)
 	assert_has(rules.finds_to_hook(), PROPS[1])
-	assert_eq(rules.state.pursuit.distance, 300)
+	assert_eq(rules.state.pursuit.distance, 700)
 
 
-# Card #157: his last seconds make the hook harder, and never decide it alone.
-func test_waiting_at_the_wheel_never_makes_the_fight_certain() -> void:
-	for expedition: int in [1, 2]:
-		var rules := _at_wheel()
-		if expedition == 2:
-			rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": &"region.feira"})
-		var risk := rules.hold_chance()
-		var most := 0.0
-		for step: int in 900:
-			rules.submit(PassTime.new(1))
-			most = maxf(most, rules.hold_chance())
-		assert_lt(most, 1.0)
-		assert_gt(most, risk)
-		assert_eq(rules.state.facts.count(FactTypes.RINGMASTER_REACHED), expedition - 1)
+# Card #160: what waiting at the wheel costs is his distance, up to someone of the
+# carriage's, and the hook's chance stays the stop's own to his last step.
+func test_waiting_at_the_wheel_leaves_the_hook_as_it_was() -> void:
+	var rules := _at_wheel()
+	rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": &"region.feira"})
+	var risk := rules.hold_chance()
+	for step: int in 700:
+		assert_eq(rules.hold_chance(), risk)
+		rules.submit(PassTime.new(1))
+	assert_eq(rules.state.facts.count(FactTypes.RINGMASTER_REACHED), 1)
+
+
+# The wheel calls nobody by itself: he comes when the expedition brings him.
+func test_the_wheel_does_not_bring_him() -> void:
+	var rules := _at_camp()
+	Ride.take(rules, ROADS[1])
+	assert_eq(rules.state.pursuit.phase, Pursuit.AWAY)
 
 
 # He keeps his distance when he was already behind the carriage.
@@ -194,7 +198,7 @@ func test_leaving_the_wheel_gives_a_lead_and_resets_the_wait() -> void:
 	rules.submit(PassTime.new(40))
 	rules.submit(LeavePost.new())
 	rules.submit(TravelRoad.new(ROADS[1]))
-	assert_eq(rules.state.pursuit.distance, 300 - 40 + 200)
+	assert_eq(rules.state.pursuit.distance, 700 - 40 + 200)
 	Ride.arrive(rules)
 	Ride.take(rules, ROADS[1])
 	assert_eq(rules.state.watching_steps, 0)

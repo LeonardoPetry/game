@@ -1,9 +1,8 @@
 # Where the Apresentador is behind the carriage (card #157; docs/run.md, section
 # 4; docs/arquitetura.md, section 17). A piece of RunState apart, because it is a
 # small machine of its own: it counts the steps and says what fell due, and
-# RunRules decides when he comes, draws the seconds and records the facts.
-# Left out on purpose: whom he takes (card #160). Until then, reaching the
-# carriage only sends him back to rest, so no run gets stuck on it.
+# RunRules decides when he comes, draws the seconds, records the facts and settles
+# whom he takes.
 class_name Pursuit
 extends RefCounted
 
@@ -15,11 +14,14 @@ const AWAITED := &"awaited"
 const COMING := &"coming"
 ## Seen, he stopped to bow, for `left`.
 const BOWING := &"bowing"
-## He reached the carriage and lets it breathe, for `left`.
+## He reached the carriage and waits, for `left`, to be pointed whom he takes
+## (card #160). `distance` is where he comes back from, as in the rest.
+const TAKING := &"taking"
+## He took someone and lets the carriage breathe, for `left`.
 const RESTING := &"resting"
-const PHASES: Array[StringName] = [AWAY, AWAITED, COMING, BOWING, RESTING]
+const PHASES: Array[StringName] = [AWAY, AWAITED, COMING, BOWING, TAKING, RESTING]
 ## The phases that only wait for `left`.
-const COUNTED: Array[StringName] = [AWAITED, BOWING, RESTING]
+const COUNTED: Array[StringName] = [AWAITED, BOWING, TAKING, RESTING]
 ## Nothing of the pursuit falls due by the time alone.
 const NEVER := -1
 
@@ -56,6 +58,12 @@ func bow(steps: int) -> void:
 	phase = BOWING
 	left = maxi(1, steps)
 	bows += 1
+
+
+func reach(steps: int, steps_away: int) -> void:
+	phase = TAKING
+	left = maxi(1, steps)
+	distance = maxi(1, steps_away)
 
 
 func rest(steps: int, steps_away: int) -> void:

@@ -70,7 +70,9 @@
 # game/door/hold_contest.gd): for hold_seconds the visitor pushes and says
 # their line, the plaques leave the screen, and each press of door_hold,
 # interact (the left click among them) or ui_accept counts. Leaving the door
-# ends it with the presses so far; the core decides. Only the visitor's line
+# ends it with the presses so far; the core decides, but for the Apresentador
+# getting the player up (card #160): he waits, the core refuses those presses, and
+# the visitor is held again from the start. Only the visitor's line
 # stays, and the key of door_hold, big and beating, in the middle.
 # The choices keep right of the door's opening, where the face in the gap shows
 # the tells: 131 px fit there, and "Espaço" beside a longer "Segurar a porta"
@@ -567,6 +569,10 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
+	# Whoever speaks falls silent, and their line is said again when the player is
+	# back at the door.
+	if Game.rules != null and Game.rules.ringmaster_waits():
+		_voice.hush()
 	if _departure_left > 0.0:
 		return
 	if _contest.running() and (Game.rules != _contest_rules or Game.rules.visitor_at_door() != _contest_visitor):

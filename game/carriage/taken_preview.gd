@@ -1,9 +1,9 @@
 # Plays the scene of the one taken (card #150) alone, over and over, for the two
-# to watch and tune: nothing in the game starts it yet.
+# to watch and tune. In the game, game/ui/point_out.gd starts it (card #160).
 #   "$G" --path . res://game/carriage/taken_preview.tscn
 # With "-- --once" it plays once and quits, to be filmed with --write-movie.
 # Someone gets on by the door as in a run, and is then put out of the carriage in
-# the run's state: the rule that will do it comes with its own card. The applause
+# the run's state by hand, with no choice to make. The applause
 # before the scene is his, at the door (card #154).
 # Not part of the game: no scene of it leads here.
 extends Node

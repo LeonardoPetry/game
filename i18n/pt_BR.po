@@ -159,6 +159,10 @@ msgstr "Um grito, lá fora."
 msgid "ui.journey.siege"
 msgstr "A multidão cerca a carruagem. Mãos batem nas paredes."
 
+#. Legenda de quando a luz volta e o Apresentador levou alguém (card #160). {who} é o nome de quem foi, como "A mãe".
+msgid "ui.journey.taken"
+msgstr "{who}. Foi quem ele levou."
+
 #. Legenda do barulho de quem subiu escondido no teto (card #99), até existir som (#38). Sem dizer que há alguém.
 msgid "ui.journey.noise_steps"
 msgstr "Passos no teto."
@@ -905,6 +909,18 @@ msgstr "No estribo"
 msgid "ui.who_goes.stays"
 msgstr "Fica"
 
+#. O Apresentador alcançou a carruagem: o título da lista de quem o jogador pode apontar para ir com ele (card #160).
+msgid "ui.point_out.title"
+msgstr "Quem vai com ele?"
+
+#. Embaixo da lista de quem vai com o Apresentador: o que acontece se o jogador não aponta ninguém.
+msgid "ui.point_out.or_you"
+msgstr "Se ninguém for, vai você."
+
+#. Ao lado da tecla de usar, na lista de quem vai com o Apresentador: aponta quem tem o foco.
+msgid "ui.point_out.point"
+msgstr "Apontar"
+
 #. Rumor que um recrutado conta no fogo do refúgio sobre: A mãe (a mania, verdade).
 msgid "rumor.mother.quirk"
 msgstr "A mulher da boneca prende o fôlego quando escuta. Desde que ele parou de chorar."
@@ -980,6 +996,18 @@ msgstr "Caiu na estrada"
 #. Fim da run, ao lado do nome: sumiu do estribo numa estrada, sem barulho.
 msgid "ui.morning.fled"
 msgstr "Sumiu na estrada"
+
+#. Fim da run, ao lado do nome: quem o jogador apontou para o Apresentador levar.
+msgid "ui.morning.given"
+msgstr "Você entregou na estrada"
+
+#. Título da tela que fecha a run quando o Apresentador leva o jogador.
+msgid "ui.defeat.taken"
+msgstr "Ele levou você"
+
+#. Embaixo do título da derrota pelo Apresentador.
+msgid "ui.defeat.taken_line"
+msgstr "O aplauso parou."
 
 #. Fim da run, quando ninguém entrou na carruagem.
 msgid "ui.morning.nobody"
