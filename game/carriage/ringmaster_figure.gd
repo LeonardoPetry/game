@@ -1,15 +1,16 @@
 # The Apresentador on the road behind the carriage (card #159; docs/run.md, section
 # 4), seen through the door the player opens to watch it. How far he is, whether he
 # walks or bows and whether he is there at all are the core's (RunRules): this only
-# shows it, and reads it every frame, so a run loaded halfway opens as it was.
-# The model comes from tools/blender/presenter.py and is moved bone by bone. Nothing
-# in him moves as a man's (Matheus, 22/12): he changes pose in jerks, a few times a
-# second; his back is an S; one leg comes up too high and the other drags; the arms
-# hang and go up only for the clap; something in him twitches. He bows too far, his
-# face still on whoever looks, and the longer he bows the further his head turns.
-# Bowing, he stands on the road, which takes him some way from the carriage: held at
-# one distance he slid over the ground. It is only a little way, slower and slower,
-# or his place on the screen would lie about how near he is; he makes it up after.
+# shows it, and reads it every frame, so a run loaded halfway opens with him where he
+# was, walking or bowed. The model comes from tools/blender/ringmaster.py and is moved
+# bone by bone. Nothing in him moves as a man's (Matheus, 22/12): he changes pose in
+# jerks, a few times a second; his back is an S; one leg comes up too high and the
+# other drags; the arms hang while he walks and go up for the clap; something in him
+# twitches. He bows too far, his face still on whoever looks, and the longer he bows
+# the further his head turns. Bowing, he stands on the road, which takes him some way
+# from the carriage: held at one distance he slid over the ground. It is only a little
+# way, slower and slower, or his place on the screen would lie about how near he is;
+# he makes it up after.
 # The turns are written in his own axes, facing -Z with his left on -X, each one of
 # a bone and all it carries; _pose() takes them to the skeleton's.
 # Decoration (docs/arquitetura.md, section 6): the twitches draw from a generator of
@@ -21,9 +22,9 @@ class_name RingmasterFigure
 extends Node3D
 
 const Stage := preload("res://game/stage/stage.gd")
-const MODEL := preload("res://assets/graphics/visitors/presenter.glb")
+const MODEL := preload("res://assets/graphics/visitors/ringmaster.glb")
 const Paint := preload("res://game/carriage/ringmaster.gdshader")
-const PAINT := preload("res://assets/graphics/visitors/presenter_albedo.png")
+const PAINT := preload("res://assets/graphics/visitors/ringmaster_albedo.png")
 ## Where he stands with no time left, how far off the middle of the road, and the
 ## metres for each second he is away.
 const AT_DOOR := 2.6

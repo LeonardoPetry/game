@@ -14,7 +14,7 @@
 # bone by bone (game/carriage/ringmaster_figure.gd), so the .glb has no animation.
 #
 # Usage, from the repo's root:
-#   "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/presenter.py [-- <output folder>]
+#   "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/ringmaster.py [-- <output folder>]
 import os
 import sys
 
@@ -376,7 +376,7 @@ def main():
     add_hat(fig, front, profile, back)
     add_coat(fig, front, profile, back)
     add_limbs(fig, front, profile, back)
-    return man.export_figure(fig, "presenter", joints(), raised([0.0, 60.0, 0.0])[1], seated=False)
+    return man.export_figure(fig, "ringmaster", joints(), raised([0.0, 60.0, 0.0])[1], seated=False)
 
 
 if __name__ == "__main__":

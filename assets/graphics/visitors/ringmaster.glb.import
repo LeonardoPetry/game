@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://b7wryc4e5geto"
-path="res://.godot/imported/presenter.glb-b74b0b1f086d6972418659bfccca8362.scn"
+path="res://.godot/imported/ringmaster.glb-76bb35680d54d3bf8657d5c41ecca990.scn"
 
 [deps]
 
-source_file="res://assets/graphics/visitors/presenter.glb"
-dest_files=["res://.godot/imported/presenter.glb-b74b0b1f086d6972418659bfccca8362.scn"]
+source_file="res://assets/graphics/visitors/ringmaster.glb"
+dest_files=["res://.godot/imported/ringmaster.glb-76bb35680d54d3bf8657d5c41ecca990.scn"]
 
 [params]
 

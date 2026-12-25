@@ -10,7 +10,7 @@ Este documento diz o que o jogador tenta fazer numa run do protótipo, do refúg
 - **Proposta:** o detalhe que veio dos cards, citado pelo número. Pode ser trocado sem custo.
 - **O que veio do `/critico` de 23/12** está marcado com o card [#191](https://trello.com/c/FBTMYbZa). O Matheus escolheu fazer a run inteira, sem corte, antes de chamar de jogável. Em 23/12 os dois decidiram que o jogador escolhe quem o Apresentador leva e que o jogo passa de quatro visitantes. O resto é Proposta.
 
-**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158) e o Apresentador nela, com o aplauso e a poeira (#159). Ele ainda não leva ninguém. No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
+**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158) e o Apresentador nela, com o aplauso e a poeira (#159). Ele ainda não leva ninguém: a cena de quem é levado (#150) existe, e nada a dispara. No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
 
 ## 1. A run em uma página
 
@@ -88,7 +88,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 | Regra | Proposta (#157, #159) |
 | --- | --- |
 | A distância | Contada em segundos até a carruagem. Cai com o tempo, e nenhuma tela mostra o número |
-| Olhar o segura | Visto pela fresta, ele para e faz uma reverência, mais curta a cada olhada na mesma parada: 14, 10, 6 e 2 s. Ela acaba mesmo se ele estiver sendo visto. Partir zera a conta e o deixa para trás |
+| Olhar o segura | Visto pela porta, ele para e faz uma reverência, mais curta a cada olhada na mesma parada: 14, 10, 6 e 2 s. Ela acaba mesmo se ele estiver sendo visto. Partir zera a conta e o deixa para trás |
 | Saber onde ele está | O aplauso muda de volume, brilho e ritmo com a distância, e a poeira da porta treme no mesmo ritmo, para quem joga sem som. Ele nunca surge do nada |
 | Quando alcança | Leva alguém de dentro ou do estribo. Sem ninguém, leva o jogador. Quem escolhe a pessoa é o jogador (#191, abaixo) |
 | Folga | Depois de um pico, de 30 a 45 s sem ameaça nova |

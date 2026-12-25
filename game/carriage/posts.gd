@@ -2,16 +2,16 @@
 # postos"; docs/arquitetura.md, section 7): the player walks, aims the sight at
 # the door, the right window, the periscope or the hatch and presses interact,
 # and the camera locks there with the cursor free; leave_post gets them up
-# again. The periscope alone keeps the cursor caught: the mouse turns its lens
-# (card #109). Entering and leaving are EnterPost and LeavePost for the core, which
+# again. The cursor stays caught at the periscope, where the mouse turns its lens
+# (card #109), and over the road watched from the door (below). Entering and leaving are EnterPost and LeavePost for the core, which
 # keeps the post (section 2); the walking, the eyes and the cursor are this
 # screen's.
 #
 # A post takes the player only while it has a use: the door while someone is
-# there, or on the road with nobody there, to watch what comes behind (below); the window while the carriage stands at a stop nobody interrupts, or
-# while an ignored visitor's face looks in (card #98), and never with the cloth
-# down over it; the
-# periscope then, or while someone knocks, to look at them from the roof; the
+# there, or on the road with nobody there, to watch what comes behind (below);
+# the window while the carriage stands at a stop nobody interrupts, or while an
+# ignored visitor's face looks in (card #98), and never with the cloth down over
+# it; the periscope then, or while someone knocks, to look at them from the roof; the
 # hatch while the hook can be thrown or is out. When that use ends (a knock
 # interrupts the stop, the carriage rides on, the visitor goes), the player is
 # stood up. At the hatch, leave_post waits while the hook flies or comes back,
@@ -32,7 +32,7 @@
 # core's (LightLantern, PutOutLantern), since it burns oil and hides from the
 # road. At the door and the window the same key raises it, which lights it.
 #
-# With nobody knocking the player opens the door a gap and watches the road behind
+# With nobody knocking the player opens the door, wider than the gap, and watches the road
 # (card #158). It is the door's post too, but nothing of the door's screen comes up:
 # the sight holds still, the cursor stays caught, and interact shuts the door as
 # leave_post does. The look is the core's (WatchRoad), sent once the door is open
@@ -297,7 +297,8 @@ func usable(at: StringName) -> bool:
 
 
 ## Whether any post of the cabin leads on now: when none does, the map is the only
-## way on (game/ui/map_hint.gd). Watching the road is always there and leads nowhere.
+## way on (game/ui/map_hint.gd). Watching the road, there whenever nobody knocks,
+## leads nowhere.
 func any_post_usable() -> bool:
 	for at: StringName in RunState.POSTS:
 		if usable(at) and not (at == RunState.POST_DOOR and _road_in_sight()):
