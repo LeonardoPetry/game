@@ -86,6 +86,24 @@ msgstr "Murros na porta. Do lado de fora, ninguém vai esperar muito mais."
 
 #. Porta: o tempo de espera gastou um pouco da paciência de quem bate (card
 #. #91). Bem mais leve que as reações às ações, e nunca um recuo. Sem gênero.
+msgid "playbill.title"
+msgstr "Último ato"
+
+msgid "playbill.task"
+msgstr "Reúna as três peças"
+
+msgid "playbill.finish"
+msgstr "Baixe o pano no teatro"
+
+msgid "playbill.page"
+msgstr "Página"
+
+msgid "playbill.rope"
+msgstr "Corda"
+
+msgid "playbill.mask"
+msgstr "Máscara"
+
 msgid "ui.door.near_voice"
 msgstr "A voz vem daqui de dentro."
 

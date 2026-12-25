@@ -1124,6 +1124,22 @@ func finds_shown_by_lightning() -> Array[StringName]:
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return entry.shown_by_lightning))
 
 
+## Derive the playbill from the saved log, including a win against a snag.
+func has_show_piece(id: StringName) -> bool:
+	if id == &"":
+		return false
+	for fact: Fact in state.facts.entries():
+		if fact.type == FactTypes.FIND_COLLECTED:
+			var item := _content.find(fact.args["find"])
+			if item != null and item.show_piece == id:
+				return true
+	return false
+
+
+func show_complete() -> bool:
+	return has_show_piece(&"page") and has_show_piece(&"rope") and has_show_piece(&"mask")
+
+
 ## The finds the player can throw the hook at now, in id order, once they have
 ## searched the stop in this visit or a lightning lit it: what those showed and
 ## what lies in plain sight, since the player sees it under the hook. One of the
@@ -2260,7 +2276,13 @@ func _finds_here() -> Array[StopFindDef]:
 	var drawn: Dictionary = world.finds.get(stop.id, {})
 	for entry: StopFindDef in _finds_of(stop):
 		var which := {"stop": stop.id, "find": entry.find.id}
-		var taken := state.facts.count(FactTypes.FIND_COLLECTED, which) + state.facts.count(FactTypes.FIND_LOST, which)
+		# A missed prop can be fished out again on this map. Only supplies
+		# disappear forever when the rope slips.
+		var taken := state.facts.count(FactTypes.FIND_COLLECTED, which)
+		if entry.find.show_piece == &"":
+			taken += state.facts.count(FactTypes.FIND_LOST, which)
+		elif has_show_piece(entry.find.show_piece):
+			continue
 		if drawn.get(entry.find.id, false) and taken == 0:
 			here.append(entry)
 	return here
