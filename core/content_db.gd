@@ -622,6 +622,10 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 			problems.append("%s: find %d is empty" % [stop_def.id, index])
 			continue
 		found.append(entry.find)
+		if entry.trade != null:
+			problems.append_array(_check_refs(stop_def.id, [entry.trade]))
+			if entry.trade.effect != ChoiceDef.GIVE_OIL or entry.find.show_piece == &"" or entry.chance != 1.0:
+				problems.append("%s: a trade needs a guaranteed prop and an oil choice" % stop_def.id)
 		if painting != null and not Rect2i(Vector2i.ZERO, Vector2i(painting.get_size())).has_point(entry.at):
 			problems.append("%s: %s lies outside the painting" % [stop_def.id, entry.find.id])
 		if entry.revealed_by.is_empty() and not entry.shown_by_lightning:

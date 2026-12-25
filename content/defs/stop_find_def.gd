@@ -7,6 +7,8 @@ class_name StopFindDef
 extends Resource
 
 @export var find: FindDef
+## The first caller at this stop carries the prop and offers this exchange.
+@export var trade: ChoiceDef
 ## The middle of the find, in pixels of the stop's first layer.
 @export var at: Vector2i
 ## Where its middle hangs on the stop in 3D (StopDef.model), in metres: along the
