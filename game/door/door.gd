@@ -70,7 +70,9 @@
 # game/door/hold_contest.gd): for hold_seconds the visitor pushes and says
 # their line, the plaques leave the screen, and each press of door_hold,
 # interact (the left click among them) or ui_accept counts. Leaving the door
-# ends it with the presses so far; the core decides. Only the visitor's line
+# ends it with the presses so far; the core decides, but for the Apresentador
+# getting the player up (card #160): he waits, the core refuses those presses, and
+# the visitor is held again from the start. Only the visitor's line
 # stays, and the key of door_hold, big and beating, in the middle.
 # The choices keep right of the door's opening, where the face in the gap shows
 # the tells: 131 px fit there, and "Espaço" beside a longer "Segurar a porta"

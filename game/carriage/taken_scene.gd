@@ -210,6 +210,7 @@ func advance(delta: float) -> void:
 		_dim_left -= delta
 		if _dim_left <= 0.0:
 			_carriage.set(&"blackout", false)
+			ended.emit()
 	if not playing():
 		_hold_out_the_hand(delta)
 		return

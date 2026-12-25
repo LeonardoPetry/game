@@ -158,21 +158,16 @@ func _on_fact(fact: Fact) -> void:
 	var first := Game.rules.state.facts.count(FactTypes.RINGMASTER_TOOK) == 1
 	var inside := StringName(fact.args["place"]) == VisitorInstance.INSIDE
 	_going = visitor_id
+	clock.held = true
+	posts.watching_scene = true
 	if first and (scene.play(visitor_id) if inside else scene.play_at_the_door(visitor_id)):
-		clock.held = true
-		posts.watching_scene = true
 		return
 	scene.dim()
-	_let_go()
 
 
 func _on_scene_ended() -> void:
 	clock.held = false
 	posts.watching_scene = false
-	_let_go()
-	holding_changed.emit()
-
-
-func _let_go() -> void:
 	caption.tell_taken(_going)
 	_going = &""
+	holding_changed.emit()

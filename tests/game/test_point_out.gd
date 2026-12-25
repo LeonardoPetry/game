@@ -88,11 +88,74 @@ func test_down_moves_to_the_next_one_and_the_mouse_points_too() -> void:
 	_press(&"interact")
 	assert_eq(_place(B), VisitorInstance.LOST)
 	assert_eq(_place(A), IN)
-	_start_over({A: IN, B: IN})
+	# In a window of its own: GUT's lies over the game's in this one.
+	var window := SubViewport.new()
+	window.size = Vector2i(480, 270)
+	add_child_autofree(window)
+	_main.free()
+	_ride({A: IN, B: IN}, window)
 	_reach()
 	_be_quiet()
-	_button(B).pressed.emit()
+	await wait_process_frames(2)
+	window.notify_mouse_entered()
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = _button(B).get_global_rect().get_center()
+		click.global_position = click.position
+		window.push_input(click, true)
 	assert_eq(_place(B), VisitorInstance.LOST)
+	assert_eq(_place(A), IN)
+
+
+func test_a_controller_moves_and_points() -> void:
+	_ride({A: IN, B: STEP})
+	_reach()
+	_be_quiet()
+	await wait_process_frames(2)
+	for index: JoyButton in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A]:
+		var button := InputEventJoypadButton.new()
+		button.button_index = index
+		button.pressed = true
+		get_viewport().push_input(button, true)
+	assert_eq(_place(B), VisitorInstance.LOST)
+	assert_eq(_place(A), IN)
+
+
+func test_it_says_what_is_asked_and_what_happens_with_nobody_pointed_at() -> void:
+	_ride({A: IN})
+	_reach()
+	var lines := _screen().get_node("List/Lines")
+	for line: Array in [["Title", "ui.point_out.title"], ["OrYou", "ui.point_out.or_you"]]:
+		var label := lines.get_node(NodePath(line[0])) as Label
+		assert_eq(label.text, line[1])
+		assert_true(label.is_visible_in_tree())
+
+
+func test_who_was_speaking_at_the_door_falls_silent() -> void:
+	_ride({A: IN})
+	Game.rules.state.visitors[B].knock_again()
+	Game.state_changed.emit()
+	assert_true(_posts().enter(RunState.POST_DOOR))
+	var voice := _door().get(&"_voice") as VisitorVoice
+	voice.say("palavras ".repeat(100), ContentFixture.voice(), 0.05)
+	voice.advance(1.0)
+	assert_true(voice.murmuring())
+	_reach()
+	voice.advance(1.0)
+	assert_false(voice.murmuring(), "the line goes on over his silence")
+
+
+func test_the_map_hint_is_not_beside_the_list() -> void:
+	_ride({A: IN})
+	var hint := _main.find_child("MapHint", true, false)
+	hint.set(&"learned", false)
+	hint._process(FRAME)
+	assert_true(hint.visible, "nothing to compare with")
+	_reach()
+	hint._process(FRAME)
+	assert_false(hint.visible)
 
 
 func test_nothing_under_it_answers_a_key() -> void:
@@ -194,6 +257,8 @@ func test_one_with_no_body_goes_in_the_dark() -> void:
 	_assert_all_back()
 
 
+# REGRESSÃO — card #160: with somebody aboard, the bench seated them before the player
+# was ready in the scene, and the loaded run broke the cabin.
 # Closed in the middle of the choice, the game opens on it; closed after it, the
 # scene is not seen again.
 func test_a_run_loaded_opens_on_the_choice_and_never_on_the_scene() -> void:
@@ -314,6 +379,8 @@ func test_no_caption_lies_over_the_list() -> void:
 	assert_false(_caption().visible)
 	_be_quiet()
 	_press(&"interact")
+	assert_false(_caption().visible, "said in the dark")
+	_scene().advance(TakenScene.DIM_SECONDS)
 	assert_true(_caption().visible)
 	assert_string_contains(_caption().text, "visitor.a.name")
 	_caption().wear(60.0)
@@ -448,7 +515,7 @@ func _be_quiet() -> void:
 
 # Out in the second expedition, with these riding where told, and the game open.
 # A and B have a body on the bench, and C none.
-func _ride(riders: Dictionary) -> void:
+func _ride(riders: Dictionary, into: Node = self) -> void:
 	var defs := ContentFixture.region_with_stop()
 	for id: StringName in [A, B, C]:
 		var visitor := ContentFixture.visitor(id, 0.0)
@@ -475,15 +542,11 @@ func _ride(riders: Dictionary) -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	Game.rules.state.next_lightning = RunState.NO_LIGHTNING
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
-	add_child_autofree(_main)
+	into.add_child(_main)
+	autofree(_main)
 	_posts().drives_mouse = false
 	# Time is the tests' to pass.
 	_clock().process_mode = Node.PROCESS_MODE_DISABLED
-
-
-func _start_over(riders: Dictionary) -> void:
-	_main.free()
-	_ride(riders)
 
 
 # The game closed and opened again on the save.

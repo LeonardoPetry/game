@@ -1,8 +1,8 @@
 # The game clock of the screen (card #87; docs/arquitetura.md, section 2): it
 # adds up the time of the frames and hands the core whole PassTime steps,
 # keeping the rest for the next frame, so the time sent never depends on the
-# frame rate. It sits under Main and pauses with the tree, which is how only
-# the pause stops the time; the map, a key and not a post, leaves it running
+# frame rate. It sits under Main and pauses with the tree, which is how the
+# pause stops the time (what else does is below); the map, a key and not a post, leaves it running
 # (docs/brainstorm.md, "Andar pela cabine e os postos").
 # A long frame (a hitch, a window dragged) counts whole, but for one thing: it never
 # spends the patience of the Apresentador (card #160), which the player answers by
