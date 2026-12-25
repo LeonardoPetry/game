@@ -409,6 +409,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: the chance of a stowaway is not between 0 and 1" % numbers.id)
 		if numbers.noise_least <= 0.0 or numbers.noise_least > numbers.noise_most:
 			problems.append("%s: the stowaway's noises must come between least and most seconds" % numbers.id)
+		problems.append_array(_check_pursuit(numbers))
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is RegionDef:
@@ -927,3 +928,18 @@ static func _resource_paths(root: String) -> PackedStringArray:
 		elif entry.ends_with(".tres") or entry.ends_with(".res"):
 			paths.append(root.path_join(entry))
 	return paths
+
+
+static func _check_pursuit(numbers: BalanceDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if numbers.pursuit_start_seconds < 0.0 or numbers.pursuit_lead_seconds < 0.0 or numbers.pursuit_far_factor < 1.0:
+		problems.append("%s: the pursuit starts, falls behind or comes from afar by less than nothing" % numbers.id)
+	if numbers.pursuit_first_nearest <= 0.0:
+		problems.append("%s: the first expedition must keep the Apresentador off the carriage" % numbers.id)
+	if numbers.pursuit_wait_least < 0.0 or numbers.pursuit_wait_least > numbers.pursuit_wait_most:
+		problems.append("%s: the Apresentador must come between least and most seconds" % numbers.id)
+	if numbers.pursuit_rest_least <= 0.0 or numbers.pursuit_rest_least > numbers.pursuit_rest_most:
+		problems.append("%s: the Apresentador must rest between least and most seconds" % numbers.id)
+	if numbers.bow_seconds.is_empty() or Array(numbers.bow_seconds).any(func(seconds: float) -> bool: return seconds <= 0.0):
+		problems.append("%s: every look at the Apresentador must hold him a while" % numbers.id)
+	return problems

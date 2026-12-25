@@ -164,6 +164,28 @@ extends Resource
 @export_range(1.0, 3600.0) var noise_least: float = 25.0
 @export_range(1.0, 3600.0) var noise_most: float = 60.0
 
+@export_group("Pursuit")
+## How far behind the carriage the Apresentador starts, in the seconds he takes to
+## reach it (card #157; every number here is a Proposta for the playtest, from the
+## trial stretch #153). 0: nobody pursues.
+@export_range(0.0, 600.0) var pursuit_start_seconds: float = 92.0
+## How much farther he starts in the first two expeditions, and the seconds of
+## road before he is there, drawn between these two.
+@export_range(1.0, 10.0) var pursuit_far_factor: float = 2.0
+@export_range(0.0, 600.0) var pursuit_wait_least: float = 5.0
+@export_range(0.0, 600.0) var pursuit_wait_most: float = 25.0
+## In the first expedition he comes no nearer than this.
+@export_range(0.1, 600.0) var pursuit_first_nearest: float = 10.0
+## What the carriage gains on him by setting off, up to pursuit_start_seconds.
+@export_range(0.0, 600.0) var pursuit_lead_seconds: float = 20.0
+## How long each look holds him, one after the other until the carriage sets off;
+## the last one holds for every look past it.
+@export var bow_seconds := PackedFloat32Array([14.0, 10.0, 6.0, 2.0])
+## Seconds with no threat of his after he reached the carriage, drawn between
+## these two.
+@export_range(0.1, 600.0) var pursuit_rest_least: float = 30.0
+@export_range(0.1, 600.0) var pursuit_rest_most: float = 45.0
+
 @export_group("Siege")
 ## How much faster the time wears the patience during the Feira's siege (card
 ## #49), of the one at the door and of those waiting in the crowd: each second

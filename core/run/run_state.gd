@@ -83,8 +83,10 @@ var visitors: Dictionary[StringName, VisitorInstance] = {}
 var facts := FactLog.new()
 ## Game time since the day began, in PassTime steps.
 var time_of_day: int = 0
-var approach_steps: int = 0
+## The steps spent watching a stop that owes a free flash (card #174).
 var watching_steps: int = 0
+## The Apresentador behind the carriage (card #157).
+var pursuit := Pursuit.new()
 ## The post the player stands at, or WALKING.
 var post: StringName = WALKING
 ## Today's weather, one of WEATHERS; &"" until RunRules draws it, which it does
@@ -157,8 +159,8 @@ func to_dict() -> Dictionary:
 		"visitors": visitor_data,
 		"facts": facts.to_array(),
 		"time_of_day": time_of_day,
-		"approach_steps": approach_steps,
 		"watching_steps": watching_steps,
+		"pursuit": pursuit.to_dict(),
 		"post": String(post),
 		"weather": String(weather),
 		"next_lightning": next_lightning,
@@ -196,8 +198,8 @@ static func from_dict(data: Dictionary) -> RunState:
 		state.visitors[StringName(id)] = VisitorInstance.from_dict(data["visitors"][id])
 	state.facts = FactLog.from_array(data["facts"])
 	state.time_of_day = int(data["time_of_day"])
-	state.approach_steps = int(data["approach_steps"])
 	state.watching_steps = int(data["watching_steps"])
+	state.pursuit = Pursuit.from_dict(data["pursuit"])
 	state.post = StringName(data["post"])
 	state.weather = StringName(data["weather"])
 	state.next_lightning = int(data["next_lightning"])

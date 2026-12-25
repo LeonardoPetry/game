@@ -96,7 +96,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 **O que o trecho de teste mudou em relação ao card, e falta escolher:**
 
-- No #157, a reverência dura mesmo sem ninguém olhar. No trecho, ele só para **enquanto é visto**.
+- No #157, a reverência dura mesmo sem ninguém olhar, e é assim que está no núcleo. No trecho, ele só para **enquanto é visto**. Quem escolhe entre as duas é o playtest.
 - No trecho, a corda do gancho vem numa manivela. Se for para o jogo, pede card próprio.
 
 **Falta resolver:** quando ele leva outra pessoa, precisa ficar claro que não foi o jogador. Em 22/12, o Leonardo viu a noiva ser levada da porta, a luz apagou e ele achou que tinha morrido.

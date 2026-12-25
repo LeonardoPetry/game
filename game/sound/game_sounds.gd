@@ -229,7 +229,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var near := Game.rules.presenter_proximity() if Game.rules != null else -1.0
+	var near := Game.rules.ringmaster_proximity() if Game.rules != null else -1.0
 	if near < 0.0:
 		_next_clap = 0.0
 	else:

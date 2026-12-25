@@ -132,6 +132,15 @@ const STOWAWAY_CLIMBED := &"stowaway_climbed"
 ## noise, one of RunState.NOISES, and never who. Args: visitor, noise.
 const STOWAWAY_HEARD := &"stowaway_heard"
 
+## The Apresentador is on the road behind the carriage (card #157). No args.
+const RINGMASTER_APPEARED := &"ringmaster_appeared"
+## Seen through the gap, he stopped and began to bow; then he walked again,
+## because the bow was over or the carriage left (card #157). No args.
+const RINGMASTER_BOWED := &"ringmaster_bowed"
+const RINGMASTER_BOW_ENDED := &"ringmaster_bow_ended"
+## He reached the carriage (card #157). Whom he takes is card #160. No args.
+const RINGMASTER_REACHED := &"ringmaster_reached"
+
 ## On the last night (card #50), an impostor who sat at the refuge's fire is
 ## gone, and the morning shows what they were. Args: visitor.
 const IMPOSTOR_REVEALED := &"impostor_revealed"
@@ -157,7 +166,8 @@ const ALL: Array[StringName] = [
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
-	STOWAWAY_CLIMBED, STOWAWAY_HEARD, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
+	STOWAWAY_CLIMBED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
+	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -203,6 +213,10 @@ const ARGS: Dictionary[StringName, Array] = {
 	TRAVELLER_CHOSEN: ["visitor", "place"],
 	STOWAWAY_CLIMBED: ["visitor"],
 	STOWAWAY_HEARD: ["visitor", "noise"],
+	RINGMASTER_APPEARED: [],
+	RINGMASTER_BOWED: [],
+	RINGMASTER_BOW_ENDED: [],
+	RINGMASTER_REACHED: [],
 	IMPOSTOR_REVEALED: ["visitor"],
 	VISITOR_TAKEN: ["visitor", "by"],
 	RUN_ENDED: [],
