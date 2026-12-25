@@ -18,6 +18,10 @@ extends Resource
 ## Shows when a lightning falls while the player sees the visitor: from the door
 ## with the gap open, or from the periscope (card #90). No action calls it.
 @export var shown_by_lightning := false
+## Only a specific reply can contradict an earlier statement.
+@export var needs_dialogue_branch := false
+## Choose at most one of the voice effects for a visitor.
+@export var voice_variant := false
 ## How the gravedigger tells of this one as someone's mania (card #194), as a
 ## translation key. Optional: whoever has only manias without it is never accused.
 @export var told_key: String
@@ -28,3 +32,7 @@ extends Resource
 ## do clima e a regra N/M"). An impostor shows N tells without it.
 func by_weather() -> bool:
 	return needs_rain or shown_by_lightning
+
+
+func counts_for_minimum() -> bool:
+	return not by_weather() and not needs_dialogue_branch

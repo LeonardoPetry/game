@@ -179,6 +179,13 @@ theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
 text = "ui.door.nobody"
 autowrap_mode = 3
 
+[node name="Sense" type="Label" parent="Plaque/Subtitle/Talk"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.713726, 0.560784, 0.458824, 1)
+autowrap_mode = 3
+
 [node name="Greeting" type="Label" parent="Plaque/Subtitle/Talk"]
 unique_name_in_owner = true
 layout_mode = 2

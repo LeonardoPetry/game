@@ -1369,6 +1369,52 @@ func test_the_options_come_once_the_line_is_read() -> void:
 	assert_eq(get_viewport().gui_get_focus_owner(), _reply_button("question.mother.who.text"), "a controller does not reach the options")
 
 
+func test_only_the_contradictory_reply_reveals_the_story_clue() -> void:
+	_meet_the_mother()
+	var visitor: VisitorInstance = Game.rules.state.visitors[&"visitor.mother"]
+	visitor.nature = VisitorInstance.IMPOSTOR
+	visitor.tells.assign([&"tell.story_changes"])
+	_read_the_line()
+	_reply_button("question.mother.who.text").pressed.emit()
+	assert_false(Game.rules.seen_tells(&"visitor.mother").has(&"tell.story_changes"))
+	_read_the_line()
+	_reply_button("question.mother.why_alone.text").pressed.emit()
+	assert_eq(_label("Greeting").text, "question.mother.why_alone.slip")
+	assert_true(Game.rules.seen_tells(&"visitor.mother").has(&"tell.story_changes"))
+
+
+func test_the_answer_carries_the_voice_clues_only_after_asking() -> void:
+	_meet_the_mother()
+	var visitor: VisitorInstance = Game.rules.state.visitors[&"visitor.mother"]
+	visitor.nature = VisitorInstance.IMPOSTOR
+	visitor.tells.assign([VisitorVoice.SLIP, VisitorVoice.MISPLACED, VisitorVoice.DOUBLE])
+	_read_the_line()
+	assert_false(_label("Sense").visible)
+	_reply_button("question.mother.who.text").pressed.emit()
+	assert_true(_label("Sense").visible)
+	for key: String in ["ui.door.near_voice", "ui.door.double_voice", "ui.door.pitch_slips"]:
+		assert_string_contains(_label("Sense").text, tr(key))
+	var voice := _door.find_child("Voice", true, false) as VisitorVoice
+	assert_eq(voice.bus, VisitorVoice.NEAR_BUS)
+	_read_the_line()
+	Game.rules.submit(OpenDoor.new(&"visitor.mother"))
+	_door._process(Portrait.departure_seconds(Game.rules, &"visitor.mother") + 1.0)
+	assert_false(_label("Sense").visible)
+
+
+func test_rain_clue_is_visible_even_when_the_spoken_line_does_not_change() -> void:
+	var visitor: VisitorInstance = Game.rules.state.visitors[TEST_VISITOR]
+	visitor.nature = VisitorInstance.IMPOSTOR
+	visitor.tells.assign([&"tell.rain_does_not_wet"])
+	Game.rules.state.weather = RunState.WEATHER_RAIN
+	_investigation(DOOR_GAP).pressed.emit()
+	assert_true(_label("Sense").visible)
+	assert_eq(_label("Sense").text, tr("ui.door.dry_face"))
+	Game.rules.state.weather = RunState.WEATHER_DRY
+	_door.call(&"_refresh")
+	assert_false(_label("Sense").visible)
+
+
 func test_an_option_chosen_is_answered_with_the_next_line() -> void:
 	_meet_the_mother()
 	_read_the_line()

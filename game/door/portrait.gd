@@ -34,9 +34,8 @@
 # was answered to hold them for. The lantern is never raised at the window, so
 # the eyes there never shine.
 #
-# Left out on purpose: the tells the portrait does not carry (rain that does not
-# wet, the voice ones), which come with the rain and the voice (#46); the flash
-# lighting the cabin through the gap.
+# The door captions rain passing through a face. Voice effects live in
+# VisitorVoice. The flash lighting the cabin through the gap is still pending.
 extends Node3D
 
 const NO_BREATH := &"tell.no_breath"

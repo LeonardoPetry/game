@@ -169,3 +169,18 @@ extends Resource
 ## #49), of the one at the door and of those waiting in the crowd: each second
 ## wears this many. Away from the door the floor of N still holds.
 @export_range(1.0, 5.0) var siege_wear_factor: float = 2.0
+
+
+## One slot for the voice, however many variations the catalog offers.
+## Both validation and the draw use these same slots.
+func guaranteed_slots() -> Dictionary[StringName, Array]:
+	var slots: Dictionary[StringName, Array] = {}
+	for tell: TellDef in impostor_tells:
+		if tell == null or not tell.counts_for_minimum():
+			continue
+		var key := &"voice" if tell.voice_variant else tell.id
+		if not slots.has(key):
+			slots[key] = [] as Array[StringName]
+		if not slots[key].has(tell.id):
+			slots[key].append(tell.id)
+	return slots

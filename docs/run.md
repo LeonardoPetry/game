@@ -190,7 +190,8 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 ## 8. A porta e os achados
 
 - **Os sinais do impostor** (**Proposta**, #178): espalhá-los entre as ações da porta, para as duas ações grátis não bastarem. Depende da saída escolhida no [#70](https://trello.com/c/Sdo9YYon). Todo impostor continua mostrando o mínimo de sinais.
-- **Só vale o sinal que se percebe** (**Proposta**, #190 e #191): os três sinais de voz contam como vistos, mas ainda não soam. Pela regra do sorteio, uns 30% dos impostores têm menos de dois sinais perceptíveis, fora os do clima (conta, sem simular). Entram primeiro a voz no lugar errado e a fala que se repete. O que não aparece sai do sorteio até ficar pronto.
+- **Só vale o sinal que se percebe** ([#190](https://trello.com/c/mIZFVhYv) e #191, em teste). O sorteio reserva no máximo um sinal de voz por visitante. A voz pode soar de dentro da cabine, ganhar um segundo sussurro ou cair de tom no meio da frase. A legenda descreve o que se ouve, inclusive quando um humano tem a mesma mania. A chuva que atravessa o rosto aparece por enquanto em texto. O clima e as contradições que dependem de uma resposta específica ficam fora do mínimo de duas pistas. A contradição só entra no registro quando o visitante dá a resposta correspondente.
+  - **A conferir jogando**. Comparar a primeira fala com a resposta à pergunta, com fones, em mono e sem som. Avançar o texto no meio da resposta e verificar se a pista ainda é compreensível. Depois, atender outro visitante e conferir se a voz anterior sumiu. Observar se a legenda entrega a solução por contagem e se o segundo sussurro se distingue da reverberação da porta.
 - **Os achados** (**Proposta**, #177): cada um cura a mão, serve de troca, alimenta a carruagem ou é uma peça. O mesmo pode servir a mais de um fim.
 
 ### Mais gente na porta (#191, #192)

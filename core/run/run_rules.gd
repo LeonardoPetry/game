@@ -116,15 +116,17 @@ static func start(content: ContentDB, run_seed: int) -> RunRules:
 	return RunRules.new(content, run_state)
 
 
-## From N to all of the creature's tells the player can bring about, then any of
-## those of the weather (TellDef.by_weather), which never count for N (card
-## #90), each at most once, in the order drawn.
+## Guarantee N clues before adding weather and branch-specific replies.
 static func draw_tells(balance: BalanceDef, rng: RandomNumberGenerator) -> Array[StringName]:
 	if balance == null:
 		return []
-	var sought := balance.impostor_tells.filter(func(tell: TellDef) -> bool: return tell != null and not tell.by_weather())
-	var lucky := balance.impostor_tells.filter(func(tell: TellDef) -> bool: return tell != null and tell.by_weather())
-	var drawn := _draw_some(ids_of(sought), balance.impostor_min_tells, rng)
+	var slots := balance.guaranteed_slots()
+	var sought: Array[StringName] = []
+	for key: StringName in _sorted(slots.keys()):
+		var variants := _sorted(slots[key])
+		sought.append(variants[0] if variants.size() == 1 else variants[rng.randi_range(0, variants.size() - 1)])
+	var lucky := balance.impostor_tells.filter(func(tell: TellDef) -> bool: return tell != null and not tell.counts_for_minimum())
+	var drawn := _draw_some(_sorted(sought), balance.impostor_min_tells, rng)
 	drawn.append_array(_draw_some(ids_of(lucky), 0, rng))
 	return drawn
 
@@ -1483,6 +1485,11 @@ func _choose(visitor_id: StringName, choice_id: StringName) -> bool:
 	if action != null:
 		_take_action(visitor_id, action.id, cost)
 	_record(FactTypes.QUESTION_ASKED, {"visitor": visitor_id, "question": choice_id, "tone": StringName(option.tone)})
+	var reply := option.next
+	if reply != null and reply.slip_tell != null and reply.slip_tell.needs_dialogue_branch:
+		var visitor: VisitorInstance = state.visitors[visitor_id]
+		if visitor.tells.has(reply.slip_tell.id) and (not reply.slip_page_keys.is_empty() or (reply.tells_mania and accused_by(visitor_id) != &"")):
+			_see_tell(visitor_id, reply.slip_tell.id)
 	if option.opening:
 		_record(FactTypes.OPENED_UP, {"visitor": visitor_id})
 	if action != null:
@@ -1571,7 +1578,7 @@ func _weather_shows(tell_id: StringName) -> bool:
 
 func _reveals(tell_id: StringName, action_id: StringName) -> bool:
 	var tell := _content.tell(tell_id)
-	if tell == null:
+	if tell == null or tell.needs_dialogue_branch:
 		return false
 	for action: InvestigationDef in tell.revealed_by:
 		if action != null and action.id == action_id:
@@ -2561,7 +2568,7 @@ func _reserve_steps(def: VisitorDef, actions_taken: int) -> int:
 	var door_steps := ceili(roundi(balance.door_seconds_per_action * PassTime.STEPS_PER_SECOND) * factor)
 	var sought: Array[TellDef] = []
 	for tell: TellDef in balance.impostor_tells:
-		if tell != null and not tell.by_weather() and not sought.has(tell):
+		if tell != null and tell.counts_for_minimum() and not sought.has(tell):
 			sought.append(tell)
 	var reserve := door_steps
 	var size := mini(balance.impostor_min_tells, sought.size())

@@ -92,6 +92,13 @@ const Portrait := preload("res://game/door/portrait.gd")
 const HoldContest := preload("res://game/door/hold_contest.gd")
 const LANTERN := &"investigation.lantern"
 const WAIT := &"investigation.wait"
+const RAIN_CLUE := &"tell.rain_does_not_wet"
+const SENSATIONS := {
+	VisitorVoice.MISPLACED: "ui.door.near_voice",
+	VisitorVoice.DOUBLE: "ui.door.double_voice",
+	VisitorVoice.SLIP: "ui.door.pitch_slips",
+	RAIN_CLUE: "ui.door.dry_face",
+}
 ## How long a wait keeps the player quiet at the door (card #90).
 const WAIT_SECONDS := 4.0
 ## How long, once the options come, a press takes none (_reply_guard_left).
@@ -177,6 +184,7 @@ var lantern_in_hand := false:
 @onready var _inquiry: Control = $Plaque/Inquiry
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
+@onready var _sense: Label = %Sense
 @onready var _voice: VisitorVoice = $Voice
 @onready var _mood: Label = %Mood
 @onready var _sore_point: Label = %SorePoint
@@ -640,6 +648,18 @@ func _show_sighs(def: VisitorDef) -> void:
 # is not spelled again on each refresh. Spelled again at the door, it is heard
 # again: the voice lasts what the letters do, so the two never part.
 func _say(text: String) -> void:
+	var seen: Array[StringName] = []
+	if Game.rules != null and _shown_visitor != &"":
+		seen = Game.rules.seen_tells(_shown_visitor)
+		# The log spans days. A returning face can be dry for good reason.
+		if Game.rules.state.weather == RunState.WEATHER_DRY:
+			seen.erase(RAIN_CLUE)
+	var details := PackedStringArray()
+	for clue: StringName in SENSATIONS:
+		if seen.has(clue):
+			details.append(tr(SENSATIONS[clue]))
+	_sense.text = " ".join(details)
+	_sense.visible = not details.is_empty()
 	_greeting.text = text
 	if text == _spoken_text:
 		return
@@ -651,7 +671,7 @@ func _say(text: String) -> void:
 	_letters.tween_property(_greeting, ^"visible_ratio", 1.0, LETTER_TIME * tr(text).length())
 	_letters.finished.connect(_on_spelled)
 	var def := Game.content.visitor(_shown_visitor) if _shown_visitor != &"" and text != "" else null
-	_voice.say(tr(text), def.voice if def != null else null, LETTER_TIME)
+	_voice.say(tr(text), def.voice if def != null else null, LETTER_TIME, seen)
 
 
 # Follows the core's dialogue (the lesson of #88: the screen reconciles with the
