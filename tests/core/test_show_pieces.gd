@@ -102,3 +102,77 @@ func test_losing_a_prop_does_not_remove_it_from_the_only_stop_that_has_it() -> v
 	rules.state.facts.record(FactTypes.FIND_LOST, 1, {"stop": rules.current_stop(), "find": PROPS[0]})
 	assert_has(rules.finds_to_hook(), PROPS[0])
 	assert_false(rules.has_show_piece(&"page"))
+
+
+func _at_wheel() -> RunRules:
+	var rules := _at_camp()
+	rules.submit(TravelRoad.new(ROADS[1]))
+	rules.state.next_knock = RunState.NO_KNOCK
+	rules.state.next_lightning = RunState.NO_LIGHTNING
+	return rules
+
+
+func test_waiting_for_the_flash_costs_distance_even_in_dry_weather() -> void:
+	var rules := _at_wheel()
+	var risk := rules.hold_chance()
+	rules.submit(SearchStop.new(&"investigation.periscope"))
+	assert_does_not_have(rules.finds_to_hook(), PROPS[1])
+	rules.submit(PassTime.new(70))
+	assert_false(rules.lightning_lit_this_visit())
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(PassTime.new(59))
+	assert_false(rules.lightning_lit_this_visit())
+	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	rules.submit(PassTime.new(21))
+	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK), 1)
+	assert_eq(rules.presenter_proximity(), 0.5)
+	assert_gt(rules.hold_chance(), risk)
+	assert_has(rules.finds_to_hook(), PROPS[1])
+	rules.submit(PullHook.new(PROPS[1], 1.0))
+	if rules.held_by() != &"":
+		rules.submit(InsistHook.new(1.0))
+	assert_true(rules.has_show_piece(&"rope"))
+
+
+func test_lantern_reveals_the_rope_immediately_for_oil() -> void:
+	var rules := _at_wheel()
+	var oil := rules.oil_left()
+	rules.submit(SearchStop.new(&"investigation.lantern"))
+	assert_eq(rules.oil_left(), oil - 1)
+	assert_has(rules.finds_to_hook(), PROPS[1])
+	assert_eq(rules.presenter_proximity(), 0.0)
+
+
+func test_a_natural_flash_replaces_the_guaranteed_one() -> void:
+	var rules := _at_wheel()
+	rules.submit(EnterPost.new(RunState.POST_PERISCOPE))
+	rules.state.next_lightning = rules.state.time_of_day + 10
+	rules.submit(PassTime.new(10))
+	assert_has(rules.finds_to_hook(), PROPS[1])
+	rules.state.next_lightning = RunState.NO_LIGHTNING
+	rules.submit(PassTime.new(60))
+	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK), 1)
+
+
+func test_leaving_the_wheel_resets_the_approach_and_the_wait() -> void:
+	var rules := _at_wheel()
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(PassTime.new(40))
+	rules.submit(LeavePost.new())
+	rules.submit(TravelRoad.new(ROADS[1]))
+	assert_lt(rules.presenter_proximity(), 0.0)
+	rules.submit(TravelRoad.new(ROADS[1]))
+	assert_eq(rules.presenter_proximity(), 0.0)
+	assert_eq(rules.state.watching_steps, 0)
+
+
+func test_the_crowd_stops_the_applause_and_hides_the_rope() -> void:
+	var rules := _at_camp()
+	rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.ferris_wheel"
+	rules.submit(TravelRoad.new(ROADS[1]))
+	rules.state.next_lightning = RunState.NO_LIGHTNING
+	rules.submit(EnterPost.new(RunState.POST_WINDOW))
+	rules.submit(PassTime.new(70))
+	assert_true(rules.siege_active())
+	assert_lt(rules.presenter_proximity(), 0.0)
+	assert_false(rules.lightning_lit_this_visit())

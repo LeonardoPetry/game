@@ -22,3 +22,7 @@ extends Resource
 @export var model: StopModelDef
 ## What may be found here, each find at most once.
 @export var finds: Array[StopFindDef] = []
+## A free flash after this many seconds watching. Zero leaves it to the weather.
+@export var flash_after_seconds: int = 0
+## Seconds before the Apresentador reaches the hook at this stop.
+@export var approach_seconds: int = 0
