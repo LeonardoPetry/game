@@ -49,6 +49,26 @@ func test_a_long_frame_past_the_end_still_ends_the_line() -> void:
 	assert_false(_voice.playing)
 
 
+func test_voice_clues_change_the_murmur_and_reset_on_the_next_line() -> void:
+	var voice := ContentFixture.voice()
+	_voice.say(LINE, voice, LETTER_TIME, [VisitorVoice.SLIP, VisitorVoice.MISPLACED, VisitorVoice.DOUBLE])
+	assert_eq(_voice.bus, &"NearVoice")
+	assert_gt(AudioServer.get_bus_index(_voice.bus), 0)
+	_voice.advance(LINE.length() * LETTER_TIME * 0.5)
+	assert_lt(_voice.pitch_scale, 0.75)
+	var echo := _voice.get_child(0) as AudioStreamPlayer
+	assert_true(echo.playing)
+	assert_eq(echo.bus, _voice.bus)
+	_voice.hush()
+	_voice.advance(1.0)
+	assert_false(echo.playing)
+	_voice.say(LINE, voice, LETTER_TIME)
+	_voice.advance(LINE.length() * LETTER_TIME * 0.5)
+	assert_gt(_voice.pitch_scale, 0.9)
+	assert_eq(_voice.bus, &"Voices")
+	assert_false(echo.playing)
+
+
 func test_the_voice_falls_along_the_line() -> void:
 	_voice.say(LINE, ContentFixture.voice(), LETTER_TIME)
 	assert_eq(_voice.pitch_scale, 1.0)

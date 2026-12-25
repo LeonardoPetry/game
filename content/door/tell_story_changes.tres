@@ -7,5 +7,6 @@
 [resource]
 script = ExtResource("1_tell")
 id = &"tell.story_changes"
+needs_dialogue_branch = true
 revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_ask")])
 told_key = "tell.story_changes.told"

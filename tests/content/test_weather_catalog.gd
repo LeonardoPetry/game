@@ -38,6 +38,29 @@ func test_the_real_tells_of_the_weather_are_marked() -> void:
 			assert_false(tell.by_weather(), "%s needs no weather" % tell.id)
 
 
+func test_two_clues_are_available_even_if_the_player_misses_the_story_branch() -> void:
+	var balance := ContentDB.load_dir().balance()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var story_drawn := false
+	for i in 256:
+		var drawn := RunRules.draw_tells(balance, rng)
+		var voices := 0
+		for tell: TellDef in balance.impostor_tells:
+			if tell.voice_variant and drawn.has(tell.id):
+				voices += 1
+		if voices > 1:
+			fail_test("two voice clues overlap in draw %d" % i)
+			return
+		story_drawn = story_drawn or drawn.has(&"tell.story_changes")
+		for optional: StringName in [NO_SHADOW, RAIN_DOES_NOT_WET, &"tell.story_changes"]:
+			drawn.erase(optional)
+		if drawn.size() < balance.impostor_min_tells:
+			fail_test("draw %d relies on weather or on one dialogue branch" % i)
+			return
+	assert_true(story_drawn, "the extra dialogue clue should still appear")
+
+
 func test_the_real_lamplighter_is_sore_about_waiting() -> void:
 	assert_eq(ContentDB.load_dir().visitor(LAMPLIGHTER).sore_point.id, WAIT)
 

@@ -43,8 +43,9 @@ func before_each() -> void:
 		defs.append(def)
 		if def is TellDef:
 			tells.append(def)
-	var outside_the_weather := tells.filter(func(tell: TellDef) -> bool: return not tell.by_weather())
-	defs.append(ContentFixture.balance(tells, outside_the_weather.size()))
+	var balance := ContentFixture.balance(tells)
+	balance.impostor_min_tells = balance.guaranteed_slots().size()
+	defs.append(balance)
 	var impostor := ContentFixture.visitor(IMPOSTOR, 1.0)
 	impostor.portrait = load("res://tests/fixtures/portrait_hat_man.tres")
 	var human := ContentFixture.visitor(HUMAN, 0.0)
@@ -55,7 +56,7 @@ func before_each() -> void:
 	assert_eq(Game.content.errors, PackedStringArray())
 	ContentFixture.start_game_at_the_door(1)
 	Knocks.everyone(Game.rules)
-	# Those of the weather too, which the draw leaves to luck.
+	# Force all clues for the portrait, including optional and alternative ones.
 	var every: Array[StringName] = []
 	for tell: TellDef in tells:
 		every.append(tell.id)

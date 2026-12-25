@@ -376,8 +376,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 	elif def is BalanceDef:
 		var numbers := def as BalanceDef
 		problems.append_array(_check_refs(numbers.id, numbers.impostor_tells))
-		# The tells of the weather never count for N (card #90).
-		var available := _distinct_ids(numbers.impostor_tells.filter(func(tell: TellDef) -> bool: return tell != null and not tell.by_weather()))
+		var available := numbers.guaranteed_slots().size()
 		if numbers.impostor_min_tells < 1 or numbers.impostor_min_tells > available:
 			problems.append("%s: impostors must show %d tells, the creature has %d outside the weather" % [numbers.id, numbers.impostor_min_tells, available])
 		if numbers.human_max_false_tells < 0 or numbers.free_actions < 0 or numbers.insistence_step < 0:
@@ -857,14 +856,6 @@ func _check_refs(owner: StringName, refs: Array) -> PackedStringArray:
 			problems.append("%s: '%s' is listed twice" % [owner, id])
 		listed[id] = true
 	return problems
-
-
-static func _distinct_ids(refs: Array) -> int:
-	var ids := {}
-	for ref: Resource in refs:
-		if ref != null:
-			ids[ref.get(&"id")] = true
-	return ids.size()
 
 
 func _check_condition(rule_id: StringName, condition: ConditionDef) -> PackedStringArray:

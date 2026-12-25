@@ -11,13 +11,20 @@
 # Where it starts is decoration (section 6): drawn from a generator of its own,
 # never one of the run's, so the voice touches no rule.
 #
-# Left out on purpose: the voice tells (a pitch that slips, speech that comes
-# from the wrong place), which the core still tells in words, and the voice
-# rising as patience runs out.
+# The wrong-side voice bypasses the door. A second, late whisper follows
+# distorted speech. Neither effect is shared with other visitors.
 class_name VisitorVoice
 extends AudioStreamPlayer
 
 const BUS := &"Voices"
+const NEAR_BUS := &"NearVoice"
+const MISPLACED := &"tell.voice_misplaced"
+const SLIP := &"tell.pitch_slips"
+const DOUBLE := &"tell.distorted_speech"
+const ECHO_DELAY := 0.13
+var _slips := false
+var _double := false
+var _echo: AudioStreamPlayer
 ## Seconds from silence to the voice, and back once the line ends.
 const FADE_IN := 0.12
 const FADE_OUT := 0.25
@@ -50,7 +57,7 @@ func _process(delta: float) -> void:
 ## Murmurs for as long as the door takes to spell the text, at letter_time
 ## seconds a letter. A voice that is missing, or that the catalog refuses, and a
 ## text without letters say nothing.
-func say(text: String, voice: VoiceDef, letter_time: float) -> void:
+func say(text: String, voice: VoiceDef, letter_time: float, seen: Array[StringName] = []) -> void:
 	if voice != null:
 		# The game logs catalog errors and carries on: a refused voice would
 		# play nothing, or stop halfway.
@@ -61,6 +68,21 @@ func say(text: String, voice: VoiceDef, letter_time: float) -> void:
 	if voice == null or not _has_letters(text):
 		hush()
 		return
+	# FireTalk routes its own instance outside the door's low-pass.
+	if seen.has(MISPLACED):
+		bus = NEAR_BUS
+	elif bus == NEAR_BUS:
+		bus = BUS
+	_slips = seen.has(SLIP)
+	_double = seen.has(DOUBLE)
+	if _echo != null:
+		_echo.stop()
+	if _double:
+		if _echo == null:
+			_echo = AudioStreamPlayer.new()
+			add_child(_echo)
+		_echo.bus = bus
+		_echo.stream = voice.murmur
 	_seconds = text.length() * letter_time
 	_elapsed = 0.0
 	_fading = 1.0 / FADE_OUT
@@ -103,13 +125,23 @@ func advance(seconds: float) -> void:
 	if _loudness <= 0.0001 and seconds > speaking:
 		_loudness = 0.0
 		stop()
+		if _echo != null:
+			_echo.stop()
 		set_process(false)
 	_apply()
 
 
 func _apply() -> void:
 	volume_db = _volume_db + linear_to_db(maxf(_loudness, 0.001))
-	pitch_scale = lerpf(1.0, LINE_FALL, _elapsed / _seconds if _seconds > 0.0 else 1.0)
+	var progress := _elapsed / _seconds if _seconds > 0.0 else 1.0
+	pitch_scale = lerpf(1.0, LINE_FALL, progress)
+	if _slips:
+		pitch_scale *= 1.0 - 0.32 * smoothstep(0.26, 0.5, progress) * (1.0 - smoothstep(0.5, 0.72, progress))
+	if _double and playing:
+		_echo.volume_db = volume_db - 5.0
+		_echo.pitch_scale = pitch_scale * 0.97
+		if not _echo.playing and _elapsed >= ECHO_DELAY and _elapsed < _seconds:
+			_echo.play(fposmod(get_playback_position() - ECHO_DELAY, stream.get_length()))
 
 
 func _has_letters(text: String) -> bool:

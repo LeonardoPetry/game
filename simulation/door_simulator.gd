@@ -10,7 +10,7 @@
 # actions is played and the one that shows most counts. A player does not know
 # which set that is; how a player who guesses fares is for the playtest and #64.
 # The sets double with each action of content/door (5 today, 32 replays a run).
-# The tells of the weather (TellDef.by_weather) never count for N (card #90):
+# Weather and branch-specific replies never count toward the minimum:
 # rain and lightning are luck, which no set of actions brings about, even when a
 # lightning falls in the time the simulator passes; a human's quirks all count
 # for M, weather or not.
@@ -136,7 +136,7 @@ static func _impostors_at_the_door(content: ContentDB, run_seed: int, shown: Dic
 				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
 					rules.submit(PassTime.new(door_steps))
 				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
-					var sought := rules.seen_tells(id).filter(func(tell_id: StringName) -> bool: return not _by_weather(content, tell_id))
+					var sought := rules.seen_tells(id).filter(func(tell_id: StringName) -> bool: return _counts_for_minimum(content, tell_id))
 					shown[id][1] = maxi(shown[id][1], sought.size())
 				rules.submit(LeavePost.new())
 				if rules.state.visitors[id].place == VisitorInstance.OUTSIDE:
@@ -177,9 +177,9 @@ static func _humans_over_the_run(rules: RunRules, content: ContentDB, shown: Dic
 		shown[id][1] = rules.seen_tells(id).size()
 
 
-static func _by_weather(content: ContentDB, tell_id: StringName) -> bool:
+static func _counts_for_minimum(content: ContentDB, tell_id: StringName) -> bool:
 	var tell := content.tell(tell_id)
-	return tell != null and tell.by_weather()
+	return tell != null and tell.counts_for_minimum()
 
 
 # The command a player gives for this action now: with a visitor who talks, an
