@@ -305,7 +305,7 @@ Antes de abrir a PR de qualquer card de código, conferir:
 
 - **A batida continua na chegada.** A primeira versão desta seção a sorteava na partida. Ela só muda quando a batida da primeira estrada entrar, agendada à parte.
 - **Por que dois fatos:** o mapa lê `road_travelled` como "a carruagem chegou lá", e gravá-lo na partida revelaria o destino antes da hora. O que lê "partiu" (a lanterna que um impostor apagou e volta a queimar) aceita os dois, e assim os saves antigos, que não têm `road_taken`, continuam certos.
-- **O escuro da estrada é o da partida** (`road_lit`), em todos os sorteios dela. Senão, bastaria acender a lanterna no último segundo.
+- **O escuro da estrada é o da partida** (`road_lit`), em todos os sorteios dela. Senão, bastaria acender a lanterna no último segundo. Uma lanterna que chega sem óleo conta como escura, seja porque a estrada gastou o resto, seja porque alguém o levou.
 - **A parada aparece antes de se chegar a ela.** `stop_in_view`, `plain_finds_in_view` e `crowd_in_view` são só para a tela mostrar a aproximação. Toda regra pergunta por `current_stop`, que é vazio na estrada.
 - **A chegada é mais um vencimento do `PassTime`,** ao lado da batida e do relâmpago, e a última num empate. Como ela pode apagar a lanterna no meio do comando, o óleo é contado a cada trecho, e não uma vez por comando. Um passo longo continua igual a muitos curtos.
 - **Save:** versão 17. Um save anterior abre com a carruagem parada, sem outra chegada. Ela também oficializa `approach_steps` e `watching_steps` (card #174), que entraram sem versão própria: um save da 16 pode tê-los ou não.

@@ -106,8 +106,8 @@ func _ready() -> void:
 	_refresh()
 
 
-# The end of the ride and of the lightning come from the screen, not from the
-# core, so they are watched here.
+# The end of the ride out of the refuge and of the lightning come from the screen,
+# not from the core, so they are watched here.
 func _process(_delta: float) -> void:
 	_update()
 

@@ -83,6 +83,20 @@ func test_arriving_at_the_siege_stop_begins_the_siege() -> void:
 	assert_eq(rules.crowd(), [KNOCKER, SECOND] as Array[StringName])
 
 
+# Card #156: the crowd hides the finds from afar as it does at the stop.
+func test_the_siege_ahead_hides_the_finds_from_the_road() -> void:
+	var rules := _rules([_visitor(KNOCKER), _visitor(SECOND)])
+	rules.submit(IgnoreVisitor.new(KNOCKER))
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	assert_true(rules.siege_ahead())
+	assert_eq(rules.crowd(), [], "the siege began on the road")
+	assert_eq(rules.crowd_in_view(), [KNOCKER, SECOND])
+	assert_eq(rules.plain_finds_in_view(), [])
+	rules.state.regions[ContentFixture.REGION].siege_stop = &""
+	assert_eq(rules.plain_finds_in_view(), [ContentFixture.FIND_PLAIN], "nothing was there to hide")
+
+
 func test_the_gate_and_the_refuge_are_never_besieged() -> void:
 	var rules := _rules([_visitor(KNOCKER)])
 	assert_false(rules.siege_active(), "at the refuge")

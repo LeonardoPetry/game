@@ -389,8 +389,8 @@ func _place_all() -> void:
 		stage.light_up(flash)
 
 
-# The ground takes the earth of the paintings that stand there. Another road
-# taken mid-ride leaves two of them near their place at once, so both count: only
+# The ground takes the earth of the paintings that stand there. On a short road
+# two of them are near their place at once, so both count: only
 # the nearest made the ground jump from one to the other in a frame.
 func _tone_ground() -> void:
 	var there: Array[Painting] = []
@@ -556,7 +556,8 @@ class Painting:
 		return _left_at - (stage_node.traveled - _traveled_then) if _left else stage_node.ride_left()
 
 	# Where it stands when the carriage leaves: its place, or on the way to it
-	# when another road was taken mid-ride. The stage has already started the
+	# when it leaves before the halt (the core takes no other road on a road, card
+	# #156). The stage has already started the
 	# new ride, so the last place it was drawn at tells.
 	func leave(stage_node: Node3D) -> void:
 		_left = true

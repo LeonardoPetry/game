@@ -262,8 +262,6 @@ func test_the_journey_generator_moves_the_same_whatever_the_natures() -> void:
 	assert_eq(human.state.rngs.get_rng(RunRngs.JOURNEY).state, impostor.state.rngs.get_rng(RunRngs.JOURNEY).state)
 
 
-# A out in the region, riding where the test says, on its first point; the knocks
-# and the road's harms off until the test turns them on.
 # REGRESSÃO — review of #156: putting the lantern out on the last second, to
 # light it again at the stop, saved it from the impostor who would put it out.
 func test_putting_the_lantern_out_before_arriving_does_not_save_it() -> void:
@@ -298,6 +296,46 @@ func test_the_last_oil_taken_is_dark_for_the_knock() -> void:
 		assert_eq(rules.state.next_knock == RunState.NO_KNOCK, oil == 1, "with %d of oil" % oil)
 
 
+# REGRESSÃO — checklist of #156: the road's length took the last oil as the
+# carriage set off, and its draws still counted the lantern as burning.
+func test_a_road_that_empties_the_lantern_is_dark_for_its_draws() -> void:
+	for oil: int in [2, 5]:
+		var rules := _riding(VisitorInstance.ON_STEP, 0.0)
+		_only_the_light_draws(rules)
+		rules._content.balance().oil_per_length = 2
+		rules.state.oil = oil
+		Ride.take(rules, ContentFixture.GATE_NEAR)
+		assert_eq(rules.state.visitors[A].place == VisitorInstance.LOST, oil == 5, "with %d of oil" % oil)
+		assert_eq(rules.state.next_knock == RunState.NO_KNOCK, oil == 2, "with %d of oil" % oil)
+
+
+func test_the_lantern_put_out_by_an_impostor_is_dark_for_the_knock() -> void:
+	for snuffs: bool in [true, false]:
+		var rules := _riding(VisitorInstance.INSIDE, 1.0)
+		_only_the_light_draws(rules)
+		rules._content.balance().mischief_chance = 1.0
+		rules._content.balance().mischief_snuff_share = 1.0 if snuffs else 0.0
+		Ride.take(rules, ContentFixture.GATE_NEAR)
+		assert_eq(rules.state.facts.count(FactTypes.LANTERN_SNUFFED), int(snuffs))
+		assert_eq(rules.state.next_knock == RunState.NO_KNOCK, snuffs, "snuffs: %s" % snuffs)
+
+
+# The dark keeps everybody away and the light lets them all through, so what came
+# of a road says which of the two it was drawn in.
+func _only_the_light_draws(rules: RunRules) -> void:
+	var balance := rules._content.balance()
+	balance.step_loss_chance = 1.0
+	balance.step_loss_most = 1.0
+	balance.step_loss_dark_factor = 0.0
+	balance.knock_chance = 1.0
+	balance.knock_chance_most = 1.0
+	rules._content.region(ContentFixture.REGION).dark_knock_factor = 0.0
+	# Somebody already came to the door: no road owes the first knock.
+	rules.state.facts.record(FactTypes.VISITOR_KNOCKED, 1, {"visitor": A})
+
+
+# A out in the region, riding where the test says, on its first point; the knocks
+# and the road's harms off until the test turns them on.
 func _riding(place: StringName, impostor_chance: float) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(_content(impostor_chance), SEED)
 	var command: Command = LetClimb.new(A) if place == VisitorInstance.ON_STEP else OpenDoor.new(A)

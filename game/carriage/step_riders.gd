@@ -92,7 +92,8 @@ func _refresh() -> void:
 		_figures.erase(visitor_id)
 		var visitor: VisitorInstance = Game.rules.state.visitors.get(visitor_id)
 		if visitor != null and visitor.place == VisitorInstance.LOST and _in_view(figure):
-			_lost[figure] = -1.0 if visitor.nature == VisitorInstance.IMPOSTOR else 0.0
+			var fell := Game.rules.state.facts.count(FactTypes.VISITOR_FELL, {"visitor": visitor_id}) > 0
+			_lost[figure] = 0.0 if fell else -1.0
 		else:
 			figure.queue_free()
 	_shown = riding

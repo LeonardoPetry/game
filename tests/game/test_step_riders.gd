@@ -96,6 +96,20 @@ func test_nobody_vanishes_from_the_step_in_sight() -> void:
 		assert_true(figure.is_queued_for_deletion(), "%s stays for good" % nature)
 
 
+func test_who_stays_keeps_their_place_when_another_is_lost() -> void:
+	assert_true(Game.submit(LetClimb.new(A)))
+	Game.rules.state.visitors[B].knock_again()
+	assert_true(Game.submit(LetClimb.new(B)))
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	var figure := _riders.figure_of(B)
+	var place := figure.position
+	Game.rules.state.visitors[A].place = VisitorInstance.LOST
+	Game.state_changed.emit()
+	assert_eq(_riders.shown(), [B])
+	assert_eq(_riders.figure_of(B), figure)
+	assert_eq(figure.position, place)
+
+
 func test_the_lost_do_not_follow_to_another_run() -> void:
 	var camera := Camera3D.new()
 	_riders.add_child(camera)

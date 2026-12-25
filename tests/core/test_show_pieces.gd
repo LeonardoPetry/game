@@ -23,6 +23,16 @@ func _at_camp() -> RunRules:
 	return rules
 
 
+# Card #156: the page somebody will bring is not seen lying there from the road.
+func test_the_page_ahead_is_not_seen_from_the_road() -> void:
+	var rules := RunRules.start(ContentDB.load_dir(), 4)
+	rules.submit(EnterRegion.new(&"region.feira"))
+	rules.state.regions[&"region.feira"].siege_stop = &""
+	rules.submit(TravelRoad.new(ROADS[0]))
+	assert_eq(rules.stop_in_view(), &"stop.feira.camp")
+	assert_does_not_have(rules.plain_finds_in_view(), PROPS[0])
+
+
 func test_boarding_hands_over_the_page_once(on_step: bool = use_parameters([true, false])) -> void:
 	var rules := _at_camp()
 	var caller := _wait_for_page(rules)
