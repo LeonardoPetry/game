@@ -135,7 +135,7 @@ func test_waiting_for_the_flash_costs_distance_even_in_dry_weather() -> void:
 	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
 	rules.submit(PassTime.new(21))
 	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK, {"stop": &"stop.feira.ferris_wheel"}), 1)
-	assert_eq(rules.presenter_proximity(), 0.5)
+	assert_eq(rules.state.pursuit.distance, 150, "the wait did not cost distance")
 	assert_gt(rules.hold_chance(), risk)
 	assert_has(rules.finds_to_hook(), PROPS[1])
 	rules.submit(PullHook.new(PROPS[1], 1.0))
@@ -150,7 +150,31 @@ func test_lantern_reveals_the_rope_immediately_for_oil() -> void:
 	rules.submit(SearchStop.new(&"investigation.lantern"))
 	assert_eq(rules.oil_left(), oil - 1)
 	assert_has(rules.finds_to_hook(), PROPS[1])
-	assert_eq(rules.presenter_proximity(), 0.0)
+	assert_eq(rules.state.pursuit.distance, 300)
+
+
+# Card #157: his last seconds make the hook harder, and never decide it alone.
+func test_waiting_at_the_wheel_never_makes_the_fight_certain() -> void:
+	for expedition: int in [1, 2]:
+		var rules := _at_wheel()
+		if expedition == 2:
+			rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": &"region.feira"})
+		var risk := rules.hold_chance()
+		var most := 0.0
+		for step: int in 900:
+			rules.submit(PassTime.new(1))
+			most = maxf(most, rules.hold_chance())
+		assert_lt(most, 1.0)
+		assert_gt(most, risk)
+		assert_eq(rules.state.facts.count(FactTypes.RINGMASTER_REACHED), expedition - 1)
+
+
+# He keeps his distance when he was already behind the carriage.
+func test_arriving_at_the_wheel_pursued_does_not_bring_him_nearer() -> void:
+	var rules := _at_camp()
+	rules.state.pursuit.come(1800)
+	Ride.take(rules, ROADS[1])
+	assert_eq(rules.state.pursuit.distance, 1800 - 450)
 
 
 func test_a_natural_flash_replaces_the_guaranteed_one() -> void:
@@ -164,15 +188,15 @@ func test_a_natural_flash_replaces_the_guaranteed_one() -> void:
 	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK, {"stop": &"stop.feira.ferris_wheel"}), 1)
 
 
-func test_leaving_the_wheel_resets_the_approach_and_the_wait() -> void:
+func test_leaving_the_wheel_gives_a_lead_and_resets_the_wait() -> void:
 	var rules := _at_wheel()
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	rules.submit(PassTime.new(40))
 	rules.submit(LeavePost.new())
+	rules.submit(TravelRoad.new(ROADS[1]))
+	assert_eq(rules.state.pursuit.distance, 300 - 40 + 200)
+	Ride.arrive(rules)
 	Ride.take(rules, ROADS[1])
-	assert_lt(rules.presenter_proximity(), 0.0)
-	Ride.take(rules, ROADS[1])
-	assert_eq(rules.presenter_proximity(), 0.0)
 	assert_eq(rules.state.watching_steps, 0)
 
 
@@ -184,5 +208,5 @@ func test_the_crowd_stops_the_applause_and_hides_the_rope() -> void:
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	rules.submit(PassTime.new(70))
 	assert_true(rules.siege_active())
-	assert_lt(rules.presenter_proximity(), 0.0)
+	assert_lt(rules.ringmaster_proximity(), 0.0)
 	assert_false(rules.lightning_lit_this_visit())

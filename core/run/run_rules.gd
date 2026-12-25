@@ -215,6 +215,10 @@ func submit(command: Command) -> bool:
 		applied = _light_lantern()
 	elif command is PutOutLantern:
 		applied = _put_out_lantern()
+	elif command is WatchRoad:
+		applied = _watch_road()
+	elif command is StopWatchingRoad:
+		applied = _stop_watching_road()
 	elif command is TakeLanternDown:
 		applied = _take_lantern_down()
 	elif command is CallFromCrowd:
@@ -227,6 +231,7 @@ func submit(command: Command) -> bool:
 		applied = _spend_last_night()
 	else:
 		push_error("RunRules has no rule for command %s" % command)
+	_drop_the_look()
 	# Time passes ten times a second, and every screen repaints on
 	# state_changed (the door rebuilds its plaques). The cards that make time
 	# perceivable (patience, weather, oil) tell the screens when what the
@@ -1235,7 +1240,17 @@ func hold_chance() -> float:
 	var balance := _content.balance()
 	var throws := state.facts.count(FactTypes.HOOK_THROWN, {"stop": current_stop()})
 	var base := clampf(balance.hook_hold_chance + balance.hook_hold_step * throws, 0.0, 1.0)
-	return lerpf(base, 1.0, maxf(0.0, presenter_proximity()))
+	return lerpf(base, 1.0, _ringmaster_at_the_rope())
+
+
+# How much the Apresentador's nearness weighs on the hook at this stop, from 0:
+# only his last StopDef.approach_seconds do. It stands in for being taken, and
+# goes when that comes (card #160).
+func _ringmaster_at_the_rope() -> float:
+	var stop := _stop_here()
+	if stop == null or stop.approach_seconds <= 0 or siege_active() or not state.pursuit.is_behind():
+		return 0.0
+	return clampf(1.0 - state.pursuit.distance / float(stop.approach_seconds * PassTime.STEPS_PER_SECOND), 0.0, 1.0)
 
 
 ## What holds the rope now (SNAG or ALIVE), or &"" when nothing does.
@@ -1689,6 +1704,8 @@ func _return_to_refuge() -> bool:
 	state.next_knock = RunState.NO_KNOCK
 	_forget_ignored()
 	_lose_stowaway()
+	_end_bow()
+	state.pursuit = Pursuit.new()
 	state.region = &""
 	state.map_node = &""
 	_fill_lantern()
@@ -1745,6 +1762,8 @@ func _enter_region(region_id: StringName) -> bool:
 	_leave_behind()
 	_forget_ignored()
 	_check_rules(Checkpoints.REGION_ENTER)
+	if _expedition() > 2 and _pursuit_start() > 0:
+		_appear(_pursuit_start())
 	_check_stop_arrival()
 	return true
 
@@ -1834,6 +1853,7 @@ func _travel(road_id: StringName) -> bool:
 	state.road_left = state.road_steps
 	state.road_lit = lit == FactTypes.LIT
 	_record(FactTypes.ROAD_TAKEN, {"road": road_id, "from": from, "lit": lit})
+	_leave_ringmaster_behind(map.entry != null and map.entry.id == to)
 	return true
 
 
@@ -2074,12 +2094,15 @@ func _facts_since(type: StringName) -> Array[Fact]:
 
 
 func _check_stop_arrival() -> void:
-	state.approach_steps = 0
 	state.watching_steps = 0
 	var stop := _stop_here()
 	if stop == null:
 		return
 	_besiege(stop)
+	# Today's map lets the first expedition reach the wheel, where he belongs
+	# (card #174), before his own time to come.
+	if stop.approach_seconds > 0 and _pursuit_start() > 0 and not siege_active() and [Pursuit.AWAY, Pursuit.AWAITED].has(state.pursuit.phase):
+		_appear(stop.approach_seconds * PassTime.STEPS_PER_SECOND)
 	_check_rules(Checkpoints.STOP_ARRIVE)
 
 
@@ -2544,13 +2567,139 @@ func _start_next_day() -> bool:
 	return true
 
 
-## Negative outside a pursuit. At the wheel the closer he gets, the more
-## likely the player will have to fight for the catch.
-func presenter_proximity() -> float:
-	var stop := _stop_here()
-	if stop == null or stop.approach_seconds <= 0 or siege_active():
+## How near the Apresentador walks behind the carriage, from 0, as far as he
+## usually starts or farther, to 1, at the door: what his applause tells.
+## Negative while there is none: he is not there, he bows, he rests or the siege
+## goes on.
+func ringmaster_proximity() -> float:
+	var start := _pursuit_start()
+	if state.pursuit.phase != Pursuit.COMING or start <= 0 or siege_active():
 		return -1.0
-	return minf(1.0, float(state.approach_steps) / (stop.approach_seconds * PassTime.STEPS_PER_SECOND))
+	return clampf(1.0 - state.pursuit.distance / float(start), 0.0, 1.0)
+
+
+## Whether he is stopped, bowing.
+func ringmaster_bows() -> bool:
+	return state.pursuit.phase == Pursuit.BOWING
+
+
+## Whether the road behind can be seen through the gap: from the door's post, out
+## of the refuge, with nobody at the door and no crowd around to cover it.
+func can_watch_road() -> bool:
+	return state.region != &"" and state.post == RunState.POST_DOOR and visitor_at_door() == &"" and not siege_active()
+
+
+func watches_road() -> bool:
+	return state.pursuit.watched
+
+
+# Which expedition of the run is out, from 1: the times it left the refuge.
+func _expedition() -> int:
+	return state.facts.count(FactTypes.REGION_ENTERED)
+
+
+# How far behind he usually starts, in steps; 0 when nobody pursues.
+func _pursuit_start() -> int:
+	var balance := _content.balance()
+	return _steps(balance.pursuit_start_seconds) if balance != null else 0
+
+
+# How near he may get, in steps: in the first expedition he never reaches the
+# carriage.
+func _nearest() -> int:
+	if state.pursuit.phase != Pursuit.COMING or _expedition() > 1:
+		return 0
+	return maxi(1, _steps(_content.balance().pursuit_first_nearest))
+
+
+static func _steps(seconds: float) -> int:
+	return roundi(seconds * PassTime.STEPS_PER_SECOND)
+
+
+func _draw_seconds(least: float, most: float) -> int:
+	return _steps(lerpf(least, most, state.rngs.get_rng(RunRngs.RINGMASTER).randf()))
+
+
+# The carriage took a road. In the first expedition he comes on the way back, in
+# the second on its first road, both from afar and after a wait nobody is told
+# of; from the third on he was there from the start (_enter_region), but for a run
+# saved before him.
+func _leave_ringmaster_behind(way_back: bool) -> void:
+	var balance := _content.balance()
+	if _pursuit_start() <= 0:
+		return
+	_end_bow()
+	state.pursuit.fall_behind(_steps(balance.pursuit_lead_seconds), _pursuit_start())
+	if state.pursuit.phase == Pursuit.AWAY and (_expedition() > 1 or way_back):
+		state.pursuit.expect(_draw_seconds(balance.pursuit_wait_least, balance.pursuit_wait_most), roundi(_pursuit_start() * balance.pursuit_far_factor))
+
+
+func _appear(steps_away: int) -> void:
+	state.pursuit.come(steps_away)
+	_perceived = true
+	_record(FactTypes.RINGMASTER_APPEARED)
+	_be_seen()
+
+
+# A look finds him walking: he bows. One that began before he was there counts as
+# he comes into it; one that already made him bow does not, until the player
+# looks away and back.
+func _be_seen() -> void:
+	var balance := _content.balance()
+	var pursuit := state.pursuit
+	if not pursuit.watched or not can_watch_road() or pursuit.phase != Pursuit.COMING or balance == null or balance.bow_seconds.is_empty():
+		return
+	pursuit.bow(_steps(balance.bow_seconds[mini(pursuit.bows, balance.bow_seconds.size() - 1)]))
+	_perceived = true
+	_record(FactTypes.RINGMASTER_BOWED)
+
+
+func _end_bow() -> void:
+	if state.pursuit.phase != Pursuit.BOWING:
+		return
+	state.pursuit.come(state.pursuit.distance)
+	_perceived = true
+	_record(FactTypes.RINGMASTER_BOW_ENDED)
+
+
+# What the pursuit was counting ran out.
+func _pursue_on() -> void:
+	match state.pursuit.phase:
+		Pursuit.AWAITED:
+			_appear(state.pursuit.distance)
+		Pursuit.BOWING:
+			_end_bow()
+		Pursuit.RESTING:
+			state.pursuit.come(state.pursuit.distance)
+			_perceived = true
+			_be_seen()
+		Pursuit.COMING:
+			var balance := _content.balance()
+			state.pursuit.rest(_draw_seconds(balance.pursuit_rest_least, balance.pursuit_rest_most), _pursuit_start())
+			_perceived = true
+			_record(FactTypes.RINGMASTER_REACHED)
+
+
+func _watch_road() -> bool:
+	if state.pursuit.watched or not can_watch_road():
+		return false
+	state.pursuit.watched = true
+	_be_seen()
+	return true
+
+
+func _stop_watching_road() -> bool:
+	if not state.pursuit.watched:
+		return false
+	state.pursuit.watched = false
+	return true
+
+
+# Whoever knocks, the crowd or leaving the post covers the view, and the look does
+# not come back by itself.
+func _drop_the_look() -> void:
+	if state.pursuit.watched and not can_watch_road():
+		state.pursuit.watched = false
 
 
 func _waiting_for_flash(stop: StopDef) -> bool:
@@ -2574,6 +2723,7 @@ func _pass_time(steps: int) -> bool:
 	var left := steps
 	while true:
 		_fall_due()
+		_drop_the_look()
 		# Asked each time: the carriage may have arrived in this very step.
 		var stop := _stop_here()
 		var watching := _waiting_for_flash(stop)
@@ -2594,11 +2744,16 @@ func _pass_time(steps: int) -> bool:
 			stretch = mini(stretch, state.next_noise - state.time_of_day)
 		if on_road():
 			stretch = mini(stretch, state.road_left)
+		# The siege holds the pursuit where it is, the bow and the rest included.
+		var pursued := state.pursuit.phase != Pursuit.AWAY and not siege_active()
+		var nearest := _nearest()
+		if pursued and state.pursuit.until_due(nearest) != Pursuit.NEVER:
+			stretch = mini(stretch, state.pursuit.until_due(nearest))
 		var waited := _wear(stretch)
 		if watching:
 			state.watching_steps += waited
-		if stop != null and stop.approach_seconds > 0 and not siege_active():
-			state.approach_steps = mini(state.approach_steps + waited, stop.approach_seconds * PassTime.STEPS_PER_SECOND)
+		if pursued:
+			state.pursuit.pass_time(waited, nearest)
 		_wear_crowd(waited)
 		state.time_of_day += waited
 		if on_road():
@@ -2660,6 +2815,8 @@ func _fall_due() -> void:
 		# Last: a noise changes nothing the others read (card #99).
 		elif state.next_noise != RunState.NO_NOISE and state.time_of_day >= state.next_noise:
 			_make_noise()
+		elif state.pursuit.until_due(_nearest()) == 0:
+			_pursue_on()
 		# The very last: whatever else falls in that instant fell on the road.
 		elif on_road() and state.road_left <= 0:
 			_arrive()

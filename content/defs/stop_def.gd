@@ -24,5 +24,7 @@ extends Resource
 @export var finds: Array[StopFindDef] = []
 ## A free flash after this many seconds watching. Zero leaves it to the weather.
 @export var flash_after_seconds: int = 0
-## Seconds before the Apresentador reaches the hook at this stop.
+## His last seconds before the carriage, in which the Apresentador makes the hook
+## harder at this stop (card #174), until he takes someone instead (card #160). He
+## is this far behind if nobody was pursuing yet. 0: this stop has none of it.
 @export var approach_seconds: int = 0

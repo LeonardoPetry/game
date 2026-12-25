@@ -1146,7 +1146,8 @@ func test_a_version_16_run_opens_standing_at_its_point() -> void:
 		assert_not_null(back)
 		if back == null:
 			continue
-		assert_eq([back.approach_steps, back.watching_steps], [40, 7] if wheel else [0, 0])
+		assert_eq(back.watching_steps, 7 if wheel else 0)
+		assert_eq(back.pursuit.distance, 260 if wheel else 0)
 		var rules := RunRules.new(_map_content(), back)
 		var node := rules.carriage_node()
 		var arrivals := back.facts.count(FactTypes.ROAD_TRAVELLED)
@@ -1174,7 +1175,68 @@ func test_a_road_that_cannot_be_is_rejected() -> void:
 		var data: Dictionary = str_to_var(case[0])
 		data["run"][case[1]] = case[2]
 		assert_null(RunSave.from_text(var_to_str(data)), "%s = %s was accepted" % [case[1], case[2]])
-	for field: String in ["road", "road_to", "road_steps", "road_left", "road_lit", "approach_steps", "watching_steps"]:
+	for field: String in ["road", "road_to", "road_steps", "road_left", "road_lit", "watching_steps", "pursuit"]:
 		var data: Dictionary = str_to_var(riding)
 		data["run"].erase(field)
 		assert_null(RunSave.from_text(var_to_str(data)), "%s missing was accepted" % field)
+
+
+# Card #157: whoever was at the wheel keeps the seconds he had left, and the count
+# a road or the refuge still carried from the last stop brings nobody.
+func test_a_version_17_run_keeps_the_wheels_approach_only_where_it_counted() -> void:
+	var standing := RunRules.start(_map_content(), BIG_SEED)
+	standing.submit(EnterRegion.new(ContentFixture.REGION))
+	var riding := RunRules.start(_map_content(), BIG_SEED)
+	riding.submit(EnterRegion.new(ContentFixture.REGION))
+	riding.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	var refuge := RunRules.start(_map_content(), BIG_SEED)
+	for case: Array in [
+		[standing, 0, Pursuit.AWAY, 0], [standing, 120, Pursuit.COMING, 180], [standing, 300, Pursuit.COMING, 100],
+		[riding, 120, Pursuit.AWAY, 0], [refuge, 120, Pursuit.AWAY, 0],
+	]:
+		var data: Dictionary = str_to_var(RunSave.to_text((case[0] as RunRules).state))
+		data["save_version"] = 17
+		data["run"].erase("pursuit")
+		data["run"]["rngs"].erase("ringmaster")
+		data["run"]["approach_steps"] = case[1]
+		var back := RunSave.from_text(var_to_str(data))
+		assert_not_null(back)
+		if back == null:
+			continue
+		assert_eq([back.pursuit.phase, back.pursuit.distance], [case[2], case[3]])
+		assert_eq(back.rngs.get_rng(RunRngs.RINGMASTER).state, RunRngs.fresh_state(BIG_SEED, RunRngs.RINGMASTER))
+		assert_false((back.to_dict()).has("approach_steps"))
+
+
+func test_a_pursuit_that_cannot_be_is_rejected() -> void:
+	var rules := RunRules.start(_map_content(), BIG_SEED)
+	var refuge := RunSave.to_text(rules.state)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	var alone := RunSave.to_text(rules.state)
+	rules.state.pursuit.come(500)
+	var coming := RunSave.to_text(rules.state)
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	rules.state.pursuit.watched = true
+	rules.state.pursuit.bow(140)
+	var bowing := RunSave.to_text(rules.state)
+	assert_not_null(RunSave.from_text(coming))
+	assert_not_null(RunSave.from_text(bowing))
+	for case: Array in [
+		[alone, "distance", 5], [alone, "left", 5], [alone, "bows", 1], [alone, "phase", "coming"], [alone, "phase", "lost"], [alone, "phase", 3],
+		[alone, "watched", true], [refuge, "watched", true],
+		[coming, "distance", 0], [coming, "distance", -1], [coming, "distance", 1.5], [coming, "distance", RunSave.MOST_TIME_OF_DAY + 1],
+		[coming, "left", 5], [coming, "phase", "bowing"], [coming, "phase", "resting"], [coming, "phase", "away"],
+		[bowing, "left", 0], [bowing, "bows", 0], [bowing, "phase", "coming"], [bowing, "watched", 1],
+	]:
+		var data: Dictionary = str_to_var(case[0])
+		data["run"]["pursuit"][case[1]] = case[2]
+		assert_null(RunSave.from_text(var_to_str(data)), "%s = %s was accepted" % [case[1], case[2]])
+	# Behind a carriage that is at the refuge, and a look through whoever knocks.
+	var home: Dictionary = str_to_var(refuge)
+	home["run"]["pursuit"] = (str_to_var(coming) as Dictionary)["run"]["pursuit"]
+	assert_null(RunSave.from_text(var_to_str(home)))
+	var knocked: Dictionary = str_to_var(bowing)
+	for id: String in knocked["run"]["visitors"]:
+		knocked["run"]["visitors"][id]["place"] = String(VisitorInstance.OUTSIDE)
+	assert_gt((knocked["run"]["visitors"] as Dictionary).size(), 0)
+	assert_null(RunSave.from_text(var_to_str(knocked)))

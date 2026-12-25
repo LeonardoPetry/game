@@ -129,6 +129,9 @@ static func balance(impostor_tells: Array[TellDef], min_tells: int = 1, max_fals
 	def.ignored_wait_weight = 0
 	def.ignored_window_weight = 0
 	def.ignored_later_weight = 0
+	# Nobody pursues the carriage unless the test asks (card #157): he would record
+	# facts and draw in the middle of any second expedition.
+	def.pursuit_start_seconds = 0.0
 	# The run sets out as often as the test asks (card #97): the tests that go
 	# out and back again over many expeditions are not about the run's end.
 	def.expeditions = 99

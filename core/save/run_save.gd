@@ -29,7 +29,9 @@ extends RefCounted
 ## 16: the last night's generator (#50).
 ## 17: the road the carriage is on (#156), and the two times of the wheel, which
 ## some saves of version 16 already carry (#174).
-const SAVE_VERSION := 17
+## 18: the Apresentador's generator and pursuit (#157), which takes the place of
+## the wheel's approach.
+const SAVE_VERSION := 18
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -136,6 +138,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_15_to_16(run)
 	if version < 17:
 		run = _from_16_to_17(run)
+	if version < 18:
+		run = _from_17_to_18(run)
 	return run
 
 
@@ -360,6 +364,25 @@ static func _from_16_to_17(run: Variant) -> Variant:
 	return run
 
 
+# Version 17 came before the pursuit (card #157): the Apresentador only came at the
+# wheel, 30 s from the hook, so who was waiting there keeps the seconds left, with
+# a few to spare for whoever had none. Anywhere else the count is what the last
+# stop left, and nobody is behind the carriage until the rules bring him. The
+# generator starts as a new run of the same seed would have it.
+static func _from_17_to_18(run: Variant) -> Variant:
+	if not run is Dictionary:
+		return run
+	if run.get("rngs") is Dictionary and run.get("run_seed") is int:
+		run["rngs"][String(RunRngs.RINGMASTER)] = RunRngs.fresh_state(run["run_seed"], RunRngs.RINGMASTER)
+	var pursuit := Pursuit.new()
+	var approached: Variant = run.get("approach_steps")
+	if approached is int and approached > 0 and run.get("region") is String and run["region"] != "" and run.get("road") is String and run["road"] == "":
+		pursuit.come(maxi(300 - approached, 100))
+	run["pursuit"] = pursuit.to_dict()
+	run.erase("approach_steps")
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -425,7 +448,7 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if data["time_of_day"] > MOST_TIME_OF_DAY:
 		return false
-	if not _is_count(data.get("approach_steps")) or not _is_count(data.get("watching_steps")):
+	if not _is_count(data.get("watching_steps")) or not _is_pursuit(data):
 		return false
 	if data["post"] != String(RunState.WALKING) and not RunState.POSTS.has(StringName(data["post"])):
 		return false
@@ -489,6 +512,31 @@ static func _is_road(data: Dictionary) -> bool:
 	if data["region"] == "" or data["road_to"] == "" or data["road_to"] == data["map_node"]:
 		return false
 	return data["road_left"] > 0 and data["road_left"] <= data["road_steps"] and data["road_steps"] <= MOST_TIME_OF_DAY
+
+
+# Nobody behind the carriage, or the Apresentador out in a region with a way still
+# to go, and time left in each phase that waits for it: one with none left would be
+# in the next. A look is from the door's post, with nobody knocking.
+static func _is_pursuit(data: Dictionary) -> bool:
+	var pursuit: Variant = data.get("pursuit")
+	if not (pursuit is Dictionary and _has_strings(pursuit, ["phase"]) and pursuit.get("watched") is bool):
+		return false
+	for field: String in ["distance", "left", "bows"]:
+		if not _is_count(pursuit.get(field)) or pursuit[field] > MOST_TIME_OF_DAY:
+			return false
+	if pursuit["watched"]:
+		if data["region"] == "" or data.get("post") != String(RunState.POST_DOOR):
+			return false
+		if (data["visitors"] as Dictionary).values().any(func(visitor: Dictionary) -> bool: return visitor["place"] == String(VisitorInstance.OUTSIDE)):
+			return false
+	var phase := StringName(pursuit["phase"])
+	if phase == Pursuit.AWAY:
+		return pursuit["distance"] == 0 and pursuit["left"] == 0 and pursuit["bows"] == 0
+	if not Pursuit.PHASES.has(phase) or data["region"] == "" or pursuit["distance"] == 0:
+		return false
+	if phase == Pursuit.BOWING and pursuit["bows"] == 0:
+		return false
+	return (pursuit["left"] > 0) == Pursuit.COUNTED.has(phase)
 
 
 # Either no plan at all, or a pending plan of a visitor of the run, due ahead of

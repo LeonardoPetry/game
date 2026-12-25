@@ -66,6 +66,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - Desde o card #49, o mundo de cada região (`RegionInstance`) guarda a parada do cerco (`siege_stop`), sorteada no gerador da região quando a região tem um `SiegeDef`, no save da versão 12. Se o cerco já começou e quem espera na multidão não é campo: os dois saem dos fatos (`siege_began`, as recusas da expedição) e do lugar de cada visitante. Um save da versão 11 abre as regiões sem parada sorteada, e as regras a sorteiam quando voltam a sortear a região (ao pegar a run, ou ao entrar nela), como uma run nova com a mesma seed a teria.
 - Desde o card #92 (Proposta do #85, agora no código), o `RunState` guarda o óleo (`oil`, e em `oil_steps` a parte já queimada do ponto em uso), se o jogador quer a lanterna acesa (`lantern_lit`), se ela está pendurada na janela (`lantern_at_window`), se ela queima a última gota (`last_drop`) e o tempo fora desde o refúgio (`steps_out`, com a parte no escuro em `steps_dark`), no save da versão 13. O óleo é campo porque o gasto por tempo não sai dos fatos. Acender, apagar e tirar da janela são comandos (`LightLantern`, `PutOutLantern`, `TakeLanternDown`) e não gravam fato: nenhuma regra pergunta quantas vezes foi. A lanterna que um impostor apagou não é campo: sai do `lantern_snuffed` desta visita, e `LightLantern` é recusado até a próxima estrada. Um save da versão 12 abre com o óleo por contar (`RunState.OIL_NOT_COUNTED`): as regras, que têm o equilíbrio, contam uma última vez a partir dos fatos, como até ali; as estradas dele valem como iluminadas, e o tempo fora começa do zero.
 - Desde o card #156, o `RunState` guarda a estrada em que a carruagem está (`road`, `road_to`, `road_steps`, `road_left` e `road_lit`), no save da versão 17 (seção 17).
+- Desde o card #157, o `RunState` guarda onde o Apresentador está (`pursuit`, um objeto `Pursuit` com fase, distância, quanto falta da fase, reverências e se o jogador vigia a estrada), no save da versão 18 (seção 17).
 - **Proposta do card #89** (a do #100, ajustada no código): escolher uma opção da conversa na porta é um comando do núcleo (`Choose`) e grava fato; a tela só mostra a fala e as opções que o núcleo devolve. O ponto da conversa não é campo: ele sai dos fatos do encontro (a saudação, e a fala seguinte de cada opção escolhida), o único registro do que foi escolhido. O estado guarda só onde o encontro começa no registro (`VisitorInstance.encounter_from`), no save da versão 10, porque uma opção que não custa paciência não é investigação, e o encontro não pode mais ser contado para trás pelas investigações. Um save da versão 9 recebe a marca na primeira investigação do encontro, onde a conta antiga começava. Descartado: guardar o nó da conversa no estado, uma segunda cópia do que os fatos já dizem.
 
 ## 4. Fatos e regras de consequência
@@ -113,6 +114,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Desde o card #98, o gerador do ignorado (`RunRngs.IGNORED`, depois da viagem) sorteia o que faz quem o jogador ignorou na porta: ir embora, esperar e bater de novo, procurar a janela ou voltar outro dia ressentido (pesos `BalanceDef.ignored_*_weight`), e em quantos segundos. Tira sempre os dois números, qualquer que seja o plano. Sair dirigindo de quem bate não sorteia nada: quem fica para trás só vai embora.
 - Desde o card #99, o gerador do clandestino (`RunRngs.STOWAWAY`, depois do ignorado) sorteia se quem foi segurado, ou foi ignorado e iria embora, sobe no teto, e em quantos segundos vem o primeiro barulho: sempre os dois números. Cada barulho tira mais dois: qual é, e quando vem o seguinte.
 - Desde o card #50, o gerador da noite (`RunRngs.NIGHT`, depois do clandestino) sorteia quem cada impostor leva na última noite, na ordem dos ids deles.
+- Desde o card #157, o gerador do Apresentador (`RunRngs.RINGMASTER`, depois da noite) sorteia quanto ele demora a aparecer e quanto dura cada trégua.
 - O estado de cada gerador (`RandomNumberGenerator.state`) vai no save.
 - Aleatoriedade só de enfeite (variação de tom de um rangido, gotas de chuva) usa um gerador próprio da tela, que **nunca** afeta regra e não é salvo.
 
@@ -284,7 +286,7 @@ Antes de abrir a PR de qualquer card de código, conferir:
 
 ## 17. O que a reforma da run muda
 
-**Fora do código até os cards entrarem** (o da estrada, #156, já entrou). A forma nova da run está em `docs/run.md`. Esta seção fixa os três contratos que ela muda, antes do código, como manda o card #152. Até cada card entrar, valem as seções acima.
+**Fora do código até os cards entrarem** (o da estrada, #156, e a perseguição, #157, já entraram). A forma nova da run está em `docs/run.md`. Esta seção fixa os três contratos que ela muda, antes do código, como manda o card #152. Até cada card entrar, valem as seções acima.
 
 **Decidido** (Leonardo, 22/12, card #151): a run pode acabar em derrota no meio, e o mapa deixa de abrir de qualquer lugar. O resto desta seção é **Proposta**.
 
@@ -314,6 +316,27 @@ Antes de abrir a PR de qualquer card de código, conferir:
 **A bifurcação (cards #167 e #168) não pede estado novo.** Ela é um ponto do mapa sem parada, onde a carruagem espera a próxima `TravelRoad`. O tempo corre, e o núcleo nunca escolhe sozinho. O trecho curto até ela é uma estrada de `length` 0, que não gasta óleo, não sorteia batida e não derruba ninguém. Sem isso, cada escolha cobraria duas estradas.
 
 Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. Se algo parar a carruagem no meio do caminho, a hora teria de ser refeita; o que falta, não.
+
+### A perseguição do Apresentador (card #157)
+
+**No código desde o card #157.** Todos os números são **Proposta** para o playtest e ficam no grupo `Pursuit` do `BalanceDef`. A máquina mora em `core/run/pursuit.gd`; o `RunRules` decide quando ele vem, sorteia e grava os fatos.
+
+| Fase | O que avança | O aplauso |
+| --- | --- | --- |
+| `away` | Nada | Não há |
+| `awaited` | A espera até ele aparecer | Não há |
+| `coming` | A distância cai um passo por passo de tempo | Pela proximidade (`ringmaster_proximity`, de 0 a 1) |
+| `bowing` | Só a reverência | Para |
+| `resting` | Só a trégua; depois ele volta da distância normal | Para |
+
+- **O cerco congela tudo,** a reverência e a trégua inclusive, e o aplauso para.
+- **Por expedição:** na 1, ele aparece na estrada que volta à entrada do mapa, com o dobro da distância, e nunca chega a menos de `pursuit_first_nearest`. Na 2, aparece na primeira estrada, também com o dobro. Nas duas, uma espera sorteada vem antes. Da 3 em diante, já está lá na partida, à distância normal.
+- **Olhar é o comando `WatchRoad`; parar, `StopWatchingRoad`.** Só vale do posto da porta, fora do refúgio, sem ninguém batendo e sem cerco. Quem bate, o cerco e sair do posto encerram o olhar, e ele não volta sozinho. A tela que abre a fresta é do #158.
+- **O começo do olhar é que provoca a reverência,** de 14, 10, 6 e 2 s, e a de 2 s se repete. Desviar não a corta, e continuar olhando não a renova. Um olhar que já estava na estrada quando ele aparece, ou volta da trégua, conta.
+- **Partir** encerra a reverência, zera a conta e dá uma dianteira, até a distância normal.
+- **Alcançar** grava `ringmaster_reached` uma vez e abre a trégua. Quem ele leva é do #160; até lá, ninguém se perde e a run não trava. Num empate com a chegada da carruagem, ele alcança antes.
+- **Na roda-gigante** (`StopDef.approach_seconds`), os últimos segundos dele deixam o gancho mais difícil. É provisório e sai com o #160. Se ele ainda não tinha vindo, aparece ali a essa distância: é o que deixa experimentar a roda na primeira expedição, no mapa de hoje.
+- **Save:** versão 18. Quem estava parado na roda fica com os segundos que faltavam, com 10 s no mínimo. Os outros abrem sem ninguém atrás; da segunda expedição em diante, ele vem na próxima estrada.
 
 ### A derrota no meio da run (card #180)
 
@@ -353,6 +376,7 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | viagem (a carruagem andando na tela) | `ride` |
 | cena de quem é levado (do banco, pela porta) | `taken_scene` |
 | Apresentador / perseguição / reverência | `ringmaster` / `pursuit` / `bow` |
+| trégua (do Apresentador) / alcançar / vigiar a estrada | `rest` / `reach` / `watch_road` |
 | aplauso do Apresentador / uma palma | `applause` / `clap` |
 | espetáculo / peça (do espetáculo) / cartaz | `show` / `show_piece` / `playbill` |
 | bifurcação / ramo (do mapa) | `fork` / `branch` |
