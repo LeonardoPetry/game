@@ -63,6 +63,61 @@ func test_whoever_the_road_loses_is_gone_from_the_step() -> void:
 	assert_eq(_riders.shown(), [])
 
 
+# REGRESSÃO — review of #156: the road loses them as the carriage halts, when the
+# player may be at the window, and they vanished from one frame to the next. The
+# impostor lets go once nobody looks; the human falls out of sight.
+func test_nobody_vanishes_from_the_step_in_sight() -> void:
+	for nature: StringName in [VisitorInstance.IMPOSTOR, VisitorInstance.HUMAN]:
+		_riders.free()
+		ContentFixture.start_game_at_the_door(SEED)
+		_riders = StepRiders.new()
+		add_child_autofree(_riders)
+		var camera := Camera3D.new()
+		_riders.add_child(camera)
+		camera.position = Vector3(1.0, 1.2, 0.42)
+		camera.look_at(StepRiders.SPOTS[0] + Vector3.UP * 0.7)
+		camera.make_current()
+		_lose_a(nature)
+		assert_eq(_riders.shown(), [], "the core lost them")
+		var figure := _riders.find_child("visitor_a", true, false) as MeshInstance3D
+		assert_not_null(figure, "%s vanished in sight" % nature)
+		if figure == null:
+			continue
+		assert_false(figure.is_queued_for_deletion(), "%s vanished in sight" % nature)
+		var height := figure.position.y
+		_riders._process(0.2)
+		if nature == VisitorInstance.HUMAN:
+			assert_lt(figure.position.y, height, "they do not fall")
+			_riders._process(StepRiders.FALL_SECONDS)
+		else:
+			assert_eq(figure.position.y, height, "they fall in silence")
+			camera.rotate_y(PI)
+			_riders._process(0.1)
+		assert_true(figure.is_queued_for_deletion(), "%s stays for good" % nature)
+
+
+func test_the_lost_do_not_follow_to_another_run() -> void:
+	var camera := Camera3D.new()
+	_riders.add_child(camera)
+	camera.position = Vector3(1.0, 1.2, 0.42)
+	camera.look_at(StepRiders.SPOTS[0] + Vector3.UP * 0.7)
+	camera.make_current()
+	_lose_a(VisitorInstance.IMPOSTOR)
+	var figure := _riders.find_child("visitor_a", true, false)
+	assert_false(figure.is_queued_for_deletion(), "nobody to follow")
+	Game.start_run(SEED)
+	assert_true(figure.is_queued_for_deletion())
+
+
+func _lose_a(nature: StringName) -> void:
+	assert_true(Game.submit(LetClimb.new(A)))
+	Game.rules.state.visitors[A].nature = nature
+	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
+	Game.content.balance().step_loss_chance = 1.0
+	Game.content.balance().step_loss_most = 1.0
+	assert_true(Ride.take(Game, ContentFixture.GATE_NEAR))
+
+
 # Back at the refuge, nobody travels until the fogueira (#97) chooses.
 func test_nobody_holds_the_step_at_the_refuge() -> void:
 	assert_true(Game.submit(LetClimb.new(A)))

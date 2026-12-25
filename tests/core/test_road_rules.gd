@@ -109,6 +109,7 @@ func test_the_draws_read_the_light_the_road_was_taken_in() -> void:
 		balance.step_loss_chance = 1.0
 		balance.step_loss_most = 1.0
 		balance.step_loss_dark_factor = 0.0
+		balance.mischief_chance = 0.0
 		balance.knock_chance_most = 1.0
 		rules._content.region(ContentFixture.REGION).dark_knock_factor = 0.0
 		# Somebody already came to the door: no road owes the first knock.

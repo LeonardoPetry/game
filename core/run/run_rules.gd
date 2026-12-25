@@ -1851,9 +1851,12 @@ func _arrive() -> void:
 	state.road_lit = false
 	_perceived = true
 	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": state.map_node, "lit": FactTypes.LIT if lit else FactTypes.DARK})
-	# Before the knock: a lantern put out on the way is dark for it too.
+	# Before the knock: a lantern put out on the way, or left with no oil by whoever
+	# took it, is dark for it too.
+	var had_oil := oil_left() > 0
 	_journey(road_id, lit)
-	_draw_knock(lit and not _snuffed_this_visit())
+	var robbed := had_oil and oil_left() == 0
+	_draw_knock(lit and not (robbed or _snuffed_this_visit()))
 	_check_stop_arrival()
 
 
@@ -1912,8 +1915,10 @@ func _journey(road_id: StringName, lit: bool) -> void:
 	var rng := state.rngs.get_rng(RunRngs.JOURNEY)
 	var loss := step_loss_chance_on(road_id, lit)
 	var mischief := mischief_chance(lit)
-	var burning := lantern_burns()
+	# Not lantern_burns: whoever put it out just before arriving would light it
+	# again at the stop, out of the impostor's reach.
 	var had_oil := oil_left() > 0
+	var burning := lit and had_oil
 	var on_step := travellers(VisitorInstance.ON_STEP)
 	var inside := travellers(VisitorInstance.INSIDE)
 	for def: VisitorDef in _content.visitors():

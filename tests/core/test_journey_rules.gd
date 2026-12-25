@@ -264,6 +264,40 @@ func test_the_journey_generator_moves_the_same_whatever_the_natures() -> void:
 
 # A out in the region, riding where the test says, on its first point; the knocks
 # and the road's harms off until the test turns them on.
+# REGRESSÃO — review of #156: putting the lantern out on the last second, to
+# light it again at the stop, saved it from the impostor who would put it out.
+func test_putting_the_lantern_out_before_arriving_does_not_save_it() -> void:
+	var rules := _riding(VisitorInstance.INSIDE, 1.0)
+	var balance := rules._content.balance()
+	balance.mischief_chance = 1.0
+	balance.mischief_snuff_share = 1.0
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	rules.submit(PutOutLantern.new())
+	Ride.arrive(rules)
+	assert_eq(rules.state.facts.count(FactTypes.LANTERN_SNUFFED), 1)
+	assert_false(rules.submit(LightLantern.new()), "it burns again at the stop")
+
+
+# REGRESSÃO — review of #156: the last oil taken on the road is dark for the
+# knock of that road, as a lantern put out is.
+func test_the_last_oil_taken_is_dark_for_the_knock() -> void:
+	for oil: int in [1, 5]:
+		var rules := _riding(VisitorInstance.INSIDE, 1.0)
+		var balance := rules._content.balance()
+		balance.mischief_chance = 1.0
+		balance.mischief_snuff_share = 0.0
+		balance.mischief_oil = 1
+		balance.oil_per_length = 0
+		balance.knock_chance = 1.0
+		balance.knock_chance_most = 1.0
+		rules._content.region(ContentFixture.REGION).dark_knock_factor = 0.0
+		rules.state.facts.record(FactTypes.VISITOR_KNOCKED, 1, {"visitor": A})
+		rules.state.oil = oil
+		Ride.take(rules, ContentFixture.GATE_NEAR)
+		assert_eq(rules.state.facts.count(FactTypes.OIL_TAKEN), 1)
+		assert_eq(rules.state.next_knock == RunState.NO_KNOCK, oil == 1, "with %d of oil" % oil)
+
+
 func _riding(place: StringName, impostor_chance: float) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(_content(impostor_chance), SEED)
 	var command: Command = LetClimb.new(A) if place == VisitorInstance.ON_STEP else OpenDoor.new(A)
