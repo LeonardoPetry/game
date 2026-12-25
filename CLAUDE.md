@@ -102,6 +102,8 @@ Ficam em `docs/`, com nomes curtos e sem espaço nem acento. Documento novo de d
 - `docs/arquitetura.md`: os contratos da fundação que todo código segue (regra separada da tela, estado da run, fatos, dados, sorteio, fluxo, save, imagem, tradução, entrada, áudio, pastas, qualidade). Vale sobre a stack onde os dois divergem.
 - `docs/visitantes.md`: os visitantes da porta (segredo, personalidade, perguntas e abertura, falas, rumores) e os prompts dos retratos deles.
 - `docs/lore.md`: a fundação da lore (o mundo que esqueceu como terminar as coisas, vestígios e essência, a carruagem e sua fome, os impostores, o ciclo entre as runs) e as perguntas que seguem em aberto para os autores.
+- `docs/parecer.md`: o parecer de design e produção de 25/12 (escrito pelo Codex, aprovado pelo Leonardo): o que funciona, os riscos e o que testar primeiro.
+- `docs/roteiro-claude.md`: a ordem das próximas PRs que saiu desse parecer, com o contrato e o aceite de cada uma. É o que seguir ao escolher a próxima tarefa de código; o que ele marca como proposta segue sendo Proposta.
 - `docs/hud.md`: a HUD (card #103): o que cada tela mostra hoje, as regras (só o que serve agora, cada tipo num lugar fixo, a tecla do último aparelho), o que aparece em cada situação, as teclas e botões, e a fonte. O esboço visual fica em `arte/interface/referencia/esboco_hud_103.html`.
 
 ## Skills do projeto
