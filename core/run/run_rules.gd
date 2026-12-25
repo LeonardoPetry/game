@@ -2641,9 +2641,9 @@ func _appear(steps_away: int) -> void:
 	_be_seen()
 
 
-# A look finds him walking: he bows. One that began before he was there counts as
-# he comes into it; one that already made him bow does not, until the player
-# looks away and back.
+# A look finds him walking: he bows. One held since before he was there, or since
+# before he went to rest, counts as he comes into it; held past the end of a bow it
+# does not, until the player looks away and back.
 func _be_seen() -> void:
 	var balance := _content.balance()
 	var pursuit := state.pursuit

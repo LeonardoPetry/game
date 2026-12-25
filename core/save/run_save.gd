@@ -366,17 +366,18 @@ static func _from_16_to_17(run: Variant) -> Variant:
 
 # Version 17 came before the pursuit (card #157): the Apresentador only came at the
 # wheel, 30 s from the hook, so who was waiting there keeps the seconds left, with
-# a few to spare for whoever had none. Anywhere else the count is what the last
+# a few to spare for whoever had none. One saved in the very step it arrived there
+# reads as no wheel at all, and that visit goes without him. Anywhere else the count is what the last
 # stop left, and nobody is behind the carriage until the rules bring him. The
 # generator starts as a new run of the same seed would have it.
 static func _from_17_to_18(run: Variant) -> Variant:
-	if not run is Dictionary:
+	if not (run is Dictionary and _is_count((run as Dictionary).get("approach_steps"))):
 		return run
 	if run.get("rngs") is Dictionary and run.get("run_seed") is int:
 		run["rngs"][String(RunRngs.RINGMASTER)] = RunRngs.fresh_state(run["run_seed"], RunRngs.RINGMASTER)
 	var pursuit := Pursuit.new()
-	var approached: Variant = run.get("approach_steps")
-	if approached is int and approached > 0 and run.get("region") is String and run["region"] != "" and run.get("road") is String and run["road"] == "":
+	var approached: int = run["approach_steps"]
+	if approached > 0 and run.get("region") is String and run["region"] != "" and run.get("road") is String and run["road"] == "":
 		pursuit.come(maxi(300 - approached, 100))
 	run["pursuit"] = pursuit.to_dict()
 	run.erase("approach_steps")

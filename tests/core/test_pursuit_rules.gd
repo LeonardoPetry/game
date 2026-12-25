@@ -285,16 +285,59 @@ func test_a_run_saved_in_any_phase_goes_on_the_same() -> void:
 		assert_eq_deep(loaded.state.to_dict(), played.state.to_dict())
 
 
+func test_a_look_held_through_the_rest_counts_as_he_comes_back() -> void:
+	var rules := _pursued(2, 300)
+	rules.state.pursuit.rest(300, START)
+	_look(rules)
+	rules.submit(PassTime.new(299))
+	assert_eq(_count(rules, FactTypes.RINGMASTER_BOWED), 0)
+	rules.submit(PassTime.new(1))
+	assert_true(rules.ringmaster_bows())
+
+
+# The numbers are the balance's, whatever they are in the game today.
+func test_the_pursuit_follows_other_numbers() -> void:
+	var rules := _out(1)
+	var balance := rules._content.balance()
+	balance.pursuit_start_seconds = 60.0
+	balance.pursuit_far_factor = 3.0
+	balance.pursuit_wait_least = 40.0
+	balance.pursuit_wait_most = 40.0
+	balance.pursuit_first_nearest = 7.0
+	balance.pursuit_lead_seconds = 11.0
+	balance.pursuit_rest_least = 50.0
+	balance.pursuit_rest_most = 50.0
+	balance.bow_seconds = PackedFloat32Array([5.0, 3.0])
+	Ride.take(rules, GATE_NEAR)
+	rules.submit(TravelRoad.new(GATE_NEAR))
+	assert_eq([rules.state.pursuit.left, rules.state.pursuit.distance], [400, 1800])
+	rules.submit(PassTime.new(400 + 5000))
+	assert_eq(rules.state.pursuit.distance, 70)
+	for held: int in [50, 30, 30]:
+		_look(rules)
+		assert_eq(rules.state.pursuit.left, held)
+		rules.submit(StopWatchingRoad.new())
+		rules.submit(PassTime.new(held))
+	rules.submit(TravelRoad.new(GATE_NEAR))
+	assert_eq(rules.state.pursuit.distance, 180)
+	var second := _out(2)
+	second._content.balance().pursuit_rest_least = 50.0
+	second._content.balance().pursuit_rest_most = 50.0
+	second.state.pursuit.come(10)
+	second.submit(PassTime.new(10))
+	assert_eq(second.state.pursuit.left, 500)
+
+
 func test_numbers_that_break_the_pursuit_are_refused_by_the_catalog() -> void:
-	var cases := {
-		"pursuit_start_seconds": -1.0, "pursuit_lead_seconds": -1.0, "pursuit_far_factor": 0.5,
-		"pursuit_first_nearest": 0.0, "pursuit_wait_least": 99.0, "pursuit_rest_least": 99.0,
-		"bow_seconds": PackedFloat32Array(),
-	}
-	for field: String in cases:
+	for case: Array in [
+		["pursuit_start_seconds", -1.0], ["pursuit_lead_seconds", -1.0], ["pursuit_far_factor", 0.5],
+		["pursuit_first_nearest", 0.0], ["pursuit_wait_least", 99.0], ["pursuit_wait_least", -1.0],
+		["pursuit_rest_least", 99.0], ["pursuit_rest_least", 0.0],
+		["bow_seconds", PackedFloat32Array()], ["bow_seconds", PackedFloat32Array([14.0, 0.0])],
+	]:
 		var defs := ContentFixture.region_with_stop()
-		ContentFixture.find(defs, &"balance.door").set(field, cases[field])
-		assert_ne(ContentFixture.db(defs).errors.size(), 0, "%s was accepted" % field)
+		ContentFixture.find(defs, &"balance.door").set(case[0], case[1])
+		assert_ne(ContentFixture.db(defs).errors.size(), 0, "%s = %s was accepted" % case)
 
 
 func _count(rules: RunRules, type: StringName) -> int:

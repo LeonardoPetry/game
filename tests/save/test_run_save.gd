@@ -1231,6 +1231,18 @@ func test_a_pursuit_that_cannot_be_is_rejected() -> void:
 		var data: Dictionary = str_to_var(case[0])
 		data["run"]["pursuit"][case[1]] = case[2]
 		assert_null(RunSave.from_text(var_to_str(data)), "%s = %s was accepted" % [case[1], case[2]])
+	# A look from the refuge's own door.
+	var at_refuge := RunRules.start(_map_content(), BIG_SEED)
+	at_refuge.submit(EnterPost.new(RunState.POST_DOOR))
+	at_refuge.state.pursuit.watched = true
+	assert_null(RunSave.from_text(RunSave.to_text(at_refuge.state)))
+	# The wheel's count of version 17 is checked before it is turned into this.
+	for count: Variant in [-5, "x", null]:
+		var older: Dictionary = str_to_var(alone)
+		older["save_version"] = 17
+		older["run"].erase("pursuit")
+		older["run"]["approach_steps"] = count
+		assert_null(RunSave.from_text(var_to_str(older)), "approach_steps = %s was accepted" % count)
 	# Behind a carriage that is at the refuge.
 	var home: Dictionary = str_to_var(refuge)
 	home["run"]["pursuit"] = (str_to_var(coming) as Dictionary)["run"]["pursuit"]

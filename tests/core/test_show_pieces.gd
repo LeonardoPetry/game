@@ -208,5 +208,6 @@ func test_the_crowd_stops_the_applause_and_hides_the_rope() -> void:
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	rules.submit(PassTime.new(70))
 	assert_true(rules.siege_active())
+	assert_eq(rules.state.pursuit.phase, Pursuit.AWAY, "he came in the middle of the crowd")
 	assert_lt(rules.ringmaster_proximity(), 0.0)
 	assert_false(rules.lightning_lit_this_visit())
