@@ -379,3 +379,26 @@ func _pursued(expedition: int, steps_away: int) -> RunRules:
 	var rules := _out(expedition)
 	rules.state.pursuit.come(steps_away)
 	return rules
+
+
+# Where the road shows him (card #159): also while he bows, and nowhere in the
+# phases he is not on it, nor behind the siege's crowd.
+func test_the_seconds_behind_are_told_only_while_he_is_on_the_road() -> void:
+	var rules := _pursued(2, 500)
+	assert_eq(rules.ringmaster_seconds(), 50.0)
+	_look(rules)
+	rules.submit(PassTime.new(30))
+	assert_eq(rules.ringmaster_seconds(), 50.0, "gone while he bows")
+	rules.state.pursuit.rest(300, START)
+	assert_lt(rules.ringmaster_seconds(), 0.0)
+	rules.state.pursuit.expect(300, START)
+	assert_lt(rules.ringmaster_seconds(), 0.0)
+
+
+func test_the_road_behind_is_clear_whatever_the_post() -> void:
+	assert_false(_rules().road_behind_clear(), "at the refuge")
+	var rules := _pursued(2, START)
+	assert_true(rules.road_behind_clear())
+	assert_false(rules.can_watch_road(), "walking the cabin")
+	rules.state.visitors[&"visitor.a"].knock_again()
+	assert_false(rules.road_behind_clear())

@@ -20,6 +20,9 @@ extends Node3D
 
 ## A sound began. The tests, which cannot hear, listen to this.
 signal played(sound: StringName)
+## The Apresentador clapped, this near (clap): the one pulse of his applause, which
+## the door's dust and his hands keep too (card #159).
+signal clapped(near: float)
 
 const KNOCK := &"knock"
 const DOOR_OPEN := &"door_open"
@@ -236,6 +239,7 @@ func _process(delta: float) -> void:
 		_next_clap -= delta
 		if _next_clap <= 0.0:
 			clap(near)
+			clapped.emit(near)
 			_next_clap = seconds_between_claps(near)
 	advance(delta)
 	var flat := Vector2(_walker.velocity.x, _walker.velocity.z)

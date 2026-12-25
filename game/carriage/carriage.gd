@@ -82,6 +82,14 @@
 # between the planks (card #73): the core counts that shine as seen, and the
 # player saw nothing. Asking for the open gap instead made the tell cost two
 # actions, and impostors ran out of patience before showing their N.
+# With nobody at the door the player opens it to watch the road behind (card #158),
+# past the gap, and the lantern in hand goes down as under the map: held up, it hid
+# a third of the road. A knock shuts it at once: swinging shut, it would show for
+# free the face the gap is paid for. The Apresentador's applause (card #159) shakes
+# the door and brings dust down with each clap, more the nearer he is: it is how a
+# player without sound knows it. The dust has emitters of its own, in turns, since
+# near the door the claps come before it has fallen; with the door open there is none:
+# it would fall between the eyes and the road.
 # In the Feira's siege (card #49) the crowd's hands bang on the door, quicker
 # and harder than a knock, while nobody is at it, and each bang jolts the cabin
 # around the player: the carriage rocks with the crowd.
@@ -114,6 +122,9 @@ const GAP_ANGLE := deg_to_rad(26.0)
 ## they go: past square, since at 80° the leaf still covered a shoulder of
 ## whoever stood in the middle of the opening (card #115).
 const OPEN_ANGLE := deg_to_rad(120.0)
+## How far the player opens it to watch the road (card #158, a Proposta): at the
+## gap's 26° what is left of the road is a strip a hand wide.
+const ROAD_ANGLE := deg_to_rad(60.0)
 ## How far the Door bus lets the voice through (card #46, Proposta, tuned by
 ## ear): shut, only the murmur's low half, as the bus was laid out; at the gap,
 ## the voice whole but dull; open, nothing in the way.
@@ -225,6 +236,14 @@ const KNOCK_BY_MOOD: Dictionary[StringName, Vector2] = {
 const PUSH_EVERY := 0.22
 ## How hard each shove shakes the door, against a calm knock's.
 const PUSH_STRENGTH := 2.0
+## The door under each clap of the Apresentador (card #159, a Proposta), with him
+## at his farthest and at the door: how hard it shakes, against a calm knock's, how
+## long, and how many grains of dust it drops.
+const CLAP_SHAKE := Vector2(0.15, 0.9)
+const CLAP_SECONDS := 0.25
+const CLAP_GRAINS := Vector2(4.0, 22.0)
+## Enough for the claps at the door to let each fall whole.
+const CLAP_DUSTS := 4
 ## The siege's hands on the door (card #49): seconds between two bangs, and how
 ## hard each shakes it, against a calm knock's.
 const SIEGE_BANG_EVERY := 1.1
@@ -246,6 +265,14 @@ var lantern_in_hand := false:
 ## still lit, with no fist round it, and the right hand leaves the door.
 var hands_on_map := false
 
+## The player holds the door open to watch the road, with nobody there (card #158).
+var watching_road := false:
+	set(value):
+		watching_road = value
+		_open_to_road = _open_to_road or value
+		for dust: CPUParticles3D in _clap_dusts:
+			dust.visible = not value
+
 ## What the scene of the one taken borrows (card #150): the door stands wide open,
 ## the flame burns as one dying, and the cabin has no light at all. Put back, the
 ## door and the flame are again what the core says.
@@ -255,6 +282,13 @@ var blackout := false
 
 var _gap_open := false
 var _door_open := false
+# The door was opened to the road and has not shut yet.
+var _open_to_road := false
+# Seconds left of the shake of a clap, how hard it is, and whose turn its dust is.
+var _clap_left := 0.0
+var _clap_shake := 0.0
+var _clap_dusts: Array[CPUParticles3D] = []
+var _next_dust := 0
 # At the refuge, with nobody at the door, it stands wide open and the doorway
 # lets the player out to the camp (card #97).
 var _refuge_open := false
@@ -346,6 +380,13 @@ func _ready() -> void:
 	for model: Node3D in [_lantern, _fist, _hand]:
 		for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for index: int in CLAP_DUSTS:
+		var dust := _dust.duplicate(0) as CPUParticles3D
+		dust.name = "ClapDust%d" % index
+		dust.unique_name_in_owner = false
+		_dust.get_parent().add_child(dust)
+		_clap_dusts.append(dust)
+	($Sounds as GameSounds).clapped.connect(_on_clapped)
 	_aim_visitor_periscope()
 	Game.state_changed.connect(_refresh)
 	_refresh()
@@ -411,6 +452,11 @@ func post_spot(post: StringName) -> Node3D:
 	return _spots.get(post)
 
 
+## Where they go to watch the road through the open door (card #158).
+func road_spot(_post: StringName) -> Node3D:
+	return %RoadSpot
+
+
 ## The periscope's view of whoever stands at the door, from the roof, aimed at
 ## the visitor there now: each portrait has a size of its own.
 func visitor_periscope() -> SeatedCamera:
@@ -455,12 +501,21 @@ func _raised_beside_door() -> bool:
 # door or left there by the core's raise: where _settle takes it. The hands
 # holding the map take a carried one down.
 func _lantern_beside_door() -> bool:
-	return _lantern_raised and _at_door and not hands_on_map if lantern_in_hand else _raised_beside_door()
+	return _lantern_raised and _at_door and not _lantern_down() if lantern_in_hand else _raised_beside_door()
+
+
+# Carried, it goes down out of the way: under the map, and of the road behind.
+func _lantern_down() -> bool:
+	return hands_on_map or watching_road
 
 
 ## How far open the door is going, in radians: 0 shut, more ajar, most wide open.
 func door_swing() -> float:
-	return OPEN_ANGLE if _door_open or _refuge_open or staged_door else (GAP_ANGLE if _gap_open else 0.0)
+	if _door_open or _refuge_open or staged_door:
+		return OPEN_ANGLE
+	if watching_road and _shown_visitor == &"":
+		return ROAD_ANGLE
+	return GAP_ANGLE if _gap_open else 0.0
 
 
 ## Whether a knock is shaking the door now.
@@ -507,7 +562,20 @@ func _aim_at_figure() -> Vector2:
 	return Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
 
 
+## A clap of the Apresentador, this near (GameSounds.clap).
+func _on_clapped(near: float) -> void:
+	_clap_left = CLAP_SECONDS
+	_clap_shake = lerpf(CLAP_SHAKE.x, CLAP_SHAKE.y, near)
+	if door_swing() > 0.0:
+		return
+	var dust := _clap_dusts[_next_dust]
+	_next_dust = (_next_dust + 1) % CLAP_DUSTS
+	dust.amount = roundi(lerpf(CLAP_GRAINS.x, CLAP_GRAINS.y, near))
+	dust.restart()
+
+
 func _knock_on(delta: float) -> void:
+	_clap_left = maxf(_clap_left - delta, 0.0)
 	_shaking = maxf(_shaking - delta, 0.0)
 	var visitor := Game.rules.visitor_at_door() if Game.rules != null else &""
 	if visitor != _knocker:
@@ -563,6 +631,10 @@ func _refresh() -> void:
 		return
 	_shown_visitor = visitor
 	_door_open = false
+	if visitor != &"" and _open_to_road:
+		_open_to_road = false
+		_door_angle = 0.0
+		_door_hinge.rotation.y = 0.0
 	var was_open := _refuge_open
 	_refuge_open = Game.rules != null and visitor == &"" and Game.rules.current_region() == &""
 	_doorway.set_deferred(&"disabled", _refuge_open)
@@ -727,19 +799,21 @@ func _furniture_boxes() -> Array[AABB]:
 # there nobody would hold it.
 func _settle(weight: float) -> void:
 	var shake := sin(_shaking * 70.0) * KNOCK_SHAKE * _knock_strength * _shaking / KNOCK_SECONDS
+	shake += sin(_clap_left * 90.0) * KNOCK_SHAKE * _clap_shake * _clap_left / CLAP_SECONDS
 	_door_angle = lerpf(_door_angle, door_swing(), weight)
+	_open_to_road = watching_road or (_open_to_road and _door_angle > 0.01)
 	_door_hinge.rotation.y = _door_angle + shake
 	var jolt := sin(_shaking * 55.0) * SIEGE_JOLT * _shaking / KNOCK_SECONDS if _siege_bang else 0.0
 	_cabin.position = _cabin_rest + Vector3(0.0, 0.0, jolt)
 	var at_hatch := Game.rules != null and Game.rules.state.post == RunState.POST_HATCH
 	_outside_angle = lerpf(_outside_angle, OPEN_ANGLE if at_hatch else door_swing(), weight)
 	_muffle_for(_door_angle, _outside_angle)
-	var at_window := Game.rules != null and Game.rules.state.post == RunState.POST_WINDOW and not hands_on_map
+	var at_window := Game.rules != null and Game.rules.state.post == RunState.POST_WINDOW and not _lantern_down()
 	var target := _lantern_rest
 	var held := true
 	# The fist holds only what the player carries: raised by the core alone, the
 	# lantern hangs beside the door with nobody holding it.
-	if hands_on_map and lantern_in_hand:
+	if _lantern_down() and lantern_in_hand:
 		target = _lantern_in_hand
 	elif _lantern_beside_door():
 		target = _lantern_at_door
@@ -761,7 +835,7 @@ func _settle(weight: float) -> void:
 		# The shoulder goes along: moved apart, the forearm between them turned, and
 		# the fist could spin half a turn (review of #122).
 		shoulder += goal - target.global_position
-		if hands_on_map:
+		if _lantern_down():
 			goal = _lowered(goal, out)
 			held = false
 	lantern.origin = lantern.origin.lerp(goal, lantern_weight)

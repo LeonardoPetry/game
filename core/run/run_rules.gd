@@ -2578,15 +2578,28 @@ func ringmaster_proximity() -> float:
 	return clampf(1.0 - state.pursuit.distance / float(start), 0.0, 1.0)
 
 
+## How far behind the carriage he is, in the seconds he takes to reach it, while he
+## walks or bows: where the road shows him. Negative while he is not to be seen.
+func ringmaster_seconds() -> float:
+	if not state.pursuit.is_behind() or siege_active():
+		return -1.0
+	return state.pursuit.distance / float(PassTime.STEPS_PER_SECOND)
+
+
 ## Whether he is stopped, bowing.
 func ringmaster_bows() -> bool:
 	return state.pursuit.phase == Pursuit.BOWING
 
 
-## Whether the road behind can be seen through the gap: from the door's post, out
-## of the refuge, with nobody at the door and no crowd around to cover it.
+## Whether nothing stands between the door and the road behind: out of the refuge,
+## with nobody at the door and no crowd around to cover it.
+func road_behind_clear() -> bool:
+	return state.region != &"" and visitor_at_door() == &"" and not siege_active()
+
+
+## Whether the road behind can be seen through the gap: clear, from the door's post.
 func can_watch_road() -> bool:
-	return state.region != &"" and state.post == RunState.POST_DOOR and visitor_at_door() == &"" and not siege_active()
+	return state.post == RunState.POST_DOOR and road_behind_clear()
 
 
 func watches_road() -> bool:

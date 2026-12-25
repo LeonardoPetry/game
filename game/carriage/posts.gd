@@ -2,16 +2,16 @@
 # postos"; docs/arquitetura.md, section 7): the player walks, aims the sight at
 # the door, the right window, the periscope or the hatch and presses interact,
 # and the camera locks there with the cursor free; leave_post gets them up
-# again. The periscope alone keeps the cursor caught: the mouse turns its lens
-# (card #109). Entering and leaving are EnterPost and LeavePost for the core, which
+# again. The cursor stays caught at the periscope, where the mouse turns its lens
+# (card #109), and over the road watched from the door (below). Entering and leaving are EnterPost and LeavePost for the core, which
 # keeps the post (section 2); the walking, the eyes and the cursor are this
 # screen's.
 #
 # A post takes the player only while it has a use: the door while someone is
-# there; the window while the carriage stands at a stop nobody interrupts, or
-# while an ignored visitor's face looks in (card #98), and never with the cloth
-# down over it; the
-# periscope then, or while someone knocks, to look at them from the roof; the
+# there, or on the road with nobody there, to watch what comes behind (below);
+# the window while the carriage stands at a stop nobody interrupts, or while an
+# ignored visitor's face looks in (card #98), and never with the cloth down over
+# it; the periscope then, or while someone knocks, to look at them from the roof; the
 # hatch while the hook can be thrown or is out. When that use ends (a knock
 # interrupts the stop, the carriage rides on, the visitor goes), the player is
 # stood up. At the hatch, leave_post waits while the hook flies or comes back,
@@ -31,6 +31,14 @@
 # and lights it (card #92, game/ui/lantern_hint.gd says which): its light is the
 # core's (LightLantern, PutOutLantern), since it burns oil and hides from the
 # road. At the door and the window the same key raises it, which lights it.
+#
+# With nobody knocking the player opens the door, wider than the gap, and watches the road
+# (card #158). It is the door's post too, but nothing of the door's screen comes up:
+# the sight holds still, the cursor stays caught, and interact shuts the door as
+# leave_post does. The look is the core's (WatchRoad), sent once the door is open
+# enough to see, or he would already be bowing in the first glimpse of him. The map
+# over it stops the look; whoever knocks shuts the door and stands the player up, so
+# nothing of them is seen for free.
 #
 # The cloth rolled above the window (card #98, game/carriage/window_cloth.gd)
 # is used from walking like the lantern: interact lets it down over the window,
@@ -85,6 +93,9 @@ const USE_VERBS := {
 }
 const COVER_WINDOW_KEY := "ui.use.cover_window"
 const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
+const WATCH_ROAD_KEY := "ui.use.watch_road"
+## Seconds the door takes to open enough for the road to be seen (card #158).
+const LOOK_AFTER := 0.6
 
 ## The player talks to this one at the refuge's fire (game/refuge/fire_talk.gd).
 signal talked(visitor_id: StringName)
@@ -121,6 +132,10 @@ var _looking_at_visitor := false
 var _watched := &""
 var _roof: Camera3D
 var _lantern_hung := false
+# At the door with nobody there, watching the road, and for how long the door has
+# been open to it.
+var _peeking := false
+var _peeked := 0.0
 
 
 func _ready() -> void:
@@ -133,12 +148,16 @@ func _ready() -> void:
 # The cursor caught for walking goes back with the screen (the tests, later the
 # flow controller): left caught, the next screen would have no cursor.
 func _exit_tree() -> void:
+	# Nobody looks any more: the core would go on counting a look with no screen.
+	if _peeking and Game.rules != null and Game.rules.watches_road():
+		Game.submit(StopWatchingRoad.new())
 	if drives_mouse:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_keep_posts_in_step()
+	_watch_the_road(delta)
 	crosshair.visible = post() == RunState.WALKING and not covered
 	var aimed := walker.aimed()
 	crosshair.lit = crosshair.visible and can_use(aimed)
@@ -148,9 +167,10 @@ func _process(_delta: float) -> void:
 
 
 ## The cursor is captured while the player walks and at the periscope, for the
-## mouse to look, and free at the other posts and under the map.
+## mouse to look, and watching the road, where there is nothing to point at. It is
+## free at the other posts and under the map.
 func mouse_mode_wanted() -> Input.MouseMode:
-	var looks := post() == RunState.WALKING or post() == RunState.POST_PERISCOPE
+	var looks := post() == RunState.WALKING or post() == RunState.POST_PERISCOPE or _peeking
 	return Input.MOUSE_MODE_CAPTURED if looks and not covered else Input.MOUSE_MODE_VISIBLE
 
 
@@ -167,6 +187,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif post() == RunState.WALKING and event.is_action_pressed(&"crouch"):
 		walker.toggle_crouch()
 	elif post() != RunState.WALKING and event.is_action_pressed(&"leave_post"):
+		leave()
+	elif _peeking and event.is_action_pressed(&"interact"):
 		leave()
 	else:
 		return
@@ -191,6 +213,11 @@ func shows_lantern_key() -> bool:
 ## Whether leave_post gets the player up from the bench or from crouching now.
 func shows_stand_up_key() -> bool:
 	return Game.rules != null and not covered and post() == RunState.WALKING and (walker.seated or walker.crouched)
+
+
+## Whether the player holds the door open to watch the road.
+func watching_road() -> bool:
+	return _peeking and not covered
 
 
 ## Uses what the sight found: takes or hangs the lantern, or goes to a post.
@@ -226,6 +253,8 @@ func verb_of(pick: Area3D) -> String:
 	var use_of := _use_of(pick)
 	if use_of == WINDOW_CLOTH or use_of == LEFT_WINDOW_CLOTH:
 		return UNCOVER_WINDOW_KEY if _cloth_is_down(use_of == LEFT_WINDOW_CLOTH) else COVER_WINDOW_KEY
+	if use_of == RunState.POST_DOOR and not door.call(&"can_go_to_door"):
+		return WATCH_ROAD_KEY
 	return USE_VERBS.get(use_of, "")
 
 
@@ -257,7 +286,7 @@ func usable(at: StringName) -> bool:
 		return false
 	match at:
 		RunState.POST_DOOR:
-			return door.call(&"can_go_to_door")
+			return door.call(&"can_go_to_door") or _road_in_sight()
 		RunState.POST_WINDOW:
 			return _window_usable()
 		RunState.POST_PERISCOPE:
@@ -267,11 +296,12 @@ func usable(at: StringName) -> bool:
 	return false
 
 
-## Whether any post of the cabin has a use now: when none does, the map is the
-## only way on (game/ui/map_hint.gd).
+## Whether any post of the cabin leads on now: when none does, the map is the only
+## way on (game/ui/map_hint.gd). Watching the road, there whenever nobody knocks,
+## leads nowhere.
 func any_post_usable() -> bool:
 	for at: StringName in RunState.POSTS:
-		if usable(at):
+		if usable(at) and not (at == RunState.POST_DOOR and _road_in_sight()):
 			return true
 	return false
 
@@ -287,10 +317,13 @@ func enter(at: StringName) -> bool:
 # The screen's half of a post: the eyes, and what the post opens.
 func _show_post(at: StringName) -> void:
 	_at = at
-	walker.lock_to(carriage.call(&"post_spot", at) as Node3D)
+	_peeking = at == RunState.POST_DOOR and not door.call(&"can_go_to_door")
+	_peeked = 0.0
+	walker.lock_to(carriage.call(&"road_spot" if _peeking else &"post_spot", at) as Node3D)
 	match at:
 		RunState.POST_DOOR:
-			door.call(&"go_to_door")
+			if not _peeking:
+				door.call(&"go_to_door")
 		RunState.POST_PERISCOPE:
 			_look_through_periscope()
 		RunState.POST_HATCH:
@@ -324,12 +357,36 @@ func _stood_up(at: StringName) -> void:
 	var hook := view.hook()
 	match at:
 		RunState.POST_DOOR:
-			door.call(&"leave_door")
+			if _peeking:
+				_peeking = false
+				carriage.set(&"watching_road", false)
+			else:
+				door.call(&"leave_door")
 		RunState.POST_PERISCOPE:
 			_stop_looking_through_periscope()
 		RunState.POST_HATCH:
 			if hook.phase == HookView.Phase.AIM:
 				hook.stop()
+
+
+# The way to the road behind is clear, and nobody is still going from the door.
+func _road_in_sight() -> bool:
+	return Game.rules.road_behind_clear() and not door.call(&"shows_visitor")
+
+
+# The look begins once the door is open enough, and again after the map.
+func _watch_the_road(delta: float) -> void:
+	if not _peeking:
+		return
+	carriage.set(&"watching_road", not covered)
+	if covered:
+		_peeked = 0.0
+		if Game.rules.watches_road():
+			Game.submit(StopWatchingRoad.new())
+		return
+	_peeked += delta
+	if _peeked >= LOOK_AFTER and not Game.rules.watches_road():
+		Game.submit(WatchRoad.new())
 
 
 func _cloth_is_down(left: bool) -> bool:
@@ -369,6 +426,11 @@ func _keep_posts_in_step() -> void:
 			_show_post(at)
 		else:
 			Game.submit(LeavePost.new())
+		return
+	# Under the map too: left at the door's post, whoever knocks would wear their
+	# patience as if they were being answered.
+	if at == RunState.POST_DOOR and _peeking and not _road_in_sight():
+		leave(true)
 		return
 	if covered:
 		return

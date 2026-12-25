@@ -140,7 +140,6 @@ func _ready() -> void:
 	_rng.randomize()
 	_figure_rest = _figure.position
 	_shadow_rest = _shadow.position
-	($Backdrop as MeshInstance3D).visible = not at_window
 	# The roof's lens over the door sees only the visitor's render layer (5,
 	# game/carriage/carriage.gd): the face at the window is not theirs to see.
 	if at_window:
@@ -342,6 +341,9 @@ func _show(portrait: PortraitDef) -> void:
 			portrait = null
 	_figure.visible = portrait != null
 	_shadow.visible = portrait != null
+	# With nobody there it would stand, in a lightning, before the road the player
+	# watches (card #158).
+	($Backdrop as MeshInstance3D).visible = portrait != null and not at_window
 	_since_strike = INF
 	flash = 0.0
 	if portrait == null:
