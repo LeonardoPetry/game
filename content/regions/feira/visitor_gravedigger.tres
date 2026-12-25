@@ -164,6 +164,7 @@ eyes_closed = ExtResource("25_eyes_closed")
 script = ExtResource("1_visitor")
 id = &"visitor.gravedigger"
 name_key = "visitor.gravedigger.name"
+bench_line_key = "line.gravedigger.bench"
 held_reaction = &"forces"
 held_line_key = "visitor.gravedigger.held"
 impostor_chance = 0.5

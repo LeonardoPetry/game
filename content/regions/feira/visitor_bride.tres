@@ -158,6 +158,7 @@ eyes_closed = ExtResource("25_eyes_closed")
 script = ExtResource("1_visitor")
 id = &"visitor.bride"
 name_key = "visitor.bride.name"
+bench_line_key = "line.bride.bench"
 held_reaction = &"blames"
 held_line_key = "visitor.bride.held"
 impostor_chance = 0.5

@@ -44,6 +44,15 @@ var _was_at_the_door := false
 # the road into the siege comes in the same step as the crowd.
 var _waiting: Array[String] = []
 
+# One aside per rider per run. A quiet road is a chance, never a queue:
+# the first sign of trouble gives the space back to the road immediately.
+const BENCH_DELAY := 1.8
+var _bench_delay := 0.0
+var _bench_voice: VisitorVoice
+var _speaking := false
+var _heard: Array[StringName] = []
+var _run: RunRules
+
 
 func _init() -> void:
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -66,10 +75,16 @@ func _process(delta: float) -> void:
 
 ## Lets this much time pass for the caption: the test drives it by hand.
 func wear(seconds: float) -> void:
+	if _bench_delay > 0.0:
+		_bench_delay -= seconds
+		if _bench_delay <= 0.0:
+			_try_aside()
+			return
 	if not visible:
 		return
 	_left -= seconds
 	if _left <= 0.0:
+		_speaking = false
 		visible = false
 		if not _waiting.is_empty():
 			_show(_waiting.pop_front())
@@ -82,6 +97,8 @@ func wear(seconds: float) -> void:
 ## door's words on the screen it is read beside them (review of #99).
 func step_aside(map_open: bool) -> void:
 	_map_open = map_open
+	if map_open:
+		_stop_aside()
 	_place()
 
 
@@ -101,6 +118,18 @@ func _place() -> void:
 
 
 func _on_fact(fact: Fact) -> void:
+	if fact.type == FactTypes.ROAD_TRAVELLED:
+		_stop_aside()
+		if _run != Game.rules:
+			_run = Game.rules
+			_heard.clear()
+		if not visible:
+			_bench_delay = BENCH_DELAY
+		return
+	if fact.type in [FactTypes.VISITOR_KNOCKED, FactTypes.REFUGE_RETURNED, FactTypes.RUN_ENDED,
+			FactTypes.LANTERN_SNUFFED, FactTypes.OIL_TAKEN, FactTypes.VISITOR_FELL,
+			FactTypes.SIEGE_BEGAN, FactTypes.STOWAWAY_HEARD, FactTypes.VISITOR_AT_WINDOW]:
+		_stop_aside()
 	if fact.type == FactTypes.VISITOR_FELL:
 		_show(SCREAM_KEY)
 	elif fact.type == FactTypes.SIEGE_BEGAN:
@@ -111,6 +140,37 @@ func _on_fact(fact: Fact) -> void:
 		var def := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
 		if def != null and def.held_line_key != "":
 			_show(def.held_line_key)
+
+
+func _try_aside() -> void:
+	if _run == null or _run != Game.rules or visible or _map_open or _at_the_door():
+		return
+	if _run.visitor_at_door() != &"" or _run.siege_active() or _run.held_by() != &"":
+		return
+	# Even silence must not predict a knock. React only when it happens.
+	for id: StringName in _run.travellers(VisitorInstance.INSIDE):
+		var visitor := Game.content.visitor(id)
+		if visitor == null or visitor.bench_line_key.is_empty() or _heard.has(id):
+			continue
+		_heard.append(id)
+		if _bench_voice == null:
+			_bench_voice = VisitorVoice.new()
+			_bench_voice.bus = &"Interior"
+			add_child(_bench_voice)
+		var words := tr(visitor.bench_line_key)
+		_bench_voice.say(words, visitor.voice, 0.048)
+		_speaking = true
+		_show("%s — %s" % [tr(visitor.name_key), words])
+		_left = maxf(_left, words.length() * 0.06 + FADE_SECONDS)
+		return
+
+
+func _stop_aside() -> void:
+	_bench_delay = 0.0
+	if _speaking:
+		_bench_voice.hush()
+		_speaking = false
+		visible = false
 
 
 func _show(key: String) -> void:
