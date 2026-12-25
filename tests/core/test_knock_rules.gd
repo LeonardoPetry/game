@@ -30,13 +30,13 @@ func test_nobody_knocks_at_the_refuge_at_the_start() -> void:
 func test_the_first_road_of_the_run_always_brings_someone() -> void:
 	var rules := _first_expedition()
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK, "a knock at the region's gate, before any road")
-	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+	Ride.take(rules, ContentFixture.GATE_SIDE)
 	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
 	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
 	var knocker := rules.visitor_at_door()
 	assert_ne(knocker, &"")
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED, {"visitor": knocker}), 1)
-	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+	Ride.take(rules, ContentFixture.GATE_SIDE)
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK, "the second road is sure too")
 
 
@@ -46,7 +46,7 @@ func test_who_knocks_first_is_drawn_among_all() -> void:
 	for offset: int in 20:
 		var rules := RunRules.start(_content(0.0), SEED + offset)
 		rules.submit(EnterRegion.new(ContentFixture.REGION))
-		rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+		Ride.take(rules, ContentFixture.GATE_SIDE)
 		rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
 		knockers[rules.visitor_at_door()] = true
 	assert_eq(knockers.size(), 3, str(knockers.keys()))
@@ -55,13 +55,13 @@ func test_who_knocks_first_is_drawn_among_all() -> void:
 # Driven on before the knock came, nobody has knocked yet: the next road brings it.
 func test_a_first_knock_left_on_the_road_comes_on_the_next_one() -> void:
 	var rules := _first_expedition()
-	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+	Ride.take(rules, ContentFixture.GATE_SIDE)
+	Ride.take(rules, ContentFixture.GATE_SIDE)
 	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
 	rules.submit(ReturnToRefuge.new())
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+	Ride.take(rules, ContentFixture.GATE_SIDE)
 	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
 
 
@@ -101,7 +101,7 @@ func test_travelling_cancels_a_pending_knock() -> void:
 	var rules := _out_on_the_map(1.0)
 	rules._content.balance().knock_chance = 0.0
 	rules._content.balance().knock_chance_per_strain = 0.0
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
 	rules.submit(PassTime.new(100000))
 	assert_eq(rules.visitor_at_door(), &"")
@@ -109,7 +109,7 @@ func test_travelling_cancels_a_pending_knock() -> void:
 
 func test_returning_cancels_a_pending_knock() -> void:
 	var rules := _out_on_the_map(1.0)
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
 	assert_true(rules.submit(ReturnToRefuge.new()))
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
@@ -124,11 +124,11 @@ func test_leaving_someone_knocking_ignores_them() -> void:
 	assert_eq(rules.state.visitors[A].place, VisitorInstance.AWAY)
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": A}), 1)
 	rules.state.visitors[B].knock_again()
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_eq(rules.state.visitors[B].place, VisitorInstance.AWAY)
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": B}), 1)
 	rules.state.visitors[C].knock_again()
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_true(rules.submit(ReturnToRefuge.new()))
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": C}), 1)
 
@@ -139,16 +139,16 @@ func test_who_was_refused_does_not_knock_again_this_expedition() -> void:
 	var rules := ContentFixture.start_at_the_door(_two_visitors(), SEED)
 	rules.submit(OpenDoor.new(A))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
 	assert_eq(rules.visitor_at_door(), B)
 	rules.submit(IgnoreVisitor.new(B))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	rules.submit(PassTime.new(100000))
 	assert_eq(rules.visitor_at_door(), &"", "B was turned away in this expedition")
 	assert_true(rules.submit(ReturnToRefuge.new()))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
 	assert_eq(rules.visitor_at_door(), B, "a later expedition brings them back")
 
@@ -168,11 +168,11 @@ func test_who_took_the_oil_does_not_knock_again_this_expedition() -> void:
 	var rules := ContentFixture.start_at_the_door(content, SEED)
 	rules.submit(OpenDoor.new(A))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
 	assert_eq(rules.visitor_at_door(), B)
 	assert_true(rules.submit(Choose.new(B, &"choice.b.oil")))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	rules.submit(PassTime.new(100000))
 	assert_eq(rules.visitor_at_door(), &"", "B came back for more oil in this expedition")
 
@@ -183,7 +183,7 @@ func test_a_knock_with_nobody_to_come_brings_no_one() -> void:
 	rules.submit(OpenDoor.new(A))
 	rules.state.visitors[B].place = VisitorInstance.INSIDE
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	rules.submit(PassTime.new(100000))
 	assert_eq(rules.visitor_at_door(), &"")
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), 0)
@@ -198,7 +198,7 @@ func test_strain_and_dark_raise_the_chance() -> void:
 	var rules := ContentFixture.start_at_the_door(content, SEED)
 	assert_almost_eq(rules.knock_chance(), 0.2, 0.0001)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	# One lit road of length 1 strains by strain_per_length (2).
 	assert_almost_eq(rules.knock_chance(), 0.4, 0.0001)
 	rules.state.oil = 0
@@ -257,7 +257,7 @@ func test_whoever_the_carriage_drove_off_from_stays_away_that_expedition() -> vo
 	content.balance().knock_chance = 1.0
 	var rules := ContentFixture.start_at_the_door(content, SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	rules.submit(PassTime.new(100000))
 	assert_eq(rules.visitor_at_door(), &"")
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), 0)
@@ -317,7 +317,7 @@ func _out_on_the_map(chance: float) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(_content(chance), SEED)
 	rules.submit(OpenDoor.new(A))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	return rules
 
 

@@ -14,3 +14,6 @@ extends Resource
 ## How long it is: each length burns BalanceDef.oil_per_length of the lantern's
 ## oil, on the way out and on the way back (card #57).
 @export_range(1, 10) var length: int = 1
+## How long the carriage takes on it, either way, in seconds (card #156). Apart
+## from the length, which is what it costs. Proposal, for the playtest.
+@export_range(1, 300) var seconds: int = 45

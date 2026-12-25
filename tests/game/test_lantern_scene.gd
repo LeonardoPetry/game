@@ -176,7 +176,7 @@ func _take() -> void:
 func _go_to_stop() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	_ride_out()
 	assert_true(Game.rules.can_search_stop())
 
@@ -184,7 +184,7 @@ func _go_to_stop() -> void:
 # The ride's own clock rather than the wall's.
 func _ride_out() -> void:
 	var stage := _main.get_node("WorldView/World/Carriage/Stage") as Stage
-	for frame: int in roundi((Stage.RIDE_SECONDS + 1.0) * 30.0):
+	for frame: int in roundi((Stage.SET_OUT_SECONDS + 1.0) * 30.0):
 		stage._process(1.0 / 30.0)
 		_view()._process(1.0 / 30.0)
 

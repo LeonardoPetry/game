@@ -135,7 +135,7 @@ func _stand_at(node: MapNodeDef) -> void:
 	state.visitors[CLINGING].place = VisitorInstance.ON_ROOF
 	state.next_noise = state.time_of_day + 1000
 	Game.state_changed.emit()
-	for frame: int in roundi((Stage.RIDE_SECONDS + 1.0) / FRAME):
+	for frame: int in roundi((Stage.SET_OUT_SECONDS + 1.0) / FRAME):
 		_view.stage._process(FRAME)
 		_view._process(FRAME)
 	assert_true(_view.halted())

@@ -13,6 +13,7 @@ extends GutTest
 const MAIN_SCENE := "res://game/main.tscn"
 const SEED := 20261217
 const FRAME := 1.0 / 30.0
+const ROAD_SECONDS := 8
 const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 const StopScreen := preload("res://game/stop/stop.gd")
@@ -20,6 +21,7 @@ const KNOCKER := &"visitor.knocker"
 const PERISCOPE := ContentFixture.PERISCOPE
 const LANTERN := ContentFixture.LANTERN
 
+var _clock := 0.0
 var _window: SubViewport
 var _main: Node
 var _stage: Node3D
@@ -57,11 +59,24 @@ func test_a_painting_stands_only_at_a_point_with_a_stop() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	assert_eq(_paintings().size(), 0, "a painting at the gate")
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	_ride_out()
 	assert_eq(_paintings().size(), 1)
 	assert_almost_eq(_paintings()[0].position.z, 0.0, 0.001, "it does not stand in its place")
 	assert_eq(_presence(_layer()), 1.0)
+
+
+# Card #156: the stop comes nearer on the road, with what lies in plain sight on
+# it, and nothing can be done there before the arrival.
+func test_the_stop_ahead_is_seen_and_not_used_from_the_road() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	assert_eq(_paintings().size(), 1)
+	assert_not_null(_find_panel(ContentFixture.FIND_PLAIN), "the find comes out of nowhere at the halt")
+	assert_false(_view.halted())
+	for post: StringName in [RunState.POST_WINDOW, RunState.POST_PERISCOPE, RunState.POST_HATCH]:
+		assert_false((_main.get_node("Posts") as CabinPosts).usable(post), "%s has a use on the road" % post)
 
 
 # Card #108: the painted earth ended in a straight cut on the bare ground, at the
@@ -87,14 +102,14 @@ func test_the_ground_takes_the_stop_s_earth_only_while_the_painting_stands_there
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
 	assert_eq(_earth_there(), 0.0, "the gate has the earth of a stop")
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_set_off(ContentFixture.GATE_NEAR)
 	_step(FRAME)
 	assert_eq(_earth_there(), 0.0, "the earth came before the painting")
 	assert_eq(_bank().get_shader_parameter(&"presence"), 0.0)
 	_ride_out()
 	assert_eq(_earth_there(), 1.0)
 	assert_eq(_bank().get_shader_parameter(&"presence"), 1.0)
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_set_off(ContentFixture.GATE_NEAR)
 	_ride_out()
 	assert_eq(_earth_there(), 0.0, "the earth of the stop left behind stayed")
 
@@ -130,7 +145,7 @@ func test_the_bank_flashes_with_the_ground() -> void:
 func test_two_paintings_on_the_way_both_tone_the_ground() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	_ride_out()
 	var both := 0
 	var left := _view._here
@@ -160,13 +175,13 @@ func test_the_bank_goes_from_the_painting_s_faded_side_down_to_the_ground() -> v
 func test_the_painting_rides_in_with_the_stage() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_set_off(ContentFixture.GATE_NEAR)
 	_step(FRAME)
 	assert_gt(_paintings()[0].position.z, StopView.GONE_AT)
 	assert_eq(_presence(_layer()), 0.0)
 	assert_false(_view.halted())
 	var last := _paintings()[0].position.z
-	for frame: int in roundi(Stage.RIDE_SECONDS / FRAME):
+	for frame: int in ROAD_SECONDS * 30:
 		_step(FRAME)
 		assert_true(_paintings()[0].position.z <= last, "it rode backwards")
 		last = _paintings()[0].position.z
@@ -175,29 +190,35 @@ func test_the_painting_rides_in_with_the_stage() -> void:
 
 func test_the_painting_goes_away_behind_the_carriage() -> void:
 	_go_to_stop()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
-	_step(1.5)
+	_set_off(ContentFixture.GATE_NEAR)
+	for frame: int in 45:
+		_step(FRAME)
 	assert_lt(_paintings()[0].position.z, 0.0)
 	_ride_out()
 	assert_eq(_paintings().size(), 0, "it never goes away")
 
 
-# Another road taken before arriving: the painting turns back from where it was.
-func test_a_road_taken_on_the_way_in_does_not_make_the_painting_jump() -> void:
+# The halt and the road taken right after it: the painting goes on from where it
+# was. No other road can be taken on the way in (card #156).
+func test_the_painting_does_not_jump_at_the_halt_nor_setting_off_again() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
-	for frame: int in roundi(Stage.RIDE_SECONDS * 0.8 / FRAME):
+	_set_off(ContentFixture.GATE_NEAR)
+	for frame: int in ROAD_SECONDS * 30 - 6:
 		_step(FRAME)
 	var before := _paintings()[0].position.z
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.arrive(Game)
+	_step(FRAME)
+	assert_almost_eq(_paintings()[0].position.z, before, Stage.TOP_SPEED * FRAME * 1.1)
+	before = _paintings()[0].position.z
+	_set_off(ContentFixture.GATE_NEAR)
 	_step(FRAME)
 	assert_almost_eq(_paintings()[0].position.z, before, Stage.TOP_SPEED * FRAME * 1.1)
 
 
 func test_going_back_to_the_refuge_takes_the_painting_away() -> void:
 	_go_to_stop()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	Game.submit(ReturnToRefuge.new())
 	assert_eq(_paintings().size(), 0)
 
@@ -209,7 +230,7 @@ func test_the_near_layer_makes_room_on_the_right_only() -> void:
 	assert_eq(_row_presence("Layer0Right"), 0.0)
 	assert_eq(_row_presence("Layer0Left"), 1.0)
 	assert_eq(_row_presence("Layer1Right"), 1.0, "a layer behind the painting went away")
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_set_off(ContentFixture.GATE_NEAR)
 	_ride_out()
 	assert_eq(_row_presence("Layer0Right"), 1.0, "it never came back")
 
@@ -418,12 +439,12 @@ func test_leaving_a_knock_and_the_map_each_lower_the_periscope() -> void:
 	_step(FRAME)
 	assert_eq(Game.rules.state.post, RunState.POST_PERISCOPE, "the map stood the player up")
 	assert_true(_view.periscope_up, "the periscope stayed down after the map")
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	assert_false(_view.periscope_up, "it rode away up")
 	_step(FRAME)
 	assert_eq(Game.rules.state.post, RunState.WALKING, "the player stayed at a periscope with nothing to see")
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	_ride_out()
 	_enter(RunState.POST_PERISCOPE)
 	_knock()
@@ -435,7 +456,7 @@ func test_the_plaque_shows_at_the_window_while_the_carriage_stands_at_a_stop() -
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
 	assert_false(_posts().usable(RunState.POST_WINDOW), "searches at the gate")
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	_set_off(ContentFixture.GATE_NEAR)
 	_step(FRAME)
 	assert_false(_posts().usable(RunState.POST_WINDOW), "searches on the road")
 	_ride_out()
@@ -459,13 +480,14 @@ func test_riding_from_a_stop_to_another_lowers_the_periscope() -> void:
 	_start(defs)
 	_go_to_stop()
 	_enter(RunState.POST_PERISCOPE)
-	Game.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
-	assert_eq(Game.rules.current_stop(), other.id)
+	_set_off(ContentFixture.NEAR_FAR)
+	assert_eq(Game.rules.stop_in_view(), other.id)
 	assert_false(_view.periscope_up)
 	_step(FRAME)
 	assert_eq(_paintings().size(), 2, "one goes away while the other comes")
 	_ride_out()
 	assert_eq(_paintings().size(), 1)
+	assert_eq(Game.rules.current_stop(), other.id)
 
 
 # A knock interrupts the stop (section 7): the player is stood up from the
@@ -583,7 +605,7 @@ func test_the_lantern_goes_to_the_window_and_back_to_its_hook() -> void:
 	Game.submit(SearchStop.new(LANTERN))
 	carriage._process(5.0)
 	assert_almost_eq(lantern.global_position, (carriage.get_node("%LanternWindow") as Node3D).global_position, Vector3.ONE * 0.01)
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	carriage._process(5.0)
 	assert_almost_eq(lantern.global_position, (carriage.get_node("%LanternRest") as Node3D).global_position, Vector3.ONE * 0.01)
 
@@ -662,9 +684,9 @@ func test_a_small_painting_holds_the_lens_still() -> void:
 func test_the_distance_of_a_ride_is_the_sum_of_its_speed() -> void:
 	var sum := 0.0
 	for step: int in 800:
-		sum += Stage.ride_speed((step + 0.5) * 0.01) * 0.01
+		sum += Stage.ride_speed((step + 0.5) * 0.01, 8.0) * 0.01
 		if step % 100 == 99:
-			assert_almost_eq(Stage.ridden((step + 1) * 0.01), sum, 0.001)
+			assert_almost_eq(Stage.ridden((step + 1) * 0.01, 8.0), sum, 0.001)
 
 
 func _start(defs: Array[Resource]) -> void:
@@ -708,7 +730,7 @@ func test_the_cloth_down_closes_the_window_s_post_at_a_stop() -> void:
 func _go_to_stop() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	_ride_out()
 
 
@@ -721,11 +743,25 @@ func _knock() -> void:
 
 
 func _ride_out() -> void:
-	for frame: int in roundi((Stage.RIDE_SECONDS + 1.0) / FRAME):
+	for frame: int in roundi((Stage.SET_OUT_SECONDS + 1.0) / FRAME):
 		_step(FRAME)
 
 
+# A road long enough to be looked at, ridden by _step.
+func _set_off(road_id: StringName) -> void:
+	Game.content.road(road_id).seconds = ROAD_SECONDS
+	assert_true(Game.submit(TravelRoad.new(road_id)))
+	_clock = 0.0
+
+
+# The core's time goes with the frames only on a road, as game/clock.gd does.
 func _step(delta: float) -> void:
+	if Game.rules.on_road():
+		_clock += delta * PassTime.STEPS_PER_SECOND
+		var steps := int(_clock + 0.001)
+		if steps > 0:
+			_clock -= steps
+			Game.submit(PassTime.new(steps))
 	_stage._process(delta)
 	_view._process(delta)
 	_stop._process(delta)

@@ -24,7 +24,7 @@ func test_only_a_point_with_a_stop_is_one() -> void:
 	assert_eq(rules.current_stop(), &"", "a stop at the refuge")
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	assert_eq(rules.current_stop(), &"", "a stop at the gate")
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_eq(rules.current_stop(), STOP)
 
 
@@ -35,9 +35,9 @@ func test_arriving_at_a_stop_checks_its_rules_and_the_gate_does_not() -> void:
 	var rules := Knocks.everyone(ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	assert_eq(rules.state.facts.count(FactTypes.RULE_FIRED), 0, "the gate is no stop")
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_eq(rules.state.facts.count(FactTypes.RULE_FIRED), 1)
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_eq(rules.state.facts.count(FactTypes.RULE_FIRED), 1, "leaving the stop fired its rules")
 
 
@@ -114,8 +114,8 @@ func test_what_the_lightning_showed_lasts_until_the_carriage_leaves() -> void:
 	_flash(rules)
 	rules.submit(PassTime.new(1))
 	assert_eq(rules.finds_shown_by_lightning(), _ids([FLASH]))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_false(rules.lightning_lit_this_visit(), "the last visit's flash still showed")
 	assert_eq(rules.finds_shown_by_lightning(), _ids([]))
 
@@ -126,9 +126,9 @@ func test_a_search_lasts_until_the_carriage_leaves() -> void:
 	var rules := _at_stop()
 	rules.submit(SearchStop.new(LANTERN))
 	assert_true(rules.searched_this_visit(LANTERN))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_false(rules.searched_this_visit(LANTERN), "away from the stop")
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_false(rules.searched_this_visit(LANTERN), "back at the stop")
 	assert_eq(rules.finds_shown_by(LANTERN), _ids([]))
 	assert_eq(_seen(rules), _ids([DARK, TOLD]))
@@ -249,7 +249,7 @@ func _at_stop() -> RunRules:
 
 func _go_to_stop(rules: RunRules) -> void:
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 
 
 # A lightning falls while the player stands at this post.

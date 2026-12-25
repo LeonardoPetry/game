@@ -15,6 +15,8 @@ const DARK_FIND := ContentFixture.FIND_DARK
 const GATE_NEAR := ContentFixture.GATE_NEAR
 const NEAR_FAR := ContentFixture.NEAR_FAR
 const KNOCKER := &"visitor.knocker"
+## The second the fixture's roads take, in minutes: the strain counts it too (#156).
+const ROAD_MINUTE := 1.0 / 60.0
 const SECOND := PassTime.STEPS_PER_SECOND
 
 
@@ -42,7 +44,7 @@ func test_put_out_it_burns_nothing_but_the_roads() -> void:
 	assert_eq(rules.flame(), RunRules.FLAME_OUT)
 	rules.submit(PassTime.new(300 * SECOND))
 	assert_eq(rules.oil_left(), 10)
-	assert_true(rules.submit(TravelRoad.new(GATE_NEAR)))
+	assert_true(Ride.take(rules, GATE_NEAR))
 	assert_eq(rules.oil_left(), 8, "the road burns with the lantern out too (decided on 17/12)")
 	assert_true(rules.submit(LightLantern.new()))
 	assert_true(rules.lantern_burns())
@@ -113,15 +115,15 @@ func test_the_strain_counts_the_roads_and_the_time_out() -> void:
 	assert_eq(rules.expedition_strain(), 0.0)
 	rules.submit(PassTime.new(120 * SECOND))
 	assert_almost_eq(rules.expedition_strain(), 2.0, 0.0001, "1 a minute")
-	rules.submit(TravelRoad.new(GATE_NEAR))
-	assert_almost_eq(rules.expedition_strain(), 5.0, 0.0001, "3 for a length of road")
+	Ride.take(rules, GATE_NEAR)
+	assert_almost_eq(rules.expedition_strain(), 5.0 + ROAD_MINUTE, 0.0001, "3 for a length of road, and its time")
 
 
 # Decided on 18/12 (card #85): burning less oil must not lower the measure that
 # brings the knocks, and a search is only the time it takes.
 func test_the_oil_burned_is_no_strain() -> void:
 	var rules := _out(100)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	var strain := rules.expedition_strain()
 	rules.submit(SearchStop.new(LANTERN))
 	assert_eq(rules.expedition_strain(), strain)
@@ -132,18 +134,18 @@ func test_the_dark_strains_faster_on_the_road_and_standing_still() -> void:
 	rules.submit(PutOutLantern.new())
 	rules.submit(PassTime.new(60 * SECOND))
 	assert_almost_eq(rules.expedition_strain(), 2.0, 0.0001, "a minute in the dark counts double")
-	rules.submit(TravelRoad.new(GATE_NEAR))
-	assert_almost_eq(rules.expedition_strain(), 8.0, 0.0001, "and so does a dark road")
+	Ride.take(rules, GATE_NEAR)
+	assert_almost_eq(rules.expedition_strain(), 8.0 + 2.0 * ROAD_MINUTE, 0.0001, "and so does a dark road")
 	rules.submit(LightLantern.new())
-	rules.submit(TravelRoad.new(NEAR_FAR))
-	assert_almost_eq(rules.expedition_strain(), 11.0, 0.0001, "a lit road after it does not")
+	Ride.take(rules, NEAR_FAR)
+	assert_almost_eq(rules.expedition_strain(), 11.0 + 3.0 * ROAD_MINUTE, 0.0001, "a lit road after it does not")
 
 
 func test_the_road_remembers_whether_it_was_lit() -> void:
 	var rules := _out(100)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(PutOutLantern.new())
-	rules.submit(TravelRoad.new(NEAR_FAR))
+	Ride.take(rules, NEAR_FAR)
 	assert_eq(rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"road": GATE_NEAR, "lit": FactTypes.LIT}), 1)
 	assert_eq(rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"road": NEAR_FAR, "lit": FactTypes.DARK}), 1)
 
@@ -156,9 +158,9 @@ func test_the_dark_makes_the_knock_likelier() -> void:
 		var balance := rules._content.balance()
 		balance.knock_chance = 0.1
 		balance.knock_chance_per_strain = 0.05
-		rules.submit(TravelRoad.new(GATE_NEAR))
-	assert_almost_eq(lit.knock_chance(), 0.1 + 0.05 * 3.0, 0.0001)
-	assert_almost_eq(dark.knock_chance(), (0.1 + 0.05 * 6.0) * 1.5, 0.0001)
+		Ride.take(rules, GATE_NEAR)
+	assert_almost_eq(lit.knock_chance(), 0.1 + 0.05 * (3.0 + ROAD_MINUTE), 0.0001)
+	assert_almost_eq(dark.knock_chance(), (0.1 + 0.05 * (6.0 + 2.0 * ROAD_MINUTE)) * 1.5, 0.0001)
 
 
 # docs/brainstorm.md, "O custo do escuro": in some regions the dark is safer.
@@ -171,8 +173,8 @@ func test_a_region_may_make_the_dark_the_safer_choice() -> void:
 	rules._content.balance().knock_chance = 0.4
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	rules.submit(PutOutLantern.new())
-	rules.submit(TravelRoad.new(GATE_NEAR))
-	assert_almost_eq(rules.expedition_strain(), 1.5, 0.0001)
+	Ride.take(rules, GATE_NEAR)
+	assert_almost_eq(rules.expedition_strain(), 1.5 + 0.5 * ROAD_MINUTE, 0.0001)
 	assert_almost_eq(rules.knock_chance(), 0.2, 0.0001)
 
 
@@ -199,7 +201,7 @@ func test_raising_the_lantern_lights_it() -> void:
 	assert_true(rules.submit(Investigate.new(KNOCKER, LANTERN)))
 	assert_true(rules.lantern_burns(), "raised at a visitor in the dark")
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(PutOutLantern.new())
 	assert_true(rules.submit(SearchStop.new(LANTERN)))
 	assert_true(rules.lantern_lights_stop(), "hung at the window in the dark")
@@ -211,7 +213,7 @@ func test_raising_the_lantern_lights_it() -> void:
 # hung at the window can come down before the carriage leaves.
 func test_the_lantern_comes_down_from_the_window() -> void:
 	var rules := _out(10)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	assert_true(rules.submit(TakeLanternDown.new()))
 	assert_false(rules.lantern_lights_stop())
@@ -225,7 +227,7 @@ func test_the_lantern_comes_down_from_the_window() -> void:
 
 func test_putting_out_the_lantern_at_the_window_darkens_the_stop() -> void:
 	var rules := _out(10)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	assert_true(rules.submit(PutOutLantern.new()))
 	assert_false(rules.lantern_lights_stop())
@@ -238,7 +240,7 @@ func test_putting_out_the_lantern_at_the_window_darkens_the_stop() -> void:
 # in the dark as in the light.
 func test_a_lantern_burnt_dry_at_the_window_still_hangs_there() -> void:
 	var rules := _out(4)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	assert_true(rules.lantern_hangs_at_window())
 	rules.submit(PassTime.new(120 * SECOND))
@@ -254,7 +256,7 @@ func test_a_lantern_burnt_dry_at_the_window_still_hangs_there() -> void:
 # player lets it burn.
 func test_the_last_drop_put_out_is_gone() -> void:
 	var rules := _out(3)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	assert_eq(rules.oil_left(), 0)
 	rules.submit(PassTime.new(60 * SECOND))
@@ -267,9 +269,9 @@ func test_the_last_drop_put_out_is_gone() -> void:
 
 func test_a_road_after_the_last_drop_is_dark() -> void:
 	var rules := _out(3)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
-	rules.submit(TravelRoad.new(NEAR_FAR))
+	Ride.take(rules, NEAR_FAR)
 	assert_false(rules.lantern_burns())
 	assert_eq(rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"lit": FactTypes.DARK}), 1)
 
@@ -285,7 +287,7 @@ func test_the_player_cannot_light_what_an_impostor_put_out() -> void:
 	var balance := rules._content.balance()
 	balance.mischief_chance = 1.0
 	balance.mischief_snuff_share = 1.0
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_false(rules.lantern_burns())
 	assert_false(rules.submit(LightLantern.new()))
 	var oil := rules.oil_left()
@@ -293,7 +295,7 @@ func test_the_player_cannot_light_what_an_impostor_put_out() -> void:
 	assert_eq(rules.oil_left(), oil, "out, it burned")
 	assert_eq(rules.state.steps_dark, 60 * SECOND)
 	balance.mischief_chance = 0.0
-	rules.submit(TravelRoad.new(NEAR_FAR))
+	Ride.take(rules, NEAR_FAR)
 	assert_true(rules.lantern_burns())
 	assert_eq(rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"lit": FactTypes.DARK}), 0, "the next road finds it lit")
 
@@ -310,7 +312,7 @@ func test_an_impostor_finds_no_flame_in_the_player_s_dark() -> void:
 	var balance := rules._content.balance()
 	balance.mischief_chance = 1.0
 	balance.mischief_snuff_share = 1.0
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_eq(rules.state.facts.count(FactTypes.LANTERN_SNUFFED), 0)
 	assert_eq(rules.state.facts.count(FactTypes.OIL_TAKEN), 1)
 	assert_true(rules.submit(LightLantern.new()))
@@ -322,7 +324,7 @@ func test_a_run_from_before_the_oil_field_counts_it_from_its_facts() -> void:
 	var defs := _defs(5)
 	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	var loaded := _as_version_12(defs, rules)
 	assert_eq(loaded.oil_left(), 2, "5, a road of 2 and a search of 1")
@@ -333,7 +335,7 @@ func test_a_run_from_before_the_oil_field_counts_it_from_its_facts() -> void:
 	loaded = _as_version_12(defs, rules)
 	assert_eq(loaded.oil_left(), 0)
 	assert_true(loaded.lantern_burns(), "the last drop went out on load")
-	rules.submit(TravelRoad.new(NEAR_FAR))
+	Ride.take(rules, NEAR_FAR)
 	loaded = _as_version_12(defs, rules)
 	assert_false(loaded.lantern_burns())
 	assert_false(loaded.lantern_lights_stop())
@@ -356,14 +358,14 @@ func test_the_lantern_going_out_leaves_the_rope_held() -> void:
 	(ContentFixture.find(defs, &"balance.door") as BalanceDef).hook_hold_chance = 1.0
 	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	assert_true(rules.submit(PullHook.new(DARK_FIND, 1.0)))
 	assert_eq(rules.held_find(), DARK_FIND)
 	rules.submit(PassTime.new(60 * SECOND))
 	assert_false(rules.lantern_burns())
 	assert_eq(rules.held_find(), DARK_FIND, "the find left the rope as the light went")
-	assert_true(rules.submit(TravelRoad.new(GATE_NEAR)))
+	assert_true(Ride.take(rules, GATE_NEAR))
 	assert_eq(rules.state.facts.count(FactTypes.FIND_LOST, {"find": DARK_FIND}), 1)
 	assert_eq(rules.held_by(), &"")
 
@@ -372,7 +374,7 @@ func test_the_lantern_going_out_leaves_the_rope_held() -> void:
 # is (docs/brainstorm.md, "O que dá para fisgar").
 func test_what_was_seen_is_hooked_after_the_light_goes() -> void:
 	var rules := _out(10)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	rules.submit(PutOutLantern.new())
 	assert_has(rules.finds_to_hook(), DARK_FIND)
@@ -390,7 +392,7 @@ func test_a_blind_search_is_made_again_once_there_is_light() -> void:
 				entry.revealed_by.append(ContentFixture.find(defs, PERISCOPE) as InvestigationDef)
 	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(PutOutLantern.new())
 	assert_true(rules.search_serves(PERISCOPE))
 	rules.submit(SearchStop.new(PERISCOPE))
@@ -408,7 +410,7 @@ func test_a_blind_search_is_made_again_once_there_is_light() -> void:
 # with no oil to light, once a visit is enough.
 func test_a_lantern_taken_down_is_raised_again_while_it_lights() -> void:
 	var rules := _out(10)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_true(rules.search_serves(LANTERN))
 	rules.submit(SearchStop.new(LANTERN))
 	assert_false(rules.search_serves(LANTERN), "it hangs there already")
@@ -438,6 +440,8 @@ func _as_version_12(defs: Array[Resource], rules: RunRules) -> RunRules:
 	data["save_version"] = 12
 	for field: String in ["oil", "oil_steps", "lantern_lit", "lantern_at_window", "last_drop", "steps_out", "steps_dark"]:
 		data["run"].erase(field)
+	# No version before 17 says when a road was taken.
+	data["run"]["facts"] = data["run"]["facts"].filter(func(fact: Dictionary) -> bool: return fact["type"] != String(FactTypes.ROAD_TAKEN))
 	for fact: Dictionary in data["run"]["facts"]:
 		(fact["args"] as Dictionary).erase("lit")
 		(fact["args"] as Dictionary).erase("saw")

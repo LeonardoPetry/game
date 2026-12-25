@@ -300,7 +300,7 @@ func test_the_road_puts_the_hook_away() -> void:
 		else:
 			_at_stop({})
 			_enter_hatch()
-		Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+		Ride.take(Game, ContentFixture.GATE_NEAR)
 		assert_false(_hook.is_out(), "held: %s" % held)
 		assert_true(_seat().current)
 		_ride_out()
@@ -512,7 +512,7 @@ func _at_stop(numbers: Dictionary, searched: bool = true, answer: Command = null
 	_open()
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	_ride_out()
 	if searched:
 		Game.submit(SearchStop.new(LANTERN))
@@ -566,7 +566,7 @@ func _insist_badly() -> void:
 
 
 func _ride_out() -> void:
-	_step_for(Stage.RIDE_SECONDS + 1.0)
+	_step_for(Stage.SET_OUT_SECONDS + 1.0)
 
 
 func _step_for(seconds: float) -> void:

@@ -193,6 +193,8 @@ static func road(id: StringName, from: MapNodeDef, to: MapNodeDef) -> RoadDef:
 	def.id = id
 	def.from = from
 	def.to = to
+	# Short, for the tests that are not about the time on it (card #156).
+	def.seconds = 1
 	return def
 
 

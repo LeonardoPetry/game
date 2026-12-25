@@ -65,6 +65,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - Desde o card #50, a run tem fim: sem expedição sobrando e no refúgio, o comando `SpendLastNight` passa a última noite. Cada impostor que estava no fogo vai para o lugar `lost`, com um humano sorteado entre os que sobraram, e a run grava `run_ended`, sempre o último fato. Daí em diante `RunRules.run_ended()` vale, e o núcleo recusa todo comando, até o tempo. `RunRules.morning()` diz o que foi de cada um que entrou, para a tela (`game/refuge/morning.gd`). O gerador da noite (`RunRngs.NIGHT`) entra no save da versão 16.
 - Desde o card #49, o mundo de cada região (`RegionInstance`) guarda a parada do cerco (`siege_stop`), sorteada no gerador da região quando a região tem um `SiegeDef`, no save da versão 12. Se o cerco já começou e quem espera na multidão não é campo: os dois saem dos fatos (`siege_began`, as recusas da expedição) e do lugar de cada visitante. Um save da versão 11 abre as regiões sem parada sorteada, e as regras a sorteiam quando voltam a sortear a região (ao pegar a run, ou ao entrar nela), como uma run nova com a mesma seed a teria.
 - Desde o card #92 (Proposta do #85, agora no código), o `RunState` guarda o óleo (`oil`, e em `oil_steps` a parte já queimada do ponto em uso), se o jogador quer a lanterna acesa (`lantern_lit`), se ela está pendurada na janela (`lantern_at_window`), se ela queima a última gota (`last_drop`) e o tempo fora desde o refúgio (`steps_out`, com a parte no escuro em `steps_dark`), no save da versão 13. O óleo é campo porque o gasto por tempo não sai dos fatos. Acender, apagar e tirar da janela são comandos (`LightLantern`, `PutOutLantern`, `TakeLanternDown`) e não gravam fato: nenhuma regra pergunta quantas vezes foi. A lanterna que um impostor apagou não é campo: sai do `lantern_snuffed` desta visita, e `LightLantern` é recusado até a próxima estrada. Um save da versão 12 abre com o óleo por contar (`RunState.OIL_NOT_COUNTED`): as regras, que têm o equilíbrio, contam uma última vez a partir dos fatos, como até ali; as estradas dele valem como iluminadas, e o tempo fora começa do zero.
+- Desde o card #156, o `RunState` guarda a estrada em que a carruagem está (`road`, `road_to`, `road_steps`, `road_left` e `road_lit`), no save da versão 17 (seção 17).
 - **Proposta do card #89** (a do #100, ajustada no código): escolher uma opção da conversa na porta é um comando do núcleo (`Choose`) e grava fato; a tela só mostra a fala e as opções que o núcleo devolve. O ponto da conversa não é campo: ele sai dos fatos do encontro (a saudação, e a fala seguinte de cada opção escolhida), o único registro do que foi escolhido. O estado guarda só onde o encontro começa no registro (`VisitorInstance.encounter_from`), no save da versão 10, porque uma opção que não custa paciência não é investigação, e o encontro não pode mais ser contado para trás pelas investigações. Um save da versão 9 recebe a marca na primeira investigação do encontro, onde a conta antiga começava. Descartado: guardar o nó da conversa no estado, uma segunda cópia do que os fatos já dizem.
 
 ## 4. Fatos e regras de consequência
@@ -283,31 +284,32 @@ Antes de abrir a PR de qualquer card de código, conferir:
 
 ## 17. O que a reforma da run muda
 
-**Fora do código até os cards entrarem.** A forma nova da run está em `docs/run.md`. Esta seção fixa os três contratos que ela muda, antes do código, como manda o card #152. Até cada card entrar, valem as seções acima.
+**Fora do código até os cards entrarem** (o da estrada, #156, já entrou). A forma nova da run está em `docs/run.md`. Esta seção fixa os três contratos que ela muda, antes do código, como manda o card #152. Até cada card entrar, valem as seções acima.
 
 **Decidido** (Leonardo, 22/12, card #151): a run pode acabar em derrota no meio, e o mapa deixa de abrir de qualquer lugar. O resto desta seção é **Proposta**.
 
 ### A carruagem na estrada (card #156)
 
-Hoje `TravelRoad` leva a carruagem na hora, e os 8 s da viagem são só da tela. Nada pode acontecer na estrada, nem o Apresentador se aproximar.
+**No código desde o card #156.** Antes dele, `TravelRoad` levava a carruagem na hora, e os 8 s da viagem eram só da tela.
 
-- **Estado:** o `RunState` ganha `road` (o id da estrada; vazio, a carruagem está parada) e `road_left` (quantos passos faltam). Até a chegada, `map_node` continua sendo o ponto de onde ela saiu. O destino não é campo: é a outra ponta da estrada.
-- **Tempo:** `TravelRoad` só começa a viagem, e quem a termina é o `PassTime`. A duração é dado (`RoadDef.seconds`, uns 45 s). O `length` continua sendo o custo em óleo e em medida da expedição. A tela segue o `road_left`, e o `RIDE_SECONDS` sai.
+- **Estado:** o `RunState` guarda `road` (o id da estrada; vazio, a carruagem está parada), `road_to` (o destino), `road_steps` (quantos passos a estrada leva), `road_left` (quantos faltam) e `road_lit` (se a lanterna queimava na partida). Até a chegada, `map_node` continua sendo o ponto de onde ela saiu. O destino e a duração são campos para que uma estrada que o conteúdo mudou termine como começou.
+- **Tempo:** `TravelRoad` só começa a viagem, e quem a termina é o `PassTime`. A duração é dado (`RoadDef.seconds`, 45 s, **Proposta** para o playtest). O `length` continua sendo o custo em óleo e em medida da expedição. A tela segue o progresso do núcleo (`road_progress`, `road_seconds_left`). Só a saída do refúgio, que não é estrada, continua sendo uma viagem de 8 s apenas da tela.
 - **Na estrada, o núcleo recusa** outra `TravelRoad`, `ReturnToRefuge`, `StartNextDay` e tudo o que pede uma parada (buscar, pescar, chamar da multidão ou do teto). A porta e a lanterna funcionam como sempre.
 
 | Na partida | Na chegada |
 | --- | --- |
-| Quem batia fica para trás, e a multidão e o plano do ignorado acabam | `map_node` vira o destino |
-| O óleo do comprimento é gasto | Quem se perde do estribo e as maldades de quem viaja dentro |
-| A batida é sorteada, e pode cair ainda na estrada | O cerco e as regras de `stop_arrive` |
-| Grava `road_taken(road, from, lit)`, fato novo | Grava `road_travelled`, com os argumentos de hoje, antes do resto |
+| Quem batia fica para trás, e a multidão, o plano do ignorado e a batida que ainda não caiu acabam | `map_node` vira o destino |
+| O óleo do comprimento é gasto | Grava `road_travelled`, com os argumentos de sempre, antes do resto |
+| Grava `road_taken(road, from, lit)` | Quem se perde do estribo e as maldades de quem viaja dentro |
+| | A batida é sorteada, e depois vêm o cerco e as regras de `stop_arrive` |
 
-- **Por que dois fatos:** o mapa lê `road_travelled` como "a carruagem chegou lá", e gravá-lo na partida revelaria o destino antes da hora. O que hoje o lê como "partiu" (a lanterna que um impostor apagou e volta a queimar) passa a aceitar os dois, e assim os saves antigos, que não têm `road_taken`, continuam certos.
-- **O escuro da estrada é o da partida** (`lit`), em todos os sorteios dela. Senão, bastaria acender a lanterna no último segundo.
-- **Quem bate na estrada continua à porta na chegada.** Se a chegada começa o cerco, a multidão fecha em volta, e só a batida que ainda não caiu é apagada.
-- **A chegada é mais um vencimento do `PassTime`,** ao lado da batida e do relâmpago, e a última num empate. Como ela pode apagar a lanterna no meio do comando, o óleo passa a ser contado a cada trecho, e não uma vez por comando. Um passo longo continua igual a muitos curtos.
-- **Save:** versão nova. Um save anterior abre com a carruagem parada.
-- **A rever no #156:** uma estrada de 45 s gasta óleo e soma medida duas vezes, pelo comprimento e pelo tempo. Os números do `BalanceDef` foram escolhidos com viagens de 8 s.
+- **A batida continua na chegada.** A primeira versão desta seção a sorteava na partida. Ela só muda quando a batida da primeira estrada entrar, agendada à parte.
+- **Por que dois fatos:** o mapa lê `road_travelled` como "a carruagem chegou lá", e gravá-lo na partida revelaria o destino antes da hora. O que lê "partiu" (a lanterna que um impostor apagou e volta a queimar) aceita os dois, e assim os saves antigos, que não têm `road_taken`, continuam certos.
+- **O escuro da estrada é o da partida** (`road_lit`), em todos os sorteios dela. Senão, bastaria acender a lanterna no último segundo. Uma lanterna que chega sem óleo conta como escura, seja porque a estrada gastou o resto, seja porque alguém o levou.
+- **A parada aparece antes de se chegar a ela.** `stop_in_view`, `plain_finds_in_view` e `crowd_in_view` são só para a tela mostrar a aproximação. Toda regra pergunta por `current_stop`, que é vazio na estrada.
+- **A chegada é mais um vencimento do `PassTime`,** ao lado da batida e do relâmpago, e a última num empate. Como ela pode apagar a lanterna no meio do comando, o óleo é contado a cada trecho, e não uma vez por comando. Um passo longo continua igual a muitos curtos.
+- **Save:** versão 17. Um save anterior abre com a carruagem parada, sem outra chegada. Ela também oficializa `approach_steps` e `watching_steps` (card #174), que entraram sem versão própria: um save da 16 pode tê-los ou não.
+- **A rever no playtest:** a estrada gasta óleo e soma medida duas vezes, pelo comprimento e pelo tempo. Com 45 s, são 2,75 de óleo por trecho aceso de comprimento 1 (2 + 0,75; com os 8 s eram 2,13), numa lanterna de 20, e 2,375 de medida (2 + 0,375; eram 2,07). Os números do `BalanceDef` não mudaram.
 
 **A bifurcação (cards #167 e #168) não pede estado novo.** Ela é um ponto do mapa sem parada, onde a carruagem espera a próxima `TravelRoad`. O tempo corre, e o núcleo nunca escolhe sozinho. O trecho curto até ela é uma estrada de `length` 0, que não gasta óleo, não sorteia batida e não derruba ninguém. Sem isso, cada escolha cobraria duas estradas.
 

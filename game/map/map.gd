@@ -5,7 +5,9 @@
 # what to draw of them. The words are here, on the interface, because on the
 # sheet the world's pixels would eat them. Picking a point a road away
 # hands TravelRoad to the core; at the refuge, setting out hands EnterRegion.
-# Each time the carriage moves the map closes, so the ride on the stage behind
+# On a road (card #156) nothing can be picked, and the carriage's ring goes along
+# it as the core does.
+# Each time the carriage leaves the map closes, so the ride on the stage behind
 # it shows (card #48).
 # Whether a rumor is true is never asked: the note reads the same either way.
 #
@@ -116,6 +118,8 @@ func _process(_delta: float) -> void:
 	if sheet != null:
 		sheet.raised = visible
 		modulate.a = sheet.held_share()
+		if visible and Game.rules != null and Game.rules.on_road() and Game.content != null:
+			sheet.carriage = _along_the_road(Game.rules)
 
 
 # Closed with the question open, the map does not come back up asking it.
@@ -210,12 +214,29 @@ func _show_map(rules: RunRules, map: MapDef) -> void:
 	for road_id: StringName in rules.known_roads(_region):
 		var road := Game.content.road(road_id)
 		var ends := [_stand(road.from), _stand(road.to)]
-		roads.append({"from": ends[0], "to": ends[1], "bend": Vector2(road.bend) if road.bend != Vector2i.ZERO else (ends[0] + ends[1]) * 0.5, "ridden": rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"road": road_id}) > 0})
-	sheet.carriage = carriage
+		roads.append({"from": ends[0], "to": ends[1], "bend": _bend(road), "ridden": rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"road": road_id}) > 0})
+	sheet.carriage = _along_the_road(rules) if rules.on_road() else carriage
 	sheet.paper.roads = roads
 	sheet.paper.slips = slips
 	sheet.paper.names = names
 	sheet.paper.known = known
+
+
+# Where on the sheet the carriage is while it rides, to the unit: the ring is made
+# again each time it moves.
+func _along_the_road(rules: RunRules) -> Vector2:
+	var road := Game.content.road(rules.state.road)
+	if road == null or road.from == null or road.to == null:
+		return Vector2.INF
+	var share := rules.road_progress()
+	if road.from.id != rules.carriage_node():
+		share = 1.0 - share
+	var ends := [_stand(road.from), _stand(road.to)]
+	return MapPaper.along(ends[0], _bend(road), ends[1], share).round()
+
+
+func _bend(road: RoadDef) -> Vector2:
+	return Vector2(road.bend) if road.bend != Vector2i.ZERO else (_stand(road.from) + _stand(road.to)) * 0.5
 
 
 # Where the carriage stands at a place, and its roads end: between the drawing

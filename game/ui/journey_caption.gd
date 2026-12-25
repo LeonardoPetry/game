@@ -118,7 +118,7 @@ func _place() -> void:
 
 
 func _on_fact(fact: Fact) -> void:
-	if fact.type == FactTypes.ROAD_TRAVELLED:
+	if fact.type == FactTypes.ROAD_TAKEN:
 		_stop_aside()
 		if _run != Game.rules:
 			_run = Game.rules

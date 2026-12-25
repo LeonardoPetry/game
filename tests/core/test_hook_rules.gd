@@ -187,7 +187,7 @@ func test_the_hurt_and_the_lost_hook_last_until_the_refuge() -> void:
 	assert_false(torn.can_throw_hook())
 	assert_false(torn.submit(PullHook.new(TOLD, GOOD)))
 	for rules: RunRules in [hurt, torn]:
-		rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+		Ride.take(rules, ContentFixture.GATE_NEAR)
 		assert_true(rules.hand_is_hurt() or not rules.has_hook(), "the road healed it")
 		rules.submit(ReturnToRefuge.new())
 		assert_false(rules.hand_is_hurt())
@@ -240,7 +240,7 @@ func test_who_went_off_with_oil_does_not_follow_the_rope() -> void:
 	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	assert_true(rules.submit(Choose.new(KNOCKER, &"choice.knocker.oil")))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	rules.submit(PullHook.new(DARK, GOOD))
 	assert_eq(rules.held_by(), RunRules.ALIVE)
@@ -275,7 +275,7 @@ func test_whoever_the_rope_brings_takes_the_place_of_the_road_knock() -> void:
 # can never leave the hold behind and find it at another stop.
 func test_leaving_lets_go() -> void:
 	var rules := _held({})
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_eq(_count(rules, FactTypes.FIND_LOST, {"stop": STOP, "find": DARK}), 1)
 	assert_eq(rules.held_by(), &"")
 
@@ -364,7 +364,7 @@ func _db(numbers: Dictionary) -> ContentDB:
 func _at_stop(numbers: Dictionary, run_seed: int = SEED) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(_db(numbers), run_seed)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	return rules
 
 
@@ -389,7 +389,7 @@ func _held_with_visitor(answer: Command) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(ContentFixture.db(defs), SEED)
 	rules.submit(answer)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	rules.submit(PullHook.new(DARK, GOOD))
 	assert_eq(rules.held_by(), RunRules.ALIVE)
@@ -397,8 +397,8 @@ func _held_with_visitor(answer: Command) -> RunRules:
 
 
 func _leave_and_come_back(rules: RunRules) -> void:
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 
 
 func _harm(rules: RunRules) -> int:
@@ -420,7 +420,7 @@ func _held_with_visitors(before: Array, other_answers: Array, numbers: Dictionar
 	for answer: Command in before + other_answers:
 		rules.submit(answer)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	rules.submit(SearchStop.new(LANTERN))
 	rules.submit(PullHook.new(DARK, GOOD))
 	assert_eq(rules.held_by(), RunRules.ALIVE)

@@ -259,7 +259,7 @@ func test_a_loaded_run_goes_on_from_where_the_carriage_stood() -> void:
 	assert_eq(loaded.state.regions[ContentFixture.REGION].rumor_truths, played.state.regions[ContentFixture.REGION].rumor_truths)
 	assert_eq(loaded.revealed_nodes(ContentFixture.REGION), played.revealed_nodes(ContentFixture.REGION))
 	assert_false(loaded.can_return_to_refuge())
-	assert_true(loaded.submit(TravelRoad.new(ContentFixture.NEAR_FAR)))
+	assert_true(Ride.take(loaded, ContentFixture.NEAR_FAR))
 
 
 # A run saved before the map (#54): it loads at the refuge, with no region
@@ -331,7 +331,7 @@ func _run_on_the_map(content: ContentDB) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(content, BIG_SEED)
 	rules.submit(HearRumor.new(ContentFixture.RUMOR_FAR))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	return rules
 
 
@@ -396,7 +396,7 @@ func test_stop_values_outside_their_shape_are_rejected() -> void:
 func _run_at_a_stop(content: ContentDB) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(content, 20261217)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	rules.submit(SearchStop.new(ContentFixture.LANTERN))
 	return rules
 
@@ -1037,6 +1037,7 @@ func test_a_version_12_run_leaves_its_oil_to_be_counted_and_its_roads_lit() -> v
 	for field: String in ["oil", "oil_steps", "lantern_lit", "lantern_at_window", "last_drop", "steps_out", "steps_dark"]:
 		assert_true((data["run"] as Dictionary).erase(field), field)
 	var roads := 0
+	data["run"]["facts"] = data["run"]["facts"].filter(func(fact: Dictionary) -> bool: return fact["type"] != String(FactTypes.ROAD_TAKEN))
 	for fact: Dictionary in data["run"]["facts"]:
 		roads += int((fact["args"] as Dictionary).erase("lit"))
 	assert_gt(roads, 0, "the run travelled no road")
@@ -1102,3 +1103,78 @@ func test_lantern_values_outside_their_shape_are_rejected() -> void:
 	for fact: Dictionary in unlit["run"]["facts"]:
 		(fact["args"] as Dictionary).erase("lit")
 	assert_null(RunSave.from_text(var_to_str(unlit)), "a road that does not say whether it was lit")
+
+
+# Card #156: a run saved on the road goes on from there, to the same arrival.
+func test_a_run_saved_on_the_road_arrives_as_one_never_saved() -> void:
+	var content := _map_content()
+	(content.road(ContentFixture.GATE_NEAR)).seconds = 6
+	var played := RunRules.start(content, BIG_SEED)
+	played.submit(EnterRegion.new(ContentFixture.REGION))
+	played.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	played.submit(PassTime.new(25))
+	var back := RunSave.from_text(RunSave.to_text(played.state))
+	assert_not_null(back)
+	if back == null:
+		return
+	assert_eq(var_to_str(back.to_dict()), var_to_str(played.state.to_dict()))
+	var loaded := RunRules.new(content, back)
+	assert_true(loaded.on_road())
+	assert_almost_eq(loaded.road_progress(), 25.0 / 60.0, 0.0001)
+	for rules: RunRules in [played, loaded]:
+		rules.submit(PassTime.new(300))
+		assert_eq(rules.state.facts.count(FactTypes.ROAD_TRAVELLED), 1)
+		assert_eq(rules.carriage_node(), ContentFixture.NEAR)
+	assert_eq(var_to_str(loaded.state.to_dict()), var_to_str(played.state.to_dict()))
+
+
+# Two saves of version 16 are out there: from before the wheel's times (#174) and
+# from after. Both open standing where they were, with nothing to arrive at.
+func test_a_version_16_run_opens_standing_at_its_point() -> void:
+	for wheel: bool in [false, true]:
+		var data: Dictionary = str_to_var(RunSave.to_text(_run_on_the_map(_map_content()).state))
+		data["save_version"] = 16
+		data["run"]["facts"] = data["run"]["facts"].filter(func(fact: Dictionary) -> bool: return fact["type"] != String(FactTypes.ROAD_TAKEN))
+		for field: String in ["road", "road_to", "road_steps", "road_left", "road_lit"]:
+			assert_true((data["run"] as Dictionary).erase(field), field)
+		data["run"]["approach_steps"] = 40
+		data["run"]["watching_steps"] = 7
+		if not wheel:
+			data["run"].erase("approach_steps")
+			data["run"].erase("watching_steps")
+		var back := RunSave.from_text(var_to_str(data))
+		assert_not_null(back)
+		if back == null:
+			continue
+		assert_eq([back.approach_steps, back.watching_steps], [40, 7] if wheel else [0, 0])
+		var rules := RunRules.new(_map_content(), back)
+		var node := rules.carriage_node()
+		var arrivals := back.facts.count(FactTypes.ROAD_TRAVELLED)
+		assert_false(rules.on_road())
+		rules.submit(PassTime.new(1000))
+		assert_eq(rules.carriage_node(), node)
+		assert_eq(back.facts.count(FactTypes.ROAD_TRAVELLED), arrivals)
+
+
+func test_a_road_that_cannot_be_is_rejected() -> void:
+	var rules := RunRules.start(_map_content(), BIG_SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	var standing := RunSave.to_text(rules.state)
+	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	var riding := RunSave.to_text(rules.state)
+	assert_not_null(RunSave.from_text(riding))
+	var cases: Array[Array] = [
+		[riding, "road", ""], [riding, "road", 3], [riding, "road_to", ""], [riding, "road_to", String(ContentFixture.GATE)],
+		[riding, "road_left", 0], [riding, "road_left", -1], [riding, "road_left", 11], [riding, "road_left", 1.5],
+		[riding, "road_steps", RunSave.MOST_TIME_OF_DAY + 1], [riding, "road_lit", 1],
+		[standing, "road", "road.test.gate_near"], [standing, "road_to", "map_node.test.near"],
+		[standing, "road_left", 5], [standing, "road_steps", 5], [standing, "road_lit", true],
+	]
+	for case: Array in cases:
+		var data: Dictionary = str_to_var(case[0])
+		data["run"][case[1]] = case[2]
+		assert_null(RunSave.from_text(var_to_str(data)), "%s = %s was accepted" % [case[1], case[2]])
+	for field: String in ["road", "road_to", "road_steps", "road_left", "road_lit", "approach_steps", "watching_steps"]:
+		var data: Dictionary = str_to_var(riding)
+		data["run"].erase(field)
+		assert_null(RunSave.from_text(var_to_str(data)), "%s missing was accepted" % field)

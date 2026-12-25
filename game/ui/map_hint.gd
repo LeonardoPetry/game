@@ -2,8 +2,8 @@
 # is a key, not a post (docs/brainstorm.md, "Andar pela cabine e os postos"), so
 # once the door is empty and the carriage stands at no stop the sight lights on
 # nothing, and walking was all a player could find. Not while a use is coming on
-# its own: a visitor still going from the door, or the ride to a stop, whose
-# window takes the player when the carriage halts.
+# its own: a visitor still going from the door, or a road (card #156), on which
+# the map has nothing to pick.
 # It names the key of map_toggle for the device in use
 # (game/ui/input_prompts.gd): "[M] Abrir o mapa", or View on a controller.
 # In the lower left corner, and only until the map is opened once: in the sight's
@@ -42,6 +42,6 @@ func _nothing_to_do() -> bool:
 		return false
 	if posts.walker.outside():
 		return false
-	if door.call(&"shows_visitor") or rules.can_search_stop():
+	if door.call(&"shows_visitor") or rules.can_search_stop() or rules.on_road():
 		return false
 	return not posts.any_post_usable()

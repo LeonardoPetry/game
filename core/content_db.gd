@@ -464,6 +464,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: it bends at %s, outside the 640×400 sheet" % [road_def.id, road_def.bend])
 		if road_def.length < 1:
 			problems.append("%s: length below one" % road_def.id)
+		if road_def.seconds < 1:
+			problems.append("%s: it takes less than a second" % road_def.id)
 		if road_def.from == null or road_def.to == null:
 			problems.append("%s: it needs a point at each end" % road_def.id)
 		elif road_def.from.id == road_def.to.id:

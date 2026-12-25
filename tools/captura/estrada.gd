@@ -23,13 +23,21 @@ var _camera: Camera3D
 
 
 func _initialize() -> void:
-	create_timer(100.0).timeout.connect(quit.bind(1))
+	# By the wall clock: a road takes 45 s of the game's (card #156).
+	create_timer(100.0, true, false, true).timeout.connect(quit.bind(1))
 	_run.call_deferred()
 
 
 func _submit(command: String, args: Array) -> void:
 	if not root.get_node("Game").submit(load("res://core/commands/%s.gd" % command).callv("new", args)):
 		push_error("captura: o comando %s foi recusado" % command)
+
+
+# The road under way, to its end (card #156).
+func _arrive() -> void:
+	while root.get_node("Game").rules.on_road():
+		await process_frame
+	await create_timer(0.5).timeout
 
 
 func _shot(name: String, at: Vector3, yaw: float, pitch: float, fov: float) -> void:
@@ -71,9 +79,9 @@ func _run() -> void:
 	_camera.near = 0.05
 	_camera.far = 400.0
 	world.add_child(_camera)
-	# The rides go four times as fast: only the pictures matter here.
+	# The rides go eight times as fast: only the pictures matter here.
 	_submit("enter_region", [&"region.feira"])
-	Engine.time_scale = 4.0
+	Engine.time_scale = 8.0
 	await create_timer(8.5).timeout
 	if args[1] == "estrada":
 		Engine.time_scale = 1.0
@@ -84,7 +92,9 @@ func _run() -> void:
 		await create_timer(3.5).timeout
 		await _shot("4_andando", Vector3(0.85, 1.2, 0.17), -75.0, 0.0, 70.0)
 		# Where someone stands far off, and where a mask lies by the ruts.
-		await create_timer(5.0).timeout
+		Engine.time_scale = 8.0
+		await _arrive()
+		Engine.time_scale = 1.0
 		var stage: Node = root.find_child("RoadView", true, false).get_parent()
 		for spot: Array in [["5_vulto", 31.0, -0.95, 75.0, 0.0], ["6_mascara", 33.0, -0.95, 90.0, -18.0], ["7_vulto", 124.0, 0.95, -105.0, 0.0]]:
 			stage.traveled = spot[1]
@@ -94,7 +104,7 @@ func _run() -> void:
 		return
 	for road: String in ROUTES[args[1]]:
 		_submit("travel_road", [StringName("road.feira." + road)])
-		await create_timer(8.5).timeout
+		await _arrive()
 	Engine.time_scale = 1.0
 	await _shot("1_janela", Vector3(1.0, 1.2, 0.42), -56.0, -8.0, 42.0)
 	await _shot("2_cabine", Vector3(0.8, 1.2, 0.45), -65.0, 0.0, 70.0)

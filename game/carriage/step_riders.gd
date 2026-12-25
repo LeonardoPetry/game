@@ -3,9 +3,10 @@
 # right side ahead of the window, so the right window sees them at the left edge
 # of the stop's view, half behind the window's post, and the stop stays in
 # sight. Each is the portrait of the door, cut at the waist, turned toward the
-# window, dim as the night outside. Whoever a road loses is simply not there
-# any more: the player notices only by looking, which is the point for the
-# impostor who lets go without a sound.
+# window, dim as the night outside. A road loses them as the carriage arrives
+# (card #156), when the player may be at the window: the human falls out of
+# sight, and the impostor, who lets go without a sound, is gone once nobody
+# looks, so the player notices only by looking again.
 # It reconciles with the core on every state change (RunRules.travellers), not
 # on facts, so a run loaded or started anew shows what its state says.
 # Decoration (docs/arquitetura.md, section 6): it touches no rule and draws from
@@ -30,14 +31,33 @@ const FACING := Vector3(1.0, 1.2, 0.42)
 ## The night's light on them, a little under the stop painting's:
 ## brighter, they stood out of the painting like cut-outs.
 const NIGHT := Color(0.5, 0.5, 0.55)
+## How long whoever falls takes to be gone from the window, in seconds.
+const FALL_SECONDS := 0.7
+## Metres per second, each second.
+const FALL_SPEED_UP := 9.8
 
 var _shown: Array[StringName] = []
 var _figures: Dictionary[StringName, MeshInstance3D] = {}
+# Those the road lost in sight: the figure to the seconds it has been falling, or
+# to -1 for one who waits for the player to look away.
+var _lost: Dictionary[MeshInstance3D, float] = {}
+var _run: RunRules
 
 
 func _ready() -> void:
 	Game.state_changed.connect(_refresh)
 	_refresh()
+
+
+func _process(delta: float) -> void:
+	for figure: MeshInstance3D in _lost.keys():
+		if _lost[figure] >= 0.0:
+			var before := _lost[figure]
+			_lost[figure] += delta
+			figure.position.y -= FALL_SPEED_UP * 0.5 * (pow(_lost[figure], 2.0) - pow(before, 2.0))
+		if _lost[figure] >= FALL_SECONDS or not _in_view(figure):
+			_lost.erase(figure)
+			figure.queue_free()
 
 
 ## Who is shown holding the step, in the core's order.
@@ -57,17 +77,51 @@ func _refresh() -> void:
 	var riding: Array[StringName] = []
 	if Game.rules != null:
 		riding = Game.rules.travellers(VisitorInstance.ON_STEP)
-	if riding == _shown:
+	var same_run := _run == Game.rules
+	_run = Game.rules
+	if riding == _shown and same_run:
 		return
-	for figure: MeshInstance3D in _figures.values():
-		figure.queue_free()
-	_figures.clear()
+	# Whoever stays does not move to the place of the one who was lost.
+	var stay := same_run and visible and riding.all(func(id: StringName) -> bool: return id in _shown)
+	if not stay:
+		_clear()
+	for visitor_id: StringName in _figures.keys():
+		if visitor_id in riding:
+			continue
+		var figure := _figures[visitor_id]
+		_figures.erase(visitor_id)
+		var visitor: VisitorInstance = Game.rules.state.visitors.get(visitor_id)
+		if visitor != null and visitor.place == VisitorInstance.LOST and _in_view(figure):
+			var fell := Game.rules.state.facts.count(FactTypes.VISITOR_FELL, {"visitor": visitor_id}) > 0
+			_lost[figure] = 0.0 if fell else -1.0
+		else:
+			figure.queue_free()
 	_shown = riding
+	if stay:
+		return
 	for index: int in mini(_shown.size(), SPOTS.size()):
 		var figure := _figure(_shown[index], SPOTS[index])
 		if figure != null:
 			_figures[_shown[index]] = figure
 			add_child(figure)
+
+
+func _clear() -> void:
+	for figure: MeshInstance3D in _figures.values() + _lost.keys():
+		figure.queue_free()
+	_figures.clear()
+	_lost.clear()
+
+
+func _in_view(figure: MeshInstance3D) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	var half := (figure.mesh as QuadMesh).size * 0.5
+	for corner: Vector2 in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		if camera.is_position_in_frustum(figure.global_transform * Vector3(corner.x * half.x, corner.y * half.y, 0.0)):
+			return true
+	return false
 
 
 func _figure(visitor_id: StringName, spot: Vector3) -> MeshInstance3D:
