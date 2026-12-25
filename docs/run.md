@@ -120,7 +120,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 ## 5. A fome da carruagem
 
-**Decidido:** a fome e dois enxertos entram no protótipo, depois que o trecho de teste passar (#155). Dá para alimentar a carruagem com uma pessoa.
+**Decidido:** a fome e dois enxertos entram no protótipo, sem esperar o trecho de teste (#210). Dá para alimentar a carruagem com uma pessoa.
 
 **Proposta** (#163):
 
@@ -245,7 +245,7 @@ O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máxi
 
 ## 9. A ordem de construção
 
-**Decidido:** as etapas 2 e 3 só começam se o trecho de teste passar (#155).
+**Decidido** (Leonardo, 25/12, [#210](https://trello.com/c/wPyDxOpG)): as etapas 2 e 3 estão liberadas. Substitui "só começam se o trecho de teste passar" (#155). Os dois autores já jogaram o trecho vezes demais para dizer se ele dá medo, e quem responde é o playtest, com gente de fora. O risco aceito é construir em cima de um Apresentador que talvez não assuste.
 
 | Etapa | O que entra | Cards |
 | --- | --- | --- |
@@ -254,7 +254,7 @@ O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máxi
 | 2. Carruagem | A fome, os dois enxertos e a trilha que acelera | #163 a #165, #182, #185 |
 | 3. A run inteira | Mapas, bifurcação, cartaz, as três expedições, o teatro e os finais | #166 a #183 |
 
-**Congelado até o teste passar (Decidido):** as cenas da manhã, o uso dos móveis e a tela de título. A estrada e as paradas em 3D (#184) **não** congelam.
+**Congelado até o playtest da run inteira (#183) (Decidido; era até o trecho passar, #210):** as cenas da manhã, o uso dos móveis e a tela de título. A estrada e as paradas em 3D (#184) **não** congelam.
 
 **Gente de fora em cada etapa (Proposta, #191).** Os dois autores já conhecem as regras e o trecho, e cada pessoa só joga pela primeira vez uma vez. Os 10 a 12 amigos se dividem, um por vez e sem explicação:
 
@@ -265,7 +265,7 @@ O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máxi
 | Fim da etapa 2 | 2 | A fome é uma decisão ou uma taxa? |
 | A run inteira (#183) | os outros | Dizem o objetivo sem ajuda? Contam uma decisão que doeu e um medo específico? Querem jogar de novo? |
 
-Quem é de fora precisa de um executável com uma tela mínima de começar e o volume. O projeto ainda não tem exportação configurada, e a tela de título segue congelada até o trecho passar.
+Quem é de fora precisa de um executável com uma tela mínima de começar e o volume. O projeto ainda não tem exportação configurada, e essa tela mínima não é a tela de título, que segue congelada (acima).
 
 **Duração:** de 35 a 45 minutos por run é um orçamento de tempo, ainda não medido. Quem mede é o playtest da run inteira (#183).
 
