@@ -238,6 +238,124 @@ func test_who_holds_the_door_stops_and_answers_nothing() -> void:
 
 
 func test_a_held_rope_is_there_afterwards_as_it_was() -> void:
+	var view := _hold_a_rope()
+	_reach()
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+	assert_true(view.hook().covered)
+	assert_eq(get_viewport().get_camera_3d() == view.hook().get_node("Lens"), false)
+	_be_quiet()
+	_press(&"interact")
+	_scene().advance(TakenScene.END + 0.1)
+	assert_eq(Game.rules.held_by(), RunRules.SNAG)
+	_posts()._process(FRAME)
+	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
+	assert_eq(view.hook().phase, HookView.Phase.HELD)
+
+
+# REGRESSÃO — review of #160: the rope's struggle ended in the frame he came in, the
+# core refused it and the screen dropped the find.
+func test_a_struggle_that_ends_as_he_comes_is_not_lost() -> void:
+	var hook := _hold_a_rope().hook()
+	Game.rules.state.pursuit.come(1)
+	Game.submit(PassTime.new(1))
+	# The tug begins with the first pull and lasts four seconds.
+	hook._play.step(RopePlay.LONGEST_STEP, true)
+	for tenth: int in 60:
+		hook._process(RopePlay.LONGEST_STEP)
+	assert_eq(hook.phase, HookView.Phase.HELD)
+	assert_eq(Game.rules.held_by(), RunRules.SNAG)
+
+
+# REGRESSÃO — review of #160: a frame of 15 s took him to the carriage and ran his
+# patience out at once, and the run ended with the list never seen.
+func test_a_long_frame_never_chooses_for_the_player() -> void:
+	_ride({A: IN})
+	Game.rules.state.pursuit.come(50)
+	_clock().advance(15.0)
+	assert_true(Game.rules.ringmaster_waits())
+	assert_eq(Game.rules.ringmaster_patience(), 1.0)
+	_clock().advance(15.0)
+	assert_gt(Game.rules.ringmaster_patience(), 0.9)
+	for frame: int in 300:
+		_clock().advance(FRAME)
+	assert_true(Game.rules.run_ended(), "he waits for ever")
+
+
+# REGRESSÃO — review of #160: the plank answered on the release, so a press of the
+# quiet moment, let go after it, gave somebody away.
+func test_a_press_of_the_quiet_moment_let_go_later_points_at_nobody() -> void:
+	_ride({A: IN})
+	_reach()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.physical_keycode = KEY_ENTER
+	key.pressed = true
+	get_viewport().push_input(key, true)
+	_be_quiet()
+	var up := key.duplicate() as InputEventKey
+	up.pressed = false
+	get_viewport().push_input(up, true)
+	assert_true(Game.rules.ringmaster_waits())
+	assert_eq(_place(A), IN)
+	get_viewport().push_input(key, true)
+	assert_eq(_place(A), VisitorInstance.LOST, "Enter points at nobody")
+
+
+# REGRESSÃO — review of #160: a caption already up lay over the list, and those
+# waiting came after it.
+func test_no_caption_lies_over_the_list() -> void:
+	_ride({A: IN, B: IN})
+	Game.rules.state.facts.record(FactTypes.RINGMASTER_TOOK, 1, {"visitor": C, "place": IN})
+	Game.fact_recorded.emit(Fact.new(FactTypes.VISITOR_FELL, 1, {"visitor": C}))
+	Game.fact_recorded.emit(Fact.new(FactTypes.SIEGE_BEGAN, 1, {}))
+	assert_eq(_caption().text, JourneyCaption.SCREAM_KEY)
+	_reach()
+	_caption().wear(60.0)
+	assert_false(_caption().visible)
+	_be_quiet()
+	_press(&"interact")
+	assert_true(_caption().visible)
+	assert_string_contains(_caption().text, "visitor.a.name")
+	_caption().wear(60.0)
+	assert_eq(_caption().text, JourneyCaption.SCREAM_KEY, "what waited was lost")
+	_caption().wear(60.0)
+	assert_eq(_caption().text, JourneyCaption.SIEGE_KEY)
+
+
+# REGRESSÃO — review of #160: the one taken from the step held on to it in sight
+# until the player looked away.
+func test_who_is_taken_from_the_step_goes_with_the_light() -> void:
+	_ride({B: STEP})
+	Game.rules.state.facts.record(FactTypes.RINGMASTER_TOOK, 1, {"visitor": C, "place": IN})
+	var step := _carriage().get_node("StepRiders") as StepRiders
+	var camera := Camera3D.new()
+	step.add_child(camera)
+	camera.position = Vector3(1.0, 1.2, 0.42)
+	camera.look_at(step.to_global(StepRiders.SPOTS[0] + Vector3.UP * 0.7))
+	_reach()
+	camera.make_current()
+	var figure := step.figure_of(B)
+	_be_quiet()
+	_press(&"interact")
+	assert_eq(_place(B), VisitorInstance.LOST)
+	assert_false(figure.is_queued_for_deletion(), "gone before the dark")
+	step._process(FRAME)
+	assert_true(figure.is_queued_for_deletion(), "still there in the dark")
+
+
+# REGRESSÃO — review of #160: he may come with the player at the road's post, and the
+# way of the hand, laid to the eyes still there, ended at the door.
+func test_the_hand_comes_as_near_to_who_was_watching_the_road() -> void:
+	_ride({A: IN})
+	_walker().global_position = Vector3(0.0, 0.0, 0.9)
+	_walker().eyes.global_position = _carriage().to_global(Vector3(0.0, 1.5, -0.62))
+	_scene().ask(1.0)
+	_scene().advance(5.0)
+	var head := _carriage().to_local(_walker().head().origin)
+	assert_lt(_scene().hand_at().distance_to(head), 0.8)
+
+
+func _hold_a_rope() -> StopView:
 	_ride({A: IN})
 	Ride.take(Game, ContentFixture.GATE_NEAR)
 	Game.rules.state.next_knock = RunState.NO_KNOCK
@@ -250,17 +368,7 @@ func test_a_held_rope_is_there_afterwards_as_it_was() -> void:
 	_posts()._process(FRAME)
 	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
 	assert_eq(view.hook().phase, HookView.Phase.HELD)
-	_reach()
-	assert_eq(Game.rules.state.post, RunState.WALKING)
-	assert_true(view.hook().covered)
-	assert_eq(get_viewport().get_camera_3d() == view.hook().get_node("Lens"), false)
-	_be_quiet()
-	_press(&"interact")
-	_scene().advance(TakenScene.END + 0.1)
-	assert_eq(Game.rules.held_by(), RunRules.SNAG)
-	_posts()._process(FRAME)
-	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
-	assert_eq(view.hook().phase, HookView.Phase.HELD)
+	return view
 
 
 func test_pointing_at_nobody_ends_on_the_players_own_page() -> void:

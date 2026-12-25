@@ -169,7 +169,9 @@ func _process(delta: float) -> void:
 	_let_up = _let_up or not Input.is_action_pressed(&"hook_pull")
 	if _awaiting_halt and not covered and _view.halted():
 		_refresh()
-	if covered or not is_out():
+	# The core refuses the rope while the Apresentador waits (card #160), and a refusal
+	# reads here as the hook put away: PointOutScreen gets the player up this same frame.
+	if covered or not is_out() or (Game.rules != null and Game.rules.ringmaster_waits()):
 		return
 	_clock += delta
 	match phase:

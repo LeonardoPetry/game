@@ -280,8 +280,10 @@ func _hold_out_the_hand(delta: float) -> void:
 		_turn_eyes(delta, _hand.position + Vector3.DOWN * OVER_THE_LIST)
 
 
+# To the head and not the eyes: he may come with them still on their way back from a
+# post by the door, and the hand would have nowhere left to come.
 func _lay_the_way_to_the_player() -> void:
-	var eyes := _carriage.to_local(walker.eyes.global_position)
+	var eyes := _carriage.to_local(walker.head().origin)
 	var to := eyes + (THROUGH_AJAR - eyes).normalized() * SHORT_OF_EYES + Vector3.DOWN * UNDER_EYES
 	to.z = maxf(to.z, THROUGH_AJAR.z + 0.1)
 	_way.clear_points()

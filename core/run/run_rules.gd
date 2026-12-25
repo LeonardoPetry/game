@@ -612,10 +612,18 @@ func pages_of(said: LineDef, visitor_id: StringName) -> Array[String]:
 ## Whom a visitor at the door may say they already buried (card #194): someone who
 ## rides on the bench and has a mania to tell of, the first in id order; an impostor
 ## goes for a human when there is one. &"" with nobody to accuse. It never says
-## what the accused is.
+## what the accused is. Whoever the Apresentador took since this visitor knocked still
+## counts (card #160): the accused does not change in the middle of a talk.
 func accused_by(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
-	var riding := travellers(VisitorInstance.INSIDE).filter(func(id: StringName) -> bool: return id != visitor_id and _mania_told(id, false) != "")
+	var riding := travellers(VisitorInstance.INSIDE)
+	if visitor != null and visitor.place == VisitorInstance.OUTSIDE and visitor.encounter_from != VisitorInstance.NOT_YET:
+		var entries := state.facts.entries()
+		for i: int in range(visitor.encounter_from, entries.size()):
+			if entries[i].type == FactTypes.RINGMASTER_TOOK and entries[i].matches({"place": VisitorInstance.INSIDE}):
+				riding.append(StringName(entries[i].args["visitor"]))
+		riding.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	riding = riding.filter(func(id: StringName) -> bool: return id != visitor_id and _mania_told(id, false) != "")
 	if riding.is_empty():
 		return &""
 	if visitor != null and visitor.nature == VisitorInstance.IMPOSTOR:

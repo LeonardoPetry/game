@@ -92,6 +92,7 @@ func _waits() -> bool:
 func _open() -> void:
 	posts.leave(true)
 	map.hide()
+	caption.wait_for_him()
 	_quiet = QUIET_SECONDS
 	show()
 	_write()
@@ -132,6 +133,8 @@ func _row(visitor_id: StringName) -> Control:
 	who.name = "Who"
 	who.text = Game.content.visitor(visitor_id).name_key
 	who.size_flags_horizontal = SIZE_EXPAND_FILL
+	# On the press: one made in the quiet moment and let go after it points at nobody.
+	who.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	who.pressed.connect(_on_pressed.bind(visitor_id))
 	row.add_child(who)
 	var where := Label.new()

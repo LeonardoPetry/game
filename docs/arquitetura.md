@@ -349,6 +349,8 @@ Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. S
 - **`PointOut(visitor)`** põe a pessoa em `lost`, grava `ringmaster_took(visitor, place)` e abre a trégua. O fato é o único registro de quem ele tem, para a plateia do teatro; a expedição é a do `region_entered` anterior.
 - **Sem ninguém a bordo, ou se a paciência acaba, ele leva o jogador:** `run_ended(player_taken)`. O último passo ainda é do jogador: a escolha vale enquanto falta um passo, e o `PassTime` que gasta esse passo termina a run.
 - **A tela** (`game/ui/point_out.gd`) abre pelo estado, então um save no meio da escolha abre nela. A cena da captura dispara pelo fato, então não toca de novo ao carregar. Só a primeira captura da run toma a câmera, e o relógio espera a cena; as outras são um apagão breve.
+- **Um quadro longo não escolhe pelo jogador** (`game/clock.gd`): o quadro em que ele chega acaba ali, e cada quadro durante a espera gasta no máximo 0,25 s da paciência. O núcleo segue sem saber de quadros.
+- **Quem batia e acusava alguém do banco** continua falando da mesma pessoa, mesmo que ele a leve no meio da conversa (`accused_by`).
 - **Save:** versão 19. Um `run_ended` antigo, sem o argumento, vira `last_night`.
 
 Descartado: uma lista de perdidos no `RunState`, que repetiria o que o fato já diz.

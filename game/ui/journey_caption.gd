@@ -54,6 +54,8 @@ const BENCH_DELAY := 1.8
 var _bench_delay := 0.0
 var _bench_voice: VisitorVoice
 var _speaking := false
+# The run in which the Apresentador waits, with every caption held until he has gone.
+var _held_in: RunRules
 var _heard: Array[StringName] = []
 var _run: RunRules
 
@@ -106,8 +108,19 @@ func step_aside(map_open: bool) -> void:
 	_place()
 
 
+## He waits to be pointed whom he takes, in a list where this one is read: what it
+## was saying and what comes meanwhile are read once somebody went.
+func wait_for_him() -> void:
+	_stop_aside()
+	if visible:
+		visible = false
+		_waiting.push_front(text)
+	_held_in = Game.rules
+
+
 ## Says who went with the Apresentador, before anything else that waits to be read.
 func tell_taken(visitor_id: StringName) -> void:
+	_held_in = null
 	var def := Game.content.visitor(visitor_id) if Game.content != null else null
 	if def != null:
 		visible = false
@@ -130,6 +143,8 @@ func _place() -> void:
 
 
 func _on_fact(fact: Fact) -> void:
+	if fact.type == FactTypes.RUN_ENDED:
+		_waiting.clear()
 	if fact.type == FactTypes.ROAD_TAKEN:
 		_stop_aside()
 		if _run != Game.rules:
@@ -187,7 +202,7 @@ func _stop_aside() -> void:
 
 
 func _show(key: String) -> void:
-	if visible:
+	if visible or (_held_in != null and _held_in == Game.rules):
 		_waiting.append(key)
 		return
 	text = key

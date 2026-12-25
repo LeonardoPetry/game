@@ -35,11 +35,14 @@ const NIGHT := Color(0.5, 0.5, 0.55)
 const FALL_SECONDS := 0.7
 ## Metres per second, each second.
 const FALL_SPEED_UP := 9.8
+const LETS_GO := -1.0
+## The Apresentador has them (card #160): gone with the light, looked at or not.
+const TAKEN := -2.0
 
 var _shown: Array[StringName] = []
 var _figures: Dictionary[StringName, MeshInstance3D] = {}
-# Those the road lost in sight: the figure to the seconds it has been falling, or
-# to -1 for one who waits for the player to look away.
+# Those lost in sight: the figure to the seconds it has been falling, or to
+# LETS_GO for one who waits for the player to look away, or to TAKEN.
 var _lost: Dictionary[MeshInstance3D, float] = {}
 var _run: RunRules
 
@@ -55,7 +58,8 @@ func _process(delta: float) -> void:
 			var before := _lost[figure]
 			_lost[figure] += delta
 			figure.position.y -= FALL_SPEED_UP * 0.5 * (pow(_lost[figure], 2.0) - pow(before, 2.0))
-		if _lost[figure] >= FALL_SECONDS or not _in_view(figure):
+		var in_the_dark := _lost[figure] == TAKEN and owner != null and bool(owner.get(&"blackout"))
+		if _lost[figure] >= FALL_SECONDS or in_the_dark or not _in_view(figure):
 			_lost.erase(figure)
 			figure.queue_free()
 
@@ -93,7 +97,8 @@ func _refresh() -> void:
 		var visitor: VisitorInstance = Game.rules.state.visitors.get(visitor_id)
 		if visitor != null and visitor.place == VisitorInstance.LOST and _in_view(figure):
 			var fell := Game.rules.state.facts.count(FactTypes.VISITOR_FELL, {"visitor": visitor_id}) > 0
-			_lost[figure] = 0.0 if fell else -1.0
+			var taken := Game.rules.state.facts.count(FactTypes.RINGMASTER_TOOK, {"visitor": visitor_id}) > 0
+			_lost[figure] = TAKEN if taken else 0.0 if fell else LETS_GO
 		else:
 			figure.queue_free()
 	_shown = riding
