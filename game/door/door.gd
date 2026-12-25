@@ -567,6 +567,10 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
+	# Whoever speaks falls silent, and their line is said again when the player is
+	# back at the door.
+	if Game.rules != null and Game.rules.ringmaster_waits():
+		_voice.hush()
 	if _departure_left > 0.0:
 		return
 	if _contest.running() and (Game.rules != _contest_rules or Game.rules.visitor_at_door() != _contest_visitor):

@@ -11,6 +11,9 @@
 # (siege_began): the hands on the walls are heard from anywhere in the cabin.
 # Since card #99 it says the noise a stowaway makes (stowaway_heard), and never
 # who: that somebody climbed (stowaway_climbed) shows nowhere.
+# Since card #160 it says whom the Apresentador took, once the light is back
+# (game/ui/point_out.gd tells it when): without it the dark read as the player's
+# own end.
 # Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
 # since noticing the silence is the clue, and the sound itself
 # (game/sound/game_sounds.gd); the caption stays for who plays without sound.
@@ -18,6 +21,7 @@ class_name JourneyCaption
 extends Label
 
 const SCREAM_KEY := "ui.journey.scream"
+const TAKEN_KEY := "ui.journey.taken"
 const SIEGE_KEY := "ui.journey.siege"
 const NOISE_KEYS: Dictionary[StringName, String] = {
 	RunState.NOISE_STEPS: "ui.journey.noise_steps",
@@ -102,6 +106,14 @@ func step_aside(map_open: bool) -> void:
 	_place()
 
 
+## Says who went with the Apresentador, before anything else that waits to be read.
+func tell_taken(visitor_id: StringName) -> void:
+	var def := Game.content.visitor(visitor_id) if Game.content != null else null
+	if def != null:
+		visible = false
+		_show(tr(TAKEN_KEY).format({"who": tr(def.name_key)}))
+
+
 func _at_the_door() -> bool:
 	return door != null and (door.get_node("%Plaque") as Control).is_visible_in_tree()
 
@@ -128,7 +140,8 @@ func _on_fact(fact: Fact) -> void:
 		return
 	if fact.type in [FactTypes.VISITOR_KNOCKED, FactTypes.REFUGE_RETURNED, FactTypes.RUN_ENDED,
 			FactTypes.LANTERN_SNUFFED, FactTypes.OIL_TAKEN, FactTypes.VISITOR_FELL,
-			FactTypes.SIEGE_BEGAN, FactTypes.STOWAWAY_HEARD, FactTypes.VISITOR_AT_WINDOW]:
+			FactTypes.SIEGE_BEGAN, FactTypes.STOWAWAY_HEARD, FactTypes.VISITOR_AT_WINDOW,
+			FactTypes.RINGMASTER_REACHED]:
 		_stop_aside()
 	if fact.type == FactTypes.VISITOR_FELL:
 		_show(SCREAM_KEY)

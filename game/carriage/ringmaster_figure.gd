@@ -15,7 +15,8 @@
 # a bone and all it carries; _pose() takes them to the skeleton's.
 # Decoration (docs/arquitetura.md, section 6): the twitches draw from a generator of
 # their own and touch no rule.
-# Left out on purpose: his hand at the door and whom he takes (card #160); the
+# Left out on purpose: his hand at the door and whom he takes, which are of
+# game/carriage/taken_scene.gd and game/ui/point_out.gd (card #160); the
 # crawling of the trial stretch (card #153), which waits for the playtest; his steps'
 # sound; and the lightning on him.
 class_name RingmasterFigure

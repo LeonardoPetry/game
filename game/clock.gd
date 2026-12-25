@@ -6,7 +6,7 @@
 # (docs/brainstorm.md, "Andar pela cabine e os postos").
 # Left out on purpose: a cap on a long frame (a hitch, a window dragged). Game
 # time is what the frames lasted, and only the pause (game/ui/pause.gd) stops it, or the end of the run
-# (game/refuge/morning.gd).
+# (game/refuge/morning.gd), or the scene of the one taken (game/ui/point_out.gd).
 class_name GameClock
 extends Node
 
@@ -14,13 +14,17 @@ extends Node
 # seconds is 0.04999..., which would lose a step at the next tenth.
 var _unsent := 0.0
 
+## The scene of the one taken is on (card #160): the player can do nothing, so
+## nothing may happen to them, and a run goes on the same with it skipped.
+var held := false
+
 
 func _process(delta: float) -> void:
 	advance(delta)
 
 
 func advance(seconds: float) -> void:
-	if Game.rules == null:
+	if Game.rules == null or held:
 		return
 	_unsent += seconds * PassTime.STEPS_PER_SECOND
 	var steps := floori(_unsent)

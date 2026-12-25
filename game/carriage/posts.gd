@@ -110,6 +110,9 @@ signal talked(visitor_id: StringName)
 ## Off in the tests run in a window, which would lose the mouse to the game.
 @export var drives_mouse := true
 
+## The player watches a scene (card #160): there is nothing for the cursor to do.
+var watching_scene := false
+
 ## Under an overlay that keeps the mouse (the map).
 var covered := false:
 	set(value):
@@ -171,7 +174,7 @@ func _process(delta: float) -> void:
 ## free at the other posts and under the map.
 func mouse_mode_wanted() -> Input.MouseMode:
 	var looks := post() == RunState.WALKING or post() == RunState.POST_PERISCOPE or _peeking
-	return Input.MOUSE_MODE_CAPTURED if looks and not covered else Input.MOUSE_MODE_VISIBLE
+	return Input.MOUSE_MODE_CAPTURED if watching_scene or (looks and not covered) else Input.MOUSE_MODE_VISIBLE
 
 
 func _unhandled_input(event: InputEvent) -> void:

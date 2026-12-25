@@ -57,6 +57,16 @@ func test_each_one_has_a_row_and_the_impostor_a_scene() -> void:
 	])
 
 
+# Card #160: whom the player gave away on a road is told, and never what they were.
+func test_who_was_given_to_the_ringmaster_has_a_row_with_no_nature() -> void:
+	_back_with({MOTHER: VisitorInstance.HUMAN, BRIDE: VisitorInstance.IMPOSTOR})
+	Game.rules.state.visitors[BRIDE].place = VisitorInstance.LOST
+	Game.rules.state.facts.record(FactTypes.RINGMASTER_TOOK, 1, {"visitor": BRIDE, "place": VisitorInstance.INSIDE})
+	var page := _page()
+	Game.submit(SpendLastNight.new())
+	assert_eq(_texts(page), ["visitor.mother.name", "ui.morning.stayed", "visitor.bride.name", "ui.morning.given"])
+
+
 func test_with_nobody_let_in_it_says_so() -> void:
 	_back_with({})
 	var page := _page()

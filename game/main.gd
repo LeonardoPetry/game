@@ -9,8 +9,10 @@
 # turns off its shortcuts (Space would hold the door, F open it, unseen), and
 # the cabin's posts and the player on foot stop reading the mouse and the keys
 # (review of #54; card #88). The stop's plaque (#55) is hidden with the door,
-# and lowers its periscope. The overlays to come (hold, journal) share this
-# rule when the flow controller takes it.
+# and lowers its periscope. While the Apresentador waits to be pointed at someone,
+# and through the scene of who goes (card #160, game/ui/point_out.gd), they rest
+# the same way. The overlays to come (hold, journal) share this rule when the flow
+# controller takes it.
 # When the run ends, the morning's page (card #50, game/refuge/morning.gd) covers
 # all of it and asks for the next one, which starts these scenes over.
 # The door's screen raises and lowers the cabin's hand (card #83); the posts
@@ -23,6 +25,7 @@ const TITLE_KEY := "ui.game.title"
 @onready var _map: Control = $Interface/Map
 @onready var _door: Control = $Interface/Door
 @onready var _stop: Control = $Interface/Stop
+@onready var _point_out: PointOutScreen = $Interface/PointOut
 @onready var _carriage: Node = $WorldView/World/Carriage
 @onready var _posts: CabinPosts = $Posts
 
@@ -33,6 +36,7 @@ func _ready() -> void:
 	_posts.walker.eyes.add_child(sheet)
 	_map.set(&"sheet", sheet)
 	_map.visibility_changed.connect(_on_map_toggled)
+	_point_out.holding_changed.connect(_on_holding_changed)
 	_door.approach_changed.connect(_carriage.approach_door)
 	_door.contest_changed.connect(_carriage.push_against_door)
 	_update_title()
@@ -64,11 +68,21 @@ func _notification(what: int) -> void:
 
 func _on_map_toggled() -> void:
 	_map.set(&"player_outside", _posts.walker.outside())
-	_door.visible = not _map.visible
-	_stop.visible = not _map.visible
-	_posts.covered = _map.visible
+	_cover()
 	_posts.carriage.set(&"hands_on_map", _map.visible)
 	($Interface/JourneyCaption as JourneyCaption).step_aside(_map.visible)
+
+
+func _on_holding_changed() -> void:
+	_posts.carriage.set(&"held", _point_out.holding())
+	_cover()
+
+
+func _cover() -> void:
+	var covered := _map.visible or _point_out.holding()
+	_door.visible = not covered
+	_stop.visible = not covered
+	_posts.covered = covered
 
 
 func _update_title() -> void:

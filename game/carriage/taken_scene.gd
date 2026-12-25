@@ -3,20 +3,23 @@
 # player's eyes are drawn to the door, it opens by itself and the flame gutters;
 # an arm far too long comes in from the dark, past the player, to whoever sits on
 # the bench, who turns their head to it; the light goes, and when it is back the
-# seat is empty and the door is shut.
+# seat is empty and the door is shut. Whoever rides on the step is taken outside
+# (card #160): the arm feels its way in at the door and goes back round the frame.
+# Before that he asks (card #160): the door stands ajar and the open hand comes in,
+# farther toward the player as his patience runs out, which is all that tells it.
+# From the second one on nobody holds the player's eyes: a moment of dark (dim).
 # The eyes only turn: they stay where the player is, on foot or seated, so the
 # scene begins anywhere in the cabin and the arm goes by on the freer side.
 # Whose arm it is stays out of sight: it comes round the door's frame.
 # Decoration (docs/arquitetura.md, sections 2 and 6): it touches no rule and
 # draws from no generator. Whoever starts it does so when the core says someone
 # was taken, on the fact, before the state's change reaches the bench
-# (BenchRiders.hold). Nothing in the game does yet: the rule that takes comes with
-# its own card, which also puts the map, the plaques and the posts away
-# (began and ended). game/carriage/taken_preview.tscn plays it alone.
+# (BenchRiders.hold): game/ui/point_out.gd, which also puts the map, the plaques
+# and the posts away. game/carriage/taken_preview.tscn plays it alone.
 # Provisional: the hand is the player's own open glove, the sleeve is a plain
 # tube, and the numbers below are to be tuned by the two watching it.
-# Left out on purpose: whoever is on the step or has no model yet, for whom play
-# answers false; the applause that stops before it; and fingers that close, which
+# Left out on purpose: whoever has no model yet, for whom play answers false; the
+# applause that stops before it, which is the core's; and fingers that close, which
 # a hand of one rigid piece cannot do.
 class_name TakenScene
 extends Node3D
@@ -39,11 +42,28 @@ const LIGHT_BACK := 5.0
 const END := 5.8
 ## In the dark, the cloth of whoever is pulled from the seat.
 const PULLED := 4.25
+## When the light goes in the scene of the one on the step: the beats after it are
+## as far from it as above.
+const DARK_AT_THE_DOOR := 3.2
+## How long the dark of one taken without a scene lasts.
+const DIM_SECONDS := 0.9
 ## Where the eyes are drawn to at the door, in the carriage's space.
 const DOOR_AT := Vector3(0.0, 1.15, -1.0)
 ## The way of the hand: from behind the door's frame to inside the opening.
 const FROM := Vector3(0.75, 1.3, -1.6)
 const THROUGH := Vector3(0.05, 1.25, -0.85)
+## The same through the door ajar, and where the asking hand stops: this far short
+## of the player's eyes, and under them.
+const THROUGH_AJAR := Vector3(0.36, 1.12, -0.8)
+const SHORT_OF_EYES := 0.45
+const UNDER_EYES := 0.1
+## The eyes look this far under the asking hand, or the list covers it.
+const OVER_THE_LIST := 0.2
+## How much of that way the hand has already come as he begins to ask, and how much
+## of it a second it goes, asking and back out.
+const ASKS_FROM := 0.45
+const ASK_RATE := 0.5
+const BACK_RATE := 1.8
 ## Where it ends, from the seat's place on the floor: at their arm, on the side
 ## away from the middle of the bench (OUTER), so the face stays in sight over it.
 const SHOULDER := Vector3(0.0, 0.84, 3.16)
@@ -79,7 +99,15 @@ const SIDES := 10
 @export var sounds: GameSounds
 
 var _visitor := &""
+var _on_bench := false
 var _time := 0.0
+# When the light goes in this scene.
+var _dark := DARK
+# He asks, how far in the hand should be, and how far in it is, as shares of the way.
+var _asking := false
+var _asked := 0.0
+var _hand_in := 0.0
+var _dim_left := 0.0
 var _way := Curve3D.new()
 var _was_covered := false
 var _arm := Node3D.new()
@@ -120,41 +148,97 @@ func playing() -> bool:
 ## does nothing, when nobody would be seen taken: they are not on the bench, the
 ## player is out at the camp or on the way to a seat, or a scene is already on.
 func play(visitor_id: StringName) -> bool:
-	if playing() or riders.rider_of(visitor_id) == null or walker.outside() or not walker.settled():
+	if riders.rider_of(visitor_id) == null or not _begin(visitor_id, DARK):
+		return false
+	_on_bench = true
+	riders.hold(visitor_id)
+	return true
+
+
+## Takes this visitor from the step before the player's eyes, which see only the
+## door. Answers false when the player would not see it, as play.
+func play_at_the_door(visitor_id: StringName) -> bool:
+	return _begin(visitor_id, DARK_AT_THE_DOOR)
+
+
+## He waits at the door, with this share of his patience spent. Called every frame
+## while he does; stop_asking takes the hand back.
+func ask(spent: float) -> void:
+	if playing() or not walker.settled():
+		return
+	if not _asking:
+		_asking = true
+		_hand_in = 0.0
+		_lay_the_way_to_the_player()
+	_asked = lerpf(ASKS_FROM, 1.0, spent)
+	_carriage.set(&"staged_gap", true)
+
+
+func stop_asking() -> void:
+	_asking = false
+	# Not in yet: nothing to take back, but the door is ajar.
+	if _hand_in <= 0.0:
+		_carriage.set(&"staged_gap", false)
+
+
+## Whoever was taken with no scene goes in a moment of dark.
+func dim() -> void:
+	_dim_left = DIM_SECONDS
+	_carriage.set(&"blackout", true)
+	sounds.play(GameSounds.LANTERN_OUT)
+
+
+func _begin(visitor_id: StringName, dark: float) -> bool:
+	if playing() or walker.outside() or not walker.settled():
 		return false
 	_visitor = visitor_id
+	_on_bench = false
+	_dark = dark
 	_time = 0.0
+	stop_asking()
 	walker.unlock()
 	walker.walking = false
 	_was_covered = walker.covered
 	walker.covered = true
-	riders.hold(visitor_id)
-	var seat := riders.seat_of(visitor_id).position
-	_lay_the_way(seat + SHOULDER + Vector3(OUTER * signf(seat.x), 0.0, 0.0))
 	began.emit()
 	return true
 
 
 ## Plays on by this many seconds. Public for the tests, which drive time by hand.
 func advance(delta: float) -> void:
+	if _dim_left > 0.0:
+		_dim_left -= delta
+		if _dim_left <= 0.0:
+			_carriage.set(&"blackout", false)
 	if not playing():
+		_hold_out_the_hand(delta)
 		return
 	var before := _time
 	_time += delta
-	var dark := _time >= DARK and _time < LIGHT_BACK
-	_carriage.set(&"staged_door", _time >= DOOR_OPENS and _time < DARK)
+	var dark := _time >= _dark and _time < _dark + LIGHT_BACK - DARK
+	_carriage.set(&"staged_door", _time >= DOOR_OPENS and _time < _dark)
 	_carriage.set(&"staged_flame", _time >= DOOR_OPENS and _time < FLAME_RALLIES)
 	_carriage.set(&"blackout", dark)
-	if _passed(DARK, before):
+	if _time < ARM_COMES:
+		_hold_out_the_hand(delta)
+	elif before < ARM_COMES:
+		_arm.hide()
+		_carriage.set(&"staged_gap", false)
+		_lay_the_scene_s_way()
+	if _passed(_dark, before):
 		sounds.play(GameSounds.LANTERN_OUT)
 		_arm.hide()
 		riders.let_go()
-	if _passed(PULLED, before):
+	if _passed(_dark + PULLED - DARK, before):
 		sounds.play(GameSounds.CLOTH, _seat_at())
-	if _time >= ARM_COMES and _time < DARK:
-		_reach(smoothstep(0.0, 1.0, (_time - ARM_COMES) / (ARM_ARRIVES - ARM_COMES)))
-	_turn_eyes(delta)
-	if _time >= END:
+	if _time >= ARM_COMES and _time < _dark:
+		if _on_bench:
+			_reach(smoothstep(0.0, 1.0, (_time - ARM_COMES) / (ARM_ARRIVES - ARM_COMES)))
+			riders.rider_of(_visitor).watched = _carriage.to_global(_hand.position)
+		else:
+			_reach(sin(PI * (_time - ARM_COMES) / (_dark - ARM_COMES)))
+	_turn_eyes(delta, DOOR_AT if _time < ARM_COMES else _hand.position if _time < _dark else _seat_at())
+	if _time >= _dark + END - DARK:
 		_finish()
 
 
@@ -182,6 +266,41 @@ func _seat_at() -> Vector3:
 	return _way.get_point_position(_way.point_count - 1)
 
 
+# The hand toward where he is asked for it, or back out until it is gone.
+func _hold_out_the_hand(delta: float) -> void:
+	if not _asking and _hand_in <= 0.0:
+		return
+	_hand_in = move_toward(_hand_in, _asked if _asking else 0.0, (ASK_RATE if _asking else BACK_RATE) * delta)
+	if _hand_in <= 0.0:
+		_arm.hide()
+		_carriage.set(&"staged_gap", false)
+		return
+	_reach(_hand_in)
+	if _asking:
+		_turn_eyes(delta, _hand.position + Vector3.DOWN * OVER_THE_LIST)
+
+
+func _lay_the_way_to_the_player() -> void:
+	var eyes := _carriage.to_local(walker.eyes.global_position)
+	var to := eyes + (THROUGH_AJAR - eyes).normalized() * SHORT_OF_EYES + Vector3.DOWN * UNDER_EYES
+	to.z = maxf(to.z, THROUGH_AJAR.z + 0.1)
+	_way.clear_points()
+	_way.add_point(FROM, Vector3.ZERO, Vector3(-0.1, 0.0, 0.2))
+	_way.add_point(THROUGH_AJAR, Vector3(0.0, 0.0, -0.2), Vector3(0.0, 0.0, 0.1))
+	_way.add_point(to)
+
+
+# To whoever sits there, or in at the door and no farther.
+func _lay_the_scene_s_way() -> void:
+	if _on_bench:
+		var seat := riders.seat_of(_visitor).position
+		_lay_the_way(seat + SHOULDER + Vector3(OUTER * signf(seat.x), 0.0, 0.0))
+		return
+	_way.clear_points()
+	_way.add_point(FROM, Vector3.ZERO, Vector3(-0.35, 0.0, 0.1))
+	_way.add_point(THROUGH, Vector3(0.1, 0.0, -0.3))
+
+
 # Round the door's frame, by the freer side of the player, to the shoulder.
 func _lay_the_way(to: Vector3) -> void:
 	_way.clear_points()
@@ -206,7 +325,6 @@ func _reach(share: float) -> void:
 	var pointing := Basis(across, ahead, across.cross(ahead)) * Basis(Vector3.RIGHT, HAND_LEAN)
 	_hand.transform = Transform3D(pointing.scaled(Vector3.ONE * HAND_SIZE), at)
 	_draw_sleeve(reached - CUFF)
-	riders.rider_of(_visitor).watched = _carriage.to_global(at)
 
 
 # The arm this many metres along its way, bent up at each elbow and level at both ends.
@@ -242,12 +360,7 @@ func _draw_sleeve(length: float) -> void:
 
 
 # To the door, then along with the hand, and to the seat it leaves empty.
-func _turn_eyes(delta: float) -> void:
-	var at := DOOR_AT
-	if _time >= DARK:
-		at = _seat_at()
-	elif _time >= ARM_COMES:
-		at = _hand.position
+func _turn_eyes(delta: float, at: Vector3) -> void:
 	var way := _carriage.to_global(at) - walker.eyes.global_position
 	var pitch := atan2(way.y, Vector2(way.x, way.z).length())
 	var share := 1.0 - exp(-TURN_RATE * delta)
