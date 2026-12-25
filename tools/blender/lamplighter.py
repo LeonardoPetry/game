@@ -756,16 +756,19 @@ def save(canvas, folder, name):
     return out
 
 
-def export_figure(fig, name, joints, top, arm=None, held=None, apart=9):
+def export_figure(fig, name, joints, top, arm=None, held=None, apart=9, seated=True):
     """Writes the figure's model and its two paints (eyes open and shut), with its
-    skeleton and seated. held: a bone more, and the one that carries it (see sit())."""
+    skeleton and seated. held: a bone more, and the one that carries it (see sit()).
+    seated: False leaves the figure standing, for the game to move, and with no
+    second paint: it has no eyes to shut."""
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     folder = os.path.abspath(args[0]) if args else os.path.join(c.ROOT, "assets", "graphics", "visitors")
     os.makedirs(folder, exist_ok=True)
     out = save(fig.canvas, folder, f"{name}_albedo")
     # The same paint with the eyelids down, for the blink.
-    fig.paint(HEAD_RECT, fig.shut)
-    save(fig.canvas, folder, f"{name}_eyes_closed")
+    if seated:
+        fig.paint(HEAD_RECT, fig.shut)
+        save(fig.canvas, folder, f"{name}_eyes_closed")
 
     mesh = bpy.data.meshes.new("Body")
     mesh.from_pydata([tuple(game(q, joints["sole"])) for q in fig.verts], [], fig.faces)
@@ -809,13 +812,14 @@ def export_figure(fig, name, joints, top, arm=None, held=None, apart=9):
                 groups[key].add([index], weight, "REPLACE")
     body.parent = rig
     body.modifiers.new("rig", "ARMATURE").object = rig
-    sit(rig, arm, held[0] if held is not None else None, apart)
+    if seated:
+        sit(rig, arm, held[0] if held is not None else None, apart)
 
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     body.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(folder, f"{name}.glb"), export_format="GLB",
-                              use_selection=True, export_image_format="NONE", export_animations=True)
+                              use_selection=True, export_image_format="NONE", export_animations=seated)
     print(f"MODEL {name}.glb tris={sum(len(q.vertices) - 2 for q in mesh.polygons)} height={(joints["sole"] - top) * SCALE:.3f}")
     return rig, body
 
