@@ -1231,12 +1231,22 @@ func test_a_pursuit_that_cannot_be_is_rejected() -> void:
 		var data: Dictionary = str_to_var(case[0])
 		data["run"]["pursuit"][case[1]] = case[2]
 		assert_null(RunSave.from_text(var_to_str(data)), "%s = %s was accepted" % [case[1], case[2]])
-	# Behind a carriage that is at the refuge, and a look through whoever knocks.
+	# Behind a carriage that is at the refuge.
 	var home: Dictionary = str_to_var(refuge)
 	home["run"]["pursuit"] = (str_to_var(coming) as Dictionary)["run"]["pursuit"]
 	assert_null(RunSave.from_text(var_to_str(home)))
-	var knocked: Dictionary = str_to_var(bowing)
-	for id: String in knocked["run"]["visitors"]:
-		knocked["run"]["visitors"][id]["place"] = String(VisitorInstance.OUTSIDE)
-	assert_gt((knocked["run"]["visitors"] as Dictionary).size(), 0)
-	assert_null(RunSave.from_text(var_to_str(knocked)))
+
+
+# REGRESSÃO — review of #157: a visitor the catalog no longer has stays at the door
+# in the state, and covers nothing for the rules. The save refused a look then, and
+# the run was lost.
+func test_a_look_saved_with_a_visitor_gone_from_the_catalog_opens() -> void:
+	var rules := RunRules.start(_map_content(), BIG_SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.state.visitors[&"visitor.gone"] = VisitorInstance.new(&"visitor.gone", VisitorInstance.HUMAN, VisitorInstance.OUTSIDE)
+	rules.submit(EnterPost.new(RunState.POST_DOOR))
+	assert_true(rules.submit(WatchRoad.new()))
+	var back := RunSave.from_text(RunSave.to_text(rules.state))
+	assert_not_null(back)
+	if back != null:
+		assert_true(back.pursuit.watched)

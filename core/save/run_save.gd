@@ -516,7 +516,8 @@ static func _is_road(data: Dictionary) -> bool:
 
 # Nobody behind the carriage, or the Apresentador out in a region with a way still
 # to go, and time left in each phase that waits for it: one with none left would be
-# in the next. A look is from the door's post, with nobody knocking.
+# in the next. A look is from the door's post; whether somebody at the door covers it
+# is the rules' to say, which know who is still in the catalog.
 static func _is_pursuit(data: Dictionary) -> bool:
 	var pursuit: Variant = data.get("pursuit")
 	if not (pursuit is Dictionary and _has_strings(pursuit, ["phase"]) and pursuit.get("watched") is bool):
@@ -524,11 +525,8 @@ static func _is_pursuit(data: Dictionary) -> bool:
 	for field: String in ["distance", "left", "bows"]:
 		if not _is_count(pursuit.get(field)) or pursuit[field] > MOST_TIME_OF_DAY:
 			return false
-	if pursuit["watched"]:
-		if data["region"] == "" or data.get("post") != String(RunState.POST_DOOR):
-			return false
-		if (data["visitors"] as Dictionary).values().any(func(visitor: Dictionary) -> bool: return visitor["place"] == String(VisitorInstance.OUTSIDE)):
-			return false
+	if pursuit["watched"] and (data["region"] == "" or data.get("post") != String(RunState.POST_DOOR)):
+		return false
 	var phase := StringName(pursuit["phase"])
 	if phase == Pursuit.AWAY:
 		return pursuit["distance"] == 0 and pursuit["left"] == 0 and pursuit["bows"] == 0

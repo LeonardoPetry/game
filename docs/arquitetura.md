@@ -335,7 +335,7 @@ Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. S
 - **O começo do olhar é que provoca a reverência,** de 14, 10, 6 e 2 s, e a de 2 s se repete. Desviar não a corta, e continuar olhando não a renova. Um olhar que já estava na estrada quando ele aparece, ou volta da trégua, conta.
 - **Partir** encerra a reverência, zera a conta e dá uma dianteira, até a distância normal.
 - **Alcançar** grava `ringmaster_reached` uma vez e abre a trégua. Quem ele leva é do #160; até lá, ninguém se perde e a run não trava. Num empate com a chegada da carruagem, ele alcança antes.
-- **Na roda-gigante** (`StopDef.approach_seconds`), os últimos segundos dele deixam o gancho mais difícil. É provisório e sai com o #160. Se ele ainda não tinha vindo, aparece ali a essa distância: é o que deixa experimentar a roda na primeira expedição, no mapa de hoje.
+- **Na roda-gigante** (`StopDef.approach_seconds`), os últimos segundos dele deixam o gancho mais difícil. Depois que ele alcança, a trégua devolve o gancho à chance normal: esperar por ela fica sem preço até o #160, que põe a perda no lugar. É provisório e sai com ele. Se ele ainda não tinha vindo, aparece ali a essa distância: é o que deixa experimentar a roda na primeira expedição, no mapa de hoje.
 - **Save:** versão 18. Quem estava parado na roda fica com os segundos que faltavam, com 10 s no mínimo. Os outros abrem sem ninguém atrás; da segunda expedição em diante, ele vem na próxima estrada.
 
 ### A derrota no meio da run (card #180)
