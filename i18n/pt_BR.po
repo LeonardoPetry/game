@@ -89,6 +89,27 @@ msgstr "Murros na porta. Do lado de fora, ninguém vai esperar muito mais."
 msgid "choice.feira.page_oil.text"
 msgstr "Duas medidas de óleo pela página."
 
+msgid "line.mother.bench"
+msgstr "Ele só dorme com o balanço. Vai devagar na curva."
+
+msgid "line.bride.bench"
+msgstr "Segura as flores um instante? Preciso soltar o véu."
+
+msgid "line.courier.bench"
+msgstr "Você sabe ler letra de criança? Tem uma carta aqui que me dá um trabalho…"
+
+msgid "line.ticket_seller.bench"
+msgstr "Eu deixava os pequenos passarem por baixo da corda."
+
+msgid "line.lamplighter.bench"
+msgstr "Esse pavio está comprido. Depois eu aparo pra você."
+
+msgid "line.masked_boy.bench"
+msgstr "Posso sentar na janela na volta? Eu nunca vou na janela."
+
+msgid "line.gravedigger.bench"
+msgstr "Quando a roda dá esse pulo, já sei que tem raiz."
+
 msgid "playbill.title"
 msgstr "Último ato"
 

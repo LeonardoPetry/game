@@ -67,6 +67,8 @@ const MOST_PATIENCE := 20
 ## keys, one at a time in this order, then again from the first. The same for a human
 ## and an impostor. Optional: whoever has none only sits there.
 @export var fire_lines: Array[String] = []
+## A personal aside on a quiet stretch of road. The same for either nature.
+@export var bench_line_key: String
 ## What an impostor of this one leaves behind on the last night (card #50), as
 ## the translation key of the scene the morning shows. Optional: with none, the
 ## morning only says what they were.

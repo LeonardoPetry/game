@@ -161,6 +161,7 @@ eyes_closed = ExtResource("25_eyes_closed")
 script = ExtResource("1_visitor")
 id = &"visitor.lamplighter"
 name_key = "visitor.lamplighter.name"
+bench_line_key = "line.lamplighter.bench"
 held_reaction = &"forces"
 held_line_key = "visitor.lamplighter.held"
 impostor_chance = 0.5

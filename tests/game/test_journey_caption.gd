@@ -33,6 +33,63 @@ func before_each() -> void:
 	add_child_autofree(_caption)
 
 
+func _quiet_road(nature: StringName) -> void:
+	Game.content = ContentDB.load_dir()
+	Game.start_run(SEED)
+	Game.submit(EnterRegion.new(&"region.feira"))
+	Game.rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"
+	Game.submit(TravelRoad.new(&"road.feira.gate_camp"))
+	Game.submit(PassTime.new(Game.rules.state.next_knock - Game.rules.state.time_of_day))
+	var caller := Game.rules.visitor_at_door()
+	Game.rules.state.visitors[caller].nature = VisitorInstance.HUMAN
+	Game.submit(OpenDoor.new(caller))
+	Game.submit(TravelRoad.new(&"road.feira.ferris_wheel_camp"))
+	Game.rules.state.next_knock = RunState.NO_KNOCK
+	Game.rules.state.visitors[caller].nature = nature
+
+
+func test_a_rider_speaks_once_then_gives_way_to_danger(nature: StringName = use_parameters([VisitorInstance.HUMAN, VisitorInstance.IMPOSTOR])) -> void:
+	_quiet_road(nature)
+	assert_false(_caption.visible)
+	_caption.wear(JourneyCaption.BENCH_DELAY)
+	assert_true(_caption.visible)
+	var speaker := Game.content.visitor(Game.rules.travellers(VisitorInstance.INSIDE)[0])
+	assert_string_contains(_caption.text, tr(speaker.bench_line_key))
+	assert_eq(_caption._bench_voice.bus, &"Interior")
+	Game.fact_recorded.emit(Fact.new(FactTypes.SIEGE_BEGAN, 1, {"stop": "stop.a"}))
+	assert_eq(_caption.text, JourneyCaption.SIEGE_KEY)
+	_caption.wear(10.0)
+	Game.fact_recorded.emit(Fact.new(FactTypes.ROAD_TRAVELLED, 1, {}))
+	_caption.wear(JourneyCaption.BENCH_DELAY)
+	assert_false(_caption.visible)
+
+
+func test_the_voice_does_not_predict_a_knock_or_cover_a_scream() -> void:
+	_quiet_road(VisitorInstance.HUMAN)
+	Game.rules.state.next_knock = Game.rules.state.time_of_day + 30
+	_caption.wear(JourneyCaption.BENCH_DELAY)
+	assert_true(_caption.visible)
+	Game.fact_recorded.emit(Fact.new(FactTypes.VISITOR_FELL, 1, {"visitor": A}))
+	assert_eq(_caption.text, JourneyCaption.SCREAM_KEY)
+	_caption._bench_voice.advance(1.0)
+	assert_false(_caption._bench_voice.murmuring())
+
+
+func test_every_rider_has_a_translated_aside() -> void:
+	var content := ContentDB.load_dir()
+	var translation := load("res://i18n/pt_BR.po") as Translation
+	for rider: VisitorDef in content.visitors():
+		assert_ne(rider.bench_line_key, "", rider.id)
+		assert_ne(String(translation.get_message(rider.bench_line_key)), "", rider.id)
+
+
+func test_a_knock_cancels_a_pending_aside() -> void:
+	_quiet_road(VisitorInstance.HUMAN)
+	Game.fact_recorded.emit(Fact.new(FactTypes.VISITOR_KNOCKED, 1, {"visitor": A}))
+	_caption.wear(JourneyCaption.BENCH_DELAY)
+	assert_false(_caption.visible)
+
+
 func test_nothing_is_heard_at_first() -> void:
 	assert_false(_caption.visible)
 
