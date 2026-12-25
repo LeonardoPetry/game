@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/carriage/carriage.gd" id="1_carriage"]
+[ext_resource type="Script" path="res://game/carriage/playbill.gd" id="171_playbill"]
 [ext_resource type="Script" path="res://game/carriage/seated_camera.gd" id="2_camera"]
 [ext_resource type="PackedScene" path="res://game/door/portrait.tscn" id="3_portrait"]
 [ext_resource type="Texture2D" path="res://assets/graphics/cabin/floor.png" id="5_floor"]
@@ -193,6 +194,10 @@ mesh = SubResource("BoxMesh_floor")
 surface_material_override/0 = SubResource("StandardMaterial3D_ceiling")
 
 [node name="CabinWalls" parent="Cabin" instance=ExtResource("19_walls_model")]
+
+[node name="Playbill" type="MeshInstance3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.775, 1.19, -0.971)
+script = ExtResource("171_playbill")
 
 [node name="FurnitureModel" parent="Cabin" node_paths=PackedStringArray("stage") instance=ExtResource("51_furniture_model")]
 script = ExtResource("52_hanging_things")

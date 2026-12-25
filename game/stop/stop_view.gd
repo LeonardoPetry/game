@@ -276,6 +276,7 @@ func _refresh() -> void:
 	if _here == null or Game.rules == null or Game.rules.current_stop() != _here.stop.id:
 		return
 	_besiege(_here)
+	_here.add_finds(Game.rules.finds_in_plain_sight(), &"")
 	for action: StringName in [PERISCOPE, LANTERN]:
 		_here.add_finds(Game.rules.finds_shown_by(action), action)
 	_here.add_finds(Game.rules.finds_shown_by_lightning(), LIGHTNING)

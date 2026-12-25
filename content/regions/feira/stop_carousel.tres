@@ -9,7 +9,7 @@
 [ext_resource type="Resource" path="res://content/door/investigation_periscope.tres" id="periscope"]
 [ext_resource type="Resource" path="res://content/finds/find_candles.tres" id="find_candles"]
 [ext_resource type="Resource" path="res://content/finds/find_medicine.tres" id="find_medicine"]
-[ext_resource type="Resource" path="res://content/finds/find_page.tres" id="find_page"]
+[ext_resource type="Resource" path="res://content/finds/find_mask.tres" id="find_mask"]
 [ext_resource type="Script" path="res://content/defs/stop_model_def.gd" id="model"]
 [ext_resource type="Script" path="res://content/defs/stop_piece_def.gd" id="piece"]
 [ext_resource type="Script" path="res://content/defs/stop_light_def.gd" id="light"]
@@ -37,12 +37,13 @@ chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
 in_plain_sight = true
 
-[sub_resource type="Resource" id="Resource_page"]
+[sub_resource type="Resource" id="Resource_mask"]
 script = ExtResource("3_entry")
-find = ExtResource("find_page")
+find = ExtResource("find_mask")
 at = Vector2i(318, 165)
 model_at = Vector2(0.2, 1.9)
-chance = 0.6
+chance = 1.0
+revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope"), ExtResource("lantern")])
 shown_by_lightning = true
 
 [sub_resource type="Resource" id="Resource_piece_0"]
@@ -85,4 +86,4 @@ layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
 ground_color = Color(0.206, 0.16, 0.13, 1)
 earth_height = 1.35
 model = SubResource("Resource_model")
-finds = Array[ExtResource("3_entry")]([SubResource("Resource_candles"), SubResource("Resource_medicine"), SubResource("Resource_page")])
+finds = Array[ExtResource("3_entry")]([SubResource("Resource_candles"), SubResource("Resource_medicine"), SubResource("Resource_mask")])

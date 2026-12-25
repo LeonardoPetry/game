@@ -9,6 +9,8 @@ extends Resource
 
 ## Stable id, "find." prefix.
 @export var id: StringName
+## Empty for supplies. A stage prop stays on the playbill across expeditions.
+@export var show_piece: StringName
 ## The cut-out thing, from the art pipeline (python tools/art_pipeline process
 ## find), with as many pixels a metre as the stops' paintings (card #110).
 @export var texture: Texture2D
