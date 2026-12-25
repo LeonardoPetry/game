@@ -426,6 +426,11 @@ func _keep_posts_in_step() -> void:
 		else:
 			Game.submit(LeavePost.new())
 		return
+	# Under the map too: left at the door's post, whoever knocks would wear their
+	# patience as if they were being answered.
+	if at == RunState.POST_DOOR and _peeking and not _road_in_sight():
+		leave(true)
+		return
 	if covered:
 		return
 	if at == RunState.WALKING and view.hook().is_out():
@@ -433,8 +438,6 @@ func _keep_posts_in_step() -> void:
 		return
 	var kept := true
 	match at:
-		RunState.POST_DOOR:
-			kept = not _peeking or _road_in_sight()
 		RunState.POST_WINDOW:
 			kept = _window_usable()
 		RunState.POST_PERISCOPE:

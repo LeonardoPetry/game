@@ -50,6 +50,17 @@ func test_he_is_shown_only_while_the_core_has_him_on_the_road() -> void:
 	assert_false(_figure.visible)
 
 
+# REGRESSÃO — review of #159: the camp takes the road's place at once, and he went on
+# dissolving in it, outside the open door.
+func test_back_at_the_refuge_he_is_gone_at_once() -> void:
+	Game.rules.state.pursuit.come(150)
+	_let_pass(2.0)
+	assert_true(_figure.visible)
+	Game.submit(ReturnToRefuge.new())
+	_figure._process(FRAME)
+	assert_false(_figure.visible)
+
+
 func test_he_comes_out_of_the_dark_little_by_little() -> void:
 	_figure._process(FRAME)
 	Game.rules.state.pursuit.come(300)

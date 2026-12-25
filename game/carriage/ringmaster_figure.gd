@@ -115,6 +115,9 @@ func _process(delta: float) -> void:
 		_left = 0.0
 		_bow = 1.0 if seconds >= 0.0 and rules.ringmaster_bows() else 0.0
 		_since_pose = 1.0
+	if rules != null and rules.state.region == &"":
+		# The camp is where the road was: there is no dark to go back into.
+		_presence = 0.0
 	var pace := stage.pace() * Stage.TOP_SPEED if stage != null else 0.0
 	show_at(seconds, seconds >= 0.0 and rules.ringmaster_bows(), pace, delta)
 

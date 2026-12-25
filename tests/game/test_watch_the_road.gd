@@ -126,6 +126,21 @@ func test_a_knock_shuts_the_door_at_once_and_gives_nothing_of_the_visitor() -> v
 	assert_false(_posts().watching_road())
 
 
+# REGRESSÃO — review of #158: left at the door under the map, whoever knocked wore
+# their patience as if answered, and could go before the player ever saw them.
+func test_a_knock_under_the_map_stands_the_player_up_too() -> void:
+	_watch()
+	(_main.get_node("Interface/Map") as Control).show()
+	_posts()._process(FRAME)
+	Knocks.everyone(Game.rules)
+	Game.state_changed.emit()
+	_posts()._process(FRAME)
+	assert_eq(Game.rules.visitor_at_door(), KNOCKER)
+	assert_eq(Game.rules.state.post, RunState.WALKING)
+	Game.submit(PassTime.new(100000))
+	assert_eq(Game.rules.visitor_at_door(), KNOCKER, "gone with nobody at the door")
+
+
 func test_the_road_is_not_there_to_watch_from_the_refuge() -> void:
 	_watch()
 	Game.submit(ReturnToRefuge.new())
