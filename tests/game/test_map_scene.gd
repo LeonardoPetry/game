@@ -111,6 +111,7 @@ func test_picking_a_point_takes_the_road_and_lifts_the_fog_past_it() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	await _open()
 	_place(ContentFixture.NEAR).pressed.emit()
+	Ride.arrive(Game)
 	await _open()
 	assert_eq(Game.rules.carriage_node(), ContentFixture.NEAR)
 	assert_has(_place_names(), "map_node_test_far")
@@ -128,8 +129,10 @@ func test_the_map_closes_when_the_carriage_moves() -> void:
 	await _open()
 	_place(ContentFixture.NEAR).pressed.emit()
 	assert_false(_map.visible, "taking a road left the map open")
+	Ride.arrive(Game)
 	await _open()
 	_place(ContentFixture.GATE).pressed.emit()
+	Ride.arrive(Game)
 	await _open()
 	_button("ReturnButton").pressed.emit()
 	assert_false(_map.visible, "going back left the map open")
@@ -182,7 +185,7 @@ func test_a_place_name_reads_on_the_parchment_and_shows_the_focus() -> void:
 # controller's A then sent the carriage down a road the player had not picked.
 func test_a_rebuild_keeps_the_focus_on_the_same_point() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	await _open()
 	var open := _map.find_child("Places", true, false).get_children().filter(
 		func(child: Node) -> bool: return child is Button and not (child as Button).disabled)
@@ -204,8 +207,22 @@ func test_a_point_pressed_twice_before_the_map_rebuilds_is_taken_once() -> void:
 	var near := _place(ContentFixture.NEAR)
 	near.pressed.emit()
 	near.pressed.emit()
-	assert_eq(Game.rules.carriage_node(), ContentFixture.NEAR)
-	assert_eq(Game.rules.state.facts.count(FactTypes.ROAD_TRAVELLED), 1)
+	assert_eq(Game.rules.road_destination(), ContentFixture.NEAR)
+	assert_eq(Game.rules.state.facts.count(FactTypes.ROAD_TAKEN), 1)
+
+
+# Card #156: on a road the map opens and shows the way, and nothing on it can be
+# picked until the carriage arrives.
+func test_nothing_can_be_picked_while_the_carriage_rides() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	await _open()
+	for place: StringName in [ContentFixture.GATE, ContentFixture.NEAR, ContentFixture.SIDE]:
+		assert_true(_place(place).disabled, "%s can be picked on the road" % place)
+	assert_true(_button("ReturnButton").disabled, "it can go back from the road")
+	Ride.arrive(Game)
+	await _open()
+	assert_false(_place(ContentFixture.GATE).disabled, "the arrival leaves the map shut")
 
 
 # REGRESSÃO — review of #54, block 3: a controller had no button that pressed a
@@ -215,14 +232,14 @@ func test_interact_takes_the_focused_point() -> void:
 	await _open()
 	await get_tree().process_frame
 	_map._unhandled_input(_action(&"interact"))
-	assert_eq(Game.rules.carriage_node(), ContentFixture.NEAR)
+	assert_eq(Game.rules.road_destination(), ContentFixture.NEAR)
 
 
 # REGRESSÃO — review of #54, block 3: the focus stopped on points that cannot be
 # picked and on a going back that was off.
 func test_only_what_can_be_picked_takes_the_focus() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	await _open()
 	assert_eq(_place(ContentFixture.NEAR).focus_mode, Control.FOCUS_NONE, "the carriage is already there")
 	assert_eq(_place(ContentFixture.FAR).focus_mode, Control.FOCUS_ALL)

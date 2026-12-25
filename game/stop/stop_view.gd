@@ -7,7 +7,8 @@
 # in the right window, in the gap of the door and in the periscope, which is a
 # second camera on the roof with a narrow lens.
 #
-# It only shows what the core decided: the stop of the point the carriage is at,
+# It only shows what the core decided: the stop of the point the carriage is at
+# or, on a road (card #156), of the one it is riding to,
 # and the finds the core hands over, those in plain sight from the arrival and
 # the others once their search has been made. A find of the lantern shows while
 # the lantern is raised at the window, one of the periscope only through it, one
@@ -273,16 +274,16 @@ func _refresh() -> void:
 	if Game.rules == null or not Game.rules.can_watch_stop():
 		lower_periscope()
 	_show_roof()
-	if _here == null or Game.rules == null or Game.rules.current_stop() != _here.stop.id:
+	if _here == null or Game.rules == null or Game.rules.stop_in_view() != _here.stop.id:
 		return
 	_besiege(_here)
-	_here.add_finds(Game.rules.finds_in_plain_sight(), &"")
+	_here.add_finds(Game.rules.plain_finds_in_view(), &"")
 	for action: StringName in [PERISCOPE, LANTERN]:
 		_here.add_finds(Game.rules.finds_shown_by(action), action)
 	_here.add_finds(Game.rules.finds_shown_by_lightning(), LIGHTNING)
 
 
-# The painting of the point the carriage is at now comes in; the one that was
+# The painting of the stop in view now comes in; the one that was
 # here goes away behind it, or vanishes at the refuge, which
 # has a stage of its own and no stop.
 func _arrive() -> void:
@@ -298,13 +299,13 @@ func _arrive() -> void:
 			old.free_panels()
 		_leaving.clear()
 		return
-	var stop := Game.content.stop(rules.current_stop()) if rules.current_stop() != &"" else null
+	var stop := Game.content.stop(rules.stop_in_view()) if rules.stop_in_view() != &"" else null
 	if stop == null or stop.layers.is_empty():
 		return
 	_here = Painting.new(stop, fog)
 	add_child(_here.root, true)
 	_here.settle(stage)
-	_here.add_finds(rules.finds_in_plain_sight(), &"")
+	_here.add_finds(rules.plain_finds_in_view(), &"")
 	_besiege(_here)
 	_aim_periscope(stop.layers[0])
 
@@ -314,15 +315,16 @@ func _show_roof() -> void:
 	_roof.show_one(Game.rules.stowaway() if periscope_up and Game.rules != null and Game.rules.can_call_stowaway() else &"")
 
 
-# The crowd stands in front of the painting while the core besieges its stop,
-# and shows whoever still waits in it.
+# The crowd stands in front of the painting while the core besieges its stop, and
+# before that on the road to it, or it would come out of nowhere at the halt. It
+# shows whoever still waits in it.
 func _besiege(painting: Painting) -> void:
-	if not Game.rules.siege_active():
+	if not (Game.rules.siege_active() or Game.rules.siege_ahead()):
 		return
 	if painting.crowd == null:
 		painting.crowd = Crowd.new(painting.stop.layers[0], painting.plane(), painting.fog(), painting.model != null)
 		painting.root.add_child(painting.crowd)
-	painting.crowd.show_named(Game.rules.crowd())
+	painting.crowd.show_named(Game.rules.crowd_in_view())
 	_aim_periscope(painting.stop.layers[0])
 
 

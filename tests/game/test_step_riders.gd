@@ -58,7 +58,7 @@ func test_whoever_the_road_loses_is_gone_from_the_step() -> void:
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
 	Game.content.balance().step_loss_chance = 1.0
 	Game.content.balance().step_loss_most = 1.0
-	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(Game, ContentFixture.GATE_NEAR))
 	assert_eq(Game.rules.state.visitors[A].place, VisitorInstance.LOST)
 	assert_eq(_riders.shown(), [])
 

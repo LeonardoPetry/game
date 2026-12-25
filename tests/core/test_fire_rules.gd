@@ -52,14 +52,14 @@ func test_one_on_the_step_risks_the_road_and_one_who_stays_does_not() -> void:
 	assert_true(rules.submit(ChooseTraveller.new(A, VisitorInstance.ON_STEP)))
 	assert_true(rules.submit(ChooseTraveller.new(A, ChooseTraveller.STAYS)))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_eq(rules.state.visitors[A].place, VisitorInstance.ON_STEP, "the last choice holds: A stayed")
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_FELL), 0)
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)), "back to the entry, the way home")
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR), "back to the entry, the way home")
 	assert_true(rules.submit(ReturnToRefuge.new()))
 	assert_true(rules.submit(ChooseTraveller.new(A, VisitorInstance.ON_STEP)))
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_eq(rules.state.visitors[A].place, VisitorInstance.LOST)
 
 
@@ -104,8 +104,8 @@ func test_whoever_was_lost_leaves_the_fire() -> void:
 	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
 	rules._content.balance().step_loss_chance = 1.0
 	rules._content.balance().step_loss_most = 1.0
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_true(rules.submit(ReturnToRefuge.new()))
 	assert_eq(rules.at_fire(), [])
 	assert_false(rules.submit(ChooseTraveller.new(A, VisitorInstance.ON_STEP)))

@@ -38,12 +38,12 @@ func _quiet_road(nature: StringName) -> void:
 	Game.start_run(SEED)
 	Game.submit(EnterRegion.new(&"region.feira"))
 	Game.rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"
-	Game.submit(TravelRoad.new(&"road.feira.gate_camp"))
+	Ride.take(Game, &"road.feira.gate_camp")
 	Game.submit(PassTime.new(Game.rules.state.next_knock - Game.rules.state.time_of_day))
 	var caller := Game.rules.visitor_at_door()
 	Game.rules.state.visitors[caller].nature = VisitorInstance.HUMAN
 	Game.submit(OpenDoor.new(caller))
-	Game.submit(TravelRoad.new(&"road.feira.ferris_wheel_camp"))
+	Ride.take(Game, &"road.feira.ferris_wheel_camp")
 	Game.rules.state.next_knock = RunState.NO_KNOCK
 	Game.rules.state.visitors[caller].nature = nature
 
@@ -59,7 +59,7 @@ func test_a_rider_speaks_once_then_gives_way_to_danger(nature: StringName = use_
 	Game.fact_recorded.emit(Fact.new(FactTypes.SIEGE_BEGAN, 1, {"stop": "stop.a"}))
 	assert_eq(_caption.text, JourneyCaption.SIEGE_KEY)
 	_caption.wear(10.0)
-	Game.fact_recorded.emit(Fact.new(FactTypes.ROAD_TRAVELLED, 1, {}))
+	Game.fact_recorded.emit(Fact.new(FactTypes.ROAD_TAKEN, 1, {}))
 	_caption.wear(JourneyCaption.BENCH_DELAY)
 	assert_false(_caption.visible)
 
@@ -152,4 +152,4 @@ func _lose_from_the_step(impostor_chance: float) -> void:
 	balance.step_loss_most = 1.0
 	assert_true(Game.submit(LetClimb.new(A)))
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(Game, ContentFixture.GATE_NEAR))

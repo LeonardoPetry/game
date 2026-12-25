@@ -164,7 +164,7 @@ func test_one_who_waits_gives_up_if_someone_else_is_at_the_door() -> void:
 # them behind.
 func test_leaving_the_place_leaves_the_ignored_behind() -> void:
 	var leaves: Dictionary[String, Callable] = {
-		"a road": func(rules: RunRules) -> void: rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)),
+		"a road": func(rules: RunRules) -> void: Ride.take(rules, ContentFixture.GATE_NEAR),
 		"the refuge": func(rules: RunRules) -> void: rules.submit(ReturnToRefuge.new()),
 		"a new day": func(rules: RunRules) -> void: rules.submit(StartNextDay.new()),
 	}
@@ -466,7 +466,7 @@ func _at_stop() -> RunRules:
 	var rules := _rules()
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_eq(rules.current_stop(), ContentFixture.STOP)
 	return rules
 

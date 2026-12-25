@@ -69,7 +69,7 @@ func test_the_camp_caller_shows_the_playbill_page_before_the_oil_trade() -> void
 	Game.start_run(4)
 	Game.submit(EnterRegion.new(&"region.feira"))
 	Game.rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"
-	Game.submit(TravelRoad.new(&"road.feira.gate_camp"))
+	Ride.take(Game, &"road.feira.gate_camp")
 	Game.submit(PassTime.new(Game.rules.state.next_knock - Game.rules.state.time_of_day))
 	_door = _new_door()
 	var page := _door.find_child("OfferedPage", true, false) as TextureRect

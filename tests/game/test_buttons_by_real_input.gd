@@ -171,7 +171,7 @@ func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_true(box.end.x < 160.0 and box.position.y > 220.0, "the hint is not in the lower left corner: %s" % box)
 	# Riding to a stop, the window is about to have a use.
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(Game, ContentFixture.GATE_NEAR))
 	await wait_process_frames(2)
 	assert_false(hint.visible, "the hint shows on the way to a stop")
 
@@ -250,8 +250,8 @@ func test_the_controller_s_b_gets_up_from_the_hatch() -> void:
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	await _let_the_visitor_go()
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
-	_main.get_node("WorldView/World/Carriage/Stage").call(&"_process", Stage.RIDE_SECONDS + 1.0)
+	assert_true(Ride.take(Game, ContentFixture.GATE_NEAR))
+	_main.get_node("WorldView/World/Carriage/Stage").call(&"_process", Stage.SET_OUT_SECONDS + 1.0)
 	await wait_process_frames(3)
 	# The lantern's search shows the finds the hook can reach (card #56).
 	assert_true(Game.submit(SearchStop.new(ContentFixture.LANTERN)))

@@ -184,8 +184,7 @@ func submit(command: Command) -> bool:
 	elif command is Choose:
 		applied = _choose((command as Choose).visitor_id, (command as Choose).choice_id)
 	elif command is StartNextDay:
-		_start_next_day()
-		applied = true
+		applied = _start_next_day()
 	elif command is ReturnToRefuge:
 		applied = _return_to_refuge()
 	elif command is EnterRegion:
@@ -769,17 +768,75 @@ func current_region() -> StringName:
 	return state.region
 
 
-## The point of the map where the carriage stands, or &"" at the refuge.
+## The point of the map where the carriage stands, or &"" at the refuge. On a
+## road, the point it left.
 func carriage_node() -> StringName:
 	return state.map_node
+
+
+## Whether the carriage is on a road, between two points (card #156).
+func on_road() -> bool:
+	return state.road != &""
+
+
+## The point the road under way leads to, or &"" while the carriage stands.
+func road_destination() -> StringName:
+	return state.road_to
+
+
+## How long the road under way takes, how long is left of it, in seconds, and the
+## share of it behind the carriage. The screens' ride follows them.
+func road_seconds() -> float:
+	return state.road_steps / float(PassTime.STEPS_PER_SECOND)
+
+
+func road_seconds_left() -> float:
+	return state.road_left / float(PassTime.STEPS_PER_SECOND)
+
+
+func road_progress() -> float:
+	return 1.0 - state.road_left / float(state.road_steps) if on_road() else 0.0
+
+
+## The stop outside: where the carriage stands or, on a road, the one it is
+## riding to, which comes into view before anything can be done there. Only for
+## the screen that shows it; every rule asks current_stop.
+func stop_in_view() -> StringName:
+	var stop := _stop_at(state.road_to) if on_road() else _stop_here()
+	return stop.id if stop != null else &""
+
+
+## The finds painted in plain sight at the stop in view, in id order: like
+## finds_in_plain_sight, and also from the road. None behind a crowd.
+func plain_finds_in_view() -> Array[StringName]:
+	if not on_road():
+		return finds_in_plain_sight()
+	if siege_ahead():
+		return []
+	# What somebody will bring to the door is not lying there yet (card #173).
+	var stop := _stop_at(state.road_to)
+	var brought := _unoffered_prop(stop)
+	return _ids_of_finds(_finds_at(stop).filter(func(entry: StopFindDef) -> bool: return entry.in_plain_sight and entry != brought))
+
+
+## Whether the road under way ends in the siege: its crowd is seen from afar.
+func siege_ahead() -> bool:
+	return on_road() and _would_besiege(_stop_at(state.road_to))
+
+
+## The named visitors in the crowd in view: the siege's, or the one ahead.
+func crowd_in_view() -> Array[StringName]:
+	return _waiting_outside() if siege_ahead() else crowd()
 
 
 ## Whether the carriage can go back to the refuge now: from the refuge itself,
 ## or from the entry of the map, since the way back is the known way, road by
 ## road (docs/brainstorm.md, "Pressão"). A region or a point gone from the
 ## catalog lets it go back from anywhere, so a run saved there is never
-## stranded with no road (review of #54).
+## stranded with no road (review of #54). Never from the middle of a road.
 func can_return_to_refuge() -> bool:
+	if on_road():
+		return false
 	var map := _map_of(state.region)
 	if state.region == &"" or map == null or map.entry == null or map.entry.id == state.map_node:
 		return true
@@ -837,10 +894,10 @@ func known_roads(region_id: StringName) -> Array[StringName]:
 
 
 ## The road from where the carriage stands to this point, or &"" when no road
-## joins them: what the screen offers as the next stretch.
+## joins them: what the screen offers as the next stretch. None on a road.
 func road_to(node_id: StringName) -> StringName:
 	var map := _map_of(state.region)
-	if map == null or node_id == state.map_node:
+	if on_road() or map == null or node_id == state.map_node:
 		return &""
 	for road: RoadDef in _roads_of(map):
 		var ends := [road.from.id, road.to.id]
@@ -975,9 +1032,13 @@ func siege_active() -> bool:
 ## in the world and was not turned away in this expedition, those a road could
 ## bring. Empty with no siege. The one called to the door is no longer in it.
 func crowd() -> Array[StringName]:
-	var waiting: Array[StringName] = []
 	if not siege_active():
-		return waiting
+		return []
+	return _waiting_outside()
+
+
+func _waiting_outside() -> Array[StringName]:
+	var waiting: Array[StringName] = []
 	for def: VisitorDef in _content.visitors():
 		var visitor: VisitorInstance = state.visitors.get(def.id)
 		if visitor != null and visitor.place == VisitorInstance.AWAY and not _turned_away_this_expedition(def.id):
@@ -1741,10 +1802,12 @@ static func chance_holds(roll: float, chance: float) -> bool:
 	return chance >= 1.0 or roll < chance
 
 
+# Setting off (card #156): what was at the point stays behind and the road's
+# length is paid. Everything the other end brings waits for _arrive.
 func _travel(road_id: StringName) -> bool:
 	var road := _content.road(road_id)
 	var map := _map_of(state.region)
-	if road == null or map == null or not map.roads.has(road) or road.from == null or road.to == null:
+	if on_road() or road == null or map == null or not map.roads.has(road) or road.from == null or road.to == null:
 		return false
 	var from := state.map_node
 	var to: StringName
@@ -1758,30 +1821,52 @@ func _travel(road_id: StringName) -> bool:
 	_leave_behind()
 	_abandon_crowd()
 	_forget_ignored()
-	state.map_node = to
+	state.next_knock = RunState.NO_KNOCK
 	_leave_with_lantern()
 	# A lantern an impostor put out burns again on the next road (card #96), so
 	# only the player's own dark and an empty lantern make a dark road.
 	var lit := FactTypes.LIT if state.lantern_lit and state.oil > 0 else FactTypes.DARK
 	var balance := _content.balance()
 	_spend_oil(road.length * balance.oil_per_length if balance != null else 0, false)
-	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": to, "lit": lit})
-	# Before the knock: a lantern put out on the way is dark for it too.
-	_journey(road_id)
-	_draw_knock()
-	_check_stop_arrival()
+	state.road = road_id
+	state.road_to = to
+	state.road_steps = maxi(1, road.seconds * PassTime.STEPS_PER_SECOND)
+	state.road_left = state.road_steps
+	state.road_lit = lit == FactTypes.LIT
+	_record(FactTypes.ROAD_TAKEN, {"road": road_id, "from": from, "lit": lit})
 	return true
+
+
+# The time brought the carriage to the other end. It stands there before anything
+# is recorded, so whoever hears of the arrival finds it arrived.
+func _arrive() -> void:
+	var road_id := state.road
+	var from := state.map_node
+	var lit := state.road_lit
+	state.map_node = state.road_to
+	state.road = &""
+	state.road_to = &""
+	state.road_steps = 0
+	state.road_left = 0
+	state.road_lit = false
+	_perceived = true
+	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": state.map_node, "lit": FactTypes.LIT if lit else FactTypes.DARK})
+	# Before the knock: a lantern put out on the way is dark for it too.
+	_journey(road_id, lit)
+	_draw_knock(lit and not _snuffed_this_visit())
+	_check_stop_arrival()
 
 
 ## The chance that the next road brings someone to knock (card #94): the
 ## expedition's strain and the dark make it likelier (docs/brainstorm.md, "O
-## custo do escuro").
-func knock_chance() -> float:
+## custo do escuro"). The three chances of a road read the light it was taken in
+## (card #156), or lighting the lantern on its last second would undo its dark.
+func knock_chance(lit := lantern_burns()) -> float:
 	var balance := _content.balance()
 	if balance == null:
 		return 0.0
 	var chance := minf(balance.knock_chance + balance.knock_chance_per_strain * expedition_strain(), balance.knock_chance_most)
-	if not lantern_burns():
+	if not lit:
 		var region := _content.region(state.region)
 		chance *= region.dark_knock_factor if region != null else 1.0
 	return minf(chance, 1.0)
@@ -1790,14 +1875,14 @@ func knock_chance() -> float:
 ## The chance that this road, taken from here, loses each one riding the step
 ## (card #96): the longer the road and the expedition, the likelier, and more in
 ## the dark. The same for a human and an impostor.
-func step_loss_chance_on(road_id: StringName) -> float:
+func step_loss_chance_on(road_id: StringName, lit := lantern_burns()) -> float:
 	var balance := _content.balance()
 	var road := _content.road(road_id)
 	if balance == null:
 		return 0.0
 	var length := road.length if road != null else 1
 	var chance := minf(balance.step_loss_chance + balance.step_loss_per_length * length + balance.step_loss_per_strain * expedition_strain(), balance.step_loss_most)
-	if not lantern_burns():
+	if not lit:
 		chance *= balance.step_loss_dark_factor
 	return minf(chance, 1.0)
 
@@ -1805,12 +1890,12 @@ func step_loss_chance_on(road_id: StringName) -> float:
 ## The chance that an impostor riding inside does some small harm on the next
 ## road (card #96): more in the dark, as docs/brainstorm.md, "O custo do
 ## escuro", has it.
-func mischief_chance() -> float:
+func mischief_chance(lit := lantern_burns()) -> float:
 	var balance := _content.balance()
 	if balance == null:
 		return 0.0
 	var chance := balance.mischief_chance
-	if not lantern_burns():
+	if not lit:
 		chance *= balance.mischief_dark_factor
 	return minf(chance, 1.0)
 
@@ -1822,11 +1907,11 @@ func mischief_chance() -> float:
 # one impostor putting the lantern out does not darken the next one's chance.
 # Read after the road is recorded: its oil is burned, its length counts for the
 # strain, and a lantern put out at the last stop burns again.
-func _journey(road_id: StringName) -> void:
+func _journey(road_id: StringName, lit: bool) -> void:
 	var balance := _content.balance()
 	var rng := state.rngs.get_rng(RunRngs.JOURNEY)
-	var loss := step_loss_chance_on(road_id)
-	var mischief := mischief_chance()
+	var loss := step_loss_chance_on(road_id, lit)
+	var mischief := mischief_chance(lit)
 	var burning := lantern_burns()
 	var had_oil := oil_left() > 0
 	var on_step := travellers(VisitorInstance.ON_STEP)
@@ -1887,13 +1972,13 @@ func _call_from_crowd(visitor_id: StringName) -> bool:
 # to the door in this run, the knock is sure (card #134): it is the player's
 # first encounter. One driven away from comes on the next road; one the siege
 # shut out, on the next expedition, as all its crowd was turned away in this one.
-func _draw_knock() -> void:
+func _draw_knock(lit: bool) -> void:
 	var balance := _content.balance()
 	var rng := state.rngs.get_rng(RunRngs.DOOR)
 	var roll := rng.randf()
 	var delay := rng.randf()
 	state.next_knock = RunState.NO_KNOCK
-	if balance == null or (roll >= knock_chance() and _anyone_came() and _unoffered_prop() == null):
+	if balance == null or (roll >= knock_chance(lit) and _anyone_came() and _unoffered_prop() == null):
 		return
 	var seconds := lerpf(balance.knock_delay_least, balance.knock_delay_most, delay)
 	state.next_knock = state.time_of_day + maxi(1, roundi(seconds * PassTime.STEPS_PER_SECOND))
@@ -1926,8 +2011,7 @@ func _knock() -> void:
 	_perceived = true
 
 
-func _unoffered_prop() -> StopFindDef:
-	var stop := _stop_here()
+func _unoffered_prop(stop := _stop_here()) -> StopFindDef:
 	if stop == null:
 		return null
 	for entry: StopFindDef in _finds_of(stop):
@@ -2000,12 +2084,16 @@ func _check_stop_arrival() -> void:
 # crowd takes the place of the knock the road drew. Before the stop's rules, so
 # they may count it.
 func _besiege(stop: StopDef) -> void:
-	var world: RegionInstance = state.regions.get(state.region)
-	if world == null or world.siege_stop != stop.id or state.facts.count(FactTypes.SIEGE_BEGAN, {"stop": stop.id}) > 0:
+	if not _would_besiege(stop):
 		return
 	state.next_knock = RunState.NO_KNOCK
 	_record(FactTypes.SIEGE_BEGAN, {"stop": stop.id})
 	_perceived = true
+
+
+func _would_besiege(stop: StopDef) -> bool:
+	var world: RegionInstance = state.regions.get(state.region)
+	return stop != null and world != null and world.siege_stop == stop.id and state.facts.count(FactTypes.SIEGE_BEGAN, {"stop": stop.id}) == 0
 
 
 # Searching again is another search (another flash to wait for), but a find is
@@ -2273,7 +2361,7 @@ func _snuffed_this_visit() -> bool:
 		var type := entries[i].type
 		if type == FactTypes.LANTERN_SNUFFED:
 			return true
-		if type == FactTypes.ROAD_TRAVELLED or type == FactTypes.REGION_ENTERED or type == FactTypes.REFUGE_RETURNED:
+		if type == FactTypes.ROAD_TAKEN or type == FactTypes.ROAD_TRAVELLED or type == FactTypes.REGION_ENTERED or type == FactTypes.REFUGE_RETURNED:
 			return false
 	return false
 
@@ -2302,12 +2390,17 @@ func _since_refuge(type: StringName) -> bool:
 	return false
 
 
+# On a road the carriage is at no stop: neither the one it left nor the next.
 func _stop_here() -> StopDef:
+	return null if on_road() else _stop_at(state.map_node)
+
+
+func _stop_at(node_id: StringName) -> StopDef:
 	var map := _map_of(state.region)
 	if map == null:
 		return null
 	for node: MapNodeDef in map.nodes:
-		if node != null and node.id == state.map_node:
+		if node != null and node.id == node_id:
 			return node.stop
 	return null
 
@@ -2315,11 +2408,14 @@ func _stop_here() -> StopDef:
 # What still lies at this stop in this run, in id order: the world keeps what was
 # drawn, and the facts tell what the hook took from it (card #56).
 func _finds_here() -> Array[StopFindDef]:
-	var here: Array[StopFindDef] = []
-	var stop := _stop_here()
-	var world: RegionInstance = state.regions.get(state.region)
 	# The siege's crowd hides the stop (card #49): nothing to see, hook or show.
-	if stop == null or world == null or siege_active():
+	return _finds_at(null if siege_active() else _stop_here())
+
+
+func _finds_at(stop: StopDef) -> Array[StopFindDef]:
+	var here: Array[StopFindDef] = []
+	var world: RegionInstance = state.regions.get(state.region)
+	if stop == null or world == null:
 		return here
 	var drawn: Dictionary = world.finds.get(stop.id, {})
 	for entry: StopFindDef in _finds_of(stop):
@@ -2423,7 +2519,10 @@ static func _sorted(ids: Array) -> Array[StringName]:
 # Whoever is still knocking starts a new encounter; those away stay away, since
 # the knocks come from the roads (card #94). The day starts before the rules
 # are checked, so their facts carry the new day.
-func _start_next_day() -> void:
+func _start_next_day() -> bool:
+	# The day begins at the refuge, not in the middle of a road (card #156).
+	if on_road():
+		return false
 	_let_go()
 	state.day += 1
 	state.time_of_day = 0
@@ -2439,6 +2538,7 @@ func _start_next_day() -> void:
 		if visitor.place == VisitorInstance.OUTSIDE:
 			visitor.knock_again()
 	_check_rules(Checkpoints.DAY_START)
+	return true
 
 
 ## Negative outside a pursuit. At the wheel the closer he gets, the more
@@ -2469,9 +2569,10 @@ func _pass_time(steps: int) -> bool:
 		return false
 	var before := _perceived_at_door()
 	var left := steps
-	var stop := _stop_here()
 	while true:
 		_fall_due()
+		# Asked each time: the carriage may have arrived in this very step.
+		var stop := _stop_here()
 		var watching := _waiting_for_flash(stop)
 		var until_flash := stop.flash_after_seconds * PassTime.STEPS_PER_SECOND - state.watching_steps if watching else 0
 		if watching and until_flash <= 0:
@@ -2488,6 +2589,8 @@ func _pass_time(steps: int) -> bool:
 			stretch = mini(stretch, state.ignored_due - state.time_of_day)
 		if state.next_noise != RunState.NO_NOISE:
 			stretch = mini(stretch, state.next_noise - state.time_of_day)
+		if on_road():
+			stretch = mini(stretch, state.road_left)
 		var waited := _wear(stretch)
 		if watching:
 			state.watching_steps += waited
@@ -2495,22 +2598,24 @@ func _pass_time(steps: int) -> bool:
 			state.approach_steps = mini(state.approach_steps + waited, stop.approach_seconds * PassTime.STEPS_PER_SECOND)
 		_wear_crowd(waited)
 		state.time_of_day += waited
+		if on_road():
+			state.road_left -= waited
+		_burn_time(waited)
 		left -= waited
-	_burn_time(steps)
 	if _perceived_at_door() != before:
 		_perceived = true
 	return true
 
 
 # The time out in a region: the lit lantern burns its oil and the strain counts
-# the steps, those in the dark apart. Counted once for the whole command, since
-# nothing that falls due in it lights the lantern or puts it out, and by whole
-# steps, so a long one ends the same as many short ones (section 2). At the
+# the steps, those in the dark apart. Counted for each stretch between the things
+# that fall due, since an arrival may put the lantern out or take its oil (card
+# #156), and by whole steps, so a long one ends the same as many short ones (section 2). At the
 # refuge the time does neither: the lantern leaves it full. The screens hear of
 # it only when the flame changes, or when the visitor at the door can no longer
 # be given oil.
 func _burn_time(steps: int) -> void:
-	if state.region == &"":
+	if state.region == &"" or steps <= 0:
 		return
 	var before := flame()
 	var lit := steps if lantern_burns() else 0
@@ -2552,6 +2657,9 @@ func _fall_due() -> void:
 		# Last: a noise changes nothing the others read (card #99).
 		elif state.next_noise != RunState.NO_NOISE and state.time_of_day >= state.next_noise:
 			_make_noise()
+		# The very last: whatever else falls in that instant fell on the road.
+		elif on_road() and state.road_left <= 0:
+			_arrive()
 		else:
 			return
 

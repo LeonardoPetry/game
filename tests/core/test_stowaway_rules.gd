@@ -56,7 +56,7 @@ func test_nobody_climbs_at_the_refuge_nor_when_the_carriage_drives_off() -> void
 	at_refuge.submit(HoldDoor.new(KNOCKER, 1000))
 	assert_eq(at_refuge.stowaway(), &"")
 	var driving := _on_the_road()
-	assert_true(driving.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(driving, ContentFixture.GATE_NEAR))
 	assert_eq(driving.stowaway(), &"")
 
 
@@ -107,7 +107,7 @@ func test_a_long_step_hears_what_many_short_ones_hear() -> void:
 
 func test_they_ride_along_and_no_knock_brings_them() -> void:
 	var rules := _aboard()
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_eq(rules.stowaway(), KNOCKER)
 	assert_does_not_have(rules.travellers(VisitorInstance.ON_STEP), KNOCKER)
 	assert_does_not_have(rules.travellers(VisitorInstance.INSIDE), KNOCKER)
@@ -189,7 +189,7 @@ func _aboard() -> RunRules:
 
 func _at_the_periscope() -> RunRules:
 	var rules := _aboard()
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	rules.state.next_knock = RunState.NO_KNOCK
 	assert_eq(rules.current_stop(), ContentFixture.STOP)
 	assert_true(rules.submit(EnterPost.new(RunState.POST_PERISCOPE)))

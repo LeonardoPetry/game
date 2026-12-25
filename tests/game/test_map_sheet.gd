@@ -58,7 +58,35 @@ func test_a_road_is_dashed_until_the_carriage_rides_it() -> void:
 	assert_gt(_ridden(main).size(), 0)
 	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
 	await _open(main)
+	assert_eq(_ridden(main).count(true), 0, "the road is inked before its end")
+	Ride.arrive(Game)
+	await _open(main)
 	assert_eq(_ridden(main).count(true), 1)
+
+
+# Card #156: the ring goes along the road with the carriage, either way.
+func test_the_ring_rides_along_the_road() -> void:
+	var main := await _main_with_map()
+	Game.content.road(ContentFixture.GATE_NEAR).seconds = 100
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	await _open(main)
+	var gate := _sheet(main).carriage
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Game.submit(PassTime.new(250))
+	await _open(main)
+	var quarter := _sheet(main).carriage
+	Game.submit(PassTime.new(500))
+	await wait_process_frames(2)
+	var late := _sheet(main).carriage
+	Ride.arrive(Game)
+	await _open(main)
+	var near := _sheet(main).carriage
+	assert_lt(gate.distance_to(quarter), near.distance_to(quarter))
+	assert_lt(near.distance_to(late), gate.distance_to(late))
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Game.submit(PassTime.new(250))
+	await _open(main)
+	assert_lt(near.distance_to(_sheet(main).carriage), gate.distance_to(_sheet(main).carriage), "the way back begins at the far end")
 
 
 func test_the_sheet_goes_up_and_down_with_the_map() -> void:
@@ -242,7 +270,7 @@ func test_nothing_is_picked_before_the_map_can_be_read() -> void:
 	assert_eq(Game.rules.carriage_node(), ContentFixture.GATE, "a road was taken unseen")
 	await wait_seconds(MapSheet.RAISE_SECONDS + 0.2)
 	map._unhandled_input(interact)
-	assert_ne(Game.rules.carriage_node(), ContentFixture.GATE, "the map in sight does not answer")
+	assert_true(Game.rules.on_road(), "the map in sight does not answer")
 
 
 func _main_with_map() -> Node:

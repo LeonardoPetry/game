@@ -10,12 +10,13 @@
 # It only shows what the core decided: the stage of the region the carriage is
 # in, or the refuge's (card #127), where the run begins and the carriage only
 # stands: with nothing there, the windows looked as if the game had not loaded.
-# The ride is only on the screen (decided by Leonardo on 16/12): the core
-# puts the carriage at the end of a road the moment it is taken, and the stage
-# then rides for RIDE_SECONDS; a road taken mid-ride carries on at the speed of
-# the ride under way. Until the flow controller (docs/arquitetura.md, section
-# 7) owns the road step, the stage starts the ride itself. The carriage stays
-# where it is and the panels slide past it, so nothing inside the cabin moves.
+# On a road the ride follows the core's time (card #156; before it, the core was
+# at the far end at once and the ride was only here): how far it has gone is read
+# from the road's progress, so a run loaded halfway opens halfway, and the ride
+# halts as the core arrives. Setting out from the refuge is no road: that ride is
+# only on the screen, for SET_OUT_SECONDS, and a road taken in it carries on at
+# its speed. The carriage stays where it is and the panels slide past it, so
+# nothing inside the cabin moves.
 #
 # The ground is painted earth, repeated, that slides with the panels. Beside a
 # stop it takes the tone of the stop's own earth (stage_ground.gdshader, #119).
@@ -29,17 +30,16 @@
 # listens to `moved`, follows the same ride, asks for the near layers to make
 # room and lights the stage with its lightning.
 #
-# Left out on purpose: the state of being on a road (the door knocking on a
-# road will need it in the core; the oil, #57, burns as the road is taken), the
-# carriage's sway on the road, the door's lightning lighting the stage, and the
-# red accent of the layers' lanterns and moon (the marking needs a mask per
+# Left out on purpose: the carriage's sway on the road, the door's lightning
+# lighting the stage, and the red accent of the layers' lanterns and moon (the marking needs a mask per
 # layer, section 9).
 #
 # A region whose road is in 3D (StageDef.in_3d, card #184) keeps here only the
 # sky and the layers past PAST_ROAD, dark against it; the rest is road_view.gd's.
 extends Node3D
 
-## The carriage moved to another place, and the ride to it, if any, has started.
+## The carriage left for another place, and the ride to it, if any, has started.
+## The end of a road says nothing here: the core's state_changed does.
 signal moved
 ## Another stage was put up, in 3D or painted.
 signal dressed
@@ -48,10 +48,11 @@ const PanelShader := preload("res://game/stage/stage_panel.gdshader")
 const SkyShader := preload("res://game/stage/stage_sky.gdshader")
 const RoadView := preload("res://game/stage/road_view.gd")
 const GroundShader := preload("res://game/stage/stage_ground.gdshader")
-## How long the carriage rides each time it moves, in seconds.
-const RIDE_SECONDS := 8.0
+## How long the ride out of the refuge lasts, in seconds. A road's is its own
+## (RoadDef.seconds).
+const SET_OUT_SECONDS := 8.0
 ## Metres per second at full speed, and how long the ride takes to reach it and
-## to stop again.
+## to stop again; a ride too short for both spends half on each.
 const TOP_SPEED := 3.0
 const EASE_SECONDS := 2.0
 ## Where the ground is, under the cabin's floor (the carriage stands on wheels).
@@ -83,11 +84,23 @@ const FLASH_GAIN := 1.2
 var traveled := 0.0
 var riding: bool:
 	get:
-		return _ride_elapsed < RIDE_SECONDS
+		if _following:
+			return Game.rules != null and Game.rules.on_road()
+		return _ride_elapsed < _ride_seconds
 
 var _stage: StageDef
-var _place := [&"", &""]
-var _ride_elapsed := RIDE_SECONDS
+# The region, the point and the road the carriage is on.
+var _place := [&"", &"", &""]
+var _ride_seconds := SET_OUT_SECONDS
+var _ride_elapsed := SET_OUT_SECONDS
+# What `traveled` was at the ride's beginning, had it begun from a halt.
+var _ride_base := 0.0
+# The ride is the core's road: how much of its time the screen has shown, in
+# seconds, where in the ride it began and the point it ends at.
+var _following := false
+var _road_shown := 0.0
+var _road_from := 0.0
+var _road_end: StringName = &""
 # Each row of panels and what it needs to slide: [row, panel width, shift, side].
 var _rows: Array[Array] = []
 # Every material outside and its colour with no lightning: [material, tint].
@@ -114,14 +127,32 @@ func _ready() -> void:
 	Game.state_changed.connect(_refresh)
 	_place = _place_now()
 	_show(_stage_of(_place[0]))
+	if _place[2] != &"":
+		_take_road()
 
 
 func _process(delta: float) -> void:
 	if not riding:
 		return
-	_ride_elapsed += delta
-	traveled += ride_speed(_ride_elapsed) * delta
-	_slide()
+	if _following:
+		_follow(delta)
+	else:
+		_ride_elapsed += delta
+	_put_along()
+
+
+# The core counts tenths of a second and the frames are shorter: the screen runs
+# on between two of them, never more than one ahead.
+func _follow(delta: float) -> void:
+	var there := Game.rules.road_seconds() - Game.rules.road_seconds_left()
+	_road_shown = clampf(_road_shown + delta, there, there + 1.0 / PassTime.STEPS_PER_SECOND)
+	_ride_elapsed = lerpf(_road_from, _ride_seconds, minf(_road_shown / _ride_seconds, 1.0))
+
+
+func _put_along() -> void:
+	traveled = _ride_base + ridden(_ride_elapsed, _ride_seconds)
+	if _stage != null:
+		_slide()
 
 
 ## Where along the road panel `index` of a row of `count` panels stands, as the
@@ -135,17 +166,22 @@ static func panel_offset(index: int, count: int, width: float, traveled: float) 
 
 ## How far a ride has gone `elapsed` seconds into it, in metres: the area under
 ## ride_speed.
-static func ridden(elapsed: float) -> float:
-	var at := clampf(elapsed, 0.0, RIDE_SECONDS)
-	if at > RIDE_SECONDS * 0.5:
-		return TOP_SPEED * (RIDE_SECONDS - EASE_SECONDS) - ridden(RIDE_SECONDS - at)
-	var eased := minf(at / EASE_SECONDS, 1.0)
-	return TOP_SPEED * (EASE_SECONDS * (pow(eased, 3.0) - pow(eased, 4.0) * 0.5) + maxf(at - EASE_SECONDS, 0.0))
+static func ridden(elapsed: float, seconds: float) -> float:
+	var at := clampf(elapsed, 0.0, seconds)
+	var easing := ease_of(seconds)
+	if at > seconds * 0.5:
+		return TOP_SPEED * (seconds - easing) - ridden(seconds - at, seconds)
+	var eased := minf(at / easing, 1.0)
+	return TOP_SPEED * (easing * (pow(eased, 3.0) - pow(eased, 4.0) * 0.5) + maxf(at - easing, 0.0))
+
+
+static func ease_of(seconds: float) -> float:
+	return minf(EASE_SECONDS, seconds * 0.5)
 
 
 ## How far the ride under way still goes, in metres; 0 when the carriage stands.
 func ride_left() -> float:
-	return ridden(RIDE_SECONDS) - ridden(_ride_elapsed)
+	return ridden(_ride_seconds, _ride_seconds) - ridden(_ride_elapsed, _ride_seconds)
 
 
 ## Thins out the layers that stand nearer than `reach` metres on the right of
@@ -199,16 +235,16 @@ static func flashed(color: Color, flash: float) -> Color:
 
 ## How fast the carriage rides now, from 0 (halted) to 1 (TOP_SPEED).
 func pace() -> float:
-	return ride_speed(_ride_elapsed) / TOP_SPEED
+	return ride_speed(_ride_elapsed, _ride_seconds) / TOP_SPEED
 
 
-## How fast the carriage rides `elapsed` seconds into a ride: it eases in, keeps
-## TOP_SPEED and eases out, so the stage never jerks.
-static func ride_speed(elapsed: float) -> float:
-	if elapsed <= 0.0 or elapsed >= RIDE_SECONDS:
+## How fast the carriage rides `elapsed` seconds into a ride of `seconds`: it
+## eases in, keeps TOP_SPEED and eases out, so the stage never jerks.
+static func ride_speed(elapsed: float, seconds: float) -> float:
+	if elapsed <= 0.0 or elapsed >= seconds:
 		return 0.0
-	var ease_in := smoothstep(0.0, EASE_SECONDS, elapsed)
-	var ease_out := smoothstep(0.0, EASE_SECONDS, RIDE_SECONDS - elapsed)
+	var ease_in := smoothstep(0.0, ease_of(seconds), elapsed)
+	var ease_out := smoothstep(0.0, ease_of(seconds), seconds - elapsed)
 	return TOP_SPEED * minf(ease_in, ease_out)
 
 
@@ -217,24 +253,59 @@ func _refresh() -> void:
 	if place == _place:
 		return
 	var region_changed: bool = place[0] != _place[0]
+	var arrived: bool = _following and place == [_place[0], _road_end, &""]
 	_place = place
+	if arrived:
+		_halt()
+		_put_along()
+		return
 	if region_changed:
 		_show(_stage_of(place[0]))
-	if _stage == null or place[0] == &"":
-		_ride_elapsed = RIDE_SECONDS
-	elif riding:
-		# The point of a fresh ride with the speed of this one: cruising, or the
-		# mirror of the easing out on the easing in.
-		_ride_elapsed = minf(minf(_ride_elapsed, RIDE_SECONDS - _ride_elapsed), EASE_SECONDS)
+	if place[2] != &"":
+		_take_road()
+	elif _stage == null or place[0] == &"":
+		_halt()
 	else:
-		_ride_elapsed = 0.0
+		_ride(SET_OUT_SECONDS, 0.0)
 	moved.emit()
 
 
 func _place_now() -> Array:
 	if Game.rules == null:
-		return [&"", &""]
-	return [Game.rules.current_region(), Game.rules.carriage_node()]
+		return [&"", &"", &""]
+	return [Game.rules.current_region(), Game.rules.carriage_node(), Game.rules.state.road]
+
+
+func _halt() -> void:
+	_following = false
+	_ride_elapsed = _ride_seconds
+
+
+# From this far into the ride.
+func _ride(seconds: float, elapsed: float) -> void:
+	_following = false
+	_ride_seconds = seconds
+	_ride_elapsed = elapsed
+	_ride_base = traveled - ridden(elapsed, seconds)
+
+
+# From wherever on the road the core has the carriage: at its beginning, but for
+# a run loaded on the way.
+func _take_road() -> void:
+	var seconds := Game.rules.road_seconds()
+	var from := 0.0
+	if _ride_elapsed < _ride_seconds:
+		# The point of a fresh ride with the speed of this one: cruising, or the
+		# mirror of the easing out on the easing in.
+		var eased := minf(_ride_elapsed, _ride_seconds - _ride_elapsed) / ease_of(_ride_seconds)
+		from = minf(eased, 1.0) * ease_of(seconds)
+	_ride(seconds, from)
+	_following = true
+	_road_from = from
+	_road_shown = 0.0
+	_road_end = Game.rules.road_destination()
+	_follow(0.0)
+	_put_along()
 
 
 func _stage_of(region_id: StringName) -> StageDef:

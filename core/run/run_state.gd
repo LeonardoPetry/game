@@ -67,6 +67,15 @@ var region: StringName = &""
 ## The point of the region's map where the carriage stands, or &"" at the
 ## refuge.
 var map_node: StringName = &""
+## The road the carriage is on, or &"" while it stands (card #156). Until it
+## arrives, map_node is the point it left. The far end, the steps the road takes
+## and those left are kept, so a road the content changes ends as it began.
+var road: StringName = &""
+var road_to: StringName = &""
+var road_steps: int = 0
+var road_left: int = 0
+## Whether the lantern was lit as the carriage set off: what the road's draws read.
+var road_lit := false
 ## The world drawn for each region the carriage has entered in this run, kept
 ## after it goes back, so entering again finds the same world.
 var regions: Dictionary[StringName, RegionInstance] = {}
@@ -139,6 +148,11 @@ func to_dict() -> Dictionary:
 		"rngs": rngs.to_dict(),
 		"region": String(region),
 		"map_node": String(map_node),
+		"road": String(road),
+		"road_to": String(road_to),
+		"road_steps": road_steps,
+		"road_left": road_left,
+		"road_lit": road_lit,
 		"regions": region_data,
 		"visitors": visitor_data,
 		"facts": facts.to_array(),
@@ -171,14 +185,19 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.rngs = RunRngs.from_dict(data["rngs"])
 	state.region = StringName(data["region"])
 	state.map_node = StringName(data["map_node"])
+	state.road = StringName(data["road"])
+	state.road_to = StringName(data["road_to"])
+	state.road_steps = int(data["road_steps"])
+	state.road_left = int(data["road_left"])
+	state.road_lit = bool(data["road_lit"])
 	for id: String in data["regions"]:
 		state.regions[StringName(id)] = RegionInstance.from_dict(data["regions"][id])
 	for id: String in data["visitors"]:
 		state.visitors[StringName(id)] = VisitorInstance.from_dict(data["visitors"][id])
 	state.facts = FactLog.from_array(data["facts"])
 	state.time_of_day = int(data["time_of_day"])
-	state.approach_steps = int(data.get("approach_steps", 0))
-	state.watching_steps = int(data.get("watching_steps", 0))
+	state.approach_steps = int(data["approach_steps"])
+	state.watching_steps = int(data["watching_steps"])
 	state.post = StringName(data["post"])
 	state.weather = StringName(data["weather"])
 	state.next_lightning = int(data["next_lightning"])

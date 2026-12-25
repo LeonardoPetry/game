@@ -63,16 +63,16 @@ func test_a_siege_on_the_first_road_does_not_spend_the_first_knock() -> void:
 	db.balance().knock_chance_per_strain = 0.0
 	var rules := RunRules.start(db, SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_true(rules.siege_active())
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_ABANDONED), 2)
 	rules.submit(PassTime.new(100000))
 	assert_eq(rules.visitor_at_door(), &"", "one abandoned came back in the same expedition")
 	assert_true(rules.submit(ReturnToRefuge.new()))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
 
 
@@ -104,8 +104,8 @@ func test_no_road_knock_comes_during_the_siege() -> void:
 
 func test_the_siege_happens_once_a_run() -> void:
 	var rules := _besieged()
-	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
-	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(rules, ContentFixture.NEAR_FAR)
+	Ride.take(rules, ContentFixture.NEAR_FAR)
 	assert_eq(rules.current_stop(), STOP)
 	assert_false(rules.siege_active())
 	assert_eq(rules.state.facts.count(FactTypes.SIEGE_BEGAN), 1)
@@ -119,8 +119,8 @@ func test_the_crowd_hides_the_stop() -> void:
 	assert_false(rules.submit(SearchStop.new(ContentFixture.PERISCOPE)))
 	assert_eq(rules.finds_in_plain_sight(), [] as Array[StringName])
 	assert_false(rules.can_throw_hook())
-	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
-	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(rules, ContentFixture.NEAR_FAR)
+	Ride.take(rules, ContentFixture.NEAR_FAR)
 	assert_true(rules.can_search_stop())
 	assert_eq(rules.finds_in_plain_sight(), [ContentFixture.FIND_PLAIN] as Array[StringName])
 
@@ -174,7 +174,7 @@ func test_only_who_is_in_the_crowd_is_called() -> void:
 
 func test_outside_the_siege_nobody_is_called() -> void:
 	var rules := _besieged()
-	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(rules, ContentFixture.NEAR_FAR)
 	rules.submit(EnterPost.new(RunState.POST_PERISCOPE))
 	assert_false(rules.can_call_from_crowd())
 	assert_false(rules.submit(CallFromCrowd.new(KNOCKER)))
@@ -188,7 +188,7 @@ func test_riding_off_abandons_the_crowd() -> void:
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	rules.submit(CallFromCrowd.new(SECOND))
 	rules.submit(LeavePost.new())
-	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(rules, ContentFixture.NEAR_FAR)
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": SECOND}), 1)
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_ABANDONED, {"visitor": KNOCKER}), 1)
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_ABANDONED), 1)
@@ -209,7 +209,7 @@ func test_the_crowd_wears_faster_but_keeps_what_n_needs() -> void:
 	assert_eq(rules.state.visitors[SECOND].worn_steps, 40)
 	rules.submit(PassTime.new(10000))
 	assert_eq(rules.state.visitors[KNOCKER].worn_steps, MOST_WORN)
-	rules.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(rules, ContentFixture.NEAR_FAR)
 	rules.submit(PassTime.new(1000))
 	assert_eq(rules.state.visitors[KNOCKER].worn_steps, MOST_WORN, "nobody waits away from the siege")
 
@@ -248,7 +248,7 @@ func _besieged(wear_factor := 2.0) -> RunRules:
 	var rules := ContentFixture.start_at_the_door(db, SEED)
 	rules.submit(IgnoreVisitor.new(KNOCKER))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
 	return rules
 
 

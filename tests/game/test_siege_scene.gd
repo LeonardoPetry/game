@@ -86,11 +86,28 @@ func test_the_besieged_stop_shows_the_crowd_with_the_named_among_it() -> void:
 	assert_gt(crowd.find_children("Dark*", "MeshInstance3D", false, false).size(), 0)
 
 
+# Card #156: it stands there from afar, or it would come out of nowhere at the
+# halt; the siege itself waits for the arrival.
+func test_the_crowd_is_seen_on_the_road_to_it() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	_ride_out()
+	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	assert_false(Game.rules.siege_active())
+	var crowd := _view.crowd()
+	assert_not_null(crowd)
+	if crowd == null:
+		return
+	assert_eq(_named_in(crowd), [KNOCKER, SECOND])
+	Ride.arrive(Game)
+	assert_true(Game.rules.siege_active())
+	assert_eq(_view.crowd(), crowd, "another crowd took its place")
+
+
 func test_no_crowd_stands_at_a_stop_without_a_siege() -> void:
 	_go_to_siege()
-	Game.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(Game, ContentFixture.NEAR_FAR)
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(Game, ContentFixture.NEAR_FAR)
 	_ride_out()
 	assert_null(_view.crowd())
 
@@ -229,7 +246,7 @@ func test_the_cabin_jolts_with_each_bang_of_the_siege() -> void:
 		carriage._process(FRAME)
 		jolted = jolted or not cabin.position.is_equal_approx(rest)
 	assert_true(jolted)
-	Game.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(Game, ContentFixture.NEAR_FAR)
 	for frame: int in roundi(2.0 / FRAME):
 		carriage._process(FRAME)
 	assert_true(cabin.position.is_equal_approx(rest))
@@ -241,7 +258,7 @@ func test_faces_press_on_the_window_only_in_the_siege() -> void:
 	_go_to_siege()
 	assert_true(faces.visible)
 	assert_gt(faces.get_child_count(), 0)
-	Game.submit(TravelRoad.new(ContentFixture.NEAR_FAR))
+	Ride.take(Game, ContentFixture.NEAR_FAR)
 	assert_false(faces.visible)
 
 
@@ -286,13 +303,13 @@ func _named_in(crowd: Crowd) -> Array:
 func _go_to_siege() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	_ride_out()
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
+	Ride.take(Game, ContentFixture.GATE_NEAR)
 	_ride_out()
 	assert_true(Game.rules.siege_active())
 
 
 func _ride_out() -> void:
-	for frame: int in roundi((Stage.RIDE_SECONDS + 1.0) / FRAME):
+	for frame: int in roundi((Stage.SET_OUT_SECONDS + 1.0) / FRAME):
 		_step(FRAME)
 
 

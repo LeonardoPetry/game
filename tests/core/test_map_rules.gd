@@ -71,29 +71,29 @@ func test_a_point_is_reached_only_when_the_carriage_gets_there() -> void:
 	assert_eq(_start().reached_nodes(REGION), [])
 	var rules := _entered()
 	assert_eq(rules.reached_nodes(REGION), [GATE])
-	assert_true(rules.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(Ride.take(rules, ContentFixture.GATE_NEAR))
 	assert_eq(rules.reached_nodes(REGION), [GATE, NEAR])
 	assert_eq(rules.reached_nodes(&"region.nowhere"), [])
 
 
 func test_taking_a_road_moves_the_carriage_and_records_both_ends() -> void:
 	var rules := _entered()
-	assert_true(rules.submit(TravelRoad.new(GATE_NEAR)))
+	assert_true(Ride.take(rules, GATE_NEAR))
 	assert_eq(rules.carriage_node(), NEAR)
 	assert_eq(rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"road": GATE_NEAR, "from": GATE, "to": NEAR}), 1)
 
 
 func test_roads_run_both_ways() -> void:
 	var rules := _entered()
-	rules.submit(TravelRoad.new(GATE_NEAR))
-	assert_true(rules.submit(TravelRoad.new(GATE_NEAR)))
+	Ride.take(rules, GATE_NEAR)
+	assert_true(Ride.take(rules, GATE_NEAR))
 	assert_eq(rules.carriage_node(), GATE)
 	assert_eq(rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"road": GATE_NEAR, "from": NEAR, "to": GATE}), 1)
 
 
 func test_a_road_away_from_the_carriage_is_refused() -> void:
 	var rules := _entered()
-	assert_false(rules.submit(TravelRoad.new(NEAR_FAR)))
+	assert_false(Ride.take(rules, NEAR_FAR))
 	assert_eq(rules.carriage_node(), GATE)
 	assert_eq(rules.state.facts.count(FactTypes.ROAD_TRAVELLED), 0)
 
@@ -104,20 +104,20 @@ func test_a_road_outside_the_catalog_is_refused() -> void:
 
 func test_no_road_is_taken_from_the_refuge() -> void:
 	var rules := _start()
-	assert_false(rules.submit(TravelRoad.new(GATE_NEAR)))
+	assert_false(Ride.take(rules, GATE_NEAR))
 	assert_eq(rules.carriage_node(), &"")
 
 
 func test_reaching_a_point_reveals_the_points_a_road_away() -> void:
 	var rules := _entered()
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_eq(rules.revealed_nodes(REGION), [FAR, GATE, NEAR, SIDE])
 
 
 func test_only_roads_from_a_point_the_carriage_reached_are_drawn() -> void:
 	var rules := _entered()
 	assert_eq(rules.known_roads(REGION), [GATE_NEAR, GATE_SIDE])
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_eq(rules.known_roads(REGION), [GATE_NEAR, GATE_SIDE, NEAR_FAR])
 
 
@@ -283,8 +283,8 @@ func test_a_region_shows_only_its_own_rumors_and_roads() -> void:
 	rules.submit(EnterRegion.new(OTHER_REGION))
 	assert_eq(rules.heard_rumors(OTHER_REGION), [])
 	assert_false(rules.revealed_nodes(OTHER_REGION).has(FAR))
-	assert_false(rules.submit(TravelRoad.new(GATE_NEAR)), "a road of the other region was taken")
-	rules.submit(TravelRoad.new(&"road.other.gate_far"))
+	assert_false(Ride.take(rules, GATE_NEAR), "a road of the other region was taken")
+	Ride.take(rules, &"road.other.gate_far")
 	assert_eq(rules.known_roads(REGION), [], "a road of the other region lifted this one's fog")
 
 
@@ -319,11 +319,11 @@ func test_entering_again_keeps_the_world_of_the_run() -> void:
 
 func test_the_carriage_goes_back_only_from_the_entry() -> void:
 	var rules := _entered()
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_false(rules.can_return_to_refuge())
 	assert_false(rules.submit(ReturnToRefuge.new()))
 	assert_eq(rules.state.facts.count(FactTypes.REFUGE_RETURNED), 0)
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_true(rules.can_return_to_refuge())
 	assert_true(rules.submit(ReturnToRefuge.new()))
 	assert_eq(rules.current_region(), &"")
@@ -333,8 +333,8 @@ func test_the_carriage_goes_back_only_from_the_entry() -> void:
 
 func test_the_map_keeps_what_was_seen_after_going_back() -> void:
 	var rules := _entered()
-	rules.submit(TravelRoad.new(GATE_NEAR))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
+	Ride.take(rules, GATE_NEAR)
 	rules.submit(ReturnToRefuge.new())
 	assert_eq(rules.revealed_nodes(REGION), [FAR, GATE, NEAR, SIDE])
 	assert_eq(rules.known_roads(REGION), [GATE_NEAR, GATE_SIDE, NEAR_FAR])

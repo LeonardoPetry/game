@@ -28,11 +28,11 @@ func test_the_lantern_starts_full_and_each_road_burns_its_length_both_ways() -> 
 	assert_eq(rules.oil_left(), 10, "a full lantern at the refuge")
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	assert_eq(rules.oil_left(), 10, "entering the region burns nothing")
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_eq(rules.oil_left(), 8)
-	rules.submit(TravelRoad.new(NEAR_FAR))
+	Ride.take(rules, NEAR_FAR)
 	assert_eq(rules.oil_left(), 4, "a road of length 2")
-	rules.submit(TravelRoad.new(NEAR_FAR))
+	Ride.take(rules, NEAR_FAR)
 	assert_eq(rules.oil_left(), 0, "the way back burns as much as the way out")
 
 
@@ -59,13 +59,13 @@ func test_the_door_burns_no_oil() -> void:
 func test_the_refuge_fills_the_lantern() -> void:
 	var rules := _at_stop(_defs(10, 2))
 	rules.submit(SearchStop.new(LANTERN))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_eq(rules.oil_left(), 5)
 	assert_true(rules.submit(ReturnToRefuge.new()))
 	assert_eq(rules.oil_left(), 10)
 	assert_eq(rules.expedition_strain(), 0)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_eq(rules.oil_left(), 8, "the next expedition burns from a full lantern")
 
 
@@ -81,7 +81,7 @@ func test_the_strain_counts_on_past_an_empty_lantern() -> void:
 	var rules := _start(_defs(4, 2))
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	for i: int in 3:
-		rules.submit(TravelRoad.new(GATE_SIDE))
+		Ride.take(rules, GATE_SIDE)
 	assert_eq(rules.oil_left(), 0)
 	assert_eq(rules.expedition_strain(), 8.0, "two lit roads of 2, and a dark one that counts double (card #92)")
 
@@ -110,7 +110,7 @@ func test_the_flame_shrinks_as_the_oil_burns() -> void:
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
 	var flames: Array[StringName] = [rules.flame()]
 	for i: int in 10:
-		rules.submit(TravelRoad.new(GATE_SIDE))
+		Ride.take(rules, GATE_SIDE)
 		flames.append(rules.flame())
 	var full := RunRules.FLAME_FULL
 	var low := RunRules.FLAME_LOW
@@ -156,7 +156,7 @@ func test_the_last_drop_lights_the_stop_until_the_carriage_leaves() -> void:
 	assert_eq(rules.finds_shown_by(LANTERN), _ids([DARK, TOLD]))
 	rules.submit(SearchStop.new(PERISCOPE))
 	assert_eq(rules.finds_shown_by(PERISCOPE), _ids([PLAIN]))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	assert_false(rules.lantern_burns())
 	assert_eq(rules.flame(), RunRules.FLAME_OUT)
 
@@ -210,7 +210,7 @@ func _start(defs: Array[Resource]) -> RunRules:
 func _at_stop(defs: Array[Resource]) -> RunRules:
 	var rules := _start(defs)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))
-	rules.submit(TravelRoad.new(GATE_NEAR))
+	Ride.take(rules, GATE_NEAR)
 	return rules
 
 

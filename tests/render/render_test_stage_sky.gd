@@ -143,7 +143,7 @@ func test_no_panel_vanishes_against_the_sky() -> void:
 	assert_true(_stage.riding)
 	var before := await _look(0, 0.0)
 	var worst := 0
-	for frame: int in int(Stage.RIDE_SECONDS / FRAME):
+	for frame: int in int(Stage.SET_OUT_SECONDS / FRAME):
 		_stage._process(FRAME)
 		var now := await _look(0, 0.0)
 		var changed := 0

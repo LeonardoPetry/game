@@ -27,7 +27,9 @@ extends RefCounted
 ## 14: the left window's cloth (#127).
 ## 15: the stowaway generator, a visitor on the roof and their next noise (#99).
 ## 16: the last night's generator (#50).
-const SAVE_VERSION := 16
+## 17: the road the carriage is on (#156), and the two times of the wheel, which
+## some saves of version 16 already carry (#174).
+const SAVE_VERSION := 17
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -132,6 +134,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_14_to_15(run)
 	if version < 16:
 		run = _from_15_to_16(run)
+	if version < 17:
+		run = _from_16_to_17(run)
 	return run
 
 
@@ -338,6 +342,24 @@ static func _from_15_to_16(run: Variant) -> Variant:
 	return run
 
 
+# Version 16 came before the time on the road (card #156): the carriage was
+# always at a point, so it opens standing there, with no arrival to go through
+# again. The times of the wheel (card #174) came in without a version of their
+# own: a save that has them keeps them.
+static func _from_16_to_17(run: Variant) -> Variant:
+	if not run is Dictionary:
+		return run
+	run["road"] = ""
+	run["road_to"] = ""
+	run["road_steps"] = 0
+	run["road_left"] = 0
+	run["road_lit"] = false
+	for time: String in ["approach_steps", "watching_steps"]:
+		if not (run as Dictionary).has(time):
+			run[time] = 0
+	return run
+
+
 ## The deepest nesting of [ and { outside string literals.
 static func nesting_depth(text: String) -> int:
 	var depth := 0
@@ -397,13 +419,13 @@ static func _is_run(run: Variant) -> bool:
 		# A mark in the log (card #89), checked against its size below.
 		if not visitor.get("encounter_from") is int or visitor["encounter_from"] < VisitorInstance.NOT_YET:
 			return false
-	if not _is_place_on_map(data):
+	if not (_is_place_on_map(data) and _is_road(data)):
 		return false
 	if not (_is_count(data.get("time_of_day")) and data.get("post") is String):
 		return false
 	if data["time_of_day"] > MOST_TIME_OF_DAY:
 		return false
-	if not _is_count(data.get("approach_steps", 0)) or not _is_count(data.get("watching_steps", 0)):
+	if not _is_count(data.get("approach_steps")) or not _is_count(data.get("watching_steps")):
 		return false
 	if data["post"] != String(RunState.WALKING) and not RunState.POSTS.has(StringName(data["post"])):
 		return false
@@ -454,6 +476,19 @@ static func _is_run(run: Variant) -> bool:
 			if not (args.get(key) is String or args.get(key) is StringName):
 				return false
 	return true
+
+
+# Either standing, with nothing left of any road, or on a road out in a region,
+# to a point other than the one it left and with some of the road still to go: a
+# road with nothing left would have arrived.
+static func _is_road(data: Dictionary) -> bool:
+	if not (_has_strings(data, ["road", "road_to"]) and _is_count(data.get("road_steps")) and _is_count(data.get("road_left")) and data.get("road_lit") is bool):
+		return false
+	if data["road"] == "":
+		return data["road_to"] == "" and data["road_steps"] == 0 and data["road_left"] == 0 and not data["road_lit"]
+	if data["region"] == "" or data["road_to"] == "" or data["road_to"] == data["map_node"]:
+		return false
+	return data["road_left"] > 0 and data["road_left"] <= data["road_steps"] and data["road_steps"] <= MOST_TIME_OF_DAY
 
 
 # Either no plan at all, or a pending plan of a visitor of the run, due ahead of

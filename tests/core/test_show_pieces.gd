@@ -19,7 +19,7 @@ func _at_camp() -> RunRules:
 	var rules := RunRules.start(ContentDB.load_dir(), 4)
 	rules.submit(EnterRegion.new(&"region.feira"))
 	rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"
-	rules.submit(TravelRoad.new(ROADS[0]))
+	Ride.take(rules, ROADS[0])
 	return rules
 
 
@@ -71,11 +71,11 @@ func test_the_three_props_survive_a_save_after_each_catch(siege: StringName = us
 	rules.state.regions[&"region.feira"].siege_stop = siege
 	for i: int in ROADS.size():
 		assert_false(rules.show_complete())
-		rules.submit(TravelRoad.new(ROADS[i]))
+		Ride.take(rules, ROADS[i])
 		if rules.siege_active():
 			# Leave the crowd behind, then return on the same road.
-			rules.submit(TravelRoad.new(ROADS[i]))
-			rules.submit(TravelRoad.new(ROADS[i]))
+			Ride.take(rules, ROADS[i])
+			Ride.take(rules, ROADS[i])
 		if i == 0 and siege == &"stop.feira.camp":
 			# Everybody was in the crowd. The page falls without a caller.
 			rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
@@ -106,7 +106,7 @@ func test_losing_a_prop_does_not_remove_it_from_the_only_stop_that_has_it() -> v
 
 func _at_wheel() -> RunRules:
 	var rules := _at_camp()
-	rules.submit(TravelRoad.new(ROADS[1]))
+	Ride.take(rules, ROADS[1])
 	rules.state.next_knock = RunState.NO_KNOCK
 	rules.state.next_lightning = RunState.NO_LIGHTNING
 	return rules
@@ -124,7 +124,7 @@ func test_waiting_for_the_flash_costs_distance_even_in_dry_weather() -> void:
 	assert_false(rules.lightning_lit_this_visit())
 	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
 	rules.submit(PassTime.new(21))
-	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK), 1)
+	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK, {"stop": &"stop.feira.ferris_wheel"}), 1)
 	assert_eq(rules.presenter_proximity(), 0.5)
 	assert_gt(rules.hold_chance(), risk)
 	assert_has(rules.finds_to_hook(), PROPS[1])
@@ -151,7 +151,7 @@ func test_a_natural_flash_replaces_the_guaranteed_one() -> void:
 	assert_has(rules.finds_to_hook(), PROPS[1])
 	rules.state.next_lightning = RunState.NO_LIGHTNING
 	rules.submit(PassTime.new(60))
-	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK), 1)
+	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK, {"stop": &"stop.feira.ferris_wheel"}), 1)
 
 
 func test_leaving_the_wheel_resets_the_approach_and_the_wait() -> void:
@@ -159,9 +159,9 @@ func test_leaving_the_wheel_resets_the_approach_and_the_wait() -> void:
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	rules.submit(PassTime.new(40))
 	rules.submit(LeavePost.new())
-	rules.submit(TravelRoad.new(ROADS[1]))
+	Ride.take(rules, ROADS[1])
 	assert_lt(rules.presenter_proximity(), 0.0)
-	rules.submit(TravelRoad.new(ROADS[1]))
+	Ride.take(rules, ROADS[1])
 	assert_eq(rules.presenter_proximity(), 0.0)
 	assert_eq(rules.state.watching_steps, 0)
 
@@ -169,7 +169,7 @@ func test_leaving_the_wheel_resets_the_approach_and_the_wait() -> void:
 func test_the_crowd_stops_the_applause_and_hides_the_rope() -> void:
 	var rules := _at_camp()
 	rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.ferris_wheel"
-	rules.submit(TravelRoad.new(ROADS[1]))
+	Ride.take(rules, ROADS[1])
 	rules.state.next_lightning = RunState.NO_LIGHTNING
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	rules.submit(PassTime.new(70))

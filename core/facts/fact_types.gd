@@ -43,6 +43,9 @@ const REGION_ENTERED := &"region_entered"
 ## again on the road, so it counts as lit). The dark feeds the expedition's
 ## strain.
 const ROAD_TRAVELLED := &"road_travelled"
+## The carriage set off by a road (card #156); road_travelled is its arrival. Runs
+## saved before that card have only the arrivals. Args: road, from, lit.
+const ROAD_TAKEN := &"road_taken"
 ## Someone told the player a rumor, now a note on the map. Args: rumor.
 const RUMOR_HEARD := &"rumor_heard"
 ## The player chose one option of the conversation with a visitor at the door
@@ -149,7 +152,7 @@ const BLIND := &"no"
 const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
 	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
-	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
+	ROAD_TAKEN, ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
@@ -170,6 +173,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	VISITOR_LEFT: ["visitor"],
 	DOOR_FORCED: ["visitor"],
 	REGION_ENTERED: ["region"],
+	ROAD_TAKEN: ["road", "from", "lit"],
 	ROAD_TRAVELLED: ["road", "from", "to", "lit"],
 	RUMOR_HEARD: ["rumor"],
 	QUESTION_ASKED: ["visitor", "question", "tone"],
