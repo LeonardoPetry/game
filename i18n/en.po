@@ -531,6 +531,9 @@ msgstr "Right stick"
 msgid "ui.use.door"
 msgstr "Answer the door"
 
+msgid "ui.use.watch_road"
+msgstr "Watch the road"
+
 #. Under the sight, walking: go to the window.
 msgid "ui.use.window"
 msgstr "Look out the window"
@@ -578,6 +581,9 @@ msgstr "Roll the cloth up"
 #. In the sight's place, when nothing in the cabin has a use: the key that opens the map.
 msgid "ui.use.open_map"
 msgstr "Open the map"
+
+msgid "ui.prompt.shut_door"
+msgstr "Shut the door"
 
 #. In the lower right corner, at a post: get up from it.
 msgid "ui.prompt.stand_up"

@@ -7,15 +7,20 @@
 class_name StandUpHint
 extends KeyPrompt
 
+const STAND_UP_KEY := "ui.prompt.stand_up"
+const SHUT_DOOR_KEY := "ui.prompt.shut_door"
+
 @export var posts: CabinPosts
 
 
 func _init() -> void:
 	super()
 	action = &"leave_post"
-	verb_key = "ui.prompt.stand_up"
+	verb_key = STAND_UP_KEY
 	visible = false
 
 
 func _process(_delta: float) -> void:
-	visible = posts.shows_stand_up_key() and key_name() != ""
+	var watching := posts.watching_road()
+	visible = (watching or posts.shows_stand_up_key()) and key_name() != ""
+	verb_key = SHUT_DOOR_KEY if watching else STAND_UP_KEY

@@ -584,6 +584,9 @@ msgstr "Analógico direito"
 msgid "ui.use.door"
 msgstr "Atender a porta"
 
+msgid "ui.use.watch_road"
+msgstr "Vigiar a estrada"
+
 #. Sob a mira, andando: ir até a janela.
 msgid "ui.use.window"
 msgstr "Olhar pela janela"
@@ -631,6 +634,9 @@ msgstr "Enrolar o pano"
 #. No lugar da mira, quando nada na cabine tem uso: a tecla que abre o mapa.
 msgid "ui.use.open_map"
 msgstr "Abrir o mapa"
+
+msgid "ui.prompt.shut_door"
+msgstr "Fechar a porta"
 
 #. No canto de baixo à direita, num posto: sair dele.
 msgid "ui.prompt.stand_up"
