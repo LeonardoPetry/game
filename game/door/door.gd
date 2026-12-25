@@ -185,6 +185,7 @@ var lantern_in_hand := false:
 @onready var _visitor_name: Label = %VisitorName
 @onready var _greeting: Label = %Greeting
 @onready var _sense: Label = %Sense
+@onready var _offered_page: TextureRect = %OfferedPage
 @onready var _voice: VisitorVoice = $Voice
 @onready var _mood: Label = %Mood
 @onready var _sore_point: Label = %SorePoint
@@ -648,6 +649,7 @@ func _show_sighs(def: VisitorDef) -> void:
 # is not spelled again on each refresh. Spelled again at the door, it is heard
 # again: the voice lasts what the letters do, so the two never part.
 func _say(text: String) -> void:
+	_offered_page.visible = Game.rules != null and Game.rules.offered_prop(_shown_visitor) != null and Game.rules.investigated_this_encounter(_shown_visitor, RunRules.DOOR_GAP)
 	var seen: Array[StringName] = []
 	if Game.rules != null and _shown_visitor != &"":
 		seen = Game.rules.seen_tells(_shown_visitor)

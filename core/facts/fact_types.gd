@@ -17,6 +17,8 @@ const VISITOR_CLIMBED := &"visitor_climbed"
 ## A visitor a road brought knocked at the door (card #94). Runs saved before card
 ## #134 began with one at the door and no such fact. Args: visitor.
 const VISITOR_KNOCKED := &"visitor_knocked"
+## One chance to receive the prop at the door. Afterwards it lies at the stop.
+const PROP_OFFERED := &"prop_offered"
 ## The carriage came back to the refuge. No args.
 const REFUGE_RETURNED := &"refuge_returned"
 ## A consequence rule's condition held at its checkpoint. Args: rule.
@@ -150,6 +152,7 @@ const ALL: Array[StringName] = [
 	ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
+	PROP_OFFERED,
 	VISITOR_KNOCKED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
 	STOWAWAY_CLIMBED, STOWAWAY_HEARD, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
@@ -185,6 +188,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	WAITED_OUT: ["visitor"],
 	VISITOR_CLIMBED: ["visitor"],
 	VISITOR_KNOCKED: ["visitor"],
+	PROP_OFFERED: ["visitor", "stop", "find"],
 	VISITOR_FELL: ["visitor"],
 	VISITOR_FLED: ["visitor"],
 	OIL_TAKEN: ["visitor"],

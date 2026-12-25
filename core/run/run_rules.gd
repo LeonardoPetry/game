@@ -648,6 +648,9 @@ func choices_offered(visitor_id: StringName) -> Array[StringName]:
 		if effect == ChoiceDef.GIVE_OIL and (balance == null or oil_left() < option.oil):
 			continue
 		offered.append(option.id)
+	var prop := offered_prop(visitor_id)
+	if prop != null and oil_left() >= prop.trade.oil and investigated_this_encounter(visitor_id, DOOR_GAP):
+		offered.push_front(prop.trade.id)
 	return offered
 
 
@@ -1273,8 +1276,11 @@ func _answer_door(visitor_id: StringName, fact_type: StringName, new_place: Stri
 		return false
 	if new_place != VisitorInstance.AWAY and not has_room(new_place):
 		return false
+	var gift := offered_prop(visitor_id) if new_place != VisitorInstance.AWAY else null
 	visitor.place = new_place
 	_record(fact_type, {"visitor": visitor_id})
+	if gift != null:
+		_collect_prop(gift)
 	return true
 
 
@@ -1511,9 +1517,12 @@ func _choose(visitor_id: StringName, choice_id: StringName) -> bool:
 	if action != null:
 		_reveal_and_bear(visitor_id, action.id)
 	elif StringName(option.effect) == ChoiceDef.GIVE_OIL:
+		var prop := offered_prop(visitor_id)
 		state.visitors[visitor_id].place = VisitorInstance.AWAY
 		_spend_oil(option.oil, true)
 		_record(FactTypes.OIL_GIVEN, {"visitor": visitor_id, "choice": choice_id})
+		if prop != null and prop.trade.id == choice_id:
+			_collect_prop(prop)
 	return true
 
 
@@ -1546,8 +1555,11 @@ func _out_of_patience(visitor: VisitorInstance, def: VisitorDef) -> bool:
 # A human leaves and an impostor forces the door, by an action or by the time.
 func _send_away(visitor: VisitorInstance) -> void:
 	if visitor.nature == VisitorInstance.IMPOSTOR:
+		var prop := offered_prop(visitor.visitor_id)
 		visitor.place = VisitorInstance.INSIDE
 		_record(FactTypes.DOOR_FORCED, {"visitor": visitor.visitor_id})
+		if prop != null:
+			_collect_prop(prop)
 	else:
 		visitor.place = VisitorInstance.AWAY
 		_record(FactTypes.VISITOR_LEFT, {"visitor": visitor.visitor_id})
@@ -1880,7 +1892,7 @@ func _draw_knock() -> void:
 	var roll := rng.randf()
 	var delay := rng.randf()
 	state.next_knock = RunState.NO_KNOCK
-	if balance == null or (roll >= knock_chance() and _anyone_came()):
+	if balance == null or (roll >= knock_chance() and _anyone_came() and _unoffered_prop() == null):
 		return
 	var seconds := lerpf(balance.knock_delay_least, balance.knock_delay_most, delay)
 	state.next_knock = state.time_of_day + maxi(1, roundi(seconds * PassTime.STEPS_PER_SECOND))
@@ -1899,11 +1911,44 @@ func _knock() -> void:
 		if visitor != null and visitor.place == VisitorInstance.AWAY and not _turned_away_this_expedition(def.id):
 			can_come.append(def.id)
 	if can_come.is_empty():
+		# After a siege the whole cast may have been left behind. Reveal the
+		# unclaimed page as soon as the scheduled knock passes in silence.
+		if _unoffered_prop() != null:
+			_perceived = true
 		return
 	var knocker := can_come[state.rngs.get_rng(RunRngs.DOOR).randi_range(0, can_come.size() - 1)]
 	state.visitors[knocker].knock_again()
 	_record(FactTypes.VISITOR_KNOCKED, {"visitor": knocker})
+	var prop := _unoffered_prop()
+	if prop != null:
+		_record(FactTypes.PROP_OFFERED, {"visitor": knocker, "stop": current_stop(), "find": prop.find.id})
 	_perceived = true
+
+
+func _unoffered_prop() -> StopFindDef:
+	var stop := _stop_here()
+	if stop == null:
+		return null
+	for entry: StopFindDef in _finds_of(stop):
+		if entry.trade == null or has_show_piece(entry.find.show_piece):
+			continue
+		if state.facts.count(FactTypes.PROP_OFFERED, {"find": entry.find.id}) == 0:
+			return entry
+	return null
+
+
+func offered_prop(visitor_id: StringName) -> StopFindDef:
+	var stop := _stop_here()
+	if stop == null or visitor_id == &"":
+		return null
+	for entry: StopFindDef in _finds_of(stop):
+		if entry.trade != null and _encounter_facts(visitor_id).count(FactTypes.PROP_OFFERED, {"find": entry.find.id}) > 0:
+			return entry
+	return null
+
+
+func _collect_prop(entry: StopFindDef) -> void:
+	_record(FactTypes.FIND_COLLECTED, {"stop": current_stop(), "find": entry.find.id})
 
 
 # Whether anyone has been at the door in this run. Answers count too: in a run
@@ -2276,6 +2321,8 @@ func _finds_here() -> Array[StopFindDef]:
 	var drawn: Dictionary = world.finds.get(stop.id, {})
 	for entry: StopFindDef in _finds_of(stop):
 		var which := {"stop": stop.id, "find": entry.find.id}
+		if entry.trade != null and (offered_prop(visitor_at_door()) == entry or (state.next_knock != RunState.NO_KNOCK and _unoffered_prop() == entry)):
+			continue
 		# A missed prop can be fished out again on this map. Only supplies
 		# disappear forever when the rope slips.
 		var taken := state.facts.count(FactTypes.FIND_COLLECTED, which)
@@ -2490,6 +2537,9 @@ static func _steps_per_oil(balance: BalanceDef) -> int:
 # read back from the facts, too much for every step.
 func _oil_option_lost(burned: int) -> bool:
 	var visitor_id := visitor_at_door()
+	var prop := offered_prop(visitor_id)
+	if prop != null and prop.trade.oil > state.oil and prop.trade.oil <= state.oil + burned:
+		return true
 	var said := _line_now(visitor_id, _encounter_facts(visitor_id)) if visitor_id != &"" else null
 	return said != null and said.choices.any(func(option: ChoiceDef) -> bool:
 		return option != null and StringName(option.effect) == ChoiceDef.GIVE_OIL and option.oil > state.oil and option.oil <= state.oil + burned)

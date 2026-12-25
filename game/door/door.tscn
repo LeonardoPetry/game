@@ -1,4 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Texture2D" path="res://game/carriage/playbill_page.svg" id="173_page"]
 
 [ext_resource type="Script" path="res://game/door/door.gd" id="1_door"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
@@ -178,6 +180,16 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.54902, 0.411765, 0.329412, 1)
 text = "ui.door.nobody"
 autowrap_mode = 3
+
+[node name="OfferedPage" type="TextureRect" parent="Plaque/Subtitle/Talk"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("173_page")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Sense" type="Label" parent="Plaque/Subtitle/Talk"]
 unique_name_in_owner = true
