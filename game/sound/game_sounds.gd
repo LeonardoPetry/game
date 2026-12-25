@@ -204,6 +204,7 @@ var _hands_in := 0.0
 # The run whose facts are heard, and the frame it came in: what it records in
 # that frame is how the run begins, not something that happens.
 var _rules: RunRules
+var _next_clap := 0.0
 var _began_in := -1
 var _rope: Node
 
@@ -228,6 +229,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var near := Game.rules.presenter_proximity() if Game.rules != null else -1.0
+	if near < 0.0:
+		_next_clap = 0.0
+	else:
+		_next_clap -= delta
+		if _next_clap <= 0.0:
+			clap(near)
+			_next_clap = seconds_between_claps(near)
 	advance(delta)
 	var flat := Vector2(_walker.velocity.x, _walker.velocity.z)
 	if flat.length() <= 0.1:

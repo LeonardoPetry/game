@@ -44,7 +44,7 @@ find = ExtResource("find_rope")
 at = Vector2i(404, 72)
 model_at = Vector2(4.2, 4.55)
 chance = 1.0
-revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope"), ExtResource("lantern")])
+revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 shown_by_lightning = true
 
 [sub_resource type="Resource" id="Resource_piece_0"]
@@ -92,6 +92,8 @@ clearings = PackedVector3Array(1.9, -14.0, 6.4, -2.6, -9.0, 2.4)
 [resource]
 script = ExtResource("1_stop")
 id = &"stop.feira.ferris_wheel"
+flash_after_seconds = 6
+approach_seconds = 30
 layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
 ground_color = Color(0.144, 0.102, 0.079, 1)
 earth_height = 1.3

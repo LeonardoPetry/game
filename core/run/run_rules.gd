@@ -1173,7 +1173,8 @@ func can_throw_hook() -> bool:
 func hold_chance() -> float:
 	var balance := _content.balance()
 	var throws := state.facts.count(FactTypes.HOOK_THROWN, {"stop": current_stop()})
-	return clampf(balance.hook_hold_chance + balance.hook_hold_step * throws, 0.0, 1.0)
+	var base := clampf(balance.hook_hold_chance + balance.hook_hold_step * throws, 0.0, 1.0)
+	return lerpf(base, 1.0, maxf(0.0, presenter_proximity()))
 
 
 ## What holds the rope now (SNAG or ALIVE), or &"" when nothing does.
@@ -1986,6 +1987,8 @@ func _facts_since(type: StringName) -> Array[Fact]:
 
 
 func _check_stop_arrival() -> void:
+	state.approach_steps = 0
+	state.watching_steps = 0
 	var stop := _stop_here()
 	if stop == null:
 		return
@@ -2438,6 +2441,22 @@ func _start_next_day() -> void:
 	_check_rules(Checkpoints.DAY_START)
 
 
+## Negative outside a pursuit. At the wheel the closer he gets, the more
+## likely the player will have to fight for the catch.
+func presenter_proximity() -> float:
+	var stop := _stop_here()
+	if stop == null or stop.approach_seconds <= 0 or siege_active():
+		return -1.0
+	return minf(1.0, float(state.approach_steps) / (stop.approach_seconds * PassTime.STEPS_PER_SECOND))
+
+
+func _waiting_for_flash(stop: StopDef) -> bool:
+	if stop == null or stop.flash_after_seconds <= 0:
+		return false
+	var watching := state.post == RunState.POST_PERISCOPE or (state.post == RunState.POST_WINDOW and not state.window_covered)
+	return watching and can_search_stop() and not lightning_lit_this_visit() and not _finds_here().filter(func(entry: StopFindDef) -> bool: return entry.shown_by_lightning).is_empty()
+
+
 # Records no fact of its own and draws nothing for each step: time passes every
 # tenth of a second, so a fact each would grow the log by ten a second. Only what
 # it reaches records: the lightning that falls (card #90), the visitor it tires
@@ -2450,11 +2469,17 @@ func _pass_time(steps: int) -> bool:
 		return false
 	var before := _perceived_at_door()
 	var left := steps
+	var stop := _stop_here()
 	while true:
 		_fall_due()
+		var watching := _waiting_for_flash(stop)
+		var until_flash := stop.flash_after_seconds * PassTime.STEPS_PER_SECOND - state.watching_steps if watching else 0
+		if watching and until_flash <= 0:
+			_strike()
+			watching = false
 		if left <= 0:
 			break
-		var stretch := left
+		var stretch := mini(left, until_flash) if watching else left
 		if state.next_lightning != RunState.NO_LIGHTNING:
 			stretch = mini(stretch, state.next_lightning - state.time_of_day)
 		if state.next_knock != RunState.NO_KNOCK:
@@ -2464,6 +2489,10 @@ func _pass_time(steps: int) -> bool:
 		if state.next_noise != RunState.NO_NOISE:
 			stretch = mini(stretch, state.next_noise - state.time_of_day)
 		var waited := _wear(stretch)
+		if watching:
+			state.watching_steps += waited
+		if stop != null and stop.approach_seconds > 0 and not siege_active():
+			state.approach_steps = mini(state.approach_steps + waited, stop.approach_seconds * PassTime.STEPS_PER_SECOND)
 		_wear_crowd(waited)
 		state.time_of_day += waited
 		left -= waited

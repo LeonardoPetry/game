@@ -403,6 +403,8 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if data["time_of_day"] > MOST_TIME_OF_DAY:
 		return false
+	if not _is_count(data.get("approach_steps", 0)) or not _is_count(data.get("watching_steps", 0)):
+		return false
 	if data["post"] != String(RunState.WALKING) and not RunState.POSTS.has(StringName(data["post"])):
 		return false
 	# No weather is a run saved before it, whose weather the rules draw on load.
