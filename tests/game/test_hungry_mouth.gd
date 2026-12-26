@@ -30,8 +30,8 @@ func after_each() -> void:
 	Game.start_run(5)
 
 
-func _starve(expedition: String) -> void:
-	Game.rules.hunger = Fact.new(FactTypes.HUNGER_DUE, 1, {"expedition": expedition, "keepsake": "x", "owner": "", "place": "door"})
+func _starve(expedition: String, keepsake := "x") -> void:
+	Game.rules.hunger = Fact.new(FactTypes.HUNGER_DUE, 1, {"expedition": expedition, "keepsake": keepsake, "owner": "", "place": "door"})
 	Game.state_changed.emit()
 	# The screen that asks comes up a frame later.
 	await wait_process_frames(2)
@@ -85,6 +85,37 @@ func test_put_off_it_shuts_and_opens_again_when_it_asks_again() -> void:
 	_let(2.0)
 	assert_true(_mouth.visible, "asked again, it opens")
 	assert_eq(_mouth._opening, 1.0)
+
+
+func test_another_run_shuts_the_mouth_of_the_last_one() -> void:
+	await _starve("2")
+	_let(2.0)
+	Game.start_run(6)
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	_let(0.5)
+	assert_false(_mouth.visible)
+	assert_null(_floor.material_override)
+
+
+func test_with_nothing_to_give_it_shuts_as_the_run_ends() -> void:
+	await _starve("2", "")
+	_let(2.0)
+	assert_true(Game.submit(FeedCarriage.new("2", "", true)))
+	assert_true(Game.rules.run_ended())
+	await wait_process_frames(2)
+	_let(0.5)
+	assert_false(_mouth.visible)
+
+
+func test_a_seated_head_is_left_alone() -> void:
+	_walker.global_position = Vector3(0.0, 0.0, 0.8)
+	_walker.angles = Vector2(0.0, 1.0)
+	_walker.seated = true
+	await _starve("1")
+	_walker.covered = true
+	_let(2.0)
+	assert_eq(_walker.angles, Vector2(0.0, 1.0))
 
 
 func test_the_later_meals_open_a_larger_one() -> void:

@@ -130,6 +130,12 @@ def stud(parts, location, radius, mat, flat_axis=None, flat=0.5, segments=8, rin
     return finish(obj, mat, parts, smooth=True)
 
 
+def smooth(value, low, high):
+    """0 up to low, 1 from high on, and a soft step between; low may be the larger."""
+    t = np.clip((value - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
 def rough(point, scale, shift=0):
     """Smooth noise in space, from about -1 to 1: the same point, the same value."""
     return noise.noise(Vector(point) * scale + Vector((shift * 7.3, shift * 3.1, shift * 1.7)))

@@ -177,22 +177,17 @@ def eye(folder):
     write([socket, *moving], os.path.join(folder, "eye.glb"), before)
 
 
-def smooth(value, low, high):
-    t = np.clip((value - low) / (high - low), 0, 1)
-    return t * t * (3 - 2 * t)
-
-
 def weights(co):
     """How much each bone holds each point, by where the point is: every joint blends
     over a band, wide at the elbow, where the wood must bend and not break."""
     x, z = co[:, 0], co[:, 2]
-    fore = smooth(-z, -(ELBOW + 0.10), -(ELBOW - 0.10))
-    hand = smooth(-z, -(WRIST + 0.04), -(WRIST - 0.04))
+    fore = c.smooth(-z, -(ELBOW + 0.10), -(ELBOW - 0.10))
+    hand = c.smooth(-z, -(WRIST + 0.04), -(WRIST - 0.04))
     out = {"Upper": 1 - fore, "Fore": fore * (1 - hand)}
-    thumb = smooth(-x - 0.35 * (z - 0.15), 0.082, 0.100) * (z < 0.225)
-    tip = smooth(-z, -(THUMB_JOINT.z + 0.015), -(THUMB_JOINT.z - 0.015))
-    first = smooth(-z, -(KNUCKLE + 0.014), -(KNUCKLE - 0.014))
-    second = smooth(-z, -(FINGER_JOINT + 0.012), -(FINGER_JOINT - 0.012))
+    thumb = c.smooth(-x - 0.35 * (z - 0.15), 0.082, 0.100) * (z < 0.225)
+    tip = c.smooth(-z, -(THUMB_JOINT.z + 0.015), -(THUMB_JOINT.z - 0.015))
+    first = c.smooth(-z, -(KNUCKLE + 0.014), -(KNUCKLE - 0.014))
+    second = c.smooth(-z, -(FINGER_JOINT + 0.012), -(FINGER_JOINT - 0.012))
     out["Hand"] = hand * (1 - first) * (1 - thumb)
     out["Thumb1"], out["Thumb2"] = hand * thumb * (1 - tip), hand * thumb * tip
     names = list(FINGERS)

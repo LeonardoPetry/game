@@ -32,7 +32,7 @@ import common as c  # noqa: E402
 SOURCE = os.path.join(c.ROOT, "arte", "boca", "originais", "boca_tripo.glb")
 TRIANGLES = 16_000
 # Metres per unit of the source: the first meal's mouth. The later ones are larger, by
-# the scene (game/carriage/carriage.gd).
+# LATER in game/carriage/hungry_mouth.gd.
 SCALE = 1.0
 # How far the painted boards are from level, and the middle of the opening after the turn.
 TURN = math.radians(-17)
@@ -45,7 +45,7 @@ OUTLINE = np.array([
     (480, 700), (420, 710), (390, 725), (330, 710), (270, 690), (200, 682)], float)
 THROAT = (455, 515)
 # The cut, in units from the middle: half its length and half its width. The game's
-# floor is open under it (HOLE in hungry_floor.gdshader, a little smaller).
+# floor is open under it (HOLE in game/carriage/hungry_mouth.gd, a little smaller).
 CUT = np.array((0.50, 0.31))
 # The faces past this are the panel's back.
 BACK_Y = 0.035
@@ -57,11 +57,6 @@ DEEP, RISE, BOTTOM = 0.155, 0.62, -0.16
 # How much lighter the fangs and the flesh are than painted: in the lantern's light they
 # were as dark as the boards.
 BONE_LIGHT, FLESH_LIGHT = 1.7, 1.25
-
-
-def smooth(value, low, high):
-    t = np.clip((value - low) / (high - low), 0, 1)
-    return t * t * (3 - 2 * t)
 
 
 def turned(points):
@@ -106,7 +101,7 @@ def lips(x, outline):
 def lighten(image):
     image.scale(1024, 1024)
     rgb = c.pixels(image) / 255
-    bone = smooth(rgb.max(axis=-1), 0.42, 0.62)[..., None]
+    bone = c.smooth(rgb.max(axis=-1), 0.42, 0.62)[..., None]
     rgb = np.clip(rgb * (FLESH_LIGHT + (BONE_LIGHT - FLESH_LIGHT) * bone), 0, 1)
     image.pixels.foreach_set(np.concatenate([rgb, np.ones((*rgb.shape[:2], 1))], axis=-1).astype(np.float32).ravel())
 
@@ -125,12 +120,12 @@ def build(path):
 
     inside = to_outline(floor, outline)
     from_throat = np.linalg.norm(floor - from_map(THROAT), axis=1)
-    deep = smooth(np.maximum(inside, 0) / (np.maximum(inside, 0) + from_throat), 0.12, 0.92)
-    fang = smooth(-co[:, 1], -FANG[0], -FANG[1]) * (inside > 0)
+    deep = c.smooth(np.maximum(inside, 0) / (np.maximum(inside, 0) + from_throat), 0.12, 0.92)
+    fang = c.smooth(-co[:, 1], -FANG[0], -FANG[1]) * (inside > 0)
     height = (BOARDS_Y - co[:, 1]) - DEEP * deep * (1 - fang) + RISE * np.maximum(inside, 0) * fang
     height = np.maximum(height, BOTTOM)
     # Level with the cabin's boards at the cut.
-    height = height * (1 - smooth(round_cut, 0.80, 0.97)) + 0.002
+    height = height * (1 - c.smooth(round_cut, 0.80, 0.97)) + 0.002
 
     # Shut, each side goes to the seam between the corners; the boards slide with it and
     # those at the cut stay.
@@ -139,9 +134,9 @@ def build(path):
     low, high = lips(floor[:, 0], outline)
     across = floor[:, 1] - seam
     gap = np.where(across > 0, np.maximum(high - seam, 0), np.maximum(seam - low, 0))
-    shut = -np.sign(across) * np.minimum(np.abs(across), gap) * (1 - smooth(round_cut, 0.70, 1.0))
+    shut = -np.sign(across) * np.minimum(np.abs(across), gap) * (1 - c.smooth(round_cut, 0.70, 1.0))
     # A shallow edge of painted, cracked boards round the flesh, then the cabin's own.
-    paint = smooth(inside, -0.075, -0.030)
+    paint = c.smooth(inside, -0.075, -0.030)
 
     flat = np.stack([floor[:, 0], floor[:, 1], height], axis=1) * SCALE
     mesh.vertices.foreach_set("co", flat.ravel())
