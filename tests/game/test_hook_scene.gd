@@ -53,6 +53,8 @@ func after_each() -> void:
 func test_a_glove_before_the_road_reaches_the_reserve_at_the_wheel() -> void:
 	Game.content = OldRing.content()
 	Game.start_run(4)
+	# Somebody already came to the door: no road owes the first knock.
+	Game.rules.state.facts.record(FactTypes.VISITOR_KNOCKED, 1, {"visitor": &"visitor.mother"})
 	Game.submit(EnterRegion.new(&"region.feira"))
 	Game.submit(ReturnToRefuge.new())
 	Game.submit(FeedCarriage.new("1", "keepsake"))
