@@ -210,7 +210,7 @@ func test_everyone_with_a_body_can_stand() -> void:
 func test_the_road_has_it_only_with_someone_aboard() -> void:
 	assert_true(_scares._possible().has(Scares.RIDER))
 	_begin([])
-	assert_eq(_scares._possible(), [Scares.WINDOW] as Array[StringName])
+	assert_eq(_scares._possible(), [Scares.WINDOW, Scares.ROOF] as Array[StringName])
 
 
 func test_the_director_sends_it_and_the_next_one_waits() -> void:
@@ -248,7 +248,7 @@ func test_with_the_windows_covered_the_road_has_only_the_rider() -> void:
 	assert_true(Game.submit(CoverWindow.new()))
 	assert_true(_scares._possible().has(Scares.WINDOW), "one is open")
 	assert_true(Game.submit(CoverWindow.new(true)))
-	assert_eq(_scares._possible(), [Scares.RIDER] as Array[StringName])
+	assert_eq(_scares._possible(), [Scares.ROOF, Scares.RIDER] as Array[StringName])
 
 
 func test_someone_at_the_door_puts_it_off() -> void:

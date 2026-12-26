@@ -98,6 +98,7 @@ const USE_VERBS := {
 }
 const COVER_WINDOW_KEY := "ui.use.cover_window"
 const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
+const HOLD_HATCH_KEY := "ui.use.hold_hatch"
 const WATCH_ROAD_KEY := "ui.use.watch_road"
 const ASK_LOOKOUT_KEY := "ui.use.lookout"
 const DISMISS_LOOKOUT_KEY := "ui.use.dismiss_lookout"
@@ -235,6 +236,9 @@ func watching_road() -> bool:
 func use(pick: Area3D) -> bool:
 	if not can_use(pick):
 		return false
+	if _hatch_is_forced(pick):
+		# Held, not pressed: whoever forces it asks the key itself (roof_walker.gd).
+		return true
 	match _use_of(pick):
 		TAKE_LANTERN:
 			# The core first: in the hand while it still hangs at the window, it
@@ -267,6 +271,8 @@ func verb_of(pick: Area3D) -> String:
 		return UNCOVER_WINDOW_KEY if _cloth_is_down(use_of == LEFT_WINDOW_CLOTH) else COVER_WINDOW_KEY
 	if use_of == RunState.POST_DOOR and not door.call(&"can_go_to_door"):
 		return WATCH_ROAD_KEY
+	if _hatch_is_forced(pick):
+		return HOLD_HATCH_KEY
 	if use_of == LOOKOUT:
 		return DISMISS_LOOKOUT_KEY if _keeps_watch(pick) else ASK_LOOKOUT_KEY
 	return USE_VERBS.get(use_of, "")
@@ -295,7 +301,12 @@ func can_use(pick: Area3D) -> bool:
 			# From the bench too: they sit beside the player.
 			return Game.rules != null and not Game.rules.ringmaster_waits() and not Game.rules.run_ended() \
 					and (_keeps_watch(pick) or Game.rules.can_ask_lookout(StringName(pick.get_meta(&"visitor"))))
-	return not walker.seated and usable(_use_of(pick))
+	return not walker.seated and (_hatch_is_forced(pick) or usable(_use_of(pick)))
+
+
+# Whether this is the hatch, with someone forcing it from the roof (card #200).
+func _hatch_is_forced(pick: Area3D) -> bool:
+	return _use_of(pick) == RunState.POST_HATCH and (carriage.get_node(^"Scares") as Scares).roof.wants_hands()
 
 
 ## Whether this post has a use now, for a player walking to it.

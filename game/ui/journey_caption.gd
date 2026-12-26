@@ -36,6 +36,8 @@ const SIEGE_KEY := "ui.journey.siege"
 const PAPER_KEY := "ui.journey.paper"
 const ARM_LEFT_KEY := "ui.journey.arm_left"
 const ARM_RIGHT_KEY := "ui.journey.arm_right"
+const ROOF_KEY := "ui.journey.roof"
+const HATCH_KEY := "ui.journey.hatch"
 const CALL_KEY := "ui.journey.call"
 const TAPS_LEFT_KEY := "ui.journey.taps_left"
 const TAPS_RIGHT_KEY := "ui.journey.taps_right"
@@ -216,6 +218,18 @@ func _on_fact(fact: Fact) -> void:
 func tell_arm(left: bool) -> void:
 	_stop_chatter()
 	_show(ARM_LEFT_KEY if left else ARM_RIGHT_KEY)
+
+
+## Someone walks along the roof (card #200).
+func tell_roof() -> void:
+	_stop_chatter()
+	_show(ROOF_KEY)
+
+
+## And forces the hatch: what to do about it is said, since nothing else teaches it.
+func tell_hatch() -> void:
+	_stop_chatter()
+	_show(HATCH_KEY)
 
 
 ## Whoever was left at the door calls from outside (card #204).

@@ -109,7 +109,7 @@ func test_the_plan_is_made_as_a_road_begins() -> void:
 	for time: int in 3:
 		_ride()
 		_scares.advance(STEP)
-		assert_eq(_scares.planned, Scares.kind_on(SEED, time + 1, Scares.NONE, [Scares.WINDOW]))
+		assert_eq(_scares.planned, Scares.kind_on(SEED, time + 1, Scares.NONE, _scares._possible()))
 		assert_between(_scares._when, Scares.WHEN.x, Scares.WHEN.y)
 		Game.submit(PassTime.new(Game.rules.state.road_left))
 		_quiet_outside()
@@ -117,8 +117,11 @@ func test_the_plan_is_made_as_a_road_begins() -> void:
 		assert_eq(_scares.planned, Scares.NONE)
 
 
-# With the kinds the game has, not made-up ones: with only one, it came once a run.
+# With the kinds the game has, not made-up ones: with only one, it came once a run. The
+# stowaway leaves only the window.
 func test_the_window_has_more_than_one_in_a_run() -> void:
+	Game.rules.state.visitors[&"visitor.mother"].place = VisitorInstance.ON_ROOF
+	assert_eq(_scares._possible(), [Scares.WINDOW] as Array[StringName])
 	var came: Array[int] = []
 	for road: int in range(1, 15):
 		_ride()

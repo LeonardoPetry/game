@@ -39,6 +39,7 @@ const PENCIL := &"pencil"
 const STEP_CLIMB := &"step_climb"
 const ROOF_STEPS := &"roof_steps"
 const ROOF_LEAN := &"roof_lean"
+const ROOF_TREAD := &"roof_tread"
 const ROOF_BREATH := &"roof_breath"
 const THUNDER_NEAR := &"thunder_near"
 const THUNDER_FAR := &"thunder_far"
@@ -75,6 +76,17 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 	]},
 	DOOR_FORCED: {"bus": INTERIOR, "db": 3.0, "takes": [preload("res://assets/audio/door/forced.wav")]},
 	STEP_WOOD: {"bus": INTERIOR, "db": -20.0, "takes": [
+		preload("res://assets/audio/steps/wood_1.wav"),
+		preload("res://assets/audio/steps/wood_2.wav"),
+		preload("res://assets/audio/steps/wood_3.wav"),
+		preload("res://assets/audio/steps/wood_4.wav"),
+		preload("res://assets/audio/steps/wood_5.wav"),
+		preload("res://assets/audio/steps/wood_6.wav"),
+		preload("res://assets/audio/steps/wood_7.wav"),
+		preload("res://assets/audio/steps/wood_8.wav"),
+	]},
+	# Someone's weight on the roof, as heard from under it (card #200).
+	ROOF_TREAD: {"bus": EXTERIOR, "db": 3.0, "takes": [
 		preload("res://assets/audio/steps/wood_1.wav"),
 		preload("res://assets/audio/steps/wood_2.wav"),
 		preload("res://assets/audio/steps/wood_3.wav"),

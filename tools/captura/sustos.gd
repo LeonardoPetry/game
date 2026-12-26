@@ -1,7 +1,7 @@
 # Pictures of the scares of the run (card #207, game/scares/) as the player meets them,
 # to judge a change by eye. Run it as tools/captura/perseguicao.gd is, through
 # tools/captura/oculto.py:
-#   Godot --path <repo> -s <repo>/tools/captura/sustos.gd -- <pasta> <visitante> <janela|lente|banco|braco>
+#   Godot --path <repo> -s <repo>/tools/captura/sustos.gd -- <pasta> <visitante> <janela|lente|banco|braco|escotilha>
 extends SceneTree
 
 const SEED := 5
@@ -32,7 +32,7 @@ func _shot(name: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 3:
-		push_error("uso: -- <pasta> <visitante> <janela|lente|banco|braco>")
+		push_error("uso: -- <pasta> <visitante> <janela|lente|banco|braco|escotilha>")
 		quit(1)
 		return
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
@@ -63,6 +63,8 @@ func _run() -> void:
 		await _at_the_window(StringName(args[1]))
 	elif args[2] == "banco":
 		await _on_the_bench()
+	elif args[2] == "escotilha":
+		await _the_hatch(StringName(args[1]))
 	elif args[2] == "braco":
 		await _the_arm(StringName(args[1]))
 	else:
@@ -131,4 +133,22 @@ func _the_arm(who: StringName) -> void:
 			_scares.window._seen = -1.0
 			_scares.window.advance(1.0 / 60.0, true)
 			await process_frame
+		await _shot("%d" % index)
+
+
+# The lid shoved up, and the face that hangs in, from under the hatch.
+# RoofWalker.Doing by its numbers: 1 walks, 2 shoves, 3 hangs in.
+func _the_hatch(who: StringName) -> void:
+	var roof: Node3D = _scares.roof
+	_walker.angles = Vector2(0.75, 0.0)
+	roof.send(who)
+	for index: int in 9:
+		if index == 0:
+			while roof.doing == 1:
+				roof.advance(1.0 / 60.0)
+		for frame: int in (75 if roof.doing == 2 else 8):
+			roof.advance(1.0 / 60.0)
+			if roof.doing == 3 and roof._until == 0.0:
+				break
+		await _frames(3)
 		await _shot("%d" % index)

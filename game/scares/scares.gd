@@ -3,8 +3,9 @@
 # are spread over the whole run (24/12). At most one a road, never the same one twice
 # running, whole roads with nothing, and a little more often as the run goes on.
 # The numbers are a Proposta until both have played a run with them.
-# Only the screen's (docs/arquitetura.md, section 12): but for a hand that puts out the
-# lantern, as the player would (card #201), it changes nothing. No rule asks for it, it is not in
+# Only the screen's (docs/arquitetura.md, section 12): but for whoever comes in by the
+# window or the hatch and puts out the lantern, as the player would (cards #201 and
+# #200), it changes nothing. No rule asks for it, it is not in
 # the save, and it draws from no generator of the run. What each road has comes from the
 # seed and the number of the road, so the same run frightens at the same places.
 # Whoever spies is the last one the player turned away (card #199) or, with nobody
@@ -15,7 +16,7 @@
 # (game/scares/omen.gd), and the window's frame under a hand, the only sound of a fright is the player's own
 # breath: a scream and strings were tried, and were not of this game (Matheus, 24/12).
 # It stays in their body for some seconds (game/sound/nerves.gd).
-# Left out on purpose: whoever walks on the roof (card #200), and sanity (card #25).
+# Left out on purpose: sanity (card #25).
 class_name Scares
 extends Node3D
 
@@ -25,6 +26,9 @@ signal tapped(left: bool)
 signal reached_in(left: bool)
 ## Someone calls from outside, for the first time on this road.
 signal called
+## Someone walks on the roof, and then forces the hatch.
+signal walked_above
+signal hatch_forced
 
 const NONE := &""
 ## Whoever spies by a window; one on the bench who is not as the player left them; and
@@ -32,8 +36,10 @@ const NONE := &""
 const WINDOW := &"window"
 const RIDER := &"rider"
 const CALL := &"call"
-## What a road may have. The next ones come with their cards.
-const KINDS: Array[StringName] = [WINDOW, RIDER, CALL]
+## Steps on the roof, and the hatch forced from outside.
+const ROOF := &"roof"
+## What a road may have.
+const KINDS: Array[StringName] = [WINDOW, RIDER, CALL, ROOF]
 ## The chance of a road having one, at the beginning and after so many roads.
 const CHANCE := Vector2(0.45, 0.75)
 const GROWS_OVER := 10.0
@@ -47,6 +53,8 @@ const LENS_ROAD := Vector2i(3, 6)
 const REST := 20.0
 const GASP := preload("res://assets/audio/scares/gasp.wav")
 const TAPS_DB := 2.0
+## A knock nearer than this would stop whoever is on the roof halfway.
+const ROOF_TAKES := 30.0
 ## The frame under the arm: thin, or it would pass for the stowaway's lean on the roof
 ## (card #99) or for the carriage's own creak, which is deep.
 const ARM_PITCH := 1.7
@@ -58,12 +66,16 @@ const ARM_PITCH := 1.7
 @export var riders: BenchRiders
 ## What a hand that comes in by the window is after.
 @export var lantern: Node3D
+## What is forced from the roof, and the dust that falls from it.
+@export var hatch: Node3D
+@export var dust: CPUParticles3D
 
 ## Seconds left before another may come.
 var rest := 0.0
 ## What this road has and has not had yet.
 var planned := NONE
 var window: WindowSpy
+var roof: RoofWalker
 var restless: RestlessRider
 var left_out := LeftOut.new()
 ## What the carriage feels before a window has someone, or the door a knock.
@@ -89,6 +101,12 @@ func _ready() -> void:
 	window = WindowSpy.new(walker, lantern)
 	add_child(window)
 	add_child(lens)
+	roof = RoofWalker.new(walker, sounds, hatch, dust)
+	add_child(roof)
+	roof.walked.connect(_on_walked_above)
+	roof.forced.connect(hatch_forced.emit)
+	roof.given_up.connect(func() -> void: rest = REST)
+	roof.broke_in.connect(_on_light_found)
 	add_child(left_out)
 	left_out.called.connect(_on_called)
 	restless = RestlessRider.new(riders, walker)
@@ -127,16 +145,23 @@ func advance(seconds: float) -> void:
 				# Close to a knock, one creak would pass for the other's.
 				if _rules.seconds_to_knock() > Omen.WARNS * 2.0:
 					omen.of(_send_to_the_window)
+			ROOF:
+				if _rules.seconds_to_knock() > ROOF_TAKES:
+					omen.of(_send_to_the_roof)
 			RIDER:
 				restless.send(_rng_of(_rules.state.run_seed, _road))
 			CALL:
 				left_out.send(Game.content.visitor(_left_behind()).voice, hash([_rules.state.run_seed, _road]))
-		if planned != WINDOW:
+		if planned not in [WINDOW, ROOF]:
 			planned = NONE
 	# The knock comes also with the map open: so does its warning.
 	omen.feel_knock(_rules.seconds_to_knock() if _rules.state.region != &"" and not nerves.at_door() else INF)
 	omen.advance(seconds)
 	window.advance(seconds, allowed and _rules.on_road())
+	# The map only holds them; a knock, or the end of the road, sends them off.
+	if not allowed and not walker.covered or not _rules.on_road():
+		roof.send_off()
+	roof.advance(seconds)
 	restless.advance(seconds, allowed and _rules.on_road())
 	left_out.advance(seconds, allowed)
 	_watch_the_lens(allowed)
@@ -148,6 +173,7 @@ func quiet() -> void:
 	planned = NONE
 	omen.call_off()
 	window.quiet()
+	roof.quiet()
 	restless.quiet()
 	left_out.quiet()
 	lens.quiet()
@@ -226,6 +252,9 @@ func _possible() -> Array[StringName]:
 	var can: Array[StringName] = []
 	if _someone_outside() != NONE and not (_rules.window_covered() and _rules.left_window_covered()):
 		can.append(WINDOW)
+	# With a stowaway up there (card #99), steps would tell of them.
+	if _someone_outside() != NONE and _rules.stowaway() == NONE:
+		can.append(ROOF)
 	if not restless.able().is_empty():
 		can.append(RIDER)
 	if _left_behind() != NONE:
@@ -313,6 +342,17 @@ func _send_to_the_window() -> void:
 	window.send(_someone_outside())
 
 
+func _send_to_the_roof() -> void:
+	planned = NONE
+	if _rules.stowaway() == NONE:
+		roof.send(_someone_outside())
+
+
+func _on_walked_above() -> void:
+	_last = ROOF
+	walked_above.emit()
+
+
 func _on_came() -> void:
 	_last = WINDOW
 	_told_of_taps = false
@@ -339,11 +379,12 @@ func _on_reached_in(left: bool, at: Vector3) -> void:
 	reached_in.emit(left)
 
 
-# The only thing a scare does to the run, and by the command the player has for it: they
+# From the window or the hatch. The only thing a scare does to the run, and by the command the player has for it: they
 # may light it again (WindowSpy.light_to_take), and the save and the rules see no more than that.
 func _on_light_found() -> void:
 	frighten()
-	Game.submit(PutOutLantern.new())
+	if WindowSpy.light_to_take():
+		Game.submit(PutOutLantern.new())
 
 
 func _on_tapped(left: bool, at: Vector3) -> void:
