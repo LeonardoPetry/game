@@ -1488,7 +1488,7 @@ msgstr "He's right behind us. Look!"
 
 #. The gravedigger, on the bench (card #162): agrees to watch the road.
 msgid "line.gravedigger.lookout.answer"
-msgstr "I don't sleep anyway. I'll look."
+msgstr "I'll look. I've watched over plenty of graves."
 
 #. The gravedigger, on the bench (card #162): says nobody is there (right or wrong).
 msgid "line.gravedigger.lookout.nobody"
@@ -1500,7 +1500,7 @@ msgstr "There's one standing on the road."
 
 #. The gravedigger, on the bench (card #162): says someone is near and suggests a look.
 msgid "line.gravedigger.lookout.near"
-msgstr "That one is almost at the door. Look."
+msgstr "That one is nearly here. Look."
 
 #. The sight on someone on the bench who does not watch yet (card #162). The use key's icon comes before it.
 msgid "ui.use.lookout"

@@ -1541,7 +1541,7 @@ msgstr "Ele está bem aqui atrás. Olha!"
 
 #. A coveira, no banco (card #162): aceita vigiar a estrada.
 msgid "line.gravedigger.lookout.answer"
-msgstr "Eu não durmo mesmo. Olho."
+msgstr "Olho. Já vigiei muita cova."
 
 #. A coveira, no banco (card #162): diz que não viu ninguém (certo ou errado).
 msgid "line.gravedigger.lookout.nobody"
@@ -1553,7 +1553,7 @@ msgstr "Tem um de pé na estrada."
 
 #. A coveira, no banco (card #162): diz que há alguém perto e sugere olhar.
 msgid "line.gravedigger.lookout.near"
-msgstr "Esse já está na porta. Olha."
+msgstr "Esse já está chegando. Olha."
 
 #. Mira num passageiro do banco que ainda não vigia (card #162). O jogo põe o ícone da tecla de usar antes.
 msgid "ui.use.lookout"

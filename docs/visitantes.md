@@ -695,6 +695,22 @@ O tema da mãe, "O homem de chapéu não fecha os olhos quando deita.", já fala
 
 ---
 
+## A vigia da estrada (Proposta do card #162)
+
+O que cada um diz quando o jogador pede que vigie a estrada. As falas são iguais para o humano e o impostor, e nenhuma conta como sinal: o que muda é a frequência com que a fala não bate com a estrada (`docs/run.md`, seção 4). A que diz que está perto é a única que sugere olhar.
+
+| Quem | Aceita | Ninguém | Alguém | Perto |
+| --- | --- | --- | --- | --- |
+| A mãe | "Eu olho. Mas falo baixo, por causa dele." | "Ninguém. Pode ficar sossegado." | "Tem alguém lá atrás. Não acorda ele." | "Está perto. Shh. Olha você." |
+| O acendedor | "No escuro eu enxergo mal. Mas olho." | "Tudo apagado lá atrás. Ninguém." | "Tem um vulto na estrada. Longe." | "O vulto está aqui atrás. Olha logo." |
+| A noiva | "Olhar a estrada é o que eu faço." | "Não vem ninguém. Ainda não." | "Vem alguém. Não é ele." | "Está perto. Não é ele. Olha." |
+| O menino da máscara | "Posso? Eu olho direitinho." | "Não tem ninguém lá atrás." | "Tem um moço vindo. Lá longe." | "Ele está bem aqui atrás. Olha!" |
+| A moça do capuz | "Olho, sim. Estrada eu conheço." | "Ninguém na estrada. Nem carteiro." | "Tem gente na estrada. Vem a pé." | "Já dá pra ver o jeito de andar. Olha." |
+| A coveira | "Olho. Já vigiei muita cova." | "Ninguém de pé lá atrás." | "Tem um de pé na estrada." | "Esse já está chegando. Olha." |
+| O velho de terno | "Com prazer. Sempre tive boa vista." | "A estrada está vazia. Dou minha palavra." | "Há uma pessoa lá atrás. Uma só." | "Está muito perto. Faça o favor de olhar." |
+
+**Continuidade:** cada fala se apoia no que a ficha já diz (o filho que dorme, o noivo que não vem, os lampiões, as cartas, as covas, a palavra do velho). Nenhum fio novo se abre, e ninguém diz quem é que vem atrás.
+
 ## A conversa na porta (Proposta do card #89)
 
 Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (card #101, os diálogos definitivos). A fonte é o `.tres` de cada visitante, com o texto em `i18n/`; este resumo é para ler a conversa de uma vez, e quem mudar o `.tres` atualiza o resumo. Cada fala abaixo mostra as opções que vêm depois dela; **[livre]** marca a opção que não custa paciência (não mostra sinal nem conta para a insistência), **[abertura]**, a que aparece quando a condição da ficha é cumprida, e o tom vai entre parênteses quando não é neutro. Toda fala com opções oferece também o "…" (esperar calado, que custa paciência e deixa a fala como está) e "Chega de conversa." (encerra, e o visitante segue esperando a resposta). Nenhuma fala distorce no impostor: os sinais vêm das ações, como antes.

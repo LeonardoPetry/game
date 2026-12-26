@@ -806,7 +806,7 @@ Ideia do Leonardo (22/12), com a referência "1 Hour of Dark Piano", de Lucas Ki
 | Estrada | Frases curtas de um piano sombrio ("Nightmare"), com 15 a 35 s de silêncio entre elas. A primeira entra de 2 a 4 s depois da partida: com mais espera, o Matheus não chegava a ouvi-la (22/12) |
 | Alguém na porta, ou o cerco | Nada: o piano some em 2 s com a batida e só volta de 2 a 4 s depois que a visita acaba |
 | Refúgio | Uma música inteira, mais triste que assustadora ("Sleepy Upright Piano") |
-| Perseguição do Apresentador (#185) | Sombria e forte ("Tension and Chase!", sem o começo longo). Ainda fora do jogo |
+| Perseguição do Apresentador (#185) | Sombria e forte ("Tension and Chase!", sem o começo longo), só com ele na estrada: mais alta e rápida quanto mais perto, sempre abaixo do aplauso. Recua na reverência, some com alguém na porta e corta quando ele alcança a carruagem. O piano fica calado enquanto isso |
 | Menu principal | Um tema, quando o menu existir |
 
 - O piano nunca muda por causa de um impostor nem conta o que a tela esconde.
