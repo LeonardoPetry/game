@@ -25,6 +25,7 @@ const FATE_KEYS: Dictionary[StringName, String] = {
 	FactTypes.VISITOR_FLED: "ui.morning.fled",
 	FactTypes.RINGMASTER_TOOK: "ui.morning.given",
 	FactTypes.CARRIAGE_ATE: "hunger.absent",
+	FactTypes.NIGHT_DECIDED: "ui.morning.sent_off",
 }
 ## How long the dark lasts alone, and what is written takes to come up after it.
 const DARK_SECONDS := 1.5

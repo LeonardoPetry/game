@@ -1401,6 +1401,25 @@ func test_a_version_22_run_opens_with_the_generator_of_the_copies() -> void:
 		assert_eq(back.rngs.get_rng(RunRngs.COPY).state, RunRngs.fresh_state(BIG_SEED, RunRngs.COPY))
 
 
+# Card #196: the same for the impostor who does not know.
+func test_a_version_23_run_opens_with_the_generator_of_the_unaware() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["save_version"] = 23
+	data["run"]["rngs"].erase("unaware")
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.rngs.get_rng(RunRngs.UNAWARE).state, RunRngs.fresh_state(BIG_SEED, RunRngs.UNAWARE))
+
+
+func test_a_night_decided_for_nothing_known_is_refused() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["run"]["facts"].append({"type": "night_decided", "day": 1, "args": {"visitor": "visitor.knocker", "choice": "stays"}})
+	assert_not_null(RunSave.from_text(var_to_str(data)))
+	data["run"]["facts"][-1]["args"]["choice"] = "sleeps"
+	assert_null(RunSave.from_text(var_to_str(data)))
+
+
 func _with_a_lookout() -> RunRules:
 	var rules := RunRules.start(_map_content(), BIG_SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))

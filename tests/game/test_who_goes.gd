@@ -199,6 +199,62 @@ func test_the_list_of_the_real_visitors_fits_the_screen() -> void:
 	assert_true((_map.get_node("%Scroll") as Control).get_global_rect().encloses(last.get_global_rect()), "the last row stays out of sight")
 
 
+# Card #196: before the last night the box asks only of the one who asked for it, and
+# the plank ends the run only with it answered.
+func test_before_the_last_night_it_asks_whether_who_asks_stays() -> void:
+	await _recruit([A, B])
+	Game.content.balance().expeditions = 0
+	Game.rules._record(FactTypes.IMPOSTOR_UNAWARE, {"visitor": B})
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	_set_out().pressed.emit()
+	assert_true(_who_goes().is_visible_in_tree())
+	assert_eq((_who_goes().get_node("List/Title") as Label).text, RunRules.ASKS_KEY)
+	assert_false((_who_goes().get_node("List/Room") as Control).visible)
+	assert_null(_row(A), "nobody else is asked about")
+	assert_true(_place(B).has_focus())
+	assert_eq(_place(B).text, "ui.who_goes.stays")
+	await _wait_the_guard()
+	_place(B).pressed.emit()
+	assert_eq(Game.rules.night_choice(), DecideNight.GOES)
+	assert_eq(_place(B).text, "ui.who_goes.leaves")
+	# Closed, it asks again before the run ends.
+	_press(&"ui_cancel")
+	assert_false(_who_goes().visible)
+	await _wait_the_guard()
+	_set_out().pressed.emit()
+	assert_true(_who_goes().visible)
+	assert_false(Game.rules.run_ended())
+	await _wait_the_guard()
+	_set_out().pressed.emit()
+	assert_true(Game.rules.run_ended())
+
+
+# REGRESSÃO — review of #196: the box takes the focus from the plank, and the second press
+# of a quick double one fell on the row and sent them off unasked.
+func test_a_double_press_does_not_send_off_who_asks() -> void:
+	await _recruit([B])
+	Game.content.balance().expeditions = 0
+	Game.rules._record(FactTypes.IMPOSTOR_UNAWARE, {"visitor": B})
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	_set_out().pressed.emit()
+	_place(B).pressed.emit()
+	assert_eq(Game.rules.night_choice(), DecideNight.STAYS)
+	await _wait_the_guard()
+	_place(B).pressed.emit()
+	assert_eq(Game.rules.night_choice(), DecideNight.GOES)
+
+
+func test_the_last_night_asks_nothing_when_nobody_asked() -> void:
+	await _recruit([A])
+	Game.content.balance().expeditions = 0
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	_set_out().pressed.emit()
+	assert_false(_who_goes().visible)
+
+
 func _recruit(ids: Array[StringName]) -> void:
 	for id: StringName in ids:
 		Game.rules.state.visitors[id].place = VisitorInstance.INSIDE

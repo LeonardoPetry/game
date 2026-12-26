@@ -138,6 +138,12 @@ const STOWAWAY_CLIMBED := &"stowaway_climbed"
 ## impostor in their place. The player is not told: no screen may show it. Args:
 ## visitor.
 const VISITOR_COPIED := &"visitor_copied"
+## An impostor who does not know they are one came to the door (card #196). The player is
+## not told: no screen may show it. Args: visitor.
+const IMPOSTOR_UNAWARE := &"impostor_unaware"
+## What the player decided for the one who asked before the last night (card #196). The
+## last one counts. Args: visitor, choice (DecideNight).
+const NIGHT_DECIDED := &"night_decided"
 ## The stowaway made a noise they did not mean to (card #99): a screen shows the
 ## noise, one of RunState.NOISES, and never who. Args: visitor, noise.
 const STOWAWAY_HEARD := &"stowaway_heard"
@@ -199,7 +205,7 @@ const ALL: Array[StringName] = [
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN, ITEM_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
-	STOWAWAY_CLIMBED, VISITOR_COPIED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
+	STOWAWAY_CLIMBED, VISITOR_COPIED, IMPOSTOR_UNAWARE, NIGHT_DECIDED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
 	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, HUNGER_DUE, CARRIAGE_ATE, GRAFT_CHOSEN, EYE_WATCHED, ARM_KEPT, RUN_ENDED,
 ]
 
@@ -249,6 +255,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	TRAVELLER_CHOSEN: ["visitor", "place"],
 	STOWAWAY_CLIMBED: ["visitor"],
 	VISITOR_COPIED: ["visitor"],
+	IMPOSTOR_UNAWARE: ["visitor"],
+	NIGHT_DECIDED: ["visitor", "choice"],
 	STOWAWAY_HEARD: ["visitor", "noise"],
 	RINGMASTER_APPEARED: [],
 	RINGMASTER_BOWED: [],

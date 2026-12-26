@@ -1787,3 +1787,20 @@ msgstr "Já bati aqui. Ninguém respondeu. Tinha gente."
 
 msgid "line.gravedigger.again.given"
 msgstr "Já bati aqui. Você me ajudou. Durou pouco."
+
+#. O impostor que não sabe que é um (card #196): o que nota na fogueira, o que pede antes
+#. da última noite, a escolha do jogador e a linha da manhã.
+msgid "line.unaware.cold"
+msgstr "Hoje não senti o frio."
+
+msgid "line.unaware.breath"
+msgstr "Você me viu respirar?"
+
+msgid "line.unaware.asks"
+msgstr "Se eu não responder amanhã, não abre."
+
+msgid "ui.who_goes.leaves"
+msgstr "Vai embora"
+
+msgid "ui.morning.sent_off"
+msgstr "Foi embora antes da noite"

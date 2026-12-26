@@ -140,6 +140,17 @@ func test_each_nature_errs_by_its_own_chance() -> void:
 		assert_eq(_told(rules), [Lookout.SOMEONE], nature)
 
 
+# Card #196: who does not know they are an impostor means to help, and errs as a human.
+func test_the_impostor_who_does_not_know_errs_as_a_human() -> void:
+	var rules := _out({A: IN})
+	rules._content.balance().lookout_wrong_impostor = 1.0
+	rules.state.visitors[A].nature = VisitorInstance.IMPOSTOR
+	rules._record(FactTypes.IMPOSTOR_UNAWARE, {"visitor": A})
+	rules.submit(AskLookout.new(A))
+	rules.submit(PassTime.new(FIRST))
+	assert_eq(_told(rules), [Lookout.NOBODY])
+
+
 # What was so when they looked, told once it may no longer be.
 func test_a_late_one_tells_what_they_saw_and_not_what_is() -> void:
 	_late = 1.0

@@ -208,6 +208,19 @@ func test_the_rumor_comes_first_at_each_return() -> void:
 	assert_eq(_hear(A), "visitor.b.sore", "a return without its rumor")
 
 
+# Card #196: what the impostor who does not know has to ask is heard at the next talk, and
+# not when the turn of the lines comes round to it.
+func test_with_something_new_to_say_the_lines_start_over() -> void:
+	Game.content.balance().expeditions = 1
+	_place(A, VisitorInstance.INSIDE)
+	Game.rules.state.facts.record(FactTypes.IMPOSTOR_UNAWARE, 1, {"visitor": A})
+	assert_eq(_hear(A), RunRules.NOTICES_KEYS[0])
+	assert_eq(_hear(A), RunRules.NOTICES_KEYS[1])
+	assert_eq(_hear(A), "visitor.a.fire.0")
+	Game.content.balance().expeditions = 0
+	assert_eq(_hear(A), RunRules.ASKS_KEY)
+
+
 func test_a_press_in_the_middle_of_a_line_completes_it() -> void:
 	_place(A, VisitorInstance.INSIDE)
 	_say(A)

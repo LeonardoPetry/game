@@ -132,8 +132,9 @@ func test_two_things_heard_at_once_are_read_one_after_the_other() -> void:
 func test_a_stowaway_is_heard_and_never_named() -> void:
 	Game.fact_recorded.emit(Fact.new(FactTypes.STOWAWAY_CLIMBED, 1, {"visitor": A}))
 	assert_false(_caption.visible, "the climbing shows")
-	Game.fact_recorded.emit(Fact.new(FactTypes.VISITOR_COPIED, 1, {"visitor": A}))
-	assert_false(_caption.visible, "a copy shows (card #196)")
+	for hidden: StringName in [FactTypes.VISITOR_COPIED, FactTypes.IMPOSTOR_UNAWARE]:
+		Game.fact_recorded.emit(Fact.new(hidden, 1, {"visitor": A}))
+		assert_false(_caption.visible, "%s shows (card #196)" % hidden)
 	var read := {}
 	for noise: StringName in RunState.NOISES:
 		Game.fact_recorded.emit(Fact.new(FactTypes.STOWAWAY_HEARD, 1, {"visitor": A, "noise": noise}))

@@ -180,7 +180,7 @@ func test_each_noise_of_the_stowaway_has_its_sound() -> void:
 # Noticing the silence is the clue (cards #96 and #99): a sound here would give
 # away what no screen may show.
 func test_what_the_player_is_not_told_makes_no_sound() -> void:
-	for type: StringName in [FactTypes.VISITOR_FLED, FactTypes.STOWAWAY_CLIMBED, FactTypes.VISITOR_COPIED, FactTypes.OIL_TAKEN]:
+	for type: StringName in [FactTypes.VISITOR_FLED, FactTypes.STOWAWAY_CLIMBED, FactTypes.VISITOR_COPIED, FactTypes.IMPOSTOR_UNAWARE, FactTypes.OIL_TAKEN]:
 		_tell(type, {"visitor": A})
 	assert_eq(_heard, [] as Array[StringName])
 

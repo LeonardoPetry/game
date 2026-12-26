@@ -248,7 +248,8 @@ O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máxi
 - **No refúgio,** ele começa a notar. "Hoje não senti o frio." / "Você me viu respirar?"
 - **Na última noite,** ele pede que você decida: "Se eu não responder amanhã, não abre." O jogador escolhe entre deixá-lo ficar e pedir que vá.
   - **Se fica,** ele toma o lugar de alguém, como qualquer impostor, sem querer.
-  - **Se vai,** ninguém se perde naquela noite, e a run perde quem mais ajudava.
+  - **Se vai,** ele não leva ninguém naquela noite, e a run perde quem mais ajudava.
+- **No jogo desde o card #196.** São **Proposta**: a chance de 40% por batida de um impostor, da expedição 2 em diante (`BalanceDef.unaware_chance`); as três falas serem as mesmas para quem quer que seja; ele também não fazer maldade na estrada, vigiar tão bem quanto um humano e cair do estribo em vez de sumir calado; e a escolha aparecer no mapa, ao apertar "Passar a noite". Outro impostor no refúgio continua levando alguém. A coveira e o acendedor empurram a porta segurada por temperamento, sejam o que forem, e ele também. O medo de impostores ainda não tem fala própria: a ajuda dele é dizer a verdade nos rumores, na acusação e na vigia. De manhã, quem foi mandado embora aparece como "Foi embora antes da noite", sem dizer o que era.
 - **Por que é a mais forte (segredo dos autores):** pela lore, quem joga a run depois do final do impostor já é o impostor que tomou o lugar do jogador, e não sabe (`docs/lore.md`, "O ciclo entre as runs"). Ele é o jogador visto de fora. O jogo nunca diz isso.
 
 **A ordem:** primeiro o recusado que volta, que reusa quase tudo; depois o impostor que não sabe, que é texto e uma escolha; por último os dois juntos.
