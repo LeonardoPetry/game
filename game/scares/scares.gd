@@ -20,13 +20,17 @@ extends Node3D
 
 ## Fingers tap on the frame of a window, for the first time this visit.
 signal tapped(left: bool)
+## Someone calls from outside, for the first time on this road.
+signal called
 
 const NONE := &""
-## Whoever spies by a window; and one on the bench who is not as the player left them.
+## Whoever spies by a window; one on the bench who is not as the player left them; and
+## whoever was left at the door on the way here, who calls from outside.
 const WINDOW := &"window"
 const RIDER := &"rider"
+const CALL := &"call"
 ## What a road may have. The next ones come with their cards.
-const KINDS: Array[StringName] = [WINDOW, RIDER]
+const KINDS: Array[StringName] = [WINDOW, RIDER, CALL]
 ## The chance of a road having one, at the beginning and after so many roads.
 const CHANCE := Vector2(0.45, 0.75)
 const GROWS_OVER := 10.0
@@ -53,6 +57,7 @@ var rest := 0.0
 var planned := NONE
 var window: WindowSpy
 var restless: RestlessRider
+var left_out := LeftOut.new()
 var lens := LensFace.new()
 
 var _rules: RunRules
@@ -74,6 +79,8 @@ func _ready() -> void:
 	window = WindowSpy.new(walker)
 	add_child(window)
 	add_child(lens)
+	add_child(left_out)
+	left_out.called.connect(_on_called)
 	restless = RestlessRider.new(riders, walker)
 	add_child(restless)
 	restless.changed.connect(_on_changed)
@@ -100,13 +107,17 @@ func advance(seconds: float) -> void:
 	_follow_the_road()
 	var free := rest <= 0.0 and restless.doing != RestlessRider.Doing.CHANGED
 	if planned != NONE and allowed and free and _rules.road_progress() >= _when:
-		if planned == WINDOW:
-			window.send(_someone_outside())
-		else:
-			restless.send(_rng_of(_rules.state.run_seed, _road))
+		match planned:
+			WINDOW:
+				window.send(_someone_outside())
+			RIDER:
+				restless.send(_rng_of(_rules.state.run_seed, _road))
+			CALL:
+				left_out.send(Game.content.visitor(_left_behind()).voice, hash([_rules.state.run_seed, _road]))
 		planned = NONE
 	window.advance(seconds, allowed and _rules.on_road())
 	restless.advance(seconds, allowed and _rules.on_road())
+	left_out.advance(seconds, allowed)
 	_watch_the_lens(allowed)
 	lens.advance(seconds)
 
@@ -116,6 +127,7 @@ func quiet() -> void:
 	planned = NONE
 	window.quiet()
 	restless.quiet()
+	left_out.quiet()
 	lens.quiet()
 
 
@@ -160,6 +172,7 @@ func _follow_the_road() -> void:
 		if window.doing != WindowSpy.Doing.LEAVING:
 			window.quiet()
 		restless.call_off()
+		left_out.quiet()
 		return
 	if _riding:
 		return
@@ -192,6 +205,8 @@ func _possible() -> Array[StringName]:
 		can.append(WINDOW)
 	if not restless.able().is_empty():
 		can.append(RIDER)
+	if _left_behind() != NONE:
+		can.append(CALL)
 	return can
 
 
@@ -207,11 +222,40 @@ func _someone_outside() -> StringName:
 	for index: int in range(facts.size() - 1, -1, -1):
 		if RunRules.TURNED_AWAY.has(facts[index].type):
 			var turned := StringName(facts[index].args["visitor"])
-			if _is_outside(turned) or _rules.state.visitors[turned].place == VisitorInstance.ON_ROOF and BenchRiders.body_of(turned) != null:
+			if _still_out(turned) and BenchRiders.body_of(turned) != null:
 				return turned
 	var strangers := _rules.state.visitors.keys().filter(_is_outside)
 	strangers.sort()
 	return strangers[_rng_of(_rules.state.run_seed, _road).randi() % strangers.size()] if not strangers.is_empty() else NONE
+
+
+# The last one turned away between the road before and this one, if they are still out
+# there: whoever the Apresentador took does not call.
+func _left_behind() -> StringName:
+	var facts := _rules.state.facts.entries()
+	var roads := 0
+	for index: int in range(facts.size() - 1, -1, -1):
+		var fact := facts[index]
+		if fact.type == FactTypes.REGION_ENTERED:
+			break
+		if fact.type == FactTypes.ROAD_TAKEN:
+			roads += 1
+		elif roads == 1 and RunRules.TURNED_AWAY.has(fact.type):
+			var turned := StringName(fact.args["visitor"])
+			if _still_out(turned) and _has_voice(turned):
+				return turned
+	return NONE
+
+
+# As at the door, a voice the catalog refuses is as none.
+static func _has_voice(visitor_id: StringName) -> bool:
+	var voice := Game.content.visitor(visitor_id).voice
+	return voice != null and ContentDB.check_voice(visitor_id, voice).is_empty()
+
+
+# As far as the player knows: whoever hides on the roof left, for them.
+func _still_out(visitor_id: StringName) -> bool:
+	return _rules.state.visitors[visitor_id].place in [VisitorInstance.AWAY, VisitorInstance.ON_ROOF]
 
 
 func _is_outside(visitor_id: StringName) -> bool:
@@ -237,6 +281,11 @@ func _on_came() -> void:
 func _on_changed() -> void:
 	_last = RIDER
 	rest = REST
+
+
+func _on_called() -> void:
+	_last = CALL
+	called.emit()
 
 
 func _on_face() -> void:

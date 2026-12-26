@@ -53,7 +53,9 @@ func _ready() -> void:
 	_refresh_hold()
 	_door.approach_changed.connect(_carriage.approach_door)
 	_door.contest_changed.connect(_carriage.push_against_door)
-	(_carriage.get_node(^"Scares") as Scares).tapped.connect(($Interface/JourneyCaption as JourneyCaption).tell_taps)
+	var scares := _carriage.get_node(^"Scares") as Scares
+	scares.tapped.connect(($Interface/JourneyCaption as JourneyCaption).tell_taps)
+	scares.called.connect(($Interface/JourneyCaption as JourneyCaption).tell_call)
 	_update_title()
 	($Morning as MorningScreen).again.connect(_on_another_run)
 	if Game.rules == null:

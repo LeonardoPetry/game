@@ -282,6 +282,10 @@ msgstr "{who}. Foi quem ele levou."
 msgid "ui.journey.paper"
 msgstr "O vento arrasta um papel, lá fora."
 
+#. Legenda de quando quem ficou na porta chama lá de fora, na estrada seguinte (card #204). A voz não tem palavras; não dizer quem é.
+msgid "ui.journey.call"
+msgstr "Alguém chama lá fora."
+
 #. Legenda de quando alguém espia pela janela da esquerda sem ser visto e bate na moldura (card #199). Sem dizer que é alguém.
 msgid "ui.journey.taps_left"
 msgstr "Dedos batem na moldura da janela da esquerda."

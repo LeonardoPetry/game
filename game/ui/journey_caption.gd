@@ -34,6 +34,7 @@ const SCREAM_KEY := "ui.journey.scream"
 const TAKEN_KEY := "ui.journey.taken"
 const SIEGE_KEY := "ui.journey.siege"
 const PAPER_KEY := "ui.journey.paper"
+const CALL_KEY := "ui.journey.call"
 const TAPS_LEFT_KEY := "ui.journey.taps_left"
 const TAPS_RIGHT_KEY := "ui.journey.taps_right"
 const NOISE_KEYS: Dictionary[StringName, String] = {
@@ -207,6 +208,12 @@ func _on_fact(fact: Fact) -> void:
 		var def := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
 		if def != null and def.held_line_key != "":
 			_show(def.held_line_key)
+
+
+## Whoever was left at the door calls from outside (card #204).
+func tell_call() -> void:
+	_stop_chatter()
+	_show(CALL_KEY)
 
 
 ## Fingers on the frame of the left window, or the right.
