@@ -700,11 +700,20 @@ func _refresh() -> void:
 	# one in the open doorway.
 	if was_open and not _refuge_open:
 		_walker.come_in()
-	_gap_open = visitor != &"" and Game.rules.investigated_this_encounter(visitor, DOOR_GAP)
-	_lantern_raised = visitor != &"" and Game.rules.investigated_this_encounter(visitor, LANTERN)
+	_gap_open = _done_at_the_door(visitor, DOOR_GAP)
+	_lantern_raised = _done_at_the_door(visitor, LANTERN)
 	_raise_carried_off = _raise_carried_off and _lantern_raised
 	_lantern_at_window = Game.rules != null and Game.rules.lantern_hangs_at_window()
 	_update_lantern_pick()
+
+
+# The door and the lantern stay as they are when the player turns to the other of two who
+# knock together (card #196): looking at each one up close is what is paid for again.
+func _done_at_the_door(visitor: StringName, action: StringName) -> bool:
+	if visitor == &"":
+		return false
+	var beside := Game.rules.visitor_beside()
+	return Game.rules.investigated_this_encounter(visitor, action) or (beside != &"" and Game.rules.investigated_this_encounter(beside, action))
 
 
 # What the action that spent the last patience showed is seen first (card #86):

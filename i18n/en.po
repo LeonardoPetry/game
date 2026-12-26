@@ -1154,21 +1154,36 @@ msgstr "The bag lies open by the fire. The envelopes are blank."
 msgid "tell.no_breath.told"
 msgstr "They held their breath. I had to check twice."
 
+msgid "tell.no_breath.beside"
+msgstr "Holds their breath. Keep watching."
+
 #. The gravedigger tells the mania of whoever she says she buried.
 msgid "tell.blink_rhythm.told"
 msgstr "They blinked and blinked, to the end."
+
+msgid "tell.blink_rhythm.beside"
+msgstr "Never stops blinking. Look."
 
 #. The gravedigger tells the mania of whoever she says she buried.
 msgid "tell.distorted_speech.told"
 msgstr "They talked crooked. Said things nobody told them."
 
+msgid "tell.distorted_speech.beside"
+msgstr "Talks crooked. Says things nobody told them."
+
 #. The gravedigger tells the mania of whoever she says she buried.
 msgid "tell.pitch_slips.told"
 msgstr "Their voice broke in the middle of a word."
 
+msgid "tell.pitch_slips.beside"
+msgstr "Their voice breaks in the middle of a word."
+
 #. The gravedigger tells the mania of whoever she says she buried.
 msgid "tell.story_changes.told"
 msgstr "Every day they told a different life."
+
+msgid "tell.story_changes.beside"
+msgstr "Every hour, a different life story."
 
 #. The same answer from an impostor whose story does not hold (tell.story_changes).
 msgid "question.mother.why_alone.slip"
@@ -1654,3 +1669,7 @@ msgstr "Do not open for the one beside me."
 
 msgid "ui.door.beside"
 msgstr "Beside: {name}"
+
+#. Door: with two there, look at the second through the gap already open.
+msgid "ui.door.look_gap"
+msgstr "Look through the gap"

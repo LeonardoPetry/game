@@ -387,6 +387,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		problems.append_array(_check_refs(tell.id, tell.revealed_by))
 		if tell.told_key != "":
 			problems.append_array(_check_key(tell.id, tell.told_key, translation))
+		if tell.beside_key != "":
+			problems.append_array(_check_key(tell.id, tell.beside_key, translation))
 	elif def is BalanceDef:
 		var numbers := def as BalanceDef
 		if not numbers.first_keepsake.is_empty():

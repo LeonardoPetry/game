@@ -86,6 +86,11 @@ func test_the_one_beside_shows_and_the_two_trade_places() -> void:
 	assert_false((other.get_node("Backdrop") as Node3D).visible, "it would hide what is behind the first")
 	var shown := func() -> Texture2D: return (figure.material_override as ShaderMaterial).get_shader_parameter(&"portrait")
 	assert_eq(shown.call(), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture)
+	# Lit by the same flash, or they would read as the shadow the first may lack; with none
+	# of their own to be taken for it, and behind the first's.
+	Game.fact_recorded.emit(Fact.new(FactTypes.LIGHTNING_STRUCK, 1, {"visitor": IMPOSTOR}))
+	assert_gt(float(other.get(&"flash")), 0.0)
+	assert_false(other.get(&"casts_shadow"))
 	assert_true(Game.submit(TurnTo.new(HUMAN)))
 	assert_eq(shown.call(), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture)
 	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "with nobody leaving")

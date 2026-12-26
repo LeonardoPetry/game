@@ -90,6 +90,10 @@ signal approach_changed(at_door: bool)
 ## The contest of holding the door began, or ended: the cabin's door rattles.
 signal contest_changed(pushed: bool)
 
+## Seconds the plaque of the one beside takes no press after a turn: the second of a double
+## one would turn back.
+const TURN_GUARD_SECONDS := 0.4
+const LOOK_GAP_KEY := "ui.door.look_gap"
 const Portrait := preload("res://game/door/portrait.gd")
 const HoldContest := preload("res://game/door/hold_contest.gd")
 const LANTERN := &"investigation.lantern"
@@ -162,6 +166,7 @@ var _dialogue_day := -1
 var _reply_guard_left := 0.0
 var _at_door := false
 var _spoken_text := ""
+var _turned_at := -INF
 var _letters: Tween
 var _contest: HoldContest
 # Who the contest is held against, and in which run: a run replaced during it
@@ -453,8 +458,13 @@ func _answer(command_type: GDScript) -> void:
 
 # The other of two who knock together (card #196).
 func _turn_to_the_other() -> void:
-	if Game.rules != null and not _scene_playing():
-		Game.submit(TurnTo.new(Game.rules.visitor_beside()))
+	var now := Time.get_ticks_msec() / 1000.0
+	if Game.rules == null or _scene_playing() or now - _turned_at < TURN_GUARD_SECONDS:
+		return
+	_turned_at = now
+	# The focus goes to the talk, or the next press of interact would turn back.
+	_beside.release_focus()
+	Game.submit(TurnTo.new(Game.rules.visitor_beside()))
 
 
 # An action already taken this encounter is not offered again: a second press
@@ -597,6 +607,11 @@ func _refresh() -> void:
 		_wait_for_the_departure()
 		return
 	if at_door != _shown_visitor:
+		# Turned to the other of two (card #196), the first one's line is cut.
+		_voice.hush()
+		if _letters != null:
+			_letters.kill()
+		_spoken_text = ""
 		_talking = false
 		_page = 0
 		_said_pages = []
@@ -627,6 +642,10 @@ func _refresh() -> void:
 		button.visible = (button.action_id != LANTERN or lantern_in_hand) and not _by_choice(button.action_id)
 		button.get_parent().visible = button.visible
 		button.disabled = def == null or not _offers(button.action_id)
+		if button.action_id == RunRules.DOOR_GAP:
+			# Opened for the other of the two (card #196), it is ajar already.
+			var ajar := def != null and Game.rules.investigated_this_encounter(Game.rules.visitor_beside(), button.action_id)
+			button.text = LOOK_GAP_KEY if ajar else button.name_key
 		# What was already done goes (rule 2 of docs/hud.md), but keeps its place:
 		# moved up under the cursor, the next one would take a double click and
 		# cost patience (card #144). Waiting is never done with: it stays.

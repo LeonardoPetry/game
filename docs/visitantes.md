@@ -729,6 +729,18 @@ Vale a expedição anterior em que a pessoa bateu, inteira. O presente vem prime
 
 **Continuidade:** cada fala se apoia na ficha (o filho no colo, o pavio, o noivo, a máscara, a carta, a cortesia do velho, a cova). Nenhum fio novo se abre, e nenhuma fala diz que houve uma cópia. O homem de chapéu e o encapuzado ganham as suas quando entrarem no jogo.
 
+### Um contra o outro (card #196, **Proposta**)
+
+Quando dois batem juntos, cada um termina a saudação falando do que está ao lado: "Não abre pra quem está comigo.", e a mania dele. O humano diz a verdadeira, e o impostor que sabe que é um diz a de outro, a mesma regra dos rumores.
+
+| Mania | O que se diz |
+| --- | --- |
+| Prende a respiração | "Prende o ar. Fica olhando." |
+| Pisca demais | "Não para de piscar. Repara." |
+| Fala distorcida | "Fala torto. Diz o que ninguém contou." |
+| O tom escorrega | "A voz falha no meio da palavra." |
+| A história não bate | "Cada hora conta uma vida diferente." |
+
 ## A conversa na porta (Proposta do card #89)
 
 Toda a árvore é **Proposta** do Claude, à espera do Leonardo e do Matheus (card #101, os diálogos definitivos). A fonte é o `.tres` de cada visitante, com o texto em `i18n/`; este resumo é para ler a conversa de uma vez, e quem mudar o `.tres` atualiza o resumo. Cada fala abaixo mostra as opções que vêm depois dela; **[livre]** marca a opção que não custa paciência (não mostra sinal nem conta para a insistência), **[abertura]**, a que aparece quando a condição da ficha é cumprida, e o tom vai entre parênteses quando não é neutro. Toda fala com opções oferece também o "…" (esperar calado, que custa paciência e deixa a fala como está) e "Chega de conversa." (encerra, e o visitante segue esperando a resposta). Nenhuma fala distorce no impostor: os sinais vêm das ações, como antes.

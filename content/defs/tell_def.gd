@@ -25,6 +25,9 @@ extends Resource
 ## How the gravedigger tells of this one as someone's mania (card #194), as a
 ## translation key. Optional: whoever has only manias without it is never accused.
 @export var told_key: String
+## How whoever knocks along with someone tells of it as their mania (card #196), standing
+## beside them, as a translation key. Every mania told has one.
+@export var beside_key: String
 
 
 ## Whether the weather decides if this tell can show: luck, which the player

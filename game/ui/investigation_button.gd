@@ -15,12 +15,14 @@ extends Button
 const WIDTH := 100.0
 
 var action_id: StringName
+var name_key := ""
 var _input_action: StringName
 
 
 static func make(action: InvestigationDef) -> InvestigationButton:
 	var button := InvestigationButton.new()
 	button.name = String(action.id).replace(".", "_")
+	button.name_key = action.name_key
 	button.text = action.name_key
 	button.action_id = action.id
 	button._input_action = action.input_action

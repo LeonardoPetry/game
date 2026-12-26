@@ -397,6 +397,8 @@ static func db(defs: Array[Resource]) -> ContentDB:
 			translation.add_message((def as InvestigationDef).name_key, "ação")
 		elif def is TellDef and (def as TellDef).told_key != "":
 			translation.add_message((def as TellDef).told_key, "mania")
+			if (def as TellDef).beside_key != "":
+				translation.add_message((def as TellDef).beside_key, "mania")
 		elif def is RegionDef:
 			translation.add_message((def as RegionDef).name_key, "região")
 		elif def is MapNodeDef:

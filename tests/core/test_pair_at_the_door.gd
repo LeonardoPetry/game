@@ -92,7 +92,7 @@ func test_turning_back_the_encounter_goes_on() -> void:
 
 
 func test_whoever_is_not_answered_is_left_out() -> void:
-	for answer: GDScript in [OpenDoor, LetClimb, HoldDoor, IgnoreVisitor]:
+	for answer: GDScript in [OpenDoor, LetClimb, HoldDoor]:
 		var rules := _pair()
 		assert_true(rules.submit(answer.new(A) as Command))
 		assert_eq(rules.visitor_at_door(), &"")
@@ -111,7 +111,7 @@ func test_out_of_patience_or_left_behind_both_go() -> void:
 	var behind := _pair()
 	Ride.take(behind, ContentFixture.GATE_NEAR)
 	assert_eq(behind.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": A}), 1)
-	assert_eq(behind.state.facts.count(FactTypes.LEFT_OUT, {"visitor": B}), 1)
+	assert_eq(behind.state.facts.count(FactTypes.VISITOR_IGNORED, {"visitor": B}), 1)
 
 
 # They saw it, and say so another day (memory_of).
@@ -124,24 +124,43 @@ func test_whoever_was_left_out_remembers() -> void:
 	assert_eq(rules.memory_of(B), "b.refused")
 
 
+# REGRESSÃO — review of #196: with nobody answering, the one beside told of a refusal.
+func test_with_neither_answered_both_remember_the_silence() -> void:
+	var rules := _pair()
+	rules._content.visitor(B).again_refused_key = "b.refused"
+	rules._content.visitor(B).again_ignored_key = "b.ignored"
+	assert_true(rules.submit(IgnoreVisitor.new(A)))
+	assert_eq(rules.visitor_beside(), &"")
+	assert_false(rules._can_knock().has(B), "not again in this expedition")
+	_next_expedition(rules)
+	rules.state.visitors[B].knock_again()
+	assert_eq(rules.memory_of(B), "b.ignored")
+
+
 func test_the_patience_is_one_for_the_two() -> void:
 	for pace: float in [0.0, 10.0]:
 		var rules := _pair(pace)
 		assert_true(rules.submit(Investigate.new(A, LANTERN)))
 		assert_gt(_spent(rules, A), 0.0)
 		assert_almost_eq(_spent(rules, B), _spent(rules, A), 0.001)
-	# The one beside never runs out unseen, and the next action takes the last step.
-	for pace: float in [0.0, 10.0]:
-		var rules := _pair(pace)
-		rules._content.visitor(B).patience = 2
-		rules._content.visitor(A).patience = 90
-		for time: int in 4:
-			rules._take_action(A, LANTERN, 3)
-		assert_eq(rules.visitor_beside(), B)
-		assert_lt(_spent(rules, B), 2.0)
-		assert_true(rules.submit(TurnTo.new(B)))
-		assert_true(rules.submit(Investigate.new(B, LANTERN)))
-		assert_eq(rules.encounter_end(B), FactTypes.VISITOR_LEFT)
+	var points := _pair()
+	points._content.visitor(B).patience = 2
+	points._take_action(A, LANTERN, 3)
+	assert_eq(points.state.visitors[B].patience_spent, 1, "with no time to count, the last point stays")
+
+
+# REGRESSÃO — review of #196: worn to the last tenth of a second beside, an impostor forced
+# the door as the player turned to them. What N needs stays, as it does away from the door.
+func test_the_one_beside_keeps_the_time_to_be_judged() -> void:
+	var rules := _pair(30.0)
+	var def := rules._content.visitor(B)
+	var kept := rules._reserve_steps(def, 0) + 1
+	assert_true(rules.submit(EnterPost.new(RunState.POST_DOOR)))
+	rules._take_action(A, LANTERN, 8)
+	assert_true(rules.submit(TurnTo.new(B)))
+	assert_eq(def.patience * 300 - rules.state.visitors[B].worn_steps, kept)
+	rules.submit(PassTime.new(kept - 1))
+	assert_eq(rules.visitor_at_door(), B)
 
 
 func test_the_time_wears_the_two() -> void:
@@ -159,12 +178,12 @@ func test_the_time_wears_the_two() -> void:
 # A human tells the true mania and an impostor who means it another one: as the rumors do.
 func test_each_speaks_against_the_other() -> void:
 	var rules := _pair()
-	assert_eq(rules.line_pages(A), ["a.greeting", RunRules.ACCUSES_KEY, "told.b"] as Array[String])
+	assert_eq(rules.line_pages(A), ["a.greeting", RunRules.ACCUSES_KEY, "beside.b"] as Array[String])
 	rules.state.visitors[A].nature = VisitorInstance.IMPOSTOR
 	assert_eq(rules.line_pages(A)[1], RunRules.ACCUSES_KEY)
-	assert_ne(rules.line_pages(A)[2], "told.b")
+	assert_ne(rules.line_pages(A)[2], "beside.b")
 	assert_true(rules.submit(TurnTo.new(B)))
-	assert_eq(rules.line_pages(B), ["b.greeting", RunRules.ACCUSES_KEY, "told.a"] as Array[String])
+	assert_eq(rules.line_pages(B), ["b.greeting", RunRules.ACCUSES_KEY, "beside.a"] as Array[String])
 	assert_true(rules.submit(HoldDoor.new(B)))
 	_next_expedition(rules)
 	rules.state.visitors[A].knock_again()
@@ -182,6 +201,13 @@ func test_a_run_saved_with_the_two_comes_back_with_them() -> void:
 	back.visitors.erase(A)
 	loaded = RunRules.new(rules._content, back)
 	assert_eq([loaded.visitor_at_door(), loaded.visitor_beside()], [B, &""])
+	# And the one beside gone, the other knocks alone.
+	back = RunSave.from_text(RunSave.to_text(rules.state))
+	back.visitors[&"visitor.gone"] = back.visitors[B]
+	back.visitors.erase(B)
+	loaded = RunRules.new(rules._content, back)
+	assert_eq([loaded.visitor_at_door(), loaded.visitor_beside()], [A, &""])
+	assert_eq(loaded.line_pages(A), ["a.greeting"] as Array[String])
 
 
 func _start(chances: Dictionary, pair_chance := 1.0, run_seed := SEED, pace := 0.0) -> RunRules:
@@ -194,6 +220,7 @@ func _start(chances: Dictionary, pair_chance := 1.0, run_seed := SEED, pace := 0
 		visitor.greeting = ContentFixture.line(["%s.greeting" % letter] as Array[String])
 		var quirk := ContentFixture.tell(StringName("tell.of_%s" % letter), [])
 		quirk.told_key = "told.%s" % letter
+		quirk.beside_key = "beside.%s" % letter
 		visitor.quirks = [quirk] as Array[TellDef]
 		defs.append(visitor)
 	defs.append_array(ContentFixture.door())

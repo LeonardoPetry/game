@@ -140,8 +140,9 @@ func _ready() -> void:
 	_figure_rest = _figure.position
 	_shadow_rest = _shadow.position
 	# The roof's lens over the door sees only the visitor's render layer (5,
-	# game/carriage/carriage.gd): the face at the window is not theirs to see.
-	if at_window:
+	# game/carriage/carriage.gd): the face at the window is not theirs to see, and from up
+	# there the one beside would float over the head of the one at the gap (card #196).
+	if at_window or beside:
 		for mesh: MeshInstance3D in [$Backdrop, _shadow, _figure]:
 			mesh.layers &= ~VISITOR_LAYER
 	Game.state_changed.connect(_refresh)
@@ -222,7 +223,8 @@ func _refresh(gone := false) -> void:
 	breathing = not seen.has(NO_BREATH)
 	_blink_fast(seen.has(BLINK_RHYTHM))
 	eyes_shine = seen.has(EYE_SHINE) and not at_window and not beside and rules.investigated_this_encounter(visitor, LANTERN)
-	casts_shadow = not seen.has(NO_SHADOW)
+	# The shadow is told of the one at the gap alone.
+	casts_shadow = not beside and not seen.has(NO_SHADOW)
 	_apply()
 
 
@@ -331,7 +333,9 @@ func _on_fact(fact: Fact) -> void:
 	# same step as the lightning (a knock, the face at the window, which the core
 	# takes first so the flash lights it) is shown before the flash is matched.
 	_refresh()
-	if not _leaving and _visitor != &"" and StringName(fact.args["visitor"]) == _visitor:
+	# The one beside is lit by the flash on the other: dark, they would read as the shadow.
+	var lit := Game.rules.visitor_at_door() if beside else _visitor
+	if not _leaving and _visitor != &"" and StringName(fact.args["visitor"]) == lit:
 		_strike()
 
 
