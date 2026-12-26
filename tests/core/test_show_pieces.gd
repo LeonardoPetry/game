@@ -108,6 +108,20 @@ func test_the_three_props_survive_a_save_after_each_catch(siege: StringName = us
 	assert_true(rules.show_complete())
 
 
+# REGRESSÃO — card #212: the game told of the paper in the wind, and the hatch stayed
+# shut until some search was made.
+func test_the_page_left_behind_can_be_hooked_with_no_search() -> void:
+	var rules := _at_camp()
+	var caller := _wait_for_page(rules)
+	assert_does_not_have(rules.finds_to_hook(), PROPS[0], "it is still with who brought it")
+	rules.submit(IgnoreVisitor.new(caller))
+	assert_eq(rules.finds_to_hook(), rules.finds_in_plain_sight(), "a throw at what lies in sight comes back empty")
+	assert_has(rules.finds_to_hook(), PROPS[0])
+	assert_true(rules.can_throw_hook())
+	rules.submit(PutOutLantern.new())
+	assert_eq(rules.finds_to_hook(), [PROPS[0]] as Array[StringName], "the dark shows the rest")
+
+
 func test_losing_a_prop_does_not_remove_it_from_the_only_stop_that_has_it() -> void:
 	var rules := _at_camp()
 	rules.submit(IgnoreVisitor.new(_wait_for_page(rules)))
