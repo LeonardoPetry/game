@@ -27,6 +27,8 @@ signal clapped(near: float)
 const KNOCK := &"knock"
 const DOOR_OPEN := &"door_open"
 const DOOR_CLOSE := &"door_close"
+## How quickly the creak of the door opening dies once it is shut, in seconds.
+const CREAK_STOPS := 0.08
 const DOOR_SHOVE := &"door_shove"
 const DOOR_FORCED := &"door_forced"
 const STEP_WOOD := &"step_wood"
@@ -211,6 +213,8 @@ var _last_take: Dictionary[StringName, AudioStream] = {}
 # What is on its way: [seconds left, sound].
 var _coming: Array[Array] = []
 var _door_was := 0.0
+# The creak of the door opening, cut short if it shuts first.
+var _creak: Node
 # Whether the door was seen in this run: the carriage opens or shuts it for a new
 # run only after the sounds met it.
 var _door_met := false
@@ -416,9 +420,16 @@ func _watch_door() -> void:
 	if swing == _door_was:
 		return
 	if swing > _door_was:
-		play(DOOR_FORCED if _forced else DOOR_OPEN, _door.position)
+		var opening := play(DOOR_FORCED if _forced else DOOR_OPEN, _door.position)
+		# The blow of a forced door rings on: it is a blow, not the door moving.
+		_creak = null if _forced else opening
 		_forced = false
 	elif swing <= 0.0:
+		if is_instance_valid(_creak):
+			var dying := create_tween()
+			dying.tween_property(_creak, ^"volume_db", -60.0, CREAK_STOPS)
+			dying.tween_callback(_creak.queue_free)
+		_creak = null
 		play(DOOR_CLOSE, _door.position)
 	_door_was = swing
 

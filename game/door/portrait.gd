@@ -93,6 +93,9 @@ var casts_shadow := true
 ## The lightning's light now, from 0 to 1.
 var flash := 0.0
 
+## Whoever went in has left the doorway, though the visit still holds the door.
+var gone_in := false
+
 var _visitor := &""
 ## The visitor whose patience an action ended stays in view for
 ## departure_seconds; the door catches up with the core after that (#74, #86).
@@ -174,6 +177,7 @@ func leave_the_doorway() -> void:
 	if not _leaving:
 		return
 	_show(null)
+	gone_in = true
 	eyes_shine = false
 
 
@@ -334,6 +338,7 @@ func _strike() -> void:
 
 
 func _show(portrait: PortraitDef) -> void:
+	gone_in = false
 	# The game logs catalog errors and carries on, so a portrait the catalog
 	# rejected can still knock: shown, it would break the scene halfway.
 	if portrait != null:

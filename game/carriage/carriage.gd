@@ -681,9 +681,13 @@ func _refresh() -> void:
 	_update_lantern_pick()
 
 
+# What the action that spent the last patience showed is seen first (card #86):
+# during their answer to it, or, with none, standing in the open door.
 func _let_in() -> void:
 	_door_open = true
-	_way_in.fall()
+	var showed := Game.rules.action_that_sent_away(_shown_visitor) != &""
+	var answered := Portrait.answer_seconds(Game.rules, _shown_visitor) > 0.0
+	_way_in.fall(Portrait.READ_SECONDS if showed and not answered else 0.0)
 
 
 # Nobody sees now: whoever went in leaves the doorway for the bench, and the door

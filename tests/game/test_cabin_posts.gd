@@ -200,6 +200,19 @@ func test_the_periscope_stands_the_player_up_when_the_visitor_goes() -> void:
 	assert_true(_walker().eyes.current)
 
 
+# REGRESSÃO — review of #215: whoever goes in leaves the lens in the dark, seconds
+# before the door is done with them, and the lens stayed on nobody.
+func test_the_periscope_stands_the_player_up_once_the_visitor_is_in() -> void:
+	assert_true(_posts().enter(RunState.POST_PERISCOPE))
+	assert_true(Game.submit(OpenDoor.new(KNOCKER)))
+	_posts()._process(FRAME)
+	assert_eq(Game.rules.state.post, RunState.POST_PERISCOPE, "got up before the dark")
+	(_carriage().get_node("WayInDark") as WayInDark)._process(WayInDark.CLOSES)
+	_posts()._process(FRAME)
+	assert_eq(Game.rules.state.post, RunState.WALKING, "the roof kept looking at nobody")
+	assert_true(_walker().eyes.current)
+
+
 # REGRESSÃO — review of #88: the door showed someone the whole time the next
 # visitor took the first one's place, so the lens stayed on the new face,
 # which the periscope never looked at.

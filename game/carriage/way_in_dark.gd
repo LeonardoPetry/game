@@ -46,8 +46,9 @@ func _process(delta: float) -> void:
 	_draw_dark()
 
 
-func fall() -> void:
-	_time = 0.0
+## Begins to close after this many seconds.
+func fall(after := 0.0) -> void:
+	_time = -after
 
 
 ## How dark the picture is, from 0 to 1.
@@ -55,7 +56,7 @@ func share() -> float:
 	if _time == INF:
 		return 0.0
 	if _time < CLOSES:
-		return _time / CLOSES
+		return maxf(_time / CLOSES, 0.0)
 	return clampf(1.0 - (_time - CLOSES - STAYS) / LIFTS, 0.0, 1.0)
 
 

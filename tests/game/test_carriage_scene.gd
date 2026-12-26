@@ -270,6 +270,11 @@ func test_the_door_swings_open_for_whoever_forces_it() -> void:
 		if Game.rules.visitor_at_door() != &"":
 			Game.submit(Investigate.new(TEST_VISITOR, WAIT))
 	assert_eq(Game.rules.encounter_end(TEST_VISITOR), FactTypes.DOOR_FORCED)
+	# REGRESSÃO — review of #215: the dark took them at once, and what the last
+	# action showed, paid for with the last patience (#86), was never seen.
+	simulate(_carriage, floori(Portrait.READ_SECONDS / FRAME) - 1, FRAME)
+	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.02)
+	assert_eq(_way_in().share(), 0.0, "dark before what they showed is seen")
 	_assert_they_come_in_in_the_dark()
 
 
