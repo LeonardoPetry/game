@@ -68,7 +68,7 @@ def seated(x, y, z):
     return np.array([x / SCALE, SOLE - y / SCALE, HIPS[2] - z / SCALE])
 
 
-def flower(fig, slot, at, facing, radius, bone, rgb, x, y, r, k=1.0, exposure=0.6):
+def flower(fig, slot, at, facing, radius, bone, rgb, x, y, r, exposure):
     """A round head of petals looking this way, painted from a picture's flower."""
     facing = np.asarray(facing, dtype=float) / np.linalg.norm(facing)
     across = np.cross(facing, [0.0, 1.0, 0.0])
@@ -87,7 +87,7 @@ def flower(fig, slot, at, facing, radius, bone, rgb, x, y, r, k=1.0, exposure=0.
     s, t = (np.array(texels(rect)) - 0.5) / 0.48
     d = np.maximum(np.hypot(s, t), 1e-6)
     inside = np.minimum(d, 0.88) / d
-    fig.paint(rect, seen_at(rgb, (x + s * inside * r) * k, (y + t * inside * r) * k), exposure)
+    fig.paint(rect, seen_at(rgb, x + s * inside * r, y + t * inside * r), exposure)
 
 
 def add_veil(fig):
@@ -138,7 +138,7 @@ def add_bouquet(fig):
             (0.0, 0.135, 0.0, 0.040, 412, 722, 38), (0.004, 0.075, 0.035, 0.036, 424, 772, 30), (-0.044, 0.04, 0.03, 0.040, 376, 811, 36),
             (0.046, 0.04, 0.03, 0.040, 475, 812, 36), (-0.066, 0.09, 0.005, 0.038, 341, 766, 34), (0.062, 0.098, 0.005, 0.036, 481, 738, 30)), 3):
         at = seated(middle[0] + dx, middle[1] + dy, middle[2] + dz)
-        flower(fig, slot, at, (dx * 7, -0.35, -1.0), radius / SCALE, "held", door, x, y, r, 1.0, 0.8)
+        flower(fig, slot, at, (dx * 7, -0.35, -1.0), radius / SCALE, "held", door, x, y, r, 0.8)
     # The stems and leaves: a sheaf, narrow in her hands and open under the flowers.
     u, v = np.meshgrid(np.linspace(0, 1, 17), np.linspace(0, 1, 9))
     r = along({0: 0.03, 0.35: 0.028, 0.6: 0.016, 0.8: 0.014, 1: 0.022}, v) * (1 + 0.18 * np.cos(2 * np.pi * u * 8))

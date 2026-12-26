@@ -422,6 +422,8 @@ class Body(Figure):
                 rgb = self.relight(rgb, front, back)
                 ahead = np.nan_to_num(smooth(0.25, 0.55, self.facing[..., 2]))[..., None]
                 rgb = rgb * (1 - ahead) + front * ahead
+                # Not on her head: that picture has the flowers on the wrong side.
+                on = on * (1 - np.nan_to_num(smooth(w["neck"][1], w["neck"][1] + 0.04, y)))[..., None]
             rgb = rgb * (1 - on) + back * on
         if "face" in w:
             # Turned over with the body, the face goes back to the side it was on.

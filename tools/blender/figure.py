@@ -25,9 +25,7 @@ from art_pipeline import retexture  # noqa: E402
 SOURCES = os.path.join(c.ROOT, "arte", "visitantes", "originais")
 PICTURE_WIDTH = 1659.0
 MIDDLE = 830.0
-# Metres per unit. The figure of the pictures has a big head for its body: at this
-# size the head is between a real one's and the portrait's at the door, and seated
-# he does not tower over the player, whose eyes are low (CabinWalker).
+# Metres per unit: only the veil and the skeleton are still laid out in units.
 SCALE = 0.0007
 # The bench's seat (tools/blender/bench.py), in metres.
 SEAT = 0.45
@@ -159,7 +157,8 @@ def tube(points, radii):
 
 # The hips: x, y, depth.
 HIPS = np.array([0.0, 1190.0, 862.0])
-# The picture's legs are short for the bench: longer by this, or the feet hang.
+# How far under the hips the floor is, in units: a figure's own height is its table's
+# (tripo_body.py), and this only says where the veil's units begin.
 LEG = 1.2
 SOLE = 1190 + 888 * LEG
 
@@ -173,7 +172,7 @@ def game(p, sole=SOLE):
 def bones(j):
     """Name -> parent, joint, end. j: the figure's joints, in units."""
     out = {"hips": (None, j["hips"], j["spine"]), "spine": ("hips", j["spine"], j["chest"]), "chest": ("spine", j["chest"], j["neck"]),
-           "neck": ("chest", j["neck"], j["pivot"]), "head": ("neck", j["pivot"], np.array([0, 190, 832.0]))}
+           "neck": ("chest", j["neck"], j["pivot"]), "head": ("neck", j["pivot"], j["pivot"] + [0, -280, 0])}
     for side, name in ((1, "L"), (-1, "R")):
         m = np.array([side, 1, 1])
         out[f"upperarm.{name}"] = ("chest", j["shoulder"] * m, j["elbow"] * m)
