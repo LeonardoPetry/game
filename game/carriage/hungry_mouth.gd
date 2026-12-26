@@ -1,12 +1,13 @@
-# The mouth that opens in the cabin's floor while the carriage waits for its meal (cards
+# The mouth that opens in the cabin's floor when the carriage asks for its meal (cards
 # #163 and #218; tools/blender/mouth.py). The rules own the hunger; here it only opens,
-# breathes and bites shut.
+# breathes and bites shut. Put off, the meal is still owed and the mouth shuts, until the
+# screen asks again (Matheus, 26/12).
 # It lies before the door, on the bare boards: the rug covers the middle of the cabin.
 # Its screen holds the player's head (CabinWalker.covered), and they come back looking
 # ahead: the head goes down to it by itself, or the first meal, which takes five seconds,
 # would end unseen.
-# Left out on purpose: a body to stumble on, since whoever goes out to the camp with the
-# meal still owed crosses it; and any shadow of its own, as the grafts'.
+# Left out on purpose: a body to stumble on, since it opens where whoever came back may be
+# standing; and any shadow of its own, as the grafts'.
 class_name HungryMouth
 extends Node3D
 
@@ -31,6 +32,12 @@ const LOOK_OVER := 0.38
 var boards: MeshInstance3D
 ## Whose head goes down to it.
 var walker: CabinWalker
+## The screen of the meal is up (game/main.gd).
+var asking := false:
+	set(value):
+		if asking != value:
+			asking = value
+			_refresh()
 
 var _paint := ShaderMaterial.new()
 var _hole := ShaderMaterial.new()
@@ -61,7 +68,7 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	var was_hungry := _hungry
-	_hungry = Game.rules != null and Game.rules.hunger != null
+	_hungry = asking and Game.rules != null and Game.rules.hunger != null
 	if not _hungry:
 		_looking = false
 		return

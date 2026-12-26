@@ -130,6 +130,7 @@ func _cover() -> void:
 	_door.visible = not covered
 	_stop.visible = not covered
 	_posts.covered = covered
+	(_carriage.get_node(^"Cabin/Mouth") as HungryMouth).asking = _meal.visible
 
 
 # Wait until the hook has finished submitting its command before covering it.

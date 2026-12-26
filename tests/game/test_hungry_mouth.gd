@@ -10,6 +10,7 @@ const BELLY := -0.24
 var _mouth: HungryMouth
 var _walker: CabinWalker
 var _floor: MeshInstance3D
+var _screen: HungerScreen
 
 
 func before_each() -> void:
@@ -20,6 +21,8 @@ func before_each() -> void:
 	_mouth = carriage.get_node("Cabin/Mouth") as HungryMouth
 	_walker = carriage.get_node("Walker") as CabinWalker
 	_floor = carriage.get_node("Cabin/Floor") as MeshInstance3D
+	_screen = main.get_node("Interface/Hunger") as HungerScreen
+	_screen.set_process(false)
 	_mouth.set_process(false)
 
 
@@ -30,6 +33,8 @@ func after_each() -> void:
 func _starve(expedition: String) -> void:
 	Game.rules.hunger = Fact.new(FactTypes.HUNGER_DUE, 1, {"expedition": expedition, "keepsake": "x", "owner": "", "place": "door"})
 	Game.state_changed.emit()
+	# The screen that asks comes up a frame later.
+	await wait_process_frames(2)
 
 
 func _feed() -> void:
@@ -49,7 +54,7 @@ func _mesh() -> MeshInstance3D:
 func test_it_opens_with_the_hunger_and_gives_the_floor_back() -> void:
 	assert_false(_mouth.visible)
 	assert_null(_floor.material_override)
-	_starve("1")
+	await _starve("1")
 	_let(2.0)
 	assert_true(_mouth.visible)
 	assert_eq(_mouth._opening, 1.0)
@@ -62,18 +67,38 @@ func test_it_opens_with_the_hunger_and_gives_the_floor_back() -> void:
 	assert_null(_floor.material_override, "the floor is whole again")
 
 
+# Matheus, 26/12: it is open only while it asks.
+func test_put_off_it_shuts_and_opens_again_when_it_asks_again() -> void:
+	await _starve("2")
+	_let(2.0)
+	assert_true(_mouth.visible)
+	_screen.hide()
+	_let(0.5)
+	assert_not_null(Game.rules.hunger, "the meal is still owed")
+	assert_false(_mouth.visible, "put off, it shuts")
+	assert_null(_floor.material_override)
+	# Only the state changing does not open it.
+	Game.state_changed.emit()
+	_let(0.5)
+	assert_false(_mouth.visible, "it opened with nobody asked")
+	_screen.warn()
+	_let(2.0)
+	assert_true(_mouth.visible, "asked again, it opens")
+	assert_eq(_mouth._opening, 1.0)
+
+
 func test_the_later_meals_open_a_larger_one() -> void:
-	_starve("1")
+	await _starve("1")
 	var first := _mouth.scale.x
 	_feed()
 	_let(1.0)
-	_starve("2")
+	await _starve("2")
 	assert_gt(_mouth.scale.x, first)
 
 
 # The provisional one opened under the rug, where nobody saw it.
 func test_even_the_larger_one_is_clear_of_the_rug_and_of_the_walls() -> void:
-	_starve("2")
+	await _starve("2")
 	var box := _mouth.global_transform * _mesh().get_aabb()
 	assert_lt(box.end.z, 1.0, "the rug")
 	assert_gt(box.position.z, -1.0, "the door's wall")
@@ -83,7 +108,7 @@ func test_even_the_larger_one_is_clear_of_the_rug_and_of_the_walls() -> void:
 
 # The carriage's belly showed through the throat.
 func test_the_throat_ends_over_the_belly_of_the_carriage() -> void:
-	_starve("2")
+	await _starve("2")
 	var box := _mouth.global_transform * _mesh().get_aabb()
 	assert_gt(box.position.y, BELLY)
 	assert_lt(box.position.y, -0.1, "and is deep")
@@ -108,7 +133,7 @@ func test_shut_its_two_sides_meet() -> void:
 func test_the_head_goes_down_to_it_only_while_the_screen_holds_it() -> void:
 	_walker.global_position = Vector3(0.0, 0.0, 0.8)
 	_walker.angles = Vector2(0.0, 1.0)
-	_starve("1")
+	await _starve("1")
 	_walker.covered = true
 	_let(4.0)
 	assert_lt(_walker.angles.x, -0.4, "it looks down")
@@ -125,7 +150,7 @@ func test_a_head_at_the_camp_is_left_alone() -> void:
 	_walker.set_physics_process(false)
 	_walker.global_position = Vector3(0.0, 0.0, -4.0)
 	_walker.angles = Vector2(0.0, 1.0)
-	_starve("1")
+	await _starve("1")
 	_walker.covered = true
 	_let(2.0)
 	assert_eq(_walker.angles, Vector2(0.0, 1.0))
