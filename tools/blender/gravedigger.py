@@ -9,14 +9,13 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
-import lamplighter as man  # noqa: E402
-import women  # noqa: E402
-from lamplighter import smooth, texels, tube  # noqa: E402
+import figure as man  # noqa: E402
+import props  # noqa: E402
+from figure import smooth, texels, tube  # noqa: E402
 
 WOOD_RECT = (512, 640, 128, 256)
 METAL_RECT = (640, 640, 192, 128)
 BLADE_RECT = (832, 640, 192, 256)
-W = {"portrait": "coveira.webp"}
 
 
 # The shovel, in metres of the seated figure (her right on -x, up y, ahead z): the
@@ -33,7 +32,7 @@ STUCK, BLADE = 0.05, 0.25
 
 
 def add_shovel(fig):
-    door = women.portrait(W)
+    door = props.portrait("coveira.webp")
     up = (GRIP - FOOT) / np.linalg.norm(GRIP - FOOT)
     across = np.array([1.0, 0.0, 0.0]) - up * up[0]
     across /= np.linalg.norm(across)
@@ -44,7 +43,7 @@ def add_shovel(fig):
     def at(x, y, z):
         """From the foot: across, along the shaft and ahead of it, in metres."""
         q = FOOT + np.multiply.outer(x, across) + np.multiply.outer(y, up) + np.multiply.outer(z, ahead)
-        return np.moveaxis(women.seated(q[..., 0], q[..., 1], q[..., 2]), 0, -1)
+        return np.moveaxis(props.seated(q[..., 0], q[..., 1], q[..., 2]), 0, -1)
 
     def rod(points, radii, rect, turns=9, steps=9):
         line = [at(np.array(x), np.array(y), np.array(0.0)) for x, y in points]
@@ -72,13 +71,13 @@ def add_shovel(fig):
 
     # Lighter than her portrait: at its own tone the shovel was lost in the dark cabin.
     u, v = texels(WOOD_RECT)
-    fig.paint(WOOD_RECT, women.seen_at(door, 418 + 30 * np.abs(2 * u - 1), 985 + 160 * v), 1.5)
+    fig.paint(WOOD_RECT, props.seen_at(door, 418 + 30 * np.abs(2 * u - 1), 985 + 160 * v), 1.5)
     u, v = texels(METAL_RECT)
-    fig.paint(METAL_RECT, women.seen_at(door, 416 + 34 * np.abs(2 * u - 1), 932 + 18 * v), 2.0)
+    fig.paint(METAL_RECT, props.seen_at(door, 416 + 34 * np.abs(2 * u - 1), 932 + 18 * v), 2.0)
     # Worn iron, with the earth of her apron dried on it, more to the tip.
     u, v = texels(BLADE_RECT)
-    iron = women.seen_at(door, 417 + 32 * u, 934 + 14 * v)
-    earth = women.seen_at(door, 490 + 50 * u, 1040 + 100 * v)
+    iron = props.seen_at(door, 417 + 32 * u, 934 + 14 * v)
+    earth = props.seen_at(door, 490 + 50 * u, 1040 + 100 * v)
     dirt = np.clip(smooth(0.25, 0.95, v + 0.12 * np.sin(9 * u) + 0.06 * np.sin(23 * u + 5 * v)), 0, 0.85)[..., None]
     edge = 1 + 0.35 * smooth(0.9, 1.0, np.abs(2 * u - 1))[..., None]
     fig.paint(BLADE_RECT, np.clip((iron * (1 - dirt) + earth * dirt) * edge * 1.8, 0, 255))

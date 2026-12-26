@@ -2,7 +2,7 @@
 # 4), seen through the door the player opens to watch it. How far he is, whether he
 # walks or bows and whether he is there at all are the core's (RunRules): this only
 # shows it, and reads it every frame, so a run loaded halfway opens with him where he
-# was, walking or bowed. The model comes from tools/blender/ringmaster.py and is moved
+# was, walking or bowed. The model comes from tools/blender/tripo_body.py and is moved
 # bone by bone. Nothing in him moves as a man's (Matheus, 22/12): he changes pose in
 # jerks, a few times a second; his back is an S; one leg comes up too high and the
 # other drags; the arms hang while he walks and go up for the clap; something in him
@@ -216,7 +216,7 @@ func _arm(end: String, side: float) -> void:
 	var sway := 0.14 * sin(_stride * 0.5 + side)
 	var hung: Array[Vector3] = [Vector3(0.42 * side, -0.9, 0.1 + sway), Vector3(-0.16 * side, -0.92, -0.34 - sway), Vector3(-0.3 * side, -0.9, 0.25), Vector3(-0.3 * side, 0.0, 1.0)]
 	var open: Array[Vector3] = [Vector3(0.75 * side, -0.35, -0.5), Vector3(0.1 * side, 0.5, -0.8), Vector3(0.25 * side, 0.8, -0.5), Vector3(-side, 0.0, -0.2)]
-	var shut: Array[Vector3] = [Vector3(0.42 * side, -0.5, -0.7), Vector3(-0.66 * side, 0.4, -0.64), Vector3(-0.05 * side, 0.85, -0.5), Vector3(-side, 0.0, 0.0)]
+	var shut: Array[Vector3] = [Vector3(0.42 * side, -0.5, -0.7), Vector3(-0.9 * side, 0.4, -0.64), Vector3(-0.05 * side, 0.85, -0.5), Vector3(-side, 0.0, 0.0)]
 	# In the bow, his right goes across the waist and his left up behind him.
 	var bowed: Array[Vector3] = [Vector3(-0.75, 0.35, 0.6), Vector3(-0.55, 0.8, 0.1), Vector3(-0.5, 0.4, -0.8), Vector3(0.0, -0.5, -1.0)]
 	if side > 0.0:
