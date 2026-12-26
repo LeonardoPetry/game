@@ -560,16 +560,19 @@ class Painting:
 		turned = share
 		model.turn(share, speed)
 		for id: StringName in _finds:
-			if _entry_of(id).turns_in_the_dark:
+			if _goes_round(id):
 				_finds[id].position = spot_of(id)
 				_finds[id].rotation.y = _facing()
+
+	func _goes_round(id: StringName) -> bool:
+		return turns() and _entry_of(id).turns_in_the_dark
 
 	# What turns rests behind, with its back to the carriage.
 	func _facing() -> float:
 		return wrapf(PI + TAU * turned, -PI, PI)
 
 	func in_front(id: StringName) -> bool:
-		return not (turns() and _entry_of(id).turns_in_the_dark) or cos(_facing()) > 0.0
+		return not _goes_round(id) or cos(_facing()) > 0.0
 
 	## The hook took this find, or whatever held it did.
 	func take_find(id: StringName) -> void:
@@ -592,7 +595,7 @@ class Painting:
 		return -stop.layers[0].distance + FIND_GAP
 
 	func spot_of(id: StringName) -> Vector3:
-		if turns() and _entry_of(id).turns_in_the_dark:
+		if _goes_round(id):
 			return model.tied(_entry_of(id))
 		if model != null:
 			var held := _entry_of(id).model_at
@@ -715,7 +718,7 @@ class Painting:
 		var panel := _panel(image, Vector2(height * image.get_width() / float(image.get_height()), height))
 		panel.name = String(id).replace(".", "_")
 		panel.position = spot_of(id)
-		if turns() and _entry_of(id).turns_in_the_dark:
+		if _goes_round(id):
 			panel.rotation.y = _facing()
 		# In 3D the picture stays, unseen, for what shows, moves and hides it; the
 		# model rides on it.

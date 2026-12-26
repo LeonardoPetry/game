@@ -203,8 +203,17 @@ func test_a_find_tied_to_nothing_that_turns_is_an_error() -> void:
 	entry.turns_in_the_dark = true
 	entry.tied_to = &"nowhere"
 	_assert_error(defs, "%s: %s is tied to nowhere, and no piece that turns has it" % [STOP, DARK])
-	var carousel := ContentDB.load_dir().stop(&"stop.feira.carousel")
-	assert_eq(carousel.finds.filter(func(found: StopFindDef) -> bool: return found.turns_in_the_dark).size(), 1)
+	var carousel := (ContentDB.load_dir().stop(&"stop.feira.carousel") as StopDef).duplicate(true) as StopDef
+	assert_eq(ContentDB.check_stop_model(carousel), PackedStringArray())
+	var mask := carousel.finds.filter(func(found: StopFindDef) -> bool: return found.turns_in_the_dark)[0] as StopFindDef
+	var ring := carousel.model.pieces.filter(func(piece: StopPieceDef) -> bool: return piece.turns)[0] as StopPieceDef
+	# Neither the piece itself nor what stays on the ground goes round.
+	for wrong: StringName in [ring.model.get_state().get_node_name(0), ring.stays[0]]:
+		mask.tied_to = wrong
+		assert_eq(ContentDB.check_stop_model(carousel).size(), 1, "tied to %s" % wrong)
+	mask.tied_to = &"tripo_horse_pale_2"
+	carousel.model.pieces.append(ring)
+	assert_eq(ContentDB.check_stop_model(carousel).size(), 1, "two pieces turn")
 
 
 # Either way the rumor would be a lie in every run.

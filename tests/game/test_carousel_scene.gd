@@ -72,6 +72,23 @@ func test_it_goes_round_in_the_dark_and_brings_the_mask_to_the_front() -> void:
 	assert_false(_view.in_reach(MASK))
 
 
+func test_it_creaks_and_carries_its_lights_only_as_it_turns() -> void:
+	var model: StopModel = _view.get(&"_here").get(&"model")
+	var creak := model.find_child("Creak", true, false) as AudioStreamPlayer3D
+	var lights: Array = model.get(&"_lights")
+	var hung: Array = model.get(&"_hung")
+	assert_eq(hung.size(), 2)
+	var rests: Vector3 = lights[hung[0]].position
+	assert_false(creak.playing)
+	Game.submit(PutOutLantern.new())
+	_turn_for(_half_turn())
+	assert_true(creak.playing)
+	assert_gt((lights[hung[0]].position as Vector3).distance_to(rests), 3.0)
+	Game.submit(LightLantern.new())
+	_let_pass(_half_turn() + 1.0)
+	assert_false(creak.playing, "it creaks standing")
+
+
 # What lay fallen on the ground does not go round with the rest.
 func test_the_fallen_horse_stays_where_it_lies() -> void:
 	var fallen := _view.find_child("tripo_horse_pale_9", true, false) as Node3D
@@ -91,6 +108,20 @@ func test_the_hook_takes_the_mask_as_it_comes_by() -> void:
 	assert_true(_hook.ready_to_catch(), "the hook over the mask does not light up")
 	_throw()
 	assert_true(Game.rules.has_show_piece(&"mask") or Game.rules.held_by() != &"")
+
+
+# The mask moves on while the hook flies, and a good throw still ends at it.
+func test_the_hook_follows_the_mask_as_it_flies() -> void:
+	Game.submit(PutOutLantern.new())
+	_let_pass(_half_turn())
+	_aim()
+	_hook.pull()
+	Game.submit(PassTime.new(3))
+	for frame: int in 6:
+		_step(FRAME)
+	assert_eq(_hook.phase, HookView.Phase.FLY)
+	assert_almost_eq(_hook.get(&"_landing") as Vector3, _view.find_spot(MASK), Vector3.ONE * 0.15)
+	assert_gt((_hook.get(&"_landing") as Vector3).distance_to(_view.aimed_at(_hook.get(&"_lens") as Camera3D, _view.find_spot(MASK).z)), 0.2)
 
 
 func test_the_hook_does_not_reach_the_mask_behind() -> void:

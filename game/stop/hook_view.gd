@@ -201,8 +201,6 @@ func _process(delta: float) -> void:
 	_draw()
 
 
-# The nearest find the core lets the hook go for, seen or not: one the
-# lightning showed is there in the dark.
 func _throw() -> void:
 	_measure()
 	_enter(Phase.FLY)
@@ -217,7 +215,8 @@ func _catches() -> bool:
 	return _target != &"" and _quality >= Game.content.balance().hook_catch_from
 
 
-# What a throw now would be worth, and at which find.
+# What a throw now would be worth, and at which find: the nearest the core lets the
+# hook go for, seen or not, since one the lightning showed is there in the dark.
 func _measure() -> void:
 	_landing = _view.aimed_at(_lens)
 	_quality = 0.0

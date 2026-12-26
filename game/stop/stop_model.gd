@@ -172,6 +172,8 @@ func _set_turning(piece: Node3D, stays: Array[StringName]) -> void:
 	_creak.bus = &"Exterior"
 	_creak.pitch_scale = 0.62
 	_creak.unit_size = 14.0
+	# Never louder than its own volume, however near.
+	_creak.max_db = 0.0
 	piece.add_child(_creak)
 
 

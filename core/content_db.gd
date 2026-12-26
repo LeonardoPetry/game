@@ -670,6 +670,8 @@ static func check_stop_model(stop_def: StopDef) -> PackedStringArray:
 	for index: int in model.pieces.size():
 		if model.pieces[index] == null or model.pieces[index].model == null:
 			problems.append("%s: piece %d of its model is empty" % [stop_def.id, index])
+	if model.pieces.filter(func(piece: StopPieceDef) -> bool: return piece != null and piece.turns).size() > 1:
+		problems.append("%s: more than one piece of its model turns" % stop_def.id)
 	for index: int in model.lights.size():
 		if model.lights[index] == null or model.lights[index].reach <= 0.0:
 			problems.append("%s: light %d of its model lights nothing" % [stop_def.id, index])
@@ -691,7 +693,8 @@ static func _carries(model: StopModelDef, node_name: StringName) -> bool:
 			continue
 		var nodes := piece.model.get_state()
 		for index: int in nodes.get_node_count():
-			if nodes.get_node_name(index) == node_name:
+			# Only what hangs right on the piece goes round (StopModel._set_turning).
+			if nodes.get_node_name(index) == node_name and nodes.get_node_path(index, true) == ^".":
 				return true
 	return false
 

@@ -66,7 +66,7 @@ var _can_throw := false
 # the roof (card #99). &"" for none.
 var _target: StringName = &""
 var _periscope_sees := true
-# The hand hurts or the hook is gone: the note says so.
+# The hand hurts, the hook is gone or the light holds the stop: the note says so.
 var _feels := false
 
 ## The player carries the lantern (game/carriage/posts.gd): only then it can be

@@ -1,6 +1,7 @@
 # A camera that turns in place, within limits of its own (card #42): the look
 # actions turn it at a steady speed (the right stick, docs/arquitetura.md,
-# section 11), and at the hook's lens so does the cursor near the window's edges.
+# section 11), and so does the captured mouse where it looks freely, or else the
+# cursor near the window's edges.
 # It was the seated camera of the cabin; since card #88 the player
 # walks (game/carriage/cabin_walker.gd), and these are the cameras the player
 # looks through standing at a post: the stop's periscope
