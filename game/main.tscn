@@ -133,7 +133,7 @@ script = ExtResource("160_key_prompt")
 action = &"interact"
 verb_key = "ui.point_out.point"
 
-[node name="JourneyCaption" type="Label" parent="Interface" node_paths=PackedStringArray("door")]
+[node name="JourneyCaption" type="Label" parent="Interface" node_paths=PackedStringArray("door", "view")]
 visible = false
 anchors_preset = 7
 anchor_left = 0.5
@@ -152,6 +152,7 @@ horizontal_alignment = 1
 autowrap_mode = 3
 script = ExtResource("11_caption")
 door = NodePath("../Door")
+view = NodePath("../../WorldView/World/Carriage/StopView")
 
 [node name="FireTalk" type="VBoxContainer" parent="Interface" node_paths=PackedStringArray("posts")]
 visible = false

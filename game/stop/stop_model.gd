@@ -21,6 +21,14 @@ const CREAK := preload("res://assets/audio/ambience/creak.wav")
 const RIDERS := "tripo_"
 const RISE := 0.09
 const RISES := 3.0
+## What the wind takes (FindDef.blown, card #211): how it beats, how far it is
+## dragged from, in metres along the stop, in how many seconds, and what it does
+## on the way.
+const WIND := preload("res://game/stop/wind.gdshader")
+const BLOWN_FROM := -4.5
+const BLOWN_SECONDS := 2.6
+const BLOWN_HOPS := 3.0
+const BLOWN_HEIGHT := 0.45
 
 # The materials of the generated models, by the name of their texture.
 static var _coats: Dictionary[String, StandardMaterial3D] = {}
@@ -60,8 +68,19 @@ static func find_model(find: FindDef) -> Node3D:
 	for mesh: MeshInstance3D in RefugeCamp.meshes_of(model):
 		mesh.layers = RefugeCamp.LAYERS
 		dress(mesh)
+		if find.blown:
+			_give_to_the_wind(mesh)
 		WorldView.cover_accent(mesh)
 	return model
+
+
+## Where what the wind drags in is, from its place, at this share of the way: in
+## hops along the ground, tumbling, and slower as it comes up against something.
+static func blown_at(share: float) -> Transform3D:
+	var way := 1.0 - pow(1.0 - share, 1.6)
+	var left := 1.0 - way
+	var hop := absf(sin(way * PI * BLOWN_HOPS)) * BLOWN_HEIGHT * left
+	return Transform3D(Basis(Vector3.BACK, left * TAU * 1.5), Vector3(BLOWN_FROM * left, hop, 0.0))
 
 
 ## Whether a piece of it goes round.
@@ -207,6 +226,15 @@ func _burn(at: Vector3) -> void:
 	flame.position = at + Vector3(0.0, Stage.GROUND_HEIGHT, 0.0)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flame)
+
+
+static func _give_to_the_wind(mesh: MeshInstance3D) -> void:
+	for surface: int in mesh.mesh.get_surface_count():
+		var worn := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+		var material := ShaderMaterial.new()
+		material.shader = WIND
+		material.set_shader_parameter(&"tone", worn.albedo_color)
+		mesh.set_surface_override_material(surface, material)
 
 
 # A model generated in Tripo (tools/blender/tripo.py) wears a texture of its own,

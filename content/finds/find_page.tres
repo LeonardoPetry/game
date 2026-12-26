@@ -11,3 +11,4 @@ show_piece = &"page"
 texture = ExtResource("2_image")
 height = 0.4148
 model = ExtResource("3_model")
+blown = true

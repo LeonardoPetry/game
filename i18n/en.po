@@ -109,6 +109,10 @@ msgstr "The crowd closes in on the carriage. Hands bang on the walls."
 msgid "ui.journey.taken"
 msgstr "{who}. That is who he took."
 
+#. Caption when the wind drags the show's page against the crate, with the carriage already at the camp (card #211). Does not say it is the page.
+msgid "ui.journey.paper"
+msgstr "The wind drags a sheet of paper, outside."
+
 #. Caption of the noise of whoever climbed onto the roof unseen (card #99), until there is sound (#38). Does not say somebody is there.
 msgid "ui.journey.noise_steps"
 msgstr "Steps on the roof."

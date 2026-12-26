@@ -163,6 +163,10 @@ msgstr "A multidão cerca a carruagem. Mãos batem nas paredes."
 msgid "ui.journey.taken"
 msgstr "{who}. Foi quem ele levou."
 
+#. Legenda de quando o vento arrasta a página do espetáculo até o caixote, com a carruagem já parada no acampamento (card #211). Sem dizer que é a página.
+msgid "ui.journey.paper"
+msgstr "O vento arrasta um papel, lá fora."
+
 #. Legenda do barulho de quem subiu escondido no teto (card #99), até existir som (#38). Sem dizer que há alguém.
 msgid "ui.journey.noise_steps"
 msgstr "Passos no teto."

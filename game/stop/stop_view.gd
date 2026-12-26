@@ -39,6 +39,9 @@ extends Node3D
 
 ## The periscope went up or came down.
 signal periscope_moved
+## The wind dragged a find in before the carriage standing there; at is its place
+## in the world (card #211).
+signal find_blew_in(at: Vector3)
 
 const Stage := preload("res://game/stage/stage.gd")
 const RoadView := preload("res://game/stage/road_view.gd")
@@ -304,7 +307,13 @@ func _refresh() -> void:
 	if _here == null or Game.rules == null or Game.rules.stop_in_view() != _here.stop.id:
 		return
 	_besiege(_here)
+	var blown: Array[StringName] = []
+	if halted():
+		blown = _here.missing_blown(Game.rules.plain_finds_in_view())
 	_here.add_finds(Game.rules.plain_finds_in_view(), &"")
+	for id: StringName in blown:
+		_here.blow_in(id)
+		find_blew_in.emit(to_painting(find_spot(id)))
 	for action: StringName in [PERISCOPE, LANTERN]:
 		_here.add_finds(Game.rules.finds_shown_by(action), action)
 	_here.add_finds(Game.rules.finds_shown_by_lightning(), LIGHTNING)
@@ -549,6 +558,17 @@ class Painting:
 				root.add_child(_finds[id])
 			if not _shown_by[id].has(action):
 				_shown_by[id].append(action)
+
+	## Of these finds, the ones the wind takes that do not show here yet.
+	func missing_blown(ids: Array[StringName]) -> Array[StringName]:
+		return ids.filter(func(id: StringName) -> bool: return model != null and not _finds.has(id) and _entry_of(id).find.blown)
+
+	## The wind drags it from down the stop to its place. The hook may already take
+	## it there: the rules have it lying from the start.
+	func blow_in(id: StringName) -> void:
+		var solid := _finds[id].get_node(^"Solid") as Node3D
+		solid.transform = StopModel.blown_at(0.0)
+		solid.create_tween().tween_method(func(share: float) -> void: solid.transform = StopModel.blown_at(share), 0.0, 1.0, StopModel.BLOWN_SECONDS)
 
 	func turns() -> bool:
 		return model != null and model.turns()

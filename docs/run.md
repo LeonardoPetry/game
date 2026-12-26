@@ -40,7 +40,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 | As três peças (**Decidido**) | A última página, a corda do pano e a máscara |
 | Onde ficam (**Proposta**, #171) | A página no acampamento, a corda na roda-gigante e a máscara no carrossel, presa a um cavalo (no código desde o card #175) |
 | Como o jogador sabe o objetivo (**Proposta**, #171) | Um **cartaz do espetáculo** pregado na cabine, com três espaços vazios na forma das peças. Cada peça achada é pendurada ali. Não há tela de objetivo nem menu |
-| Perder uma peça (**Proposta**, #167 e #171) | Ela volta no ramo perigoso da expedição seguinte. A página nunca se perde: fica no acampamento, ao alcance do gancho |
+| Perder uma peça (**Proposta**, #167 e #171) | Ela volta no ramo perigoso da expedição seguinte. A página nunca se perde: fica no acampamento, ao alcance do gancho. Com a carruagem parada, o vento a arrasta até o caixote, com som e legenda, e ela fica batendo ali (card #211) |
 | Quando o teatro abre (**Proposta**, #171) | Só com as três peças. Nenhum caminho pode deixar a run sem saída, e um teste prova isso |
 
 ## 3. O mapa de ramos
