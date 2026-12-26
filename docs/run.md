@@ -67,7 +67,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 ### A bifurcação (**Proposta**, no código desde o card #168)
 
-1. A escolha é sempre num ponto sem parada: o portão, na saída, o desvio e a encruzilhada. Da parada até lá a carruagem anda 15 s e para.
+1. A escolha é sempre num ponto sem parada: o portão, na saída, o desvio e a encruzilhada. Até o desvio, e dele até a encruzilhada, a carruagem anda 15 s e para.
 2. Cada janela lateral mostra uma estrada, com pistas do que há nela: luz, som, marcas no chão. Todo som tem um sinal visual junto.
 3. O jogador puxa a corda ao lado da janela, e a carruagem vira para aquele lado.
 4. A carruagem espera e nunca escolhe sozinha, mas o Apresentador continua vindo.

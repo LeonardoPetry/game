@@ -12,13 +12,13 @@ func test_the_fixture_has_no_errors() -> void:
 	assert_eq(ContentFixture.db(ContentFixture.region_with_stop()).errors, PackedStringArray())
 
 
-# The gate is the edge of the region and the crossroads is only a choice (card #167):
-# neither has a stop.
-func test_every_point_of_the_feira_but_the_gate_and_the_crossroads_has_a_stop_with_finds() -> void:
+# The gate is the edge of the region and the turnoff and the crossroads are only
+# choices (cards #167 and #168): none has a stop.
+func test_every_point_of_the_feira_but_the_gate_and_the_choices_has_a_stop_with_finds() -> void:
 	var feira := ContentDB.load_dir().region(FEIRA)
-	assert_eq(feira.every_node().size(), 8)
+	assert_eq(feira.every_node().size(), 9)
 	for node: MapNodeDef in feira.every_node():
-		if node == feira.map.entry or node.id == &"map_node.feira.fork":
+		if node == feira.map.entry or node.id in [&"map_node.feira.fork", &"map_node.feira.turnoff"]:
 			assert_null(node.stop, "%s has a stop" % node.id)
 		else:
 			assert_not_null(node.stop, "%s has no stop" % node.id)

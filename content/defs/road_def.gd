@@ -23,5 +23,5 @@ extends Resource
 ## What the side window shows of it from the crossroads it leaves (card #168): never a lie,
 ## unlike the map's sheet may be. Measured as a stop's model is, seen from its window.
 @export var sign_model: StopModelDef
-## What is heard with it, from the same side; what makes the sound is in sight.
+## What is heard with it, from its first light: never a clue the eyes do not have too.
 @export var sign_sound: AudioStream

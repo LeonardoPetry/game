@@ -96,6 +96,30 @@ func test_the_ground_of_the_side_roads_is_clear() -> void:
 			assert_false(absf(node.position.z) < 2.0 and absf(node.position.x) > 4.0 and absf(node.position.x) < 9.0, "%s stands on a side road" % node.name)
 
 
+# REGRESSÃO — review of #168: the strips of grass, kept with no distance from the road,
+# went away whole by every stop and crossroads.
+func test_the_grass_along_the_road_stays() -> void:
+	var road: Node3D = _stage.get_node("RoadView")
+	for index: int in 24:
+		road.slide(index * 3.0)
+		for thing: Array in road._things:
+			if thing[0] is MultiMeshInstance3D:
+				assert_true(thing[3], "a strip of grass went at %d m" % (index * 3))
+
+
+# The game only logs what the catalog refuses: an empty piece shows nothing, and is no crash.
+func test_a_sign_the_catalog_refuses_shows_nothing() -> void:
+	var road := Game.content.road(&"road.feira.to_wreck")
+	var whole := road.sign_model
+	road.sign_model = StopModelDef.new()
+	road.sign_model.pieces.append(StopPieceDef.new())
+	_view._clear_all()
+	_view._process(0.0)
+	assert_null(_view.sign_by(true))
+	assert_not_null(_view.sign_by(false))
+	road.sign_model = whole
+
+
 func test_the_night_swings_to_each_side_and_comes_back() -> void:
 	_ride(&"road.feira.to_wreck")
 	_view._swing.custom_step(CrossroadsView.SWING_OUT)

@@ -109,7 +109,8 @@ func slide(traveled: float) -> void:
 		var node: Node3D = thing[0]
 		var z := fposmod(float(thing[1]) - traveled + LOOP * 0.5, LOOP) - LOOP * 0.5
 		node.position.z = z
-		var stands := not _in_a_clearing(Vector2(float(thing[2]), z))
+		# The strips of grass, along the whole road, have no distance from it and stay.
+		var stands := is_zero_approx(float(thing[2])) or not _in_a_clearing(Vector2(float(thing[2]), z))
 		# A string of flags hangs only while both its ends stand.
 		if thing.size() > 4 and stands:
 			var end: Vector2 = thing[4]

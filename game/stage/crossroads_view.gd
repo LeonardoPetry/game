@@ -56,7 +56,7 @@ func _process(_delta: float) -> void:
 	_slide()
 
 
-## The sign by this window, or null: for the tests and the pictures.
+## The sign by this window, or null: for the tests.
 func sign_by(left: bool) -> StopModel:
 	return _here["root"].get_node_or_null(^"Left/Model" if left else ^"Right/Model") as StopModel if not _here.is_empty() else null
 
@@ -75,12 +75,13 @@ func _stand(node: StringName, roads: Array[StringName]) -> Dictionary:
 		side.rotation.y = PI * 0.5 if index == 0 else -PI * 0.5
 		root.add_child(side)
 		var road := Game.content.road(roads[index])
-		if road == null or road.sign_model == null:
+		# The game only logs what the catalog refuses.
+		if road == null or road.sign_model == null or not ContentDB.check_model(road.id, road.sign_model).is_empty():
 			continue
 		var model := StopModel.new(road.sign_model)
 		side.add_child(model)
 		model.settle(Transform3D(side.basis, Vector3.ZERO), along)
-		if road.sign_sound != null:
+		if road.sign_sound != null and not road.sign_model.lights.is_empty():
 			var heard := AudioStreamPlayer3D.new()
 			heard.name = "Sound"
 			heard.stream = road.sign_sound

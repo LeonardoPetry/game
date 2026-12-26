@@ -257,6 +257,9 @@ func test_a_choice_is_made_away_from_the_stops_with_a_sign_each_side() -> void:
 	_map_in(defs).roads[0].sign_model.lights.clear()
 	_assert_error(defs, "map.test: no window can show road.test.way_0")
 	defs = _forward(ways)
+	_map_in(defs).roads[0].sign_model.pieces[0].model = null
+	_assert_error(defs, "road.test.way_0: piece 0 of its model is empty")
+	defs = _forward(ways)
 	_map_in(defs).entry.stop = (ContentFixture.region_with_stop().filter(func(def: Resource) -> bool: return def is StopDef)[0] as StopDef)
 	_assert_error(defs, "map.test: %s forks at a stop" % GATE)
 
@@ -287,7 +290,9 @@ func _forward(ways: Array) -> Array[Resource]:
 		road.to = map.nodes.filter(func(node: MapNodeDef) -> bool: return node.id == way[1])[0]
 		road.bend = Vector2i(200, 200)
 		road.sign_model = StopModelDef.new()
-		road.sign_model.pieces.append(StopPieceDef.new())
+		var piece := StopPieceDef.new()
+		piece.model = preload("res://assets/graphics/refuge/stump.glb")
+		road.sign_model.pieces.append(piece)
 		road.sign_model.lights.append(StopLightDef.new())
 		map.roads.append(road)
 		defs.append(road)

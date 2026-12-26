@@ -90,6 +90,43 @@ func test_the_ground_rides_with_the_panels() -> void:
 	assert_almost_eq((before - after) * camera.size / _window.size.y, 1.0, 0.05)
 
 
+# Card #168: the ruts of a crossroads go off to each side, darker than the
+# earth between them.
+func test_the_ruts_of_a_crossroads_leave_the_road() -> void:
+	var road := (load("res://game/stage/road_view.gd") as GDScript).new() as Node3D
+	road.set(&"earth", _in_3d[0].ground)
+	_window.add_child(road)
+	for child: Node in road.get_children():
+		if child is Node3D and not child is Light3D:
+			(child as Node3D).visible = child.name == &"RoadGround"
+	var sun := DirectionalLight3D.new()
+	sun.rotation.x = -PI / 2.0
+	_window.add_child(sun)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 6.0
+	camera.rotation.x = -PI / 2.0
+	_window.add_child(camera)
+	camera.make_current()
+	for side: float in [-1.0, 1.0]:
+		camera.position = Vector3(side * 6.0, 8.0, 0.0)
+		var tones: Array[float] = []
+		for forks: PackedFloat32Array in [PackedFloat32Array(), PackedFloat32Array([0.0])]:
+			road.call(&"cross", forks)
+			var image := await _picture()
+			var pixel := image.get_height() / camera.size
+			# Where the side road's middle is there (road_ground.gdshader, beside).
+			var middle := Vector2(image.get_size()) * 0.5 - Vector2(0.0, 0.18 * sin(side * 6.0 * 0.7)) * pixel
+			var bands: Array[float] = []
+			for along: float in [0.0, 0.85]:
+				bands.append(_mean(image, Rect2(middle + Vector2(-1.0, along - 0.1) * pixel, Vector2(2.0, 0.2) * pixel)))
+			tones.append(bands[1] / bands[0])
+		assert_lt(tones[1], tones[0] * 0.7, "no rut on the side %d" % side)
+	sun.queue_free()
+	road.queue_free()
+	camera.queue_free()
+
+
 # The mean row of the lit pixels.
 func _line_height() -> float:
 	var image := await _picture()
