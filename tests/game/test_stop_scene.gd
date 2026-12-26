@@ -639,12 +639,14 @@ func test_under_the_map_no_search_answers() -> void:
 	_take_lantern()
 	_enter(RunState.POST_WINDOW)
 	await wait_process_frames(2)
-	(_main.get_node("Interface/Map") as Control).show()
-	await _right_click()
+	var map := _main.get_node("Interface/Map") as Control
+	map.show()
 	_press_key(KEY_Q)
 	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 0)
+	# It hangs the map back (card #170), and that is all it does.
+	await _right_click()
+	assert_false(map.visible)
 	assert_eq(Game.rules.state.post, RunState.POST_WINDOW, "the right click got up under the map")
-	(_main.get_node("Interface/Map") as Control).hide()
 	await wait_process_frames(2)
 	_press_key(KEY_Q)
 	assert_eq(Game.rules.state.facts.count(FactTypes.STOP_SEARCHED), 1, "the key never reached the window")
