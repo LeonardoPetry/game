@@ -37,6 +37,12 @@ var agitation := 0.0:
 		agitation = value
 ## Whether it holds a window's frame (half of the opening: WOOD) or lies on the glass.
 var framed := false
+## Where the right hand gropes, in the world, or Vector3.INF: the arm goes in through the
+## window and grows as long as it must (card #201).
+var gropes := Vector3.INF:
+	set(value):
+		gropes = value
+		_paint.set_shader_parameter(&"arm_in", value.is_finite())
 ## Where its eyes go, from the glass; where each hand lies on it (across, up); and
 ## what it looks at, in the world.
 var eyes := Vector3(0.0, 0.04, 0.16)
@@ -156,7 +162,10 @@ func pose() -> void:
 	position = eyes - face * _size + Vector3(_roll * 0.07, -absf(_roll) * 0.02, _snap.x * 0.08)
 	_look(head, skull, shiver)
 	for side: int in 2:
-		_reach(side)
+		if side == 1 and gropes.is_finite():
+			_grope(side)
+		else:
+			_reach(side)
 
 
 func _look(head: int, skull: Vector3, shiver: Vector3) -> void:
@@ -165,6 +174,35 @@ func _look(head: int, skull: Vector3, shiver: Vector3) -> void:
 	var pitch := clampf(atan2(way.y, Vector2(way.x, way.z).length()), -NECK.y, NECK.y)
 	var turn := Basis(Vector3.UP, yaw + _snap.y + shiver.y) * Basis(Vector3.RIGHT, pitch + _snap.x + shiver.x) * Basis(Vector3.BACK, _roll + shiver.z)
 	_skeleton.set_bone_global_pose(head, Transform3D(turn * _skeleton.get_bone_global_rest(head).basis.orthonormalized(), skull))
+
+
+# In through the middle of the opening, and on from there, stretched: what is wrong with it
+# is how long it is.
+func _grope(side: int) -> void:
+	var letter := ARM_SIDES[side]
+	var upper := _bone("upperarm." + letter)
+	var fore := _bone("forearm." + letter)
+	var hand := _bone("hand." + letter)
+	var to_model := _model.global_transform.affine_inverse()
+	var sill := to_model * _glass.global_transform * Vector3(0.06, -WOOD.y + 0.09, -0.2)
+	var tremble := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * 0.02
+	var end := to_model * gropes + tremble
+	var way := (end - sill).normalized()
+	# Only the upper arm grows: stretched, the sleeve would swallow the hand.
+	var elbow := end - way * _rest(fore).distance_to(_rest(hand))
+	_stretch(upper, fore, sill if (elbow - sill).dot(way) > 0.1 else elbow - way * 0.1, elbow)
+	_stretch(fore, hand, elbow, end)
+	var fingers := (_rest(hand) - _rest(fore)).normalized()
+	var turn := Basis(way, sin(_clock * 5.0) * 0.5) * Basis(Quaternion(fingers, way))
+	_skeleton.set_bone_global_pose(hand, Transform3D(turn * _skeleton.get_bone_global_rest(hand).basis.orthonormalized(), end))
+
+
+# This bone from here to there, as long as that is, and no thicker.
+func _stretch(bone: int, next: int, from: Vector3, to: Vector3) -> void:
+	var way := (to - from).normalized()
+	var by := maxf(from.distance_to(to) / _rest(bone).distance_to(_rest(next)), 0.05) - 1.0
+	var longer := Basis(Vector3.RIGHT + way * way.x * by, Vector3.UP + way * way.y * by, Vector3.BACK + way * way.z * by)
+	_skeleton.set_bone_global_pose(bone, Transform3D(longer * _aimed(bone, next, way), from))
 
 
 # Two bones to where the palm holds, the elbow out, and the hand flat there.

@@ -34,6 +34,8 @@ const SCREAM_KEY := "ui.journey.scream"
 const TAKEN_KEY := "ui.journey.taken"
 const SIEGE_KEY := "ui.journey.siege"
 const PAPER_KEY := "ui.journey.paper"
+const ARM_LEFT_KEY := "ui.journey.arm_left"
+const ARM_RIGHT_KEY := "ui.journey.arm_right"
 const CALL_KEY := "ui.journey.call"
 const TAPS_LEFT_KEY := "ui.journey.taps_left"
 const TAPS_RIGHT_KEY := "ui.journey.taps_right"
@@ -208,6 +210,12 @@ func _on_fact(fact: Fact) -> void:
 		var def := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
 		if def != null and def.held_line_key != "":
 			_show(def.held_line_key)
+
+
+## Something comes in by the left window, or the right (card #201).
+func tell_arm(left: bool) -> void:
+	_stop_chatter()
+	_show(ARM_LEFT_KEY if left else ARM_RIGHT_KEY)
 
 
 ## Whoever was left at the door calls from outside (card #204).

@@ -6,7 +6,10 @@
 # frightens there is having been watched.
 # The face is large, lit and still: small and quick it was only a stain (24/12).
 # When one may come is game/scares/scares.gd's. This one knows no rule but the cloths.
-# Left out on purpose: whatever they could do if ignored (card #201).
+# Ignored for longer, an arm comes in after the lantern (card #201), too long to be one,
+# feeling its way. If it finds it, the light goes out. To look at the hand or the face,
+# or to let the cloth down, drives it out; in the dark there is nothing to find.
+# Left out on purpose: any harm but the dark.
 class_name WindowSpy
 extends Node3D
 
@@ -16,6 +19,10 @@ signal seen
 signal came
 ## Their fingers on the frame, from this spot of the cabin.
 signal tapped(left: bool, at: Vector3)
+## Their arm is in, by this window, from this spot of the cabin.
+signal reached_in(left: bool, at: Vector3)
+## And has the lantern.
+signal found_the_light
 
 enum Doing { NOTHING, WAITING, SPYING, LEAVING }
 
@@ -42,6 +49,14 @@ const SEEN_AFTER := 0.12
 const UNSEEN_BEYOND := deg_to_rad(65.0)
 const TAPS_AFTER := 5.0
 const TAPS_EVERY := 3.5
+## Ignored this long, a hand comes in, so fast, in metres a second; it has the lantern from
+## this near; and pulled away, it is out in so long.
+const REACHES_AFTER := 13.0
+const REACH_SPEED := 0.34
+const HAS_IT := 0.16
+const PULLED_IN := 0.22
+## Where it comes in, from the middle of the opening.
+const REACHES_FROM := Vector3(-0.1, -0.15, 0.0)
 ## Once seen: stock still for a moment, then thrashing until so many seconds, and how
 ## long they take to be gone.
 const FROZEN := 0.12
@@ -55,19 +70,26 @@ const GLOW_AT := Vector3(-0.02, -0.24, -0.22)
 var doing := Doing.NOTHING
 
 var _walker: CabinWalker
+var _lantern: Node3D
 var _who := &""
 var _left := false
 var _time := 0.0
 var _seen := 0.0
 var _until_tap := 0.0
+# How long they have been there; where the hand is, in the cabin's space, or
+# Vector3.INF; and from where it is pulled out.
+var _there := 0.0
+var _hand := Vector3.INF
+var _hand_from := Vector3.INF
 var _body: SpyFigure
 var _pane := Node3D.new()
 var _glow := glow()
 var _night := MeshInstance3D.new()
 
 
-func _init(walker: CabinWalker) -> void:
+func _init(walker: CabinWalker, lantern: Node3D) -> void:
 	_walker = walker
+	_lantern = lantern
 
 
 func _ready() -> void:
@@ -127,9 +149,20 @@ func advance(delta: float, allowed: bool) -> void:
 			_seen += delta
 			var away := clampf((_seen - STAYS) / SLIPS_IN, 0.0, 1.0)
 			_body.eyes = EYES.lerp(GONE_EYES, away * away)
+			if _hand_from.is_finite():
+				var out := clampf(_seen / PULLED_IN, 0.0, 1.0)
+				_body.gropes = Vector3.INF if out >= 1.0 else to_global(_hand_from.lerp(_way_in(), out))
 			_move(delta, 0.0 if _seen < FROZEN else 1.0)
 			if away >= 1.0:
 				quiet()
+
+
+## The road is over: whoever has an arm in pulls it out first, for it may be in sight.
+func send_off() -> void:
+	if _hand.is_finite():
+		_go()
+	elif doing != Doing.LEAVING:
+		quiet()
 
 
 ## Nobody at the windows, nor on the way.
@@ -157,19 +190,24 @@ func _spy(delta: float) -> void:
 	if _covered(_left):
 		_step_back()
 		return
+	_there += delta
+	_grope(delta)
+	if doing != Doing.SPYING:
+		return
 	_body.eyes = EYES + Vector3(0.015 * sin(_time * 0.9), 0.01 * sin(_time * 1.7), 0.0)
 	_move(delta, RESTLESS)
 	var face := face_at()
 	var here := to_local(_walker.eyes.global_position)
-	var looks := _walker.eyes.current and _angle_to(face) < SEEN_WITHIN and through_the_opening(here, face, _left)
+	var at_face := _angle_to(face) < SEEN_WITHIN and through_the_opening(here, face, _left)
+	var at_hand := _hand.is_finite() and _angle_to(_hand) < SEEN_WITHIN
+	var looks := _walker.eyes.current and (at_face or at_hand)
 	_seen = _seen + delta if looks else 0.0
 	if _seen >= SEEN_AFTER:
-		doing = Doing.LEAVING
-		_seen = 0.0
+		_go()
 		seen.emit()
 		return
 	_until_tap -= delta
-	if _until_tap <= 0.0 and _walker.eyes.current:
+	if _until_tap <= 0.0 and not _hand.is_finite() and _walker.eyes.current:
 		_until_tap = TAPS_EVERY
 		_body.slap()
 		tapped.emit(_left, _mirrored(OPENING, _left))
@@ -186,6 +224,9 @@ func _come(left: bool) -> void:
 	doing = Doing.SPYING
 	_seen = 0.0
 	_until_tap = TAPS_AFTER
+	_there = 0.0
+	_hand = Vector3.INF
+	_hand_from = Vector3.INF
 	_glow.position = _pane.transform * GLOW_AT
 	_glow.light_energy = GLOW
 	_glow.visible = true
@@ -193,7 +234,41 @@ func _come(left: bool) -> void:
 	came.emit()
 
 
+# After the lantern, wherever it is carried. Out, there is nothing to find.
+func _grope(delta: float) -> void:
+	if _there < REACHES_AFTER or not Game.rules.lantern_burns():
+		if _hand.is_finite():
+			_go()
+		return
+	if not _hand.is_finite():
+		_hand = _way_in()
+		reached_in.emit(_left, _hand)
+	var to := to_local(_lantern.global_position)
+	# In starts and stops, as who feels their way.
+	_hand = _hand.move_toward(to, REACH_SPEED * delta * (0.35 + 1.3 * absf(sin(_there * 2.3))))
+	_body.gropes = to_global(_hand)
+	if _hand.distance_to(to) <= HAS_IT:
+		_go()
+		found_the_light.emit()
+
+
+# Seen, covered or with what they came for: they go, and the arm before them.
+func _go() -> void:
+	doing = Doing.LEAVING
+	_seen = 0.0
+	_hand_from = _hand
+	_hand = Vector3.INF
+
+
+func _way_in() -> Vector3:
+	return _mirrored(OPENING + REACHES_FROM, _left)
+
+
+# Whoever has an arm in does not vanish with it: it is pulled out, and they are gone.
 func _step_back() -> void:
+	if _hand.is_finite():
+		_go()
+		return
 	_take_away()
 	doing = Doing.WAITING
 

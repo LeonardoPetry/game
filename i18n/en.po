@@ -123,6 +123,14 @@ msgstr "{who}. That is who he took."
 msgid "ui.journey.paper"
 msgstr "The wind drags a sheet of paper, outside."
 
+#. Caption of when an arm comes in by the left window after the lantern (card #201). Do not say it is an arm: the player should turn and see.
+msgid "ui.journey.arm_left"
+msgstr "Something comes in through the left window."
+
+#. The same, at the right window (card #201).
+msgid "ui.journey.arm_right"
+msgstr "Something comes in through the right window."
+
 #. Caption of when whoever was left at the door calls from outside, on the next road (card #204). The voice has no words; do not say who it is.
 msgid "ui.journey.call"
 msgstr "Someone is calling outside."

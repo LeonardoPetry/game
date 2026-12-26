@@ -1,7 +1,7 @@
 # Pictures of the scares of the run (card #207, game/scares/) as the player meets them,
 # to judge a change by eye. Run it as tools/captura/perseguicao.gd is, through
 # tools/captura/oculto.py:
-#   Godot --path <repo> -s <repo>/tools/captura/sustos.gd -- <pasta> <visitante> <janela|lente|banco>
+#   Godot --path <repo> -s <repo>/tools/captura/sustos.gd -- <pasta> <visitante> <janela|lente|banco|braco>
 extends SceneTree
 
 const SEED := 5
@@ -32,7 +32,7 @@ func _shot(name: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 3:
-		push_error("uso: -- <pasta> <visitante> <janela|lente|banco>")
+		push_error("uso: -- <pasta> <visitante> <janela|lente|banco|braco>")
 		quit(1)
 		return
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
@@ -63,6 +63,8 @@ func _run() -> void:
 		await _at_the_window(StringName(args[1]))
 	elif args[2] == "banco":
 		await _on_the_bench()
+	elif args[2] == "braco":
+		await _the_arm(StringName(args[1]))
 	else:
 		await _at_the_lens(StringName(args[1]))
 	quit(0)
@@ -113,3 +115,20 @@ func _on_the_bench() -> void:
 			await process_frame
 		await _shot("%d" % index)
 		_scares.restless.quiet()
+
+
+# The hand on its way to the lantern in the player's, from the window beside them.
+func _the_arm(who: StringName) -> void:
+	_walker.angles = Vector2(0.0, PI)
+	_scares.window.send(who)
+	await _frames(2)
+	_scares.window._come(false)
+	_scares.window._there = 13.0
+	var way: Vector3 = WINDOW_AT - _walker.eyes.global_position
+	_walker.angles = Vector2(-0.2, atan2(-way.x, -way.z))
+	for index: int in 9:
+		for frame: int in 18:
+			_scares.window._seen = -1.0
+			_scares.window.advance(1.0 / 60.0, true)
+			await process_frame
+		await _shot("%d" % index)
