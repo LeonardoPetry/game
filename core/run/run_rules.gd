@@ -2499,19 +2499,26 @@ func _let_go() -> bool:
 	return true
 
 
-# The rope that is out, or null: the last of these facts tells. FIND_LOST is of the
-# runs saved before card #214, where letting go or losing the tug lost the find.
+# The rope that is out, or null: the last of these facts tells. What became of a find
+# only ends its own hold: a knock leaves the rope out, and the player may get another
+# find at the door meanwhile (review of #214). FIND_LOST is of the runs saved before
+# card #214, where letting go or losing the tug lost the find.
 # A run saved before its find left the catalog or the stop holds nothing: the screen
-# would look for it in a painting that no longer has it. The light has no say: the lantern may go out
-# with the rope held (card #92).
+# would look for it in a painting that no longer has it. The light has no say: the
+# lantern may go out with the rope held (card #92).
 func _hold() -> Fact:
 	var entries := state.facts.entries()
+	var done: Array[StringName] = []
 	for i: int in range(entries.size() - 1, -1, -1):
 		match entries[i].type:
 			FactTypes.HOOK_HELD:
+				if done.has(StringName(entries[i].args["find"])):
+					return null
 				var lies_here := _ids_of_finds(_finds_here()).has(StringName(entries[i].args["find"]))
 				return entries[i] if lies_here and StringName(entries[i].args["stop"]) == current_stop() else null
-			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST, FactTypes.HOOK_RELEASED, FactTypes.HOOK_LOST, FactTypes.ROPE_FOLLOWED:
+			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST, FactTypes.HOOK_RELEASED:
+				done.append(StringName(entries[i].args["find"]))
+			FactTypes.HOOK_LOST, FactTypes.ROPE_FOLLOWED:
 				return null
 	return null
 

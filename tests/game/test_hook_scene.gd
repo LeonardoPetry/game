@@ -81,6 +81,15 @@ func test_a_glove_at_the_map_reaches_the_reserve_at_the_wheel() -> void:
 	_throw()
 	assert_eq(_hook._target, &"find.reserve")
 	assert_eq(_hook.phase, HookView.Phase.HELD)
+	_step(FRAME)
+	# The arm comes from under the picture, not out of the winch in it.
+	var rope := _hook.get_node("Rope") as MeshInstance3D
+	var from := _lens().global_transform * HookView.SHOULDER
+	var nearest := INF
+	for surface: int in rope.mesh.get_surface_count():
+		for vertex: Vector3 in rope.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			nearest = minf(nearest, (rope.global_transform * vertex).distance_to(from))
+	assert_lt(nearest, 0.05)
 	assert_true(_wind_in())
 	assert_eq(Game.rules.state.facts.count(FactTypes.ARM_KEPT), 1)
 
@@ -313,6 +322,18 @@ func test_winding_in_bursts_brings_the_find_in_unheard() -> void:
 
 
 # What something alive does to the rope is seen before the player winds.
+# The review of #214: drawn before the lens turned, the hook and the rope trailed the
+# winch, which goes with the lens.
+func test_the_hook_is_drawn_where_the_lens_looks_this_frame() -> void:
+	_at_stop({})
+	_enter_hatch()
+	for turn: float in [0.05, -0.05]:
+		await get_tree().process_frame
+		_lens().angles.y += turn
+		await get_tree().process_frame
+		assert_almost_eq(_hook._point, _lens().global_transform * Vector3(0.0, 0.0, -HookView.HANG), Vector3.ONE * 0.001)
+
+
 func test_the_crank_clicks_while_it_turns_and_only_then() -> void:
 	_held({"hook_hold_chance": 0.0})
 	watch_signals(_hook)

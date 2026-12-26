@@ -37,6 +37,8 @@ const AIM_REACH := 2.0
 const SWAY := 0.008
 const HURT_SWAY := 0.07
 ## Where the hook hangs, ahead of the lens.
+## Where the arm of the glove comes from, under the picture, from the lens.
+const SHOULDER := Vector3(0.35, -0.5, -1.2)
 const HANG := 2.5
 ## Where what was wound in ends up, from the lens: over the winch, not into it.
 const WOUND := Vector3(0.12, 0.05, -2.3)
@@ -118,6 +120,8 @@ func _ready() -> void:
 	rope.material_override = material
 	add_child(rope)
 	_lens.add_child(_model)
+	# After the lens turns: the winch goes with it, and the rope would trail behind.
+	process_priority = 1
 	_winch.yanked.connect(_on_yanked)
 	Game.fact_recorded.connect(_on_fact)
 	Game.state_changed.connect(_refresh)
@@ -415,6 +419,7 @@ func _draw() -> void:
 	_model.show()
 	_model.turn(_winch.angle(), _winch.noise(Game.content.balance()) * 0.4 + _winch.strain if phase == Phase.HELD else 0.0)
 	var hatch := _model.rope_from()
+	var shoulder := _lens.global_transform * SHOULDER
 	var wound := _lens.global_transform * WOUND
 	var hanging := _lens.global_transform * Vector3(0.0, 0.0, -HANG)
 	var landing := _view.to_painting(_landing)
@@ -442,13 +447,13 @@ func _draw() -> void:
 	if target != null and target.arm_keeps > 0:
 		# The forearm reaches past the ordinary rope. A second line curls back
 		# to the hatch with its share of the oil on a successful haul.
-		var wrist := hatch.lerp(tied, 0.55)
-		var elbow := hatch.lerp(wrist, 0.45) + _lens.global_basis.x * 0.16
+		var wrist := shoulder.lerp(tied, 0.55)
+		var elbow := shoulder.lerp(wrist, 0.45) + _lens.global_basis.x * 0.16
 		for side: int in [-1, 1]:
 			var joint := elbow + _lens.global_basis.x * side * 0.045
-			_ribbon(PackedVector3Array([hatch, joint, wrist]), Color("995332"), eye, 3.0)
+			_ribbon(PackedVector3Array([shoulder, joint, wrist]), Color("995332"), eye, 3.0)
 		if phase == Phase.HAUL:
-			var drop := wrist.lerp(hatch, clampf(_clock * 2.0 / HAUL_SECONDS, 0.0, 1.0))
+			var drop := wrist.lerp(shoulder, clampf(_clock * 2.0 / HAUL_SECONDS, 0.0, 1.0))
 			_ribbon(PackedVector3Array([drop, drop.lerp(wrist, 0.1)]), DROP, eye, 2.0)
 		hatch = wrist
 	_draw_rope(hatch, tied, slack, eye)

@@ -454,6 +454,18 @@ func test_the_rope_of_a_piece_lost_in_the_old_tug_is_in() -> void:
 	assert_has(rules.finds_to_hook(), TOLD)
 
 
+# The review of #214: a knock leaves the rope out, and what the player got at the
+# door let go of it, with no fact to say so.
+func test_what_comes_in_at_the_door_leaves_the_rope_out() -> void:
+	var rules := _held({})
+	rules.state.facts.record(FactTypes.FIND_COLLECTED, 1, {"stop": STOP, "find": TOLD})
+	assert_eq(rules.held_find(), DARK)
+	assert_eq(rules.held_by(), RunRules.ALIVE)
+	assert_true(rules.submit(WindIn.new()))
+	assert_eq(rules.held_by(), &"")
+	assert_eq(_count(rules, FactTypes.FIND_COLLECTED, {"find": DARK}), 1)
+
+
 func _db(numbers: Dictionary) -> ContentDB:
 	return ContentFixture.db(_defs(numbers))
 
