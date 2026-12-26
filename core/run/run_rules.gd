@@ -1261,7 +1261,8 @@ func show_complete() -> bool:
 ## with the stop needs no search, but the dark (card #175). One of the
 ## lightning is among them after the flash, so it is hooked in the dark, from
 ## memory, as is what a search showed before the light went. A search made blind
-## shows nothing in plain sight either.
+## shows nothing in plain sight either. The piece of the show someone left behind
+## counts as a search: the game tells of it as it comes to rest (card #212).
 func finds_to_hook() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	var shown: Array[StringName] = []
@@ -1270,6 +1271,8 @@ func finds_to_hook() -> Array[StringName]:
 			shown.append_array(finds_shown_by(action.id) + finds_in_plain_sight())
 	if lightning_lit_this_visit():
 		shown.append_array(finds_shown_by_lightning() + finds_in_plain_sight())
+	if _piece_left_here():
+		shown.append_array(finds_in_plain_sight())
 	var turning := finds_that_turn()
 	shown = shown.filter(func(id: StringName) -> bool: return not turning.has(id))
 	if not lantern_burns():
@@ -1278,6 +1281,11 @@ func finds_to_hook() -> Array[StringName]:
 		if not ids.has(id):
 			ids.append(id)
 	return _sorted(ids)
+
+
+# Whether a piece of the show lies here, left by who brought it to the door.
+func _piece_left_here() -> bool:
+	return _finds_here().any(func(entry: StopFindDef) -> bool: return entry.trade != null)
 
 
 func can_throw_hook() -> bool:

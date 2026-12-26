@@ -19,8 +19,10 @@ const FRAME := 1.0 / 30.0
 const GRID := Vector2i(48, 27)
 ## The stop's least share of the picture at the window's post, and of what shows
 ## through the opening there: no bare ground under it.
-const POST_PICTURE := 0.75
-const POST_OPENING := 0.95
+## The view opens and sits higher since the stops are in 3D (card #212): what they
+## leave on the ground has to show, and the ground there is the stop's own.
+const POST_PICTURE := 0.7
+const POST_OPENING := 0.9
 ## Its least share of the opening for a player standing in the middle of the
 ## cabin. The rest is the ground in front of it, which has no painting.
 const STANDING_OPENING := 0.6
@@ -160,6 +162,52 @@ func test_the_lantern_raised_at_the_window_shows_its_flame_and_hides_no_find() -
 				assert_false(body.has_point(face) or Geometry2D.is_point_in_polygon(face, arm), "%s at %s: behind the lantern or the fist" % [visitor.id, foot])
 
 
+# REGRESSÃO — card #212: the test above measures the painting's place, and the stops
+# in 3D (card #184) hang their finds lower, under the picture: the lantern showed
+# food nobody could see, and the page the wind drags in came to rest out of it.
+func test_the_window_s_post_shows_what_hangs_on_the_stops_in_3d() -> void:
+	_sit_at_the_window()
+	_carriage.set(&"_lantern_at_window", true)
+	_carriage.call(&"_settle", 1.0)
+	var body := _on_screen_of_the_lantern()
+	var arm := OnScreen.hull(_carriage.get_node("%Fist") as Node3D, _walker.eyes)
+	var checked := 0
+	for stop: StopDef in _stops():
+		for entry: StopFindDef in stop.finds:
+			var from_here := entry.trade != null or entry.revealed_by.any(func(action: InvestigationDef) -> bool: return action.id == LANTERN)
+			if stop.model == null or not from_here or entry.turns_in_the_dark:
+				continue
+			checked += 1
+			for edge: float in [-0.5, 0.5]:
+				var at := _solid_point(stop, entry, edge * minf(entry.find.height, 0.3))
+				var on_screen := _walker.eyes.unproject_position(at)
+				assert_true(_sees(at), "%s, %s: out of the window's view, at %s" % [stop.id, entry.find.id, on_screen])
+				assert_false(body.has_point(on_screen) or Geometry2D.is_point_in_polygon(on_screen, arm), "%s, %s: behind the lantern or the fist" % [stop.id, entry.find.id])
+	assert_gt(checked, 0)
+
+
+# REGRESSÃO — card #212: with two on the step the second stood before the page, from
+# the window's post and for who looks out on foot. From the window's front edge the
+# first one, an arm away, hides whatever is behind them: a step back shows it.
+func test_nobody_on_the_step_stands_before_the_page() -> void:
+	var checked := 0
+	for stop: StopDef in _stops():
+		for entry: StopFindDef in stop.finds:
+			if entry.trade == null or stop.model == null:
+				continue
+			checked += 1
+			var at := _solid_point(stop, entry, 0.0)
+			_sit_at_the_window()
+			var eyes: Array[Vector3] = [_walker.eyes.global_position]
+			for z: float in [0.42, 0.8]:
+				eyes.append(Vector3(0.85, CabinWalker.EYE_HEIGHT, z))
+			for from: Vector3 in eyes:
+				for visitor: VisitorDef in _faces():
+					for spot: Vector3 in StepRiders.SPOTS:
+						assert_false(_before(visitor, spot, from, at), "%s at %s hides it from %s" % [visitor.id, spot, from])
+	assert_gt(checked, 0)
+
+
 # REGRESSÃO — review of #108: carried to the window, it went out through the
 # opening with the eyes, almost onto the face at the glass.
 func test_the_lantern_carried_to_the_window_stays_in_the_cabin() -> void:
@@ -264,6 +312,23 @@ func _find_point(stop: StopDef, entry: StopFindDef) -> Vector3:
 	var share := Vector2(entry.at) / layer.texture.get_size()
 	var foot := StopView.Stage.GROUND_HEIGHT + layer.rise
 	return _painting() * Vector3((share.x - 0.5) * size.x, foot + (1.0 - share.y) * size.y, -layer.distance)
+
+
+# The middle of a find where it hangs in 3D, this far over it.
+func _solid_point(stop: StopDef, entry: StopFindDef, over: float) -> Vector3:
+	return _painting() * Vector3(entry.model_at.x, StopView.Stage.GROUND_HEIGHT + entry.model_at.y + over, -stop.layers[0].distance)
+
+
+# Whether the figure of this one on the step is between two points.
+func _before(visitor: VisitorDef, spot: Vector3, from: Vector3, to: Vector3) -> bool:
+	var size := Vector2(visitor.portrait.texture.get_size()) * Portrait.PIXEL_SIZE
+	var toward := StepRiders.FACING - spot
+	var stands := Transform3D(Basis(Vector3.UP, atan2(toward.x, toward.z)), spot + Vector3.UP * size.y * 0.5)
+	var hit: Variant = Plane(stands.basis.z, stands.origin).intersects_segment(from, to)
+	if hit == null:
+		return false
+	var on := stands.affine_inverse() * (hit as Vector3)
+	return absf(on.x) <= size.x * 0.5 and absf(on.y) <= size.y * 0.5
 
 
 # Where the paintings stand, turned to the seat.

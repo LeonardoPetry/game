@@ -487,8 +487,8 @@ left = true
 
 [node name="WindowSpot" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
-transform = Transform3D(0.559193, -0.11538, -0.820969, 0, 0.990268, -0.139173, 0.829038, 0.0778246, 0.553751, 1.0, 1.2, 0.42)
-metadata/fov = 42.0
+transform = Transform3D(0.559193, -0.07946, -0.82522, 0, 0.995396, -0.0958457, 0.829038, 0.0535962, 0.556619, 1.0, 1.2, 0.42)
+metadata/fov = 48.0
 
 [node name="Periscope" type="Node3D" parent="Cabin"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, -0.25)
