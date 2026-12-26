@@ -71,7 +71,7 @@ func _reach() -> void:
 		_game.rules.state.visitors[rider[0]].place = &"inside"
 		_submit("choose_traveller", rider)
 	_submit("enter_region", [&"region.feira"])
-	_submit("travel_road", [&"road.feira.gate_mask_theater"])
+	_submit("travel_road", [&"road.feira.to_wreck"])
 	_game.rules.state.next_knock = -1
 	_main = load("res://game/main.tscn").instantiate()
 	_main.get_node("Posts").drives_mouse = false

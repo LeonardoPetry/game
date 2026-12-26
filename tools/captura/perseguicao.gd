@@ -54,7 +54,7 @@ func _run() -> void:
 	_main.find_child("Pause", true, false).free()
 	_game.start_run(SEED)
 	_submit("enter_region", [&"region.feira"])
-	_submit("travel_road", [&"road.feira.gate_mask_theater"])
+	_submit("travel_road", [&"road.feira.to_wreck"])
 	# Nobody interrupts the pictures.
 	_game.rules.state.next_knock = -1
 	var posts: Node = _main.get_node("Posts")

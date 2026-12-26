@@ -30,7 +30,7 @@ func after_all() -> void:
 
 
 func before_each() -> void:
-	Game.content = ContentDB.load_dir()
+	Game.content = OldRing.content()
 	Game.start_run(4)
 	Game.submit(EnterRegion.new(&"region.feira"))
 	Game.rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"

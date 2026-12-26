@@ -1064,25 +1064,42 @@ func crowd_in_view() -> Array[StringName]:
 ## or from the entry of the map, since the way back is the known way, road by
 ## road (docs/brainstorm.md, "Pressão"). A region or a point gone from the
 ## catalog lets it go back from anywhere, so a run saved there is never
-## stranded with no road (review of #54). Never from the middle of a road.
+## stranded with no road (review of #54). Never from the middle of a road. Where the map
+## goes only forward, no road leaves a point twice, so back at one it already left the
+## expedition is over: the entry, or any other in a run saved on roads that went both ways.
 func can_return_to_refuge() -> bool:
 	if on_road() or hunger != null:
 		return false
 	var map := _map_of(state.region)
-	if state.region == &"" or map == null or map.entry == null or map.entry.id == state.map_node:
+	if state.region == &"" or map == null or map.entry == null:
 		return true
+	if map.forward_only and _left_in_this_trip(state.map_node):
+		return true
+	if map.entry.id == state.map_node:
+		return not map.forward_only
 	return not map.nodes.any(func(node: MapNodeDef) -> bool: return node != null and node.id == state.map_node)
+
+
+## The map the player holds of this region: of the expedition out in it, or of the next
+## one from the refuge (card #167).
+func map_shown(region_id: StringName) -> MapDef:
+	return _map_of(region_id)
 
 
 ## The points of this region's map the player has seen, in id order: the
 ## entry, every point the carriage reached and those a road away from it (the
 ## carriage passed near them), and the points of the rumors heard. The rest is
-## fog (docs/brainstorm.md, "Mapa").
+## fog (docs/brainstorm.md, "Mapa"). A map that goes only forward has no fog: the player
+## chooses between ways they can compare (docs/run.md, section 3).
 func revealed_nodes(region_id: StringName) -> Array[StringName]:
 	var map := _map_of(region_id)
 	if map == null:
 		return []
 	var revealed := {}
+	if map.forward_only:
+		for node: MapNodeDef in map.nodes:
+			if node != null:
+				revealed[node.id] = true
 	if map.entry != null:
 		revealed[map.entry.id] = true
 	var reached := _reached_nodes(region_id, map)
@@ -1111,7 +1128,7 @@ func reached_nodes(region_id: StringName) -> Array[StringName]:
 
 ## The roads of this region's map the player knows, in id order: those leaving
 ## a point the carriage reached. A point seen only in a rumor shows without its
-## roads.
+## roads. All of them, where the map goes only forward.
 func known_roads(region_id: StringName) -> Array[StringName]:
 	var map := _map_of(region_id)
 	if map == null:
@@ -1119,7 +1136,7 @@ func known_roads(region_id: StringName) -> Array[StringName]:
 	var reached := _reached_nodes(region_id, map)
 	var known: Array[StringName] = []
 	for road: RoadDef in _roads_of(map):
-		if reached.has(road.from.id) or reached.has(road.to.id):
+		if map.forward_only or reached.has(road.from.id) or reached.has(road.to.id):
 			known.append(road.id)
 	return _sorted(known)
 
@@ -1127,14 +1144,83 @@ func known_roads(region_id: StringName) -> Array[StringName]:
 ## The road from where the carriage stands to this point, or &"" when no road
 ## joins them: what the screen offers as the next stretch. None on a road.
 func road_to(node_id: StringName) -> StringName:
-	var map := _map_of(state.region)
-	if on_road() or map == null or node_id == state.map_node:
+	if node_id == state.map_node:
 		return &""
-	for road: RoadDef in _roads_of(map):
-		var ends := [road.from.id, road.to.id]
-		if ends.has(state.map_node) and ends.has(node_id):
+	for road: RoadDef in _roads_of(_map_of(state.region)):
+		if _far_end(road) == node_id and node_id != &"":
 			return road.id
 	return &""
+
+
+# Where this road of the map takes the carriage from where it stands, or &"" when it
+# cannot take it: forward only, where the map goes only forward, and never from a point
+# already left in this expedition (card #167).
+func _far_end(road: RoadDef) -> StringName:
+	var map := _map_of(state.region)
+	if on_road() or map == null or not map.roads.has(road) or road.from == null or road.to == null:
+		return &""
+	if not map.forward_only:
+		return road.to.id if road.from.id == state.map_node else road.from.id if road.to.id == state.map_node else &""
+	if road.from.id != state.map_node or _left_in_this_trip(state.map_node) or piece_holds_the_carriage():
+		return &""
+	return road.to.id
+
+
+func _left_in_this_trip(node_id: StringName) -> bool:
+	return _facts_since(FactTypes.REGION_ENTERED).any(func(fact: Fact) -> bool:
+		return fact.type == FactTypes.ROAD_TAKEN and StringName(fact.args["from"]) == node_id)
+
+
+## Whether the carriage stands still for a piece of the show that lies here and that no
+## other expedition brings back (MapDef.last_chance, card #171): the run cannot reach the
+## theater without it. Only while there is a hook to take it with: a run saved before these
+## maps may have lost it.
+func piece_holds_the_carriage() -> bool:
+	var map := _map_of(state.region)
+	return map != null and map.last_chance and has_hook() and _finds_here().any(func(entry: StopFindDef) -> bool: return entry.find.show_piece != &"")
+
+
+## The roads of the map of this expedition the carriage can no longer take, in id order:
+## struck out on the sheet. None on a map whose roads run both ways.
+func roads_left_behind(region_id: StringName) -> Array[StringName]:
+	var left: Array[StringName] = []
+	var map := _map_of(region_id)
+	if map == null or not map.forward_only or state.region != region_id:
+		return left
+	var taken := {}
+	var gone := {}
+	for fact: Fact in _facts_since(FactTypes.REGION_ENTERED):
+		if fact.type == FactTypes.ROAD_TAKEN:
+			taken[StringName(fact.args["road"])] = true
+			gone[StringName(fact.args["from"])] = true
+	var ahead := {}
+	var queue: Array[StringName] = [state.road_to if on_road() else state.map_node]
+	while not queue.is_empty():
+		var at: StringName = queue.pop_back()
+		if gone.has(at):
+			continue
+		gone[at] = true
+		for road: RoadDef in _roads_of(map):
+			if road.from.id == at:
+				ahead[road.id] = true
+				queue.append(road.to.id)
+	for road: RoadDef in _roads_of(map):
+		if not taken.has(road.id) and not ahead.has(road.id):
+			left.append(road.id)
+	return _sorted(left)
+
+
+## The roads the carriage took on the map now shown, in id order: this expedition's, where
+## the map goes only forward, or the run's.
+func roads_taken(region_id: StringName) -> Array[StringName]:
+	var map := _map_of(region_id)
+	var taken := {}
+	var of_trip := map != null and map.forward_only
+	if not of_trip or state.region == region_id:
+		for fact: Fact in _facts_since(FactTypes.REGION_ENTERED) if of_trip else state.facts.entries():
+			if fact.type == FactTypes.ROAD_TRAVELLED:
+				taken[StringName(fact.args["road"])] = true
+	return _sorted(taken.keys())
 
 
 ## The rumors heard about this region's points, in the order heard: the notes
@@ -1490,11 +1576,13 @@ func finds_to_hook() -> Array[StringName]:
 
 
 # The pieces of the show that lie here: left by who brought them to the door, or
-# fallen with nobody to bring them (_knock).
+# fallen with nobody to bring them (_knock); and those the carriage waits for, which with no
+# oil no search would show.
 func _pieces_left_here() -> Array[StringName]:
 	var ids: Array[StringName] = []
+	var held := piece_holds_the_carriage()
 	for entry: StopFindDef in _finds_here():
-		if entry.trade != null:
+		if entry.trade != null or (held and entry.find.show_piece != &""):
 			ids.append(entry.find.id)
 	return ids
 
@@ -2176,13 +2264,14 @@ func _end_run(how: StringName) -> void:
 
 
 func _enter_region(region_id: StringName) -> bool:
-	var region := _content.region(region_id)
-	if not can_set_out() or region == null or region.map == null or region.map.entry == null:
+	# Asked at the refuge, it is the map of the expedition about to start.
+	var map := _map_of(region_id)
+	if not can_set_out() or map == null or map.entry == null:
 		return false
 	_draw_world(region_id)
 	_leave_with_lantern()
 	state.region = region_id
-	state.map_node = region.map.entry.id
+	state.map_node = map.entry.id
 	_record(FactTypes.REGION_ENTERED, {"region": region_id})
 	# After region_entered, so whoever is left knocking was turned away in this
 	# expedition and does not knock again in it.
@@ -2216,7 +2305,7 @@ func _draw_world(region_id: StringName) -> void:
 			if rumor.find != null and rumor.node != null and rumor.node.stop != null:
 				truth = world.finds.get(rumor.node.stop.id, {}).get(rumor.find.id, truth)
 			world.rumor_truths[rumor.id] = truth
-	for stop: StopDef in _stops_of(_map_of(region_id)):
+	for stop: StopDef in _stops_of(_content.region(region_id)):
 		if not world.finds.has(stop.id):
 			world.finds[stop.id] = {}
 		var drawn := world.finds[stop.id]
@@ -2236,10 +2325,11 @@ func _draw_world(region_id: StringName) -> void:
 
 # Last of the world, so the finds and rumors of a seed are what they were before
 # the siege (card #49). The roll is always drawn, and a region that already has
-# its stop keeps it.
+# its stop keeps it. Maps that go only forward place their own (MapDef.besieged, card
+# #176), and leave this one unread.
 func _draw_siege(world: RegionInstance, rng: RandomNumberGenerator) -> void:
 	var region := _content.region(world.region_id)
-	var stops := _stops_of(_map_of(world.region_id))
+	var stops := _stops_of(region)
 	var roll := rng.randf()
 	if world.siege_stop != &"" or region == null or not region.mechanic is SiegeDef or stops.is_empty():
 		return
@@ -2257,20 +2347,15 @@ static func chance_holds(roll: float, chance: float) -> bool:
 func _travel(road_id: StringName) -> bool:
 	var road := _content.road(road_id)
 	var map := _map_of(state.region)
-	if on_road() or road == null or map == null or not map.roads.has(road) or road.from == null or road.to == null:
-		return false
 	var from := state.map_node
-	var to: StringName
-	if road.from.id == from:
-		to = road.to.id
-	elif road.to.id == from:
-		to = road.from.id
-	else:
+	var to := _far_end(road) if road != null else &""
+	if to == &"":
 		return false
 	_let_go()
 	_leave_behind()
 	_abandon_crowd()
 	_forget_ignored()
+	var on_the_way := state.next_knock
 	state.next_knock = RunState.NO_KNOCK
 	_leave_with_lantern()
 	# A lantern an impostor put out burns again on the next road (card #96), so
@@ -2286,6 +2371,12 @@ func _travel(road_id: StringName) -> bool:
 	_crossing += 1
 	_eye_used = false
 	_record(FactTypes.ROAD_TAKEN, {"road": road_id, "from": from, "lit": lit})
+	# The stretch to a crossroads is part of what comes next: it gains nothing on him, and
+	# whoever was about to knock does it there.
+	if road.length == 0:
+		if on_the_way != RunState.NO_KNOCK:
+			state.next_knock = maxi(on_the_way, state.time_of_day + state.road_steps + 1)
+		return true
 	_leave_ringmaster_behind(map.entry != null and map.entry.id == to)
 	if graft == ChooseGraft.LAMP:
 		_be_seen()
@@ -2308,8 +2399,12 @@ func _arrive() -> void:
 	_record(FactTypes.ROAD_TRAVELLED, {"road": road_id, "from": from, "to": state.map_node, "lit": FactTypes.LIT if lit else FactTypes.DARK})
 	# With no oil left it is dark, whether the road or whoever rides took the last.
 	# Before the knock: what they do to the lantern is dark for it too.
-	_journey(road_id, lit and oil_left() > 0)
-	_draw_knock(lit and oil_left() > 0 and not _snuffed_this_visit())
+	# The stretch to a crossroads is the start of the next road, not one more: what a road
+	# costs is not asked twice (docs/arquitetura.md, section 17).
+	var road := _content.road(road_id)
+	if road == null or road.length > 0:
+		_journey(road_id, lit and oil_left() > 0)
+		_draw_knock(road_id, lit and oil_left() > 0 and not _snuffed_this_visit())
 	_check_stop_arrival()
 
 
@@ -2430,13 +2525,15 @@ func _call_from_crowd(visitor_id: StringName) -> bool:
 # to the door in this run, the knock is sure (card #134): it is the player's
 # first encounter. One driven away from comes on the next road; one the siege
 # shut out, on the next expedition, as all its crowd was turned away in this one.
-func _draw_knock(lit: bool) -> void:
+func _draw_knock(road_id: StringName, lit: bool) -> void:
 	var balance := _content.balance()
 	var rng := state.rngs.get_rng(RunRngs.DOOR)
 	var roll := rng.randf()
 	var delay := rng.randf()
 	state.next_knock = RunState.NO_KNOCK
-	if balance == null or (roll >= knock_chance(lit) and _anyone_came() and _unoffered_prop() == null):
+	var road := _content.road(road_id)
+	var sure := road != null and road.sure_knock
+	if balance == null or (roll >= knock_chance(lit) and not sure and _anyone_came() and _unoffered_prop() == null):
 		return
 	var seconds := lerpf(balance.knock_delay_least, balance.knock_delay_most, delay)
 	state.next_knock = state.time_of_day + maxi(1, roundi(seconds * PassTime.STEPS_PER_SECOND))
@@ -2692,7 +2789,13 @@ func _besiege(stop: StopDef) -> void:
 
 func _would_besiege(stop: StopDef) -> bool:
 	var world: RegionInstance = state.regions.get(state.region)
-	return stop != null and world != null and world.siege_stop == stop.id and state.facts.count(FactTypes.SIEGE_BEGAN, {"stop": stop.id}) == 0
+	if stop == null or world == null:
+		return false
+	var map := _map_of(state.region)
+	var waits := world.siege_stop
+	if map != null and map.forward_only:
+		waits = map.besieged.stop.id if map.besieged != null and map.besieged.stop != null else &""
+	return waits == stop.id and state.facts.count(FactTypes.SIEGE_BEGAN, {"stop": stop.id}) == 0
 
 
 # Searching again is another search (another flash to wait for), but a find is
@@ -2758,7 +2861,7 @@ func _yank_rope() -> bool:
 		if not _follow_rope(stop):
 			_lose_to_the_rope(stop)
 	elif chance_holds(roll, balance.hook_follow_share + balance.hook_lost_share):
-		_record(FactTypes.HOOK_LOST, {"stop": stop})
+		_lose_hook(stop)
 	else:
 		_lose_to_the_rope(stop)
 	return true
@@ -2781,7 +2884,18 @@ func _heard_by_him(steps: int) -> void:
 # A hand already hurt has nothing more to give the rope, so the hook goes in its
 # place: being pulled back by something alive always costs something.
 func _lose_to_the_rope(stop_id: StringName) -> void:
-	_record(FactTypes.HOOK_LOST if hand_is_hurt() else FactTypes.HAND_HURT, {"stop": stop_id})
+	if hand_is_hurt():
+		_lose_hook(stop_id)
+	else:
+		_record(FactTypes.HAND_HURT, {"stop": stop_id})
+
+
+# With no other expedition to bring a piece of the show back (MapDef.last_chance), the
+# hook stays: without it the carriage would stand there for good (card #171).
+func _lose_hook(stop_id: StringName) -> void:
+	var map := _map_of(state.region)
+	if map == null or not map.last_chance:
+		_record(FactTypes.HOOK_LOST, {"stop": stop_id})
 
 
 # Someone left out follows the rope and knocks (Decidido on 17/12). Who counts
@@ -3039,7 +3153,7 @@ func _finds_at(stop: StopDef) -> Array[StopFindDef]:
 		return here
 	var drawn: Dictionary = world.finds.get(stop.id, {})
 	for entry: StopFindDef in _finds_of(stop):
-		if entry.find.arm_keeps > 0 and graft != ChooseGraft.GLOVE:
+		if (entry.find.arm_keeps > 0 and graft != ChooseGraft.GLOVE) or _expedition() < entry.from_expedition:
 			continue
 		var which := {"stop": stop.id, "find": entry.find.id}
 		if entry.trade != null and (offered_prop(visitor_at_door()) == entry or (state.next_knock != RunState.NO_KNOCK and _unoffered_prop() == entry)):
@@ -3067,13 +3181,13 @@ static func _ids_of_finds(entries: Array[StopFindDef]) -> Array[StringName]:
 	return ids
 
 
-# The stops of a map in id order, the order the world draws them in.
-static func _stops_of(map: MapDef) -> Array[StopDef]:
+# The stops of all the maps of a region in id order, the order the world draws them in.
+static func _stops_of(region: RegionDef) -> Array[StopDef]:
 	var stops: Array[StopDef] = []
-	if map == null:
+	if region == null:
 		return stops
-	for node: MapNodeDef in map.nodes:
-		if node != null and node.stop != null:
+	for node: MapNodeDef in region.every_node():
+		if node.stop != null:
 			stops.append(node.stop)
 	stops.sort_custom(func(a: StopDef, b: StopDef) -> bool: return String(a.id) < String(b.id))
 	return stops
@@ -3097,9 +3211,12 @@ func _hear_rumor(rumor_id: StringName) -> bool:
 	return true
 
 
+# The map of the expedition out in the region, or of the next one from the refuge.
 func _map_of(region_id: StringName) -> MapDef:
 	var region := _content.region(region_id)
-	return region.map if region != null else null
+	if region == null or region.later_maps.is_empty():
+		return region.map if region != null else null
+	return region.map_for(_expedition() + (1 if state.region == &"" else 0))
 
 
 # The entry once the carriage has entered, the far end of every road taken on
@@ -3125,6 +3242,8 @@ func _reached_nodes(region_id: StringName, map: MapDef) -> Dictionary:
 # the game only logs.
 static func _roads_of(map: MapDef) -> Array[RoadDef]:
 	var roads: Array[RoadDef] = []
+	if map == null:
+		return roads
 	for road: RoadDef in map.roads:
 		if road != null and road.from != null and road.to != null:
 			roads.append(road)

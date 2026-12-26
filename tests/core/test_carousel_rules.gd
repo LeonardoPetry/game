@@ -8,7 +8,7 @@ const ROADS := [&"road.feira.gate_mask_theater", &"road.feira.mask_theater_carou
 
 
 func _at_carousel(siege := &"stop.feira.camp") -> RunRules:
-	var rules := RunRules.start(ContentDB.load_dir(), 4)
+	var rules := RunRules.start(OldRing.content(), 4)
 	rules.submit(EnterRegion.new(&"region.feira"))
 	rules.state.regions[&"region.feira"].siege_stop = siege
 	for road: StringName in ROADS:
@@ -82,7 +82,7 @@ func test_with_the_light_back_it_only_ends_the_turn() -> void:
 
 # The oil may end in the middle of a long step.
 func test_a_long_step_turns_it_as_far_as_many_short_ones() -> void:
-	var per_oil := roundi(ContentDB.load_dir().balance().seconds_per_oil * PassTime.STEPS_PER_SECOND)
+	var per_oil := roundi(OldRing.content().balance().seconds_per_oil * PassTime.STEPS_PER_SECOND)
 	for oil_steps: int in [per_oil - 100, per_oil - 107]:
 		var long := _at_carousel()
 		var short := _at_carousel()
@@ -114,6 +114,6 @@ func test_the_turn_survives_a_save() -> void:
 	rules.submit(PutOutLantern.new())
 	rules.submit(PassTime.new(33))
 	var share := rules.turn_share()
-	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	rules = RunRules.new(OldRing.content(), RunSave.from_text(RunSave.to_text(rules.state)))
 	assert_eq(rules.turn_share(), share)
 	assert_has(rules.finds_to_hook(), MASK)

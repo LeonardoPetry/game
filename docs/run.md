@@ -40,26 +40,30 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 | As três peças (**Decidido**) | A última página, a corda do pano e a máscara |
 | Onde ficam (**Proposta**, #171) | A página no acampamento, a corda na roda-gigante e a máscara no carrossel, presa a um cavalo (no código desde o card #175) |
 | Como o jogador sabe o objetivo (**Proposta**, #171) | Um **cartaz do espetáculo** pregado na cabine, com três espaços vazios na forma das peças. Cada peça achada é pendurada ali. Não há tela de objetivo nem menu |
-| Perder uma peça (**Proposta**, #167 e #171) | Ela volta no ramo perigoso da expedição seguinte. A página nunca se perde: fica no acampamento, ao alcance do gancho. Com a carruagem parada, o vento a arrasta até o caixote, com som e legenda, e ela fica batendo ali (card #211), à vista da janela mesmo com duas pessoas no estribo. Depois disso o gancho a alcança sem outra busca (card #212) |
+| Perder uma peça (**Proposta**, #167 e #171) | Na terceira saída, a página e a corda que faltarem estão nas duas primeiras paradas, à vista, e a carruagem não sai de uma parada enquanto uma peça estiver nela (no código desde o card #167). Na primeira, a página recusada na porta fica no acampamento, ao alcance do gancho. Com a carruagem parada, o vento a arrasta até o caixote, com som e legenda, e ela fica batendo ali (card #211), à vista da janela mesmo com duas pessoas no estribo. Depois disso o gancho a alcança sem outra busca (card #212) |
 | Quando o teatro abre (**Proposta**, #171) | Só com as três peças. Nenhum caminho pode deixar a run sem saída, e um teste prova isso |
 
 ## 3. O mapa de ramos
 
 **Decidido:** um mapa de ramos entra no lugar do anel de cinco pontos, e o jogador escolhe o lado **na bifurcação**. O mapa deixa de abrir de qualquer lugar com a tecla M.
 
-**Proposta** (#166, #167): três mapas feitos à mão, um por expedição. Eles ainda passam por um teste de papel antes do código.
+**No código desde o card #167** (**Proposta**, como todo número e lugar daqui): três mapas feitos à mão, um por expedição. A escolha ainda é feita na folha do mapa; as janelas são o #168.
 
 | Expedição | Caminho |
 | --- | --- |
-| 1 | Refúgio → **Achados** ou **Gente na estrada** → Acampamento → Refúgio |
-| 2 | Refúgio → **Achados** ou **Gente na estrada** → **Volta cedo**, **Estrada calma** ou **Cerco** → Roda-gigante → Refúgio |
-| 3 | Refúgio → **Estrada calma** ou **Estrada escura** → Carrossel → Teatro |
+| 1 | Portão → **Carroça quebrada** (os achados) ou **Gente na estrada** → Acampamento → Portão |
+| 2 | Portão → **Carroça quebrada** ou **Gente na estrada** → **volta cedo** ou **Encruzilhada** → **estrada calma**, mais longa, ou **cerco** no Acampamento → Roda-gigante → Portão |
+| 3 | Portão → **Carroça quebrada** ou **Gente na estrada** → Carrossel → Teatro → Portão (até o #179 fazer o fim no teatro) |
 
 - Só se anda para a frente, e o caminho deixado para trás é riscado.
-- A volta cedo da expedição 2 leva ao refúgio sem a corda.
+- A folha mostra o mapa inteiro da saída, sem neblina: para escolher é preciso comparar. Em cada saída, a carruagem só volta ao refúgio depois de rodar até o portão.
+- Pela Gente na estrada alguém sempre vem bater, se ainda houver quem bata e a carruagem esperar. Pela carroça quebrada é a sorte de sempre.
+- A volta cedo da expedição 2 leva ao refúgio sem a corda, que reaparece na terceira.
+- O cerco deixou de ser sorteado nestes mapas: ele está no ramo perigoso da segunda saída (#176).
+- Na terceira saída, a corda do gancho nunca leva o gancho embora, e a peça que segura a carruagem fica ao alcance mesmo sem óleo. Sem isso a run poderia travar ali.
 - No máximo um ícone por mapa mente. A pista da janela nunca mente.
 
-**A conferir no teste de papel:** o #167 diz que toda bifurcação tem dois lados, mas o mapa 2 mostra três opções no segundo passo. Ou são duas bifurcações seguidas, ou uma opção sai.
+**As três opções do mapa 2** são duas bifurcações seguidas, cada uma com dois lados. O trecho até a encruzilhada não gasta óleo, não traz outra batida e não afasta o Apresentador; quem estava para bater bate lá.
 
 ### A bifurcação (**Proposta**, #168)
 
@@ -163,7 +167,7 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 - **A corda do pano está presa no alto da roda-gigante.** Um relâmpago a mostra de graça; a lanterna mostra na hora, mas gasta óleo. O primeiro relâmpago é garantido.
 - Depois, o jogador a fisga de memória, com o Apresentador chegando.
-- O cerco mora aqui, no ramo perigoso, e traz de volta uma peça perdida.
+- O cerco mora aqui, no ramo perigoso. Ele ainda não traz de volta uma peça perdida: a multidão tapa a parada até a carruagem sair, e a página só reaparece na terceira saída (o resto do #176).
 
 ### Expedição 3: a virada (#175, #179)
 
@@ -291,7 +295,6 @@ Quem é de fora precisa de um executável com uma tela mínima de começar e o v
 - **A última noite ou o final 4?** A última noite (#50) já fecha a run de hoje, e nela o impostor leva outro humano. O final 4 a substitui ou só acontece quando não sobra ninguém? A seção 7 propõe uma resposta (#180, #191)
 - **Porão em grade (#58) ou poucos espaços sem grade (#177)?**
 - **A reverência dura sem ninguém olhar?** (seção 4)
-- **As três opções do mapa 2** (seção 3)
 - **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. As palmas no teatro (seção 6) avisam que há um, sem dizer quem, e só entram se passarem num teste (#191). Até ser escolhido, vale o Decidido de hoje.
 - **O playtest da run inteira (#183) substitui o #53?**
 - **Quantos visitantes aparecem em cada run?** O jogo passa de quatro (seção 8), e a run sorteia entre eles. Falta o número, que o simulador e o playtest ajudam a escolher (#192)

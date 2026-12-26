@@ -1673,3 +1673,16 @@ msgstr "Beside: {name}"
 #. Door: with two there, look at the second through the gap already open.
 msgid "ui.door.look_gap"
 msgstr "Look through the gap"
+
+msgid "map_node.feira.wreck.name"
+msgstr "Broken wagon"
+
+msgid "map_node.feira.people.name"
+msgstr "Folk on the road"
+
+msgid "map_node.feira.fork.name"
+msgstr "Crossroads"
+
+#. Map: on the last trip, the carriage will not leave the piece that lies here.
+msgid "ui.map.piece_holds"
+msgstr "The carriage will not move. A piece is left here."

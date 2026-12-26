@@ -1831,3 +1831,16 @@ msgstr "Ao lado: {name}"
 #. Porta: com dois na porta, olhar o segundo pela fresta já aberta.
 msgid "ui.door.look_gap"
 msgstr "Espiar pela fresta"
+
+msgid "map_node.feira.wreck.name"
+msgstr "Carroça quebrada"
+
+msgid "map_node.feira.people.name"
+msgstr "Gente na estrada"
+
+msgid "map_node.feira.fork.name"
+msgstr "Encruzilhada"
+
+#. Mapa: na última saída, a carruagem não parte sem a peça que ficou aqui.
+msgid "ui.map.piece_holds"
+msgstr "A carruagem não anda. Falta uma peça aqui."

@@ -18,6 +18,9 @@ extends Resource
 ## Chance of lying there in a run. A rumor about it (RumorDef.find) decides
 ## instead.
 @export_range(0.0, 1.0) var chance: float = 0.5
+## It lies here only from this expedition of the run on: a piece of the show left behind,
+## found again before the carousel (card #171). Zero lies from the start.
+@export_range(0, 99) var from_expedition := 0
 ## The searches that show it. With the lightning (shown_by_lightning), the only
 ## ways it counts as seen; one of the two at least.
 @export var revealed_by: Array[InvestigationDef] = []

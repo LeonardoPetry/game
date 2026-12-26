@@ -23,7 +23,8 @@ var known: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]:
 	set(value):
 		known = value
 		_refresh()
-## Each road as its two ends, its bend and whether the carriage has ridden it.
+## Each road as its two ends, its bend, whether the carriage has ridden it and whether it
+## was left behind for good (card #167).
 var roads: Array[Dictionary] = []
 ## Each slip as its rectangle and the place it tells of.
 var slips: Array[Dictionary] = []
@@ -88,6 +89,8 @@ func _refresh() -> void:
 func _draw_marks() -> void:
 	for road: Dictionary in roads:
 		_road(road["from"], road["bend"], road["to"], road["ridden"])
+		if road["left"]:
+			_strike_out(along(road["from"], road["bend"], road["to"], 0.5))
 	for slip: Dictionary in slips:
 		_slip(slip["rect"], slip["about"])
 
@@ -108,6 +111,15 @@ func _road(from: Vector2, bend: Vector2, to: Vector2, ridden: bool) -> void:
 	for i: int in range(3, 38, 4):
 		if not (_under_name(points[i]) or _under_name(points[i + 2])):
 			_marks.draw_line(points[i], points[i + 2], INK, 3.4, true)
+
+
+# Two quick strokes over the middle of a road nobody will take any more.
+func _strike_out(at: Vector2) -> void:
+	for side: float in [-1.0, 1.0]:
+		var stroke := PackedVector2Array()
+		for i: int in 7:
+			stroke.append(at + Vector2(lerpf(-13.0, 13.0, i / 6.0), side * lerpf(-11.0, 11.0, i / 6.0)))
+		_hand(stroke, INK, 4.6, 1.2, 40 + int(side))
 
 
 # The parts of a road that no name is written over.

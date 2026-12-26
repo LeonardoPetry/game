@@ -36,7 +36,7 @@ func after_all() -> void:
 
 
 func before_each() -> void:
-	Game.content = ContentDB.load_dir()
+	Game.content = OldRing.content()
 	Game.start_run(SEED)
 	assert_true(Game.submit(EnterRegion.new(REGION)))
 	_quiet_outside()

@@ -35,7 +35,7 @@ func after_all() -> void:
 
 
 func before_each() -> void:
-	Game.content = ContentDB.load_dir()
+	Game.content = OldRing.content()
 	Game.start_run(4)
 	_open()
 	Game.submit(EnterRegion.new(&"region.feira"))

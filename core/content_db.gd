@@ -56,13 +56,15 @@ var _balance: BalanceDef
 # through the whole catalog each time was near half of what a step cost.
 var _visitors: Array[VisitorDef] = []
 var _investigations: Array[InvestigationDef] = []
-# How many maps list each point and each road, and how many regions use each
+# The regions whose maps list each point and each road, and how many regions use each
 # map and each stage, found before the checks: a point or road on no map, a
-# point on two maps, a map no region or two regions use, a stage no region uses
+# point on the maps of two regions, a map no region or two regions use, a stage no region uses
 # (but the refuge's), or a rumor about a point on no map is an error. And which
 # points have each stop: none, or more than one, is an error too.
-var _maps_by_node: Dictionary[StringName, int] = {}
-var _maps_by_road: Dictionary[StringName, int] = {}
+# A map no region uses counts as one of its own, so its
+# points are on a map, and it is reported once, as the map it is.
+var _maps_by_node: Dictionary[StringName, Dictionary] = {}
+var _maps_by_road: Dictionary[StringName, Dictionary] = {}
 var _regions_by_map: Dictionary[StringName, int] = {}
 var _regions_by_stage: Dictionary[StringName, int] = {}
 var _nodes_by_stop: Dictionary[StringName, Array] = {}
@@ -132,16 +134,20 @@ static func from_defs(defs: Array[Resource], translation: Translation) -> Conten
 			db._balance = db._by_id[id]
 	if balances != 1:
 		db.errors.append("the catalog needs exactly one balance, it has %d" % balances)
+	var owners := {}
+	for region: RegionDef in db.regions():
+		for map: MapDef in region.every_map():
+			owners[map.id] = region.id
 	for id: StringName in db._ids_in_order:
 		if db._by_id[id] is MapDef:
 			for node: MapNodeDef in _distinct((db._by_id[id] as MapDef).nodes):
-				db._maps_by_node[node.id] = db._maps_by_node.get(node.id, 0) + 1
+				(db._maps_by_node.get_or_add(node.id, {}) as Dictionary)[owners.get(id, id)] = true
 			for road: RoadDef in _distinct((db._by_id[id] as MapDef).roads):
-				db._maps_by_road[road.id] = db._maps_by_road.get(road.id, 0) + 1
+				(db._maps_by_road.get_or_add(road.id, {}) as Dictionary)[owners.get(id, id)] = true
 		elif db._by_id[id] is RegionDef:
 			var region := db._by_id[id] as RegionDef
-			if region.map != null:
-				db._regions_by_map[region.map.id] = db._regions_by_map.get(region.map.id, 0) + 1
+			for map: MapDef in region.every_map():
+				db._regions_by_map[map.id] = db._regions_by_map.get(map.id, 0) + 1
 			if region.stage != null:
 				db._regions_by_stage[region.stage.id] = db._regions_by_stage.get(region.stage.id, 0) + 1
 		elif db._by_id[id] is MapNodeDef:
@@ -303,9 +309,8 @@ func _index_rumors() -> void:
 		if def.map == null:
 			continue
 		var on_map := {}
-		for node: MapNodeDef in def.map.nodes:
-			if node != null:
-				on_map[node.id] = true
+		for node: MapNodeDef in def.every_node():
+			on_map[node.id] = true
 		var found: Array[RumorDef] = []
 		for id: StringName in _ids_in_order:
 			var rumor_def := _by_id[id] as RumorDef
@@ -439,7 +444,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		if region_def.map == null:
 			problems.append("%s: it has no map" % region_def.id)
 		else:
-			problems.append_array(_check_refs(region_def.id, [region_def.map]))
+			problems.append_array(_check_refs(region_def.id, [region_def.map] + region_def.later_maps))
 		if region_def.dark_strain_factor < 0.0 or region_def.dark_knock_factor < 0.0:
 			problems.append("%s: its dark weighs below zero" % region_def.id)
 		if region_def.stage == null:
@@ -463,11 +468,11 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: its slip is at %s, outside the 640×400 sheet" % [node.id, node.note_position])
 		if node.drawing < -1 or node.drawing >= MAP_DRAWINGS:
 			problems.append("%s: the sheet has no drawing %d" % [node.id, node.drawing])
-		var maps: int = _maps_by_node.get(node.id, 0)
+		var maps: int = _maps_by_node.get(node.id, {}).size()
 		if maps == 0:
 			problems.append("%s: it is on no map" % node.id)
 		elif maps > 1:
-			problems.append("%s: it is on more than one map" % node.id)
+			problems.append("%s: it is on the maps of more than one region" % node.id)
 		if node.stop != null:
 			problems.append_array(_check_refs(node.id, [node.stop]))
 	elif def is StopDef:
@@ -490,12 +495,14 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: it needs a height above zero" % find_def.id)
 	elif def is RoadDef:
 		var road_def := def as RoadDef
-		if _maps_by_road.get(road_def.id, 0) == 0:
+		if _maps_by_road.get(road_def.id, {}).is_empty():
 			problems.append("%s: it is on no map" % road_def.id)
 		if not Rect2i(Vector2i.ZERO, MAP_AREA).has_point(road_def.bend):
 			problems.append("%s: it bends at %s, outside the 640×400 sheet" % [road_def.id, road_def.bend])
-		if road_def.length < 1:
-			problems.append("%s: length below one" % road_def.id)
+		if road_def.length < 0:
+			problems.append("%s: length below zero" % road_def.id)
+		if road_def.length == 0 and road_def.to != null and road_def.to.stop != null:
+			problems.append("%s: only the stretch to a crossroads has no length" % road_def.id)
 		if road_def.seconds < 1:
 			problems.append("%s: it takes less than a second" % road_def.id)
 		if road_def.from == null or road_def.to == null:
@@ -511,7 +518,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: it is about no point" % rumor_def.id)
 		else:
 			problems.append_array(_check_refs(rumor_def.id, [rumor_def.node]))
-			if _maps_by_node.get(rumor_def.node.id, 0) == 0:
+			if _maps_by_node.get(rumor_def.node.id, {}).is_empty():
 				problems.append("%s: its point is on no map" % rumor_def.id)
 		if rumor_def.find != null:
 			problems.append_array(_check_refs(rumor_def.id, [rumor_def.find]))
@@ -636,8 +643,7 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 		problems.append("%s: more than one point has it" % stop_def.id)
 	problems.append_array(_check_layers(stop_def.id, stop_def.layers))
 	for region_def: RegionDef in regions():
-		var in_region := region_def.map != null and region_def.map.nodes.any(
-			func(node: MapNodeDef) -> bool: return node != null and node.stop == stop_def)
+		var in_region := region_def.every_node().any(func(node: MapNodeDef) -> bool: return node.stop == stop_def)
 		if in_region and region_def.stage != null:
 			problems.append_array(_check_fog(stop_def.id, stop_def.layers, region_def.stage))
 			if region_def.stage.in_3d and stop_def.model == null:
@@ -733,7 +739,8 @@ static func _carries(model: StopModelDef, node_name: StringName) -> bool:
 # The drawing is free, the graph is not: the carriage enters at the entry and
 # goes back from it (RunRules.can_return_to_refuge), so every point must be a
 # road away from it, every road must stay on the map, and two roads between the
-# same points would make the road the screen offers (RunRules.road_to) ambiguous.
+# same points would make the road the screen offers (RunRules.road_to) ambiguous (one
+# each way is fine where the map goes only forward).
 func _check_map(map: MapDef) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var regions_using: int = _regions_by_map.get(map.id, 0)
@@ -759,7 +766,7 @@ func _check_map(map: MapDef) -> PackedStringArray:
 			problems.append("%s: %s leads to a point outside the map" % [map.id, road.id])
 			continue
 		var ends: Array[StringName] = [road.from.id, road.to.id]
-		if String(ends[1]) < String(ends[0]):
+		if String(ends[1]) < String(ends[0]) and not map.forward_only:
 			ends.reverse()
 		var pair := "%s %s" % ends
 		if pairs.has(pair):
@@ -785,7 +792,49 @@ func _check_map(map: MapDef) -> PackedStringArray:
 	for id: StringName in on_map:
 		if not reached.has(id):
 			problems.append("%s: no road reaches %s from the entry" % [map.id, id])
+	problems.append_array(_check_ways(map))
 	return problems
+
+
+# A map that goes only forward (card #167) never leaves the carriage with nowhere to go:
+# each way out of the entry comes back to it, no way goes round without it, and a fork has
+# the two sides the two windows show. So a search from each point ends at the entry.
+func _check_ways(map: MapDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if not map.forward_only:
+		if map.besieged != null or map.last_chance:
+			problems.append("%s: only a map that goes forward places its siege or keeps the pieces" % map.id)
+		return problems
+	if map.besieged != null and (not map.nodes.has(map.besieged) or map.besieged.stop == null):
+		problems.append("%s: its siege needs one of its stops" % map.id)
+	var out := {}
+	for road: RoadDef in _distinct(map.roads):
+		if road.from != null and road.to != null:
+			(out.get_or_add(road.from.id, []) as Array).append(road.to.id)
+	for node: MapNodeDef in _distinct(map.nodes):
+		var ways: Array = out.get(node.id, [])
+		if ways.is_empty():
+			problems.append("%s: no road leaves %s" % [map.id, node.id])
+		elif ways.size() > 2:
+			problems.append("%s: %s forks in more than two" % [map.id, node.id])
+		if node != map.entry and _comes_round(node.id, map.entry.id, out):
+			problems.append("%s: a way comes back to %s without the entry" % [map.id, node.id])
+		if node != map.entry and not (map.roads.any(func(road: RoadDef) -> bool: return road != null and road.to == node)):
+			problems.append("%s: no road goes to %s" % [map.id, node.id])
+	return problems
+
+
+static func _comes_round(start: StringName, entry: StringName, out: Dictionary) -> bool:
+	var seen := {}
+	var queue: Array = (out.get(start, []) as Array).duplicate()
+	while not queue.is_empty():
+		var at: StringName = queue.pop_back()
+		if at == start:
+			return true
+		if at != entry and not seen.has(at):
+			seen[at] = true
+			queue.append_array(out.get(at, []))
+	return false
 
 
 static func _lies_at(find_def: FindDef, node: MapNodeDef) -> bool:

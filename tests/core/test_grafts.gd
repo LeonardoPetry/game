@@ -9,7 +9,7 @@ var db: ContentDB
 
 
 func before_each() -> void:
-	db = ContentDB.load_dir()
+	db = OldRing.content()
 	assert_eq(db.errors, PackedStringArray())
 
 

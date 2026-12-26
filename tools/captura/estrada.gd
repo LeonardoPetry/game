@@ -4,13 +4,15 @@
 # window off the desktop in use:
 #   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/estrada.gd -- <pasta> <parada>
 # With the Dummy audio: five games at once add up their wind into a roar.
-# parada: estrada, mask_theater, carousel, ferris_wheel (com a seed 5, em cerco) ou
-# camp. Um processo leva uns 15 s; rode dois ao mesmo tempo, não os cinco.
+# parada: estrada, wreck, people, mask_theater, carousel, ferris_wheel (com a seed 5, em cerco) ou
+# camp. Um processo leva uns 15 s; rode dois ao mesmo tempo, não todos.
 extends SceneTree
 
 const SEED := 5
 const ROUTES := {
-	"estrada": ["gate_mask_theater"],
+	"estrada": ["to_wreck"],
+	"wreck": ["to_wreck"],
+	"people": ["to_people"],
 	"mask_theater": ["gate_mask_theater"],
 	"carousel": ["gate_mask_theater", "mask_theater_carousel"],
 	"ferris_wheel": ["gate_camp", "ferris_wheel_camp"],
@@ -73,6 +75,10 @@ func _run() -> void:
 		await process_frame
 	# Whoever is at the computer may press Esc on this window: no pause over the pictures.
 	main.find_child("Pause", true, false).free()
+	# The other stops are only on the maps of later expeditions (card #167): the old ring
+	# gets there at once.
+	if String(ROUTES[args[1]][0]).begins_with("gate_"):
+		root.get_node("Game").content = load("res://tests/helpers/old_ring.gd").content()
 	root.get_node("Game").start_run(SEED)
 	var world: Node = main.get_node("WorldView/World")
 	_camera = Camera3D.new()
@@ -88,7 +94,7 @@ func _run() -> void:
 		await _shot("1_direita", Vector3(0.85, 1.2, 0.17), -90.0, 0.0, 70.0)
 		await _shot("2_esquerda", Vector3(-0.85, 1.2, 0.17), 90.0, 0.0, 70.0)
 		await _shot("3_porta", Vector3(0.0, 1.6, -2.2), 0.0, 0.0, 70.0)
-		_submit("travel_road", [&"road.feira.gate_mask_theater"])
+		_submit("travel_road", [&"road.feira.to_wreck"])
 		await create_timer(3.5).timeout
 		await _shot("4_andando", Vector3(0.85, 1.2, 0.17), -75.0, 0.0, 70.0)
 		# Where someone stands far off, and where a mask lies by the ruts.

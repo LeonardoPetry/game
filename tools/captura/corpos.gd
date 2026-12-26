@@ -41,7 +41,7 @@ func _run() -> void:
 	_game.rules.state.visitors[who].place = &"inside"
 	_submit("choose_traveller", [who, &"inside"])
 	_submit("enter_region", [&"region.feira"])
-	_submit("travel_road", [&"road.feira.gate_mask_theater"])
+	_submit("travel_road", [&"road.feira.to_wreck"])
 	_game.rules.state.next_knock = -1
 	var main := (load("res://game/main.tscn") as PackedScene).instantiate()
 	main.get_node("Posts").drives_mouse = false

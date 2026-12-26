@@ -50,7 +50,7 @@ func _run() -> void:
 		_game.rules.state.visitors[StringName(args[1])].place = &"inside"
 		_game.submit(load("res://core/commands/choose_traveller.gd").new(StringName(args[1]), &"inside"))
 	_game.submit(load("res://core/commands/enter_region.gd").new(&"region.feira"))
-	_game.submit(load("res://core/commands/travel_road.gd").new(&"road.feira.gate_mask_theater"))
+	_game.submit(load("res://core/commands/travel_road.gd").new(&"road.feira.to_wreck"))
 	_game.rules.state.next_knock = -1
 	var carriage: Node = _main.get_node("WorldView/World/Carriage")
 	_scares = carriage.get_node("Scares")

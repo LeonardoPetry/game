@@ -18,10 +18,13 @@ func test_the_real_searches_burn_and_need_the_light_as_decided() -> void:
 	assert_true(db.investigation(PERISCOPE).needs_light)
 
 
-func test_a_road_of_no_length_is_an_error() -> void:
+func test_a_road_of_no_length_to_a_stop_is_an_error() -> void:
 	var defs := ContentFixture.region()
-	(ContentFixture.find(defs, ContentFixture.GATE_SIDE) as RoadDef).length = 0
-	_assert_error(defs, "%s: length below one" % ContentFixture.GATE_SIDE)
+	(ContentFixture.find(defs, ContentFixture.NEAR) as MapNodeDef).stop = StopDef.new()
+	(ContentFixture.find(defs, ContentFixture.GATE_NEAR) as RoadDef).length = 0
+	_assert_error(defs, "%s: only the stretch to a crossroads has no length" % ContentFixture.GATE_NEAR)
+	(ContentFixture.find(defs, ContentFixture.GATE_NEAR) as RoadDef).length = -1
+	_assert_error(defs, "%s: length below zero" % ContentFixture.GATE_NEAR)
 
 
 func test_a_lantern_that_holds_no_oil_is_an_error() -> void:
@@ -80,11 +83,19 @@ func test_the_real_lantern_burns_by_the_time_and_the_feira_s_dark_weighs() -> vo
 func test_the_real_oil_takes_the_carriage_round_but_not_always_lit() -> void:
 	var db := ContentDB.load_dir()
 	var balance := db.balance()
-	var roads := 0
-	for road: RoadDef in db.region(&"region.feira").map.roads:
-		roads += road.length * balance.oil_per_length
-	var minutes_lit := (balance.lantern_oil - roads) * balance.seconds_per_oil / 60.0
-	assert_between(minutes_lit, 8.0, 12.0, "minutes of light left by the five roads")
+	for map: MapDef in db.region(&"region.feira").every_map():
+		var roads := _longest_way(map, map.entry) * balance.oil_per_length
+		var minutes_lit := (balance.lantern_oil - roads) * balance.seconds_per_oil / 60.0
+		assert_between(minutes_lit, 8.0, 14.0, "%s: minutes of light left by its longest way" % map.id)
+
+
+# The length of the longest way from here back to the entry (each map goes only forward).
+func _longest_way(map: MapDef, at: MapNodeDef) -> int:
+	var longest := 0
+	for road: RoadDef in map.roads:
+		if road.from == at:
+			longest = maxi(longest, road.length + (0 if road.to == map.entry else _longest_way(map, road.to)))
+	return longest
 
 
 func test_a_time_that_gives_oil_back_is_an_error() -> void:

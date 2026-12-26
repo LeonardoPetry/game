@@ -65,7 +65,7 @@ func before_each() -> void:
 
 func test_the_camp_caller_shows_the_playbill_page_before_the_trade(payment: String = use_parameters(["oil", "food", "medicine", "candles"])) -> void:
 	_door.free()
-	Game.content = ContentDB.load_dir()
+	Game.content = OldRing.content()
 	Game.start_run(4)
 	Game.submit(EnterRegion.new(&"region.feira"))
 	Game.rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"

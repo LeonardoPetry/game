@@ -4,11 +4,11 @@ Progresso conferido em 26/12/2026 • main `a212155` • Godot 4.7.2 • Windows
 
 ## Instrução para o Claude
 
-Retome pela **PR 09 · Rotas dirigidas e recuperação** (#167, #171, #176). As etapas 01 a 08 já entraram na `main`. Use os respectivos critérios de aceite para verificar regressões. Leia este roteiro até o fim uma vez. Em cada sessão seguinte, confira o HEAD, o cartão ativo e a seção da próxima entrega. Faça uma entrega verificável por vez. Se o repositório avançou, preserve a implementação mais recente e ajuste o roteiro. O número da PR aqui indica ordem sugerida, não o número futuro no GitHub.
+Retome pela **PR 10 · Escolher pelas janelas** (#168, #169, #170). As etapas 01 a 09 já entraram na `main`. Use os respectivos critérios de aceite para verificar regressões. Leia este roteiro até o fim uma vez. Em cada sessão seguinte, confira o HEAD, o cartão ativo e a seção da próxima entrega. Faça uma entrega verificável por vez. Se o repositório avançou, preserve a implementação mais recente e ajuste o roteiro. O número da PR aqui indica ordem sugerida, não o número futuro no GitHub.
 
 O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho, conhecer alguém, conseguir a página, voltar sob aplausos distantes, alimentar a carruagem e sair de novo com uma consequência visível. O objetivo do protótipo completo continua sendo baixar o pano no teatro. O marco intermediário serve para detectar erros antes de multiplicar as rotas.
 
-### Progresso • 8 de 15 etapas integradas
+### Progresso • 9 de 15 etapas integradas
 
 | Etapa | Entrega e pendências | PR integrada |
 |---|---|---|
@@ -20,8 +20,9 @@ O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho
 | 06 | Porão e troca pela página. Pendentes a decisão de #177 e o playtest de #173 | [#144](https://github.com/LeonardoPetry/game/pull/144) |
 | 07 | Fome e derrota sem oferta. Arte e som provisórios em #165 e #182 | [#145](https://github.com/LeonardoPetry/game/pull/145) |
 | 08 | Olho e braço. Falta testar a leitura sem legenda em #164 | [#146](https://github.com/LeonardoPetry/game/pull/146) |
+| 09 | Três mapas só de ida, cerco no ramo perigoso e recuperação de peças. O ícone que mente ficou com o #169 | [#160](https://github.com/LeonardoPetry/game/pull/160) |
 
-**Próxima entrega • 09.** Aproveite o cartaz e as peças existentes. Implemente os ramos e a recuperação de peças perdidas. Depois vêm a escolha pelas janelas (10) e a primeira expedição completa (11). As etapas 12 a 15 continuam abertas, incluindo a integração da roda e do carrossel ao mapa definitivo.
+**Próxima entrega • 10.** A escolha pelas janelas. Depois vem a primeira expedição completa (11). As etapas 12 a 15 continuam abertas, incluindo a integração da roda e do carrossel ao mapa definitivo.
 
 ### Como decidir sem reabrir toda a discussão
 
@@ -135,7 +136,7 @@ Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/u
 
 ### PR 08 · ✅ Integrada · #164, #165 · Olho e braço
 
-Implementada a escolha no mapa, a reverência por travessia e o alcance extra com retenção de óleo. Compare a semente 4 em `tests/core/test_grafts.gd`. Os modelos de `CabinGrafts` são provisórios até a arte de #165. Falta observar em playtest se a virada do olho e a retenção são percebidas sem legenda. A próxima entrega de código é a PR 09.
+Implementada a escolha no mapa, a reverência por travessia e o alcance extra com retenção de óleo. Compare a semente 4 em `tests/core/test_grafts.gd`. Os modelos de `CabinGrafts` são provisórios até a arte de #165. Falta observar em playtest se a virada do olho e a retenção são percebidas sem legenda. A entrega seguinte foi a PR 09.
 
 - **Olho** — associe um lampião pessoal ao enxerto traseiro. Uma vez por travessia elegível, acione a mesma reverência usada na fresta. Não empilhe com a manual. Salve a ativação pela travessia, pois o mesmo caminho pode ser repetido. Às vezes vira o olhar para dentro. Comece pelo efeito visual e meça se o jogador o percebe.
 - **Braço** — uma luva ou ferramenta altera o alcance na escotilha. Marque em dados os alvos extras. A regra valida o alcance e `game/stop/hook_view.gd` o apresenta. Defina uma parcela do ganho como preço, com retorno legível. Nunca retenha peça necessária, único recurso de recuperação ou quantidade maior que a recompensa.
@@ -143,7 +144,7 @@ Implementada a escolha no mapa, a reverência por travessia e o alcance extra co
 
 ## Bloco C • fechar a primeira expedição
 
-### PR 09 · Próxima · #167, #171, #176 · Rotas dirigidas e recuperação
+### PR 09 · ✅ Integrada · #167, #171, #176 · Rotas dirigidas e recuperação
 
 Parta de `content/regions/feira/`, `road_to`, `known_roads`, `_draw_world` e `_travel`. Veja [teste de papel](teste-de-papel.md) e [versão interativa](teste-de-papel-folhas.html). Registre quais rotas foram apenas propostas. Preserve IDs de peças e fatos. Separe progresso da expedição de persistência da Feira para não sortear de novo quem já se perdeu.
 

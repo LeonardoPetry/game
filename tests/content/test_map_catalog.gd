@@ -13,24 +13,29 @@ const SIDE := ContentFixture.SIDE
 const FEIRA := &"region.feira"
 
 
-# The four points of docs/prototipo.md, plus the gate the carriage enters and
-# leaves by, which holds no stop (Proposta of #54).
-func test_the_real_catalog_has_the_feira_with_its_gate_and_four_points() -> void:
+# One map for each expedition (card #167), all in by the same gate, which holds no stop.
+func test_the_real_catalog_has_a_map_of_the_feira_for_each_expedition() -> void:
 	var db := ContentDB.load_dir()
 	var feira := db.region(FEIRA)
 	assert_not_null(feira)
 	assert_not_null(feira.map.entry)
-	assert_eq(feira.map.nodes.size(), 5)
+	assert_eq(feira.every_map().size(), db.balance().expeditions)
+	for map: MapDef in feira.every_map():
+		assert_true(map.forward_only)
+		assert_eq(map.entry, feira.map.entry)
+	assert_eq(feira.every_map().map(func(map: MapDef) -> bool: return map.last_chance), [false, false, true])
+	assert_eq(feira.map_for(9), feira.map_for(3), "the last one serves the rest")
 	assert_gt(db.rumors_of(FEIRA).size(), 0)
 
 
-# The Feira is besieged once a run (card #49), at a stop drawn with its world:
-# always one of its own, and not the same one in every run.
+# The siege of a map with no place of its own for it (card #49) is drawn with the world:
+# always at a stop of the region, and not the same one in every run. The maps of the Feira
+# place theirs (card #176), and the draw stays for the order of the others.
 func test_the_feira_draws_one_of_its_stops_for_the_siege() -> void:
 	var db := ContentDB.load_dir()
 	assert_true(db.region(FEIRA).mechanic is SiegeDef)
 	var stops := {}
-	for node: MapNodeDef in db.region(FEIRA).map.nodes:
+	for node: MapNodeDef in db.region(FEIRA).every_node():
 		if node.stop != null:
 			stops[node.stop.id] = true
 	var drawn := {}
@@ -151,7 +156,7 @@ func test_a_point_on_two_maps_is_an_error() -> void:
 	other.entry = _find(defs, SIDE)
 	other.nodes = [_find(defs, SIDE)]
 	defs.append(other)
-	_assert_error(defs, "%s: it is on more than one map" % SIDE)
+	_assert_error(defs, "%s: it is on the maps of more than one region" % SIDE)
 
 
 # REGRESSÃO — review of #54, block 1: two regions on one map shared their fog
@@ -225,3 +230,51 @@ func _assert_has_error(db: ContentDB, expected: String) -> void:
 			pass_test(error)
 			return
 	fail_test("no error mentions %s; errors: %s" % [expected, db.errors])
+
+
+# A map that goes only forward and traps the carriage is refused when it loads (card #167).
+func test_a_forward_map_with_no_way_back_is_refused() -> void:
+	var cases := {
+		"no road leaves %s" % FAR: [[GATE, NEAR], [GATE, SIDE], [NEAR, FAR], [SIDE, GATE]],
+		"no road goes to %s" % SIDE: [[GATE, NEAR], [NEAR, FAR], [FAR, GATE], [SIDE, GATE]],
+		"a way comes back to %s without the entry" % NEAR: [[GATE, NEAR], [GATE, SIDE], [NEAR, FAR], [FAR, NEAR], [FAR, GATE], [SIDE, GATE]],
+		"%s forks in more than two" % GATE: [[GATE, NEAR], [GATE, FAR], [GATE, SIDE], [NEAR, GATE], [FAR, GATE], [SIDE, GATE]],
+	}
+	for error: String in cases:
+		_assert_error(_forward(cases[error]), "map.test: " + error)
+	var right := ContentFixture.db(_forward([[GATE, NEAR], [GATE, SIDE], [NEAR, FAR], [SIDE, FAR], [FAR, GATE]]))
+	assert_eq(right.errors, PackedStringArray(), "a road each way between two points is two roads")
+
+
+func test_a_forward_map_needs_its_siege_at_one_of_its_stops() -> void:
+	var ways := [[GATE, NEAR], [GATE, SIDE], [NEAR, FAR], [SIDE, FAR], [FAR, GATE]]
+	var defs := _forward(ways)
+	_map_in(defs).besieged = _map_in(defs).entry
+	_assert_error(defs, "map.test: its siege needs one of its stops")
+	defs = _forward(ways)
+	_map_in(defs).forward_only = false
+	_map_in(defs).last_chance = true
+	_assert_error(defs, "map.test: only a map that goes forward places its siege or keeps the pieces")
+
+
+# The region of the fixture, its map forward only and with these roads in place of its own.
+func _forward(ways: Array) -> Array[Resource]:
+	var defs := ContentFixture.region()
+	var map := _map_in(defs)
+	map.forward_only = true
+	for road: RoadDef in map.roads:
+		defs.erase(road)
+	map.roads.clear()
+	for way: Array in ways:
+		var road := RoadDef.new()
+		road.id = StringName("road.test.way_%d" % map.roads.size())
+		road.from = map.nodes.filter(func(node: MapNodeDef) -> bool: return node.id == way[0])[0]
+		road.to = map.nodes.filter(func(node: MapNodeDef) -> bool: return node.id == way[1])[0]
+		road.bend = Vector2i(200, 200)
+		map.roads.append(road)
+		defs.append(road)
+	return defs
+
+
+func _map_in(defs: Array[Resource]) -> MapDef:
+	return defs.filter(func(def: Resource) -> bool: return def is MapDef)[0]

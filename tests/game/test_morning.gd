@@ -30,7 +30,7 @@ func after_all() -> void:
 
 
 func before_each() -> void:
-	Game.content = ContentDB.load_dir()
+	Game.content = OldRing.content()
 
 
 func after_each() -> void:

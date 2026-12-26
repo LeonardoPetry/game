@@ -12,13 +12,15 @@ func test_the_fixture_has_no_errors() -> void:
 	assert_eq(ContentFixture.db(ContentFixture.region_with_stop()).errors, PackedStringArray())
 
 
-# The gate is the edge of the region and has no stop (docs/prototipo.md: four
-# points).
-func test_every_point_of_the_feira_but_the_gate_has_a_stop_with_finds() -> void:
-	var map := ContentDB.load_dir().region(FEIRA).map
-	assert_null(map.entry.stop, "the gate has a stop")
-	for node: MapNodeDef in map.nodes:
-		if node != map.entry:
+# The gate is the edge of the region and the crossroads is only a choice (card #167):
+# neither has a stop.
+func test_every_point_of_the_feira_but_the_gate_and_the_crossroads_has_a_stop_with_finds() -> void:
+	var feira := ContentDB.load_dir().region(FEIRA)
+	assert_eq(feira.every_node().size(), 8)
+	for node: MapNodeDef in feira.every_node():
+		if node == feira.map.entry or node.id == &"map_node.feira.fork":
+			assert_null(node.stop, "%s has a stop" % node.id)
+		else:
 			assert_not_null(node.stop, "%s has no stop" % node.id)
 			if node.stop != null:
 				assert_gt(node.stop.finds.size(), 0, "%s has nothing to find" % node.id)
@@ -36,7 +38,7 @@ func test_every_rumor_of_the_feira_speaks_of_a_find() -> void:
 # resolution.
 func test_every_find_has_the_pixels_of_the_painting_it_lies_in() -> void:
 	var seen := 0
-	for node: MapNodeDef in ContentDB.load_dir().region(FEIRA).map.nodes:
+	for node: MapNodeDef in ContentDB.load_dir().region(FEIRA).every_node():
 		if node.stop == null:
 			continue
 		var layer := node.stop.layers[0]
@@ -93,7 +95,7 @@ func test_an_earth_out_of_the_painting_is_an_error() -> void:
 func test_every_stop_of_the_feira_has_its_earth_and_the_stage_its_ground() -> void:
 	var feira := ContentDB.load_dir().region(FEIRA)
 	assert_not_null(feira.stage.ground, "the ground is flat")
-	for node: MapNodeDef in feira.map.nodes:
+	for node: MapNodeDef in feira.every_node():
 		if node.stop != null:
 			assert_gt(node.stop.earth_height, 0.0, "%s: its earth ends in a cut" % node.stop.id)
 
