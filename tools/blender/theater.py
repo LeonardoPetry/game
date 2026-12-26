@@ -1,21 +1,25 @@
-# The Feira's mask theatre (card #184), the scripted booth
-# of stops.py with the mask Matheus generated in Tripo on 22/12 (arte/cenarios/
-# feira/originais/teatro_mascara_tripo.glb), the mask the player takes there and the
-# one lost by the road.
-# His choice, over Tripo's own booth, whose wood came out stained up close and
-# whose mouth showed its back wall (its source stays there too, unused).
+# The Feira's mask theatre: the booth Matheus generated in Tripo Pro on 26/12
+# (card #220) and the mask of 22/12 (card #184), both in arte/cenarios/feira/
+# originais/, dressed by stops.py; the mask the player takes there and the one lost
+# by the road.
+# The free plan's booth (teatro_casa_tripo.glb) stays there too, unused: its wood
+# came out stained up close.
 #
-# The weeping mask is the grinning one bent (weeping()), not a second model. Each
-# mask hangs where the scripted one did. BAND and weeping()'s heights were measured
-# on this model; a new one must be measured again. Reading it is tripo.py's.
+# The weeping mask is the grinning one bent (weeping()), not a second model. BAND,
+# weeping()'s heights and HOUSE_SCALE were measured on these models; a new one must
+# be measured again. Reading them is tripo.py's.
+# Left as it came: the booth's back, which Tripo mirrored from the front. It reads as
+# a second window, boarded up, and is hardly seen from the road.
 #
 # Run: blender --background --factory-startup --python tools/blender/theater.py
 import math
 import os
 import sys
 
+import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(__file__))
 import camp  # noqa: E402
@@ -27,6 +31,11 @@ import tripo  # noqa: E402
 # The mask is 1 tall; face_mask's is 0.28 at size 1. The band round the head goes.
 MASK, BAND = 0.3, -0.08
 SOURCE = "teatro_mascara_tripo.glb"
+HOUSE = "teatro_casa_pro_tripo.glb"
+# Metres per unit, x a little wider so that the curtain fills the mouth; then its
+# front boards go to the wall the dressing stands before.
+HOUSE_SCALE = np.array([6.8, 6.1, 6.25])
+HOUSE_AT = np.array([0.0, 0.53, 0.0])
 
 
 def mask(co):
@@ -52,6 +61,25 @@ def carved(shape, triangles=3_000):
     return face
 
 
+def house():
+    """The booth, its counter, mouth and posts where the dressing expects them."""
+    obj = tripo.read(HOUSE, 30_000, "tripo_booth", lambda co: co * HOUSE_SCALE + HOUSE_AT, size=2048)
+    obj.name = "tripo_booth_0"
+    bpy.context.view_layer.update()
+    return obj
+
+
+def boards(obj):
+    """How far out the boards come behind a mask hung at x, z: the nearest of what
+    its whole face covers, or a plank nailed across would run through it."""
+    tree = BVHTree.FromPolygons([v.co for v in obj.data.vertices], [p.vertices for p in obj.data.polygons])
+
+    def at(x, z):
+        hits = (tree.ray_cast(Vector((x + dx, -9, z + dz)), Vector((0, 1, 0)))[0] for dx in (-0.12, 0, 0.12) for dz in (-0.2, 0, 0.2))
+        return min(hit.y for hit in hits if hit)
+    return at
+
+
 def theater():
     grins, tears = [], []
 
@@ -59,10 +87,12 @@ def theater():
         dark = (len(grins) + len(tears)) % 4 == 2
         (tears if sad else grins).append((at @ Matrix.Scale(size, 4), "tripo_mask_dark" if dark else "tripo_mask_pale"))
     stops.face_mask = hang
-    k = tripo.held(stops, stops.mask_theater)
-    pieces = [c.join("red_mask_theater", k.reds), c.join("mask_theater", k.parts)]
+    k = camp.Kit("mask_theater")
+    booth = house()
+    stops.theater_dressing(k, boards(booth))
+    pieces = [c.join("red_mask_theater", k.reds), c.join("mask_theater", k.parts), booth]
     for obj in pieces:
-        camp.occlude(obj, pieces[-1], 1.1, True, 0.25)
+        camp.occlude(obj, booth, 1.1, True, 0.25)
     grin = carved(mask)
     tripo.coat("tripo_mask_dark", "tripo_mask_pale", 2)
     # The one to take is the lightest: it hangs among the others.

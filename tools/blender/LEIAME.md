@@ -115,10 +115,10 @@ As paradas da Feira usam o kit do `camp.py` e as regras do acampamento, e també
 | --- | --- |
 | `stops.py` | `ferris_wheel`, `booth`, `wagon`, `wagon_lit` e `banner_pole`, em `assets/graphics/stop/models/` |
 | `carousel.py` | `carousel.glb`: a estrutura do `stops.py` com o cavalo que o Matheus gerou no Tripo |
-| `theater.py` | `mask_theater.glb`, `lost_mask.glb` e o achado `mask.glb`, com a máscara do Tripo |
+| `theater.py` | `mask_theater.glb`, `lost_mask.glb` e o achado `mask.glb`, com a casa (card #220) e a máscara do Tripo e a cortina, a vela e o banco do `stops.py` |
 | `finds.py` | os outros achados, em `assets/graphics/finds/` |
 
-O `tripo.py` tem o que os dois modelos do Tripo dividem. Eles são exceção à regra da paleta, como as mãos: têm textura própria (`tripo_*.png`), que a cena liga à malha pelo nome (`game/stop/stop_model.gd`).
+O `tripo.py` tem o que os modelos do Tripo dividem. Eles são exceção à regra da paleta, como as mãos: têm textura própria (`tripo_*.png`), que a cena liga à malha pelo nome (`game/stop/stop_model.gd`).
 
 ```bash
 for script in stops finds carousel theater; do "$BLENDER" --background --factory-startup --python-exit-code 1 --python tools/blender/$script.py; done
