@@ -119,6 +119,25 @@ func test_the_road_s_end_hushes_them() -> void:
 	assert_false(_calls.busy())
 
 
+# Ignored, they knocked again and went off with oil (card #89): nobody was left.
+func test_whoever_was_helped_after_all_neither_calls_nor_is_the_one_who_spies() -> void:
+	_leave(B)
+	_leave(A)
+	Game.rules.state.facts.record(FactTypes.OIL_GIVEN, 0, {"visitor": A})
+	_ride()
+	assert_eq(_scares._left_behind(), B)
+	assert_eq(_scares._someone_outside(), B)
+
+
+# The crowd of a siege never got to the door, and is recorded after who did.
+func test_the_crowd_left_at_a_stop_does_not_call() -> void:
+	_leave(A)
+	Game.rules.state.facts.record(FactTypes.VISITOR_ABANDONED, 0, {"visitor": B})
+	_ride()
+	assert_eq(_scares._left_behind(), A)
+	assert_eq(_scares._someone_outside(), A)
+
+
 func test_without_a_voice_nobody_calls() -> void:
 	_leave(A)
 	_ride()

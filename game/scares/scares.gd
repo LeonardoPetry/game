@@ -10,9 +10,9 @@
 # turned away yet, someone still out there. Never the Apresentador, whom a look holds.
 # It is the same for a human and an impostor, and never while someone is at the door:
 # it would pass for a clue about them.
-# The only sound of a fright is the player's own breath: a scream and strings were
-# tried, and were not of this game (Matheus, 24/12). It stays in their body for some
-# seconds (game/sound/nerves.gd).
+# But for who calls from outside, the only sound of a fright is the player's own
+# breath: a scream and strings were tried, and were not of this game (Matheus, 24/12).
+# It stays in their body for some seconds (game/sound/nerves.gd).
 # Left out on purpose: the scares that ask something of the player (cards #200 and
 # #201), and sanity (card #25).
 class_name Scares
@@ -218,12 +218,9 @@ func _allowed() -> bool:
 # Of whoever was turned away and hides on the roof the player knows nothing: they spy
 # as if they had left, or another face would say where they are.
 func _someone_outside() -> StringName:
-	var facts := _rules.state.facts.entries()
-	for index: int in range(facts.size() - 1, -1, -1):
-		if RunRules.TURNED_AWAY.has(facts[index].type):
-			var turned := StringName(facts[index].args["visitor"])
-			if _still_out(turned) and BenchRiders.body_of(turned) != null:
-				return turned
+	for turned: StringName in _refused(_rules.state.facts.entries()):
+		if _still_out(turned) and BenchRiders.body_of(turned) != null:
+			return turned
 	var strangers := _rules.state.visitors.keys().filter(_is_outside)
 	strangers.sort()
 	return strangers[_rng_of(_rules.state.run_seed, _road).randi() % strangers.size()] if not strangers.is_empty() else NONE
@@ -234,17 +231,33 @@ func _someone_outside() -> StringName:
 func _left_behind() -> StringName:
 	var facts := _rules.state.facts.entries()
 	var roads := 0
-	for index: int in range(facts.size() - 1, -1, -1):
-		var fact := facts[index]
-		if fact.type == FactTypes.REGION_ENTERED:
-			break
-		if fact.type == FactTypes.ROAD_TAKEN:
-			roads += 1
-		elif roads == 1 and RunRules.TURNED_AWAY.has(fact.type):
-			var turned := StringName(fact.args["visitor"])
-			if _still_out(turned) and _has_voice(turned):
-				return turned
+	var from := facts.size()
+	while from > 0 and roads < 2 and facts[from - 1].type != FactTypes.REGION_ENTERED:
+		from -= 1
+		roads += int(facts[from].type == FactTypes.ROAD_TAKEN)
+	var to := facts.size() - 1
+	while to > from and facts[to].type != FactTypes.ROAD_TAKEN:
+		to -= 1
+	for turned: StringName in _refused(facts.slice(from, to + 1)):
+		if _still_out(turned) and _has_voice(turned):
+			return turned
 	return NONE
+
+
+# Whoever was refused at the door in these facts, the last one first. What counts is how
+# their last visit ended: ignored and then given oil, nobody was refused. The crowd of a
+# siege (VISITOR_ABANDONED) never came to it.
+static func _refused(facts: Array[Fact]) -> Array[StringName]:
+	var met: Array[StringName] = []
+	var refused: Array[StringName] = []
+	for index: int in range(facts.size() - 1, -1, -1):
+		if not RunRules.ENCOUNTER_ENDS.has(facts[index].type):
+			continue
+		var visitor := StringName(facts[index].args["visitor"])
+		if not met.has(visitor) and RunRules.TURNED_AWAY.has(facts[index].type):
+			refused.append(visitor)
+		met.append(visitor)
+	return refused
 
 
 # As at the door, a voice the catalog refuses is as none.
