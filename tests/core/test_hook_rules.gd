@@ -436,12 +436,22 @@ func test_a_run_saved_in_the_old_tug_goes_on() -> void:
 	var rules := _searched({})
 	rules.state.facts.record(FactTypes.HOOK_HELD, 1, {"stop": STOP, "find": TOLD, "by": RunRules.ALIVE})
 	rules.state.facts.record(FactTypes.FIND_LOST, 1, {"stop": STOP, "find": TOLD})
-	assert_eq(rules.held_by(), &"", "the rope the old tug lost is out again")
 	rules.state.facts.record(FactTypes.HOOK_HELD, 1, {"stop": STOP, "find": DARK, "by": RunRules.SNAG})
 	var again := RunRules.new(_db({}), RunSave.from_text(RunSave.to_text(rules.state)))
 	assert_eq(again.held_find(), DARK)
 	assert_true(again.submit(WindIn.new()))
 	assert_does_not_have(again.finds_to_hook(), TOLD)
+
+
+# A piece of the show lost in the old tug stays at the stop, but its rope is in.
+func test_the_rope_of_a_piece_lost_in_the_old_tug_is_in() -> void:
+	var rules := _searched({})
+	rules._content.find(TOLD).show_piece = &"page"
+	rules.state.facts.record(FactTypes.HOOK_HELD, 1, {"stop": STOP, "find": TOLD, "by": RunRules.ALIVE})
+	assert_eq(rules.held_find(), TOLD)
+	rules.state.facts.record(FactTypes.FIND_LOST, 1, {"stop": STOP, "find": TOLD})
+	assert_eq(rules.held_by(), &"")
+	assert_has(rules.finds_to_hook(), TOLD)
 
 
 func _db(numbers: Dictionary) -> ContentDB:
