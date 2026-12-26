@@ -78,7 +78,7 @@ burn = 3
 script = ExtResource("model")
 pieces = Array[ExtResource("piece")]([SubResource("Resource_piece_0")])
 lights = Array[ExtResource("light")]([SubResource("Resource_light_0"), SubResource("Resource_light_1"), SubResource("Resource_light_2")])
-flames = PackedVector3Array(0.55, 2.03, -8.25)
+flames = PackedVector3Array(0.55, 2.004, -8.25)
 clearings = PackedVector3Array(0.0, -8.5, 4.8)
 
 [resource]

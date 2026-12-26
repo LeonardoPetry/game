@@ -243,6 +243,28 @@ func test_what_waits_at_the_theater_rests_on_its_counter() -> void:
 	assert_eq(rested, 2, "the food and the medicine")
 
 
+# REGRESSÃO — review of #220: the candle kept the height of the old counter and hung
+# over the new one.
+func test_the_candle_of_the_theater_stands_on_its_counter() -> void:
+	var stop: StopDef = Game.content.stop(&"stop.feira.mask_theater")
+	var piece := _painting(stop).model.get_child(0)
+	var booth := piece.find_child("tripo_booth_0", true, false) as MeshInstance3D
+	var dressing := piece.find_child("mask_theater", true, false) as MeshInstance3D
+	var flame := stop.model.flames[0] - Vector3(stop.model.pieces[0].at.x, 0.0, stop.model.pieces[0].at.y)
+	var hit := booth.mesh.generate_triangle_mesh().intersect_ray(flame, Vector3.DOWN)
+	assert_false(hit.is_empty(), "no counter under the flame")
+	if hit.is_empty():
+		return
+	var foot := INF
+	var wick := -INF
+	for corner: Vector3 in dressing.mesh.get_faces():
+		if absf(corner.y - flame.y) < 0.5 and Vector2(corner.x - flame.x, corner.z - flame.z).length() < 0.1:
+			foot = minf(foot, corner.y)
+			wick = maxf(wick, corner.y)
+	assert_almost_eq(foot, (hit["position"] as Vector3).y, 0.01, "the dish is off the counter")
+	assert_between(flame.y - wick, 0.0, 0.08, "the flame is off the candle")
+
+
 # Mipmaps or a filter blend the tones the booth was repainted with (card #220).
 func test_the_booth_of_the_theater_wears_its_paint_whole() -> void:
 	var painting := _painting(Game.content.stop(&"stop.feira.mask_theater"))

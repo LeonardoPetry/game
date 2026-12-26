@@ -69,15 +69,22 @@ def house():
     return obj
 
 
-def boards(obj):
-    """How far out the boards come behind a mask hung at x, z: the nearest of what
-    its whole face covers, or a plank nailed across would run through it."""
+def surfaces(obj):
+    """How far out the boards come behind a mask hung at x, z (the nearest of what
+    its whole face covers, or a plank nailed across would run through it), and how
+    high the counter is under the candle."""
     tree = BVHTree.FromPolygons([v.co for v in obj.data.vertices], [p.vertices for p in obj.data.polygons])
 
     def at(x, z):
         hits = (tree.ray_cast(Vector((x + dx, -9, z + dz)), Vector((0, 1, 0)))[0] for dx in (-0.12, 0, 0.12) for dz in (-0.2, 0, 0.2))
         return min(hit.y for hit in hits if hit)
-    return at
+    return at, tree.ray_cast(Vector((*stops.CANDLE, 2.5)), Vector((0, 0, -1)))[0].z
+
+
+def copy_of(obj):
+    twin = bpy.data.objects.new(obj.name + "_twin", obj.data.copy())
+    bpy.context.scene.collection.objects.link(twin)
+    return twin
 
 
 def theater():
@@ -89,10 +96,13 @@ def theater():
     stops.face_mask = hang
     k = camp.Kit("mask_theater")
     booth = house()
-    stops.theater_dressing(k, boards(booth))
+    stops.theater_dressing(k, *surfaces(booth))
     pieces = [c.join("red_mask_theater", k.reds), c.join("mask_theater", k.parts), booth]
+    # What shades them is all of it together: the bench its own legs, too.
+    whole = c.join("whole", [copy_of(obj) for obj in pieces[1:]])
     for obj in pieces:
-        camp.occlude(obj, booth, 1.1, True, 0.25)
+        camp.occlude(obj, whole, 1.1, True, 0.25)
+    bpy.data.objects.remove(whole)
     grin = carved(mask)
     tripo.coat("tripo_mask_dark", "tripo_mask_pale", 2)
     # The one to take is the lightest: it hangs among the others.
