@@ -34,6 +34,7 @@ const SCREAM_KEY := "ui.journey.scream"
 const TAKEN_KEY := "ui.journey.taken"
 const SIEGE_KEY := "ui.journey.siege"
 const PAPER_KEY := "ui.journey.paper"
+const HELD_KEY := "ui.map.piece_holds"
 const ARM_LEFT_KEY := "ui.journey.arm_left"
 const ARM_RIGHT_KEY := "ui.journey.arm_right"
 const ROOF_KEY := "ui.journey.roof"
@@ -190,6 +191,10 @@ func _on_fact(fact: Fact) -> void:
 	if fact.type == FactTypes.ROAD_TAKEN or fact.type == FactTypes.REFUGE_RETURNED:
 		# What the wind brought stays at the stop the carriage left.
 		_waiting.erase(PAPER_KEY)
+		# Nor does the carriage stand still any more.
+		_waiting.erase(HELD_KEY)
+		if visible and text == HELD_KEY:
+			_left = minf(_left, FADE_SECONDS)
 	if fact.type == FactTypes.ROAD_TAKEN:
 		return
 	# Not the oil taken: nothing tells of it, and a word cut short would.
@@ -215,9 +220,12 @@ func _on_fact(fact: Fact) -> void:
 
 
 ## A piece of the show still to be taken here holds the carriage (card #170).
+## Pulled again and again, the rope says it once.
 func tell_held() -> void:
+	if (visible and text == HELD_KEY) or _waiting.has(HELD_KEY):
+		return
 	_stop_chatter()
-	_show("ui.map.piece_holds")
+	_show(HELD_KEY)
 
 
 ## Something comes in by the left window, or the right (card #201).

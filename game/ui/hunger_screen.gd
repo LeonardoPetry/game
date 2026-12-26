@@ -5,11 +5,16 @@ extends CenterContainer
 signal grafted
 
 const LESSON_SECONDS := 5.0
+## How long the buttons take no press as the screen comes up: a rope brings it, and the
+## second press of a quick double one would choose for the rest of the run (card #170).
+const GUARD_SECONDS := 0.4
 
 var _shown: Fact
 @onready var _rows := VBoxContainer.new()
 @onready var _scroll := ScrollContainer.new()
 var _person := ""
+# When it came up, in the engine's milliseconds.
+var _opened_at := 0
 var _lesson := 0.0
 var _warning := false
 var _offered_to: RunRules
@@ -54,6 +59,7 @@ func _refresh() -> void:
 		return
 	if due.args["expedition"] == "1":
 		_lesson = LESSON_SECONDS
+	_opened_at = Time.get_ticks_msec()
 	_draw_meals()
 
 
@@ -72,6 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func warn() -> void:
 	_warning = true
+	_opened_at = Time.get_ticks_msec()
 	_draw_meals()
 
 
@@ -88,6 +95,7 @@ func _choose() -> void:
 
 func offer_grafts() -> void:
 	_offered_to = Game.rules
+	_opened_at = Time.get_ticks_msec()
 	_clear_rows()
 	show()
 	_line(tr("graft.offer"))
@@ -164,7 +172,10 @@ func _button(copy: String, action: Callable) -> void:
 	var button := Button.new()
 	button.text = copy
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.pressed.connect(action)
+	button.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() - _opened_at >= GUARD_SECONDS * 1000.0:
+			action.call()
+	)
 	_rows.add_child(button)
 
 

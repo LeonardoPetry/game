@@ -75,11 +75,16 @@ func test_the_floor_opens_once_and_departure_asks_before_taking_food() -> void:
 	assert_true(screen.visible)
 	assert_true(Rect2(0, 0, 480, 270).encloses((screen.get_child(0) as Control).get_global_rect()))
 	(screen._rows.get_child(-1) as Button).pressed.emit()
+	assert_true(screen.visible, "answered by the press that brought the carriage back")
+	_past_the_guard(screen)
+	(screen._rows.get_child(-1) as Button).pressed.emit()
 	assert_false(screen.visible)
 	(main.get_node("Interface/Departure") as Departure).ask()
 	assert_true(screen.visible)
 	assert_eq(Game.rules.current_region(), &"")
-	assert_eq(Game.rules.state.cargo.size(), 1)
+	(screen._rows.get_child(-1) as Button).pressed.emit()
+	assert_eq(Game.rules.state.cargo.size(), 1, "given by the press on the rope")
+	_past_the_guard(screen)
 	(screen._rows.get_child(-1) as Button).pressed.emit()
 	assert_true(Game.rules.state.cargo.is_empty())
 	assert_true(Game.rules.can_set_out())
@@ -97,6 +102,7 @@ func test_hunger_names_the_loss_and_allows_changing_ones_mind() -> void:
 	var screen := HungerScreen.new()
 	add_child_autofree(screen)
 	await _frames(3)
+	_past_the_guard(screen)
 	(screen._rows.get_child(-2) as Button).pressed.emit()
 	assert_has(Game.rules.at_fire(), MOTHER)
 	(screen._rows.get_child(-2) as Button).pressed.emit()
@@ -301,3 +307,7 @@ func _send(action: StringName) -> void:
 		event.action = action
 		event.pressed = down
 		get_viewport().push_input(event)
+
+
+func _past_the_guard(screen: HungerScreen) -> void:
+	screen._opened_at = -1000

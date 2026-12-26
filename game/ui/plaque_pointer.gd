@@ -87,6 +87,4 @@ func _points_at(control: Control) -> bool:
 	if not control is Button or not get_parent().is_ancestor_of(control):
 		return false
 	var button := control as Button
-	# A flat button is no plaque: the map's place names carry a frame of their
-	# own (review of #83).
-	return not button.flat and not button.disabled and button.is_visible_in_tree() and not button.is_queued_for_deletion()
+	return not button.disabled and button.is_visible_in_tree() and not button.is_queued_for_deletion()

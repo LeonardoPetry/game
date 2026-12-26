@@ -58,18 +58,20 @@ func ask() -> void:
 	_ask_who()
 
 
+# The box and the planks take every click over them, so the button that leaves is heard
+# before they do.
+func _input(event: InputEvent) -> void:
+	if visible and event is InputEventMouseButton and event.is_action_pressed(&"leave_post"):
+		hide()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"leave_post"):
 		hide()
-	elif event.is_action_pressed(&"interact"):
-		# The project's ui_accept has no controller button (review of #54).
-		var focused := get_viewport().gui_get_focus_owner()
-		if not (focused is Button and is_ancestor_of(focused) and not (focused as Button).disabled):
-			return
-		(focused as Button).pressed.emit()
-	else:
+	elif not PlaqueInput.press_focused(self, event):
 		return
 	get_viewport().set_input_as_handled()
 

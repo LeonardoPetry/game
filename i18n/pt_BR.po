@@ -362,7 +362,7 @@ msgstr "Erguer a lanterna"
 msgid "investigation.wait.name"
 msgstr "Esperar"
 
-#. Mapa: partir do refúgio para a região mostrada no mapa.
+#. Corda da janela, no refúgio, e placa de "Quem vai?": partir para a região.
 msgid "ui.map.set_out"
 msgstr "Partir"
 
@@ -808,7 +808,7 @@ msgstr "Olhar"
 msgid "ui.prompt.wind"
 msgstr "Segure para recolher a corda"
 
-#. Mapa: fechar o mapa e voltar ao que estava.
+#. "Quem vai?" e última noite: fechar sem partir.
 msgid "ui.prompt.close"
 msgstr "Fechar"
 
@@ -1112,7 +1112,7 @@ msgstr "Não olha de cima pro menino do teatro. Ele foge."
 msgid "rumor.masked_boy.lie"
 msgstr "A voz do menino do teatro é firme. Se falhar, não abre."
 
-#. Mapa, no refúgio, depois da última expedição, no lugar de Partir: passa a última noite, e a run termina.
+#. Corda da janela, no refúgio, depois da última expedição: pede a última noite.
 msgid "ui.map.last_night"
 msgstr "Passar a noite"
 
@@ -1176,7 +1176,7 @@ msgstr "O véu está pendurado na janela."
 msgid "line.masked_boy.morning"
 msgstr "A máscara está no chão, virada para cima, sorrindo."
 
-#. Mapa, no refúgio, depois de apertar Passar a noite: o segundo aperto termina a run.
+#. Placa que confirma a última noite, pedida pela corda: a run termina.
 msgid "ui.map.end_journey"
 msgstr "Terminar a viagem"
 
@@ -1829,7 +1829,7 @@ msgstr "Gente na estrada"
 msgid "map_node.feira.fork.name"
 msgstr "Encruzilhada"
 
-#. Mapa: na última saída, a carruagem não parte sem a peça que ficou aqui.
+#. Mapa na mão, e legenda ao puxar a corda: na última saída, a carruagem não parte sem a peça que ficou aqui.
 msgid "ui.map.piece_holds"
 msgstr "A carruagem não anda. Falta uma peça aqui."
 

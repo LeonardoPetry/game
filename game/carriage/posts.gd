@@ -57,8 +57,8 @@
 # Whoever rides on the bench is asked there to keep watch on the road behind, and
 # relieved the same way (card #162): the core's (AskLookout, DismissLookout).
 #
-# Under the map (#54) nothing here answers and the cursor is the map's; the map
-# is a key, not a post, so the post is kept (docs/arquitetura.md, section 7):
+# Under the map (#54) nothing here answers; the map
+# is a thing held, not a post, so the post is kept (docs/arquitetura.md, section 7):
 # the periscope, lowered under it, comes up again when it closes, if the stop
 # is still there. Whether a post still has a use is this screen's to judge:
 # the core only keeps where the player is (the simulator does not walk).
@@ -77,6 +77,9 @@ const TAKE_LANTERN := &"lantern"
 const HANG_LANTERN := &"lantern_hook"
 const WINDOW_CLOTH := &"window_cloth"
 const LEFT_WINDOW_CLOTH := &"left_window_cloth"
+## How long the ropes answer nothing after the carriage leaves the refuge or gets there. A road taken is not undone, and the second press of a quick double
+## one, on the rope or on the plank that covered it, would take the next step unseen.
+const ROPE_REST_SECONDS := 1.0
 ## The map on its nail (card #170, map_on_nail.gd).
 const MAP := &"map"
 ## The ropes by the side windows (cards #168 and #170, window_rope.gd): all that moves the
@@ -163,6 +166,8 @@ var _looking_at_visitor := false
 # Whom the roof's lens looks at: another at the door is not theirs to see.
 var _watched := &""
 var _roof: Camera3D
+# When the carriage last left the refuge or got there, in the engine's milliseconds.
+var _ropes_since := -int(ROPE_REST_SECONDS * 1000.0)
 var _lantern_hung := false
 # At the door with nobody there, watching the road, and for how long the door has
 # been open to it.
@@ -173,6 +178,7 @@ var _peeked := 0.0
 func _ready() -> void:
 	door.approach_changed.connect(_on_door_approach)
 	Game.state_changed.connect(_on_state_changed)
+	Game.fact_recorded.connect(_on_fact)
 	eyepiece.hide()
 	_on_state_changed()
 
@@ -275,7 +281,7 @@ func use(pick: Area3D) -> bool:
 			var left := _use_of(pick) == LEFT_WINDOW_CLOTH
 			return Game.submit(UncoverWindow.new(left) if _cloth_is_down(left) else CoverWindow.new(left))
 		LEFT_ROPE, RIGHT_ROPE:
-			if not _pull_rope(_use_of(pick) == LEFT_ROPE):
+			if Time.get_ticks_msec() - _ropes_since < ROPE_REST_SECONDS * 1000.0 or not _pull_rope(_use_of(pick) == LEFT_ROPE):
 				return false
 			(pick.get_parent() as WindowRope).pull()
 			rope_pulled.emit(pick.global_position)
@@ -325,8 +331,8 @@ func can_use(pick: Area3D) -> bool:
 		WINDOW_CLOTH, LEFT_WINDOW_CLOTH:
 			return Game.rules != null
 		LEFT_ROPE, RIGHT_ROPE:
-			return not walker.seated and Game.rules != null and not Game.rules.ringmaster_waits() and not Game.rules.run_ended() \
-					and _rope_answers()
+			return not walker.seated and not walker.outside() and Game.rules != null and not Game.rules.ringmaster_waits() \
+					and not Game.rules.run_ended() and _rope_answers()
 		MAP:
 			return not walker.seated and Game.rules != null and not Game.rules.ringmaster_waits() and not Game.rules.run_ended()
 		BENCH, LOG_SEAT:
@@ -453,6 +459,11 @@ func _watch_the_road(delta: float) -> void:
 	_peeked += delta
 	if _peeked >= LOOK_AFTER and not Game.rules.watches_road():
 		Game.submit(WatchRoad.new())
+
+
+func _on_fact(fact: Fact) -> void:
+	if fact.type == FactTypes.REGION_ENTERED or fact.type == FactTypes.REFUGE_RETURNED:
+		_ropes_since = Time.get_ticks_msec()
 
 
 # The ropes answer whenever the carriage can go somewhere, or is held by what they say.

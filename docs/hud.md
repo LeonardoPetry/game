@@ -7,7 +7,7 @@
 Proposta de HUD do card #103, "feat: HUD redesenhada, só com o que serve à ação do momento". O código entrou numa PR seguinte do mesmo card (branch `feat/103-hud-codigo`), por decisão do Leonardo em 19/12, antes do OK do Matheus: o que ele mudar aqui volta para o código. A seção 11 diz o que entrou e onde o código se afastou do esboço. A seção 10 diz o que a reforma da run vai mudar.
 
 - **Esboço visual:** `arte/interface/referencia/esboco_hud_103.html` abre no navegador sem internet. São 10 pranchas desenhadas sobre quadros reais do jogo, na grade de 480×270 ampliada 3 vezes. A última prancha mostra a porta de hoje, para comparar. No canvas em que o esboço foi feito, o botão **Tweaks** de cada prancha trocava as teclas entre teclado e controle, e algumas pranchas trocavam também a situação: para onde a mira aponta, onde está a lanterna, se o gancho mira ou está preso.
-- **Escolhas do Leonardo em 19/12**, à espera do OK do Matheus: voltar ao refúgio só pelo mapa, botões próprios no controle para Deixar subir e Ignorar, soltar a corda na tecla de levantar e a fonte pixel nesta Proposta. Elas estão marcadas como **Decidido pelo Leonardo** nas seções abaixo. O resto é **Proposta**.
+- **Escolhas do Leonardo em 19/12**, à espera do OK do Matheus: voltar ao refúgio só pelo mapa (mudou no card #170: é da corda), botões próprios no controle para Deixar subir e Ignorar, soltar a corda na tecla de levantar e a fonte pixel nesta Proposta. Elas estão marcadas como **Decidido pelo Leonardo** nas seções abaixo. O resto é **Proposta**.
 - **Contratos que este documento muda:** a seção 11 de `docs/arquitetura.md` (Entrada) ganha `door_climb` e `door_ignore` na lista das intenções, e eles ganham teclas e botões novos (seção 5). A mudança entra lá como Proposta, nesta mesma PR.
 
 ## 1. A HUD de hoje
@@ -190,7 +190,7 @@ Na PR de código do mesmo card (branch `feat/103-hud-codigo`), nesta ordem:
 
 1. **A fonte,** medida no jogo (seção 7).
 2. **As teclas,** num módulo só: o nome de cada ação para o aparelho em uso, e o aparelho do último evento. As telas só perguntam a ele.
-3. **A mira** com a tecla e o verbo. A dica do mapa, que ficou no lugar dela até o card #137, está no canto de baixo à esquerda.
+3. **A mira** com a tecla e o verbo. A dica de como partir (a do mapa até o card #170, a da corda desde então) está no canto de baixo à esquerda.
 4. **A porta:** as teclas nas decisões, o motivo nas placas apagadas, Voltar ao refúgio fora, a tecla grande na disputa e o "Levantar" no canto.
 5. **A parada:** a janela, o periscópio e a escotilha sem a placa do canto.
 6. **O mapa e a pausa:** a lista dos controles e o volume no tema.

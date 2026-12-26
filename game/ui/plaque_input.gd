@@ -3,7 +3,7 @@
 # without this the buttons with no shortcut of their own are out of a
 # controller's reach.
 # Left out on purpose: the mouse, whose left click is also interact: it lands on
-# what it points at, not on what has the focus. The map (#54) has its own.
+# what it points at, not on what has the focus.
 class_name PlaqueInput
 extends RefCounted
 

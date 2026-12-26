@@ -32,8 +32,7 @@
 # Waiting (card #90, decided by Leonardo on 18/12) keeps the player quiet for
 # WAIT_SECONDS with every plaque off, while the time runs and may bring a
 # lightning; it is offered again after that, since each wait is another chance.
-# The way back to the refuge is only on the map (decided by Leonardo on 19/12,
-# card #103, docs/hud.md, section 3): at the door the moment is the visitor's.
+# The way back to the refuge is the ropes' (card #170; docs/hud.md, section 3): at the door the moment is the visitor's.
 # Walking, nothing of this screen holds the focus, or interact would press it
 # instead of what the sight points at.
 # The HUD of card #103 (docs/hud.md): the choices on the right, each with its

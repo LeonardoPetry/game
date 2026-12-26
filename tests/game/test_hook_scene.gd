@@ -60,6 +60,7 @@ func test_a_glove_before_the_road_reaches_the_reserve_at_the_wheel() -> void:
 	(_main.get_node("Interface/Departure") as Departure).ask()
 	var offer := _main.get_node("Interface/Hunger") as HungerScreen
 	assert_true(offer.visible)
+	offer.set(&"_opened_at", -1000)
 	(offer._rows.get_child(2) as Button).pressed.emit()
 	assert_eq(Game.rules.graft, ChooseGraft.GLOVE)
 	assert_eq(Game.rules.current_region(), &"region.feira", "the choice was the last thing before the road")

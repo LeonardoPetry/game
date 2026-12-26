@@ -78,6 +78,8 @@ func test_setting_out_asks_who_goes_first() -> void:
 func test_a_double_press_does_not_answer_the_question() -> void:
 	await _recruit([A])
 	_departure.ask()
+	_place(A).pressed.emit()
+	assert_eq(Game.rules.travel_place(A), ChooseTraveller.STAYS, "moved by the press that opened it")
 	_set_out().pressed.emit()
 	assert_eq(Game.rules.current_region(), &"", "it left on the second press of the same gesture")
 	assert_true(_who_goes().visible)
@@ -104,6 +106,7 @@ func test_the_question_goes_when_nobody_is_left_to_choose_for() -> void:
 func test_a_press_moves_them_on_and_comes_round() -> void:
 	await _recruit([A])
 	_departure.ask()
+	await _wait_the_guard()
 	for expected: StringName in [VisitorInstance.INSIDE, VisitorInstance.ON_STEP, ChooseTraveller.STAYS]:
 		_place(A).pressed.emit()
 		assert_eq(Game.rules.travel_place(A), expected)
@@ -116,6 +119,7 @@ func test_a_full_place_is_passed_over_and_the_room_is_told() -> void:
 	Game.content.balance().step_room = 1
 	await _recruit([A, B, C])
 	_departure.ask()
+	await _wait_the_guard()
 	_place(A).pressed.emit()
 	_place(B).pressed.emit()
 	assert_eq(Game.rules.travel_place(B), VisitorInstance.ON_STEP, "B was sent where there is no room")
@@ -146,14 +150,13 @@ func test_a_controller_reaches_every_row_and_sets_out() -> void:
 	_departure.ask()
 	assert_true(_who_goes().visible)
 	# The rows take their places before the player can press again.
-	await wait_process_frames(2)
+	await _wait_the_guard()
 	_press(&"interact")
 	assert_eq(Game.rules.travel_place(A), VisitorInstance.INSIDE)
 	_press(&"ui_down")
 	assert_true(_place(B).has_focus(), "down does not reach the next row")
 	_press(&"ui_down")
 	assert_true(_set_out().has_focus(), "down does not reach Set out")
-	await _wait_the_guard()
 	_press(&"interact")
 	assert_eq(Game.rules.current_region(), ContentFixture.REGION)
 	assert_eq(Game.rules.travellers(VisitorInstance.INSIDE), [A] as Array[StringName])

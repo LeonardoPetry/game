@@ -150,6 +150,36 @@ func test_the_plaques_leave_while_the_player_waits() -> void:
 	assert_true(focused is Button and _main.get_node("Interface/Door").is_ancestor_of(focused), "no door button took the focus back")
 
 
+# REGRESSÃO — review of #170: the screen's own ground took the click, and the mouse that
+# took the map from the nail could not hang it back.
+func test_a_click_of_the_mouse_hangs_the_map_back() -> void:
+	for index: MouseButton in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		_map().show()
+		await wait_process_frames(2)
+		await _click(Vector2(240.0, 135.0), index)
+		assert_false(_map().visible, "button %d" % index)
+
+
+# The left one never sets out by clicking beside the plank, and the right one leaves even
+# over the box, where the cursor comes up.
+func test_the_mouse_leaves_the_question_and_never_answers_it() -> void:
+	Game.submit(IgnoreVisitor.new(KNOCKER))
+	await _let_the_visitor_go()
+	Game.rules.state.visitors[KNOCKER].place = VisitorInstance.INSIDE
+	var departure := _main.get_node("Interface/Departure") as Departure
+	departure.ask()
+	await wait_process_frames(3)
+	var box := departure.get_node("%WhoGoes") as Control
+	assert_true(box.is_visible_in_tree(), "nothing to click over")
+	await wait_seconds(Departure.GUARD_SECONDS + 0.2)
+	(departure.get_node("%SetOutButton") as Button).grab_focus()
+	await _click(Vector2(20.0, 100.0))
+	assert_eq(Game.rules.current_region(), &"")
+	assert_true(departure.visible)
+	await _click(box.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	assert_false(departure.visible)
+
+
 # REGRESSÃO — card #102: once the door was empty nothing said how to go on: only walking was
 # left. Since card #170 it is the rope. Not while a use comes on its own (review of #102,
 # finding 5), and not again once a rope was pulled (card #137).
@@ -171,6 +201,13 @@ func test_the_rope_is_told_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_false(hint.visible, "the hint shows over the map")
 	_map().hide()
 	await wait_process_frames(2)
+	var lantern := _main.get_node("Interface/LanternHint") as Control
+	for language: String in ["en", "pt_BR"]:
+		TranslationServer.set_locale(language)
+		_posts().call(&"_set_lantern_in_hand", true)
+		await wait_process_frames(3)
+		assert_true(lantern.visible, "nothing to compare with")
+		assert_false(lantern.get_global_rect().intersects(hint.get_global_rect()), "%s: over the lantern's" % language)
 	assert_true(hint.visible, "taking the map is not knowing how to leave")
 	assert_true(_posts().use(_main.get_node("WorldView/World/Carriage/Cabin/LeftRope/Pick") as Area3D))
 	await wait_process_frames(2)
@@ -433,10 +470,10 @@ func _answers() -> int:
 	return count
 
 
-func _click(at: Vector2) -> void:
+func _click(at: Vector2, index := MOUSE_BUTTON_LEFT) -> void:
 	for pressed: bool in [true, false]:
 		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
+		click.button_index = index
 		click.pressed = pressed
 		click.position = at
 		click.global_position = at

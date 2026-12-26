@@ -53,11 +53,6 @@ func test_each_way_of_putting_it_away_closes_the_map() -> void:
 		assert_false(_map.visible, action)
 
 
-# A map that let the mouse through would click on the world under it.
-func test_the_open_map_catches_the_cursor() -> void:
-	assert_eq(_map.mouse_filter, Control.MOUSE_FILTER_STOP)
-
-
 func test_at_the_refuge_it_shows_the_entry() -> void:
 	await _open()
 	assert_eq(_label("RegionName").text, "region.test.name")
