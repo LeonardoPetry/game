@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapDef" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="MapDef" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://content/defs/map_def.gd" id="1_map"]
 [ext_resource type="Script" path="res://content/defs/map_node_def.gd" id="2_node_script"]
@@ -6,15 +6,16 @@
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_gate.tres" id="node_gate"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_wreck.tres" id="node_wreck"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_people.tres" id="node_people"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_turnoff.tres" id="node_turnoff"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_fork.tres" id="node_fork"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_ferris_wheel.tres" id="node_ferris_wheel"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_camp.tres" id="node_camp"]
 [ext_resource type="Resource" path="res://content/regions/feira/road_to_wreck.tres" id="road_to_wreck"]
 [ext_resource type="Resource" path="res://content/regions/feira/road_to_people.tres" id="road_to_people"]
-[ext_resource type="Resource" path="res://content/regions/feira/road_wreck_back.tres" id="road_wreck_back"]
-[ext_resource type="Resource" path="res://content/regions/feira/road_people_back.tres" id="road_people_back"]
-[ext_resource type="Resource" path="res://content/regions/feira/road_wreck_fork.tres" id="road_wreck_fork"]
-[ext_resource type="Resource" path="res://content/regions/feira/road_people_fork.tres" id="road_people_fork"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_wreck_turnoff.tres" id="road_wreck_turnoff"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_people_turnoff.tres" id="road_people_turnoff"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_turnoff_back.tres" id="road_turnoff_back"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_turnoff_fork.tres" id="road_turnoff_fork"]
 [ext_resource type="Resource" path="res://content/regions/feira/road_fork_wheel.tres" id="road_fork_wheel"]
 [ext_resource type="Resource" path="res://content/regions/feira/road_fork_camp.tres" id="road_fork_camp"]
 [ext_resource type="Resource" path="res://content/regions/feira/road_camp_wheel.tres" id="road_camp_wheel"]
@@ -24,7 +25,7 @@
 script = ExtResource("1_map")
 id = &"map.feira.second"
 entry = ExtResource("node_gate")
-nodes = Array[ExtResource("2_node_script")]([ExtResource("node_gate"), ExtResource("node_wreck"), ExtResource("node_people"), ExtResource("node_fork"), ExtResource("node_ferris_wheel"), ExtResource("node_camp")])
-roads = Array[ExtResource("3_road_script")]([ExtResource("road_to_wreck"), ExtResource("road_to_people"), ExtResource("road_wreck_back"), ExtResource("road_people_back"), ExtResource("road_wreck_fork"), ExtResource("road_people_fork"), ExtResource("road_fork_wheel"), ExtResource("road_fork_camp"), ExtResource("road_camp_wheel"), ExtResource("road_wheel_gate")])
+nodes = Array[ExtResource("2_node_script")]([ExtResource("node_gate"), ExtResource("node_wreck"), ExtResource("node_people"), ExtResource("node_turnoff"), ExtResource("node_fork"), ExtResource("node_ferris_wheel"), ExtResource("node_camp")])
+roads = Array[ExtResource("3_road_script")]([ExtResource("road_to_wreck"), ExtResource("road_to_people"), ExtResource("road_wreck_turnoff"), ExtResource("road_people_turnoff"), ExtResource("road_turnoff_back"), ExtResource("road_turnoff_fork"), ExtResource("road_fork_wheel"), ExtResource("road_fork_camp"), ExtResource("road_camp_wheel"), ExtResource("road_wheel_gate")])
 forward_only = true
 besieged = ExtResource("node_camp")

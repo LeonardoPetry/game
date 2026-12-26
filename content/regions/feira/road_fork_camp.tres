@@ -1,8 +1,73 @@
-[gd_resource type="Resource" script_class="RoadDef" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="RoadDef" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://content/defs/road_def.gd" id="1_road"]
+[ext_resource type="Script" path="res://content/defs/stop_model_def.gd" id="model"]
+[ext_resource type="Script" path="res://content/defs/stop_piece_def.gd" id="piece"]
+[ext_resource type="Script" path="res://content/defs/stop_light_def.gd" id="light"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_fork.tres" id="2_from"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_camp.tres" id="3_to"]
+[ext_resource type="AudioStream" path="res://assets/audio/siege/siege_crowd.wav" id="sound"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/crate.glb" id="model_crate"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/lamp_post.glb" id="model_lamp_post"]
+[ext_resource type="PackedScene" path="res://assets/graphics/stop/models/lost_mask.glb" id="model_lost_mask"]
+[ext_resource type="PackedScene" path="res://assets/graphics/stop/models/wagon_lit.glb" id="model_wagon_lit"]
+
+[sub_resource type="Resource" id="Resource_piece_0"]
+script = ExtResource("piece")
+model = ExtResource("model_wagon_lit")
+at = Vector2(1.8, -9.6)
+turn = 0.5
+size = 1.0
+red = 2
+
+[sub_resource type="Resource" id="Resource_piece_1"]
+script = ExtResource("piece")
+model = ExtResource("model_lost_mask")
+at = Vector2(-1.3, -7.0)
+turn = 0.3
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_2"]
+script = ExtResource("piece")
+model = ExtResource("model_lost_mask")
+at = Vector2(-2.0, -7.8)
+turn = 2.0
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_3"]
+script = ExtResource("piece")
+model = ExtResource("model_crate")
+at = Vector2(-2.4, -8.6)
+turn = 0.4
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_4"]
+script = ExtResource("piece")
+model = ExtResource("model_lamp_post")
+at = Vector2(-2.7, -9.8)
+turn = 0.4
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_light_0"]
+script = ExtResource("light")
+color = Color(1, 0.62, 0.34, 1)
+energy = 4.4
+reach = 6.5
+at = Vector3(1.1, 1.7, -8.0)
+burn = 4
+
+[sub_resource type="Resource" id="Resource_light_1"]
+script = ExtResource("light")
+color = Color(1, 0.62, 0.34, 1)
+energy = 3.4
+reach = 5.0
+at = Vector3(-2.1, 2.1, -9.6)
+burn = 0
+
+[sub_resource type="Resource" id="Resource_sign"]
+script = ExtResource("model")
+pieces = Array[ExtResource("piece")]([SubResource("Resource_piece_0"), SubResource("Resource_piece_1"), SubResource("Resource_piece_2"), SubResource("Resource_piece_3"), SubResource("Resource_piece_4")])
+lights = Array[ExtResource("light")]([SubResource("Resource_light_0"), SubResource("Resource_light_1")])
 
 [resource]
 script = ExtResource("1_road")
@@ -10,3 +75,7 @@ id = &"road.feira.fork_camp"
 from = ExtResource("2_from")
 to = ExtResource("3_to")
 bend = Vector2i(400, 225)
+length = 1
+seconds = 45
+sign_model = SubResource("Resource_sign")
+sign_sound = ExtResource("sound")

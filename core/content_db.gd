@@ -817,6 +817,12 @@ func _check_ways(map: MapDef) -> PackedStringArray:
 			problems.append("%s: no road leaves %s" % [map.id, node.id])
 		elif ways.size() > 2:
 			problems.append("%s: %s forks in more than two" % [map.id, node.id])
+		elif ways.size() == 2:
+			if node.stop != null:
+				problems.append("%s: %s forks at a stop, whose view takes a window" % [map.id, node.id])
+			for road: RoadDef in _distinct(map.roads):
+				if road.from == node and (road.sign_model == null or road.sign_model.pieces.is_empty() or road.sign_model.lights.is_empty()):
+					problems.append("%s: no window can show %s, which has no lit sign" % [map.id, road.id])
 		if node != map.entry and _comes_round(node.id, map.entry.id, out):
 			problems.append("%s: a way comes back to %s without the entry" % [map.id, node.id])
 		if node != map.entry and not (map.roads.any(func(road: RoadDef) -> bool: return road != null and road.to == node)):

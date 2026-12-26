@@ -609,6 +609,11 @@ func _aim_visitor_periscope() -> void:
 	_visitor_periscope.turn_speed = StopView.PERISCOPE_TURN_SPEED
 
 
+## The rope by a side window, pulled there (CabinPosts.rope_pulled).
+func hear_rope(at: Vector3) -> void:
+	_sounds.play(GameSounds.WINDOW_ROPE, _sounds.to_local(at))
+
+
 ## A clap of the Apresentador, this near (GameSounds.clap).
 func _on_clapped(near: float) -> void:
 	_clap_left = CLAP_SECONDS

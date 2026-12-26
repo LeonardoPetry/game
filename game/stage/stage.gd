@@ -122,6 +122,8 @@ const HORIZON := Color("#4A362C")
 ## The carriage stands where it is, whatever the ride (card #160): the road goes on
 ## from there.
 var held := false
+var _stop_clear: Array[Array] = []
+var _cross_clear: Array[Array] = []
 var _road: RoadView
 var _camp_fog: Array = []
 
@@ -196,6 +198,21 @@ func make_room(reach: float, presence: float) -> void:
 
 ## The clear ground of the stops in 3D, for the road's things to leave free.
 func keep_clear(circles: Array[Array]) -> void:
+	_stop_clear = circles
+	_clear_road()
+
+
+## Where the crossroads stand along the carriage, in metres, and the ground they need
+## (CrossroadsView, card #168).
+func cross(forks: PackedFloat32Array, circles: Array[Array]) -> void:
+	_cross_clear = circles
+	if _road != null:
+		_road.cross(forks)
+	_clear_road()
+
+
+func _clear_road() -> void:
+	var circles := _stop_clear + _cross_clear
 	if _road != null:
 		_road.keep_clear(circles)
 

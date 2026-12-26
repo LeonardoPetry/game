@@ -35,6 +35,7 @@ const STEP_WOOD := &"step_wood"
 const STEP_DIRT := &"step_dirt"
 const LANTERN_OUT := &"lantern_out"
 const CLOTH := &"cloth"
+const WINDOW_ROPE := &"window_rope"
 const PENCIL := &"pencil"
 const STEP_CLIMB := &"step_climb"
 const ROOF_STEPS := &"roof_steps"
@@ -105,6 +106,8 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/steps/dirt_6.wav"),
 	]},
 	LANTERN_OUT: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/lantern_snuffed.wav")]},
+	# The rope by a side window (card #168), with what the hook already sounds like.
+	WINDOW_ROPE: {"bus": INTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/hook/catch.wav")]},
 	CLOTH: {"bus": INTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/cabin/cloth.wav")]},
 	PENCIL: {"bus": INTERIOR, "db": -18.0, "takes": [preload("res://assets/audio/cabin/pencil.wav")]},
 	STEP_CLIMB: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/road/step_climb.wav")]},

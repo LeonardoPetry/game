@@ -1,8 +1,57 @@
-[gd_resource type="Resource" script_class="RoadDef" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="RoadDef" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://content/defs/road_def.gd" id="1_road"]
+[ext_resource type="Script" path="res://content/defs/stop_model_def.gd" id="model"]
+[ext_resource type="Script" path="res://content/defs/stop_piece_def.gd" id="piece"]
+[ext_resource type="Script" path="res://content/defs/stop_light_def.gd" id="light"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_gate.tres" id="2_from"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_wreck.tres" id="3_to"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambience/creak.wav" id="sound"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/barrel_broken.glb" id="model_barrel_broken"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/cart.glb" id="model_cart"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/debris.glb" id="model_debris"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/lamp_post.glb" id="model_lamp_post"]
+
+[sub_resource type="Resource" id="Resource_piece_0"]
+script = ExtResource("piece")
+model = ExtResource("model_debris")
+at = Vector2(-1.5, -8.0)
+turn = 0.4
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_1"]
+script = ExtResource("piece")
+model = ExtResource("model_barrel_broken")
+at = Vector2(1.9, -7.4)
+turn = 1.2
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_2"]
+script = ExtResource("piece")
+model = ExtResource("model_cart")
+at = Vector2(-0.6, -8.8)
+turn = 0.6
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_3"]
+script = ExtResource("piece")
+model = ExtResource("model_lamp_post")
+at = Vector2(-2.6, -9.6)
+turn = 0.3
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_light_0"]
+script = ExtResource("light")
+color = Color(1, 0.62, 0.34, 1)
+energy = 4.2
+reach = 5.5
+at = Vector3(-2.1, 2.2, -9.2)
+burn = 2
+
+[sub_resource type="Resource" id="Resource_sign"]
+script = ExtResource("model")
+pieces = Array[ExtResource("piece")]([SubResource("Resource_piece_0"), SubResource("Resource_piece_1"), SubResource("Resource_piece_2"), SubResource("Resource_piece_3")])
+lights = Array[ExtResource("light")]([SubResource("Resource_light_0")])
 
 [resource]
 script = ExtResource("1_road")
@@ -10,3 +59,7 @@ id = &"road.feira.to_wreck"
 from = ExtResource("2_from")
 to = ExtResource("3_to")
 bend = Vector2i(170, 310)
+length = 1
+seconds = 45
+sign_model = SubResource("Resource_sign")
+sign_sound = ExtResource("sound")

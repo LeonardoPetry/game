@@ -20,3 +20,8 @@ extends Resource
 @export_range(1, 300) var seconds: int = 45
 ## Someone always knocks on it, if anyone is left to (card #167): the way of the people.
 @export var sure_knock := false
+## What the side window shows of it from the crossroads it leaves (card #168): never a lie,
+## unlike the map's sheet may be. Measured as a stop's model is, seen from its window.
+@export var sign_model: StopModelDef
+## What is heard with it, from the same side; what makes the sound is in sight.
+@export var sign_sound: AudioStream

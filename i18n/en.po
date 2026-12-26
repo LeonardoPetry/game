@@ -1686,3 +1686,14 @@ msgstr "Crossroads"
 #. Map: on the last trip, the carriage will not leave the piece that lies here.
 msgid "ui.map.piece_holds"
 msgstr "The carriage will not move. A piece is left here."
+
+msgid "map_node.feira.turnoff.name"
+msgstr "Turnoff"
+
+#. Sight on the rope by a window, at a crossroads.
+msgid "ui.use.turn_here"
+msgstr "Turn this way"
+
+#. Sight on the rope by a window, with one way ahead.
+msgid "ui.use.move_on"
+msgstr "Move on"

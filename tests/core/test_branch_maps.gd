@@ -68,7 +68,7 @@ func test_only_forward_and_by_one_side() -> void:
 	_answer_whoever_comes(rules)
 	assert_eq(_offered(rules), [&"road.feira.wreck_camp"] as Array[StringName])
 	assert_eq(rules.roads_taken(FEIRA), [&"road.feira.to_wreck"] as Array[StringName])
-	for refused: StringName in [&"road.feira.to_wreck", &"road.feira.to_people", &"road.feira.wreck_fork", &"road.feira.gate_camp"]:
+	for refused: StringName in [&"road.feira.to_wreck", &"road.feira.to_people", &"road.feira.wreck_turnoff", &"road.feira.gate_camp"]:
 		assert_false(rules.submit(TravelRoad.new(refused)), refused)
 	assert_false(rules.submit(ReturnToRefuge.new()), "from the middle of the way")
 
@@ -81,7 +81,7 @@ func test_at_the_refuge_the_map_is_the_next_one() -> void:
 	assert_eq(rules.map_shown(FEIRA).id, &"map.feira.second")
 	assert_eq(rules.roads_taken(FEIRA), [] as Array[StringName])
 	assert_eq(rules.roads_left_behind(FEIRA), [] as Array[StringName])
-	assert_eq(rules.revealed_nodes(FEIRA).size(), 6)
+	assert_eq(rules.revealed_nodes(FEIRA).size(), 7)
 	assert_eq(rules.known_roads(FEIRA).size(), 10)
 
 
@@ -161,7 +161,9 @@ func test_the_stretch_to_the_crossroads_costs_nothing() -> void:
 		rules.state.oil = 10
 		rules.state.oil_steps = 0
 		var strain := rules.expedition_strain()
-		assert_true(rules.submit(TravelRoad.new(&"road.feira.wreck_fork")))
+		Ride.take(rules, &"road.feira.wreck_turnoff")
+		assert_eq(_offered(rules), [&"road.feira.turnoff_back", &"road.feira.turnoff_fork"] as Array[StringName])
+		assert_true(rules.submit(TravelRoad.new(&"road.feira.turnoff_fork")))
 		assert_eq(rules.state.oil, 10)
 		Ride.arrive(rules)
 		assert_eq(rules.stop_in_view(), &"")
@@ -179,7 +181,7 @@ func test_who_was_coming_knocks_at_the_crossroads() -> void:
 	var before := rules.state.facts.count(FactTypes.VISITOR_KNOCKED)
 	rules.state.pursuit.come(40 * PassTime.STEPS_PER_SECOND)
 	var behind := rules.state.pursuit.distance
-	assert_true(rules.submit(TravelRoad.new(&"road.feira.people_fork")))
+	assert_true(rules.submit(TravelRoad.new(&"road.feira.people_turnoff")))
 	assert_lte(rules.state.pursuit.distance, behind)
 	Ride.arrive(rules)
 	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), before)
@@ -244,8 +246,55 @@ func test_the_way_taken_comes_back_from_the_save() -> void:
 	Ride.take(rules, &"road.feira.to_people")
 	var back := RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
 	assert_eq(back.roads_left_behind(FEIRA), rules.roads_left_behind(FEIRA))
-	assert_true(back.roads_left_behind(FEIRA).has(&"road.feira.wreck_fork"))
-	assert_eq(_offered(back), [&"road.feira.people_back", &"road.feira.people_fork"] as Array[StringName])
+	assert_true(back.roads_left_behind(FEIRA).has(&"road.feira.wreck_turnoff"))
+	assert_eq(_offered(back), [&"road.feira.people_turnoff"] as Array[StringName])
+
+
+# Card #168: the left rope takes the road the left window shows, on every way through the
+# three maps, and never one the map would refuse.
+func test_the_ropes_take_what_their_windows_show() -> void:
+	var choices := 0
+	for trip: int in [1, 2, 3]:
+		for way: Array in _ways(trip):
+			var rules := _at_trip(trip)
+			for road: StringName in way:
+				_catch_the_pieces(rules)
+				var sides := rules.crossroads_at(rules.carriage_node())
+				var ropes := [rules.way_by(true), rules.way_by(false)]
+				if sides.is_empty():
+					assert_eq(ropes, [road, road], "one way ahead: either rope")
+				else:
+					choices += 1
+					assert_eq(ropes, sides)
+					assert_ne(sides[0], sides[1])
+					assert_has(sides, road)
+					assert_eq(rules.stop_in_view(), &"", "a stop takes the window of a choice")
+				assert_true(rules.submit(TravelRoad.new(road)))
+				assert_eq([rules.way_by(true), rules.way_by(false)], [&"", &""], "a second pull, on the way")
+				Ride.arrive(rules)
+				_answer_whoever_comes(rules)
+			assert_eq([rules.way_by(true), rules.way_by(false)], [&"", &""], "out again by the gate")
+			assert_eq(rules.crossroads_at(rules.carriage_node()), [] as Array[StringName], "the gate at the end is no choice")
+	assert_gt(choices, 10)
+
+
+# The core holds the carriage by the piece not caught, by the ropes too.
+func test_no_rope_leaves_the_piece_behind() -> void:
+	var rules := _at_trip(3, [&"rope"])
+	Ride.take(rules, &"road.feira.to_wreck")
+	_answer_whoever_comes(rules)
+	assert_true(rules.piece_holds_the_carriage())
+	assert_eq([rules.way_by(true), rules.way_by(false)], [&"", &""])
+
+
+func test_the_sides_come_back_from_the_save() -> void:
+	var rules := _at_trip(2)
+	Ride.take(rules, &"road.feira.to_people")
+	_answer_whoever_comes(rules)
+	Ride.take(rules, &"road.feira.people_turnoff")
+	var back := RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	assert_eq(back.crossroads_at(back.carriage_node()), [&"road.feira.turnoff_back", &"road.feira.turnoff_fork"] as Array[StringName])
+	assert_eq(back.way_by(true), &"road.feira.turnoff_back")
 
 
 # At the gate at the start of this expedition, with the pieces of the ones before but these.

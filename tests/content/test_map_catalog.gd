@@ -246,6 +246,21 @@ func test_a_forward_map_with_no_way_back_is_refused() -> void:
 	assert_eq(right.errors, PackedStringArray(), "a road each way between two points is two roads")
 
 
+# Card #168: the choice is made by the windows, so each road of it needs something to show
+# and no stop may stand in the way.
+func test_a_choice_is_made_away_from_the_stops_with_a_sign_each_side() -> void:
+	var ways := [[GATE, NEAR], [GATE, SIDE], [NEAR, FAR], [SIDE, FAR], [FAR, GATE]]
+	var defs := _forward(ways)
+	_map_in(defs).roads[1].sign_model = null
+	_assert_error(defs, "map.test: no window can show road.test.way_1")
+	defs = _forward(ways)
+	_map_in(defs).roads[0].sign_model.lights.clear()
+	_assert_error(defs, "map.test: no window can show road.test.way_0")
+	defs = _forward(ways)
+	_map_in(defs).entry.stop = (ContentFixture.region_with_stop().filter(func(def: Resource) -> bool: return def is StopDef)[0] as StopDef)
+	_assert_error(defs, "map.test: %s forks at a stop" % GATE)
+
+
 func test_a_forward_map_needs_its_siege_at_one_of_its_stops() -> void:
 	var ways := [[GATE, NEAR], [GATE, SIDE], [NEAR, FAR], [SIDE, FAR], [FAR, GATE]]
 	var defs := _forward(ways)
@@ -271,6 +286,9 @@ func _forward(ways: Array) -> Array[Resource]:
 		road.from = map.nodes.filter(func(node: MapNodeDef) -> bool: return node.id == way[0])[0]
 		road.to = map.nodes.filter(func(node: MapNodeDef) -> bool: return node.id == way[1])[0]
 		road.bend = Vector2i(200, 200)
+		road.sign_model = StopModelDef.new()
+		road.sign_model.pieces.append(StopPieceDef.new())
+		road.sign_model.lights.append(StopLightDef.new())
 		map.roads.append(road)
 		defs.append(road)
 	return defs

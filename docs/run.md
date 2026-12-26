@@ -47,12 +47,12 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 **Decidido:** um mapa de ramos entra no lugar do anel de cinco pontos, e o jogador escolhe o lado **na bifurcação**. O mapa deixa de abrir de qualquer lugar com a tecla M.
 
-**No código desde o card #167** (**Proposta**, como todo número e lugar daqui): três mapas feitos à mão, um por expedição. A escolha ainda é feita na folha do mapa; as janelas são o #168.
+**No código desde o card #167** (**Proposta**, como todo número e lugar daqui): três mapas feitos à mão, um por expedição. A estrada se escolhe pelas janelas (#168); a folha do mapa também escolhe, até o #170.
 
 | Expedição | Caminho |
 | --- | --- |
 | 1 | Portão → **Carroça quebrada** (os achados) ou **Gente na estrada** → Acampamento → Portão |
-| 2 | Portão → **Carroça quebrada** ou **Gente na estrada** → **volta cedo** ou **Encruzilhada** → **estrada calma**, mais longa, ou **cerco** no Acampamento → Roda-gigante → Portão |
+| 2 | Portão → **Carroça quebrada** ou **Gente na estrada** → Desvio → **volta cedo** ou Encruzilhada → **estrada calma**, mais longa, ou **cerco** no Acampamento → Roda-gigante → Portão |
 | 3 | Portão → **Carroça quebrada** ou **Gente na estrada** → Carrossel → Teatro → Portão (até o #179 fazer o fim no teatro) |
 
 - Só se anda para a frente, e o caminho deixado para trás é riscado.
@@ -63,14 +63,23 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 - Na terceira saída, a corda do gancho nunca leva o gancho embora, e a peça que segura a carruagem fica ao alcance mesmo sem óleo. Sem isso a run poderia travar ali.
 - No máximo um ícone por mapa mente. A pista da janela nunca mente.
 
-**As três opções do mapa 2** são duas bifurcações seguidas, cada uma com dois lados. O trecho até a encruzilhada não gasta óleo, não traz outra batida e não afasta o Apresentador; quem estava para bater bate lá.
+**As três opções do mapa 2** são duas bifurcações seguidas, cada uma com dois lados. O trecho até cada uma não gasta óleo, não traz outra batida e não afasta o Apresentador; quem estava para bater bate lá.
 
-### A bifurcação (**Proposta**, #168)
+### A bifurcação (**Proposta**, no código desde o card #168)
 
-1. Ao sair de uma parada, a carruagem anda alguns segundos e para.
+1. A escolha é sempre num ponto sem parada: o portão, na saída, o desvio e a encruzilhada. Da parada até lá a carruagem anda 15 s e para.
 2. Cada janela lateral mostra uma estrada, com pistas do que há nela: luz, som, marcas no chão. Todo som tem um sinal visual junto.
 3. O jogador puxa a corda ao lado da janela, e a carruagem vira para aquele lado.
 4. A carruagem espera e nunca escolhe sozinha, mas o Apresentador continua vindo.
+5. Com um caminho só pela frente, qualquer uma das duas cordas segue viagem.
+
+| Onde | Janela esquerda | Janela direita |
+| --- | --- | --- |
+| Portão | Carroça quebrada: uma carroça parada, entulho e um lampião morrendo; madeira rangendo | Gente na estrada: fogo aceso, roupa no varal e sacos; o fogo estalando |
+| Desvio | Voltar cedo: os lampiões acesos e a cerca do caminho de volta; sem som | Seguir: bandeirolas, um estandarte e uma máscara no chão, quase no escuro; sem som |
+| Encruzilhada | Estrada calma: cerca, toco e estandarte, sem lampião; sem som | Cerco: máscaras no chão, um lampião e uma carroça com alguém passando na janela; o murmúrio da multidão |
+
+As pistas usam os modelos e sons que o jogo já tem; a arte própria é o #169. O pano baixado sobre a janela as esconde.
 
 ### O mapa como item (**Proposta**, #170)
 
