@@ -94,7 +94,8 @@ func test_a_road_that_has_one_has_it_once_and_a_stop_ends_it() -> void:
 	assert_eq(_spy.doing, Doing.NOTHING, "not at once")
 	_ride_to(0.5)
 	_scares.advance(STEP)
-	assert_eq(_spy.doing, Doing.SPYING)
+	_scares.advance(Omen.WARNS)
+	assert_eq(_spy.doing, Doing.SPYING, "after the carriage creaked")
 	assert_eq(_scares.planned, Scares.NONE)
 	Game.submit(PassTime.new(Game.rules.state.road_left))
 	assert_false(Game.rules.on_road())
@@ -316,7 +317,9 @@ func test_after_a_fright_the_next_waits() -> void:
 	_face(WindowSpy.OPENING)
 	_scares.advance(Scares.REST - 1.0)
 	assert_eq(_spy.doing, Doing.NOTHING)
+	assert_false(_scares.omen.busy())
 	_scares.advance(1.1)
+	_scares.advance(Omen.WARNS)
 	assert_eq(_spy.doing, Doing.SPYING)
 
 

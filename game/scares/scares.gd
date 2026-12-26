@@ -10,7 +10,8 @@
 # turned away yet, someone still out there. Never the Apresentador, whom a look holds.
 # It is the same for a human and an impostor, and never while someone is at the door:
 # it would pass for a clue about them.
-# But for who calls from outside, the only sound of a fright is the player's own
+# But for who calls from outside and the carriage's wood, which feels what comes
+# (game/scares/omen.gd), the only sound of a fright is the player's own
 # breath: a scream and strings were tried, and were not of this game (Matheus, 24/12).
 # It stays in their body for some seconds (game/sound/nerves.gd).
 # Left out on purpose: the scares that ask something of the player (cards #200 and
@@ -58,6 +59,8 @@ var planned := NONE
 var window: WindowSpy
 var restless: RestlessRider
 var left_out := LeftOut.new()
+## What the carriage feels before a window has someone, or the door a knock.
+var omen := Omen.new()
 var lens := LensFace.new()
 
 var _rules: RunRules
@@ -68,6 +71,8 @@ var _last := NONE
 var _lens_road := 0
 var _lens_spent := false
 var _told_of_taps := false
+# The knock on its way was warned of.
+var _felt_knock := false
 var _breath := AudioStreamPlayer.new()
 
 
@@ -106,15 +111,17 @@ func advance(seconds: float) -> void:
 	var allowed := _allowed()
 	_follow_the_road()
 	var free := rest <= 0.0 and restless.doing != RestlessRider.Doing.CHANGED
-	if planned != NONE and allowed and free and _rules.road_progress() >= _when:
+	if planned != NONE and allowed and free and not omen.busy() and _rules.road_progress() >= _when:
 		match planned:
 			WINDOW:
-				window.send(_someone_outside())
+				omen.of(func() -> void: window.send(_someone_outside()))
 			RIDER:
 				restless.send(_rng_of(_rules.state.run_seed, _road))
 			CALL:
 				left_out.send(Game.content.visitor(_left_behind()).voice, hash([_rules.state.run_seed, _road]))
 		planned = NONE
+	_feel_the_knock()
+	omen.advance(seconds)
 	window.advance(seconds, allowed and _rules.on_road())
 	restless.advance(seconds, allowed and _rules.on_road())
 	left_out.advance(seconds, allowed)
@@ -125,6 +132,7 @@ func advance(seconds: float) -> void:
 ## Nothing on its way, and nobody anywhere.
 func quiet() -> void:
 	planned = NONE
+	omen.call_off()
 	window.quiet()
 	restless.quiet()
 	left_out.quiet()
@@ -157,6 +165,7 @@ func _meet_run() -> void:
 	_riding = false
 	_last = NONE
 	_lens_spent = false
+	_felt_knock = false
 	if _rules != null:
 		# Whatever a run picked up on the road had there is behind it.
 		_road = _roads()
@@ -167,6 +176,8 @@ func _meet_run() -> void:
 # A road begins, or ends with whoever nobody saw.
 func _follow_the_road() -> void:
 	if not _rules.on_road():
+		# Whoever was on the way to a window does not come to a stop.
+		omen.forget()
 		_riding = false
 		planned = NONE
 		if window.doing != WindowSpy.Doing.LEAVING:
@@ -185,6 +196,17 @@ func _follow_the_road() -> void:
 		_last = NONE
 	# Another number than the kind's, or it would say which comes.
 	_when = _rng_of(_rules.state.run_seed, -_road).randf_range(WHEN.x, WHEN.y)
+
+
+# As with whoever spies: some seconds before, and the same whoever it is.
+func _feel_the_knock() -> void:
+	var left := _rules.seconds_to_knock()
+	if left > Omen.WARNS:
+		_felt_knock = false
+	elif not _felt_knock and _rules.state.region != &"" and not nerves.at_door():
+		_felt_knock = true
+		if left >= Omen.LEAST:
+			omen.of()
 
 
 # The lens is raised at a stop, whoever may be on the roof: once a run.

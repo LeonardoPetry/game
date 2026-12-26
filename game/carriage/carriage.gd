@@ -252,6 +252,12 @@ const CLAP_DUSTS := 4
 ## hard each shakes it, against a calm knock's.
 const SIEGE_BANG_EVERY := 1.1
 const SIEGE_BANG_STRENGTH := 1.6
+## How low the wood creaks before something comes, how loud, and how hard it takes the
+## flame and the door (card #203).
+const CREAK_PITCH := 0.55
+const CREAK_DB := 7.0
+const CREAK_GUST := 0.9
+const CREAK_SHAKE := 0.5
 ## How far each bang of the siege jolts the cabin sideways, in metres.
 const SIEGE_JOLT := 0.012
 ## How far down the lantern in hand goes while the map is open, in metres.
@@ -385,6 +391,7 @@ var _pushed := false
 @onready var _furniture: Array[AABB] = _furniture_boxes()
 @onready var _bench_riders: BenchRiders = $BenchRiders
 @onready var _way_in: WayInDark = $WayInDark
+@onready var _sounds: GameSounds = $Sounds
 @onready var _spots: Dictionary[StringName, Node3D] = {
 	RunState.POST_DOOR: %DoorSpot,
 	RunState.POST_WINDOW: %WindowSpot,
@@ -395,6 +402,7 @@ var _pushed := false
 
 func _ready() -> void:
 	$Cabin.add_child(CabinGrafts.new())
+	($Scares as Scares).omen.creaked.connect(creak)
 	# The glass and the roof would shut the light in: the shadows of the cabin
 	# are the walls', the door's and the bench's, cast by this light. The fist
 	# too: over the flame, it threw a blot across the ceiling. And the right
@@ -547,6 +555,20 @@ func door_swing() -> float:
 	if watching_road and _shown_visitor == &"":
 		return ROAD_ANGLE
 	return GAP_ANGLE if _gap_open else 0.0
+
+
+## The carriage feels something on its way (card #203): its wood creaks low, from here,
+## dust falls and the flame shrinks. A knock already shaking it harder goes on.
+func creak(index: int, at: Vector3) -> void:
+	var player := _sounds.play(GameSounds.ROOF_LEAN, at, CREAK_DB) as AudioStreamPlayer3D
+	player.pitch_scale = CREAK_PITCH + 0.05 * index
+	_flicker.blow(CREAK_GUST)
+	if knock_shaking() and _knock_strength > CREAK_SHAKE:
+		return
+	_knock_strength = CREAK_SHAKE
+	_siege_bang = false
+	_shaking = KNOCK_SECONDS
+	_dust.restart()
 
 
 ## Whether a knock is shaking the door now.

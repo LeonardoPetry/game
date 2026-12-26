@@ -892,6 +892,14 @@ func road_progress() -> float:
 	return 1.0 - state.road_left / float(state.road_steps) if on_road() else 0.0
 
 
+## The seconds left until whoever is on the way knocks, or INF with nobody on it. The
+## carriage feels them come (card #203); no screen says it in so many words.
+func seconds_to_knock() -> float:
+	if state.next_knock == RunState.NO_KNOCK:
+		return INF
+	return maxi(state.next_knock - state.time_of_day, 0) / float(PassTime.STEPS_PER_SECOND)
+
+
 ## The stop outside: where the carriage stands or, on a road, the one it is
 ## riding to, which comes into view before anything can be done there. Only for
 ## the screen that shows it; every rule asks current_stop.
