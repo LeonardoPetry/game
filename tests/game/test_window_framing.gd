@@ -189,6 +189,9 @@ func test_the_window_s_post_shows_what_hangs_on_the_stops_in_3d() -> void:
 # REGRESSÃO — card #212: with two on the step the second stood before the page, from
 # the window's post and for who looks out on foot. From the window's front edge the
 # first one, an arm away, hides whatever is behind them: a step back shows it.
+# Every stop's page since card #222: only the camp's was looked at, and the wreck's went
+# behind the second. The wreck's candles too, which only the lantern shows: behind the
+# first, the oil was spent on nothing.
 func test_nobody_on_the_step_stands_before_the_page() -> void:
 	_sit_at_the_window()
 	var eyes: Array[Vector3] = [_walker.eyes.global_position]
@@ -197,14 +200,15 @@ func test_nobody_on_the_step_stands_before_the_page() -> void:
 	var checked := 0
 	for stop: StopDef in _stops():
 		for entry: StopFindDef in stop.finds:
-			if entry.trade == null or stop.model == null:
+			var spends_oil := stop.id == &"stop.feira.wreck" and entry.find.id == &"find.candles"
+			if stop.model == null or not (entry.trade != null or entry.find.blown or spends_oil):
 				continue
 			checked += 1
 			for from: Vector3 in eyes:
 				for visitor: VisitorDef in _faces():
 					for spot: Vector3 in StepRiders.SPOTS:
-						assert_false(_before(visitor, spot, from, _solid_point(stop, entry, 0.0)), "%s at %s hides it from %s" % [visitor.id, spot, from])
-	assert_gt(checked, 0)
+						assert_false(_before(visitor, spot, from, _solid_point(stop, entry, 0.0)), "%s at %s hides %s, %s from %s" % [visitor.id, spot, stop.id, entry.find.id, from])
+	assert_gt(checked, 3, "the three pages and the candles")
 
 
 # REGRESSÃO — review of #212: moved away from the page, the second one stood behind
