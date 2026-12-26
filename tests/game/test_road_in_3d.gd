@@ -216,7 +216,7 @@ func test_the_aim_calls_whoever_it_is_nearest_to() -> void:
 			assert_eq(crowd.named_at(from, -figure.global_basis.z), id, "%s, %.2f off its middle" % [id, off])
 
 
-# The food hung before the wall, under the counter, with nothing below it (card #220).
+# REGRESSÃO: the food hung before the wall, under the counter, with nothing below it (card #220).
 func test_what_waits_at_the_theater_rests_on_its_counter() -> void:
 	var stop: StopDef = Game.content.stop(&"stop.feira.mask_theater")
 	var painting := _painting(stop)
@@ -239,7 +239,7 @@ func test_what_waits_at_the_theater_rests_on_its_counter() -> void:
 		assert_false(hit.is_empty(), "%s has nothing under it" % entry.find.id)
 		if not hit.is_empty():
 			var top: Vector3 = from_view.affine_inverse() * (hit["position"] as Vector3)
-			assert_almost_eq(bottom, top.y, 0.06, "%s is off the counter" % entry.find.id)
+			assert_almost_eq(bottom, top.y, 0.03, "%s is off the counter" % entry.find.id)
 	assert_eq(rested, 2, "the food and the medicine")
 
 
