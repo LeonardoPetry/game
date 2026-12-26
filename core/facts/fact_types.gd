@@ -144,6 +144,12 @@ const RINGMASTER_REACHED := &"ringmaster_reached"
 ## keeps who he has. Args: visitor, place (where they rode: VisitorInstance.INSIDE
 ## or ON_STEP). The expedition is told by the region_entered before it.
 const RINGMASTER_TOOK := &"ringmaster_took"
+## The player asked one who rides inside to keep watch on the road behind (card
+## #162). Args: visitor.
+const LOOKOUT_ASKED := &"lookout_asked"
+## Whoever keeps watch told what they saw, right or wrong, now or a while ago: the
+## log does not say which. Args: visitor, sight (one of Lookout.SIGHTS).
+const LOOKOUT_TOLD := &"lookout_told"
 
 ## On the last night (card #50), an impostor who sat at the refuge's fire is
 ## gone, and the morning shows what they were. Args: visitor.
@@ -177,7 +183,7 @@ const ALL: Array[StringName] = [
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
 	STOWAWAY_CLIMBED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
-	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
+	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -228,6 +234,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	RINGMASTER_BOW_ENDED: [],
 	RINGMASTER_REACHED: [],
 	RINGMASTER_TOOK: ["visitor", "place"],
+	LOOKOUT_ASKED: ["visitor"],
+	LOOKOUT_TOLD: ["visitor", "sight"],
 	IMPOSTOR_REVEALED: ["visitor"],
 	VISITOR_TAKEN: ["visitor", "by"],
 	RUN_ENDED: ["ending"],

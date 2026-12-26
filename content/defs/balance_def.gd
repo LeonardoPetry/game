@@ -189,6 +189,24 @@ extends Resource
 @export_range(0.1, 600.0) var pursuit_rest_least: float = 30.0
 @export_range(0.1, 600.0) var pursuit_rest_most: float = 45.0
 
+@export_group("Lookout")
+## The one who rides inside and keeps watch on the road behind (card #162; every
+## number here is a Proposta for the playtest). The chance that a look is told
+## wrong: a human's, and an impostor's, which is higher. Near enough that no error,
+## nor all of an expedition's, says which they are (simulation/lookout_simulator.gd).
+@export_range(0.0, 1.0) var lookout_wrong_human: float = 0.2
+@export_range(0.0, 1.0) var lookout_wrong_impostor: float = 0.35
+## The chance that a look is told late, the same for both, and how late.
+@export_range(0.0, 1.0) var lookout_late: float = 0.25
+@export_range(0.1, 60.0) var lookout_late_seconds: float = 8.0
+## Seconds from being asked, or from the road coming clear, to the first look, and
+## from one word to the next look, drawn between these two.
+@export_range(0.1, 60.0) var lookout_first_seconds: float = 5.0
+@export_range(0.1, 600.0) var lookout_least: float = 35.0
+@export_range(0.1, 600.0) var lookout_most: float = 60.0
+## How far behind he is, at most, for them to say he is near.
+@export_range(0.1, 600.0) var lookout_near_seconds: float = 25.0
+
 @export_group("Siege")
 ## How much faster the time wears the patience during the Feira's siege (card
 ## #49), of the one at the door and of those waiting in the crowd: each second

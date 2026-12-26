@@ -322,6 +322,12 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_key(visitor_def.id, key, translation))
 		if visitor_def.bench_line_key != "":
 			problems.append_array(_check_key(visitor_def.id, visitor_def.bench_line_key, translation))
+		if visitor_def.lookout_keys().any(func(key: String) -> bool: return key != ""):
+			if not visitor_def.can_keep_watch():
+				problems.append("%s: a visitor has all four words of the watch or none" % visitor_def.id)
+			for key: String in visitor_def.lookout_keys():
+				if key != "":
+					problems.append_array(_check_key(visitor_def.id, key, translation))
 		if visitor_def.morning_key != "":
 			problems.append_array(_check_key(visitor_def.id, visitor_def.morning_key, translation))
 		for key: String in visitor_def.fire_lines:
@@ -410,6 +416,7 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		if numbers.noise_least <= 0.0 or numbers.noise_least > numbers.noise_most:
 			problems.append("%s: the stowaway's noises must come between least and most seconds" % numbers.id)
 		problems.append_array(_check_pursuit(numbers))
+		problems.append_array(_check_lookout(numbers))
 	elif def is PortraitDef:
 		problems.append_array(check_portrait(def as PortraitDef))
 	elif def is RegionDef:
@@ -957,6 +964,20 @@ static func _resource_paths(root: String) -> PackedStringArray:
 		elif entry.ends_with(".tres") or entry.ends_with(".res"):
 			paths.append(root.path_join(entry))
 	return paths
+
+
+static func _check_lookout(numbers: BalanceDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	# One who never errs, or always does, would be known by a single word.
+	if numbers.lookout_wrong_human <= 0.0 or numbers.lookout_wrong_human > numbers.lookout_wrong_impostor or numbers.lookout_wrong_impostor >= 1.0:
+		problems.append("%s: who keeps watch must err sometimes, an impostor no less than a human" % numbers.id)
+	if numbers.lookout_late < 0.0 or numbers.lookout_late > 1.0 or numbers.lookout_late_seconds <= 0.0 or numbers.lookout_first_seconds <= 0.0:
+		problems.append("%s: a look out must take a while, and be late by a chance" % numbers.id)
+	if numbers.lookout_least <= 0.0 or numbers.lookout_least > numbers.lookout_most:
+		problems.append("%s: who keeps watch must look between least and most seconds" % numbers.id)
+	if numbers.lookout_near_seconds <= 0.0:
+		problems.append("%s: near must be some way behind" % numbers.id)
+	return problems
 
 
 static func _check_pursuit(numbers: BalanceDef) -> PackedStringArray:

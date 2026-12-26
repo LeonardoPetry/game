@@ -34,7 +34,8 @@ extends RefCounted
 ## 19: he may wait at the carriage to be given someone (#160), and the end of a run
 ## says which ending it was (#180).
 ## 20: how far round the carousel is (#175).
-const SAVE_VERSION := 20
+## 21: who keeps watch on the road behind, and their generator (#162).
+const SAVE_VERSION := 21
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -147,6 +148,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_18_to_19(run)
 	if version < 20:
 		run = _from_19_to_20(run)
+	if version < 21:
+		run = _from_20_to_21(run)
 	return run
 
 
@@ -432,6 +435,17 @@ static func _from_19_to_20(run: Variant) -> Variant:
 	return run
 
 
+# Version 20 came before the watch on the road behind (card #162): nobody is at it,
+# and the generator starts as a new run of the same seed would have it.
+static func _from_20_to_21(run: Variant) -> Variant:
+	if not run is Dictionary:
+		return run
+	if run.get("rngs") is Dictionary and run.get("run_seed") is int:
+		run["rngs"][String(RunRngs.LOOKOUT)] = RunRngs.fresh_state(run["run_seed"], RunRngs.LOOKOUT)
+	run["lookout"] = Lookout.new().to_dict()
+	return run
+
+
 static func _is_run(run: Variant) -> bool:
 	if not run is Dictionary:
 		return false
@@ -474,6 +488,8 @@ static func _is_run(run: Variant) -> bool:
 	if data["time_of_day"] > MOST_TIME_OF_DAY:
 		return false
 	if not _is_count(data.get("watching_steps")) or not _is_pursuit(data):
+		return false
+	if not _is_lookout(data):
 		return false
 	if not _is_count(data.get("turn_steps")) or data["turn_steps"] > MOST_TIME_OF_DAY:
 		return false
@@ -525,6 +541,8 @@ static func _is_run(run: Variant) -> bool:
 		for key: String in carried:
 			if not (args.get(key) is String or args.get(key) is StringName):
 				return false
+		if type == FactTypes.LOOKOUT_TOLD and not Lookout.SIGHTS.has(StringName(args["sight"])):
+			return false
 		if type == FactTypes.RUN_ENDED and not FactTypes.ENDINGS.has(StringName(args["ending"])):
 			return false
 	return true
@@ -551,6 +569,25 @@ static func _is_road(data: Dictionary) -> bool:
 static func _stands_still(data: Dictionary) -> bool:
 	var pursuit: Variant = data.get("pursuit")
 	return pursuit is Dictionary and pursuit.get("phase") == String(Pursuit.TAKING)
+
+
+# Nobody at the watch, or one of the run who rides inside, out in a region, with
+# time left to the next look, unless the run stands still. What was seen belongs to
+# someone; the time runs on without anybody.
+static func _is_lookout(data: Dictionary) -> bool:
+	var lookout: Variant = data.get("lookout")
+	if not (lookout is Dictionary and _has_strings(lookout, ["visitor", "saw"]) and _is_count(lookout.get("left"))):
+		return false
+	if lookout["left"] > MOST_TIME_OF_DAY or (lookout["saw"] != "" and not Lookout.SIGHTS.has(StringName(lookout["saw"]))):
+		return false
+	if data["region"] == "":
+		return lookout["visitor"] == "" and lookout["left"] == 0 and lookout["saw"] == ""
+	if lookout["visitor"] == "":
+		return lookout["saw"] == ""
+	var visitor: Variant = data["visitors"].get(lookout["visitor"])
+	if visitor == null or visitor["place"] != String(VisitorInstance.INSIDE):
+		return false
+	return lookout["left"] > 0 or _stands_still(data)
 
 
 # Nobody behind the carriage, or the Apresentador out in a region with a way still

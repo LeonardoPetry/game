@@ -57,6 +57,15 @@ static func visitor(id: StringName, impostor_chance: float = 0.5) -> VisitorDef:
 	return def
 
 
+# What they say as they keep watch on the road behind (card #162).
+static func with_lookout(def: VisitorDef) -> VisitorDef:
+	def.lookout_answer_key = "%s.lookout.answer" % def.id
+	def.lookout_nobody_key = "%s.lookout.nobody" % def.id
+	def.lookout_someone_key = "%s.lookout.someone" % def.id
+	def.lookout_near_key = "%s.lookout.near" % def.id
+	return def
+
+
 # What the others tell of them at the refuge's fire (card #130).
 static func with_rumors(def: VisitorDef) -> VisitorDef:
 	def.quirk_rumor_key = "%s.quirk" % def.id
@@ -380,7 +389,7 @@ static func db(defs: Array[Resource]) -> ContentDB:
 			translation.add_message((def as VisitorDef).name_key, "nome")
 			translation.add_message((def as VisitorDef).held_line_key, "fala")
 			var told := def as VisitorDef
-			for key: String in told.fire_lines + [told.morning_key, told.quirk_rumor_key, told.sore_rumor_key, told.lie_rumor_key]:
+			for key: String in told.fire_lines + told.lookout_keys() + [told.morning_key, told.quirk_rumor_key, told.sore_rumor_key, told.lie_rumor_key]:
 				if key != "":
 					translation.add_message(key, "fala")
 			add_dialogue_keys(def as VisitorDef, translation)
