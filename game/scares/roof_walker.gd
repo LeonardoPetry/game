@@ -74,6 +74,10 @@ var _told := false
 var _time := 0.0
 var _seen := 0.0
 var _lid := Node3D.new()
+# The hatch as it is modelled, which it is while shut, and what is left of it open.
+var _hatch: MeshInstance3D
+var _whole: Mesh
+var _frame := ArrayMesh.new()
 var _night := MeshInstance3D.new()
 var _dust: CPUParticles3D
 var _glow := WindowSpy.glow()
@@ -273,6 +277,8 @@ func _shed_dust(at: Vector3) -> void:
 func _set_lid() -> void:
 	# Shut, it has nothing to hide, and the hook opens this hatch at a stop.
 	_night.visible = open > 0.0
+	_lid.visible = open > 0.0
+	_hatch.mesh = _frame if open > 0.0 else _whole
 	var quiver := 0.012 * sin(_time * 31.0) if doing == Doing.SHOVING and open > 0.0 else 0.0
 	_lid.rotation.x = pow(maxf(open + quiver, 0.0), 1.8) * OPEN_ANGLE
 
@@ -280,7 +286,8 @@ func _set_lid() -> void:
 # The triangles inside the frame go to a mesh of their own, hinged where the model has
 # its hinges.
 func _cut(whole: MeshInstance3D) -> void:
-	var frame := ArrayMesh.new()
+	_hatch = whole
+	_whole = whole.mesh
 	var lid := ArrayMesh.new()
 	for surface: int in whole.mesh.get_surface_count():
 		var arrays := whole.mesh.surface_get_arrays(surface)
@@ -294,7 +301,7 @@ func _cut(whole: MeshInstance3D) -> void:
 			if parts[part].is_empty():
 				continue
 			arrays[Mesh.ARRAY_INDEX] = parts[part]
-			var to: ArrayMesh = lid if part == 1 else frame
+			var to: ArrayMesh = lid if part == 1 else _frame
 			to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			to.surface_set_material(to.get_surface_count() - 1, whole.get_active_material(surface))
 	var hinge := Vector3(0.0, 0.0, LID)
@@ -305,4 +312,4 @@ func _cut(whole: MeshInstance3D) -> void:
 	_lid.add_child(leaf)
 	_lid.position = HATCH + hinge
 	add_child(_lid)
-	whole.mesh = frame
+	_lid.visible = false

@@ -52,6 +52,7 @@ func after_each() -> void:
 
 
 func test_left_alone_they_come_in_and_put_the_light_out() -> void:
+	var hatch := _carriage.get_node("Cabin/Hatch").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	watch_signals(_scares)
 	assert_true(Game.rules.lantern_burns())
 	_roof.send(SPY)
@@ -61,12 +62,15 @@ func test_left_alone_they_come_in_and_put_the_light_out() -> void:
 	assert_signal_not_emitted(_scares, "hatch_forced")
 	assert_between(_seconds_until(Doing.HANGING, 30.0), 5.0, 14.0, "time to cross the cabin")
 	assert_signal_emit_count(_scares, "hatch_forced", 1)
+	assert_eq(hatch.mesh, _roof._frame, "with the lid off it")
+	assert_true(_roof._lid.visible)
 	assert_not_null(_roof._face)
 	assert_false(Game.rules.lantern_burns())
 	assert_true(_scares._breath.playing)
 	assert_true(_run_until(Doing.NOTHING, 30.0))
 	assert_null(_roof._face)
 	assert_eq(_roof._lid.rotation.x, 0.0, "the lid is shut again")
+	assert_eq(hatch.mesh, _roof._whole, "and the hatch is the model's")
 	assert_false(_roof._night.visible)
 
 
@@ -216,17 +220,17 @@ func test_with_a_stowaway_nobody_else_walks_up_there() -> void:
 
 func test_the_lid_and_the_frame_are_all_of_the_hatch() -> void:
 	var leaf := _roof._lid.get_child(0) as MeshInstance3D
-	var frame := _carriage.get_node("Cabin/Hatch").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var frame := _roof._frame
 	var whole := (load("res://assets/graphics/cabin/hatch.glb") as PackedScene).instantiate()
 	var model := whole.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	assert_gt(leaf.mesh.get_faces().size(), 0)
-	assert_gt(frame.mesh.get_faces().size(), 0)
-	assert_eq(leaf.mesh.get_faces().size() + frame.mesh.get_faces().size(), model.mesh.get_faces().size())
+	assert_gt(frame.get_faces().size(), 0)
+	assert_eq(leaf.mesh.get_faces().size() + frame.get_faces().size(), model.mesh.get_faces().size())
 	# The frame stays whole: its inner faces are a hair from the planks.
 	for surface: int in model.mesh.get_surface_count():
 		if model.mesh.surface_get_material(surface).resource_name.contains("frame"):
 			var all := model.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array
-			assert_eq((frame.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), all.size())
+			assert_eq((frame.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), all.size())
 			whole.set_meta(&"checked", true)
 	assert_true(whole.has_meta(&"checked"), "the model has a frame")
 	whole.free()
