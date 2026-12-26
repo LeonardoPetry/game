@@ -37,7 +37,8 @@ extends RefCounted
 ## 21: who keeps watch on the road behind, and their generator (#162).
 ## 22: cargo and an unresolved full hold (#177).
 ## 23: the generator of the copies (#196).
-const SAVE_VERSION := 23
+## 24: the generator of the impostor who does not know (#196).
+const SAVE_VERSION := 24
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -157,6 +158,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run["incoming"] = {}
 	if version < 23:
 		run = _from_22_to_23(run)
+	if version < 24:
+		run = _from_23_to_24(run)
 	return run
 
 
@@ -461,6 +464,13 @@ static func _from_22_to_23(run: Variant) -> Variant:
 	return run
 
 
+# Version 23 came before the impostor who does not know (card #196): the same.
+static func _from_23_to_24(run: Variant) -> Variant:
+	if run is Dictionary and run.get("rngs") is Dictionary and run.get("run_seed") is int:
+		run["rngs"][String(RunRngs.UNAWARE)] = RunRngs.fresh_state(run["run_seed"], RunRngs.UNAWARE)
+	return run
+
+
 static func _is_cargo(item: Variant) -> bool:
 	return item is Dictionary and _has_strings(item, ["find", "stop", "owner"]) \
 			and item["find"].begins_with("find.") and item["stop"] != ""
@@ -613,6 +623,8 @@ static func _is_run(run: Variant) -> bool:
 						return false
 					hungry = false
 		if type == FactTypes.LOOKOUT_TOLD and not Lookout.SIGHTS.has(StringName(args["sight"])):
+			return false
+		if type == FactTypes.NIGHT_DECIDED and not [DecideNight.STAYS, DecideNight.GOES].has(StringName(args["choice"])):
 			return false
 		if type == FactTypes.RUN_ENDED and not FactTypes.ENDINGS.has(StringName(args["ending"])):
 			return false

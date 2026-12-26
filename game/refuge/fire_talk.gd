@@ -1,9 +1,9 @@
 # What a recruit says at the refuge's fire (card #133; docs/visitantes.md, "Na
 # fogueira"): the player aims at them, presses interact, and one line is spelled
 # low on the screen with their name and their murmur. Pressing again completes
-# the line, then brings the next one, round and round (VisitorDef.fire_lines).
+# the line, then brings the next one, round and round (RunRules.fire_lines).
 # The lines are the same for a human and an impostor, and tell nothing that the
-# door made the player work for. Before them, once for each return to the refuge,
+# door made the player work for, but for the impostor who does not know (card #196). Before them, once for each return to the refuge,
 # comes a rumor about somebody who may still knock (card #130), which the core
 # picks and may be a lie (RunRules.fire_rumor); after all the lines it comes again.
 # No rule reads what was said and nothing is saved: the talk is only this screen's.
@@ -32,6 +32,8 @@ var _speaker := &""
 var _elapsed := 0.0
 # The next line of each one, in the run it was counted in.
 var _next: Dictionary[StringName, int] = {}
+# What each one had to say at their last word: with something new, they start over.
+var _lines: Dictionary[StringName, Array] = {}
 # The expeditions left when each one last told a rumor, which is a new one at
 # each return, and the lines said since.
 var _rumor_at: Dictionary[StringName, int] = {}
@@ -82,7 +84,7 @@ func advance(seconds: float) -> void:
 
 func _on_talked(visitor_id: StringName) -> void:
 	var def := Game.content.visitor(visitor_id) if Game.content != null else null
-	if def == null or def.fire_lines.is_empty():
+	if def == null or Game.rules == null or Game.rules.fire_lines(visitor_id).is_empty():
 		return
 	if visible and _speaker == visitor_id and _line.visible_ratio < 1.0:
 		_elapsed = _spelling_seconds()
@@ -92,6 +94,7 @@ func _on_talked(visitor_id: StringName) -> void:
 	if _run != Game.rules:
 		_run = Game.rules
 		_next.clear()
+		_lines.clear()
 		_rumor_at.clear()
 		_since_rumor.clear()
 	_speaker = visitor_id
@@ -110,16 +113,20 @@ func _on_talked(visitor_id: StringName) -> void:
 # The rumor first when there is a new one, then the lines from where they were, and
 # the rumor again after all of them, for whoever missed it.
 func _next_line(def: VisitorDef) -> String:
+	var lines := Game.rules.fire_lines(def.id)
+	if _lines.get(def.id, lines) != lines:
+		_next.erase(def.id)
+	_lines[def.id] = lines
 	var rumor := Game.rules.fire_rumor(def.id)
 	var since: int = _since_rumor.get(def.id, 0)
-	if rumor != "" and (_rumor_at.get(def.id, -1) != Game.rules.expeditions_left() or since >= def.fire_lines.size()):
+	if rumor != "" and (_rumor_at.get(def.id, -1) != Game.rules.expeditions_left() or since >= lines.size()):
 		_rumor_at[def.id] = Game.rules.expeditions_left()
 		_since_rumor[def.id] = 0
 		return rumor
 	_since_rumor[def.id] = since + 1
 	var turn: int = _next.get(def.id, 0)
 	_next[def.id] = turn + 1
-	return def.fire_lines[turn % def.fire_lines.size()]
+	return lines[turn % lines.size()]
 
 
 # Whoever spoke is left behind as the carriage rides off, or with their run.

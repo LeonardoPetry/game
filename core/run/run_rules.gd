@@ -36,6 +36,11 @@ const FLAME_LOW := &"low"
 const FLAME_DYING := &"dying"
 const FLAME_OUT := &"out"
 
+## What the impostor who does not know says at the fire (card #196), the same for
+## whoever it is: as they notice, and before the last night.
+const NOTICES_KEYS: Array[String] = ["line.unaware.cold", "line.unaware.breath"]
+const ASKS_KEY := "line.unaware.asks"
+
 ## The facts that end an encounter at the door (encounter_end).
 const ENCOUNTER_ENDS: Array[StringName] = [
 	FactTypes.DOOR_OPENED, FactTypes.VISITOR_CLIMBED, FactTypes.DOOR_HELD,
@@ -288,6 +293,8 @@ func submit(command: Command) -> bool:
 		applied = _call_stowaway((command as CallStowaway).visitor_id)
 	elif command is ChooseTraveller:
 		applied = _choose_traveller((command as ChooseTraveller).visitor_id, (command as ChooseTraveller).place)
+	elif command is DecideNight:
+		applied = _decide_night((command as DecideNight).visitor_id, (command as DecideNight).choice)
 	elif command is SpendLastNight:
 		applied = _spend_last_night()
 	else:
@@ -421,7 +428,48 @@ func fire_rumor(teller: StringName) -> String:
 	# save has, waits with none, and starts with the mania all the same.
 	if returns_since_in > 0 and returns_since_in % 2 == 0:
 		return about.sore_rumor_key
-	return about.lie_rumor_key if state.visitors[teller].nature == VisitorInstance.IMPOSTOR else about.quirk_rumor_key
+	return about.lie_rumor_key if _harmful(state.visitors[teller]) else about.quirk_rumor_key
+
+
+## What one at the fogueira says when talked to, in order, as translation keys. The one who
+## does not know they are an impostor (card #196) begins to notice, and before the last
+## night asks the player to decide (who_asks): docs/run.md, section 8.
+func fire_lines(visitor_id: StringName) -> Array[String]:
+	var lines: Array[String] = []
+	var def := _content.visitor(visitor_id)
+	if def == null or not at_fire().has(visitor_id):
+		return lines
+	if _is_unaware(visitor_id):
+		if can_spend_last_night():
+			lines.append(ASKS_KEY)
+		lines.append_array(NOTICES_KEYS)
+	lines.append_array(def.fire_lines)
+	return lines
+
+
+## Who asks, before the last night, that the player decide whether they stay (card #196);
+## &"" with nobody to ask.
+func who_asks() -> StringName:
+	if not can_spend_last_night():
+		return &""
+	for id: StringName in at_fire():
+		if _is_unaware(id):
+			return id
+	return &""
+
+
+## What was decided for who asks: DecideNight.STAYS until the player says otherwise.
+func night_choice() -> StringName:
+	var decided := _night_decided()
+	return StringName(decided.args["choice"]) if decided != null else DecideNight.STAYS
+
+
+func _night_decided() -> Fact:
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if entries[i].type == FactTypes.NIGHT_DECIDED:
+			return entries[i]
+	return null
 
 
 ## Where one at the fogueira rides in the next expedition: VisitorInstance.INSIDE,
@@ -508,6 +556,9 @@ func morning() -> Array[Array]:
 			lost.append([StringName(fact.args["visitor"]), fact.type])
 	for id: StringName in at_fire():
 		fates.append([id, &""])
+	# Sent off before the night (card #196), with nothing said of what they were.
+	if night_choice() == DecideNight.GOES:
+		fates.append([StringName(_night_decided().args["visitor"]), FactTypes.NIGHT_DECIDED])
 	fates.append_array(lost)
 	return fates
 
@@ -718,7 +769,7 @@ func accused_by(visitor_id: StringName) -> StringName:
 	riding = riding.filter(func(id: StringName) -> bool: return id != visitor_id and _mania_told(id, false) != "")
 	if riding.is_empty():
 		return &""
-	if visitor != null and visitor.nature == VisitorInstance.IMPOSTOR:
+	if visitor != null and _harmful(visitor):
 		for id: StringName in riding:
 			if state.visitors[id].nature == VisitorInstance.HUMAN:
 				return id
@@ -1813,9 +1864,10 @@ func _out_of_patience(visitor: VisitorInstance, def: VisitorDef) -> bool:
 	return visitor.patience_spent * per_point + visitor.worn_steps >= def.patience * per_point
 
 
-# A human leaves and an impostor forces the door, by an action or by the time.
+# A human leaves and an impostor forces the door, by an action or by the time; one who does
+# not know they are one leaves too (card #196).
 func _send_away(visitor: VisitorInstance) -> void:
-	if visitor.nature == VisitorInstance.IMPOSTOR:
+	if _harmful(visitor):
 		var prop := offered_prop(visitor.visitor_id)
 		visitor.place = VisitorInstance.INSIDE
 		_record(FactTypes.DOOR_FORCED, {"visitor": visitor.visitor_id})
@@ -1998,11 +2050,23 @@ func _choose_traveller(visitor_id: StringName, place: StringName) -> bool:
 	return true
 
 
+func _decide_night(visitor_id: StringName, choice: StringName) -> bool:
+	if visitor_id == &"" or who_asks() != visitor_id or choice == night_choice() \
+			or not [DecideNight.STAYS, DecideNight.GOES].has(choice):
+		return false
+	_record(FactTypes.NIGHT_DECIDED, {"visitor": visitor_id, "choice": choice})
+	return true
+
+
 # Each impostor at the fire, in id order, goes and takes one of the humans still
-# there, drawn; with no human left, they go alone.
+# there, drawn; with no human left, they go alone. The one who asked and was told to go
+# (card #196) is off before it, and takes nobody.
 func _spend_last_night() -> bool:
 	if not can_spend_last_night():
 		return false
+	var asked := who_asks()
+	if asked != &"" and night_choice() == DecideNight.GOES:
+		state.visitors[asked].place = VisitorInstance.LOST
 	var humans: Array[StringName] = []
 	var impostors: Array[StringName] = []
 	for id: StringName in at_fire():
@@ -2234,9 +2298,9 @@ func _journey(road_id: StringName, lit: bool) -> void:
 		var visitor := state.visitors[def.id]
 		if on_step.has(def.id) and chance_holds(roll, loss):
 			visitor.place = VisitorInstance.LOST
-			var how := FactTypes.VISITOR_FLED if visitor.nature == VisitorInstance.IMPOSTOR else FactTypes.VISITOR_FELL
+			var how := FactTypes.VISITOR_FLED if _harmful(visitor) else FactTypes.VISITOR_FELL
 			_record(how, {"visitor": def.id})
-		elif inside.has(def.id) and visitor.nature == VisitorInstance.IMPOSTOR and balance != null and chance_holds(roll, mischief):
+		elif inside.has(def.id) and _harmful(visitor) and balance != null and chance_holds(roll, mischief):
 			_harm(def.id, chance_holds(which, balance.mischief_snuff_share), burning, had_oil)
 
 
@@ -2336,7 +2400,32 @@ func _come_back(visitor_id: StringName) -> void:
 			visitor.patience_spent = 0
 			visitor.worn_steps = 0
 			_record(FactTypes.VISITOR_COPIED, {"visitor": visitor_id})
+	_maybe_unaware(visitor)
 	visitor.knock_again()
+
+
+# One impostor in a run may not know they are one (card #196), and never in the first
+# expedition. They show the tells of any other, so the door stays fair, and in all the rest
+# they act as the person they take themselves for (_harmful). Never a copy: that one is
+# already the run's other surprise, and forgets the player.
+func _maybe_unaware(visitor: VisitorInstance) -> void:
+	var balance := _content.balance()
+	if balance == null or visitor.nature != VisitorInstance.IMPOSTOR or _expedition() < 2 \
+			or state.facts.count(FactTypes.IMPOSTOR_UNAWARE) > 0 \
+			or state.facts.count(FactTypes.VISITOR_COPIED, {"visitor": visitor.visitor_id}) > 0:
+		return
+	if chance_holds(state.rngs.get_rng(RunRngs.UNAWARE).randf(), balance.unaware_chance):
+		_record(FactTypes.IMPOSTOR_UNAWARE, {"visitor": visitor.visitor_id})
+
+
+func _is_unaware(visitor_id: StringName) -> bool:
+	return state.facts.count(FactTypes.IMPOSTOR_UNAWARE, {"visitor": visitor_id}) > 0
+
+
+# An impostor who means it: forces the door, lies, does harm on the road and lets go of
+# the step in silence. One who does not know does none of it.
+func _harmful(visitor: VisitorInstance) -> bool:
+	return visitor.nature == VisitorInstance.IMPOSTOR and not _is_unaware(visitor.visitor_id)
 
 
 # What the player did with this visitor the last expedition they came to the door before
@@ -3184,7 +3273,7 @@ func _look_out() -> void:
 	if sight == &"":
 		var wrong_roll := rng.randf()
 		var late_roll := rng.randf()
-		var impostor := state.visitors[watch.visitor].nature == VisitorInstance.IMPOSTOR
+		var impostor := _harmful(state.visitors[watch.visitor])
 		var wrong := chance_holds(wrong_roll, balance.lookout_wrong_impostor if impostor else balance.lookout_wrong_human)
 		sight = _seen_behind(wrong)
 		if chance_holds(late_roll, balance.lookout_late):

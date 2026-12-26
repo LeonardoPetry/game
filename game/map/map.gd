@@ -351,10 +351,14 @@ func _on_set_out() -> void:
 	if Game.rules != null and Game.rules.can_spend_last_night():
 		# It ends the run for good, and the plank has the focus as the map opens:
 		# the first press only says so.
-		if not _ending:
+		# Whoever asks to be decided for is asked about there (card #196).
+		var asks := WhoGoes.needed() and not _who_goes.visible
+		if not _ending or asks:
 			_ending = true
 			_asked_at = Time.get_ticks_msec()
 			_refresh()
+			if asks:
+				_who_goes.open()
 		elif not _just_asked():
 			_move(SpendLastNight.new())
 		return
