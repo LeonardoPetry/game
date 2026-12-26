@@ -88,6 +88,17 @@ func test_it_falls_back_while_he_bows_and_returns_as_he_walks() -> void:
 	assert_almost_eq(_player().volume_db, walking, 0.01)
 
 
+# REGRESSÃO — checklist of #185: a run loaded with him bowing at the door played as if
+# he were at his farthest, until he walked again.
+func test_a_run_loaded_while_he_bows_plays_as_near_as_he_is() -> void:
+	Game.rules.state.pursuit.come(90)
+	Game.rules.state.pursuit.bow(300)
+	_step(8.0)
+	var nearness := 1.0 - 90.0 / START
+	assert_almost_eq(_player().volume_db, lerpf(ChaseMusic.DB.x, ChaseMusic.DB.y, nearness) + ChaseMusic.BOW_DB, 0.01)
+	assert_almost_eq(_player().pitch_scale, lerpf(ChaseMusic.SPEED.x, ChaseMusic.SPEED.y, nearness), 0.001)
+
+
 # In the very instant the core says so, with no frame of the screen between.
 func test_it_is_cut_as_he_reaches_the_carriage() -> void:
 	Game.rules.state.visitors[A].place = VisitorInstance.INSIDE

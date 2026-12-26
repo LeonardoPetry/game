@@ -90,7 +90,7 @@ static func run_batch(content: ContentDB, first_seed: int, expeditions: int) -> 
 	return report
 
 
-# The words told in the third expedition's time, and how many were wrong. The road
+# The words told in one long expedition, and how many were wrong. The road
 # is held clear and he goes and comes, so each word has somebody or nobody to be
 # wrong about.
 static func _expedition(content: ContentDB, run_seed: int, nature: StringName) -> Vector2i:

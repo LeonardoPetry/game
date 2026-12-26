@@ -2643,7 +2643,7 @@ func ringmaster_proximity() -> float:
 
 
 ## The same while he bows too, for what goes by where he is and not by his hands:
-## the player's fear (card #187).
+## the player's fear (card #187) and the pursuit's music (card #185).
 func ringmaster_nearness() -> float:
 	var start := _pursuit_start()
 	if not state.pursuit.is_behind() or start <= 0 or siege_active():

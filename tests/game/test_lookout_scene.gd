@@ -128,6 +128,15 @@ func test_the_word_waits_for_a_caption_and_gives_way_for_good_to_danger() -> voi
 		assert_false(_caption().visible, "%s: told after it" % type)
 
 
+# REGRESSÃO — checklist of #162: relieved with a word still to say, they said it.
+func test_whoever_is_relieved_says_nothing_more() -> void:
+	Game.fact_recorded.emit(Fact.new(FactTypes.VISITOR_FELL, 1, {"visitor": B}))
+	_tell(A, Lookout.NOBODY)
+	assert_true(Game.submit(DismissLookout.new()))
+	_caption().wear(10.0)
+	assert_false(_caption().visible)
+
+
 # REGRESSÃO — review of #162: the oil an impostor takes is not told, and a word cut
 # short as the carriage arrives told it.
 func test_a_theft_of_oil_does_not_cut_the_word_short() -> void:
@@ -173,12 +182,15 @@ func test_a_loaded_run_shows_who_watches_and_says_nothing_again() -> void:
 
 
 func test_every_visitor_has_the_words_of_the_watch() -> void:
+	_caption().step_aside(true)
 	for lang: String in ["pt_BR", "en"]:
 		var translation := load("res://i18n/%s.po" % lang) as Translation
 		for visitor: VisitorDef in Game.content.visitors():
 			assert_true(visitor.can_keep_watch(), visitor.id)
 			for key: String in visitor.lookout_keys():
 				assert_ne(String(translation.get_message(key)), "", "%s in %s" % [key, lang])
+				_caption().text = "%s — %s" % [translation.get_message(visitor.name_key), translation.get_message(key)]
+				assert_eq(_caption().get_line_count(), 1, "%s in %s falls on the map" % [key, lang])
 
 
 # --- Helpers ---
@@ -195,6 +207,7 @@ func _open_main() -> void:
 
 
 func _tell(visitor_id: StringName, sight: StringName) -> void:
+	Game.rules.state.lookout.post(visitor_id, 100)
 	Game.fact_recorded.emit(Fact.new(FactTypes.LOOKOUT_TOLD, 1, {"visitor": visitor_id, "sight": sight}))
 
 

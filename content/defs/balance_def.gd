@@ -192,8 +192,9 @@ extends Resource
 @export_group("Lookout")
 ## The one who rides inside and keeps watch on the road behind (card #162; every
 ## number here is a Proposta for the playtest). The chance that a look is told
-## wrong: a human's, and an impostor's, which is higher. Near enough that no error,
-## nor all of an expedition's, says which they are (simulation/lookout_simulator.gd).
+## wrong: a human's, and an impostor's, which is higher. Near enough that one
+## error says nothing, and that guessing from all of an expedition's is far from
+## sure (simulation/lookout_simulator.gd).
 @export_range(0.0, 1.0) var lookout_wrong_human: float = 0.2
 @export_range(0.0, 1.0) var lookout_wrong_impostor: float = 0.35
 ## The chance that a look is told late, the same for both, and how late.

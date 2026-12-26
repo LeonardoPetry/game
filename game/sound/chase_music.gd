@@ -2,11 +2,11 @@
 # behind the carriage it plays far under everything, louder and faster as he nears;
 # it falls back while he bows, comes up as he walks again, and stops dead as he
 # reaches the carriage, so the silence comes before he takes anyone.
-# It tells nothing the applause does not (RunRules.ringmaster_proximity), and under
-# it: the applause is what the player learns to read, and the door that shakes with
-# each clap is its sign without sound. With someone at the door it leaves, so no
-# voice nor breath is covered, and it gives way to a word of the bench and to a
-# noise on the roof. It never changes for an impostor.
+# While he walks it tells what the applause does, and under it: the applause is what
+# the player learns to read, and the door that shakes with each clap is its sign
+# without sound. While he bows it goes on, low: he is still there. With someone at the door it leaves, so no
+# voice nor breath is covered, and it gives way to a word of whoever keeps watch and to
+# a noise on the roof. It never changes for an impostor.
 # The volumes are measured against the claps through the closed door
 # (som/musica/LEIAME.md) and a Proposta until the two listen in the game.
 # Left out on purpose: his steps and breath of the trial stretch (card #153), and a
@@ -17,14 +17,14 @@ extends Node
 
 const Portrait := preload("res://game/door/portrait.gd")
 const CHASE: AudioStreamWAV = preload("res://assets/audio/music/chase.wav")
-## In decibels over the file, with him at his farthest and at the door: some 4 dB
-## under a clap at every distance.
+## In decibels over the file, with him at his farthest and at the door: at least
+## 4 dB under a clap at either end.
 const DB := Vector2(-26.0, -17.0)
 ## How fast it plays at each end; the pitch goes with it.
 const SPEED := Vector2(0.9, 1.12)
 const SILENT_DB := -60.0
-## How much lower it is while he bows, and while somebody inside speaks or something
-## moves on the roof, and for how long after that began.
+## How much lower it is while he bows, and while the one who keeps watch speaks or
+## something moves on the roof, and for how long after that began.
 const BOW_DB := -12.0
 const LISTEN_DB := -10.0
 const LISTEN_SECONDS := 4.0
@@ -33,8 +33,6 @@ const FOLLOW := 14.0
 const HUSH := 24.0
 const LISTENED: Array[StringName] = [FactTypes.LOOKOUT_ASKED, FactTypes.LOOKOUT_TOLD, FactTypes.STOWAWAY_HEARD]
 
-# The nearest he was told to be: bowing he claps no more, and the core tells none.
-var _near := 0.0
 var _listening := 0.0
 # Seconds until whoever left the door is out of sight, and who was last at it.
 var _leaving := 0.0
@@ -78,21 +76,19 @@ func advance(seconds: float) -> void:
 		else:
 			_silence()
 		return
-	var near := Game.rules.ringmaster_proximity()
-	if near >= 0.0:
-		_near = near
 	if at_door != &"" or _leaving > 0.0:
 		_leave(seconds)
 		return
 	if not _player.playing:
 		_player.play()
-	var wanted := lerpf(DB.x, DB.y, _near)
+	var near := maxf(0.0, Game.rules.ringmaster_nearness())
+	var wanted := lerpf(DB.x, DB.y, near)
 	if Game.rules.ringmaster_bows():
 		wanted += BOW_DB
 	if _listening > 0.0:
 		wanted += LISTEN_DB
 	_player.volume_db = move_toward(_player.volume_db, wanted, FOLLOW * seconds)
-	_player.pitch_scale = lerpf(SPEED.x, SPEED.y, _near)
+	_player.pitch_scale = lerpf(SPEED.x, SPEED.y, near)
 
 
 func _leave(seconds: float) -> void:
@@ -102,7 +98,6 @@ func _leave(seconds: float) -> void:
 
 
 func _silence() -> void:
-	_near = 0.0
 	_player.volume_db = SILENT_DB
 	if _player.playing:
 		_player.stop()
