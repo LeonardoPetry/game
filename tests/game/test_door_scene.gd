@@ -98,6 +98,30 @@ func test_the_test_visitor_knocks_in_portuguese() -> void:
 		assert_false(_button(button).disabled, "%s is disabled" % button)
 
 
+# Card #196: with two at the door, a plaque says who is beside and turns to them.
+func test_the_plaque_turns_to_the_one_beside() -> void:
+	var row := _button("BesideButton").get_parent() as Control
+	assert_false(row.visible, "only one knocks")
+	var content := ContentDB.load_dir()
+	Game.content = content
+	ContentFixture.start_game_at_the_door(SEED)
+	for id: StringName in Game.rules.state.visitors:
+		Game.rules.state.visitors[id].place = VisitorInstance.AWAY
+	Game.rules.state.visitors[&"visitor.mother"].knock_again()
+	Game.rules.state.visitors[&"visitor.bride"].knock_again()
+	Game.rules.state.visitors[&"visitor.bride"].place = VisitorInstance.BESIDE
+	Game.state_changed.emit()
+	assert_true(row.visible)
+	assert_eq(_label("VisitorName").text, "visitor.mother.name")
+	assert_string_contains(_button("BesideButton").text, tr("visitor.bride.name"))
+	_button("BesideButton").pressed.emit()
+	assert_eq(_label("VisitorName").text, "visitor.bride.name")
+	assert_string_contains(_button("BesideButton").text, tr("visitor.mother.name"))
+	_button("IgnoreButton").pressed.emit()
+	_door._process(Portrait.departure_seconds(Game.rules, &"visitor.bride"))
+	assert_false(row.visible)
+
+
 func test_opening_records_the_fact_and_empties_the_door() -> void:
 	_button("OpenButton").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED, {"visitor": TEST_VISITOR}), 1)

@@ -11,6 +11,9 @@ const IMPOSTOR := &"impostor"
 
 ## Knocking at the door: the only place where the visitor can be answered.
 const OUTSIDE := &"outside"
+## Knocking too, beside the one at the gap (card #196): seen, and answered only once the
+## player turns to them. Never without somebody OUTSIDE.
+const BESIDE := &"beside"
 ## Let in through the door: travels inside the carriage (card #94).
 const INSIDE := &"inside"
 ## Let climb onto the step: travels outside the carriage, holding on, where
@@ -33,7 +36,7 @@ const LOST := &"lost"
 const ON_ROOF := &"on_roof"
 
 const NATURES: Array[StringName] = [HUMAN, IMPOSTOR]
-const PLACES: Array[StringName] = [OUTSIDE, INSIDE, ON_STEP, AWAY, LOST, ON_ROOF]
+const PLACES: Array[StringName] = [OUTSIDE, INSIDE, ON_STEP, AWAY, LOST, ON_ROOF, BESIDE]
 
 var visitor_id: StringName
 var nature: StringName

@@ -1646,3 +1646,11 @@ msgstr "Leaves"
 
 msgid "ui.morning.sent_off"
 msgstr "Left before the night"
+
+#. Two who knock together (card #196): what each says of the other, before their mania, and
+#. the plaque that turns to the other.
+msgid "line.pair.accuses"
+msgstr "Do not open for the one beside me."
+
+msgid "ui.door.beside"
+msgstr "Beside: {name}"

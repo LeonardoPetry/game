@@ -196,6 +196,7 @@ var lantern_in_hand := false:
 @onready var _climb: Button = %ClimbButton
 @onready var _hold: Button = %HoldButton
 @onready var _ignore: Button = %IgnoreButton
+@onready var _beside: Button = %BesideButton
 @onready var _open_full: Label = %OpenFull
 @onready var _climb_full: Label = %ClimbFull
 @onready var _investigations: Container = %Investigations
@@ -224,6 +225,7 @@ func _ready() -> void:
 	_climb.pressed.connect(_answer.bind(LetClimb))
 	_hold.pressed.connect(_hold_door)
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
+	_beside.pressed.connect(_turn_to_the_other)
 	_talk.pressed.connect(_advance)
 	_make_investigation_buttons()
 	_on_focus_changed()
@@ -449,6 +451,12 @@ func _answer(command_type: GDScript) -> void:
 		Game.submit(command_type.new(_shown_visitor) as Command)
 
 
+# The other of two who knock together (card #196).
+func _turn_to_the_other() -> void:
+	if Game.rules != null and not _scene_playing():
+		Game.submit(TurnTo.new(Game.rules.visitor_beside()))
+
+
 # An action already taken this encounter is not offered again: a second press
 # would pay patience for nothing new the player can see.
 func _investigate(action_id: StringName) -> void:
@@ -625,6 +633,10 @@ func _refresh() -> void:
 		var done := def != null and button.action_id != WAIT and _showing(button.action_id)
 		(button.get_parent() as Control).modulate.a = 0.0 if done else 1.0
 		button.focus_mode = FOCUS_NONE if done else FOCUS_ALL
+	var beside := Game.content.visitor(Game.rules.visitor_beside()) if def != null and Game.rules.visitor_beside() != &"" else null
+	_beside.get_parent().visible = beside != null
+	_beside.disabled = beside == null
+	_beside.text = tr("ui.door.beside").format({"name": tr(beside.name_key)}) if beside != null else ""
 	_show_dialogue()
 	if _contest.running() and def != null:
 		_mood.text = PUSH_BACK_KEY

@@ -303,6 +303,7 @@ var held := false:
 	set(value):
 		held = value
 		_portrait.visible = not value
+		_beside.visible = not value
 		_stage.held = value
 
 var _gap_open := false
@@ -357,6 +358,7 @@ var _pushed := false
 @onready var _door_hinge: Node3D = %DoorHinge
 @onready var _doorway: CollisionShape3D = %Doorway
 @onready var _portrait: Portrait = $Portrait
+@onready var _beside: Portrait = $PortraitBeside
 @onready var _eye_glints: Node3D = %EyeGlints
 @onready var _cabin: Node3D = $Cabin
 @onready var _walker: CabinWalker = $Walker

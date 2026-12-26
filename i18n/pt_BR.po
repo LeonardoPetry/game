@@ -1804,3 +1804,11 @@ msgstr "Vai embora"
 
 msgid "ui.morning.sent_off"
 msgstr "Foi embora antes da noite"
+
+#. Dois que batem juntos (card #196): o que cada um diz do outro, antes da mania dele, e a
+#. placa que vira para o outro.
+msgid "line.pair.accuses"
+msgstr "Não abre pra quem está comigo."
+
+msgid "ui.door.beside"
+msgstr "Ao lado: {name}"

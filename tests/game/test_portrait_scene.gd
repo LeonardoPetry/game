@@ -72,6 +72,27 @@ func test_the_visitor_at_the_door_shows_their_portrait() -> void:
 	assert_eq(_param(&"portrait"), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture)
 
 
+# Card #196: the other of two who knock together, over the shoulder of the one at the gap.
+func test_the_one_beside_shows_and_the_two_trade_places() -> void:
+	var other: Node3D = (load(PORTRAIT_SCENE) as PackedScene).instantiate()
+	other.beside = true
+	add_child_autofree(other)
+	other.set_process(false)
+	var figure := other.get_node("Figure") as MeshInstance3D
+	assert_false(figure.visible, "nobody is beside")
+	Game.rules.state.visitors[HUMAN].place = VisitorInstance.BESIDE
+	Game.state_changed.emit()
+	assert_true(figure.visible)
+	assert_false((other.get_node("Backdrop") as Node3D).visible, "it would hide what is behind the first")
+	var shown := func() -> Texture2D: return (figure.material_override as ShaderMaterial).get_shader_parameter(&"portrait")
+	assert_eq(shown.call(), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture)
+	assert_true(Game.submit(TurnTo.new(HUMAN)))
+	assert_eq(shown.call(), (Game.content.visitor(IMPOSTOR).portrait as PortraitDef).texture)
+	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture, "with nobody leaving")
+	assert_true(Game.submit(IgnoreVisitor.new(HUMAN)))
+	assert_false(figure.visible)
+
+
 func test_the_next_visitor_brings_their_own_portrait() -> void:
 	_hold(IMPOSTOR)
 	assert_eq(_param(&"portrait"), (Game.content.visitor(HUMAN).portrait as PortraitDef).texture)

@@ -141,6 +141,11 @@ const VISITOR_COPIED := &"visitor_copied"
 ## An impostor who does not know they are one came to the door (card #196). The player is
 ## not told: no screen may show it. Args: visitor.
 const IMPOSTOR_UNAWARE := &"impostor_unaware"
+## Two knocked together (card #196). Args: visitor, at the gap, and beside.
+const PAIR_KNOCKED := &"pair_knocked"
+## The other of the two was answered, and this one saw it from outside (card #196). Args:
+## visitor.
+const LEFT_OUT := &"left_out"
 ## What the player decided for the one who asked before the last night (card #196). The
 ## last one counts. Args: visitor, choice (DecideNight).
 const NIGHT_DECIDED := &"night_decided"
@@ -205,7 +210,7 @@ const ALL: Array[StringName] = [
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN, ITEM_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
-	STOWAWAY_CLIMBED, VISITOR_COPIED, IMPOSTOR_UNAWARE, NIGHT_DECIDED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
+	STOWAWAY_CLIMBED, VISITOR_COPIED, IMPOSTOR_UNAWARE, PAIR_KNOCKED, LEFT_OUT, NIGHT_DECIDED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
 	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, HUNGER_DUE, CARRIAGE_ATE, GRAFT_CHOSEN, EYE_WATCHED, ARM_KEPT, RUN_ENDED,
 ]
 
@@ -256,6 +261,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	STOWAWAY_CLIMBED: ["visitor"],
 	VISITOR_COPIED: ["visitor"],
 	IMPOSTOR_UNAWARE: ["visitor"],
+	PAIR_KNOCKED: ["visitor", "beside"],
+	LEFT_OUT: ["visitor"],
 	NIGHT_DECIDED: ["visitor", "choice"],
 	STOWAWAY_HEARD: ["visitor", "noise"],
 	RINGMASTER_APPEARED: [],

@@ -85,6 +85,9 @@ const MOVE_FROM := 0.35
 
 ## Shows the face at the window instead of the visitor at the door (card #98).
 @export var at_window := false
+## Whether this shows the other of two who knock together (card #196), beside the gap:
+## RunRules.visitor_beside. They come and go at once, as the one at the window.
+@export var beside := false
 
 var breathing := true
 var blinks_fast := false
@@ -205,9 +208,9 @@ func _refresh(gone := false) -> void:
 	var rules := Game.rules
 	var visitor := &""
 	if rules != null:
-		visitor = rules.face_at_window() if at_window else rules.visitor_at_door()
+		visitor = rules.face_at_window() if at_window else rules.visitor_beside() if beside else rules.visitor_at_door()
 	var def: VisitorDef = Game.content.visitor(visitor) if visitor != &"" else null
-	if visitor != _visitor and not gone and not at_window and departure_seconds(rules, _visitor) > 0.0:
+	if visitor != _visitor and not gone and not at_window and not beside and departure_seconds(rules, _visitor) > 0.0:
 		_go(rules)
 		return
 	if visitor != _visitor:
@@ -218,7 +221,7 @@ func _refresh(gone := false) -> void:
 		seen = rules.seen_tells(visitor)
 	breathing = not seen.has(NO_BREATH)
 	_blink_fast(seen.has(BLINK_RHYTHM))
-	eyes_shine = seen.has(EYE_SHINE) and not at_window and rules.investigated_this_encounter(visitor, LANTERN)
+	eyes_shine = seen.has(EYE_SHINE) and not at_window and not beside and rules.investigated_this_encounter(visitor, LANTERN)
 	casts_shadow = not seen.has(NO_SHADOW)
 	_apply()
 
@@ -350,7 +353,7 @@ func _show(portrait: PortraitDef) -> void:
 	_shadow.visible = portrait != null
 	# With nobody there it would stand, in a lightning, before the road the player
 	# watches (card #158).
-	($Backdrop as MeshInstance3D).visible = portrait != null and not at_window
+	($Backdrop as MeshInstance3D).visible = portrait != null and not at_window and not beside
 	_since_strike = INF
 	flash = 0.0
 	if portrait == null:
