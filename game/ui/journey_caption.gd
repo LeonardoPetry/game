@@ -14,6 +14,8 @@
 # Since card #160 it says whom the Apresentador took, once the light is back
 # (game/ui/point_out.gd tells it when): without it the dark read as the player's
 # own end.
+# Since card #211 it says the wind dragged a paper in at a stop: with the player
+# away from the window, or playing without sound, nothing told that it came.
 # Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
 # since noticing the silence is the clue, and the sound itself
 # (game/sound/game_sounds.gd); the caption stays for who plays without sound.
@@ -23,6 +25,7 @@ extends Label
 const SCREAM_KEY := "ui.journey.scream"
 const TAKEN_KEY := "ui.journey.taken"
 const SIEGE_KEY := "ui.journey.siege"
+const PAPER_KEY := "ui.journey.paper"
 const NOISE_KEYS: Dictionary[StringName, String] = {
 	RunState.NOISE_STEPS: "ui.journey.noise_steps",
 	RunState.NOISE_LEAN: "ui.journey.noise_lean",
@@ -40,6 +43,8 @@ const BY_THE_DOOR := Rect2(-142.0, -68.0, 132.0, 38.0)
 
 ## The door's screen (game/door/door.gd), whose words the caption steps aside for.
 @export var door: Control
+## The view of the stop, which tells of what the wind brings.
+@export var view: StopView
 
 var _left := 0.0
 var _map_open := false
@@ -69,6 +74,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	Game.fact_recorded.connect(_on_fact)
+	if view != null:
+		view.find_blew_in.connect(_on_find_blew_in)
 
 
 func _process(delta: float) -> void:
@@ -168,6 +175,11 @@ func _on_fact(fact: Fact) -> void:
 		var def := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
 		if def != null and def.held_line_key != "":
 			_show(def.held_line_key)
+
+
+func _on_find_blew_in(_at: Vector3) -> void:
+	_stop_aside()
+	_show(PAPER_KEY)
 
 
 func _try_aside() -> void:

@@ -49,6 +49,7 @@ const SCREAM := &"scream"
 const THROW := &"throw"
 const SNAP := &"snap"
 const CLAP := &"clap"
+const PAPER := &"paper"
 
 const WHEELS := preload("res://assets/audio/road/wheels.wav")
 const CROWD := preload("res://assets/audio/siege/siege_crowd.wav")
@@ -98,6 +99,7 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 	CATCH: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/hook/catch.wav")]},
 	LANTERN_TAKEN: {"bus": INTERIOR, "db": -16.0, "takes": [preload("res://assets/audio/cabin/lantern_taken.wav")]},
 	MAP: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/map.wav")]},
+	PAPER: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/road/paper.wav")]},
 	SCREAM: {"bus": EXTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/road/scream.wav")]},
 	THROW: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hook/throw.wav")]},
 	SNAP: {"bus": EXTERIOR, "db": 0.0, "takes": [preload("res://assets/audio/hook/snap.wav")]},
@@ -162,6 +164,9 @@ const NEAR := 1.5
 const LOUDEST := 3.0
 ## In the cabin's space: over the middle of the roof.
 const ROOF := Vector3(0.0, 2.3, 1.4)
+## What is heard of a stop comes in by the window: no farther than this from the
+## middle of the cabin, in metres, or a sheet of paper eight metres off is nothing.
+const STOP_REACH := 2.5
 ## Where the one who falls from the step screams, already behind the carriage.
 const BEHIND := Vector3(0.0, 0.5, -5.0)
 ## The Apresentador's applause (card #154, a Proposta until the two hear it): it
@@ -216,7 +221,8 @@ var _rope: Node
 @onready var _hatch: Node3D = _carriage.get_node("%HatchSpot")
 @onready var _walker: CabinWalker = _carriage.get_node("Walker")
 @onready var _stage: Stage = _carriage.get_node("Stage")
-@onready var _hook: HookView = (_carriage.get_node("StopView") as StopView).hook()
+@onready var _view: StopView = _carriage.get_node("StopView")
+@onready var _hook: HookView = _view.hook()
 @onready var _cloths: Array[WindowCloth] = [_carriage.get_node("Cabin/WindowCloth"), _carriage.get_node("Cabin/LeftWindowCloth")]
 @onready var _wheels: AudioStreamPlayer = _loop("Wheels", WHEELS)
 @onready var _crowd: AudioStreamPlayer = _loop("Crowd", CROWD)
@@ -228,6 +234,7 @@ func _ready() -> void:
 	Game.state_changed.connect(_meet_run)
 	_carriage.connect(&"knocked", _on_knocked)
 	_hook.changed.connect(_on_hook_changed)
+	_view.find_blew_in.connect(_on_find_blew_in)
 	_meet_run()
 
 
@@ -324,6 +331,10 @@ func _on_fact(fact: Fact) -> void:
 			play(CATCH, _hatch.position)
 		FactTypes.HOOK_LOST:
 			play(SNAP, _hatch.position)
+
+
+func _on_find_blew_in(at: Vector3) -> void:
+	play(PAPER, to_local(at).limit_length(STOP_REACH))
 
 
 # A new run is met as it is: what it opens with does not sound.

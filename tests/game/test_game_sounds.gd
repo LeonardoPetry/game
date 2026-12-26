@@ -67,6 +67,15 @@ func test_the_knock_is_the_visitors_own_and_comes_from_the_door() -> void:
 	assert_almost_eq(player.global_position, (_carriage.get_node("%DoorPick") as Node3D).global_position, Vector3.ONE * 0.01)
 
 
+# Card #211: from the side of the window, and near enough to be heard.
+func test_the_paper_the_wind_drags_in_is_heard_from_its_side() -> void:
+	(_carriage.get_node("StopView") as StopView).find_blew_in.emit(_carriage.to_global(Vector3(6.0, 0.2, -5.0)))
+	assert_eq(_heard.back(), GameSounds.PAPER)
+	var at := (_last_player() as AudioStreamPlayer3D).position
+	assert_almost_eq(at.length(), GameSounds.STOP_REACH, 0.01)
+	assert_gt(at.x, 1.0)
+
+
 func test_a_knocker_at_the_limit_knocks_louder() -> void:
 	_step(FRAME)
 	var calm := (_last_player() as AudioStreamPlayer3D).volume_db

@@ -119,8 +119,8 @@ turn = -0.8
 [sub_resource type="Resource" id="Resource_piece_8"]
 script = ExtResource("piece")
 model = ExtResource("model_crate")
-at = Vector2(2.3, -8.9)
-turn = 0.4
+at = Vector2(1.45, -8.42)
+turn = 0.15
 
 [sub_resource type="Resource" id="Resource_piece_9"]
 script = ExtResource("piece")
