@@ -48,6 +48,8 @@ var _wait := 0.0
 var _free := false
 # Who was last at the door: gone for the core, they stay in view for a while yet.
 var _visitor := &""
+# He waited at the carriage: the scene of the one he takes comes before a phrase.
+var _he_came := false
 # How much of the phrase and of the refuge's piece is heard, from 0 to 1.
 var _road_share := 0.0
 var _camp_share := 0.0
@@ -78,6 +80,13 @@ func advance(seconds: float) -> void:
 	var free := Game.rules != null and not at_refuge and _nobody_near()
 	if free and not _free:
 		_wait = _rng.randf_range(AFTER.x, AFTER.y) + Portrait.departure_seconds(Game.rules, _visitor)
+		if _he_came:
+			_wait += TakenScene.END
+		_he_came = false
+	if Game.rules != null and Game.rules.ringmaster_waits():
+		_he_came = true
+	elif at_refuge:
+		_he_came = false
 	_free = free
 	_visitor = Game.rules.visitor_at_door() if Game.rules != null else &""
 	if _road.playing:

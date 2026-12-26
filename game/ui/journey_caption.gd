@@ -103,6 +103,9 @@ func wear(seconds: float) -> void:
 			_try_aside()
 			return
 	if not visible:
+		# Left behind by a word that was silenced instead of ending.
+		if not _waiting.is_empty() and not _held():
+			_show(_waiting.pop_front())
 		return
 	_left -= seconds
 	if _left <= 0.0:
@@ -171,9 +174,14 @@ func _on_fact(fact: Fact) -> void:
 			_heard.clear()
 		if not visible:
 			_bench_delay = BENCH_DELAY
+	if fact.type == FactTypes.ROAD_TAKEN or fact.type == FactTypes.REFUGE_RETURNED:
+		# What the wind brought stays at the stop the carriage left.
+		_waiting.erase(PAPER_KEY)
+	if fact.type == FactTypes.ROAD_TAKEN:
 		return
+	# Not the oil taken: nothing tells of it, and a word cut short would.
 	if fact.type in [FactTypes.VISITOR_KNOCKED, FactTypes.REFUGE_RETURNED, FactTypes.RUN_ENDED,
-			FactTypes.LANTERN_SNUFFED, FactTypes.OIL_TAKEN, FactTypes.VISITOR_FELL,
+			FactTypes.LANTERN_SNUFFED, FactTypes.VISITOR_FELL,
 			FactTypes.SIEGE_BEGAN, FactTypes.STOWAWAY_HEARD, FactTypes.VISITOR_AT_WINDOW,
 			FactTypes.RINGMASTER_REACHED]:
 		_stop_aside()
@@ -267,8 +275,12 @@ func _stop_aside() -> void:
 		visible = false
 
 
+func _held() -> bool:
+	return _held_in != null and _held_in == Game.rules
+
+
 func _show(key: String) -> void:
-	if visible or (_held_in != null and _held_in == Game.rules):
+	if visible or _held():
 		_waiting.append(key)
 		return
 	text = key

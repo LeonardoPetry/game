@@ -128,6 +128,32 @@ func test_the_word_waits_for_a_caption_and_gives_way_for_good_to_danger() -> voi
 		assert_false(_caption().visible, "%s: told after it" % type)
 
 
+# REGRESSÃO — review of #162: the oil an impostor takes is not told, and a word cut
+# short as the carriage arrives told it.
+func test_a_theft_of_oil_does_not_cut_the_word_short() -> void:
+	_tell(A, Lookout.NOBODY)
+	Game.fact_recorded.emit(Fact.new(FactTypes.OIL_TAKEN, 1, {"visitor": B}))
+	assert_eq(_caption().text, _said(A, "line.gravedigger.lookout.nobody"))
+	assert_true(_caption().visible)
+
+
+# REGRESSÃO — review of #162: a knock over the word left the paper waiting for the
+# next caption, on another road.
+func test_the_paper_that_waited_for_a_word_is_told_after_a_knock_or_never() -> void:
+	for way_out: StringName in [FactTypes.VISITOR_KNOCKED, FactTypes.ROAD_TAKEN, FactTypes.REFUGE_RETURNED]:
+		_tell(A, Lookout.NOBODY)
+		_caption()._on_find_blew_in(Vector3.ZERO)
+		Game.fact_recorded.emit(Fact.new(way_out, 1, {"visitor": B}))
+		if way_out == FactTypes.ROAD_TAKEN:
+			_caption().wear(10.0)
+		_caption().wear(FRAME)
+		var told := _caption().visible and _caption().text == JourneyCaption.PAPER_KEY
+		assert_eq(told, way_out == FactTypes.VISITOR_KNOCKED, way_out)
+		_caption().wear(10.0)
+		_caption().wear(FRAME)
+		assert_false(_caption().visible, way_out)
+
+
 func test_a_loaded_run_shows_who_watches_and_says_nothing_again() -> void:
 	Game.submit(AskLookout.new(A))
 	Game.submit(PassTime.new(200))
