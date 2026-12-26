@@ -178,6 +178,7 @@ Cada um destes tem card próprio ou fica anotado aqui:
 - **O mapa deixa de abrir de qualquer lugar** (**Decidido**, Leonardo, 22/12, card #151). **Proposta** (card #170): ele vira um item, num prego ao lado da porta. A mira nele diz a tecla de usar e o verbo, como em qualquer objeto da cabine, e saem a dica "[M] Abrir o mapa" e as teclas do mapa da seção 5. Ele não leva mais a carruagem a lugar nenhum, então Partir, "Quem vai?" e Voltar ao refúgio precisam de outro lugar: **em aberto**, a escolher no #170.
 - **O cartaz do espetáculo no lugar de uma tela de objetivo** (**Proposta**, card #171): pregado na cabine, com três espaços vazios que as peças preenchem. Nenhum texto de HUD diz o objetivo.
 - **A bifurcação** (**Proposta**, card #168): a mira na corda ao lado de cada janela mostra a tecla e o verbo. As pistas da estrada ficam no mundo, nunca em ícones na tela.
+- **Na volta ao refúgio** (#163), a porta emperra e as tábuas se abrem. A primeira fita aparece em texto por cinco segundos antes de sumir. Depois, a lista mostra cada oferta e pede confirmação pelo nome antes de levar uma pessoa. Quem adia pode passear pelo refúgio. A próxima tentativa de partir mostra a escolha da carruagem e permite mudar de ideia. Sem sobrevivente, o aviso da madeira continua visível. A abertura usa um shader provisório e sons de madeira já presentes no jogo.
 - **O Apresentador e a fome não têm medidor** (**Proposta**, cards #157 e #163). É a regra 8: a distância está no aplauso e na poeira da porta.
 
 ## 11. Como entra no código

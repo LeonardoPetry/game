@@ -21,7 +21,8 @@ extends Node
 
 const TITLE_KEY := "ui.game.title"
 
-var _hold := CenterContainer.new()
+@onready var _hold := CenterContainer.new()
+@onready var _meal := HungerScreen.new()
 
 
 @onready var _map: Control = $Interface/Map
@@ -39,6 +40,9 @@ func _ready() -> void:
 	_map.set(&"sheet", sheet)
 	_map.visibility_changed.connect(_on_map_toggled)
 	_point_out.holding_changed.connect(_on_holding_changed)
+	$Interface.add_child(_meal)
+	_meal.visibility_changed.connect(_cover)
+	_map.connect(&"hunger_warning", _meal.warn)
 	_hold.name = "Cargo"
 	_hold.hide()
 	$Interface.add_child(_hold)
@@ -87,7 +91,7 @@ func _on_holding_changed() -> void:
 
 
 func _cover() -> void:
-	var covered := _map.visible or _point_out.holding() or _hold.visible
+	var covered := _map.visible or _point_out.holding() or _hold.visible or _meal.visible
 	_door.visible = not covered
 	_stop.visible = not covered
 	_posts.covered = covered

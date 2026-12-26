@@ -108,6 +108,8 @@ Antecipe só a parte do inventário necessária à fome. A divergência entre gr
 
 ### PR 07 · #163, #165, #182 · Fome
 
+Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/ui/hunger_screen.gd`. A abertura do piso e o som são provisórios. O modelo definitivo (#165) e as gravações (#182) continuam pendentes. A próxima etapa de código é a PR 08.
+
 1. Inspecione `_return_to_refuge`. Hoje é possível chamar o retorno já no refúgio. Arme a cobrança apenas em transição real de uma saída válida. Dê à expedição um identificador persistente. Registre cobrança e resolução associadas a ele. Visitar o mapa, abrir a fogueira e recarregar nunca cobram de novo.
 2. Na primeira volta, garanta um objeto pessoal secundário por conteúdo, inclusive quando a página foi fisgada e ninguém entrou. Mostre sua origem antes de a madeira consumi-lo. Proposta — um pertence deixado junto da página, independente da peça e com destino definido se o porão estiver cheio. Não sacrifique um passageiro nessa lição.
 3. Da segunda em diante, ofereça objeto ou pessoa elegível. Mostre quem vai faltar pelo nome ou pelo lugar. Ao tentar partir sem resolver, avise que a carruagem escolherá e aplique um desempate determinístico após confirmação. É uma proposta para dar tempo de pensar, sem cronômetro escondido. Defina em dados a ordem de preferência e teste todas as listas vazias.

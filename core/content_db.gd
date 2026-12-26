@@ -383,6 +383,12 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_key(tell.id, tell.told_key, translation))
 	elif def is BalanceDef:
 		var numbers := def as BalanceDef
+		if not numbers.first_keepsake.is_empty():
+			problems.append_array(_check_key(numbers.id, numbers.first_keepsake, translation))
+			var order := numbers.meal_order.duplicate()
+			order.sort()
+			if order != PackedStringArray(["cargo", "keepsake", "visitor"]):
+				problems.append("%s: the meal order needs each category once" % numbers.id)
 		problems.append_array(_check_refs(numbers.id, numbers.impostor_tells))
 		var available := numbers.guaranteed_slots().size()
 		if numbers.impostor_min_tells < 1 or numbers.impostor_min_tells > available:

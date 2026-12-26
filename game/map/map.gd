@@ -23,6 +23,8 @@
 # the map shows the first region in id order.
 extends Control
 
+signal hunger_warning
+
 ## The parchment as the lamps show it, and the ink of what is written on it.
 const PARCHMENT := Color("#a5815f")
 const INK := Color("#1a0d09")
@@ -330,6 +332,8 @@ func _on_focus_changed() -> void:
 
 # The translation key of what keeps the carriage at the refuge, or "".
 func _why_not_set_out() -> String:
+	if Game.rules != null and Game.rules.hunger != null:
+		return ""
 	# The last night needs no carriage (card #50): it is spent from anywhere.
 	if Game.rules != null and Game.rules.can_spend_last_night():
 		return ""
@@ -338,6 +342,10 @@ func _why_not_set_out() -> String:
 
 func _on_set_out() -> void:
 	if not _in_sight():
+		return
+	if Game.rules != null and Game.rules.hunger != null:
+		hide()
+		hunger_warning.emit()
 		return
 	if Game.rules != null and Game.rules.can_spend_last_night():
 		# It ends the run for good, and the plank has the focus as the map opens:

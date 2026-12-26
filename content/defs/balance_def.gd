@@ -67,6 +67,9 @@ extends Resource
 @export_range(0.0, 1.0) var hook_lost_share: float = 0.35
 
 @export_range(1, 12) var hold_capacity := 3
+## A region set with a personal keepsake enables the hunger story.
+@export var first_keepsake: String = ""
+@export var meal_order := PackedStringArray(["keepsake", "cargo", "visitor"])
 
 @export_group("Oil")
 ## What a full lantern holds: it leaves the refuge full (card #57). The screen

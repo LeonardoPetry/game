@@ -307,6 +307,9 @@ var _next_dust := 0
 # At the refuge, with nobody at the door, it stands wide open and the doorway
 # lets the player out to the camp (card #97).
 var _refuge_open := false
+var _split: ShaderMaterial
+var _opening := 0.0
+var _hungry := false
 # The visitor the gap and the lantern answer, and the seconds left of their
 # departure when an action sent them away: the portrait still shows them.
 var _shown_visitor := &""
@@ -409,6 +412,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _split != null:
+		_opening = move_toward(_opening, 1.0 if _hungry else 0.0, delta * (0.8 if _hungry else 4.0))
+		_split.set_shader_parameter(&"opening", _opening)
+		if _opening == 0.0:
+			$Cabin/Floor.material_override = null
+			_split = null
 	if _opens_in > 0.0:
 		_opens_in -= delta
 		_door_open = _opens_in <= 0.0
@@ -528,6 +537,8 @@ func _lantern_down() -> bool:
 func door_swing() -> float:
 	if held:
 		return OPEN_ANGLE if staged_door else GAP_ANGLE if staged_gap else 0.0
+	if _refuge_open and _hungry:
+		return OPEN_ANGLE * 0.78
 	if _door_open or _refuge_open or staged_door:
 		return OPEN_ANGLE
 	if watching_road and _shown_visitor == &"":
@@ -631,6 +642,14 @@ func _update_lantern_pick() -> void:
 
 # The flame follows the core even while a visitor's departure holds the door.
 func _refresh() -> void:
+	_hungry = Game.rules != null and Game.rules.hunger != null
+	if _hungry:
+		if _split == null:
+			_split = ShaderMaterial.new()
+			_split.shader = preload("res://game/carriage/hungry_floor.gdshader")
+			_split.set_shader_parameter(&"boards", preload("res://assets/graphics/cabin/floor.png"))
+			$Cabin/Floor.material_override = _split
+		_split.set_shader_parameter(&"reach", 0.0 if Game.rules.hunger.args["expedition"] == "1" else 1.0)
 	_flame = Game.rules.flame() if Game.rules != null else RunRules.FLAME_FULL
 	if _departure_left > 0.0:
 		return

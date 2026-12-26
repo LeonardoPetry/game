@@ -540,6 +540,9 @@ static func _is_run(run: Variant) -> bool:
 	for id: Variant in visitors:
 		if visitors[id]["encounter_from"] >= (facts as Array).size():
 			return false
+	var expedition := 0
+	var last_bill := 0
+	var hungry := false
 	for fact: Variant in facts:
 		if not (fact is Dictionary and _has_strings(fact, ["type"])):
 			return false
@@ -557,11 +560,36 @@ static func _is_run(run: Variant) -> bool:
 		for key: String in carried:
 			if not (args.get(key) is String or args.get(key) is StringName):
 				return false
+		# Saves before #163 have no meals. Once asked, the same trip must
+		# resolve exactly once before another expedition can begin.
+		match type:
+			FactTypes.REGION_ENTERED:
+				if hungry:
+					return false
+				expedition += 1
+			FactTypes.HUNGER_DUE:
+				if last_bill == expedition or str(expedition) != args["expedition"]:
+					return false
+				if expedition == 1 and args["keepsake"] == "":
+					return false
+				hungry = true
+				last_bill = expedition
+			FactTypes.CARRIAGE_ATE:
+				if not hungry or str(expedition) != args["expedition"]:
+					return false
+				if (args["visitor"] == "") == (args["item"] == ""):
+					return false
+				hungry = false
+			FactTypes.RUN_ENDED:
+				if args["ending"] == FactTypes.STARVED:
+					if not hungry or expedition == 1:
+						return false
+					hungry = false
 		if type == FactTypes.LOOKOUT_TOLD and not Lookout.SIGHTS.has(StringName(args["sight"])):
 			return false
 		if type == FactTypes.RUN_ENDED and not FactTypes.ENDINGS.has(StringName(args["ending"])):
 			return false
-	return true
+	return not hungry or (data["region"] == "" and data["incoming"].is_empty() and not _ended(data))
 
 
 # Either standing, with nothing left of any road, or on a road out in a region,

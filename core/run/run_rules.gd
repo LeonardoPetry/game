@@ -75,6 +75,8 @@ const RECORDED_AFTER_INVESTIGATED: Array[StringName] = [
 
 var state: RunState
 var _content: ContentDB
+## Rebuilt from the save's facts. No second mutable copy of the debt on disk.
+var hunger: Fact
 # Time changed what the player perceives during the command being applied (a
 # lightning fell, the visitor at the door sighed, turned another mood or left),
 # so the screens repaint (submit).
@@ -84,6 +86,11 @@ var _perceived := false
 func _init(content: ContentDB, run_state: RunState) -> void:
 	_content = content
 	state = run_state
+	if state.region == &"" and not run_ended():
+		for fact: Fact in _facts_since(FactTypes.CARRIAGE_ATE):
+			if fact.type == FactTypes.HUNGER_DUE:
+				hunger = fact
+				break
 	_draw_tells_saved_before_them()
 	for region_id: StringName in state.regions:
 		_draw_world(region_id)
@@ -174,7 +181,9 @@ func submit(command: Command) -> bool:
 		return false
 	var applied := false
 	_perceived = false
-	if not state.incoming.is_empty():
+	if command is FeedCarriage:
+		applied = _feed(command as FeedCarriage)
+	elif not state.incoming.is_empty():
 		if not command is DropCargo:
 			return false
 		var slot := (command as DropCargo).slot
@@ -358,7 +367,7 @@ func at_fire() -> Array[StringName]:
 ## Nothing is drawn, so nothing is saved and asking again changes nothing.
 func fire_rumor(teller: StringName) -> String:
 	var seat := at_fire().find(teller)
-	if seat < 0 or not can_set_out():
+	if seat < 0 or not _has_another_trip():
 		return ""
 	var coming: Array[VisitorDef] = []
 	for def: VisitorDef in _content.visitors():
@@ -419,14 +428,18 @@ func expeditions_left() -> int:
 ## has an expedition left. A catalog without a balance counts none, so a test
 ## of the map alone sets out freely.
 func can_set_out() -> bool:
-	return state.region == &"" and (_content.balance() == null or expeditions_left() > 0)
+	return hunger == null and _has_another_trip()
+
+
+func _has_another_trip() -> bool:
+	return state.region == &"" and not run_ended() and (_content.balance() == null or expeditions_left() > 0)
 
 
 ## Whether the last night can come (card #50): the carriage is at the refuge and
 ## the run has no expedition left. A catalog without a balance counts none, so
 ## its run never ends.
 func can_spend_last_night() -> bool:
-	return state.region == &"" and _content.balance() != null and expeditions_left() == 0 and not run_ended()
+	return hunger == null and state.region == &"" and _content.balance() != null and expeditions_left() == 0 and not run_ended()
 
 
 ## Whether the run is over, by the last night or by a defeat: it takes no command
@@ -457,6 +470,8 @@ func morning() -> Array[Array]:
 	for fact: Fact in state.facts.entries():
 		if fact.type == FactTypes.IMPOSTOR_REVEALED or fact.type == FactTypes.VISITOR_TAKEN:
 			fates.append([StringName(fact.args["visitor"]), fact.type])
+		elif fact.type == FactTypes.CARRIAGE_ATE and fact.args["visitor"] != "":
+			lost.append([StringName(fact.args["visitor"]), fact.type])
 		elif fact.type in [FactTypes.VISITOR_FELL, FactTypes.VISITOR_FLED, FactTypes.RINGMASTER_TOOK]:
 			lost.append([StringName(fact.args["visitor"]), fact.type])
 	for id: StringName in at_fire():
@@ -888,7 +903,7 @@ func crowd_in_view() -> Array[StringName]:
 ## catalog lets it go back from anywhere, so a run saved there is never
 ## stranded with no road (review of #54). Never from the middle of a road.
 func can_return_to_refuge() -> bool:
-	if on_road():
+	if on_road() or hunger != null:
 		return false
 	var map := _map_of(state.region)
 	if state.region == &"" or map == null or map.entry == null or map.entry.id == state.map_node:
@@ -1793,8 +1808,9 @@ func _return_to_refuge() -> bool:
 	if not can_return_to_refuge():
 		return false
 	_let_go()
+	var returned := state.region != &""
 	# At the refuge already, the carriage goes nowhere: nobody is left behind.
-	if state.region != &"":
+	if returned:
 		_leave_behind()
 		_abandon_crowd()
 	state.next_knock = RunState.NO_KNOCK
@@ -1808,6 +1824,86 @@ func _return_to_refuge() -> bool:
 	_fill_lantern()
 	_record(FactTypes.REFUGE_RETURNED)
 	_check_rules(Checkpoints.REFUGE_RETURN)
+	if returned and not run_ended():
+		_ask_for_food()
+	return true
+
+
+# REGION_ENTERED is already persistent and unique by ordinal. A return at
+# the gate counts too: it spent the expedition, even without a road.
+func _ask_for_food() -> void:
+	var balance := _content.balance()
+	var trip := _expedition()
+	if trip == 0 or balance == null or balance.first_keepsake.is_empty():
+		return
+	var token := balance.first_keepsake if trip == 1 else ""
+	var owner := ""
+	var place := "camp" if has_show_piece(&"page") else "door"
+	if trip > 1:
+		for fact: Fact in _facts_since(FactTypes.REGION_ENTERED):
+			if fact.type == FactTypes.RINGMASTER_TOOK:
+				token = "hunger.button"
+				owner = String(fact.args["visitor"])
+				place = String(fact.args["place"])
+				break
+	_record(FactTypes.HUNGER_DUE, {"expedition": str(trip), "keepsake": token, "owner": owner, "place": place})
+	hunger = state.facts.last()
+
+
+## The first meal is scripted. A fallen belonging never occupies a cargo slot.
+## The default is stable by category, then hold order or visitor id.
+func meals() -> Array[String]:
+	var offers: Array[String] = []
+	if hunger == null:
+		return offers
+	var groups := {"keepsake": [], "cargo": [], "visitor": []}
+	if hunger.args["keepsake"] != "":
+		groups["keepsake"].append("keepsake")
+	if hunger.args["expedition"] != "1":
+		for slot: int in state.cargo.size():
+			var found := _content.find(StringName(state.cargo[slot]["find"]))
+			if found != null and found.feeds_carriage:
+				groups["cargo"].append("cargo:" + str(slot))
+		for id: StringName in at_fire():
+			groups["visitor"].append("visitor:" + String(id))
+	for category: String in _content.balance().meal_order:
+		offers.append_array(groups[category])
+	return offers
+
+
+func _feed(command: FeedCarriage) -> bool:
+	if hunger == null or command.expedition != hunger.args["expedition"] or state.region != &"":
+		return false
+	var choices := meals()
+	var offer := command.offer
+	if command.delegate:
+		# Confirm the very outcome shown, even if the caller held an old prompt.
+		if offer != (choices[0] if not choices.is_empty() else ""):
+			return false
+		if choices.is_empty():
+			hunger = null
+			_end_run(FactTypes.STARVED)
+			return true
+	if not choices.has(offer):
+		return false
+	var meal := {"expedition": command.expedition, "item": "", "visitor": "", "origin": "", "owner": ""}
+	if offer == "keepsake":
+		meal["item"] = hunger.args["keepsake"]
+		meal["origin"] = hunger.args["place"]
+		meal["owner"] = hunger.args["owner"]
+	elif offer.begins_with("cargo:"):
+		var slot := offer.get_slice(":", 1).to_int()
+		var item: Dictionary = state.cargo.pop_at(slot)
+		meal["item"] = item["find"]
+		meal["origin"] = item["stop"]
+		meal["owner"] = item["owner"]
+	else:
+		var id := StringName(offer.trim_prefix("visitor:"))
+		meal["visitor"] = String(id)
+		meal["origin"] = String(state.visitors[id].place)
+		state.visitors[id].place = VisitorInstance.LOST
+	hunger = null
+	_record(FactTypes.CARRIAGE_ATE, meal)
 	return true
 
 

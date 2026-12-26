@@ -37,6 +37,64 @@ func after_each() -> void:
 	get_tree().paused = false
 
 
+func test_the_floor_opens_once_and_departure_asks_before_taking_food() -> void:
+	Game.start_run(SEED)
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var screen := main.get_node("Interface/Hunger") as HungerScreen
+	var floor_mesh := main.get_node("WorldView/World/Carriage/Cabin/Floor") as MeshInstance3D
+	assert_true(Game.submit(EnterRegion.new(&"region.feira")))
+	assert_true(Game.submit(ReturnToRefuge.new()))
+	await _frames(3)
+	assert_true(screen.visible)
+	assert_not_null(floor_mesh.material_override)
+	screen._process(HungerScreen.LESSON_SECONDS)
+	assert_null(Game.rules.hunger)
+	await _frames(2)
+	assert_false(screen.visible)
+	assert_true(Game.submit(EnterRegion.new(&"region.feira")))
+	Game.rules.state.cargo.append({"find": "find.food", "stop": "stop.feira.camp", "owner": ""})
+	assert_true(Game.submit(ReturnToRefuge.new()))
+	await _frames(4)
+	assert_true(screen.visible)
+	assert_true(Rect2(0, 0, 480, 270).encloses((screen.get_child(0) as Control).get_global_rect()))
+	(screen._rows.get_child(-1) as Button).pressed.emit()
+	assert_false(screen.visible)
+	var map := main.get_node("Interface/Map") as Control
+	map.show()
+	map.set("sheet", null)
+	map.call("_on_set_out")
+	assert_true(screen.visible)
+	assert_false(map.visible)
+	assert_eq(Game.rules.state.cargo.size(), 1)
+	(screen._rows.get_child(-1) as Button).pressed.emit()
+	assert_true(Game.rules.state.cargo.is_empty())
+	assert_true(Game.rules.can_set_out())
+	await _frames(2)
+
+
+func test_hunger_names_the_loss_and_allows_changing_ones_mind() -> void:
+	Game.start_run(SEED)
+	Game.submit(EnterRegion.new(&"region.feira"))
+	Game.submit(ReturnToRefuge.new())
+	Game.submit(FeedCarriage.new("1", "keepsake"))
+	Game.submit(EnterRegion.new(&"region.feira"))
+	Game.rules.state.visitors[MOTHER].place = VisitorInstance.INSIDE
+	Game.submit(ReturnToRefuge.new())
+	var screen := HungerScreen.new()
+	add_child_autofree(screen)
+	await _frames(3)
+	(screen._rows.get_child(-2) as Button).pressed.emit()
+	assert_has(Game.rules.at_fire(), MOTHER)
+	(screen._rows.get_child(-2) as Button).pressed.emit()
+	assert_has(Game.rules.at_fire(), MOTHER)
+	(screen._rows.get_child(-2) as Button).pressed.emit()
+	(screen._rows.get_child(-1) as Button).pressed.emit()
+	assert_does_not_have(Game.rules.at_fire(), MOTHER)
+	assert_false(screen.visible)
+	await _frames(2)
+
+
 func test_it_comes_up_only_when_the_run_ends_and_stops_the_game() -> void:
 	_back_with({MOTHER: VisitorInstance.HUMAN})
 	var page := _page()
@@ -193,7 +251,10 @@ func _back_with(natures: Dictionary) -> void:
 	Game.start_run(SEED)
 	for time: int in Game.content.balance().expeditions:
 		assert_true(Game.submit(EnterRegion.new(&"region.feira")))
+		if time > 0:
+			Game.rules.state.cargo.append({"find": "find.food", "stop": "stop.feira.camp", "owner": ""})
 		assert_true(Game.submit(ReturnToRefuge.new()))
+		assert_true(Game.submit(FeedCarriage.new(str(time + 1), Game.rules.meals()[0])))
 	for visitor: VisitorInstance in Game.rules.state.visitors.values():
 		visitor.place = VisitorInstance.INSIDE if natures.has(visitor.visitor_id) else VisitorInstance.AWAY
 		visitor.nature = natures.get(visitor.visitor_id, VisitorInstance.HUMAN)
