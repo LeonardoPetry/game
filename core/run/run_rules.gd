@@ -77,6 +77,10 @@ var state: RunState
 var _content: ContentDB
 ## Rebuilt from the save's facts. No second mutable copy of the debt on disk.
 var hunger: Fact
+var graft: StringName
+var _crossing := 0
+var _eye_used := false
+var eye_inward := false
 # Time changed what the player perceives during the command being applied (a
 # lightning fell, the visitor at the door sighed, turned another mood or left),
 # so the screens repaint (submit).
@@ -86,6 +90,16 @@ var _perceived := false
 func _init(content: ContentDB, run_state: RunState) -> void:
 	_content = content
 	state = run_state
+	for fact: Fact in state.facts.entries():
+		match fact.type:
+			FactTypes.GRAFT_CHOSEN:
+				graft = StringName(fact.args["token"])
+			FactTypes.ROAD_TAKEN:
+				_crossing += 1
+				_eye_used = false
+			FactTypes.EYE_WATCHED:
+				_eye_used = true
+				eye_inward = fact.args["gaze"] == "inside"
 	if state.region == &"" and not run_ended():
 		for fact: Fact in _facts_since(FactTypes.CARRIAGE_ATE):
 			if fact.type == FactTypes.HUNGER_DUE:
@@ -181,7 +195,14 @@ func submit(command: Command) -> bool:
 		return false
 	var applied := false
 	_perceived = false
-	if command is FeedCarriage:
+	if command is ChooseGraft:
+		var token := (command as ChooseGraft).token
+		if not can_graft() or not ChooseGraft.OPTIONS.has(token):
+			return false
+		graft = token
+		_record(FactTypes.GRAFT_CHOSEN, {"token": token})
+		applied = true
+	elif command is FeedCarriage:
 		applied = _feed(command as FeedCarriage)
 	elif not state.incoming.is_empty():
 		if not command is DropCargo:
@@ -1850,6 +1871,13 @@ func _ask_for_food() -> void:
 	hunger = state.facts.last()
 
 
+## The lamp and glove are left beside the first meal. Both stay behind
+## when the player chooses neither. They never displace cargo.
+func can_graft() -> bool:
+	return graft == &"" and can_set_out() and _expedition() == 1 \
+			and state.facts.count(FactTypes.CARRIAGE_ATE, {"expedition": "1"}) == 1
+
+
 ## The first meal is scripted. A fallen belonging never occupies a cargo slot.
 ## The default is stable by category, then hold order or visitor id.
 func meals() -> Array[String]:
@@ -1993,6 +2021,10 @@ func _draw_world(region_id: StringName) -> void:
 			world.finds[stop.id] = {}
 		var drawn := world.finds[stop.id]
 		for entry: StopFindDef in _finds_of(stop):
+			# Fixed bonus caches must not shift the region's draws, including the siege.
+			if entry.find.arm_keeps > 0:
+				drawn[entry.find.id] = true
+				continue
 			var lies_there := chance_holds(rng.randf(), entry.chance)
 			var rumor := _content.rumor_of_find(stop.id, entry.find.id)
 			if rumor != null:
@@ -2051,8 +2083,12 @@ func _travel(road_id: StringName) -> bool:
 	state.road_steps = maxi(1, road.seconds * PassTime.STEPS_PER_SECOND)
 	state.road_left = state.road_steps
 	state.road_lit = lit == FactTypes.LIT
+	_crossing += 1
+	_eye_used = false
 	_record(FactTypes.ROAD_TAKEN, {"road": road_id, "from": from, "lit": lit})
 	_leave_ringmaster_behind(map.entry != null and map.entry.id == to)
+	if graft == ChooseGraft.LAMP:
+		_be_seen()
 	return true
 
 
@@ -2262,7 +2298,10 @@ func _collect_find(stop: StringName, find_id: StringName) -> void:
 	var found := _content.find(find_id)
 	if found != null and found.show_piece == &"":
 		if found.oil_gain > 0:
-			state.oil = mini(oil_left() + found.oil_gain, _content.balance().lantern_oil)
+			var kept := found.arm_keeps
+			if kept > 0:
+				_record(FactTypes.ARM_KEPT, {"stop": stop, "find": find_id, "amount": str(kept)})
+			state.oil = mini(oil_left() + found.oil_gain - kept, _content.balance().lantern_oil)
 			state.last_drop = false
 		elif not found.cargo_name_key.is_empty():
 			var item := {"find": String(find_id), "stop": String(stop), "owner": ""}
@@ -2659,6 +2698,8 @@ func _finds_at(stop: StopDef) -> Array[StopFindDef]:
 		return here
 	var drawn: Dictionary = world.finds.get(stop.id, {})
 	for entry: StopFindDef in _finds_of(stop):
+		if entry.find.arm_keeps > 0 and graft != ChooseGraft.GLOVE:
+			continue
 		var which := {"stop": stop.id, "find": entry.find.id}
 		if entry.trade != null and (offered_prop(visitor_at_door()) == entry or (state.next_knock != RunState.NO_KNOCK and _unoffered_prop() == entry)):
 			continue
@@ -2900,8 +2941,17 @@ func _appear(steps_away: int) -> void:
 func _be_seen() -> void:
 	var balance := _content.balance()
 	var pursuit := state.pursuit
-	if not pursuit.watched or not can_watch_road() or pursuit.phase != Pursuit.COMING or balance == null or balance.bow_seconds.is_empty():
+	if pursuit.phase != Pursuit.COMING or balance == null or balance.bow_seconds.is_empty():
 		return
+	var manual := pursuit.watched and can_watch_road()
+	var eye := graft == ChooseGraft.LAMP and on_road() and not _eye_used and road_behind_clear()
+	if not manual and not eye:
+		return
+	if eye:
+		_eye_used = true
+		# No draw from the pursuit generator: the same seed keeps the same threat.
+		eye_inward = posmod(state.run_seed + _crossing, 3) == 0
+		_record(FactTypes.EYE_WATCHED, {"crossing": str(_crossing), "gaze": "inside" if eye_inward else "road"})
 	pursuit.bow(_steps(balance.bow_seconds[mini(pursuit.bows, balance.bow_seconds.size() - 1)]))
 	_perceived = true
 	_record(FactTypes.RINGMASTER_BOWED)

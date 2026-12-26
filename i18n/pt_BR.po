@@ -96,6 +96,21 @@ msgstr "Murros na porta. Do lado de fora, ninguém vai esperar muito mais."
 
 #. Porta: o tempo de espera gastou um pouco da paciência de quem bate (card
 #. #91). Bem mais leve que as reações às ações, e nunca um recuo. Sem gênero.
+msgid "graft.offer"
+msgstr "Na soleira, um lampião e uma luva de couro. A madeira se abre outra vez."
+
+msgid "graft.lamp"
+msgstr "Encaixar o lampião na parede de trás"
+
+msgid "graft.glove"
+msgstr "Prender a luva na escotilha"
+
+msgid "graft.none"
+msgstr "Deixar os dois no refúgio"
+
+msgid "graft.kept"
+msgstr "O braço bebeu %s medida de óleo."
+
 msgid "hunger.door"
 msgstr "A porta emperra. O chão se abre entre as tábuas."
 

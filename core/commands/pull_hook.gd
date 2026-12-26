@@ -2,8 +2,7 @@
 # The screen measures how well they aimed, from 0 to 1; whether it catches and
 # whether something holds the rope is for the core to decide
 # (docs/arquitetura.md, section 2).
-# Left out on purpose: the grafts that reach further, which the prototype does
-# not have (docs/prototipo.md).
+# RunRules checks reach too, including the arm’s extra supplies (#164).
 class_name PullHook
 extends Command
 

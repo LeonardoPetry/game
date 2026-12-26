@@ -474,6 +474,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append_array(_check_refs(find_def.id, [find_def.page_trade]))
 			if find_def.page_trade.effect != ChoiceDef.GIVE_ITEM or find_def.cargo_name_key.is_empty():
 				problems.append("%s: page payment needs cargo and an item choice" % find_def.id)
+		if find_def.arm_keeps > 0 and (find_def.show_piece != &"" or find_def.arm_keeps >= find_def.oil_gain):
+			problems.append("%s: the arm needs a bonus supply with a positive remainder" % find_def.id)
 		if find_def.texture == null:
 			problems.append("%s: it has no image" % find_def.id)
 		if find_def.height <= 0.0:

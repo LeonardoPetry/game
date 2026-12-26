@@ -43,6 +43,8 @@ func _ready() -> void:
 	$Interface.add_child(_meal)
 	_meal.visibility_changed.connect(_cover)
 	_map.connect(&"hunger_warning", _meal.warn)
+	_map.connect(&"graft_offered", _meal.offer_grafts)
+	_meal.grafted.connect(_map.show)
 	_hold.name = "Cargo"
 	_hold.hide()
 	$Interface.add_child(_hold)

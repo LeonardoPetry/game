@@ -160,6 +160,9 @@ const IMPOSTOR_REVEALED := &"impostor_revealed"
 const VISITOR_TAKEN := &"visitor_taken"
 ## One meal owed on returning from this expedition (#163).
 const HUNGER_DUE := &"hunger_due"
+const GRAFT_CHOSEN := &"graft_chosen"
+const EYE_WATCHED := &"eye_watched"
+const ARM_KEPT := &"arm_kept"
 ## The item or person lost, with no indication of their nature.
 const CARRIAGE_ATE := &"carriage_ate"
 ## The run is over: its last fact, always. Args: ending, one of ENDINGS.
@@ -188,7 +191,7 @@ const ALL: Array[StringName] = [
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN, ITEM_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
 	STOWAWAY_CLIMBED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
-	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, HUNGER_DUE, CARRIAGE_ATE, RUN_ENDED,
+	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, HUNGER_DUE, CARRIAGE_ATE, GRAFT_CHOSEN, EYE_WATCHED, ARM_KEPT, RUN_ENDED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -246,6 +249,9 @@ const ARGS: Dictionary[StringName, Array] = {
 	VISITOR_TAKEN: ["visitor", "by"],
 	HUNGER_DUE: ["expedition", "keepsake", "owner", "place"],
 	CARRIAGE_ATE: ["expedition", "item", "visitor", "origin", "owner"],
+	GRAFT_CHOSEN: ["token"],
+	EYE_WATCHED: ["crossing", "gaze"],
+	ARM_KEPT: ["stop", "find", "amount"],
 	RUN_ENDED: ["ending"],
 }
 
