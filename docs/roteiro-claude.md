@@ -1,12 +1,27 @@
 # A Carruagem • roteiro de implementação depois da roda-gigante
 
-Base conferida em 25/12/2026 • main `218f95e` • Godot 4.7.2 • Windows
+Progresso conferido em 26/12/2026 • main `a212155` • Godot 4.7.2 • Windows
 
 ## Instrução para o Claude
 
-Comece pela **PR 01, viagem em tempo real**. Leia este roteiro até o fim uma vez. Em cada sessão seguinte, confira o HEAD, o cartão ativo e a seção da próxima entrega. Faça uma entrega verificável por vez. Se o repositório avançou, preserve a implementação mais recente e ajuste o roteiro. O número da PR aqui indica ordem sugerida, não o número futuro no GitHub.
+Retome pela **PR 09 · Rotas dirigidas e recuperação** (#167, #171, #176). As etapas 01 a 08 já entraram na `main`. Use os respectivos critérios de aceite para verificar regressões. Leia este roteiro até o fim uma vez. Em cada sessão seguinte, confira o HEAD, o cartão ativo e a seção da próxima entrega. Faça uma entrega verificável por vez. Se o repositório avançou, preserve a implementação mais recente e ajuste o roteiro. O número da PR aqui indica ordem sugerida, não o número futuro no GitHub.
 
 O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho, conhecer alguém, conseguir a página, voltar sob aplausos distantes, alimentar a carruagem e sair de novo com uma consequência visível. O objetivo do protótipo completo continua sendo baixar o pano no teatro. O marco intermediário serve para detectar erros antes de multiplicar as rotas.
+
+### Progresso • 8 de 15 etapas integradas
+
+| Etapa | Entrega e pendências | PR integrada |
+|---|---|---|
+| 01 | Tempo real na estrada | [#135](https://github.com/LeonardoPetry/game/pull/135) |
+| 02 | Perseguição, reverência e trégua | [#136](https://github.com/LeonardoPetry/game/pull/136) |
+| 03 | Fresta, figura e aplausos. Arte final em #161 | [#137](https://github.com/LeonardoPetry/game/pull/137) |
+| 04 | Escolha de quem é levado e derrota do jogador | [#138](https://github.com/LeonardoPetry/game/pull/138) |
+| 05 | Vigia e trilha. Falta validar o áudio de #185 | [#143](https://github.com/LeonardoPetry/game/pull/143) |
+| 06 | Porão e troca pela página. Pendentes a decisão de #177 e o playtest de #173 | [#144](https://github.com/LeonardoPetry/game/pull/144) |
+| 07 | Fome e derrota sem oferta. Arte e som provisórios em #165 e #182 | [#145](https://github.com/LeonardoPetry/game/pull/145) |
+| 08 | Olho e braço. Falta testar a leitura sem legenda em #164 | [#146](https://github.com/LeonardoPetry/game/pull/146) |
+
+**Próxima entrega • 09.** Aproveite o cartaz e as peças existentes. Implemente os ramos e a recuperação de peças perdidas. Depois vêm a escolha pelas janelas (10) e a primeira expedição completa (11). As etapas 12 a 15 continuam abertas, incluindo a integração da roda e do carrossel ao mapa definitivo.
 
 ### Como decidir sem reabrir toda a discussão
 
@@ -24,7 +39,7 @@ O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho
 | [#131](https://github.com/LeonardoPetry/game/pull/131) | Cartaz, página, corda, máscara, `has_show_piece` e `show_complete` | #171 continua parcial até recuperar peças nos ramos e abrir o teatro. |
 | [#132](https://github.com/LeonardoPetry/game/pull/132) | Página por embarque, duas medidas de óleo ou gancho | A etapa 06 acrescenta a troca por objeto. Falta o teste de reconhecimento visual. |
 | [#133](https://github.com/LeonardoPetry/game/pull/133) | Conversas de sete passageiros durante a viagem | Recalibrar pausas quando a estrada durar mais. Uma pessoa removida não pode continuar falando. |
-| [#134](https://github.com/LeonardoPetry/game/pull/134) | Clarão em até 6 s de observação, lanterna por um óleo e pesca de memória | Aproximação local em 30 s aumenta a chance de disputa até 100%. Substituir pela perseguição real. |
+| [#134](https://github.com/LeonardoPetry/game/pull/134) | Clarão em até 6 s de observação, lanterna por um óleo e pesca de memória | A perseguição real já substituiu a aproximação local. Verificar a recuperação no mapa definitivo. |
 
 ### Contrato técnico para todas as PRs
 
@@ -36,7 +51,7 @@ O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho
 
 ## Bloco A • fazer a ameaça funcionar
 
-### PR 01 · #156 · Tempo na estrada
+### PR 01 · ✅ Integrada · #156 · Tempo na estrada
 
 **Primeira branch sugerida** `feat/156-tempo-na-estrada`. Faça primeiro um teste que falhe mostrando a parada de destino acessível logo após a partida.
 
@@ -56,7 +71,7 @@ rg -n '_travel\(|_journey\(|_draw_knock|_check_stop_arrival|_burn_time|_starts_a
 
 **Aceite** — teste os passos 0, N−1, N e N+1, estrada inválida, partida repetida, pausa, save a meio caminho, travessia no sentido inverso do mapa antigo e um salto que cruza a chegada. Compare custos e fatos. Rode `tests/core/test_map_rules.gd`, `test_time_rules.gd`, `test_show_pieces.gd` e `tests/game/test_road_in_3d.gd`. Feche esta PR com o mapa atual ainda jogável.
 
-### PR 02 · #157 · Distância, reverência e trégua
+### PR 02 · ✅ Integrada · #157 · Distância, reverência e trégua
 
 Depende da 01. Separe em funções pequenas ou componente de regras conforme a arquitetura vigente. Use `content/defs/balance_def.gd` e `content/balance/balance_door.tres` para números ajustáveis. Não deduza expedição pelo nome da parada. Conte saídas efetivas do refúgio e trate a volta como parte da mesma expedição.
 
@@ -74,14 +89,14 @@ Depende da 01. Separe em funções pequenas ou componente de regras conforme a a
 - Migração de #174 — conserve `watching_steps`, `flash_after_seconds`, o clarão natural e a pesca no escuro. Passe `presenter_proximity()` a consultar o estado geral. Retire `approach_seconds` e o aumento artificial de `hold_chance()` quando houver consequência real na PR 04. Até lá, não deixe o alcance travar uma partida. Converta saves da roda pela fração decorrida ou documente o reinício seguro. Nunca toque dois aplausos.
 - Testes — olhar no último passo, manter o olhar por 40 s, sair e voltar, cerco no meio, trégua, chegada simultânea, save em cada estado, primeira expedição sem captura e nenhuma disputa garantida só pelo tempo após a migração.
 
-### PR 03 · #158, #159, #161 · Fresta, figura e aplausos
+### PR 03 · ✅ Integrada · #158, #159, #161 · Fresta, figura e aplausos
 
 - Em `game/door/door.gd` e `game/carriage/cabin_walker.gd` localize a interação da porta e a prioridade da mira. Sem visitante, mostre o verbo de espiar. Envie entrada e saída do olhar por comando próprio. Trate perda de foco, mudança de posto, mapa, pausa e troca de cena. O núcleo valida que existe visão. A câmera sozinha não concede tempo.
 - Se baterem, encerre o olhar livre e tape a vista. Exija a investigação normal para sinais da visita. Espiar antes da batida não deve registrar conversa, gastar paciência, liberar troca da página nem revelar uma pista. Uma reverência já iniciada segue a regra configurada na PR 02.
 - Reaproveite `game/sound/game_sounds.gd`, `clap`, `seconds_between_claps` e `game/sound/applause_preview.tscn`. Um pulso dirige som e poeira na porta. Evite sons acumulados após pausa. Posicione o vulto atrás da carruagem conforme a distância, verifique oclusão e reverência. Use silhueta provisória se a arte #161 estiver pendente. Sem barra de distância.
 - **Aceite** — sem áudio é possível distinguir longe, perto e parado. Teste batida enquanto olha, reverência terminando sob olhar, porta ocupada, cerco e aproximação após reload. Grave uma sequência curta com som e outra muda para comparação.
 
-### PR 04 · #157, #160, #191, #180 · Escolher quem é levado
+### PR 04 · ✅ Integrada · #157, #160, #191, #180 · Escolher quem é levado
 
 1. Quando a distância zerar, registre o alcance uma vez, pare as palmas e guarde o contexto a retomar. Interrompa ações incompatíveis e impeça sair pelo mapa. Defina no núcleo o que acontece com uma visita ou disputa pendente. Proposta — suspenda a interação durante a escolha e revalide alvo e recursos ao retomar.
 2. Liste apenas viajantes reais do banco e estribo. Exclua quem ficou no fogo, já saiu ou está só na porta. Mesmo com candidato único, deixe o jogador apontar. Teclado e controle devem permitir mudar e confirmar sem aceitar pelo botão que abriu a interface. Sem candidato, derrota do jogador. Tempo esgotado também leva o jogador, conforme proposta #191. Ponha o prazo em dados e faça pausa real congelá-lo.
@@ -91,13 +106,13 @@ Depende da 01. Separe em funções pequenas ou componente de regras conforme a a
 
 **Casos obrigatórios** — sem ninguém, banco, estribo, dois alvos, alvo inválido, timeout, botão repetido, save durante escolha, duas capturas, jogador com a página em mãos, pessoa falando e disputa no gancho. Teste vitória da escolha no último passo aceito. Especifique a ordem entre expiração e confirmação. Sem duplicar perdas nem ressuscitar por reload.
 
-### PR 05 · #162, #185 · Vigia e leitura da ameaça
+### PR 05 · ✅ Integrada · #162, #185 · Vigia e leitura da ameaça
 
 Ofereça vigia a um ocupante do banco. O aviso sugere olhar, sem conceder reverência. Sorteie a qualidade uma vez por oportunidade, com erros possíveis para humanos e impostores. Limite frequência e retire a função quando o vigia sair. Reuse as prioridades da conversa #205. Captura e batida vencem fala de ambiente. Verifique aviso atrasado, mentiroso, ausência de vigia e partida sem áudio. Para #185 misture trilha à distância sem mascarar as palmas nem as pistas vocais. Registre a escuta humana ainda necessária. A falsa batida da segunda volta de #191 é uma experiência separada, no máximo uma vez por run, depois que a volta existir.
 
 ## Bloco B • dar consequência à volta
 
-### PR 06 · #177, #173 · Objetos e trocas
+### PR 06 · ✅ Integrada · #177, #173 · Objetos e trocas
 
 Antecipe só a parte do inventário necessária à fome. A divergência entre grade #58 e poucos espaços #177 continua aberta. Modele os objetos sem depender da apresentação. Sugestão de teste — três espaços simples, configuráveis. Evite construir duas interfaces.
 
@@ -106,9 +121,9 @@ Antecipe só a parte do inventário necessária à fome. A divergência entre gr
 - Complete #173 com oferta por objeto elegível na fresta. Verifique posse, visitante e oferta antes de consumir. Mantenha embarque, óleo e gancho. Um item usado para pagar não pode alimentar a carruagem em seguida.
 - **Aceite** — faça trajetos com porão vazio e cheio, troca repetida, perda no gancho, recuperação de peça e recarga após troca. Teste uma partida em que o jogador usa o único objeto antes da volta.
 
-### PR 07 · #163, #165, #182 · Fome
+### PR 07 · ✅ Integrada · #163, #165, #182 · Fome
 
-Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/ui/hunger_screen.gd`. A abertura do piso e o som são provisórios. O modelo definitivo (#165) e as gravações (#182) continuam pendentes. A próxima etapa de código é a PR 08.
+Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/ui/hunger_screen.gd`. A abertura do piso e o som são provisórios. O modelo definitivo (#165) e as gravações (#182) continuam pendentes.
 
 1. Inspecione `_return_to_refuge`. Hoje é possível chamar o retorno já no refúgio. Arme a cobrança apenas em transição real de uma saída válida. Dê à expedição um identificador persistente. Registre cobrança e resolução associadas a ele. Visitar o mapa, abrir a fogueira e recarregar nunca cobram de novo.
 2. Na primeira volta, garanta um objeto pessoal secundário por conteúdo, inclusive quando a página foi fisgada e ninguém entrou. Mostre sua origem antes de a madeira consumi-lo. Proposta — um pertence deixado junto da página, independente da peça e com destino definido se o porão estiver cheio. Não sacrifique um passageiro nessa lição.
@@ -118,7 +133,7 @@ Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/u
 
 **Aceite** — uma cobrança por retorno real, escolha válida após save, ninguém perdido duas vezes, saída bloqueada só enquanto há resolução pendente. Teste explicitamente retorno cedo, primeira saída sem coleta adicional, gancho perdido e segundo retorno com a vítima já ausente.
 
-### PR 08 · #164, #165 · Olho e braço
+### PR 08 · ✅ Integrada · #164, #165 · Olho e braço
 
 Implementada a escolha no mapa, a reverência por travessia e o alcance extra com retenção de óleo. Compare a semente 4 em `tests/core/test_grafts.gd`. Os modelos de `CabinGrafts` são provisórios até a arte de #165. Falta observar em playtest se a virada do olho e a retenção são percebidas sem legenda. A próxima entrega de código é a PR 09.
 
@@ -128,7 +143,7 @@ Implementada a escolha no mapa, a reverência por travessia e o alcance extra co
 
 ## Bloco C • fechar a primeira expedição
 
-### PR 09 · #167, #171, #176 · Rotas dirigidas e recuperação
+### PR 09 · Próxima · #167, #171, #176 · Rotas dirigidas e recuperação
 
 Parta de `content/regions/feira/`, `road_to`, `known_roads`, `_draw_world` e `_travel`. Veja [teste de papel](teste-de-papel.md) e [versão interativa](teste-de-papel-folhas.html). Registre quais rotas foram apenas propostas. Preserve IDs de peças e fatos. Separe progresso da expedição de persistência da Feira para não sortear de novo quem já se perdeu.
 
