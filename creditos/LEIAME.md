@@ -21,6 +21,11 @@ O gancho e o sarilho da escotilha (`arte/gancho/originais/gancho.glb` e `sarilho
 
 Os corpos dos sete visitantes e do Apresentador (`arte/visitantes/originais/*_tripo.glb`) foram gerados em 25/12/2026 com a assinatura Pro do Matheus. Segundo a ajuda do Tripo, os planos pagos dão uso comercial; o texto dos Termos ainda precisa ser lido por um de nós no navegador (`https://www.tripo3d.ai/terms`, seção 5.2.2).
 
+
+## Os enxertos do Tripo Pro (card #165)
+
+A órbita do olho e o braço da carruagem (`arte/enxertos/originais/*_tripo.glb`) foram gerados em 26/12/2026 com a mesma assinatura Pro, e dependem da mesma leitura dos Termos.
+
 ## O que vai na tela de créditos do jogo
 
 Toda linha com `credito_exigido` = `sim` (CC BY) precisa aparecer na tela de créditos, com título, autor, link e licença, e dizendo que o som foi alterado. CC0 não exige crédito, mas a linha fica registrada do mesmo jeito.
