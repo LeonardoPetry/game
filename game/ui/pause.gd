@@ -18,7 +18,8 @@
 # (review of card #38).
 #
 # Under it, a slider for the Music bus alone (card #186): the piano goes on under
-# the pause too.
+# the pause too. Under both, whether the sight trembles with the player's fear
+# (card #187): it can make some people sick.
 #
 # Since card #103 (docs/hud.md, sections 3 and 5) the slider wears the theme of
 # the plaques, and under it is the list of every control, with the keys of the
@@ -43,6 +44,7 @@ const CONTROLS: Array[StringName] = [
 @onready var _value: Label = %VolumeValue
 @onready var _music_slider: HSlider = %MusicSlider
 @onready var _music_value: Label = %MusicValue
+@onready var _tremble: Button = %TrembleButton
 @onready var _resume: Button = %ResumeButton
 @onready var _controls: GridContainer = %Controls
 
@@ -54,8 +56,10 @@ func _ready() -> void:
 	hide()
 	_follow(_slider, MASTER)
 	_follow(_music_slider, MUSIC)
+	_tremble.pressed.connect(_on_tremble_pressed)
 	_resume.pressed.connect(close)
 	_show_value()
+	_show_tremble()
 	_list_controls()
 
 
@@ -103,6 +107,15 @@ func _follow(slider: HSlider, bus: StringName) -> void:
 func _on_volume_changed(value: float, bus: StringName) -> void:
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), value)
 	_show_value()
+
+
+func _on_tremble_pressed() -> void:
+	Nerves.trembles = not Nerves.trembles
+	_show_tremble()
+
+
+func _show_tremble() -> void:
+	_tremble.text = "ui.pause.on" if Nerves.trembles else "ui.pause.off"
 
 
 func _show_value() -> void:

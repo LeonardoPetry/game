@@ -2615,8 +2615,14 @@ func _start_next_day() -> bool:
 ## Negative while there is none: he is not there, he bows, he rests or the siege
 ## goes on.
 func ringmaster_proximity() -> float:
+	return -1.0 if ringmaster_bows() else ringmaster_nearness()
+
+
+## The same while he bows too, for what goes by where he is and not by his hands:
+## the player's fear (card #187).
+func ringmaster_nearness() -> float:
 	var start := _pursuit_start()
-	if state.pursuit.phase != Pursuit.COMING or start <= 0 or siege_active():
+	if not state.pursuit.is_behind() or start <= 0 or siege_active():
 		return -1.0
 	return clampf(1.0 - state.pursuit.distance / float(start), 0.0, 1.0)
 

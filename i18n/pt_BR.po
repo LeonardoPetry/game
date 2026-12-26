@@ -24,6 +24,16 @@ msgstr "Volume"
 msgid "ui.pause.music"
 msgstr "Música"
 
+#. Pausa: liga e desliga o tremor da câmera quando o personagem está com medo. Ao lado, a placa diz Ligado ou Desligado.
+msgid "ui.pause.tremble"
+msgstr "Tremor da câmera"
+
+msgid "ui.pause.on"
+msgstr "Ligado"
+
+msgid "ui.pause.off"
+msgstr "Desligado"
+
 #. Pausa: o volume em porcentagem, ao lado do controle. {percent} é o número (100 é a mistura do jogo).
 msgid "ui.pause.volume_value"
 msgstr "{percent}%"
