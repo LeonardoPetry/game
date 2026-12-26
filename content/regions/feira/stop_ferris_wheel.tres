@@ -66,7 +66,7 @@ turn = -0.35
 [sub_resource type="Resource" id="Resource_piece_1"]
 script = ExtResource("piece")
 model = ExtResource("model_booth")
-at = Vector2(-2.6, -9.4)
+at = Vector2(-2.6, -8.98)
 turn = 0.3
 
 [sub_resource type="Resource" id="Resource_light_0"]
@@ -82,7 +82,7 @@ script = ExtResource("light")
 color = Color(1, 0.42, 0.28, 1)
 energy = 7.0
 reach = 6.0
-at = Vector3(-2.4, 1.5, -8.0)
+at = Vector3(-2.4, 1.5, -7.58)
 burn = 2
 
 [sub_resource type="Resource" id="Resource_light_2"]
@@ -90,7 +90,7 @@ script = ExtResource("light")
 color = Color(1, 0.42, 0.28, 1)
 energy = 2.0
 reach = 2.5
-at = Vector3(-2.6, 1.7, -9.3)
+at = Vector3(-2.6, 1.7, -8.88)
 burn = 2
 
 [sub_resource type="Resource" id="Resource_model"]

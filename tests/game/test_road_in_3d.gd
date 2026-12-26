@@ -220,12 +220,15 @@ func test_the_aim_calls_whoever_it_is_nearest_to() -> void:
 # hold them stood up to two metres behind it: seen up close, they floated.
 func test_no_find_of_a_stop_is_left_in_the_air() -> void:
 	var looked := 0
-	for id: StringName in [&"stop.feira.wreck", &"stop.feira.people"]:
-		var stop := Game.content.stop(id)
+	for stop: StopDef in _stops():
 		var painting := _painting(stop)
 		for entry: StopFindDef in stop.finds:
 			# What goes round hangs on the piece that turns (card #175).
 			if entry.turns_in_the_dark:
+				continue
+			# High on the wheel, whose rim is 4 m behind the plane: from the window's post and
+			# the periscope, the only places it is seen from, it looks tied to the rim.
+			if stop.id == SIEGED and entry.find.id == &"find.rope":
 				continue
 			looked += 1
 			var at := painting.spot_of(entry.find.id)
