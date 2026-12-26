@@ -41,6 +41,9 @@ var asking := false:
 
 var _paint := ShaderMaterial.new()
 var _hole := ShaderMaterial.new()
+# What hides the marked red behind the fangs. Its mesh is the mouth wide open, so it
+# waits for the fangs to stand.
+var _covers: Array[MeshInstance3D] = []
 var _hungry := false
 var _opening := 0.0
 # The head is still going down to this meal.
@@ -60,7 +63,7 @@ func _ready() -> void:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _paint
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		WorldView.cover_accent(mesh)
+		_covers.append(WorldView.cover_accent(mesh))
 	hide()
 	Game.state_changed.connect(_refresh)
 	_refresh()
@@ -88,6 +91,8 @@ func _process(delta: float) -> void:
 		_draw_the_look(delta)
 	_opening = move_toward(_opening, 1.0 if _hungry else 0.0, delta * (OPENS if _hungry else BITES))
 	_paint.set_shader_parameter(&"opening", smoothstep(0.0, 1.0, _opening))
+	for cover: MeshInstance3D in _covers:
+		cover.visible = _opening > 0.9
 	if _opening == 0.0 and not _hungry:
 		boards.material_override = null
 		hide()

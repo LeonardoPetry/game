@@ -80,6 +80,8 @@ func _run() -> void:
 	# As who comes back sees it: the head went down by itself.
 	await _shot("tela")
 	screen.hide()
+	# Without its screen it would shut.
+	mouth.asking = true
 	for view: String in VIEWS:
 		await _stand(view)
 		await _shot(view)

@@ -161,6 +161,35 @@ func test_shut_its_two_sides_meet() -> void:
 	assert_lt(width, 0.05, "the throat is wide with the mouth shut")
 
 
+# Review of #218: past the corners the boards slid to the seam too, up to 6 cm.
+func test_shutting_moves_no_board_past_the_corners() -> void:
+	var arrays := _mesh().mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var shut: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var checked := 0
+	var most := 0.0
+	for index: int in points.size():
+		if absf(points[index].x) > 0.44:
+			checked += 1
+			most = maxf(most, absf(shut[index].x))
+	assert_gt(checked, 20)
+	assert_lt(most, 0.002)
+
+
+# Review of #218: the mask saw the fangs standing while they were still flat.
+func test_it_covers_the_red_only_while_the_fangs_stand() -> void:
+	var cover := _mesh().get_node("AccentCover") as MeshInstance3D
+	await _starve("1")
+	_let(0.5)
+	assert_false(cover.visible, "opening")
+	_let(1.5)
+	assert_true(cover.visible, "open")
+	_feed()
+	_let(0.1)
+	assert_true(_mouth.visible)
+	assert_false(cover.visible, "biting")
+
+
 func test_the_head_goes_down_to_it_only_while_the_screen_holds_it() -> void:
 	_walker.global_position = Vector3(0.0, 0.0, 0.8)
 	_walker.angles = Vector2(0.0, 1.0)

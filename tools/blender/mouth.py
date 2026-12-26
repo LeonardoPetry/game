@@ -84,17 +84,15 @@ def to_outline(points, outline):
 
 
 def lips(x, outline):
-    """The lower and the upper edge of the opening along the floor."""
-    low, high = np.zeros(len(x)), np.zeros(len(x))
-    first = True
+    """The lower and the upper edge of the opening along the floor: past its corners, none."""
+    low, high = np.full(len(x), np.inf), np.full(len(x), -np.inf)
     for a, b in zip(outline, np.roll(outline, -1, axis=0)):
         if a[0] == b[0]:
             continue
         on = (np.minimum(a[0], b[0]) <= x) & (x <= np.maximum(a[0], b[0]))
         y = a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0])
-        low = np.where(on, np.minimum(low, y) if not first else y, low)
-        high = np.where(on, np.maximum(high, y) if not first else y, high)
-        first = False
+        low = np.where(on, np.minimum(low, y), low)
+        high = np.where(on, np.maximum(high, y), high)
     return low, high
 
 
