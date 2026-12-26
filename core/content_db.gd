@@ -633,7 +633,9 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 				problems.append("%s: a trade needs a guaranteed prop and an oil choice" % stop_def.id)
 		if painting != null and not Rect2i(Vector2i.ZERO, Vector2i(painting.get_size())).has_point(entry.at):
 			problems.append("%s: %s lies outside the painting" % [stop_def.id, entry.find.id])
-		if entry.revealed_by.is_empty() and not entry.shown_by_lightning:
+		if entry.turns_in_the_dark:
+			problems.append_array(_check_turning(stop_def, entry))
+		elif entry.revealed_by.is_empty() and not entry.shown_by_lightning:
 			problems.append("%s: no search reveals %s" % [stop_def.id, entry.find.id])
 		problems.append_array(_check_refs(stop_def.id, entry.revealed_by))
 		for action: InvestigationDef in entry.revealed_by:
@@ -643,6 +645,17 @@ func _check_stop(stop_def: StopDef) -> PackedStringArray:
 		if rumors.size() > 1:
 			problems.append("%s: more than one rumor speaks of %s" % [stop_def.id, entry.find.id])
 	problems.append_array(_check_refs(stop_def.id, found))
+	return problems
+
+
+# What turns is seen from the arrival and taken only in the dark: a search or a
+# flash that showed it would mean nothing (card #175).
+func _check_turning(stop_def: StopDef, entry: StopFindDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if stop_def.turn_seconds <= 0:
+		problems.append("%s: %s goes round, and the stop does not turn" % [stop_def.id, entry.find.id])
+	if not entry.in_plain_sight or entry.shown_by_lightning or not entry.revealed_by.is_empty():
+		problems.append("%s: %s goes round, so it is in plain sight and no search shows it" % [stop_def.id, entry.find.id])
 	return problems
 
 
@@ -667,7 +680,20 @@ static func check_stop_model(stop_def: StopDef) -> PackedStringArray:
 			problems.append("%s: %s has no place on its model" % [stop_def.id, entry.find.id])
 		if entry.find.model == null:
 			problems.append("%s: %s has no model, and the stop is in 3D" % [stop_def.id, entry.find.id])
+		if entry.turns_in_the_dark and not _carries(model, entry.tied_to):
+			problems.append("%s: %s is tied to %s, and no piece that turns has it" % [stop_def.id, entry.find.id, entry.tied_to])
 	return problems
+
+
+static func _carries(model: StopModelDef, node_name: StringName) -> bool:
+	for piece: StopPieceDef in model.pieces:
+		if piece == null or piece.model == null or not piece.turns or piece.stays.has(node_name):
+			continue
+		var nodes := piece.model.get_state()
+		for index: int in nodes.get_node_count():
+			if nodes.get_node_name(index) == node_name:
+				return true
+	return false
 
 
 # The drawing is free, the graph is not: the carriage enters at the entry and

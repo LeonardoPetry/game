@@ -159,7 +159,7 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 ### Expedição 3: a virada (#175, #179)
 
-- **A máscara do carrossel só passa no escuro.** Com a lanterna na janela, o carrossel para longe dela. É a única cena que contraria o que o jogo ensinou: até ali, luz e olhar protegem.
+- **A máscara do carrossel só passa no escuro.** Com a lanterna acesa, em qualquer lugar da cabine, o carrossel termina a volta e para com a máscara atrás da coluna, e uma nota diz que nada ali gira na luz (a nota é **Proposta**, no código desde o card #175). No escuro ele roda, uma volta a cada 12 s, e o gancho pega a máscara quando ela passa pela frente. É a única cena que contraria o que o jogo ensinou: até ali, luz e olhar protegem.
 - **O teatro:**
   1. As peças saem do cartaz, uma por vez, e os espaços delas aparecem no palco.
   2. O jogador veste a máscara, lê a última fala e puxa a corda, na mesma disputa do gancho, de costas para a porta.

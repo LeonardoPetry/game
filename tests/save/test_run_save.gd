@@ -1293,6 +1293,23 @@ func test_a_version_18_run_ended_by_the_last_night_and_goes_on_being_pursued() -
 		assert_eq(RunRules.new(_map_content(), back).ending(), FactTypes.LAST_NIGHT)
 
 
+func test_a_version_19_run_opens_with_the_carousel_at_rest() -> void:
+	var rules := RunRules.start(_map_content(), BIG_SEED)
+	rules.state.turn_steps = 7
+	var data: Dictionary = str_to_var(RunSave.to_text(rules.state))
+	assert_eq(RunSave.from_text(var_to_str(data)).turn_steps, 7)
+	for wrong: Variant in [-1, "7", RunSave.MOST_TIME_OF_DAY + 1]:
+		var broken := data.duplicate(true)
+		broken["run"]["turn_steps"] = wrong
+		assert_null(RunSave.from_text(var_to_str(broken)), "%s was accepted" % wrong)
+	data["save_version"] = 19
+	data["run"].erase("turn_steps")
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.turn_steps, 0)
+
+
 # REGRESSÃO — review of #157: a visitor the catalog no longer has stays at the door
 # in the state, and covers nothing for the rules. The save refused a look then, and
 # the run was lost.

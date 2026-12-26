@@ -83,6 +83,11 @@ const MODEL_GONE_AT := 50.0
 ## left before the carriage got there goes away over as many.
 const MODEL_FADE := 5.0
 const PERISCOPE_TURN_SPEED := 0.45
+## How quickly what turns with the stop catches up with the core, which counts it ten
+## times a second (card #175): it gathers speed and stops with a weight.
+const TURN_RATE := 5.0
+## Seconds what the hook took off the stop takes to face the carriage.
+const FACING_SECONDS := 0.4
 ## The radius of the periscope's eyepiece (drawn by stop.gd), as a share of the
 ## window's height.
 const EYEPIECE_RADIUS := 0.46
@@ -125,7 +130,17 @@ func _process(delta: float) -> void:
 	_since_strike += delta
 	flash = Portrait.flash_at(_since_strike)
 	_lantern = lerpf(_lantern, 1.0 if _lantern_raised() else 0.0, 1.0 - exp(-LIGHT_RATE * delta))
+	_turn(delta)
 	_place_all()
+
+
+func _turn(delta: float) -> void:
+	if _here == null or Game.rules == null or not _here.turns() or delta <= 0.0:
+		return
+	var whole := Game.rules.turn_length()
+	var step := wrapf(Game.rules.turn_share() - _here.turned, -0.5, 0.5) * (1.0 - exp(-TURN_RATE * delta))
+	var speed := absf(step) / delta * whole / PassTime.STEPS_PER_SECOND
+	_here.turn_to(fposmod(_here.turned + step, 1.0), minf(speed, 1.0))
 
 
 func hook() -> HookView:
@@ -172,16 +187,22 @@ func find_spot(id: StringName) -> Vector3:
 	return _here.spot_of(id)
 
 
+## Whether the hook can get to it from here: not while the stop has it behind.
+func in_reach(id: StringName) -> bool:
+	return _here.in_front(id)
+
+
 func to_painting(spot: Vector3) -> Vector3:
 	return _here.root.global_transform * spot
 
 
-## The point of the painting in the middle of this camera.
-func aimed_at(camera: Camera3D) -> Vector3:
+## The point in the middle of this camera, as deep in the painting's space as this;
+## on the plane of the finds when no depth is given.
+func aimed_at(camera: Camera3D, depth := NAN) -> Vector3:
 	var into := _here.root.global_transform.affine_inverse()
 	var eye := into * camera.global_position
 	var ahead := into.basis * -camera.global_basis.z
-	return eye + ahead * ((_here.plane() - eye.z) / ahead.z)
+	return eye + ahead * (((_here.plane() if is_nan(depth) else depth) - eye.z) / ahead.z)
 
 
 ## Where a camera on the mount turns to look straight at a spot.
@@ -224,6 +245,8 @@ func find_on_hook(id: StringName) -> MeshInstance3D:
 	var panel := _here.copy_of(id)
 	_here.root.add_child(panel)
 	_here.hooked = id
+	if panel.rotation.y != 0.0:
+		panel.create_tween().tween_property(panel, ^"rotation:y", 0.0, FACING_SECONDS)
 	return panel
 
 
@@ -305,6 +328,7 @@ func _arrive() -> void:
 	_here = Painting.new(stop, fog)
 	add_child(_here.root, true)
 	_here.settle(stage)
+	_here.turn_to(rules.turn_share(), 0.0)
 	_here.add_finds(rules.plain_finds_in_view(), &"")
 	_besiege(_here)
 	_aim_periscope(stop.layers[0])
@@ -428,6 +452,8 @@ class Painting:
 
 	## The stop in 3D, in the place of the painting, or null (card #184).
 	var model: StopModel
+	## How far round it is, from 0, at rest, to 1 (card #175).
+	var turned := 0.0
 
 	var _fog: StageDef
 	var _materials: Array[ShaderMaterial] = []
@@ -518,6 +544,27 @@ class Painting:
 			if not _shown_by[id].has(action):
 				_shown_by[id].append(action)
 
+	func turns() -> bool:
+		return model != null and model.turns()
+
+	## Turns it, with the finds tied to it; speed is from 0 to 1 of the full one.
+	func turn_to(share: float, speed: float) -> void:
+		if not turns():
+			return
+		turned = share
+		model.turn(share, speed)
+		for id: StringName in _finds:
+			if _entry_of(id).turns_in_the_dark:
+				_finds[id].position = spot_of(id)
+				_finds[id].rotation.y = _facing()
+
+	# What turns rests behind, with its back to the carriage.
+	func _facing() -> float:
+		return wrapf(PI + TAU * turned, -PI, PI)
+
+	func in_front(id: StringName) -> bool:
+		return not (turns() and _entry_of(id).turns_in_the_dark) or cos(_facing()) > 0.0
+
 	## The hook took this find, or whatever held it did.
 	func take_find(id: StringName) -> void:
 		if _finds.has(id):
@@ -539,6 +586,8 @@ class Painting:
 		return -stop.layers[0].distance + FIND_GAP
 
 	func spot_of(id: StringName) -> Vector3:
+		if turns() and _entry_of(id).turns_in_the_dark:
+			return model.tied(_entry_of(id))
 		if model != null:
 			var held := _entry_of(id).model_at
 			return Vector3(held.x, Stage.GROUND_HEIGHT + held.y, plane())
@@ -660,6 +709,8 @@ class Painting:
 		var panel := _panel(image, Vector2(height * image.get_width() / float(image.get_height()), height))
 		panel.name = String(id).replace(".", "_")
 		panel.position = spot_of(id)
+		if turns() and _entry_of(id).turns_in_the_dark:
+			panel.rotation.y = _facing()
 		# In 3D the picture stays, unseen, for what shows, moves and hides it; the
 		# model rides on it.
 		if model != null:

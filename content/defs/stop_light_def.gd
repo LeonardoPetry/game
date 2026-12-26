@@ -14,3 +14,5 @@ enum Burn { FLICKER, ORBIT, DYING, EMBER, PASSED }
 @export var reach := 5.0
 @export var at: Vector3
 @export var burn := Burn.FLICKER
+## It hangs on the piece that turns, and goes round with it.
+@export var turns := false

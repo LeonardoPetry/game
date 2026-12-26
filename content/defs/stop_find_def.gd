@@ -28,3 +28,9 @@ extends Resource
 ## window: the periscope only brings it close. Off, it stays in the dark until
 ## one of the searches shows it.
 @export var in_plain_sight: bool = false
+## It goes round with the stop (StopDef.turn_seconds): in plain sight, but the hook
+## reaches it only with the lantern out, when it comes by (card #175).
+@export var turns_in_the_dark := false
+## In 3D, the node of the turning piece it is tied to, and where from that node's foot.
+@export var tied_to: StringName = &""
+@export var tied_at := Vector3.ZERO

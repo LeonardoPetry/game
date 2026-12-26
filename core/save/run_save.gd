@@ -33,7 +33,8 @@ extends RefCounted
 ## the wheel's approach.
 ## 19: he may wait at the carriage to be given someone (#160), and the end of a run
 ## says which ending it was (#180).
-const SAVE_VERSION := 19
+## 20: how far round the carousel is (#175).
+const SAVE_VERSION := 20
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -144,6 +145,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_17_to_18(run)
 	if version < 19:
 		run = _from_18_to_19(run)
+	if version < 20:
+		run = _from_19_to_20(run)
 	return run
 
 
@@ -422,6 +425,13 @@ static func _from_18_to_19(run: Variant) -> Variant:
 	return run
 
 
+# Version 19 came before the carousel turned (card #175): it opens at rest.
+static func _from_19_to_20(run: Variant) -> Variant:
+	if run is Dictionary:
+		run["turn_steps"] = 0
+	return run
+
+
 static func _is_run(run: Variant) -> bool:
 	if not run is Dictionary:
 		return false
@@ -464,6 +474,8 @@ static func _is_run(run: Variant) -> bool:
 	if data["time_of_day"] > MOST_TIME_OF_DAY:
 		return false
 	if not _is_count(data.get("watching_steps")) or not _is_pursuit(data):
+		return false
+	if not _is_count(data.get("turn_steps")) or data["turn_steps"] > MOST_TIME_OF_DAY:
 		return false
 	if data["post"] != String(RunState.WALKING) and not RunState.POSTS.has(StringName(data["post"])):
 		return false
