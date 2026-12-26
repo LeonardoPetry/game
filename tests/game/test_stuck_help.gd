@@ -99,6 +99,16 @@ func test_time_does_not_count_under_the_map_nor_at_a_post() -> void:
 	assert_eq(_help().step(), 1)
 
 
+# A whole camp to walk and people to talk with: none of it is being stuck.
+func test_time_at_the_camp_does_not_count() -> void:
+	var walker := _carriage().get_node("Walker") as CabinWalker
+	walker.set_physics_process(false)
+	walker.global_position = _carriage().to_global(Vector3(0.0, 0.0, -6.0))
+	assert_true(walker.outside(), "nothing to compare with")
+	_stand_still(StuckHelp.STEPS[2])
+	assert_eq(_help().step(), 0)
+
+
 func test_the_page_out_there_comes_before_leaving() -> void:
 	_come_to_the_camp()
 	_help().advance(0.1)
@@ -167,6 +177,17 @@ func test_taking_the_lantern_does_not_wait_for_the_light() -> void:
 	_carriage().set(&"lantern_in_hand", true)
 	light.advance(FirstLight.OPENS + 0.1)
 	assert_false(light.busy(), "the player carries a lantern that lights nothing")
+
+
+# Taken in the dark, the light that had not come yet flashed whole on the playbill.
+func test_the_lantern_taken_in_the_dark_does_not_flash_the_playbill() -> void:
+	var light := _carriage().get_node("FirstLight") as FirstLight
+	light.advance(FirstLight.FINDS * 0.5)
+	_carriage().set(&"lantern_in_hand", true)
+	for step: int in 20:
+		light.advance(0.1)
+		assert_eq(light.beam(), 0.0)
+	assert_gt(light.cabin(), 0.9)
 
 
 func test_a_run_already_going_opens_lit() -> void:

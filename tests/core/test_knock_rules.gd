@@ -86,6 +86,40 @@ func test_the_road_to_the_siege_brings_no_first_knock() -> void:
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
 
 
+# On the road that leads to who brings the page, the arrival has its own knock: one on the
+# way, with nothing to offer, would take its place.
+func test_the_road_to_who_brings_the_page_brings_no_first_knock() -> void:
+	var rules := RunRules.start(OldRing.content(), 4)
+	rules.submit(EnterRegion.new(&"region.feira"))
+	rules.state.regions[&"region.feira"].siege_stop = &""
+	rules.submit(TravelRoad.new(&"road.feira.gate_camp"))
+	assert_true(rules.on_road())
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+
+
+# Only the first knock is answered with the carriage riding (card #181): whoever gets on
+# there is not lost, nor does harm, on the end of the same road.
+func test_whoever_boards_on_the_first_road_is_safe_until_the_next() -> void:
+	for place: StringName in [VisitorInstance.ON_STEP, VisitorInstance.INSIDE]:
+		var rules := _long_first_road()
+		var balance := rules._content.balance()
+		balance.step_loss_chance = 1.0
+		balance.step_loss_most = 1.0
+		balance.mischief_chance = 1.0
+		balance.knock_chance = 0.0
+		balance.knock_chance_most = 0.0
+		rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+		rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+		var guest := rules.visitor_at_door()
+		rules.state.visitors[guest].nature = VisitorInstance.IMPOSTOR
+		assert_true(rules.submit(LetClimb.new(guest) if place == VisitorInstance.ON_STEP else OpenDoor.new(guest)))
+		var harms := func() -> int: return rules.state.facts.count(FactTypes.VISITOR_FLED) + rules.state.facts.count(FactTypes.OIL_TAKEN) + rules.state.facts.count(FactTypes.LANTERN_SNUFFED)
+		Ride.arrive(rules)
+		assert_eq(harms.call(), 0, "%s: harmed on the road they got on" % place)
+		Ride.take(rules, ContentFixture.GATE_SIDE)
+		assert_eq(harms.call(), 1, "%s: nothing to compare with" % place)
+
+
 # Not always the first in id order, as at the refuge's door before #134.
 func test_who_knocks_first_is_drawn_among_all() -> void:
 	var knockers: Dictionary[StringName, bool] = {}

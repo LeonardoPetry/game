@@ -167,11 +167,11 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 ### Expedição 1: aprender (#173, #181)
 
-- A cabine começa escura, e a luz cai primeiro no cartaz. **No código desde o card #181:** só a chama da lanterna à vista, um facho que acha o cartaz e depois a cabine, em uns 6 s. O jogador anda e olha o tempo todo, e pegar a lanterna acende o resto na hora.
+- A cabine começa escura, e a luz cai primeiro no cartaz. **No código desde o card #181:** só a chama da lanterna à vista, um facho que acha o cartaz e depois a cabine, em uns 6 s. O jogador anda e olha o tempo todo, e pegar a lanterna faz a cabine começar a acender na hora.
 - A primeira batida vem na primeira estrada, com a carruagem andando (no código desde o card #181), e quem bate continua lá se a carruagem chegar antes da resposta. A primeira bifurcação não castiga nenhum lado.
 - **A última página está com quem bate no acampamento.** A pessoa a mostra pela fresta. Se entra, entrega. Se não, troca por óleo ou por um achado. Recusada ou perdida, a página fica ao alcance do gancho.
 - Cada mecânica aparece três vezes: ver sem risco, usar com calma e usar sob pressão.
-- Quem trava recebe ajuda em três passos: um som, depois uma fala ou um rangido, e só então uma linha de texto. **No código desde o card #181,** até a segunda partida: aos 20 s sem avançar, o som do que leva adiante (as duas cordas balançam, ou o papel farfalha lá fora; na porta, é a própria batida); aos 35 s, a madeira range ali, ou quem bate chama; aos 50 s, a linha. O tempo não corre com o mapa na mão, num posto nem para quem está vasculhando a parada.
+- Quem trava recebe ajuda em três passos: um som, depois uma fala ou um rangido, e só então uma linha de texto. **No código desde o card #181,** até a segunda partida: aos 20 s sem avançar, o som do que leva adiante (as duas cordas balançam, ou o papel farfalha lá fora; na porta, é a própria batida); aos 35 s, a madeira range ali, ou quem bate chama; aos 50 s, a linha. O tempo não corre com o mapa na mão, num posto no acampamento nem para quem está vasculhando a parada.
 
 ### Expedição 2: escolher (#174, #176)
 

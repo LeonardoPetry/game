@@ -2507,8 +2507,9 @@ func _journey(road_id: StringName, lit: bool) -> void:
 	var had_oil := oil_left() > 0
 	var on_step := travellers(VisitorInstance.ON_STEP)
 	var inside := travellers(VisitorInstance.INSIDE)
+	var new_here := _boarded_on_this_road()
 	for def: VisitorDef in _content.visitors():
-		if not (on_step.has(def.id) or inside.has(def.id)):
+		if not (on_step.has(def.id) or inside.has(def.id)) or new_here.has(def.id):
 			continue
 		var roll := rng.randf()
 		var which := rng.randf()
@@ -2519,6 +2520,20 @@ func _journey(road_id: StringName, lit: bool) -> void:
 			_record(how, {"visitor": def.id})
 		elif inside.has(def.id) and _harmful(visitor) and balance != null and chance_holds(roll, mischief):
 			_harm(def.id, chance_holds(which, balance.mischief_snuff_share), burning, had_oil)
+
+
+# Who got on since the carriage set off. The first knock comes on the road (card #181), and
+# the first lesson does not punish an answer given seconds before the end of it: they
+# pay from the next road on, as whoever boards at a stop.
+func _boarded_on_this_road() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if entries[i].type == FactTypes.ROAD_TAKEN:
+			break
+		if entries[i].type in [FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED, FactTypes.VISITOR_CLIMBED]:
+			ids.append(StringName(entries[i].args["visitor"]))
+	return ids
 
 
 # Putting out a lantern the road found out does nothing, so that harm takes oil

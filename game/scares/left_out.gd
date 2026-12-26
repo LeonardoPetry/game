@@ -3,7 +3,8 @@
 # #149), from another side each time, as if they kept up with the carriage.
 # It is the same for a human and an impostor, and for whoever hides on the roof: it
 # must not say which of them may come back, nor as what (docs/run.md, section 8).
-# When it may happen is game/scares/scares.gd's.
+# When it may happen is game/scares/scares.gd's. Whoever knocks and is not answered in the
+# first expedition calls this way too, once, from the door (card #181, carriage.gd nudge).
 # Left out on purpose: any answer the player could give.
 class_name LeftOut
 extends AudioStreamPlayer3D

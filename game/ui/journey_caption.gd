@@ -246,7 +246,8 @@ func tell_hatch() -> void:
 	_show(HATCH_KEY)
 
 
-## Whoever was left at the door calls from outside (card #204).
+## Whoever was left at the door calls from outside (card #204), or whoever knocks there,
+## to a player who does not answer (card #181).
 func tell_call() -> void:
 	_stop_chatter()
 	_show(CALL_KEY)

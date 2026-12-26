@@ -255,12 +255,13 @@ const SIEGE_BANG_STRENGTH := 1.6
 ## How low the wood creaks before something comes, how loud, and how hard it takes the
 ## flame and the door (card #203).
 const CREAK_PITCH := 0.55
-## The creak that helps (card #181) is higher than the one that warns.
-const NUDGE_PITCH := 1.35
-const HATCH_OVER_SPOT := 0.6
 const CREAK_DB := 7.0
 const CREAK_GUST := 0.9
 const CREAK_SHAKE := 0.5
+## The creak that helps (card #181) is higher than the one that warns.
+const NUDGE_PITCH := 1.35
+## The hatch, over where the player stands to use it, in metres.
+const HATCH_OVER_SPOT := 0.6
 ## How far each bang of the siege jolts the cabin sideways, in metres.
 const SIEGE_JOLT := 0.012
 ## How far down the lantern in hand goes while the map is open, in metres.

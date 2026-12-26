@@ -5,8 +5,9 @@
 # One thing at a time: what is asked is what leads on from where the run is, read from the
 # core each time and never kept, so whatever is done puts the help away. Until the second
 # setting out, which is the last thing to be learnt; later the player knows.
-# The time counts only while the player walks with nothing before them: reading the map or
-# standing at a post is doing something, and so is searching a stop (AT_WORK).
+# The time counts only while the player walks the cabin with nothing before them: reading the
+# map, standing at a post or being at the camp is doing something, and so is searching a
+# stop (AT_WORK).
 # It gives nothing away: whoever knocks calls the same, human or not, and at a crossroads
 # both ropes stir alike.
 # The steps' seconds are a Proposta until a new player has been watched (card #183).
@@ -106,8 +107,7 @@ func _start_over() -> void:
 func _show_line() -> void:
 	if _goal != NONE:
 		verb_key = _words()
-	# The line is of the cabin: down at the camp the ropes are not in reach (card #97).
-	visible = _goal != NONE and _step == STEPS.size() and _idle() and not posts.walker.outside() and key_name() != ""
+	visible = _goal != NONE and _step == STEPS.size() and _idle() and key_name() != ""
 
 
 func _on_fact(fact: Fact) -> void:
@@ -116,9 +116,10 @@ func _on_fact(fact: Fact) -> void:
 		_show_line()
 
 
-# On their feet, or on the bench, with nothing held up before them.
+# In the cabin, on their feet or on the bench, with nothing held up before them. Down at the
+# camp the ropes are not in reach (card #97), and there are people to talk with.
 func _idle() -> bool:
-	return not posts.covered and posts.post() == RunState.WALKING
+	return not posts.covered and posts.post() == RunState.WALKING and not posts.walker.outside()
 
 
 func _what_leads_on() -> StringName:

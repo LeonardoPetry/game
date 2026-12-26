@@ -143,7 +143,7 @@ msgstr "Someone is walking on the roof."
 msgid "ui.journey.hatch"
 msgstr "They are forcing the hatch, up in the roof. Hold the lid down."
 
-#. Caption of when whoever was left at the door calls from outside, on the next road (card #204). The voice has no words; do not say who it is.
+#. Caption of when whoever was left at the door calls from outside, on the next road (card #204), or whoever knocks unanswered (card #181). The voice has no words; do not say who it is.
 msgid "ui.journey.call"
 msgstr "Someone is calling outside."
 

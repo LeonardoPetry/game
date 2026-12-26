@@ -368,16 +368,6 @@ func usable(at: StringName) -> bool:
 	return false
 
 
-## Whether any post of the cabin leads on now: when none does, the ropes are the only
-## way on (game/ui/stuck_help.gd). Watching the road, there whenever nobody knocks,
-## leads nowhere.
-func any_post_usable() -> bool:
-	for at: StringName in RunState.POSTS:
-		if usable(at) and not (at == RunState.POST_DOOR and _road_in_sight()):
-			return true
-	return false
-
-
 ## Stops at this post, if it has a use and the player is walking.
 func enter(at: StringName) -> bool:
 	if post() != RunState.WALKING or not usable(at) or not Game.submit(EnterPost.new(at)):

@@ -216,7 +216,6 @@ func test_the_rope_is_told_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_eq(Game.rules.current_region(), ContentFixture.REGION)
 	_main.get_node("WorldView/World/Carriage/Stage").call(&"_process", Stage.SET_OUT_SECONDS + 1.0)
 	await wait_process_frames(2)
-	assert_false(_posts().any_post_usable(), "nothing to compare with")
 	assert_false(hint.visible, "how to set out, told to who is already out")
 
 
