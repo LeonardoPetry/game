@@ -99,7 +99,7 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 	CATCH: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/hook/catch.wav")]},
 	LANTERN_TAKEN: {"bus": INTERIOR, "db": -16.0, "takes": [preload("res://assets/audio/cabin/lantern_taken.wav")]},
 	MAP: {"bus": INTERIOR, "db": -14.0, "takes": [preload("res://assets/audio/cabin/map.wav")]},
-	PAPER: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/cabin/map.wav")]},
+	PAPER: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/road/paper.wav")]},
 	SCREAM: {"bus": EXTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/road/scream.wav")]},
 	THROW: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hook/throw.wav")]},
 	SNAP: {"bus": EXTERIOR, "db": 0.0, "takes": [preload("res://assets/audio/hook/snap.wav")]},

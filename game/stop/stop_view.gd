@@ -107,6 +107,10 @@ var _here: Painting
 var _leaving: Array[Painting] = []
 var _since_strike := INF
 var _lantern := 0.0
+# Whoever was last seen at the door, and the seconds the door still shows them go
+# (Portrait.departure_seconds): the wind waits for the player to be free to look.
+var _caller: StringName = &""
+var _farewell := 0.0
 
 @onready var _periscope: SeatedCamera = $Mount/Periscope
 @onready var _hook: HookView = $Mount/Hook
@@ -134,7 +138,19 @@ func _process(delta: float) -> void:
 	flash = Portrait.flash_at(_since_strike)
 	_lantern = lerpf(_lantern, 1.0 if _lantern_raised() else 0.0, 1.0 - exp(-LIGHT_RATE * delta))
 	_turn(delta)
+	wait_for_the_wind(delta)
 	_place_all()
+
+
+## Lets this much time pass for what the wind is about to drag in: the test
+## drives it by hand.
+func wait_for_the_wind(seconds: float) -> void:
+	_farewell = maxf(_farewell - seconds, 0.0)
+	if _here == null or _farewell > 0.0:
+		return
+	for id: StringName in _here.waiting_for_wind():
+		_here.blow_in(id)
+		find_blew_in.emit(to_painting(find_spot(id)))
 
 
 func _turn(delta: float) -> void:
@@ -194,9 +210,10 @@ func find_spot(id: StringName) -> Vector3:
 	return _here.spot_of(id)
 
 
-## Whether the hook can get to it from here: not while the stop has it behind.
+## Whether the hook can get to it from here: not while the stop has it behind, nor
+## while the wind still drags it.
 func in_reach(id: StringName) -> bool:
-	return _here.in_front(id)
+	return _here.in_front(id) and not _here.on_the_wind(id)
 
 
 func to_painting(spot: Vector3) -> Vector3:
@@ -304,6 +321,7 @@ func _refresh() -> void:
 	if Game.rules == null or not Game.rules.can_watch_stop():
 		lower_periscope()
 	_show_roof()
+	_watch_the_door()
 	if _here == null or Game.rules == null or Game.rules.stop_in_view() != _here.stop.id:
 		return
 	_besiege(_here)
@@ -311,12 +329,18 @@ func _refresh() -> void:
 	if halted():
 		blown = _here.missing_blown(Game.rules.plain_finds_in_view())
 	_here.add_finds(Game.rules.plain_finds_in_view(), &"")
-	for id: StringName in blown:
-		_here.blow_in(id)
-		find_blew_in.emit(to_painting(find_spot(id)))
+	_here.wait_for_wind(blown)
 	for action: StringName in [PERISCOPE, LANTERN]:
 		_here.add_finds(Game.rules.finds_shown_by(action), action)
 	_here.add_finds(Game.rules.finds_shown_by_lightning(), LIGHTNING)
+
+
+func _watch_the_door() -> void:
+	var caller := Game.rules.visitor_at_door() if Game.rules != null else &""
+	if caller == _caller:
+		return
+	_farewell = Portrait.departure_seconds(Game.rules, _caller)
+	_caller = caller
 
 
 # The painting of the stop in view now comes in; the one that was
@@ -475,6 +499,12 @@ class Painting:
 	# find id -> its panel, and the searches that show it ("" for plain sight).
 	var _finds: Dictionary[StringName, MeshInstance3D] = {}
 	var _shown_by: Dictionary[StringName, Array] = {}
+	# What was already here in this visit: the wind brings a thing once, and what the
+	# rope let go of is back in its place.
+	var _seen: Array[StringName] = []
+	# What the wind is to drag in, unseen until then, and what it is dragging.
+	var _waiting: Array[StringName] = []
+	var _dragged: Array[StringName] = []
 	var _light := NIGHT
 	# The earth past its right end, or null.
 	var _bank: ShaderMaterial
@@ -555,20 +585,39 @@ class Painting:
 			if not _finds.has(id):
 				_finds[id] = _find_panel(id)
 				_shown_by[id] = []
+				_seen.append(id)
 				root.add_child(_finds[id])
 			if not _shown_by[id].has(action):
 				_shown_by[id].append(action)
 
 	## Of these finds, the ones the wind takes that do not show here yet.
 	func missing_blown(ids: Array[StringName]) -> Array[StringName]:
-		return ids.filter(func(id: StringName) -> bool: return model != null and not _finds.has(id) and _entry_of(id).find.blown)
+		return ids.filter(func(id: StringName) -> bool: return model != null and not _seen.has(id) and _entry_of(id).find.blown)
 
-	## The wind drags it from down the stop to its place. The hook may already take
-	## it there: the rules have it lying from the start.
+	func wait_for_wind(ids: Array[StringName]) -> void:
+		for id: StringName in ids:
+			_waiting.append(id)
+			_solid(id).visible = false
+
+	func waiting_for_wind() -> Array[StringName]:
+		return _waiting.duplicate()
+
+	func on_the_wind(id: StringName) -> bool:
+		return _waiting.has(id) or _dragged.has(id)
+
+	## The wind drags it from down the stop to its place.
 	func blow_in(id: StringName) -> void:
-		var solid := _finds[id].get_node(^"Solid") as Node3D
+		_waiting.erase(id)
+		_dragged.append(id)
+		var solid := _solid(id)
+		solid.visible = true
 		solid.transform = StopModel.blown_at(0.0)
-		solid.create_tween().tween_method(func(share: float) -> void: solid.transform = StopModel.blown_at(share), 0.0, 1.0, StopModel.BLOWN_SECONDS)
+		var drag := solid.create_tween()
+		drag.tween_method(func(share: float) -> void: solid.transform = StopModel.blown_at(share), 0.0, 1.0, StopModel.BLOWN_SECONDS)
+		drag.tween_callback(_dragged.erase.bind(id))
+
+	func _solid(id: StringName) -> Node3D:
+		return _finds[id].get_node(^"Solid") as Node3D
 
 	func turns() -> bool:
 		return model != null and model.turns()
@@ -599,6 +648,8 @@ class Painting:
 		if _finds.has(id):
 			forget(_finds[id])
 			_finds.erase(id)
+			_waiting.erase(id)
+			_dragged.erase(id)
 			_shown_by.erase(id)
 
 	func copy_of(id: StringName) -> MeshInstance3D:

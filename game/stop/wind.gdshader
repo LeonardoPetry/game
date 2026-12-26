@@ -3,7 +3,7 @@
 // model's space: up is y, toward the carriage is z.
 // Its tone is the lightest of the palette, but by night it fell to the earth's
 // own: `catch_light` is the little it keeps in the dark. Kept low on purpose, for
-// a find never glows (docs/brainstorm.md, "O que se encontra").
+// a find is no shining icon (docs/brainstorm.md, "Paradas", "Procurar").
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -24,7 +24,9 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = tone;
+	// The shade of its folds, which the model carries (tools/blender/camp.py, occlude).
+	vec3 paper = tone * COLOR.rgb;
+	ALBEDO = paper;
 	ROUGHNESS = 1.0;
-	EMISSION = tone * catch_light;
+	EMISSION = paper * catch_light;
 }
