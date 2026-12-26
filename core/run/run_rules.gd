@@ -91,6 +91,9 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 	# A new run, and one saved before the weather (save version 5), have none yet.
 	if state.weather == &"":
 		_draw_weather()
+	# Saved with one the catalog no longer has.
+	if lookout() != &"" and not travellers(VisitorInstance.INSIDE).has(lookout()):
+		_dismiss_lookout()
 
 
 ## A new run: at the refuge, which is a safe zone, with every visitor out in the
@@ -221,6 +224,10 @@ func submit(command: Command) -> bool:
 		applied = _stop_watching_road()
 	elif command is PointOut:
 		applied = _point_out((command as PointOut).visitor_id)
+	elif command is AskLookout:
+		applied = _ask_lookout((command as AskLookout).visitor_id)
+	elif command is DismissLookout:
+		applied = _dismiss_lookout()
 	elif command is TakeLanternDown:
 		applied = _take_lantern_down()
 	elif command is CallFromCrowd:
@@ -1762,6 +1769,7 @@ func _return_to_refuge() -> bool:
 	_lose_stowaway()
 	_end_bow()
 	state.pursuit = Pursuit.new()
+	state.lookout = Lookout.new()
 	state.region = &""
 	state.map_node = &""
 	_fill_lantern()
@@ -2635,7 +2643,7 @@ func ringmaster_proximity() -> float:
 
 
 ## The same while he bows too, for what goes by where he is and not by his hands:
-## the player's fear (card #187).
+## the player's fear (card #187) and the pursuit's music (card #185).
 func ringmaster_nearness() -> float:
 	var start := _pursuit_start()
 	if not state.pursuit.is_behind() or start <= 0 or siege_active():
@@ -2790,8 +2798,77 @@ func _point_out(visitor_id: StringName) -> bool:
 	var balance := _content.balance()
 	state.pursuit.rest(_draw_seconds(balance.pursuit_rest_least, balance.pursuit_rest_most), _pursuit_start())
 	_record(FactTypes.RINGMASTER_TOOK, {"visitor": visitor_id, "place": place})
+	# Before what falls due now: nobody speaks over it, and the one taken no more.
+	if lookout() == visitor_id:
+		_dismiss_lookout()
+	state.lookout.hold(_steps(balance.lookout_first_seconds))
 	_fall_due()
 	return true
+
+
+## Who keeps watch on the road behind (card #162), or &"".
+func lookout() -> StringName:
+	return state.lookout.visitor
+
+
+## Whether this one may be asked to keep watch: they ride inside, have the words for
+## it and are not at it already, and nothing covers the road.
+func can_ask_lookout(visitor_id: StringName) -> bool:
+	var def := _content.visitor(visitor_id)
+	if run_ended() or ringmaster_waits() or def == null or not def.can_keep_watch() or lookout() == visitor_id:
+		return false
+	return road_behind_clear() and travellers(VisitorInstance.INSIDE).has(visitor_id)
+
+
+func _ask_lookout(visitor_id: StringName) -> bool:
+	var balance := _content.balance()
+	if balance == null or not can_ask_lookout(visitor_id):
+		return false
+	state.lookout.post(visitor_id, _steps(balance.lookout_first_seconds))
+	_record(FactTypes.LOOKOUT_ASKED, {"visitor": visitor_id})
+	return true
+
+
+func _dismiss_lookout() -> bool:
+	if lookout() == &"":
+		return false
+	state.lookout.post(&"", 0)
+	return true
+
+
+# They look, or tell late what they saw. Every look draws the same two numbers for
+# a human and an impostor, and only then is the first compared with the chance of
+# what they are, so neither the draws nor the time between words says which. The
+# look is theirs and not the player's: it never makes the Apresentador bow.
+func _look_out() -> void:
+	var balance := _content.balance()
+	var watch := state.lookout
+	var rng := state.rngs.get_rng(RunRngs.LOOKOUT)
+	var sight := watch.saw
+	if sight == &"":
+		var wrong_roll := rng.randf()
+		var late_roll := rng.randf()
+		var impostor := state.visitors[watch.visitor].nature == VisitorInstance.IMPOSTOR
+		var wrong := chance_holds(wrong_roll, balance.lookout_wrong_impostor if impostor else balance.lookout_wrong_human)
+		sight = _seen_behind(wrong)
+		if chance_holds(late_roll, balance.lookout_late):
+			watch.saw = sight
+			watch.left = maxi(1, _steps(balance.lookout_late_seconds))
+			return
+	watch.saw = &""
+	watch.left = maxi(1, _steps(rng.randf_range(balance.lookout_least, balance.lookout_most)))
+	_record(FactTypes.LOOKOUT_TOLD, {"visitor": watch.visitor, "sight": sight})
+
+
+# What is on the road behind, or the opposite for one who gets it wrong: someone
+# where there is nobody, and nobody where there is someone, however near. One still
+# to come is nobody: they never give away what the player could not see.
+func _seen_behind(wrong: bool) -> StringName:
+	if not state.pursuit.is_behind():
+		return Lookout.SOMEONE if wrong else Lookout.NOBODY
+	if wrong:
+		return Lookout.NOBODY
+	return Lookout.NEAR if state.pursuit.distance <= _steps(_content.balance().lookout_near_seconds) else Lookout.SOMEONE
 
 
 func _watch_road() -> bool:
@@ -2838,6 +2915,9 @@ func _pass_time(steps: int) -> bool:
 	while true:
 		_fall_due()
 		_drop_the_look()
+		var road_clear := road_behind_clear()
+		if not road_clear and lookout() != &"":
+			state.lookout.hold(_steps(_content.balance().lookout_first_seconds))
 		if run_ended():
 			break
 		# He holds the whole run while he waits, and only his patience runs out.
@@ -2871,11 +2951,16 @@ func _pass_time(steps: int) -> bool:
 		var nearest := _nearest()
 		if pursued and state.pursuit.until_due(nearest) != Pursuit.NEVER:
 			stretch = mini(stretch, state.pursuit.until_due(nearest))
+		var looking := road_clear and state.lookout.left > 0
+		if looking:
+			stretch = mini(stretch, state.lookout.left)
 		var waited := _wear(stretch)
 		if watching:
 			state.watching_steps += waited
 		if pursued:
 			state.pursuit.pass_time(waited, nearest)
+		if looking:
+			state.lookout.left -= waited
 		_wear_crowd(waited)
 		state.time_of_day += waited
 		if on_road():
@@ -2951,6 +3036,9 @@ func _fall_due() -> void:
 			_make_noise()
 		elif state.pursuit.until_due(_nearest()) == 0:
 			_pursue_on()
+		# After him: his coming is never told in the instant he arrives.
+		elif lookout() != &"" and state.lookout.left <= 0 and road_behind_clear():
+			_look_out()
 		# The very last: whatever else falls in that instant fell on the road.
 		elif on_road() and state.road_left <= 0:
 			_arrive()

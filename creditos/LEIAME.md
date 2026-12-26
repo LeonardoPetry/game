@@ -21,5 +21,7 @@ Texto pronto, para quando a tela de créditos existir:
 
 - "Rain on Roof", de TheBoatman (freesound.org/s/347703), CC BY 4.0. Cortado em loop.
 - "Wind_blowing_gusting_through_french_castle_tower.wav", de Astounded (freesound.org/s/483479), CC BY 4.0. Convertido e cortado em loop.
+- "Tension and Chase! - Disturbed Horror Loop", de JessKawaiiXxX (freesound.org/s/421606), CC BY 3.0. Cortado em loop, e o jogo muda a velocidade.
+- "Neck Bone Snap", de Clearwavsound (freesound.org/s/524612), CC BY 3.0. Cortado.
 - "Wood Creak", de claretcanelon (freesound.org/s/346140), CC0.
 - Fonte Pixelify Sans, de The Pixelify Sans Project Authors (github.com/eifetx/Pixelify-Sans), SIL Open Font License 1.1.

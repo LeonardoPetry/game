@@ -1323,3 +1323,66 @@ func test_a_look_saved_with_a_visitor_gone_from_the_catalog_opens() -> void:
 	assert_not_null(back)
 	if back != null:
 		assert_true(back.pursuit.watched)
+
+
+# Card #162: who keeps watch comes back as they were, and an older run has nobody.
+func test_a_version_20_run_opens_with_nobody_at_the_watch() -> void:
+	var rules := _with_a_lookout()
+	rules.state.lookout.saw = Lookout.NEAR
+	var data: Dictionary = str_to_var(RunSave.to_text(rules.state))
+	var same := RunSave.from_text(var_to_str(data))
+	assert_not_null(same)
+	if same != null:
+		assert_eq(same.lookout.to_dict(), rules.state.lookout.to_dict())
+	data["save_version"] = 20
+	data["run"].erase("lookout")
+	data["run"]["rngs"].erase("lookout")
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.lookout.to_dict(), Lookout.new().to_dict())
+		assert_eq(back.rngs.get_rng(RunRngs.LOOKOUT).state, RunRngs.fresh_state(BIG_SEED, RunRngs.LOOKOUT))
+
+
+func test_a_watch_that_cannot_be_is_rejected() -> void:
+	var rules := _with_a_lookout()
+	var text := RunSave.to_text(rules.state)
+	assert_not_null(RunSave.from_text(text))
+	for case: Array in [
+		["visitor", "visitor.nobody"], ["visitor", 3], ["left", 0], ["left", -1], ["left", 1.5], ["left", RunSave.MOST_TIME_OF_DAY + 1],
+		["saw", "a ghost"], ["saw", null],
+	]:
+		var data: Dictionary = str_to_var(text)
+		data["run"]["lookout"][case[0]] = case[1]
+		assert_null(RunSave.from_text(var_to_str(data)), "%s = %s was accepted" % case)
+	# Outside, at the refuge, a sight of nobody's, and a word that is none.
+	var outside: Dictionary = str_to_var(text)
+	outside["run"]["visitors"]["visitor.knocker"]["place"] = "away"
+	var nobody: Dictionary = str_to_var(text)
+	nobody["run"]["lookout"] = {"visitor": "", "left": 5, "saw": "near"}
+	var home: Dictionary = str_to_var(RunSave.to_text(RunRules.start(_map_content(), BIG_SEED).state))
+	home["run"]["lookout"]["left"] = 5
+	var told: Dictionary = str_to_var(text)
+	told["run"]["facts"].append({"type": "lookout_told", "day": 1, "args": {"visitor": "visitor.knocker", "sight": "a ghost"}})
+	for data: Dictionary in [outside, nobody, home, told]:
+		assert_null(RunSave.from_text(var_to_str(data)))
+
+
+# One the catalog no longer has rides no more, and nobody is left at the watch.
+func test_a_lookout_gone_from_the_catalog_is_nobody() -> void:
+	var rules := _with_a_lookout()
+	var gone := VisitorInstance.new(&"visitor.gone", VisitorInstance.HUMAN, VisitorInstance.INSIDE)
+	rules.state.visitors[&"visitor.gone"] = gone
+	rules.state.lookout.visitor = &"visitor.gone"
+	var back := RunSave.from_text(RunSave.to_text(rules.state))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(RunRules.new(_map_content(), back).lookout(), &"")
+
+
+func _with_a_lookout() -> RunRules:
+	var rules := RunRules.start(_map_content(), BIG_SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	rules.state.visitors[&"visitor.knocker"].place = VisitorInstance.INSIDE
+	rules.state.lookout.post(&"visitor.knocker", 40)
+	return rules

@@ -236,3 +236,16 @@ func _camp() -> AudioStreamPlayer:
 
 func _road() -> AudioStreamPlayer:
 	return _piano.get_node("Road")
+
+
+# REGRESSÃO — review of #185: the way was clear from the moment he was given someone,
+# and a phrase began in the middle of the scene that takes them.
+func test_no_phrase_begins_while_he_takes_someone() -> void:
+	_set_out()
+	Game.rules.state.pursuit.reach(80, 920)
+	_step(1.0)
+	Game.rules.state.pursuit.rest(300, 920)
+	_step(TakenScene.END + Piano.AFTER.x - 0.5)
+	assert_eq(_begun, [] as Array[AudioStream])
+	_step(Piano.AFTER.y - Piano.AFTER.x + 1.0)
+	assert_eq(_begun.size(), 1)

@@ -150,6 +150,32 @@ func test_a_missing_line_for_the_fire_is_an_error() -> void:
 	_assert_has_error(ContentDB.from_defs([visitor], _translation_for(visitor)), "line.a.fire.not_translated")
 
 
+func test_a_visitor_with_only_some_words_of_the_watch_is_an_error() -> void:
+	var visitor := ContentFixture.with_lookout(_visitor())
+	visitor.lookout_near_key = ""
+	assert_true("\n".join(ContentFixture.db([visitor]).errors).contains("all four words of the watch"))
+
+
+# Card #162: one who never errs, or a human who errs more, would be known by a word.
+func test_a_watch_whose_errors_give_anyone_away_is_an_error() -> void:
+	for case: Array in [[0.0, 0.3], [0.4, 0.3], [0.2, 1.0]]:
+		var balance := ContentFixture.find(ContentFixture.door(), &"balance.door") as BalanceDef
+		balance.lookout_wrong_human = case[0]
+		balance.lookout_wrong_impostor = case[1]
+		assert_true("\n".join(ContentDB._check_lookout(balance)).contains("must err sometimes"), "%s" % [case])
+
+
+func test_a_watch_with_impossible_times_is_an_error() -> void:
+	for case: Array in [
+		[&"lookout_late", 1.5, "late by a chance"], [&"lookout_late_seconds", 0.0, "late by a chance"],
+		[&"lookout_first_seconds", 0.0, "late by a chance"], [&"lookout_least", 90.0, "between least and most"],
+		[&"lookout_near_seconds", 0.0, "some way behind"],
+	]:
+		var balance := ContentFixture.find(ContentFixture.door(), &"balance.door") as BalanceDef
+		balance.set(case[0], case[1])
+		assert_true("\n".join(ContentDB._check_lookout(balance)).contains(case[2]), "%s" % [case])
+
+
 # What an impostor leaves behind on the last night (card #50).
 func test_every_visitor_leaves_a_scene_for_the_morning() -> void:
 	for visitor: VisitorDef in ContentDB.load_dir().visitors():

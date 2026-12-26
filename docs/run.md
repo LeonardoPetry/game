@@ -10,7 +10,7 @@ Este documento diz o que o jogador tenta fazer numa run do protótipo, do refúg
 - **Proposta:** o detalhe que veio dos cards, citado pelo número. Pode ser trocado sem custo.
 - **O que veio do `/critico` de 23/12** está marcado com o card [#191](https://trello.com/c/FBTMYbZa). O Matheus escolheu fazer a run inteira, sem corte, antes de chamar de jogável. Em 23/12 os dois decidiram que o jogador escolhe quem o Apresentador leva e que o jogo passa de quatro visitantes. O resto é Proposta.
 
-**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158), o Apresentador nela, com o aplauso e a poeira (#159), e a escolha de quem ele leva, com a derrota quando não sobra ninguém (#160). No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
+**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158), o Apresentador nela, com o aplauso e a poeira (#159), e a escolha de quem ele leva, com a derrota quando não sobra ninguém (#160), a vigia de quem viaja no banco (#162) e a trilha da perseguição (#185). No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
 
 ## 1. A run em uma página
 
@@ -117,6 +117,10 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 - **Proposta** (#158, no código): a porta abre sem ninguém batendo, mais que a fresta (60° em vez de 26°), porque na fresta a estrada vira uma tira. Quem bate tapa a vista: enquanto o jogador interroga, não segura o Apresentador com o olhar. É o que dá preço a cada pergunta, sem barra nenhuma (#191).
 - **Proposta** (#162): dá para pedir a quem está no banco que vigie. A pessoa só avisa, não provoca a reverência, e pode errar. O impostor erra mais, mas nenhum erro sozinho entrega ninguém.
+  - No código: um de cada vez. A pessoa olha a cada 35 a 60 s e diz que não há ninguém, que há alguém ou que está perto (a 25 s ou menos). Um humano erra 20% das vezes e um impostor, 35%; os dois dizem o contrário do que há. Uma em cada quatro olhadas é contada com 8 s de atraso, igual nos dois.
+  - Pedir de novo, ou a outro, não traz o aviso mais cedo: senão, bastava perguntar até a resposta se repetir.
+  - No simulador (400 expedições de 7 min com cada natureza), quem conferisse todos os avisos e julgasse só pela conta de erros acertaria 70% das vezes. No cara ou coroa, acertaria 50%.
+- **Proposta** (#185): a trilha da perseguição diz o mesmo que o aplauso, mais baixa que ele, e corta quando ele alcança a carruagem.
 
 ## 5. A fome da carruagem
 

@@ -90,6 +90,8 @@ var watching_steps: int = 0
 var turn_steps: int = 0
 ## The Apresentador behind the carriage (card #157).
 var pursuit := Pursuit.new()
+## Who keeps watch on the road behind (card #162).
+var lookout := Lookout.new()
 ## The post the player stands at, or WALKING.
 var post: StringName = WALKING
 ## Today's weather, one of WEATHERS; &"" until RunRules draws it, which it does
@@ -165,6 +167,7 @@ func to_dict() -> Dictionary:
 		"watching_steps": watching_steps,
 		"turn_steps": turn_steps,
 		"pursuit": pursuit.to_dict(),
+		"lookout": lookout.to_dict(),
 		"post": String(post),
 		"weather": String(weather),
 		"next_lightning": next_lightning,
@@ -205,6 +208,7 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.watching_steps = int(data["watching_steps"])
 	state.turn_steps = int(data["turn_steps"])
 	state.pursuit = Pursuit.from_dict(data["pursuit"])
+	state.lookout = Lookout.from_dict(data["lookout"])
 	state.post = StringName(data["post"])
 	state.weather = StringName(data["weather"])
 	state.next_lightning = int(data["next_lightning"])

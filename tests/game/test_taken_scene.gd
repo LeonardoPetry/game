@@ -89,6 +89,8 @@ func test_the_door_opens_the_arm_comes_and_the_light_goes_in_that_order() -> voi
 	assert_eq(_light.light_energy, 0.0, "still lit")
 	assert_false(_taken.arm_shown())
 	assert_eq(_carriage.door_swing(), 0.0, "the door stays open in the dark")
+	assert_lt(_heard.find(GameSounds.TAKEN), _heard.find(GameSounds.LANTERN_OUT), "the bones after the dark")
+	assert_has(_heard, GameSounds.TAKEN)
 	assert_has(_heard, GameSounds.LANTERN_OUT)
 
 

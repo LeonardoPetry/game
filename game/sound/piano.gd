@@ -9,8 +9,9 @@
 # screen hides. Which phrase and when are decoration, drawn from a generator of
 # its own (docs/arquitetura.md, section 6).
 # The volumes and the silences are a Proposta until the two listen in the game.
-# Left out on purpose: the main menu's theme, for there is no menu yet, and the
-# music of the Apresentador's chase (card #185).
+# With the Apresentador on the road it leaves the place to his music
+# (game/sound/chase_music.gd), and is silent while he waits at the carriage.
+# Left out on purpose: the main menu's theme, for there is no menu yet.
 class_name Piano
 extends Node
 
@@ -47,6 +48,8 @@ var _wait := 0.0
 var _free := false
 # Who was last at the door: gone for the core, they stay in view for a while yet.
 var _visitor := &""
+# He waited at the carriage: the scene of the one he takes comes before a phrase.
+var _he_came := false
 # How much of the phrase and of the refuge's piece is heard, from 0 to 1.
 var _road_share := 0.0
 var _camp_share := 0.0
@@ -77,6 +80,13 @@ func advance(seconds: float) -> void:
 	var free := Game.rules != null and not at_refuge and _nobody_near()
 	if free and not _free:
 		_wait = _rng.randf_range(AFTER.x, AFTER.y) + Portrait.departure_seconds(Game.rules, _visitor)
+		if _he_came:
+			_wait += TakenScene.END
+		_he_came = false
+	if Game.rules != null and Game.rules.ringmaster_waits():
+		_he_came = true
+	elif at_refuge:
+		_he_came = false
 	_free = free
 	_visitor = Game.rules.visitor_at_door() if Game.rules != null else &""
 	if _road.playing:
@@ -109,7 +119,8 @@ func _begin_phrase() -> void:
 
 
 func _nobody_near() -> bool:
-	return Game.rules.visitor_at_door() == &"" and not Game.rules.siege_active()
+	return Game.rules.visitor_at_door() == &"" and not Game.rules.siege_active() \
+			and not ChaseMusic.behind(Game.rules) and not Game.rules.ringmaster_waits()
 
 
 func _hear(player: AudioStreamPlayer, loudest: float, share: float) -> void:

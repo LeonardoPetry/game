@@ -42,6 +42,8 @@ const LIGHT_BACK := 5.0
 const END := 5.8
 ## In the dark, the cloth of whoever is pulled from the seat.
 const PULLED := 4.25
+## How long before the dark the hand has hold of them.
+const HOLD := DARK - ARM_ARRIVES
 ## When the light goes in the scene of the one on the step: the beats after it are
 ## as far from it as above.
 const DARK_AT_THE_DOOR := 3.2
@@ -226,6 +228,8 @@ func advance(delta: float) -> void:
 		_arm.hide()
 		_carriage.set(&"staged_gap", false)
 		_lay_the_scene_s_way()
+	if _passed(_dark - HOLD, before):
+		sounds.play(GameSounds.TAKEN, _hand.position)
 	if _passed(_dark, before):
 		sounds.play(GameSounds.LANTERN_OUT)
 		_arm.hide()

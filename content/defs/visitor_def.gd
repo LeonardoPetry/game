@@ -69,6 +69,13 @@ const MOST_PATIENCE := 20
 @export var fire_lines: Array[String] = []
 ## A personal aside on a quiet stretch of road. The same for either nature.
 @export var bench_line_key: String
+## What they say as they keep watch on the road behind (card #162), as translation
+## keys: asked, then of nobody, of someone far and of someone near. The same for
+## either nature. All four or none: whoever has none is not asked.
+@export var lookout_answer_key: String
+@export var lookout_nobody_key: String
+@export var lookout_someone_key: String
+@export var lookout_near_key: String
 ## What an impostor of this one leaves behind on the last night (card #50), as
 ## the translation key of the scene the morning shows. Optional: with none, the
 ## morning only says what they were.
@@ -85,6 +92,15 @@ const MOST_PATIENCE := 20
 ## talk; every visitor of the game has one (tests/content/test_catalog.gd).
 ## Without one, asking and waiting are plaques of their own, as before #89.
 @export var greeting: LineDef
+
+
+func lookout_keys() -> Array[String]:
+	return [lookout_answer_key, lookout_nobody_key, lookout_someone_key, lookout_near_key]
+
+
+## Whether this one has the words to keep watch.
+func can_keep_watch() -> bool:
+	return not lookout_keys().has("")
 
 
 ## Whether the others have what to tell of this one. The catalog takes all three

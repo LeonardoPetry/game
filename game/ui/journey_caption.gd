@@ -16,6 +16,12 @@
 # own end.
 # Since card #211 it says the wind dragged a paper in at a stop: with the player
 # away from the window, or playing without sound, nothing told that it came.
+# Since card #162 it says what the one who keeps watch answers and tells of the road
+# (lookout_asked, lookout_told). It takes the place of an aside of the bench and is
+# read over the map too, since it is there that the player does not look; it waits
+# for a caption already on, and gives way for good to a knock, the capture and the
+# other dangers that silence an aside: told after them it would be old. Setting off,
+# the map and the paper silence an aside, and not this.
 # Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
 # since noticing the silence is the clue, and the sound itself
 # (game/sound/game_sounds.gd); the caption stays for who plays without sound.
@@ -59,6 +65,10 @@ const BENCH_DELAY := 1.8
 var _bench_delay := 0.0
 var _bench_voice: VisitorVoice
 var _speaking := false
+# Whether what the bench says now is about the road, and what it has still to say of
+# it, with the run it is from.
+var _of_the_road := false
+var _untold: Array = []
 # The run in which the Apresentador waits, with every caption held until he has gone.
 var _held_in: RunRules
 var _heard: Array[StringName] = []
@@ -94,13 +104,19 @@ func wear(seconds: float) -> void:
 			_try_aside()
 			return
 	if not visible:
+		# Left behind by a word that was silenced instead of ending.
+		if not _waiting.is_empty() and not _held():
+			_show(_waiting.pop_front())
 		return
 	_left -= seconds
 	if _left <= 0.0:
 		_speaking = false
+		_of_the_road = false
 		visible = false
 		if not _waiting.is_empty():
 			_show(_waiting.pop_front())
+		elif not _untold.is_empty() and _still_watches(_untold[0]):
+			_tell_of_the_road(_untold[0], _untold[1], _untold[2])
 		return
 	modulate.a = clampf(_left / FADE_SECONDS, 0.0, 1.0)
 
@@ -111,7 +127,7 @@ func wear(seconds: float) -> void:
 func step_aside(map_open: bool) -> void:
 	_map_open = map_open
 	if map_open:
-		_stop_aside()
+		_stop_chatter()
 	_place()
 
 
@@ -153,18 +169,27 @@ func _on_fact(fact: Fact) -> void:
 	if fact.type == FactTypes.RUN_ENDED:
 		_waiting.clear()
 	if fact.type == FactTypes.ROAD_TAKEN:
-		_stop_aside()
+		_stop_chatter()
 		if _run != Game.rules:
 			_run = Game.rules
 			_heard.clear()
 		if not visible:
 			_bench_delay = BENCH_DELAY
+	if fact.type == FactTypes.ROAD_TAKEN or fact.type == FactTypes.REFUGE_RETURNED:
+		# What the wind brought stays at the stop the carriage left.
+		_waiting.erase(PAPER_KEY)
+	if fact.type == FactTypes.ROAD_TAKEN:
 		return
+	# Not the oil taken: nothing tells of it, and a word cut short would.
 	if fact.type in [FactTypes.VISITOR_KNOCKED, FactTypes.REFUGE_RETURNED, FactTypes.RUN_ENDED,
-			FactTypes.LANTERN_SNUFFED, FactTypes.OIL_TAKEN, FactTypes.VISITOR_FELL,
+			FactTypes.LANTERN_SNUFFED, FactTypes.VISITOR_FELL,
 			FactTypes.SIEGE_BEGAN, FactTypes.STOWAWAY_HEARD, FactTypes.VISITOR_AT_WINDOW,
 			FactTypes.RINGMASTER_REACHED]:
 		_stop_aside()
+	if fact.type == FactTypes.LOOKOUT_ASKED or fact.type == FactTypes.LOOKOUT_TOLD:
+		var rider := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
+		if rider != null:
+			_tell_of_the_road(rider, _words_of(rider, StringName(fact.args.get("sight", ""))), Game.rules)
 	if fact.type == FactTypes.VISITOR_FELL:
 		_show(SCREAM_KEY)
 	elif fact.type == FactTypes.SIEGE_BEGAN:
@@ -178,7 +203,7 @@ func _on_fact(fact: Fact) -> void:
 
 
 func _on_find_blew_in(_at: Vector3) -> void:
-	_stop_aside()
+	_stop_chatter()
 	_show(PAPER_KEY)
 
 
@@ -193,28 +218,75 @@ func _try_aside() -> void:
 		if visitor == null or visitor.bench_line_key.is_empty() or _heard.has(id):
 			continue
 		_heard.append(id)
-		if _bench_voice == null:
-			_bench_voice = VisitorVoice.new()
-			_bench_voice.bus = &"Interior"
-			add_child(_bench_voice)
-		var words := tr(visitor.bench_line_key)
-		_bench_voice.say(words, visitor.voice, 0.048)
-		_speaking = true
-		_show("%s — %s" % [tr(visitor.name_key), words])
-		_left = maxf(_left, words.length() * 0.06 + FADE_SECONDS)
+		_say(visitor, visitor.bench_line_key)
 		return
+
+
+func _say(visitor: VisitorDef, key: String) -> void:
+	if _bench_voice == null:
+		_bench_voice = VisitorVoice.new()
+		_bench_voice.bus = &"Interior"
+		add_child(_bench_voice)
+	var words := tr(key)
+	_bench_voice.say(words, visitor.voice, 0.048)
+	_speaking = true
+	_show("%s — %s" % [tr(visitor.name_key), words])
+	_left = maxf(_left, words.length() * 0.06 + FADE_SECONDS)
+
+
+static func _words_of(visitor: VisitorDef, sight: StringName) -> String:
+	match sight:
+		Lookout.NOBODY:
+			return visitor.lookout_nobody_key
+		Lookout.SOMEONE:
+			return visitor.lookout_someone_key
+		Lookout.NEAR:
+			return visitor.lookout_near_key
+	return visitor.lookout_answer_key
+
+
+func _tell_of_the_road(visitor: VisitorDef, key: String, run: RunRules) -> void:
+	_untold.clear()
+	if run != Game.rules or key.is_empty():
+		return
+	# The newest word is the one that holds.
+	_stop_aside()
+	if visible:
+		_untold = [visitor, key, run]
+		return
+	_say(visitor, key)
+	_of_the_road = true
+
+
+# Whoever was relieved with a word still to say keeps it.
+func _still_watches(visitor: VisitorDef) -> bool:
+	return Game.rules != null and Game.rules.lookout() == visitor.id
+
+
+# Only what the bench says to pass the time.
+func _stop_chatter() -> void:
+	if not _of_the_road:
+		var untold := _untold
+		_stop_aside()
+		_untold = untold
 
 
 func _stop_aside() -> void:
 	_bench_delay = 0.0
+	_untold = []
+	_of_the_road = false
 	if _speaking:
 		_bench_voice.hush()
 		_speaking = false
 		visible = false
 
 
+func _held() -> bool:
+	return _held_in != null and _held_in == Game.rules
+
+
 func _show(key: String) -> void:
-	if visible or (_held_in != null and _held_in == Game.rules):
+	if visible or _held():
 		_waiting.append(key)
 		return
 	text = key

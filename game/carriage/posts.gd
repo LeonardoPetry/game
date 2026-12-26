@@ -54,6 +54,9 @@
 # Each of the three seats is its own Area3D, so whoever rides inside will take
 # theirs away (card #126).
 #
+# Whoever rides on the bench is asked there to keep watch on the road behind, and
+# relieved the same way (card #162): the core's (AskLookout, DismissLookout).
+#
 # Under the map (#54) nothing here answers and the cursor is the map's; the map
 # is a key, not a post, so the post is kept (docs/arquitetura.md, section 7):
 # the periscope, lowered under it, comes up again when it closes, if the stop
@@ -79,6 +82,8 @@ const BENCH := &"bench"
 const LOG_SEAT := &"log_seat"
 ## Whoever sits on that log (card #133): their "visitor" meta says who.
 const TALK := &"talk"
+## Whoever rides on the bench (card #162): their "visitor" meta says who.
+const LOOKOUT := &"lookout"
 ## What the sight says using each thing does (card #103).
 const USE_VERBS := {
 	RunState.POST_DOOR: "ui.use.door",
@@ -94,6 +99,8 @@ const USE_VERBS := {
 const COVER_WINDOW_KEY := "ui.use.cover_window"
 const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
 const WATCH_ROAD_KEY := "ui.use.watch_road"
+const ASK_LOOKOUT_KEY := "ui.use.lookout"
+const DISMISS_LOOKOUT_KEY := "ui.use.dismiss_lookout"
 ## Seconds the door takes to open enough for the road to be seen (card #158).
 const LOOK_AFTER := 0.6
 
@@ -248,6 +255,8 @@ func use(pick: Area3D) -> bool:
 		TALK:
 			talked.emit(StringName(pick.get_meta(&"visitor")))
 			return true
+		LOOKOUT:
+			return Game.submit(DismissLookout.new() if _keeps_watch(pick) else AskLookout.new(StringName(pick.get_meta(&"visitor"))))
 	return enter(_use_of(pick))
 
 
@@ -258,6 +267,8 @@ func verb_of(pick: Area3D) -> String:
 		return UNCOVER_WINDOW_KEY if _cloth_is_down(use_of == LEFT_WINDOW_CLOTH) else COVER_WINDOW_KEY
 	if use_of == RunState.POST_DOOR and not door.call(&"can_go_to_door"):
 		return WATCH_ROAD_KEY
+	if use_of == LOOKOUT:
+		return DISMISS_LOOKOUT_KEY if _keeps_watch(pick) else ASK_LOOKOUT_KEY
 	return USE_VERBS.get(use_of, "")
 
 
@@ -280,6 +291,10 @@ func can_use(pick: Area3D) -> bool:
 		TALK:
 			var def := Game.content.visitor(StringName(pick.get_meta(&"visitor")))
 			return def != null and not def.fire_lines.is_empty()
+		LOOKOUT:
+			# From the bench too: they sit beside the player.
+			return Game.rules != null and not Game.rules.ringmaster_waits() and not Game.rules.run_ended() \
+					and (_keeps_watch(pick) or Game.rules.can_ask_lookout(StringName(pick.get_meta(&"visitor"))))
 	return not walker.seated and usable(_use_of(pick))
 
 
@@ -396,6 +411,10 @@ func _cloth_is_down(left: bool) -> bool:
 	if Game.rules == null:
 		return false
 	return Game.rules.left_window_covered() if left else Game.rules.window_covered()
+
+
+func _keeps_watch(pick: Area3D) -> bool:
+	return Game.rules.lookout() == StringName(pick.get_meta(&"visitor"))
 
 
 func _use_of(pick: Area3D) -> StringName:

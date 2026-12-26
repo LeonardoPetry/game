@@ -1442,3 +1442,123 @@ msgstr "Não espia a coveira de cima. Ela odeia."
 #. Rumor no fogo do refúgio sobre: A coveira (a mentira do impostor sobre a mania).
 msgid "rumor.gravedigger.lie"
 msgstr "A coveira respira alto. Se ficar quieta demais, não abre."
+
+#. A mãe, no banco (card #162): aceita vigiar a estrada.
+msgid "line.mother.lookout.answer"
+msgstr "Eu olho. Mas falo baixo, por causa dele."
+
+#. A mãe, no banco (card #162): diz que não viu ninguém (certo ou errado).
+msgid "line.mother.lookout.nobody"
+msgstr "Ninguém. Pode ficar sossegado."
+
+#. A mãe, no banco (card #162): diz que viu alguém longe (certo ou errado).
+msgid "line.mother.lookout.someone"
+msgstr "Tem alguém lá atrás. Não acorda ele."
+
+#. A mãe, no banco (card #162): diz que há alguém perto e sugere olhar.
+msgid "line.mother.lookout.near"
+msgstr "Está perto. Shh. Olha você."
+
+#. A noiva, no banco (card #162): aceita vigiar a estrada.
+msgid "line.bride.lookout.answer"
+msgstr "Olhar a estrada é o que eu faço."
+
+#. A noiva, no banco (card #162): diz que não viu ninguém (certo ou errado).
+msgid "line.bride.lookout.nobody"
+msgstr "Não vem ninguém. Ainda não."
+
+#. A noiva, no banco (card #162): diz que viu alguém longe (certo ou errado).
+msgid "line.bride.lookout.someone"
+msgstr "Vem alguém. Não é ele."
+
+#. A noiva, no banco (card #162): diz que há alguém perto e sugere olhar.
+msgid "line.bride.lookout.near"
+msgstr "Está perto. Não é ele. Olha."
+
+#. A moça do capuz, no banco (card #162): aceita vigiar a estrada.
+msgid "line.courier.lookout.answer"
+msgstr "Olho, sim. Estrada eu conheço."
+
+#. A moça do capuz, no banco (card #162): diz que não viu ninguém (certo ou errado).
+msgid "line.courier.lookout.nobody"
+msgstr "Ninguém na estrada. Nem carteiro."
+
+#. A moça do capuz, no banco (card #162): diz que viu alguém longe (certo ou errado).
+msgid "line.courier.lookout.someone"
+msgstr "Tem gente na estrada. Vem a pé."
+
+#. A moça do capuz, no banco (card #162): diz que há alguém perto e sugere olhar.
+msgid "line.courier.lookout.near"
+msgstr "Já dá pra ver o jeito de andar. Olha."
+
+#. O velho de terno, no banco (card #162): aceita vigiar a estrada.
+msgid "line.ticket_seller.lookout.answer"
+msgstr "Com prazer. Sempre tive boa vista."
+
+#. O velho de terno, no banco (card #162): diz que não viu ninguém (certo ou errado).
+msgid "line.ticket_seller.lookout.nobody"
+msgstr "A estrada está vazia. Dou minha palavra."
+
+#. O velho de terno, no banco (card #162): diz que viu alguém longe (certo ou errado).
+msgid "line.ticket_seller.lookout.someone"
+msgstr "Há uma pessoa lá atrás. Uma só."
+
+#. O velho de terno, no banco (card #162): diz que há alguém perto e sugere olhar.
+msgid "line.ticket_seller.lookout.near"
+msgstr "Está muito perto. Faça o favor de olhar."
+
+#. O acendedor, no banco (card #162): aceita vigiar a estrada.
+msgid "line.lamplighter.lookout.answer"
+msgstr "No escuro eu enxergo mal. Mas olho."
+
+#. O acendedor, no banco (card #162): diz que não viu ninguém (certo ou errado).
+msgid "line.lamplighter.lookout.nobody"
+msgstr "Tudo apagado lá atrás. Ninguém."
+
+#. O acendedor, no banco (card #162): diz que viu alguém longe (certo ou errado).
+msgid "line.lamplighter.lookout.someone"
+msgstr "Tem um vulto na estrada. Longe."
+
+#. O acendedor, no banco (card #162): diz que há alguém perto e sugere olhar.
+msgid "line.lamplighter.lookout.near"
+msgstr "O vulto está aqui atrás. Olha logo."
+
+#. O menino da máscara, no banco (card #162): aceita vigiar a estrada.
+msgid "line.masked_boy.lookout.answer"
+msgstr "Posso? Eu olho direitinho."
+
+#. O menino da máscara, no banco (card #162): diz que não viu ninguém (certo ou errado).
+msgid "line.masked_boy.lookout.nobody"
+msgstr "Não tem ninguém lá atrás."
+
+#. O menino da máscara, no banco (card #162): diz que viu alguém longe (certo ou errado).
+msgid "line.masked_boy.lookout.someone"
+msgstr "Tem um moço vindo. Lá longe."
+
+#. O menino da máscara, no banco (card #162): diz que há alguém perto e sugere olhar.
+msgid "line.masked_boy.lookout.near"
+msgstr "Ele está bem aqui atrás. Olha!"
+
+#. A coveira, no banco (card #162): aceita vigiar a estrada.
+msgid "line.gravedigger.lookout.answer"
+msgstr "Olho. Já vigiei muita cova."
+
+#. A coveira, no banco (card #162): diz que não viu ninguém (certo ou errado).
+msgid "line.gravedigger.lookout.nobody"
+msgstr "Ninguém de pé lá atrás."
+
+#. A coveira, no banco (card #162): diz que viu alguém longe (certo ou errado).
+msgid "line.gravedigger.lookout.someone"
+msgstr "Tem um de pé na estrada."
+
+#. A coveira, no banco (card #162): diz que há alguém perto e sugere olhar.
+msgid "line.gravedigger.lookout.near"
+msgstr "Esse já está chegando. Olha."
+
+#. Mira num passageiro do banco que ainda não vigia (card #162). O jogo põe o ícone da tecla de usar antes.
+msgid "ui.use.lookout"
+msgstr "Pedir para vigiar a estrada"
+
+#. Mira em quem já vigia a estrada (card #162).
+msgid "ui.use.dismiss_lookout"
+msgstr "Dispensar da vigia"

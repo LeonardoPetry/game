@@ -1389,3 +1389,123 @@ msgstr "Don't watch the gravedigger from above. She hates it."
 #. Rumor at the refuge's fire about: The gravedigger (the impostor's lie about the mania).
 msgid "rumor.gravedigger.lie"
 msgstr "The gravedigger breathes loud. If she's too quiet, don't open."
+
+#. The mother, on the bench (card #162): agrees to watch the road.
+msgid "line.mother.lookout.answer"
+msgstr "I'll look. But I'll keep my voice down, for him."
+
+#. The mother, on the bench (card #162): says nobody is there (right or wrong).
+msgid "line.mother.lookout.nobody"
+msgstr "Nobody. You can rest easy."
+
+#. The mother, on the bench (card #162): says someone is far behind (right or wrong).
+msgid "line.mother.lookout.someone"
+msgstr "There's someone back there. Don't wake him."
+
+#. The mother, on the bench (card #162): says someone is near and suggests a look.
+msgid "line.mother.lookout.near"
+msgstr "They're close. Shh. You look."
+
+#. The bride, on the bench (card #162): agrees to watch the road.
+msgid "line.bride.lookout.answer"
+msgstr "Watching the road is what I do."
+
+#. The bride, on the bench (card #162): says nobody is there (right or wrong).
+msgid "line.bride.lookout.nobody"
+msgstr "Nobody is coming. Not yet."
+
+#. The bride, on the bench (card #162): says someone is far behind (right or wrong).
+msgid "line.bride.lookout.someone"
+msgstr "Someone is coming. It isn't him."
+
+#. The bride, on the bench (card #162): says someone is near and suggests a look.
+msgid "line.bride.lookout.near"
+msgstr "They're close. It isn't him. Look."
+
+#. The hooded courier, on the bench (card #162): agrees to watch the road.
+msgid "line.courier.lookout.answer"
+msgstr "I will. Roads I know."
+
+#. The hooded courier, on the bench (card #162): says nobody is there (right or wrong).
+msgid "line.courier.lookout.nobody"
+msgstr "Nobody on the road. Not even the post."
+
+#. The hooded courier, on the bench (card #162): says someone is far behind (right or wrong).
+msgid "line.courier.lookout.someone"
+msgstr "There's someone on the road. On foot."
+
+#. The hooded courier, on the bench (card #162): says someone is near and suggests a look.
+msgid "line.courier.lookout.near"
+msgstr "I can make out how they walk now. Look."
+
+#. The old man in the suit, on the bench (card #162): agrees to watch the road.
+msgid "line.ticket_seller.lookout.answer"
+msgstr "With pleasure. I always had good eyes."
+
+#. The old man in the suit, on the bench (card #162): says nobody is there (right or wrong).
+msgid "line.ticket_seller.lookout.nobody"
+msgstr "The road is empty. You have my word."
+
+#. The old man in the suit, on the bench (card #162): says someone is far behind (right or wrong).
+msgid "line.ticket_seller.lookout.someone"
+msgstr "There is one person back there. Only one."
+
+#. The old man in the suit, on the bench (card #162): says someone is near and suggests a look.
+msgid "line.ticket_seller.lookout.near"
+msgstr "Very close now. Kindly take a look."
+
+#. The lamplighter, on the bench (card #162): agrees to watch the road.
+msgid "line.lamplighter.lookout.answer"
+msgstr "I see poorly in the dark. But I'll look."
+
+#. The lamplighter, on the bench (card #162): says nobody is there (right or wrong).
+msgid "line.lamplighter.lookout.nobody"
+msgstr "All dark back there. Nobody."
+
+#. The lamplighter, on the bench (card #162): says someone is far behind (right or wrong).
+msgid "line.lamplighter.lookout.someone"
+msgstr "There's a shape on the road. Far off."
+
+#. The lamplighter, on the bench (card #162): says someone is near and suggests a look.
+msgid "line.lamplighter.lookout.near"
+msgstr "The shape is right behind us. Look, quick."
+
+#. The masked boy, on the bench (card #162): agrees to watch the road.
+msgid "line.masked_boy.lookout.answer"
+msgstr "Can I? I'll look properly."
+
+#. The masked boy, on the bench (card #162): says nobody is there (right or wrong).
+msgid "line.masked_boy.lookout.nobody"
+msgstr "There's nobody back there."
+
+#. The masked boy, on the bench (card #162): says someone is far behind (right or wrong).
+msgid "line.masked_boy.lookout.someone"
+msgstr "There's a man coming. Way back there."
+
+#. The masked boy, on the bench (card #162): says someone is near and suggests a look.
+msgid "line.masked_boy.lookout.near"
+msgstr "He's right behind us. Look!"
+
+#. The gravedigger, on the bench (card #162): agrees to watch the road.
+msgid "line.gravedigger.lookout.answer"
+msgstr "I'll look. I've watched over plenty of graves."
+
+#. The gravedigger, on the bench (card #162): says nobody is there (right or wrong).
+msgid "line.gravedigger.lookout.nobody"
+msgstr "Nobody standing back there."
+
+#. The gravedigger, on the bench (card #162): says someone is far behind (right or wrong).
+msgid "line.gravedigger.lookout.someone"
+msgstr "There's one standing on the road."
+
+#. The gravedigger, on the bench (card #162): says someone is near and suggests a look.
+msgid "line.gravedigger.lookout.near"
+msgstr "That one is nearly here. Look."
+
+#. The sight on someone on the bench who does not watch yet (card #162). The use key's icon comes before it.
+msgid "ui.use.lookout"
+msgstr "Ask to watch the road"
+
+#. The sight on whoever already watches the road (card #162).
+msgid "ui.use.dismiss_lookout"
+msgstr "Relieve from the watch"

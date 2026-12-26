@@ -68,6 +68,7 @@ Por que isso importa: o GUT e o simulador rodam o `core/` inteiro sem abrir o jo
 - Desde o card #156, o `RunState` guarda a estrada em que a carruagem está (`road`, `road_to`, `road_steps`, `road_left` e `road_lit`), no save da versão 17 (seção 17).
 - Desde o card #157, o `RunState` guarda onde o Apresentador está (`pursuit`, um objeto `Pursuit` com fase, distância, quanto falta da fase, reverências e se o jogador vigia a estrada), no save desde a versão 18 (seção 17).
 - Desde o card #175, o `RunState` guarda quanto o carrossel já girou naquela visita (`turn_steps`, em passos da volta de `StopDef.turn_seconds`), no save da versão 20. O núcleo o avança com o `PassTime`: no escuro ele dá voltas, e com a lanterna acesa só termina a volta em que está e para. O achado que gira (`StopFindDef.turns_in_the_dark`) está à vista desde a chegada e só entra em `finds_to_hook` com a lanterna apagada; nenhuma busca nem relâmpago o entrega. Passar pela frente na hora do lançamento é da tela (`StopView.in_reach`), como a mira.
+- Desde o card #162, o `RunState` guarda quem vigia a estrada (`lookout`, um objeto `Lookout` com a pessoa, os passos até a próxima olhada e o que um atrasado viu e ainda não contou), no save da versão 21 (seção 17).
 - **Proposta do card #89** (a do #100, ajustada no código): escolher uma opção da conversa na porta é um comando do núcleo (`Choose`) e grava fato; a tela só mostra a fala e as opções que o núcleo devolve. O ponto da conversa não é campo: ele sai dos fatos do encontro (a saudação, e a fala seguinte de cada opção escolhida), o único registro do que foi escolhido. O estado guarda só onde o encontro começa no registro (`VisitorInstance.encounter_from`), no save da versão 10, porque uma opção que não custa paciência não é investigação, e o encontro não pode mais ser contado para trás pelas investigações. Um save da versão 9 recebe a marca na primeira investigação do encontro, onde a conta antiga começava. Descartado: guardar o nó da conversa no estado, uma segunda cópia do que os fatos já dizem.
 
 ## 4. Fatos e regras de consequência
@@ -116,6 +117,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Desde o card #99, o gerador do clandestino (`RunRngs.STOWAWAY`, depois do ignorado) sorteia se quem foi segurado, ou foi ignorado e iria embora, sobe no teto, e em quantos segundos vem o primeiro barulho: sempre os dois números. Cada barulho tira mais dois: qual é, e quando vem o seguinte.
 - Desde o card #50, o gerador da noite (`RunRngs.NIGHT`, depois do clandestino) sorteia quem cada impostor leva na última noite, na ordem dos ids deles.
 - Desde o card #157, o gerador do Apresentador (`RunRngs.RINGMASTER`, depois da noite) sorteia quanto ele demora a aparecer e quanto dura cada trégua.
+- Desde o card #162, o gerador da vigia (`RunRngs.LOOKOUT`, depois do Apresentador) sorteia cada olhada: se sai errada e se sai atrasada, sempre os dois números, e quando vem a seguinte. A natureza só entra na comparação com a chance, então humano e impostor tiram os mesmos números, no mesmo ritmo.
 - O estado de cada gerador (`RandomNumberGenerator.state`) vai no save.
 - Aleatoriedade só de enfeite (variação de tom de um rangido, gotas de chuva) usa um gerador próprio da tela, que **nunca** afeta regra e não é salvo.
 
@@ -222,6 +224,7 @@ Master
 - **Os sons do que acontece** (card #138) ficam em `game/sound/game_sounds.gd`: uma tabela com as gravações, o barramento e o volume de cada som, tocada pelos fatos do núcleo e pelo que a carruagem mostra. Som novo entra nessa tabela. Ficam fora dela a batida, que é de cada visitante (`VisitorDef.knock`), os loops das rodas e da multidão, no mesmo arquivo, a fogueira, em `game/refuge/camp.gd`, e o piano, em `game/sound/piano.gd`. Os volumes são Proposta até os dois ouvirem no jogo.
 - O que tem lugar na cabine (a porta, o teto, as paredes, a escotilha) e a fogueira tocam em 3D (`AudioStreamPlayer3D`), para o jogador se virar para a batida. O céu e a estrada tocam sem lugar.
 - **O piano** (card #186, **Proposta**) fica em `game/sound/piano.gd`, no barramento `Music`: frases com silêncios entre elas na estrada, uma música inteira no refúgio, e nada com alguém na porta ou no cerco. Ele segue só o que o jogador já sabe: a batida, o cerco e onde a carruagem está. O volume da música tem controle próprio na pausa.
+- **A trilha da perseguição** (card #185, **Proposta**) fica em `game/sound/chase_music.gd`, no mesmo barramento, e toma o lugar do piano com o Apresentador na estrada. Andando, ela conta a mesma proximidade que o aplauso e fica abaixo dele; na reverência, sem aplauso, continua baixa (`ringmaster_nearness`) (a medição está em `som/musica/LEIAME.md`). Sai com alguém na porta, abaixa para o aviso de quem vigia e para o barulho no teto, e para no próprio fato `ringmaster_reached`.
 - **O som nunca conta o que a tela esconde:** o impostor que se solta, o óleo roubado e o clandestino que sobe não têm som. A batida é de cada visitante (`VisitorDef.knock`), a mesma para o humano e o impostor. Quem tem `last_knock` (card #198) troca para ela no limite da paciência, também nos dois casos.
 - **O aplauso do Apresentador** (card #154, Proposta) diz a que distância ele está, por três coisas juntas: volume, brilho e ritmo. Com a porta fechada, o ritmo é o que mais conta. Passa pelo `Door`, porque vem da estrada atrás da porta: abrir a porta deixa todas as palmas mais altas e claras, de propósito, e só o ritmo não muda. Soa igual em qualquer lugar da cabine, para o lugar do jogador não parecer distância dele. Quem bate o ritmo é a perseguição, com `GameSounds.clap` e `seconds_between_claps`. Cada palma sai uma vez só, no sinal `GameSounds.clapped`: é dele que vêm o tremor e a poeira da porta e as mãos da figura na estrada (card #159), para o que se vê e o que se ouve nunca se separarem.
 - **O nervosismo do personagem** (card #187) fica em `game/sound/nerves.gd`, no barramento `Interior`: a respiração, depois o coração e por fim um tremor pequeno na câmera. Ele segue só o que o jogador já sabe: o aplauso e a reverência do Apresentador (`ringmaster_nearness`), o escuro com ele atrás, a corda presa e o cerco. O Apresentador só assusta quem olha para fora, pela janela ou pela porta, e por alguns segundos depois; sem olhar, só quando ele está perto, e mais baixo (Matheus, 25/12: a perseguição inteira cansava). Nunca reage a um impostor, ao clandestino ou a uma batida. É só da tela: não muda regra nem entra no save. Com alguém na porta a respiração baixa, porque ouvir a do visitante é uma pista. O tremor não vale no periscópio, no gancho nem no cerco, onde o jogador mira, e se desliga na pausa. Os números da perseguição foram aprovados pelos dois no trecho de teste; o do cerco e os de quem não olha são **Proposta**.
@@ -288,7 +291,7 @@ Antes de abrir a PR de qualquer card de código, conferir:
 
 ## 17. O que a reforma da run muda
 
-**Fora do código até os cards entrarem** (já entraram o da estrada, #156, a perseguição, #157, o que a mostra pela porta, #158 e #159, quem ele leva, #160, e a derrota no meio da run). A forma nova da run está em `docs/run.md`. Esta seção fixa os três contratos que ela muda, antes do código, como manda o card #152. Até cada card entrar, valem as seções acima.
+**Fora do código até os cards entrarem** (já entraram o da estrada, #156, a perseguição, #157, o que a mostra pela porta, #158 e #159, quem ele leva, #160, a derrota no meio da run e quem vigia a estrada, #162). A forma nova da run está em `docs/run.md`. Esta seção fixa os três contratos que ela muda, antes do código, como manda o card #152. Até cada card entrar, valem as seções acima.
 
 **Decidido** (Leonardo, 22/12, card #151): a run pode acabar em derrota no meio, e o mapa deixa de abrir de qualquer lugar. O resto desta seção é **Proposta**.
 
@@ -341,6 +344,22 @@ Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. S
 - **Alcançar** grava `ringmaster_reached` uma vez e abre a escolha de quem vai (abaixo). Num empate com a chegada da carruagem, ele alcança antes, e ela só chega depois da escolha.
 - **Na roda-gigante**, esperar custa a distância dele, como em qualquer lugar. A chance do gancho é só a da parada. O ajuste provisório (`StopDef.approach_seconds`), que deixava o gancho mais difícil e o chamava ali já na primeira expedição, saiu com o #160.
 - **Save:** versão 18. Quem estava parado na roda fica com os segundos que faltavam, com 10 s no mínimo, menos quem salvou no instante da chegada, que passa aquela visita sem ele. Os outros abrem sem ninguém atrás; da segunda expedição em diante, ele vem na próxima estrada.
+
+### Quem vigia a estrada (card #162)
+
+**No código desde o card #162.** Tudo aqui é **Proposta**; os números ficam no grupo `Lookout` do `BalanceDef`. A contagem mora em `core/run/lookout.gd`, e o `RunRules` decide o que a pessoa vê e erra.
+
+- **`AskLookout(visitor)`** põe na vigia quem viaja dentro e tem as quatro falas dela (`VisitorDef.can_keep_watch`), no lugar de quem estava; `DismissLookout` dispensa. Só se pede com a estrada livre (`road_behind_clear`).
+- **Cada olhada** vence no `PassTime` e grava `lookout_told(visitor, sight)`, com `nobody`, `someone` ou `near`. O fato não diz se saiu errada nem atrasada, e o estado também não guarda: nenhuma tela poderia mostrar. Ela não é um `WatchRoad`, então não provoca a reverência.
+- **Atrasada** conta depois o que viu antes. Quem ainda não apareceu (`awaited`) é ninguém.
+- **Alguém na porta e o cerco tapam a estrada:** o que foi visto se perde, e a próxima olhada recomeça depois. O mesmo vale quando ele leva outra pessoa. Se ele alcança no mesmo passo de uma olhada, ele vem antes.
+- **A espera até a próxima olhada continua sem ninguém na vigia,** para que pedir de novo não traga outra mais cedo.
+- **A vigia acaba** quando a pessoa é levada, na volta ao refúgio e ao dispensar.
+- **Na tela,** quem vigia fica com o rosto na porta (`BenchRiders`), e o aviso é da legenda da jornada: toma o lugar da conversa do banco, espera outra legenda acabar, e some de vez com uma batida, a captura e os outros perigos.
+- **Save:** versão 21. Um save anterior abre sem ninguém na vigia.
+- **O simulador** (`simulation/lookout_simulator.gd`) confere que a conta de erros de uma expedição inteira não separa impostor de humano. O lote curto está no gate.
+
+Descartado: sortear a natureza do erro quando a pessoa entra (alguém que sempre mente), porque dois avisos conferidos já a entregariam.
 
 ### Quem o Apresentador leva (card #160)
 
@@ -396,6 +415,7 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | cena de quem é levado (do banco, pela porta) | `taken_scene` |
 | Apresentador / perseguição / reverência | `ringmaster` / `pursuit` / `bow` |
 | trégua (do Apresentador) / alcançar / vigiar a estrada | `rest` / `reach` / `watch_road` |
+| vigia (quem viaja no banco) / o que ele viu | `lookout` / `sight` |
 | aplauso do Apresentador / uma palma | `applause` / `clap` |
 | espetáculo / peça (do espetáculo) / cartaz | `show` / `show_piece` / `playbill` |
 | bifurcação / ramo (do mapa) | `fork` / `branch` |
