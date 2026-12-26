@@ -847,6 +847,7 @@ func test_every_mania_can_be_told_by_the_gravedigger() -> void:
 	for visitor: VisitorDef in db.visitors():
 		for quirk: TellDef in visitor.quirks:
 			assert_ne(quirk.told_key, "", "%s, of %s" % [quirk.id, visitor.id])
+			assert_ne(quirk.beside_key, "", "%s, of %s" % [quirk.id, visitor.id])
 	var how: ChoiceDef = db.choice(&"question.gravedigger.how_know")
 	assert_true(how.about_bench and how.next.tells_mania)
 	assert_gt(how.patience_cost, 0, "asked for free it is asked every time")

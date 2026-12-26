@@ -10,3 +10,4 @@ id = &"tell.pitch_slips"
 voice_variant = true
 revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_ask")])
 told_key = "tell.pitch_slips.told"
+beside_key = "tell.pitch_slips.beside"

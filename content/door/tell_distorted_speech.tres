@@ -10,3 +10,4 @@ id = &"tell.distorted_speech"
 voice_variant = true
 revealed_by = Array[ExtResource("2_investigation")]([ExtResource("3_ask")])
 told_key = "tell.distorted_speech.told"
+beside_key = "tell.distorted_speech.beside"

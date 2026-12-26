@@ -600,6 +600,10 @@ script = ExtResource("185_chase")
 [node name="Portrait" parent="." instance=ExtResource("3_portrait")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -1.4)
 
+[node name="PortraitBeside" parent="." instance=ExtResource("3_portrait")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.47, 0.75, -1.735)
+beside = true
+
 [node name="WindowFace" parent="." instance=ExtResource("3_portrait")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.55, 0.6, 0.1)
 at_window = true

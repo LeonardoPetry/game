@@ -98,6 +98,61 @@ func test_the_test_visitor_knocks_in_portuguese() -> void:
 		assert_false(_button(button).disabled, "%s is disabled" % button)
 
 
+# Card #196: with two at the door, a plaque says who is beside and turns to them.
+func test_the_plaque_turns_to_the_one_beside() -> void:
+	var row := _button("BesideButton").get_parent() as Control
+	assert_false(row.visible, "only one knocks")
+	var content := ContentDB.load_dir()
+	Game.content = content
+	ContentFixture.start_game_at_the_door(SEED)
+	for id: StringName in Game.rules.state.visitors:
+		Game.rules.state.visitors[id].place = VisitorInstance.AWAY
+	Game.rules.state.visitors[&"visitor.mother"].knock_again()
+	Game.rules.state.visitors[&"visitor.bride"].knock_again()
+	Game.rules.state.visitors[&"visitor.bride"].place = VisitorInstance.BESIDE
+	Game.state_changed.emit()
+	_door.call(&"go_to_door")
+	assert_true(row.visible)
+	assert_eq(_label("VisitorName").text, "visitor.mother.name")
+	var carriage := (load("res://game/carriage/carriage.tscn") as PackedScene).instantiate() as Node3D
+	add_child_autofree(carriage)
+	carriage.set(&"lantern_in_hand", true)
+	for action: StringName in [DOOR_GAP, LANTERN]:
+		Game.submit(Investigate.new(&"visitor.mother", action))
+	carriage.call(&"approach_door", true)
+	carriage.call(&"approach_door", false)
+	var ajar: float = carriage.call(&"door_swing")
+	assert_gt(ajar, 0.0)
+	_button("TalkButton").pressed.emit()
+	var voice := _door.find_child("Voice", true, false) as VisitorVoice
+	assert_true(voice.playing)
+	await wait_process_frames(2)
+	_button("BesideButton").grab_focus()
+	assert_string_contains(_button("BesideButton").text, tr("visitor.bride.name"))
+	_button("BesideButton").pressed.emit()
+	assert_eq(_label("VisitorName").text, "visitor.bride.name")
+	_button("BesideButton").pressed.emit()
+	assert_eq(_label("VisitorName").text, "visitor.bride.name", "a double press turned back")
+	# REGRESSÃO — review of #196: the first one's murmur went on under the second's face.
+	voice.advance(VisitorVoice.FADE_HUSH)
+	assert_false(voice.playing)
+	await wait_process_frames(2)
+	assert_eq(get_viewport().gui_get_focus_owner(), _button("TalkButton"), "interact would turn back")
+	assert_eq(_investigation(DOOR_GAP).text, DoorScreen.LOOK_GAP_KEY)
+	# The gap was open to both, and the lantern is the player's to hang.
+	assert_eq(carriage.call(&"door_swing"), ajar)
+	carriage.set(&"lantern_in_hand", false)
+	assert_true(carriage.call(&"lantern_can_be_taken"))
+	await wait_seconds(DoorScreen.TURN_GUARD_SECONDS)
+	Game.submit(TurnTo.new(&"visitor.mother"))
+	assert_true(carriage.call(&"lantern_can_be_taken"), "it flew back beside the door")
+	Game.submit(TurnTo.new(&"visitor.bride"))
+	assert_string_contains(_button("BesideButton").text, tr("visitor.mother.name"))
+	_button("IgnoreButton").pressed.emit()
+	_door._process(Portrait.departure_seconds(Game.rules, &"visitor.bride"))
+	assert_false(row.visible)
+
+
 func test_opening_records_the_fact_and_empties_the_door() -> void:
 	_button("OpenButton").pressed.emit()
 	assert_eq(Game.rules.state.facts.count(FactTypes.DOOR_OPENED, {"visitor": TEST_VISITOR}), 1)

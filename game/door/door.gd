@@ -90,6 +90,10 @@ signal approach_changed(at_door: bool)
 ## The contest of holding the door began, or ended: the cabin's door rattles.
 signal contest_changed(pushed: bool)
 
+## Seconds the plaque of the one beside takes no press after a turn: the second of a double
+## one would turn back.
+const TURN_GUARD_SECONDS := 0.4
+const LOOK_GAP_KEY := "ui.door.look_gap"
 const Portrait := preload("res://game/door/portrait.gd")
 const HoldContest := preload("res://game/door/hold_contest.gd")
 const LANTERN := &"investigation.lantern"
@@ -162,6 +166,7 @@ var _dialogue_day := -1
 var _reply_guard_left := 0.0
 var _at_door := false
 var _spoken_text := ""
+var _turned_at := -INF
 var _letters: Tween
 var _contest: HoldContest
 # Who the contest is held against, and in which run: a run replaced during it
@@ -196,6 +201,7 @@ var lantern_in_hand := false:
 @onready var _climb: Button = %ClimbButton
 @onready var _hold: Button = %HoldButton
 @onready var _ignore: Button = %IgnoreButton
+@onready var _beside: Button = %BesideButton
 @onready var _open_full: Label = %OpenFull
 @onready var _climb_full: Label = %ClimbFull
 @onready var _investigations: Container = %Investigations
@@ -224,6 +230,7 @@ func _ready() -> void:
 	_climb.pressed.connect(_answer.bind(LetClimb))
 	_hold.pressed.connect(_hold_door)
 	_ignore.pressed.connect(_answer.bind(IgnoreVisitor))
+	_beside.pressed.connect(_turn_to_the_other)
 	_talk.pressed.connect(_advance)
 	_make_investigation_buttons()
 	_on_focus_changed()
@@ -449,6 +456,17 @@ func _answer(command_type: GDScript) -> void:
 		Game.submit(command_type.new(_shown_visitor) as Command)
 
 
+# The other of two who knock together (card #196).
+func _turn_to_the_other() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if Game.rules == null or _scene_playing() or now - _turned_at < TURN_GUARD_SECONDS:
+		return
+	_turned_at = now
+	# The focus goes to the talk, or the next press of interact would turn back.
+	_beside.release_focus()
+	Game.submit(TurnTo.new(Game.rules.visitor_beside()))
+
+
 # An action already taken this encounter is not offered again: a second press
 # would pay patience for nothing new the player can see.
 func _investigate(action_id: StringName) -> void:
@@ -589,6 +607,11 @@ func _refresh() -> void:
 		_wait_for_the_departure()
 		return
 	if at_door != _shown_visitor:
+		# Turned to the other of two (card #196), the first one's line is cut.
+		_voice.hush()
+		if _letters != null:
+			_letters.kill()
+		_spoken_text = ""
 		_talking = false
 		_page = 0
 		_said_pages = []
@@ -619,12 +642,20 @@ func _refresh() -> void:
 		button.visible = (button.action_id != LANTERN or lantern_in_hand) and not _by_choice(button.action_id)
 		button.get_parent().visible = button.visible
 		button.disabled = def == null or not _offers(button.action_id)
+		if button.action_id == RunRules.DOOR_GAP:
+			# Opened for the other of the two (card #196), it is ajar already.
+			var ajar := def != null and Game.rules.investigated_this_encounter(Game.rules.visitor_beside(), button.action_id)
+			button.text = LOOK_GAP_KEY if ajar else button.name_key
 		# What was already done goes (rule 2 of docs/hud.md), but keeps its place:
 		# moved up under the cursor, the next one would take a double click and
 		# cost patience (card #144). Waiting is never done with: it stays.
 		var done := def != null and button.action_id != WAIT and _showing(button.action_id)
 		(button.get_parent() as Control).modulate.a = 0.0 if done else 1.0
 		button.focus_mode = FOCUS_NONE if done else FOCUS_ALL
+	var beside := Game.content.visitor(Game.rules.visitor_beside()) if def != null and Game.rules.visitor_beside() != &"" else null
+	_beside.get_parent().visible = beside != null
+	_beside.disabled = beside == null
+	_beside.text = tr("ui.door.beside").format({"name": tr(beside.name_key)}) if beside != null else ""
 	_show_dialogue()
 	if _contest.running() and def != null:
 		_mood.text = PUSH_BACK_KEY

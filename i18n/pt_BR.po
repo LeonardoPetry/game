@@ -1312,21 +1312,36 @@ msgstr "A bolsa está aberta perto do fogo. Os envelopes estão em branco."
 msgid "tell.no_breath.told"
 msgstr "Prendia o ar. Precisei conferir duas vezes."
 
+msgid "tell.no_breath.beside"
+msgstr "Prende o ar. Fica olhando."
+
 #. A coveira conta a mania de quem ela diz que já enterrou.
 msgid "tell.blink_rhythm.told"
 msgstr "Piscava sem parar, até o fim."
+
+msgid "tell.blink_rhythm.beside"
+msgstr "Não para de piscar. Repara."
 
 #. A coveira conta a mania de quem ela diz que já enterrou.
 msgid "tell.distorted_speech.told"
 msgstr "Falava torto. Dizia o que ninguém contou."
 
+msgid "tell.distorted_speech.beside"
+msgstr "Fala torto. Diz o que ninguém contou."
+
 #. A coveira conta a mania de quem ela diz que já enterrou.
 msgid "tell.pitch_slips.told"
 msgstr "A voz falhava no meio da palavra."
 
+msgid "tell.pitch_slips.beside"
+msgstr "A voz falha no meio da palavra."
+
 #. A coveira conta a mania de quem ela diz que já enterrou.
 msgid "tell.story_changes.told"
 msgstr "Cada dia contava uma vida diferente."
+
+msgid "tell.story_changes.beside"
+msgstr "Cada hora conta uma vida diferente."
 
 #. A mesma resposta no impostor cuja história não bate (tell.story_changes).
 msgid "question.mother.why_alone.slip"
@@ -1804,3 +1819,15 @@ msgstr "Vai embora"
 
 msgid "ui.morning.sent_off"
 msgstr "Foi embora antes da noite"
+
+#. Dois que batem juntos (card #196): o que cada um diz do outro, antes da mania dele, e a
+#. placa que vira para o outro.
+msgid "line.pair.accuses"
+msgstr "Não abre pra quem está comigo."
+
+msgid "ui.door.beside"
+msgstr "Ao lado: {name}"
+
+#. Porta: com dois na porta, olhar o segundo pela fresta já aberta.
+msgid "ui.door.look_gap"
+msgstr "Espiar pela fresta"

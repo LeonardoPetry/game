@@ -192,6 +192,11 @@ extends Resource
 ## they are one (card #196). At most one in a run. At zero nobody is.
 @export_range(0.0, 1.0) var unaware_chance: float = 0.0
 
+@export_group("Pair")
+## The chance that a knock, from the second expedition on, brings two (card #196). Once in
+## a run at most. At zero nobody comes along.
+@export_range(0.0, 1.0) var pair_chance: float = 0.0
+
 @export_group("Pursuit")
 ## How far behind the carriage the Apresentador starts, in the seconds he takes to
 ## reach it (card #157; every number here is a Proposta for the playtest, from the

@@ -20,3 +20,4 @@ impostor_tells = Array[ExtResource("2_tell")]([ExtResource("3_no_breath"), ExtRe
 stowaway_chance = 0.25
 copied_chance = 0.5
 unaware_chance = 0.4
+pair_chance = 0.35

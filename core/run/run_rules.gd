@@ -40,12 +40,14 @@ const FLAME_OUT := &"out"
 ## whoever it is: as they notice, and before the last night.
 const NOTICES_KEYS: Array[String] = ["line.unaware.cold", "line.unaware.breath"]
 const ASKS_KEY := "line.unaware.asks"
+## What each of the two who knock together says of the other (card #196), before the mania.
+const ACCUSES_KEY := "line.pair.accuses"
 
 ## The facts that end an encounter at the door (encounter_end).
 const ENCOUNTER_ENDS: Array[StringName] = [
 	FactTypes.DOOR_OPENED, FactTypes.VISITOR_CLIMBED, FactTypes.DOOR_HELD,
 	FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.DOOR_FORCED,
-	FactTypes.OIL_GIVEN, FactTypes.ITEM_GIVEN,
+	FactTypes.OIL_GIVEN, FactTypes.ITEM_GIVEN, FactTypes.LEFT_OUT,
 ]
 
 ## The ends of an encounter that put the visitor inside the carriage: the
@@ -57,7 +59,7 @@ const WENT_IN: Array[StringName] = [FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED
 ## only they may follow the hook's rope.
 const TURNED_AWAY: Array[StringName] = [
 	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT,
-	FactTypes.VISITOR_ABANDONED,
+	FactTypes.VISITOR_ABANDONED, FactTypes.LEFT_OUT,
 ]
 
 ## The facts that say someone was at the door (card #134): a knock, or an answer.
@@ -65,12 +67,14 @@ const TURNED_AWAY: Array[StringName] = [
 const CAME_TO_THE_DOOR: Array[StringName] = [
 	FactTypes.VISITOR_KNOCKED, FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED, FactTypes.VISITOR_CLIMBED,
 	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.OIL_GIVEN, FactTypes.ITEM_GIVEN,
+	FactTypes.LEFT_OUT,
 ]
 
 ## The facts that say somebody in here answered a visitor outside (card #196): whoever
 ## has one was not left at a silent door.
 const ANSWERED: Array[StringName] = [
 	FactTypes.INVESTIGATED, FactTypes.QUESTION_ASKED, FactTypes.DOOR_HELD, FactTypes.VISITOR_LEFT,
+	FactTypes.LEFT_OUT,
 ]
 
 ## Who went off with oil (card #89) was not refused, so no rope brings them,
@@ -123,6 +127,9 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 	# A new run, and one saved before the weather (save version 5), have none yet.
 	if state.weather == &"":
 		_draw_weather()
+	# The one beside is never alone at the door: the other may be gone from the catalog.
+	if visitor_at_door() == &"" and visitor_beside() != &"":
+		state.visitors[visitor_beside()].place = VisitorInstance.OUTSIDE
 	# Saved with one the catalog no longer has.
 	if lookout() != &"" and not travellers(VisitorInstance.INSIDE).has(lookout()):
 		_dismiss_lookout()
@@ -293,6 +300,8 @@ func submit(command: Command) -> bool:
 		applied = _call_stowaway((command as CallStowaway).visitor_id)
 	elif command is ChooseTraveller:
 		applied = _choose_traveller((command as ChooseTraveller).visitor_id, (command as ChooseTraveller).place)
+	elif command is TurnTo:
+		applied = _turn_to((command as TurnTo).visitor_id)
 	elif command is DecideNight:
 		applied = _decide_night((command as DecideNight).visitor_id, (command as DecideNight).choice)
 	elif command is SpendLastNight:
@@ -326,6 +335,16 @@ func visitor_at_door() -> StringName:
 		var visitor: VisitorInstance = state.visitors.get(def.id)
 		if visitor != null and visitor.place == VisitorInstance.OUTSIDE:
 			return def.id
+	return &""
+
+
+## Who knocks along with the one at the door (card #196), or &"" with only one. What the
+## player sees beside the gap and may turn to (TurnTo).
+func visitor_beside() -> StringName:
+	for id: StringName in state.visitors:
+		# A run saved with one the catalog no longer has: nobody the screen can show.
+		if state.visitors[id].place == VisitorInstance.BESIDE and _content.visitor(id) != null:
+			return id
 	return &""
 
 
@@ -570,7 +589,7 @@ func morning() -> Array[Array]:
 ## portrait show before anyone else knocks (card #94).
 func encounter_end(visitor_id: StringName) -> StringName:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
-	if visitor == null or visitor.place == VisitorInstance.OUTSIDE:
+	if visitor == null or [VisitorInstance.OUTSIDE, VisitorInstance.BESIDE].has(visitor.place):
 		return &""
 	var entries := state.facts.entries()
 	for i: int in range(entries.size() - 1, -1, -1):
@@ -635,7 +654,7 @@ func choice_that_sent_away(visitor_id: StringName) -> StringName:
 # Where in the log the investigation that sent this visitor away is, or -1.
 func _investigation_that_sent_away(visitor_id: StringName) -> int:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
-	if visitor == null or visitor.place == VisitorInstance.OUTSIDE:
+	if visitor == null or [VisitorInstance.OUTSIDE, VisitorInstance.BESIDE].has(visitor.place):
 		return -1
 	var sent_away := false
 	var entries := state.facts.entries()
@@ -710,8 +729,10 @@ func line_pages(visitor_id: StringName) -> Array[String]:
 	if said != null:
 		pages.assign(pages_of(said, visitor_id))
 		var again := memory_of(visitor_id)
-		if said == _content.visitor(visitor_id).greeting and again != "":
-			pages.push_front(again)
+		if said == _content.visitor(visitor_id).greeting:
+			if again != "":
+				pages.push_front(again)
+			pages.append_array(_against_the_other(visitor_id))
 	return pages
 
 
@@ -777,19 +798,36 @@ func accused_by(visitor_id: StringName) -> StringName:
 	return riding[0]
 
 
+# What each of the two at the door says of the other once greeted (card #196), as the
+# rumors do: a human tells their mania, and an impostor who means it another one. With no
+# mania to tell, only not to let them in.
+func _against_the_other(visitor_id: StringName) -> Array[String]:
+	var beside := visitor_beside()
+	var pages: Array[String] = []
+	if beside == &"" or beside == visitor_id:
+		return pages
+	pages.append(ACCUSES_KEY)
+	var told := _mania_told(beside, _harmful(state.visitors[visitor_id]), &"beside_key")
+	if told != "":
+		pages.append(told)
+	return pages
+
+
 # The mania of this visitor as it is told, or the next one of the catalog's that is
-# not theirs. The same each time it is asked, so nobody hears two versions.
-func _mania_told(visitor_id: StringName, wrong: bool) -> String:
+# not theirs. The same each time it is asked, so nobody hears two versions. The words are
+# the ones of this field of TellDef: of someone buried, or of someone standing beside.
+func _mania_told(visitor_id: StringName, wrong: bool, words := &"told_key") -> String:
 	var known: Array[String] = []
 	for def: VisitorDef in _content.visitors():
 		for quirk: TellDef in def.quirks:
-			if quirk.told_key != "" and not known.has(quirk.told_key):
-				known.append(quirk.told_key)
+			var told: String = quirk.get(words)
+			if told != "" and not known.has(told):
+				known.append(told)
 	known.sort()
 	var own := ""
 	for quirk: TellDef in _content.visitor(visitor_id).quirks:
 		if own == "":
-			own = quirk.told_key
+			own = quirk.get(words)
 	return known[(known.find(own) + 1) % known.size()] if wrong and own != "" else own
 
 
@@ -1114,12 +1152,12 @@ func heard_rumors(region_id: StringName) -> Array[StringName]:
 
 
 # This visitor's facts since they last knocked (VisitorInstance.encounter_from).
-# Empty for a visitor away from the door. What the opening is counted over, so
+# Empty for a visitor away from the door; one beside it (card #196) is still in theirs. What the opening is counted over, so
 # a posture from another day never unlocks it, and where the talk stands.
 func _encounter_facts(visitor_id: StringName) -> FactLog:
 	var visitor: VisitorInstance = state.visitors.get(visitor_id)
 	var found: Array = []
-	if visitor == null or visitor.place != VisitorInstance.OUTSIDE or visitor.encounter_from == VisitorInstance.NOT_YET:
+	if visitor == null or not [VisitorInstance.OUTSIDE, VisitorInstance.BESIDE].has(visitor.place) or visitor.encounter_from == VisitorInstance.NOT_YET:
 		return FactLog.from_array(found)
 	var entries := state.facts.entries()
 	for i: int in range(visitor.encounter_from, entries.size()):
@@ -1577,6 +1615,7 @@ func _answer_door(visitor_id: StringName, fact_type: StringName, new_place: Stri
 	var gift := offered_prop(visitor_id) if new_place != VisitorInstance.AWAY else null
 	visitor.place = new_place
 	_record(fact_type, {"visitor": visitor_id})
+	_leave_out(FactTypes.VISITOR_IGNORED if fact_type == FactTypes.VISITOR_IGNORED else FactTypes.LEFT_OUT)
 	if gift != null:
 		_collect_prop(gift)
 	return true
@@ -1813,6 +1852,7 @@ func _choose(visitor_id: StringName, choice_id: StringName) -> bool:
 			state.visitors[visitor_id].place = VisitorInstance.AWAY
 			_record(FactTypes.QUESTION_ASKED, {"visitor": visitor_id, "question": choice_id, "tone": StringName(option.tone)})
 			_record(FactTypes.ITEM_GIVEN, {"visitor": visitor_id, "choice": choice_id, "find": payment.id})
+			_leave_out()
 			_collect_prop(page)
 			return true
 		return false
@@ -1834,8 +1874,48 @@ func _choose(visitor_id: StringName, choice_id: StringName) -> bool:
 		state.visitors[visitor_id].place = VisitorInstance.AWAY
 		_spend_oil(option.oil, true)
 		_record(FactTypes.OIL_GIVEN, {"visitor": visitor_id, "choice": choice_id})
+		_leave_out()
 		if prop != null and prop.trade.id == choice_id:
 			_collect_prop(prop)
+	return true
+
+
+# The two at the door are answered as one (card #196): whoever is let in, held, ignored,
+# sent off or gone, the other stays outside, having seen it. With the one at the gap
+# ignored, nobody answered either. After the fact that did it.
+func _leave_out(how := FactTypes.LEFT_OUT) -> void:
+	var beside := visitor_beside()
+	if beside == &"":
+		return
+	state.visitors[beside].place = VisitorInstance.AWAY
+	_record(how, {"visitor": beside})
+
+
+# The patience is one for the two (card #196): what one spends, in points or in steps of
+# the time, the other loses too. It never sends off the one beside, whom the player is not
+# looking at, and leaves them what N needs (_reserve_steps), as the time does away from
+# the door: turned to at last, they can still be judged.
+func _share_patience(points: int, steps: int) -> void:
+	var beside := visitor_beside()
+	var def := _content.visitor(beside) if beside != &"" else null
+	if def == null:
+		return
+	var visitor := state.visitors[beside]
+	var per_point := _steps_per_point(def)
+	if per_point <= 0 or _content.balance() == null:
+		visitor.patience_spent += clampi(points, 0, maxi(0, def.patience - visitor.patience_spent - 1))
+		return
+	var left := def.patience * per_point - visitor.patience_spent * per_point - visitor.worn_steps
+	var kept := _reserve_steps(def, visitor.actions_taken)
+	visitor.worn_steps += clampi(points * per_point + steps, 0, maxi(0, left - kept - 1))
+
+
+func _turn_to(visitor_id: StringName) -> bool:
+	var at_door := visitor_at_door()
+	if visitor_id == &"" or at_door == &"" or visitor_beside() != visitor_id:
+		return false
+	state.visitors[at_door].place = VisitorInstance.BESIDE
+	state.visitors[visitor_id].place = VisitorInstance.OUTSIDE
 	return true
 
 
@@ -1843,6 +1923,7 @@ func _take_action(visitor_id: StringName, action_id: StringName, cost: int) -> v
 	var visitor: VisitorInstance = state.visitors[visitor_id]
 	visitor.actions_taken += 1
 	visitor.patience_spent += cost
+	_share_patience(cost, 0)
 	_record(FactTypes.INVESTIGATED, {"visitor": visitor_id, "action": action_id})
 
 
@@ -1872,11 +1953,13 @@ func _send_away(visitor: VisitorInstance) -> void:
 		var prop := offered_prop(visitor.visitor_id)
 		visitor.place = VisitorInstance.INSIDE
 		_record(FactTypes.DOOR_FORCED, {"visitor": visitor.visitor_id})
+		_leave_out()
 		if prop != null:
 			_collect_prop(prop)
 	else:
 		visitor.place = VisitorInstance.AWAY
 		_record(FactTypes.VISITOR_LEFT, {"visitor": visitor.visitor_id})
+		_leave_out()
 
 
 # The PassTime steps that wear one point of this visitor's patience, or 0 when
@@ -2379,7 +2462,33 @@ func _knock() -> void:
 	var prop := _unoffered_prop()
 	if prop != null:
 		_record(FactTypes.PROP_OFFERED, {"visitor": knocker, "stop": current_stop(), "find": prop.find.id})
+	else:
+		can_come.erase(knocker)
+		_maybe_pair(knocker, can_come)
 	_perceived = true
+
+
+# Once in a run at most, and never in the first expedition, two knock together (card
+# #196): two humans, or a human and an impostor, never two impostors, so finding a sign on
+# one says nothing sure of the other. Not with the bench full, when nobody could be
+# chosen, nor with a page offered at the door, which is another scene. The second is never
+# one of the run's other surprises (_come_back): one at a time.
+func _maybe_pair(knocker: StringName, others: Array[StringName]) -> void:
+	var balance := _content.balance()
+	if balance == null or _expedition() < 2 or not has_room(VisitorInstance.INSIDE) \
+			or state.facts.count(FactTypes.PAIR_KNOCKED) > 0:
+		return
+	if state.visitors[knocker].nature == VisitorInstance.IMPOSTOR:
+		others = others.filter(func(id: StringName) -> bool: return state.visitors[id].nature == VisitorInstance.HUMAN)
+	var rng := state.rngs.get_rng(RunRngs.PAIR)
+	var roll := rng.randf()
+	var which := rng.randf()
+	if others.is_empty() or not chance_holds(roll, balance.pair_chance):
+		return
+	var beside := others[mini(int(which * others.size()), others.size() - 1)]
+	state.visitors[beside].knock_again()
+	state.visitors[beside].place = VisitorInstance.BESIDE
+	_record(FactTypes.PAIR_KNOCKED, {"visitor": knocker, "beside": beside})
 
 
 # Someone from out in the world is at the door, by a knock, the rope or the crowd. One
@@ -3520,6 +3629,7 @@ func _wear(steps: int) -> int:
 	var wearing := _worn_in(steps)
 	if state.post != RunState.POST_DOOR:
 		visitor.worn_steps += clampi(left - _reserve_steps(def, visitor.actions_taken) - 1, 0, wearing)
+		_share_patience(0, wearing)
 		return steps
 	# Whoever ran out before comes back in a later expedition to be answered (card
 	# #94): the time only sends away a visitor it wears out now.
@@ -3527,6 +3637,7 @@ func _wear(steps: int) -> int:
 		return steps
 	var worn := mini(left, wearing)
 	visitor.worn_steps += worn
+	_share_patience(0, worn)
 	if _out_of_patience(visitor, def):
 		_record(FactTypes.WAITED_OUT, {"visitor": visitor_id})
 		_send_away(visitor)

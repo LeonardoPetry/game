@@ -38,7 +38,8 @@ extends RefCounted
 ## 22: cargo and an unresolved full hold (#177).
 ## 23: the generator of the copies (#196).
 ## 24: the generator of the impostor who does not know (#196).
-const SAVE_VERSION := 24
+## 25: the generator of the two who knock together, and the place beside (#196).
+const SAVE_VERSION := 25
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -160,6 +161,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_22_to_23(run)
 	if version < 24:
 		run = _from_23_to_24(run)
+	if version < 25:
+		run = _from_24_to_25(run)
 	return run
 
 
@@ -468,6 +471,13 @@ static func _from_22_to_23(run: Variant) -> Variant:
 static func _from_23_to_24(run: Variant) -> Variant:
 	if run is Dictionary and run.get("rngs") is Dictionary and run.get("run_seed") is int:
 		run["rngs"][String(RunRngs.UNAWARE)] = RunRngs.fresh_state(run["run_seed"], RunRngs.UNAWARE)
+	return run
+
+
+# Version 24 came before the two who knock together (card #196): the same.
+static func _from_24_to_25(run: Variant) -> Variant:
+	if run is Dictionary and run.get("rngs") is Dictionary and run.get("run_seed") is int:
+		run["rngs"][String(RunRngs.PAIR)] = RunRngs.fresh_state(run["run_seed"], RunRngs.PAIR)
 	return run
 
 

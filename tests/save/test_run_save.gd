@@ -1412,6 +1412,17 @@ func test_a_version_23_run_opens_with_the_generator_of_the_unaware() -> void:
 		assert_eq(back.rngs.get_rng(RunRngs.UNAWARE).state, RunRngs.fresh_state(BIG_SEED, RunRngs.UNAWARE))
 
 
+# Card #196: the same for the two who knock together.
+func test_a_version_24_run_opens_with_the_generator_of_the_pair() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["save_version"] = 24
+	data["run"]["rngs"].erase("pair")
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.rngs.get_rng(RunRngs.PAIR).state, RunRngs.fresh_state(BIG_SEED, RunRngs.PAIR))
+
+
 func test_a_night_decided_for_nothing_known_is_refused() -> void:
 	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
 	data["run"]["facts"].append({"type": "night_decided", "day": 1, "args": {"visitor": "visitor.knocker", "choice": "stays"}})
