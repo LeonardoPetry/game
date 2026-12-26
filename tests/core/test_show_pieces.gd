@@ -80,7 +80,7 @@ func test_camp_oil_goes_to_the_lantern_once_even_with_a_full_hold() -> void:
 		rules.state.cargo.append({"find": "find.food", "stop": String(rules.current_stop()), "owner": ""})
 	assert_true(rules.submit(PullHook.new(oil, 1.0)))
 	if rules.held_by() != &"":
-		assert_true(rules.submit(InsistHook.new(1.0)))
+		assert_true(rules.submit(WindIn.new()))
 	assert_false(rules.submit(PullHook.new(oil, 1.0)))
 	assert_eq(rules.oil_left(), 3)
 	assert_true(rules.state.incoming.is_empty())
@@ -143,7 +143,7 @@ func test_the_three_props_survive_a_save_after_each_catch(siege: StringName = us
 		assert_has(rules.finds_to_hook(), PROPS[i])
 		rules.submit(PullHook.new(PROPS[i], 1.0))
 		if rules.held_by() != &"":
-			rules.submit(InsistHook.new(1.0))
+			rules.submit(WindIn.new())
 		assert_does_not_have(rules.finds_to_hook(), PROPS[i])
 		rules = RunRules.new(db, RunSave.from_text(RunSave.to_text(rules.state)))
 		assert_true(rules.has_show_piece(db.find(PROPS[i]).show_piece))
@@ -157,7 +157,7 @@ func test_a_page_from_the_hook_brings_the_first_meal_without_a_passenger() -> vo
 	rules.submit(IgnoreVisitor.new(_wait_for_page(rules)))
 	assert_true(rules.submit(PullHook.new(PROPS[0], 1.0)))
 	if rules.held_by() != &"":
-		assert_true(rules.submit(InsistHook.new(1.0)))
+		assert_true(rules.submit(WindIn.new()))
 	assert_true(rules.has_show_piece(&"page"))
 	Ride.take(rules, ROADS[0])
 	assert_true(rules.submit(ReturnToRefuge.new()))
@@ -216,7 +216,7 @@ func test_waiting_for_the_flash_costs_distance_even_in_dry_weather() -> void:
 	assert_has(rules.finds_to_hook(), PROPS[1])
 	rules.submit(PullHook.new(PROPS[1], 1.0))
 	if rules.held_by() != &"":
-		rules.submit(InsistHook.new(1.0))
+		rules.submit(WindIn.new())
 	assert_true(rules.has_show_piece(&"rope"))
 
 

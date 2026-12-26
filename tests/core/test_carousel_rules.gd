@@ -48,7 +48,7 @@ func test_in_the_dark_the_hook_takes_the_mask_with_no_search() -> void:
 	assert_has(rules.finds_to_hook(), MASK)
 	rules.submit(PullHook.new(MASK, 1.0))
 	if rules.held_by() != &"":
-		rules.submit(InsistHook.new(1.0))
+		rules.submit(WindIn.new())
 	assert_true(rules.has_show_piece(&"mask"))
 	assert_does_not_have(rules.finds_to_hook(), MASK)
 

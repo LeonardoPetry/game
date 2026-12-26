@@ -69,7 +69,7 @@ Os problemas que o card quer resolver:
 | Janela e periscópio no cerco da Feira (card #49) | O nome do lugar e "[R] Levantar", sem buscas: a multidão tapa a parada. Com a mira num visitante com nome no meio da multidão (o cursor, na janela; o meio da vista, no periscópio, desde o card #109, e no controle), "[E] Chamar à porta", e o rosto mirado acende. A legenda da jornada diz que a multidão cercou a carruagem | As buscas da janela, que não acham nada no cerco |
 | Clandestino no teto, pelo periscópio (card #99) | O de sempre do periscópio e, com o meio da lente em quem está agarrado, "[E] Chamar à porta". Antes disso, só a legenda do barulho na cabine. Com a porta na tela, toda legenda da jornada fica embaixo das decisões, à direita, e não por cima da conversa | Que há alguém no teto, ou quem é, antes de o jogador o ver |
 | Escotilha, mirando (prancha 7) | O nome do lugar, "[Mouse] Mirar" (o mouse preso, como no periscópio, desde o card #175), "[Clique] Lançar o gancho" e "[R] Levantar", que recolhe o gancho. Ao chegar à escotilha, o gancho já sai mirando, e clareia quando o lançamento pegaria | O botão Lançar/Recolher o gancho |
-| Escotilha, corda presa (prancha 7) | "[Clique] Puxar" e "[R] Soltar a corda". Levantar não aparece enquanto a corda está presa | A placa Soltar a corda (**Decidido pelo Leonardo** em 19/12) |
+| Escotilha, corda fora (prancha 7; card #214) | "[Clique] Segure para recolher a corda" e "[R] Soltar a corda". Levantar não aparece enquanto a corda está fora. Quanto falta, o barulho e a tensão se veem no sarilho, no gancho e na corda, sem barra. A nota da mão ferida aparece na hora | A placa Soltar a corda (**Decidido pelo Leonardo** em 19/12) |
 | Escotilha, sem gancho | A nota do gancho perdido e "[R] Levantar" | — |
 | Derrota: ele levou o jogador (card #160, **Proposta**) | A mesma tela preta da manhã, com "Ele levou você", "O aplauso parou." e a placa "Começar outra viagem". Não diz o que ninguém era | `game/refuge/morning.gd` |
 | Mapa (prancha 8) | A folha sobe nas duas mãos, e a cabine ou o acampamento continua em volta; a lanterna que estava na mão desce, ainda acesa (card #137, **Proposta**). A legenda da jornada vai para o alto à direita, fora da folha. "[M] Fechar" e, no refúgio, Partir com a tecla de usar. Com o jogador fora da carruagem, Partir fica apagado, com o motivo ao lado: "Volte para a carruagem" (card #97). Depois da última expedição, a mesma placa vira "Passar a noite", acesa também fora da carruagem; o primeiro aperto a troca por "Terminar a viagem", e o segundo termina a run (card #50, **Proposta**). Numa região, Voltar ao refúgio no mesmo lugar. Na estrada, nada se escolhe até chegar, e o anel anda com a carruagem (card #156, **Proposta**). Com alguém recrutado, Partir abre antes "Quem vai?" no meio da folha: uma linha por pessoa, com a placa Dentro, No estribo ou Fica, e quantos cabem; Partir de novo confirma, e voltar (Esc, B) fecha só a pergunta (card #133, **Proposta**) | — |
@@ -77,7 +77,7 @@ Os problemas que o card quer resolver:
 | Pausa (prancha 9) | O título, o volume geral e o da música (card #186) no tema das placas, a placa que liga e desliga o tremor da câmera (card #187, **Proposta**), Continuar e a lista dos controles do aparelho em uso | O controle de volume padrão do Godot |
 
 - **Voltar ao refúgio fica só no mapa** (**Decidido pelo Leonardo** em 19/12). Hoje ele também fica na porta, para o controle alcançá-lo enquanto alguém bate. Com o mapa abrindo de qualquer lugar pelo View, isso deixou de valer. Na porta, a ação do momento é decidir sobre o visitante, e voltar é viagem. Alternativa descartada: manter nos dois lugares.
-- **Na escotilha, levantar recolhe o gancho.** Isso depende do card #112, "decisão: reformular o gancho", porque hoje recolher o gancho levanta o jogador sem aviso. Se o #112 decidir outra coisa, esta linha muda com ele.
+- **Na escotilha, levantar recolhe o gancho.** A manivela do card #214 manteve assim.
 - **A fresta não tem tecla própria.** Ela fica por foco e clique, como hoje: no controle, o direcional para a esquerda leva o foco da lista de falas às investigações.
 
 ## 4. Onde cada coisa fica
@@ -119,17 +119,17 @@ A lista completa, como a pausa vai mostrar:
 | Ignorar | `door_ignore` (nova) | **G** (novo) | **LT** (novo) |
 | Acender e apagar a lanterna, andando; erguer, na porta e na janela | `lantern` | Q | X |
 | Mirar o gancho | `hook_aim` | Mouse | Analógico direito |
-| Lançar e puxar o gancho | `hook_pull` | Clique | RT |
+| Lançar o gancho e recolher a corda | `hook_pull` | Clique | RT |
 | Mapa | `map_toggle` | M | View |
 | Pausa | `pause` | Esc | Start |
 
 - **Deixar subir e Ignorar ganham botões no controle** (**Decidido pelo Leonardo** em 19/12, que segue a regra 5). O LT é o único botão livre que não se aperta sem querer (o clique do analógico esquerdo escapa ao andar).
-  - O RT já lança e puxa o gancho, mas só na escotilha, e a porta só atende as decisões no posto da porta. Uma batida guarda o gancho e levanta o jogador da escotilha, mesmo com a corda presa (`game/stop/hook_view.gd`, `_refresh`). Ainda assim, o código testa o RT na porta e na escotilha, com o evento entregue pelo motor, e confere que ele nunca deixa ninguém subir fora da porta.
+  - O RT já lança o gancho e recolhe a corda, mas só na escotilha, e a porta só atende as decisões no posto da porta. Uma batida guarda o gancho e levanta o jogador da escotilha, mesmo com a corda fora (`game/stop/hook_view.gd`, `_refresh`). Ainda assim, o código testa o RT na porta e na escotilha, com o evento entregue pelo motor, e confere que ele nunca deixa ninguém subir fora da porta.
   - Um gatilho manda um evento a cada passo do curso. A porta conta um aperto quando ele passa da zona morta, e outro só depois que ele volta. O Godot não entrega eixo ao `_shortcut_input`, então os gatilhos chegam à porta pelo `_unhandled_input`.
   - Deixar subir fica no gatilho da direita, junto com Abrir (Y) e Segurar (RB): os três agem sobre a porta. Ignorar, que é dar as costas, fica no gatilho da esquerda.
   - Alternativas descartadas: o LB, que já é "sair do posto" (Decidido no #88); o direcional, que move o foco na lista das falas; e manter as duas só pelo foco e o A, que deixa as decisões sem volta mais lentas no controle que no teclado.
 - **Ignorar ganha a ação `door_ignore` e a tecla G.** Hoje ele não tem tecla nenhuma. O G fica junto do F e do C, na mão esquerda. Quando as opções de remapear existirem, isso muda sem mexer nas telas (seção 11 da arquitetura).
-- **Soltar a corda fica no `leave_post`** (R, clique direito, B e LB) enquanto a corda está presa (**Decidido pelo Leonardo** em 19/12). Assim, "sair do que estou fazendo" é sempre a mesma tecla, em qualquer posto. Hoje o `leave_post` espera com a corda presa, e só a placa solta (`posts.gd`, `leave`).
+- **Soltar a corda fica no `leave_post`** (R, clique direito, B e LB) enquanto a corda está fora (**Decidido pelo Leonardo** em 19/12). Assim, "sair do que estou fazendo" é sempre a mesma tecla, em qualquer posto.
 
 ## 6. A tecla do último aparelho
 
@@ -165,7 +165,7 @@ A lista completa, como a pausa vai mostrar:
 Cada um destes tem card próprio ou fica anotado aqui:
 
 - **"fix: a conversa acaba sozinha e não diz o que houve" (#113):** é sobre o que a conversa diz quando acaba, não sobre onde as coisas ficam. A caixa da fala desta Proposta é onde esse aviso vai aparecer.
-- **"decisão: reformular o gancho" (#112):** pode mudar a linha da escotilha (seção 3).
+- **O gancho (#112):** virou manivela no card #214 (linha da escotilha, seção 3).
 - **"feat: periscópio por mouse e W A S D" (#109):** entrou em 21/12, com "[Mouse] Olhar" na ocular. A dica fica no canto, e não no meio como a da escotilha: embaixo no meio ela cobriria a vista.
 - **"decisão: os diálogos definitivos dos visitantes" (#101):** a lista desta Proposta cabe as poucas opções por fala que o #101 pede.
 - **Guardar o volume entre sessões:** continua fora, porque não há arquivo de opções (`game/ui/pause.gd`).

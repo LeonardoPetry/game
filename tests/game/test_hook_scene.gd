@@ -1,11 +1,11 @@
 # The hook on the screen (card #56): stopping at the hatch takes it out (card
 # #88), the lens aims, the throw goes to the core with how well it was aimed,
-# and something on the rope leaves only insisting and letting go, until the
+# and a rope that is out leaves only winding and letting go, until the
 # door, the road or the map take the player away.
 # The catalog is the small region of ContentFixture with its stop; the chances
 # are 0 or 1, so no seed decides what a test checks. The Game autoload is shared
 # by every test file, so its catalog and run are put back.
-# Left out on purpose: the measure of the tug (test_rope_play.gd), what the core
+# Left out on purpose: the measure of the winding (test_winch.gd), what the core
 # decides (tests/core/test_hook_rules.gd) and how it looks, checked by eye.
 extends GutTest
 
@@ -80,7 +80,18 @@ func test_a_glove_at_the_map_reaches_the_reserve_at_the_wheel() -> void:
 	_aim_at(&"find.reserve")
 	_throw()
 	assert_eq(_hook._target, &"find.reserve")
-	assert_true(_hook.phase in [HookView.Phase.HAUL, HookView.Phase.HELD])
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	_step(FRAME)
+	# The arm comes from under the picture, not out of the winch in it.
+	var rope := _hook.get_node("Rope") as MeshInstance3D
+	var from := _lens().global_transform * HookView.SHOULDER
+	var nearest := INF
+	for surface: int in rope.mesh.get_surface_count():
+		for vertex: Vector3 in rope.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			nearest = minf(nearest, (rope.global_transform * vertex).distance_to(from))
+	assert_lt(nearest, 0.05)
+	assert_true(_wind_in())
+	assert_eq(Game.rules.state.facts.count(FactTypes.ARM_KEPT), 1)
 
 
 func test_the_hook_is_offered_once_a_search_showed_something() -> void:
@@ -121,10 +132,10 @@ func test_at_the_hatch_the_outside_is_heard_as_with_the_door_open() -> void:
 func test_leave_post_lets_go_of_the_rope_and_gets_up_only_while_aiming() -> void:
 	_held({})
 	assert_eq(_prompt("Leave").verb_key, "ui.stop.let_go", "the corner does not say leave_post lets go")
-	assert_eq(_prompt("Pull").verb_key, "ui.prompt.pull")
+	assert_eq(_prompt("Pull").verb_key, "ui.prompt.wind")
 	assert_false(_prompt("Aim").visible, "aiming with something on the rope")
 	assert_true(_posts().leave(), "leave_post did not let go of the rope")
-	assert_eq(_count(FactTypes.FIND_LOST), 1)
+	assert_eq(_count(FactTypes.HOOK_RELEASED), 1)
 	assert_eq(_hook.phase, HookView.Phase.BACK)
 	assert_eq(Game.rules.state.post, RunState.POST_HATCH, "letting go got the player up")
 	assert_false(_posts().leave(), "got up while the hook comes back")
@@ -143,6 +154,8 @@ func test_aiming_at_a_find_brings_it_in() -> void:
 	_aim_at(DARK)
 	assert_almost_eq(_view.aimed_at(_lens()), _view.find_spot(DARK), Vector3.ONE * 0.01)
 	_throw()
+	assert_eq(_count(FactTypes.FIND_COLLECTED), 0, "it came in by itself")
+	assert_true(_wind_in())
 	assert_eq(_count(FactTypes.FIND_COLLECTED), 1)
 	assert_eq(_hook.phase, HookView.Phase.HAUL)
 	assert_null(_panel(), "it is still in the painting")
@@ -157,6 +170,7 @@ func test_full_hold_covers_the_hook_until_a_replacement_is_chosen() -> void:
 	Game.rules.state.cargo.append({"find": "find.old", "stop": "stop.old", "owner": ""})
 	_aim_at(DARK)
 	_throw()
+	assert_true(_wind_in())
 	await get_tree().process_frame
 	var hold := _main.get_node("Interface/Cargo") as Control
 	assert_true(hold.visible)
@@ -222,7 +236,7 @@ func test_the_click_on_the_view_throws_and_does_nothing_else() -> void:
 
 
 # A trigger held through the throw keeps reporting itself pressed: it must not
-# throw again nor begin the tug by itself.
+# throw again nor begin to wind by itself.
 func test_a_trigger_still_held_does_not_pull_again() -> void:
 	_at_stop({"hook_hold_chance": 1.0})
 	_aim_at(DARK)
@@ -231,14 +245,14 @@ func test_a_trigger_still_held_does_not_pull_again() -> void:
 	_step_for(HookView.FLY_SECONDS)
 	assert_eq(_hook.phase, HookView.Phase.HELD)
 	_hook.pull()
-	_step_for(RopePlay.SECONDS * 2.0)
-	assert_eq(_hook.phase, HookView.Phase.HELD, "the held trigger insisted")
+	_step_for(2.0)
+	assert_eq(_hook._winch.progress, 0.0, "the held trigger wound")
 	Input.action_release(PULL)
 	_step(FRAME)
 	Input.action_press(PULL)
 	_hook.pull()
-	_step_for(RopePlay.SECONDS)
-	assert_ne(_hook.phase, HookView.Phase.HELD)
+	_step_for(1.0)
+	assert_gt(_hook._winch.progress, 0.0)
 
 
 func test_something_on_the_rope_waits_for_the_player() -> void:
@@ -247,7 +261,7 @@ func test_something_on_the_rope_waits_for_the_player() -> void:
 	assert_eq(_hook.phase, HookView.Phase.HELD)
 	assert_eq(_prompt("Leave").verb_key, "ui.stop.let_go")
 	assert_true(_posts().leave())
-	assert_eq(_count(FactTypes.FIND_LOST), 1)
+	assert_eq(_count(FactTypes.HOOK_RELEASED), 1)
 	_step_for(HookView.BACK_SECONDS)
 	assert_eq(_hook.phase, HookView.Phase.AIM)
 
@@ -283,34 +297,107 @@ func test_the_lens_turns_only_while_aiming() -> void:
 	assert_eq(_lens().angles, before, "it turned away from the rope")
 
 
-func test_only_holding_the_pull_loses_the_find() -> void:
-	_held({})
-	_insist_badly()
-	assert_eq(_count(FactTypes.FIND_LOST), 1)
+# Card #214: held down, the rope strains to the end and is pulled back, find and all.
+func test_only_holding_the_button_has_the_rope_pulled_back() -> void:
+	_held({"hook_hold_chance": 0.0})
+	Game.rules.state.pursuit.come(900)
+	_wind_badly()
+	assert_eq(_count(FactTypes.HOOK_YANKED), 1)
 	assert_eq(_count(FactTypes.FIND_COLLECTED), 0)
+	assert_eq(_hook.phase, HookView.Phase.HELD, "the rope left the player's hands")
+	assert_lt(Game.rules.state.pursuit.distance, 900 - 40, "he heard the pull and not the crank")
+	# The button is still down in the player's hand: it winds again only pressed anew.
+	var left := _hook._winch.progress
+	Input.action_press(PULL)
+	_step_for(1.0)
+	assert_eq(_hook._winch.progress, left)
 
 
-func test_playing_the_rope_brings_the_find_in() -> void:
-	_held({"hook_alive_chance": 0.0})
-	for frame: int in roundi(RopePlay.SECONDS * 2.0 / FRAME):
-		if _hook.phase != HookView.Phase.HELD:
-			break
-		if fmod(frame * FRAME, 0.5) < 0.28:
-			Input.action_press(PULL)
-			_hook.pull()
-		else:
-			Input.action_release(PULL)
-		_step(FRAME)
-	assert_eq(_count(FactTypes.FIND_COLLECTED), 1)
+func test_winding_in_bursts_brings_the_find_in_unheard() -> void:
+	_held({})
+	Game.rules.state.pursuit.come(900)
+	assert_true(_wind_in())
+	assert_eq(_count(FactTypes.HOOK_YANKED) + _count(FactTypes.HAND_HURT), 0)
+	assert_eq(Game.rules.state.pursuit.distance, 900, "quiet bursts were heard")
+
+
+# What something alive does to the rope is seen before the player winds.
+# The review of #214: drawn before the lens turned, the hook and the rope trailed the
+# winch, which goes with the lens.
+func test_the_hook_is_drawn_where_the_lens_looks_this_frame() -> void:
+	_at_stop({})
+	_enter_hatch()
+	for turn: float in [0.05, -0.05]:
+		await get_tree().process_frame
+		_lens().angles.y += turn
+		await get_tree().process_frame
+		assert_almost_eq(_hook._point, _lens().global_transform * Vector3(0.0, 0.0, -HookView.HANG), Vector3.ONE * 0.001)
+
+
+func test_the_crank_clicks_while_it_turns_and_only_then() -> void:
+	_held({"hook_hold_chance": 0.0})
+	watch_signals(_hook)
+	_step_for(0.5)
+	assert_signal_not_emitted(_hook, "clicked")
+	_wind_for(0.5)
+	assert_signal_emitted(_hook, "clicked")
+
+
+# The checklist of #214: a red of the stop showed through the iron before it.
+func test_the_iron_hides_the_marked_red_behind_it() -> void:
+	_held({})
+	var parts := _hook.find_children("*", "MeshInstance3D", true, false).filter(
+		func(mesh: MeshInstance3D) -> bool:
+			return mesh.material_override is ShaderMaterial and mesh.material_override.shader == HookModel.ModelShader
+	)
+	assert_gt(parts.size(), 2)
+	for mesh: MeshInstance3D in parts:
+		assert_not_null(mesh.get_node_or_null("AccentCover"), "%s lets the red through" % mesh.name)
+
+
+# As the glove's (#120): the editor would compress them the first time in 3D.
+func test_the_iron_s_textures_keep_their_tones_exact_on_screen() -> void:
+	for image: String in ["hook", "winch"]:
+		var settings := ConfigFile.new()
+		assert_eq(settings.load("res://assets/graphics/hook/%s_albedo.png.import" % image), OK)
+		assert_eq(settings.get_value("params", "detect_3d/compress_to"), 0, image)
+		assert_eq(settings.get_value("params", "compress/mode"), 0, image)
+		assert_false(settings.get_value("params", "mipmaps/generate"), image)
+
+
+func test_only_something_alive_tugs_at_the_rope() -> void:
+	for alive: bool in [true, false]:
+		_held({"hook_hold_chance": 1.0 if alive else 0.0})
+		var tugs := 0
+		for frame: int in roundi(HookView.TUG_EVERY * 3.0 / FRAME):
+			_step(FRAME)
+			tugs += 1 if _hook.tugged() else 0
+		assert_eq(tugs > 0, alive)
+
+
+# The ratchet keeps what was won: a knock takes the player from the rope, and back
+# at it the rope is as far in as it was.
+func test_a_knock_does_not_let_the_rope_out() -> void:
+	_held({}, IgnoreVisitor.new(KNOCKER))
+	_wind_for(0.6)
+	var wound := _hook._winch.progress
+	assert_gt(wound, 0.0)
+	Knocks.everyone(Game.rules)
+	Game.state_changed.emit()
+	assert_false(_hook.is_out())
+	Game.submit(HoldDoor.new(Game.rules.visitor_at_door()))
+	Game.state_changed.emit()
+	assert_eq(_hook.phase, HookView.Phase.HELD)
+	assert_almost_eq(_hook._winch.progress, wound, 0.0001)
 
 
 # A lost hook leaves the hatch with no use, so the player is stood up and reads
 # it at the window (card #88).
 func test_the_lost_hook_and_the_hurt_hand_are_told_on_the_plaque() -> void:
 	for lost: bool in [true, false]:
-		_held({"hook_alive_chance": 1.0, "hook_follow_share": 0.0, "hook_lost_share": 1.0 if lost else 0.0})
+		_held({"hook_follow_share": 0.0, "hook_lost_share": 1.0 if lost else 0.0})
 		assert_false(_note().visible)
-		_insist_badly()
+		_wind_badly()
 		_step_for(HookView.BACK_SECONDS)
 		assert_eq(_hook.is_out(), not lost)
 		assert_eq(Game.rules.state.post, RunState.POST_HATCH if not lost else RunState.WALKING)
@@ -323,8 +410,8 @@ func test_the_lost_hook_and_the_hurt_hand_are_told_on_the_plaque() -> void:
 
 
 func test_whoever_follows_the_rope_takes_the_screen_to_the_door() -> void:
-	_held({"hook_alive_chance": 1.0, "hook_follow_share": 1.0, "hook_lost_share": 0.0})
-	_insist_badly()
+	_held({"hook_follow_share": 1.0, "hook_lost_share": 0.0})
+	_wind_badly()
 	assert_eq(Game.rules.visitor_at_door(), KNOCKER)
 	assert_false(_hook.is_out())
 	assert_true(_seat().current)
@@ -347,11 +434,11 @@ func test_the_map_pauses_the_rope_and_gives_it_back() -> void:
 	var map := _main.get_node("Interface/Map") as Control
 	map.show()
 	assert_true(_seat().current)
-	_step_for(RopePlay.SECONDS * 2.0)
+	_step_for(8.0)
 	assert_eq(_hook.phase, HookView.Phase.HELD)
 	map.hide()
 	assert_true(_lens().current)
-	assert_eq(_count(FactTypes.FIND_LOST), 0)
+	assert_eq(_count(FactTypes.HOOK_RELEASED), 0)
 
 
 func test_the_road_puts_the_hook_away() -> void:
@@ -396,7 +483,7 @@ func test_a_run_with_something_on_the_rope_opens_on_it() -> void:
 	assert_almost_eq(_view.aimed_at(_lens()), _view.find_spot(DARK), Vector3.ONE * 0.01)
 	# Card #103: the corner of a loaded run says how to let go, as in play.
 	assert_eq(_prompt("Leave").verb_key, "ui.stop.let_go")
-	assert_eq(_prompt("Pull").verb_key, "ui.prompt.pull")
+	assert_eq(_prompt("Pull").verb_key, "ui.prompt.wind")
 
 
 # REGRESSÃO — review of #56: Esc and B, reached for by reflex, let the rope go and
@@ -406,7 +493,7 @@ func test_cancel_puts_the_hook_away_but_never_lets_the_rope_go() -> void:
 	_held({})
 	_stop._unhandled_input(_cancel())
 	assert_eq(_hook.phase, HookView.Phase.HELD)
-	assert_eq(_count(FactTypes.FIND_LOST), 0)
+	assert_eq(_count(FactTypes.HOOK_RELEASED), 0)
 	_at_stop({})
 	_enter_hatch()
 	_stop._unhandled_input(_cancel())
@@ -417,12 +504,13 @@ func test_cancel_puts_the_hook_away_but_never_lets_the_rope_go() -> void:
 # a second, before the plaque said it was gone.
 func test_a_torn_hook_does_not_come_back_on_the_rope() -> void:
 	for lost: bool in [true, false]:
-		_held({"hook_alive_chance": 1.0, "hook_follow_share": 0.0, "hook_lost_share": 1.0 if lost else 0.0})
-		_insist_badly()
-		assert_eq(_hook.phase, HookView.Phase.BACK)
+		_held({"hook_follow_share": 0.0, "hook_lost_share": 1.0 if lost else 0.0})
+		_wind_badly()
+		assert_eq(_hook.phase, HookView.Phase.BACK if lost else HookView.Phase.HELD)
 		_step(FRAME)
 		var rope := (_hook.get_node("Rope") as MeshInstance3D).mesh
-		assert_eq(rope.get_surface_count(), 1 if lost else 2, "lost: %s" % lost)
+		assert_eq(rope.get_surface_count(), 1)
+		assert_eq((_hook._model.get(&"_hook") as Node3D).visible, not lost)
 
 
 # REGRESSÃO — review of #56: when the core let go by itself (a day that turns),
@@ -433,7 +521,7 @@ func test_a_rope_the_core_let_go_is_put_away() -> void:
 	Game.submit(StartNextDay.new())
 	assert_eq(Game.rules.visitor_at_door(), &"")
 	assert_false(_hook.is_out())
-	assert_eq(_count(FactTypes.FIND_LOST), 1)
+	assert_eq(_count(FactTypes.HOOK_RELEASED), 1)
 	# Card #103: nothing on the rope, nothing to let go of.
 	_step(FRAME)
 	assert_ne(_prompt("Leave").verb_key, "ui.stop.let_go", "the corner offers to let go of a rope the core let go")
@@ -471,7 +559,7 @@ func test_the_copies_on_the_hook_leave_no_material_behind() -> void:
 	var materials: int = painting.get(&"_materials").size()
 	assert_true(_posts().leave())
 	_step_for(HookView.BACK_SECONDS)
-	assert_eq(painting.get(&"_materials").size(), materials - 2, "the copy and the find let go")
+	assert_eq(painting.get(&"_materials").size(), materials - 1, "the copy stayed")
 
 
 # Card #103: R (leave_post) lets go of the rope, as the corner says, pushed
@@ -479,7 +567,7 @@ func test_the_copies_on_the_hook_leave_no_material_behind() -> void:
 func test_r_lets_go_of_the_rope_and_keeps_the_player_at_the_hatch() -> void:
 	_held({})
 	_push_key(KEY_R)
-	assert_eq(_count(FactTypes.FIND_LOST), 1, "R did not let go of the rope")
+	assert_eq(_count(FactTypes.HOOK_RELEASED), 1, "R did not let go of the rope")
 	assert_eq(Game.rules.state.post, RunState.POST_HATCH)
 
 
@@ -590,7 +678,6 @@ func _open() -> void:
 	_view = _main.get_node("WorldView/World/Carriage/StopView")
 	_hook = _view.hook()
 	_stop = _main.get_node("Interface/Stop")
-	_lens().follows_cursor = false
 	_posts().drives_mouse = false
 
 
@@ -615,15 +702,36 @@ func _throw() -> void:
 	_step_for(HookView.FLY_SECONDS)
 
 
-func _insist_badly() -> void:
+# Holds the button until the rope is pulled back.
+func _wind_badly() -> void:
 	_step(FRAME)
 	Input.action_press(PULL)
 	_hook.pull()
-	for frame: int in roundi(RopePlay.SECONDS / FRAME):
-		if _hook.phase != HookView.Phase.HELD:
+	for frame: int in roundi(8.0 / FRAME):
+		if _count(FactTypes.HOOK_YANKED) > 0:
 			break
 		_step(FRAME)
 	Input.action_release(PULL)
+
+
+func _wind_for(seconds: float) -> void:
+	Input.action_release(PULL)
+	_step(FRAME)
+	Input.action_press(PULL)
+	_hook.pull()
+	_step_for(seconds)
+	Input.action_release(PULL)
+
+
+# In bursts too short to be heard. Answers whether it all came in.
+func _wind_in() -> bool:
+	for burst: int in 100:
+		if _hook.phase != HookView.Phase.HELD:
+			break
+		_wind_for(0.4)
+		if _hook.phase == HookView.Phase.HELD:
+			_step_for(0.2)
+	return _hook.phase != HookView.Phase.HELD and Game.rules.held_by() == &""
 
 
 func _ride_out() -> void:

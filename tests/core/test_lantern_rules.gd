@@ -366,7 +366,7 @@ func test_the_lantern_going_out_leaves_the_rope_held() -> void:
 	assert_false(rules.lantern_burns())
 	assert_eq(rules.held_find(), DARK_FIND, "the find left the rope as the light went")
 	assert_true(Ride.take(rules, GATE_NEAR))
-	assert_eq(rules.state.facts.count(FactTypes.FIND_LOST, {"find": DARK_FIND}), 1)
+	assert_eq(rules.state.facts.count(FactTypes.HOOK_RELEASED, {"find": DARK_FIND}), 1)
 	assert_eq(rules.held_by(), &"")
 
 

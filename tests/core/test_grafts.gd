@@ -54,7 +54,7 @@ func test_same_seed_three_departures() -> void:
 		assert_true(rules.submit(PullHook.new(RESERVE, 1.0)))
 		if rules.held_by() != &"":
 			rules = _reload(rules)
-			assert_true(rules.submit(InsistHook.new(1.0)))
+			assert_true(rules.submit(WindIn.new()))
 		rules = _reload(rules)
 		assert_eq(rules.oil_left(), 4)
 		assert_eq(rules.state.facts.count(FactTypes.ARM_KEPT, {"amount": "1"}), 1)
@@ -97,7 +97,7 @@ func test_the_arm_never_charges_for_the_regular_oil_or_a_prop() -> void:
 	rules.state.oil = 1
 	assert_true(rules.submit(PullHook.new(&"find.lamp_oil", 1.0)))
 	if rules.held_by() != &"":
-		rules.submit(InsistHook.new(1.0))
+		rules.submit(WindIn.new())
 	assert_eq(rules.oil_left(), 3)
 	assert_eq(rules.state.facts.count(FactTypes.ARM_KEPT), 0)
 	for id: StringName in [&"find.rope", &"find.page", &"find.mask"]:

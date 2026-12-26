@@ -1121,18 +1121,14 @@ func test_the_door_lets_the_mouse_through_outside_its_buttons() -> void:
 	assert_eq(_door.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the full-screen root catches the mouse")
 
 
-# REGRESSÃO — review of #33, finding 2 (the class of review #42, finding 1):
-# the plaque sits in the camera's edge bands, so the cursor resting on it, on a
-# label, between two buttons or on its margin, must be over the interface, or
-# the view turns away from the door while the player reads or picks an action.
-# The plaque catching the mouse is what puts every point of it in the interface:
+# REGRESSÃO — review of #33, finding 2: the cursor resting on the plaque, on a
+# label, between two buttons or on its margin, must be over the interface. The plaque catching the mouse is what puts every point of it in the interface:
 # labels and the containers inside ignore the mouse, so the hover falls to it.
 # Since card #83 it is the full-screen backdrop at the door, and it passes the
 # mouse on instead of stopping it, so the right click reaches an investigation.
 func test_the_cursor_on_the_plaque_is_over_the_interface() -> void:
 	var plaque := _door.find_child("Plaque", true, false) as Control
 	assert_ne(plaque.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the plaque lets the cursor through to the world")
-	assert_false(SeatedCamera.cursor_turns(plaque), "the camera turns over the plaque")
 
 
 # REGRESSÃO — review of #34, block 2, finding 6: the click answered whoever was

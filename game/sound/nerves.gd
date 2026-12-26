@@ -34,7 +34,7 @@ const NEAR := 0.5
 const UNSEEN := 0.5
 ## How long after a look out he is still as seen, in seconds.
 const LINGER := 3.0
-## With him behind and no light; the rope with something at its other end.
+## With him behind and no light; the hook's rope as strained as it goes.
 const DARK := 0.05
 const ROPE := 0.25
 ## Held by a look he comes no nearer.
@@ -121,7 +121,7 @@ func fear() -> float:
 		return 0.0
 	if rules.ringmaster_waits():
 		return 1.0
-	var all := ROPE if _rope_held() else 0.0
+	var all := ROPE * _rope_strain()
 	var near := rules.ringmaster_nearness()
 	if rules.siege_active():
 		all += SIEGE
@@ -183,8 +183,8 @@ func _looks_out() -> bool:
 	return Game.rules.state.post == RunState.POST_WINDOW or Game.rules.watches_road()
 
 
-func _rope_held() -> bool:
-	return view != null and view.hook().phase == HookView.Phase.HELD
+func _rope_strain() -> float:
+	return view.hook().strain() if view != null else 0.0
 
 
 # How far a sign is on its way, from where it begins to the worst.

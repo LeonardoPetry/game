@@ -175,7 +175,7 @@ func test_the_thunder_comes_after_the_flash() -> void:
 	assert_true(_heard[0] in [GameSounds.THUNDER_NEAR, GameSounds.THUNDER_FAR], str(_heard))
 
 
-func test_the_rope_creaks_while_something_holds_it_and_no_longer() -> void:
+func test_the_rope_creaks_while_it_is_out_and_no_longer() -> void:
 	var hook := (_carriage.get_node("StopView") as StopView).hook()
 	hook.phase = HookView.Phase.HELD
 	hook.changed.emit()
@@ -187,15 +187,15 @@ func test_the_rope_creaks_while_something_holds_it_and_no_longer() -> void:
 	assert_true(rope.is_queued_for_deletion(), "the rope creaks on with nothing on it")
 
 
-# REGRESSÃO — card #138: the recording lasts 4 s and the tug can last longer.
-func test_the_rope_creaks_again_while_it_is_still_held() -> void:
+# REGRESSÃO — card #138: the recording lasts 4 s and the winding can last longer.
+func test_the_rope_creaks_on_while_it_is_still_out() -> void:
 	var hook := (_carriage.get_node("StopView") as StopView).hook()
 	hook.phase = HookView.Phase.HELD
 	hook.changed.emit()
 	var rope := _last_player() as AudioStreamPlayer3D
 	rope.stop()
 	rope.finished.emit()
-	assert_false(rope.is_queued_for_deletion(), "the rope went silent in the middle of the tug")
+	assert_false(rope.is_queued_for_deletion(), "the rope went silent in the middle of the winding")
 	assert_true(rope.playing)
 
 
@@ -291,8 +291,19 @@ func test_the_hook_flies_and_its_rope_snaps() -> void:
 	hook.phase = HookView.Phase.FLY
 	hook.changed.emit()
 	assert_eq(_heard, [GameSounds.THROW] as Array[StringName])
+	_tell(FactTypes.HOOK_YANKED, {"stop": "stop.a", "find": "find.a"})
 	_tell(FactTypes.HOOK_LOST, {"stop": "stop.a"})
 	assert_eq(_heard, [GameSounds.THROW, GameSounds.SNAP] as Array[StringName])
+
+
+# Card #214: what is loud on the winch is heard on the road.
+func test_the_ratchet_is_louder_the_faster_the_crank() -> void:
+	var hook := (_carriage.get_node("StopView") as StopView).hook()
+	hook.clicked.emit(0.1)
+	var slow := (_last_player() as AudioStreamPlayer3D).volume_db
+	hook.clicked.emit(1.0)
+	assert_eq(_heard, [GameSounds.RATCHET, GameSounds.RATCHET] as Array[StringName])
+	assert_gt((_last_player() as AudioStreamPlayer3D).volume_db, slow + 10.0)
 
 
 func test_the_step_and_the_catch_are_heard_where_they_are() -> void:

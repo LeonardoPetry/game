@@ -153,7 +153,7 @@ func test_the_held_rope_is_still_held_afterwards() -> void:
 	rules.state.facts.record(FactTypes.HOOK_HELD, 1, {"stop": rules.current_stop(), "find": ContentFixture.FIND_DARK, "by": RunRules.SNAG})
 	rules.state.pursuit.come(1)
 	rules.submit(PassTime.new(1))
-	assert_false(rules.submit(InsistHook.new(1.0)))
+	assert_false(rules.submit(WindIn.new()))
 	assert_false(rules.submit(ReleaseHook.new()))
 	assert_eq(rules.held_by(), RunRules.SNAG)
 	rules.submit(PointOut.new(A))

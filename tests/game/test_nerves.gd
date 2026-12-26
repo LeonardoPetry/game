@@ -294,12 +294,17 @@ func test_the_heart_beats_once_afraid_and_faster_the_worse_it_is() -> void:
 	assert_between(worst, 23, 25)
 
 
-func test_the_rope_that_something_holds_frightens() -> void:
+func test_the_strained_rope_frightens() -> void:
 	var main := _main()
 	var nerves := main.get_node("WorldView/World/Carriage/Nerves") as Nerves
 	var calm := nerves.fear()
-	nerves.view.hook().phase = HookView.Phase.HELD
-	assert_almost_eq(nerves.fear() - calm, Nerves.ROPE, 0.0001)
+	var hook := nerves.view.hook()
+	hook.phase = HookView.Phase.HELD
+	assert_almost_eq(nerves.fear(), calm, 0.0001, "a slack rope frightens")
+	hook._winch.strain = 0.5
+	assert_almost_eq(nerves.fear() - calm, Nerves.ROPE * 0.5, 0.0001)
+	hook.phase = HookView.Phase.AIM
+	assert_almost_eq(nerves.fear(), calm, 0.0001, "the rope is in, and still frightens")
 
 
 func _main() -> Node:

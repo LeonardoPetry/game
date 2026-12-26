@@ -55,9 +55,7 @@ func test_cancel_closes_the_open_map() -> void:
 	assert_false(_map.visible)
 
 
-# The seated camera turns only while the window reports the world under the
-# cursor (SeatedCamera.cursor_turns); a map that let the mouse through would
-# turn the view while the player reads it.
+# A map that let the mouse through would click on the world under it.
 func test_the_open_map_catches_the_cursor() -> void:
 	assert_eq(_map.mouse_filter, Control.MOUSE_FILTER_STOP)
 

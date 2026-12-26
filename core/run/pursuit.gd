@@ -88,6 +88,13 @@ func pass_time(steps: int, nearest: int) -> void:
 		distance = maxi(distance - steps, mini(distance, nearest))
 
 
+## Something heard on the road brings him this much nearer while he walks. He gets
+## to the carriage only by walking: a noise leaves him a step away at least.
+func hurry(steps: int, nearest: int) -> void:
+	if phase == COMING:
+		distance = maxi(distance - steps, mini(distance, maxi(nearest, 1)))
+
+
 ## The carriage rode on: it gains this much on him, never past `most`, and he
 ## may bow anew.
 func fall_behind(steps: int, most: int) -> void:

@@ -579,7 +579,6 @@ func _aim_visitor_periscope() -> void:
 	_visitor_periscope.angles = center
 	_visitor_periscope.limits = Rect2(center - Vector2(0.12, 0.2), Vector2(0.24, 0.4))
 	_visitor_periscope.turn_speed = StopView.PERISCOPE_TURN_SPEED
-	_visitor_periscope.free_look = true
 
 
 # The pitch and yaw from the roof's lens to the upper half of the figure at the

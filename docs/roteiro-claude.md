@@ -117,7 +117,7 @@ Ofereça vigia a um ocupante do banco. O aviso sugere olhar, sem conceder rever�
 Antecipe só a parte do inventário necessária à fome. A divergência entre grade #58 e poucos espaços #177 continua aberta. Modele os objetos sem depender da apresentação. Sugestão de teste — três espaços simples, configuráveis. Evite construir duas interfaces.
 
 - Em `content/defs/` e `content/finds/` identifique quais achados podem curar, ser trocados, alimentar ou virar enxerto. Separe peça de espetáculo, recurso imediato e objeto carregável. Registre origem e dono quando conhecido. Não cobre espaço de página, corda ou máscara.
-- Audite todos os caminhos de `FIND_COLLECTED`, incluindo `_pull_hook`, `_insist_hook` e `_collect_prop`. Conceda a recompensa uma vez. Com porão cheio, mantenha uma escolha pendente entre largar o novo ou substituir um antigo. Salve essa escolha. Não duplique item ao cancelar ou recarregar.
+- Audite todos os caminhos de `FIND_COLLECTED`, incluindo `_wind_in` e `_collect_prop`. Conceda a recompensa uma vez. Com porão cheio, mantenha uma escolha pendente entre largar o novo ou substituir um antigo. Salve essa escolha. Não duplique item ao cancelar ou recarregar.
 - Complete #173 com oferta por objeto elegível na fresta. Verifique posse, visitante e oferta antes de consumir. Mantenha embarque, óleo e gancho. Um item usado para pagar não pode alimentar a carruagem em seguida.
 - **Aceite** — faça trajetos com porão vazio e cheio, troca repetida, perda no gancho, recuperação de peça e recarga após troca. Teste uma partida em que o jogador usa o único objeto antes da volta.
 
@@ -190,7 +190,7 @@ Repita os testes da roda em rota calma e com cerco. A espera precisa reduzir dis
 
 ### PR 13 · #179, #191 · Teatro
 
-Abra quando `show_complete()` e o percurso permitirem. Transfira as três peças visualmente do cartaz ao palco sem apagar o histórico da coleta. Modele fases persistentes de vestir máscara, ler fala e puxar pano. Reaproveite a disputa do gancho. Guarde progresso ao soltar para olhar atrás. A aproximação continua durante a puxada. Se alguém for levado, retome o pano após a escolha. Sem ninguém, termine a partida. Use as identidades perdidas ou entregues na primeira fila. Teste chegada e último puxão no mesmo passo com precedência documentada. Sugestão — se o comando final já foi aceito antes do próximo avanço do relógio, preserve a vitória.
+Abra quando `show_complete()` e o percurso permitirem. Transfira as três peças visualmente do cartaz ao palco sem apagar o histórico da coleta. Modele fases persistentes de vestir máscara, ler fala e puxar pano. Reaproveite a manivela do gancho (card #214). Guarde progresso ao soltar para olhar atrás. A aproximação continua durante a puxada. Se alguém for levado, retome o pano após a escolha. Sem ninguém, termine a partida. Use as identidades perdidas ou entregues na primeira fila. Teste chegada e último puxão no mesmo passo com precedência documentada. Sugestão — se o comando final já foi aceito antes do próximo avanço do relógio, preserve a vitória.
 
 Deixe as palmas de dentro desligadas até testar se mantêm a dedução. Elas podem sugerir presença de impostor, sem identificar origem pelo estéreo ou modelo. Remova a experiência se tornar investigação dispensável.
 

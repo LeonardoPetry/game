@@ -350,7 +350,7 @@ func _show_post(at: StringName) -> void:
 
 
 ## Gets up from the post. Unless forced, not while the hook flies or comes
-## back; while something holds the rope it lets go instead, and the player stays
+## back; while the rope is out it lets go of it instead, and the player stays
 ## at the hatch (card #103).
 func leave(forced := false) -> bool:
 	var at := post()

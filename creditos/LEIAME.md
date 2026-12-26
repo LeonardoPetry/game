@@ -13,6 +13,10 @@ O punho de luva e a luva aberta (`arte/mao/`) vieram do plano gratuito do Tripo,
 
 O cavalo do carrossel e a máscara do teatro (`arte/cenarios/feira/originais/carrossel_cavalo_tripo.glb` e `teatro_mascara_tripo.glb`) têm a mesma pendência das mãos. Eles estão no jogo em `carousel.glb`, `mask_theater.glb`, `lost_mask.glb` e no achado `mask.glb`. Se for preciso trocá-los, o `tools/blender/stops.py` ainda tem o cavalo e a máscara por script, dos quais os do Tripo tomam o lugar.
 
+## Pendente: o gancho e o sarilho (card #214)
+
+O gancho e o sarilho da escotilha (`arte/gancho/originais/gancho.glb` e `sarilho.glb`) foram gerados em 22/12/2026, antes da assinatura Pro (25/12), e têm a mesma pendência das mãos. Eles estão no jogo em `assets/graphics/hook/`. Se for preciso, são gerados de novo no Pro, das mesmas imagens (`arte/gancho/referencia/`), e tratados pelo `tools/blender/hook.py`.
+
 ## Os corpos do Tripo Pro (card #213)
 
 Os corpos dos sete visitantes e do Apresentador (`arte/visitantes/originais/*_tripo.glb`) foram gerados em 25/12/2026 com a assinatura Pro do Matheus. Segundo a ajuda do Tripo, os planos pagos dão uso comercial; o texto dos Termos ainda precisa ser lido por um de nós no navegador (`https://www.tripo3d.ai/terms`, seção 5.2.2).
@@ -27,5 +31,6 @@ Texto pronto, para quando a tela de créditos existir:
 - "Wind_blowing_gusting_through_french_castle_tower.wav", de Astounded (freesound.org/s/483479), CC BY 4.0. Convertido e cortado em loop.
 - "Tension and Chase! - Disturbed Horror Loop", de JessKawaiiXxX (freesound.org/s/421606), CC BY 3.0. Cortado em loop, e o jogo muda a velocidade.
 - "Neck Bone Snap", de Clearwavsound (freesound.org/s/524612), CC BY 3.0. Cortado.
+- "Hand Winch, Double Ratchet.wav", de Benboncan (freesound.org/s/69158), CC BY 4.0. Cortado em quatro cliques.
 - "Wood Creak", de claretcanelon (freesound.org/s/346140), CC0.
 - Fonte Pixelify Sans, de The Pixelify Sans Project Authors (github.com/eifetx/Pixelify-Sans), SIL Open Font License 1.1.
