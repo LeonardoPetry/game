@@ -571,7 +571,7 @@ func creak(index: int, at: Vector3) -> void:
 	_dust.restart()
 
 
-## Whether a knock is shaking the door now.
+## Whether a knock, or a creak of the carriage, is shaking the door now.
 func knock_shaking() -> bool:
 	return _shaking > 0.0
 
@@ -586,7 +586,7 @@ func _carry_the_flame(delta: float) -> void:
 	_flicker.carried = _lantern.basis.inverse() * way / maxf(delta, 0.001)
 
 
-## How hard the last knock shook the door, 1 for a calm visitor's.
+## How hard the last knock or creak shook the door, 1 for a calm visitor's knock.
 func knock_strength() -> float:
 	return _knock_strength
 

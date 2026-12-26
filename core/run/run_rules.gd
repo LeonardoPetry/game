@@ -892,12 +892,19 @@ func road_progress() -> float:
 	return 1.0 - state.road_left / float(state.road_steps) if on_road() else 0.0
 
 
-## The seconds left until whoever is on the way knocks, or INF with nobody on it. The
-## carriage feels them come (card #203); no screen says it in so many words.
+## The seconds left until someone knocks, or INF with nobody to: drawn for the road, or
+## one ignored who only waits to knock again. The carriage feels them come (card #203);
+## no screen says it in so many words. As the time they count, they stop with it.
 func seconds_to_knock() -> float:
-	if state.next_knock == RunState.NO_KNOCK:
+	if visitor_at_door() != &"" or siege_active():
 		return INF
-	return maxi(state.next_knock - state.time_of_day, 0) / float(PassTime.STEPS_PER_SECOND)
+	var left := INF
+	if state.next_knock != RunState.NO_KNOCK and not _can_knock().is_empty():
+		left = state.next_knock - state.time_of_day
+	var ignored: VisitorInstance = state.visitors.get(state.ignored)
+	if state.ignored_plan == RunState.IGNORED_WAIT and state.region != &"" and ignored != null and ignored.place == VisitorInstance.AWAY:
+		left = minf(left, state.ignored_due - state.time_of_day)
+	return maxf(left, 0.0) / PassTime.STEPS_PER_SECOND
 
 
 ## The stop outside: where the carriage stands or, on a road, the one it is
@@ -2262,11 +2269,7 @@ func _knock() -> void:
 	# The siege's crowd is the only way to the door while it lasts (card #49).
 	if visitor_at_door() != &"" or siege_active():
 		return
-	var can_come: Array[StringName] = []
-	for def: VisitorDef in _content.visitors():
-		var visitor: VisitorInstance = state.visitors.get(def.id)
-		if visitor != null and visitor.place == VisitorInstance.AWAY and not _turned_away_this_expedition(def.id):
-			can_come.append(def.id)
+	var can_come := _can_knock()
 	if can_come.is_empty():
 		# After a siege the whole cast may have been left behind. Reveal the
 		# unclaimed page as soon as the scheduled knock passes in silence.
@@ -2280,6 +2283,16 @@ func _knock() -> void:
 	if prop != null:
 		_record(FactTypes.PROP_OFFERED, {"visitor": knocker, "stop": current_stop(), "find": prop.find.id})
 	_perceived = true
+
+
+# Who is out in the world and was not turned away in this expedition.
+func _can_knock() -> Array[StringName]:
+	var can_come: Array[StringName] = []
+	for def: VisitorDef in _content.visitors():
+		var visitor: VisitorInstance = state.visitors.get(def.id)
+		if visitor != null and visitor.place == VisitorInstance.AWAY and not _turned_away_this_expedition(def.id):
+			can_come.append(def.id)
+	return can_come
 
 
 func _unoffered_prop(stop := _stop_here()) -> StopFindDef:

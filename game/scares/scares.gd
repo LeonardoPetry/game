@@ -71,8 +71,6 @@ var _last := NONE
 var _lens_road := 0
 var _lens_spent := false
 var _told_of_taps := false
-# The knock on its way was warned of.
-var _felt_knock := false
 var _breath := AudioStreamPlayer.new()
 
 
@@ -110,17 +108,24 @@ func advance(seconds: float) -> void:
 	rest = maxf(rest - seconds, 0.0)
 	var allowed := _allowed()
 	_follow_the_road()
+	# Warned of again from the first creak, once the moment allows them.
+	if not allowed:
+		omen.call_off()
 	var free := rest <= 0.0 and restless.doing != RestlessRider.Doing.CHANGED
 	if planned != NONE and allowed and free and not omen.busy() and _rules.road_progress() >= _when:
 		match planned:
 			WINDOW:
-				omen.of(func() -> void: window.send(_someone_outside()))
+				# Close to a knock, one creak would pass for the other's.
+				if _rules.seconds_to_knock() > Omen.WARNS * 2.0:
+					omen.of(_send_to_the_window)
 			RIDER:
 				restless.send(_rng_of(_rules.state.run_seed, _road))
 			CALL:
 				left_out.send(Game.content.visitor(_left_behind()).voice, hash([_rules.state.run_seed, _road]))
-		planned = NONE
-	_feel_the_knock()
+		if planned != WINDOW:
+			planned = NONE
+	# The knock comes also with the map open: so does its warning.
+	omen.feel_knock(_rules.seconds_to_knock() if _rules.state.region != &"" and not nerves.at_door() else INF)
 	omen.advance(seconds)
 	window.advance(seconds, allowed and _rules.on_road())
 	restless.advance(seconds, allowed and _rules.on_road())
@@ -165,7 +170,6 @@ func _meet_run() -> void:
 	_riding = false
 	_last = NONE
 	_lens_spent = false
-	_felt_knock = false
 	if _rules != null:
 		# Whatever a run picked up on the road had there is behind it.
 		_road = _roads()
@@ -177,7 +181,7 @@ func _meet_run() -> void:
 func _follow_the_road() -> void:
 	if not _rules.on_road():
 		# Whoever was on the way to a window does not come to a stop.
-		omen.forget()
+		omen.call_off()
 		_riding = false
 		planned = NONE
 		if window.doing != WindowSpy.Doing.LEAVING:
@@ -196,17 +200,6 @@ func _follow_the_road() -> void:
 		_last = NONE
 	# Another number than the kind's, or it would say which comes.
 	_when = _rng_of(_rules.state.run_seed, -_road).randf_range(WHEN.x, WHEN.y)
-
-
-# As with whoever spies: some seconds before, and the same whoever it is.
-func _feel_the_knock() -> void:
-	var left := _rules.seconds_to_knock()
-	if left > Omen.WARNS:
-		_felt_knock = false
-	elif not _felt_knock and _rules.state.region != &"" and not nerves.at_door():
-		_felt_knock = true
-		if left >= Omen.LEAST:
-			omen.of()
 
 
 # The lens is raised at a stop, whoever may be on the roof: once a run.
@@ -305,6 +298,11 @@ static func _rng_of(run_seed: int, road: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([&"scares", run_seed, road])
 	return rng
+
+
+func _send_to_the_window() -> void:
+	planned = NONE
+	window.send(_someone_outside())
 
 
 func _on_came() -> void:

@@ -1,5 +1,5 @@
 # The carriage creaks before what comes (card #203, game/scares/omen.gd): before a face
-# at the window and before a knock, seen as well as heard, and the same whoever it is.
+# at the window and before a knock, seen as well as heard.
 # Time is driven by hand on the carriage alone; Game's catalog and run are put back.
 # Left out on purpose: how it sounds, which Matheus judged in the trial stretch.
 extends GutTest
@@ -62,7 +62,7 @@ func test_a_creak_is_seen_too() -> void:
 	var dust := _carriage.get(&"_dust") as CPUParticles3D
 	dust.emitting = false
 	assert_false(_carriage.call(&"knock_shaking"))
-	_omen.of()
+	_omen.of(func() -> void: pass)
 	_omen.advance(0.0)
 	assert_eq(_heard, [GameSounds.ROOF_LEAN] as Array[StringName])
 	assert_true(_carriage.call(&"knock_shaking"))
@@ -73,60 +73,101 @@ func test_a_creak_is_seen_too() -> void:
 func test_a_harder_knock_goes_on_over_the_creak() -> void:
 	_carriage.set(&"_shaking", 0.3)
 	_carriage.set(&"_knock_strength", 1.0)
-	_omen.of()
+	_omen.of(func() -> void: pass)
 	_omen.advance(0.0)
 	assert_eq(_carriage.get(&"_knock_strength"), 1.0)
 	assert_eq(_carriage.get(&"_shaking"), 0.3)
 
 
-func test_a_knock_is_felt_once_and_comes_when_it_would() -> void:
+func test_a_knock_is_felt_and_comes_when_it_would() -> void:
 	_ride()
-	_knock_in(Omen.WARNS + 2.0)
-	_scares.advance(0.0)
-	assert_false(_omen.busy(), "too soon")
+	_knock_in(Omen.WARNS + 1.0)
+	_scares.advance(STEP)
+	assert_eq(_creaks(), 0, "too soon")
+	for creak: int in Omen.CREAKS.size():
+		_knock_in(Omen.WARNS - Omen.CREAKS[creak] + 0.2)
+		_scares.advance(STEP)
+		assert_eq(_creaks(), creak)
+		_knock_in(Omen.WARNS - Omen.CREAKS[creak] - 0.1)
+		var due := Game.rules.state.next_knock
+		_scares.advance(STEP)
+		assert_eq(_creaks(), creak + 1)
+		assert_eq(Game.rules.state.next_knock, due, "the rule is not touched")
+	_knock_in(0.5)
+	_scares.advance(STEP)
+	assert_eq(_creaks(), 3, "no more for this one")
 	_knock_in(Omen.WARNS)
-	var due := Game.rules.state.next_knock
-	_scares.advance(0.0)
-	assert_true(_omen.busy())
-	_live(Omen.WARNS + STEP)
-	assert_eq(Game.rules.state.next_knock, due, "the rule is not touched")
-	assert_eq(_heard.count(GameSounds.ROOF_LEAN), Omen.CREAKS.size())
-	_live(3.0)
-	assert_eq(_heard.count(GameSounds.ROOF_LEAN), Omen.CREAKS.size(), "once")
-	_knock_in(60.0)
-	_scares.advance(0.0)
+	_scares.advance(STEP)
+	assert_eq(_creaks(), 4, "the next one is felt too")
+
+
+# The scene of one being taken stops the run's time, and the knock's with it.
+func test_the_creaks_stop_with_the_time_and_go_with_the_knock() -> void:
+	_ride()
 	_knock_in(Omen.WARNS)
-	_scares.advance(0.0)
-	assert_true(_omen.busy(), "the next one too")
+	_live(10.0)
+	assert_eq(_creaks(), 1)
+	Game.rules.state.next_knock = RunState.NO_KNOCK
+	_live(10.0)
+	assert_eq(_creaks(), 1)
 
 
 func test_a_knock_with_no_time_left_is_not_warned_of() -> void:
 	_ride()
 	_knock_in(Omen.LEAST - 0.5)
-	_scares.advance(0.0)
-	assert_false(_omen.busy())
+	_live(1.0)
+	assert_eq(_creaks(), 0)
+
+
+# Of the default balance's: nearer than the first creak, the others are left.
+func test_a_knock_first_felt_late_has_the_creaks_that_are_left() -> void:
+	_ride()
+	_knock_in(3.0)
+	_scares.advance(STEP)
+	assert_eq(_creaks(), 1)
 
 
 func test_the_road_s_end_calls_off_the_window_and_not_the_knock() -> void:
 	_plan_the_window()
 	Game.submit(PassTime.new(Game.rules.state.road_left))
 	_quiet_outside()
-	_scares.advance(STEP)
-	assert_false(_omen.busy())
 	_live(Omen.WARNS + 1.0)
+	assert_eq(_creaks(), 1, "the one before the stop, and no more")
+	assert_false(_omen.busy())
 	assert_eq(_scares.window.doing, WindowSpy.Doing.NOTHING)
+	var before := _creaks()
 	_knock_in(Omen.WARNS)
 	_scares.advance(STEP)
+	assert_eq(_creaks(), before + 1, "a knock comes at a stop too")
+
+
+# The creak would pass for the other's, and the knock would have none of its own.
+func test_near_a_knock_nobody_is_sent_to_the_window() -> void:
+	_ride()
+	_scares.advance(0.0)
+	_scares.planned = Scares.WINDOW
+	_scares._when = 0.0
+	_knock_in(Omen.WARNS + 1.0)
 	_scares.advance(STEP)
-	assert_true(_omen.busy(), "a knock comes at a stop too")
+	assert_false(_omen.busy())
+	assert_eq(_scares.planned, Scares.WINDOW, "it waits")
+	_knock_in(Omen.WARNS * 3.0)
+	_scares.advance(STEP)
+	assert_true(_omen.busy())
 
 
-func test_the_core_tells_how_long_until_the_knock() -> void:
-	assert_eq(Game.rules.seconds_to_knock(), INF)
-	_knock_in(5.0)
-	assert_almost_eq(Game.rules.seconds_to_knock(), 5.0, 0.01)
-	Game.rules.state.time_of_day = Game.rules.state.next_knock + 3
-	assert_eq(Game.rules.seconds_to_knock(), 0.0)
+func test_the_map_puts_off_the_window_and_warns_of_it_again() -> void:
+	_plan_the_window()
+	_live(1.0)
+	_scares.walker.covered = true
+	var before := _creaks()
+	_live(10.0)
+	assert_eq(_creaks(), before)
+	assert_eq(_scares.window.doing, WindowSpy.Doing.NOTHING)
+	_scares.walker.covered = false
+	_live(Omen.WARNS + STEP * 2.0)
+	assert_eq(_creaks(), before + 3)
+	assert_ne(_scares.window.doing, WindowSpy.Doing.NOTHING)
 
 
 func _plan_the_window() -> void:
@@ -140,6 +181,10 @@ func _plan_the_window() -> void:
 
 func _knock_in(seconds: float) -> void:
 	Game.rules.state.next_knock = Game.rules.state.time_of_day + roundi(seconds * PassTime.STEPS_PER_SECOND)
+
+
+func _creaks() -> int:
+	return _heard.count(GameSounds.ROOF_LEAN)
 
 
 func _live(seconds: float) -> void:
