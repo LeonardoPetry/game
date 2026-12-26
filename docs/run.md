@@ -40,7 +40,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 | As três peças (**Decidido**) | A última página, a corda do pano e a máscara |
 | Onde ficam (**Proposta**, #171) | A página no acampamento, a corda na roda-gigante e a máscara no carrossel, presa a um cavalo (no código desde o card #175) |
 | Como o jogador sabe o objetivo (**Proposta**, #171) | Um **cartaz do espetáculo** pregado na cabine, com três espaços vazios na forma das peças. Cada peça achada é pendurada ali. Não há tela de objetivo nem menu |
-| Perder uma peça (**Proposta**, #167 e #171) | A página perdida volta no ramo do cerco, na segunda saída. Na terceira, a página e a corda que faltarem estão nas duas primeiras paradas, à vista, e a carruagem não sai de uma parada enquanto uma peça estiver nela (no código desde o card #167). A página nunca se perde: fica no acampamento, ao alcance do gancho. Com a carruagem parada, o vento a arrasta até o caixote, com som e legenda, e ela fica batendo ali (card #211), à vista da janela mesmo com duas pessoas no estribo. Depois disso o gancho a alcança sem outra busca (card #212) |
+| Perder uma peça (**Proposta**, #167 e #171) | Na terceira saída, a página e a corda que faltarem estão nas duas primeiras paradas, à vista, e a carruagem não sai de uma parada enquanto uma peça estiver nela (no código desde o card #167). Na primeira, a página recusada na porta fica no acampamento, ao alcance do gancho. Com a carruagem parada, o vento a arrasta até o caixote, com som e legenda, e ela fica batendo ali (card #211), à vista da janela mesmo com duas pessoas no estribo. Depois disso o gancho a alcança sem outra busca (card #212) |
 | Quando o teatro abre (**Proposta**, #171) | Só com as três peças. Nenhum caminho pode deixar a run sem saída, e um teste prova isso |
 
 ## 3. O mapa de ramos
@@ -57,13 +57,13 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 - Só se anda para a frente, e o caminho deixado para trás é riscado.
 - A folha mostra o mapa inteiro da saída, sem neblina: para escolher é preciso comparar. Em cada saída, a carruagem só volta ao refúgio depois de rodar até o portão.
-- Pela Gente na estrada alguém sempre bate, se ainda houver quem bata. Pela carroça quebrada é a sorte de sempre.
+- Pela Gente na estrada alguém sempre vem bater, se ainda houver quem bata e a carruagem esperar. Pela carroça quebrada é a sorte de sempre.
 - A volta cedo da expedição 2 leva ao refúgio sem a corda, que reaparece na terceira.
 - O cerco deixou de ser sorteado nestes mapas: ele está no ramo perigoso da segunda saída (#176).
 - Na terceira saída, a corda do gancho nunca leva o gancho embora, e a peça que segura a carruagem fica ao alcance mesmo sem óleo. Sem isso a run poderia travar ali.
 - No máximo um ícone por mapa mente. A pista da janela nunca mente.
 
-**As três opções do mapa 2** são duas bifurcações seguidas, cada uma com dois lados. O trecho até a encruzilhada não gasta óleo nem traz batida.
+**As três opções do mapa 2** são duas bifurcações seguidas, cada uma com dois lados. O trecho até a encruzilhada não gasta óleo, não traz outra batida e não afasta o Apresentador; quem estava para bater bate lá.
 
 ### A bifurcação (**Proposta**, #168)
 
@@ -167,7 +167,7 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 - **A corda do pano está presa no alto da roda-gigante.** Um relâmpago a mostra de graça; a lanterna mostra na hora, mas gasta óleo. O primeiro relâmpago é garantido.
 - Depois, o jogador a fisga de memória, com o Apresentador chegando.
-- O cerco mora aqui, no ramo perigoso, e traz de volta uma peça perdida.
+- O cerco mora aqui, no ramo perigoso. Ele ainda não traz de volta uma peça perdida: a multidão tapa a parada até a carruagem sair, e a página só reaparece na terceira saída (o resto do #176).
 
 ### Expedição 3: a virada (#175, #179)
 

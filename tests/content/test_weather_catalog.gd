@@ -84,7 +84,7 @@ func test_the_real_bride_opens_up_to_whoever_waits_before_asking() -> void:
 func test_every_real_find_of_the_lightning_comes_with_its_flash() -> void:
 	var db := ContentDB.load_dir()
 	var flashes := 0
-	for node: MapNodeDef in db.region(&"region.feira").map.nodes:
+	for node: MapNodeDef in db.region(&"region.feira").every_node():
 		if node.stop == null:
 			continue
 		for entry: StopFindDef in node.stop.finds:

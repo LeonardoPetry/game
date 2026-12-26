@@ -55,7 +55,7 @@ func after_each() -> void:
 func test_the_earth_of_each_stop_goes_on_past_the_end_of_its_painting() -> void:
 	var seen := 0
 	for region: RegionDef in Game.content.regions():
-		for node: MapNodeDef in region.map.nodes:
+		for node: MapNodeDef in region.every_node():
 			if node.stop == null:
 				continue
 			seen += 1

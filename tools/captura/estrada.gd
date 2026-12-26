@@ -4,8 +4,8 @@
 # window off the desktop in use:
 #   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/estrada.gd -- <pasta> <parada>
 # With the Dummy audio: five games at once add up their wind into a roar.
-# parada: estrada, mask_theater, carousel, ferris_wheel (com a seed 5, em cerco) ou
-# camp. Um processo leva uns 15 s; rode dois ao mesmo tempo, não os cinco.
+# parada: estrada, wreck, people, mask_theater, carousel, ferris_wheel (com a seed 5, em cerco) ou
+# camp. Um processo leva uns 15 s; rode dois ao mesmo tempo, não todos.
 extends SceneTree
 
 const SEED := 5

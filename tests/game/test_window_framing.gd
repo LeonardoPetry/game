@@ -394,7 +394,7 @@ func _spot() -> Node3D:
 func _stops() -> Array[StopDef]:
 	var stops: Array[StopDef] = []
 	for region: RegionDef in Game.content.regions():
-		for node: MapNodeDef in region.map.nodes:
+		for node: MapNodeDef in region.every_node():
 			if node.stop != null and not node.stop.layers.is_empty():
 				stops.append(node.stop)
 	assert_gt(stops.size(), 0, "no stop to look at")

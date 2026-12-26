@@ -241,7 +241,7 @@ func _painting(stop: StopDef) -> StopView.Painting:
 
 func _stops() -> Array[StopDef]:
 	var stops: Array[StopDef] = []
-	for node: MapNodeDef in Game.content.region(REGION).map.nodes:
+	for node: MapNodeDef in Game.content.region(REGION).every_node():
 		if node.stop != null:
 			stops.append(node.stop)
 	return stops

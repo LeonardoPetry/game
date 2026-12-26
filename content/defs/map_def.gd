@@ -10,7 +10,8 @@ extends Resource
 ## Where the carriage enters from the refuge and leaves back to it: the only
 ## point from which it returns (docs/brainstorm.md, "Pressão").
 @export var entry: MapNodeDef
-## Every point, the entry among them. Each point belongs to one map only.
+## Every point, the entry among them. A point may be on
+## other maps of the same region.
 @export var nodes: Array[MapNodeDef] = []
 ## Every road, each joining two points of this map; at most one road between
 ## the same two points, or one each way when it goes only forward.

@@ -1064,16 +1064,19 @@ func crowd_in_view() -> Array[StringName]:
 ## or from the entry of the map, since the way back is the known way, road by
 ## road (docs/brainstorm.md, "Pressão"). A region or a point gone from the
 ## catalog lets it go back from anywhere, so a run saved there is never
-## stranded with no road (review of #54). Never from the middle of a road, nor, where the
-## map goes only forward, before the expedition took one (card #167).
+## stranded with no road (review of #54). Never from the middle of a road. Where the map
+## goes only forward, no road leaves a point twice, so back at one it already left the
+## expedition is over: the entry, or any other in a run saved on roads that went both ways.
 func can_return_to_refuge() -> bool:
 	if on_road() or hunger != null:
 		return false
 	var map := _map_of(state.region)
 	if state.region == &"" or map == null or map.entry == null:
 		return true
+	if map.forward_only and _left_in_this_trip(state.map_node):
+		return true
 	if map.entry.id == state.map_node:
-		return not map.forward_only or _left_in_this_trip(state.map_node)
+		return not map.forward_only
 	return not map.nodes.any(func(node: MapNodeDef) -> bool: return node != null and node.id == state.map_node)
 
 
@@ -2352,6 +2355,7 @@ func _travel(road_id: StringName) -> bool:
 	_leave_behind()
 	_abandon_crowd()
 	_forget_ignored()
+	var on_the_way := state.next_knock
 	state.next_knock = RunState.NO_KNOCK
 	_leave_with_lantern()
 	# A lantern an impostor put out burns again on the next road (card #96), so
@@ -2367,6 +2371,12 @@ func _travel(road_id: StringName) -> bool:
 	_crossing += 1
 	_eye_used = false
 	_record(FactTypes.ROAD_TAKEN, {"road": road_id, "from": from, "lit": lit})
+	# The stretch to a crossroads is part of what comes next: it gains nothing on him, and
+	# whoever was about to knock does it there.
+	if road.length == 0:
+		if on_the_way != RunState.NO_KNOCK:
+			state.next_knock = maxi(on_the_way, state.time_of_day + state.road_steps + 1)
+		return true
 	_leave_ringmaster_behind(map.entry != null and map.entry.id == to)
 	if graft == ChooseGraft.LAMP:
 		_be_seen()

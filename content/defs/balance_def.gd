@@ -88,7 +88,7 @@ extends Resource
 ## What a full lantern holds: it leaves the refuge full (card #57). The screen
 ## shows the flame (RunRules.flame), not this number.
 @export_range(1, 100) var lantern_oil: int = 20
-## Oil burned by each length of road (RoadDef.length), both ways.
+## Oil burned by each length of road (RoadDef.length), each time.
 @export_range(0, 100) var oil_per_length: int = 2
 ## Seconds the lit lantern takes to burn one point of oil out in a region, on
 ## top of the roads (card #92). 0: the time burns none.

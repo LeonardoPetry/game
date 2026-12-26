@@ -35,7 +35,7 @@ height = 7.0
 script = ExtResource("3_entry")
 find = ExtResource("find_food")
 at = Vector2i(282, 236)
-model_at = Vector2(-2.4, 0.72)
+model_at = Vector2(-1.45, 0.72)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 
@@ -43,7 +43,7 @@ revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 script = ExtResource("3_entry")
 find = ExtResource("find_candles")
 at = Vector2i(499, 199)
-model_at = Vector2(2.4, 0.74)
+model_at = Vector2(-0.45, 0.74)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
 in_plain_sight = true
@@ -52,7 +52,7 @@ in_plain_sight = true
 script = ExtResource("3_entry")
 find = ExtResource("find_page")
 at = Vector2i(376, 228)
-model_at = Vector2(-3.6, 1.5)
+model_at = Vector2(3.65, 1.75)
 chance = 1.0
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope"), ExtResource("lantern")])
 in_plain_sight = true
@@ -62,7 +62,7 @@ from_expedition = 3
 script = ExtResource("3_entry")
 find = ExtResource("find_rope")
 at = Vector2i(240, 215)
-model_at = Vector2(4.0, 1.2)
+model_at = Vector2(4.75, 1.2)
 chance = 1.0
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope"), ExtResource("lantern")])
 in_plain_sight = true
@@ -99,7 +99,7 @@ size = 1.0
 [sub_resource type="Resource" id="Resource_piece_4"]
 script = ExtResource("piece")
 model = ExtResource("model_sacks")
-at = Vector2(-2.7, -9.0)
+at = Vector2(-1.75, -9.0)
 turn = 1.2
 size = 1.0
 
@@ -113,14 +113,14 @@ size = 1.0
 [sub_resource type="Resource" id="Resource_piece_6"]
 script = ExtResource("piece")
 model = ExtResource("model_stall")
-at = Vector2(4.0, -11.4)
+at = Vector2(4.6, -11.4)
 turn = -0.35
 size = 1.0
 
 [sub_resource type="Resource" id="Resource_piece_7"]
 script = ExtResource("piece")
 model = ExtResource("model_crate")
-at = Vector2(2.4, -8.7)
+at = Vector2(-0.45, -8.7)
 turn = 0.4
 size = 1.0
 
@@ -151,7 +151,7 @@ script = ExtResource("light")
 color = Color(1, 0.62, 0.34, 1)
 energy = 1.6
 reach = 4.0
-at = Vector3(3.8, 1.9, -10.6)
+at = Vector3(4.4, 1.9, -10.6)
 burn = 2
 
 [sub_resource type="Resource" id="Resource_model"]

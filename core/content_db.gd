@@ -56,12 +56,12 @@ var _balance: BalanceDef
 # through the whole catalog each time was near half of what a step cost.
 var _visitors: Array[VisitorDef] = []
 var _investigations: Array[InvestigationDef] = []
-# How many maps list each point and each road, and how many regions use each
+# The regions whose maps list each point and each road, and how many regions use each
 # map and each stage, found before the checks: a point or road on no map, a
-# point on two maps, a map no region or two regions use, a stage no region uses
+# point on the maps of two regions, a map no region or two regions use, a stage no region uses
 # (but the refuge's), or a rumor about a point on no map is an error. And which
 # points have each stop: none, or more than one, is an error too.
-# The regions whose maps have it. A map no region uses counts as one of its own, so its
+# A map no region uses counts as one of its own, so its
 # points are on a map, and it is reported once, as the map it is.
 var _maps_by_node: Dictionary[StringName, Dictionary] = {}
 var _maps_by_road: Dictionary[StringName, Dictionary] = {}
@@ -739,7 +739,8 @@ static func _carries(model: StopModelDef, node_name: StringName) -> bool:
 # The drawing is free, the graph is not: the carriage enters at the entry and
 # goes back from it (RunRules.can_return_to_refuge), so every point must be a
 # road away from it, every road must stay on the map, and two roads between the
-# same points would make the road the screen offers (RunRules.road_to) ambiguous.
+# same points would make the road the screen offers (RunRules.road_to) ambiguous (one
+# each way is fine where the map goes only forward).
 func _check_map(map: MapDef) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var regions_using: int = _regions_by_map.get(map.id, 0)

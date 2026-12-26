@@ -171,6 +171,22 @@ func test_the_stretch_to_the_crossroads_costs_nothing() -> void:
 		assert_eq(_offered(rules), [&"road.feira.fork_camp", &"road.feira.fork_wheel"] as Array[StringName])
 
 
+# Whoever was about to knock is not shaken off by the stretch: they knock at the crossroads.
+func test_who_was_coming_knocks_at_the_crossroads() -> void:
+	var rules := _at_trip(2)
+	Ride.take(rules, &"road.feira.to_people")
+	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
+	var before := rules.state.facts.count(FactTypes.VISITOR_KNOCKED)
+	rules.state.pursuit.come(40 * PassTime.STEPS_PER_SECOND)
+	var behind := rules.state.pursuit.distance
+	assert_true(rules.submit(TravelRoad.new(&"road.feira.people_fork")))
+	assert_lte(rules.state.pursuit.distance, behind)
+	Ride.arrive(rules)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), before)
+	rules.submit(PassTime.new(60 * PassTime.STEPS_PER_SECOND))
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), before + 1)
+
+
 # With nothing to bring the piece back, the hook lost would hold the carriage for good.
 func test_the_hook_is_not_lost_in_the_last_expedition() -> void:
 	for trip: int in [2, 3]:
@@ -178,6 +194,20 @@ func test_the_hook_is_not_lost_in_the_last_expedition() -> void:
 		Ride.take(rules, &"road.feira.to_wreck")
 		rules.state.facts.record(FactTypes.HAND_HURT, 1, {"stop": rules.current_stop()})
 		rules._lose_to_the_rope(rules.current_stop())
+		assert_eq(rules.state.facts.count(FactTypes.HOOK_LOST), 0 if trip == 3 else 1)
+		# And by the yank that takes the hook itself.
+		rules = _at_trip(trip, [&"rope"])
+		Ride.take(rules, &"road.feira.to_wreck")
+		_answer_whoever_comes(rules)
+		rules.state.lantern_lit = true
+		rules.submit(SearchStop.new(&"investigation.periscope"))
+		var balance := rules._content.balance().duplicate() as BalanceDef
+		balance.hook_hold_chance = 1.0
+		balance.hook_follow_share = 0.0
+		balance.hook_lost_share = 1.0
+		rules._content._balance = balance
+		assert_true(rules.submit(PullHook.new(rules.finds_to_hook()[0], 1.0)))
+		assert_true(rules.submit(YankRope.new()))
 		assert_eq(rules.state.facts.count(FactTypes.HOOK_LOST), 0 if trip == 3 else 1)
 
 
@@ -200,6 +230,13 @@ func test_a_run_saved_on_the_ring_goes_home() -> void:
 	Ride.take(rules, &"road.feira.gate_camp")
 	back = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
 	assert_eq(_offered(back), [&"road.feira.camp_gate"] as Array[StringName])
+	# Back at one it had already left, no road is offered, so home it goes.
+	Ride.take(rules, &"road.feira.ferris_wheel_camp")
+	Ride.take(rules, &"road.feira.ferris_wheel_camp")
+	assert_eq(rules.carriage_node(), &"map_node.feira.camp")
+	back = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	assert_eq(_offered(back), [] as Array[StringName])
+	assert_true(back.submit(ReturnToRefuge.new()))
 
 
 func test_the_way_taken_comes_back_from_the_save() -> void:

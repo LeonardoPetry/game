@@ -20,7 +20,7 @@ O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho
 | 06 | Porão e troca pela página. Pendentes a decisão de #177 e o playtest de #173 | [#144](https://github.com/LeonardoPetry/game/pull/144) |
 | 07 | Fome e derrota sem oferta. Arte e som provisórios em #165 e #182 | [#145](https://github.com/LeonardoPetry/game/pull/145) |
 | 08 | Olho e braço. Falta testar a leitura sem legenda em #164 | [#146](https://github.com/LeonardoPetry/game/pull/146) |
-| 09 | Três mapas só de ida, cerco no ramo perigoso e recuperação de peças. O ícone que mente ficou com o #169 | @@PR@@ |
+| 09 | Três mapas só de ida, cerco no ramo perigoso e recuperação de peças. O ícone que mente ficou com o #169 | [#160](https://github.com/LeonardoPetry/game/pull/160) |
 
 **Próxima entrega • 10.** A escolha pelas janelas. Depois vem a primeira expedição completa (11). As etapas 12 a 15 continuam abertas, incluindo a integração da roda e do carrossel ao mapa definitivo.
 

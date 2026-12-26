@@ -15,13 +15,16 @@ var _main: Node
 var _view: StopView
 var _stop: Control
 var _saved_rules: RunRules
+var _saved_content: ContentDB
 
 
 func before_all() -> void:
 	_saved_rules = Game.rules
+	_saved_content = Game.content
 
 
 func after_all() -> void:
+	Game.content = _saved_content
 	Game.rules = _saved_rules
 	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
 		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
@@ -29,6 +32,9 @@ func after_all() -> void:
 
 
 func before_each() -> void:
+	# Every stop on one map: the carriage is put at each, whatever expedition has it.
+	Game.content = OldRing.content()
+	Game.content.region(&"region.feira").map.nodes = _saved_content.region(&"region.feira").every_node()
 	Game.start_run(SEED)
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_window = SubViewport.new()
@@ -118,7 +124,7 @@ func _go() -> void:
 
 
 func _nodes() -> Array[MapNodeDef]:
-	return Game.content.region(&"region.feira").map.nodes
+	return Game.content.region(&"region.feira").every_node()
 
 
 # The carriage put at this point of the map, with nobody on their way to it.
