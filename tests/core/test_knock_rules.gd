@@ -423,4 +423,7 @@ func test_one_ignored_who_waits_is_on_the_way_too() -> void:
 func _long_first_road() -> RunRules:
 	var rules := _first_expedition()
 	rules._content.road(ContentFixture.GATE_SIDE).seconds = 60
+	# A knock drawn at the arrival too would always come.
+	rules._content.balance().knock_chance = 1.0
+	rules._content.balance().knock_chance_most = 1.0
 	return rules
