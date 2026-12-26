@@ -23,10 +23,10 @@ const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
 ## Where each one stands, in the cabin's space (the right wall is at x 1.225):
 ## at the height the door's portrait stands at, the first at the window's front
-## edge, the second further out and ahead, smaller and seen past the first, clear
+## edge, the second further out, smaller and seen past the first, clear
 ## of the page the wind leaves at the camp (card #212). Two, as
 ## BalanceDef.step_room holds today; a bigger step shows only the first two.
-const SPOTS: Array[Vector3] = [Vector3(1.6, 0.45, -0.42), Vector3(2.5, 0.45, -1.2)]
+const SPOTS: Array[Vector3] = [Vector3(1.6, 0.45, -0.42), Vector3(2.8, 0.45, -0.8)]
 ## What they turn their faces to: the right window (Cabin/WindowSpot).
 const FACING := Vector3(1.0, 1.2, 0.42)
 ## The night's light on them, a little under the stop painting's:

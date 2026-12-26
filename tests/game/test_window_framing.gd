@@ -190,22 +190,40 @@ func test_the_window_s_post_shows_what_hangs_on_the_stops_in_3d() -> void:
 # the window's post and for who looks out on foot. From the window's front edge the
 # first one, an arm away, hides whatever is behind them: a step back shows it.
 func test_nobody_on_the_step_stands_before_the_page() -> void:
+	_sit_at_the_window()
+	var eyes: Array[Vector3] = [_walker.eyes.global_position]
+	for z: float in [0.42, 0.8]:
+		eyes.append(Vector3(0.85, CabinWalker.EYE_HEIGHT, z))
 	var checked := 0
 	for stop: StopDef in _stops():
 		for entry: StopFindDef in stop.finds:
 			if entry.trade == null or stop.model == null:
 				continue
 			checked += 1
-			var at := _solid_point(stop, entry, 0.0)
-			_sit_at_the_window()
-			var eyes: Array[Vector3] = [_walker.eyes.global_position]
-			for z: float in [0.42, 0.8]:
-				eyes.append(Vector3(0.85, CabinWalker.EYE_HEIGHT, z))
 			for from: Vector3 in eyes:
 				for visitor: VisitorDef in _faces():
 					for spot: Vector3 in StepRiders.SPOTS:
-						assert_false(_before(visitor, spot, from, at), "%s at %s hides it from %s" % [visitor.id, spot, from])
+						assert_false(_before(visitor, spot, from, _solid_point(stop, entry, 0.0)), "%s at %s hides it from %s" % [visitor.id, spot, from])
 	assert_gt(checked, 0)
+
+
+# REGRESSÃO — review of #212: moved away from the page, the second one stood behind
+# the first, and before what the lantern and the lightning show at other stops.
+func test_the_second_on_the_step_is_seen_past_the_first_and_hides_no_find() -> void:
+	_sit_at_the_window()
+	var from := _walker.eyes.global_position
+	for second: VisitorDef in _faces():
+		var face := _face_point(second, StepRiders.SPOTS[1], 0.0)
+		assert_true(_sees(face), "%s is out of the picture" % second.id)
+		for first: VisitorDef in _faces():
+			if first != second:
+				assert_false(_before(first, StepRiders.SPOTS[0], from, face), "%s behind %s" % [second.id, first.id])
+		for stop: StopDef in _stops():
+			for entry: StopFindDef in stop.finds:
+				if stop.model != null and not entry.turns_in_the_dark:
+					assert_false(_before(second, StepRiders.SPOTS[1], from, _solid_point(stop, entry, 0.0)), "%s hides %s, %s" % [second.id, stop.id, entry.find.id])
+	# The portraits end at the waist: the cut stays under the picture.
+	assert_gte(_walker.eyes.unproject_position(StepRiders.SPOTS[1]).y, float(WorldView.WORLD_SIZE.y), "the second floats")
 
 
 # REGRESSÃO — review of #108: carried to the window, it went out through the
@@ -319,16 +337,20 @@ func _solid_point(stop: StopDef, entry: StopFindDef, over: float) -> Vector3:
 	return _painting() * Vector3(entry.model_at.x, StopView.Stage.GROUND_HEIGHT + entry.model_at.y + over, -stop.layers[0].distance)
 
 
-# Whether the figure of this one on the step is between two points.
+# Whether the figure of this one on the step, by its drawn pixels, is between two points.
 func _before(visitor: VisitorDef, spot: Vector3, from: Vector3, to: Vector3) -> bool:
-	var size := Vector2(visitor.portrait.texture.get_size()) * Portrait.PIXEL_SIZE
+	var image := visitor.portrait.texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var size := Vector2(image.get_size()) * Portrait.PIXEL_SIZE
 	var toward := StepRiders.FACING - spot
 	var stands := Transform3D(Basis(Vector3.UP, atan2(toward.x, toward.z)), spot + Vector3.UP * size.y * 0.5)
 	var hit: Variant = Plane(stands.basis.z, stands.origin).intersects_segment(from, to)
 	if hit == null:
 		return false
 	var on := stands.affine_inverse() * (hit as Vector3)
-	return absf(on.x) <= size.x * 0.5 and absf(on.y) <= size.y * 0.5
+	var pixel := Vector2i((Vector2(on.x, -on.y) / size + Vector2.ONE * 0.5) * Vector2(image.get_size()))
+	return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.5
 
 
 # Where the paintings stand, turned to the seat.
