@@ -31,9 +31,10 @@ const BACK_SECONDS := 0.5
 ## (BalanceDef.hook_catch_from). At 1 a still find was hard and one that moves,
 ## impossible (Matheus, 22/12, card #153).
 const AIM_REACH := 2.0
-## How far the hanging hook sways, in radians, with a sound hand and a hurt one.
+## How far the hanging hook sways, in radians, with a sound hand and a hurt one,
+## which must miss at times whatever AIM_REACH forgives.
 const SWAY := 0.008
-const HURT_SWAY := 0.035
+const HURT_SWAY := 0.07
 ## Where the rope leaves the hatch and where the hook hangs, from the lens.
 const HATCH := Vector3(0.35, -0.5, -1.2)
 const HANG := 2.5
@@ -229,8 +230,10 @@ func _measure() -> void:
 		if miss < nearest:
 			nearest = miss
 			_target = id
-			_landing = at
 			_quality = aim_quality(miss, Game.content.find(id).height) if _view.in_reach(id) else 0.0
+			# A miss falls on the plane of the stop: as deep as what goes round behind
+			# (card #175), it would go through the ground.
+			_landing = at if _catches() else _view.aimed_at(_lens)
 
 
 func _land() -> void:

@@ -141,6 +141,13 @@ func test_a_hurt_hand_sways_more() -> void:
 		for frame: int in 600:
 			widest[hurt] = maxf(widest[hurt], HookView.sway_at(frame * FRAME, hurt).length())
 	assert_gt(widest[true], widest[false] * 3.0)
+	# REGRESSÃO — review of #175: the wider reach of the aim took the hurt hand's price
+	# away. Aimed at the middle, a sound hand always catches and a hurt one may miss.
+	var content := ContentDB.load_dir()
+	var depth := content.stop(&"stop.feira.camp").layers[0].distance
+	for hurt: bool in widest:
+		var quality := HookView.aim_quality(depth * tan(widest[hurt]), content.find(&"find.medicine").height)
+		assert_eq(quality < content.balance().hook_catch_from, hurt, "hurt: %s, worth %.2f" % [hurt, quality])
 
 
 # The left click is also interact, so only the hook may hear it here.

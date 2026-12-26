@@ -44,7 +44,9 @@ func test_every_stop_stands_in_3d_with_its_finds_on_the_plane_of_the_aim() -> vo
 			var panel: MeshInstance3D = painting._finds[entry.find.id]
 			assert_eq(panel.layers, 0, "%s: the flat %s shows" % [stop.id, entry.find.id])
 			assert_not_null(panel.get_node_or_null("Solid"), "%s: %s has no body" % [stop.id, entry.find.id])
-			assert_almost_eq(panel.position, Vector3(entry.model_at.x, Stage.GROUND_HEIGHT + entry.model_at.y, painting.plane()), Vector3.ONE * 0.001)
+			# What goes round is on the piece that carries it (card #175), away from the plane.
+			var at := painting.model.tied(entry) if entry.turns_in_the_dark else Vector3(entry.model_at.x, Stage.GROUND_HEIGHT + entry.model_at.y, painting.plane())
+			assert_almost_eq(panel.position, at, Vector3.ONE * 0.001)
 	assert_gt(seen, 0, "no find was looked at")
 
 

@@ -135,12 +135,16 @@ func _process(delta: float) -> void:
 
 
 func _turn(delta: float) -> void:
-	if _here == null or Game.rules == null or not _here.turns() or delta <= 0.0:
+	if delta <= 0.0:
 		return
-	var whole := Game.rules.turn_length()
+	# The core has forgotten the stop left behind, still in view: it goes on as it was.
+	for old: Painting in _leaving:
+		old.turn_to(fposmod(old.turned + old.pace * delta, 1.0), minf(old.pace * old.stop.turn_seconds, 1.0))
+	if _here == null or Game.rules == null or not _here.turns():
+		return
 	var step := wrapf(Game.rules.turn_share() - _here.turned, -0.5, 0.5) * (1.0 - exp(-TURN_RATE * delta))
-	var speed := absf(step) / delta * whole / PassTime.STEPS_PER_SECOND
-	_here.turn_to(fposmod(_here.turned + step, 1.0), minf(speed, 1.0))
+	_here.pace = absf(step) / delta
+	_here.turn_to(fposmod(_here.turned + step, 1.0), minf(_here.pace * _here.stop.turn_seconds, 1.0))
 
 
 func hook() -> HookView:
@@ -454,6 +458,8 @@ class Painting:
 	var model: StopModel
 	## How far round it is, from 0, at rest, to 1 (card #175).
 	var turned := 0.0
+	## The share of a turn it goes in a second.
+	var pace := 0.0
 
 	var _fog: StageDef
 	var _materials: Array[ShaderMaterial] = []

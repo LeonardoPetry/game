@@ -102,6 +102,29 @@ func test_the_hook_does_not_reach_the_mask_behind() -> void:
 	assert_eq(Game.rules.held_by(), &"")
 
 
+# REGRESSÃO — review of #175: a miss went as deep as the mask behind the column, and
+# the hook sank into the ground on its way there.
+func test_a_miss_lands_on_the_plane_of_the_stop() -> void:
+	Game.submit(PutOutLantern.new())
+	_aim()
+	var landing: Vector3 = _hook.get(&"_landing")
+	var painting: Object = _view.get(&"_here")
+	assert_almost_eq(landing.z, painting.call(&"plane") as float, 0.01)
+
+
+# REGRESSÃO — review of #175: left in the dark, it froze halfway in full view and
+# creaked on.
+func test_left_in_the_dark_it_goes_on_turning_until_it_is_gone() -> void:
+	Game.submit(PutOutLantern.new())
+	var carrier := _view.find_child("tripo_horse_pale_2", true, false) as Node3D
+	_turn_for(3.0)
+	assert_true(Game.submit(TravelRoad.new(&"road.feira.carousel_ferris_wheel")))
+	_step(FRAME)
+	var was := carrier.position
+	_run_for(1.0)
+	assert_gt(carrier.position.distance_to(was), 0.5, "it froze as the carriage left")
+
+
 # A run opened halfway round shows it there at once.
 func test_a_run_loaded_halfway_round_stands_halfway_round() -> void:
 	Game.submit(PutOutLantern.new())
@@ -160,11 +183,15 @@ func _throw() -> void:
 
 # The game's clock and the screen together.
 func _let_pass(seconds: float) -> void:
+	_turn_for(seconds)
+	_run_for(1.0)
+
+
+func _turn_for(seconds: float) -> void:
 	for step: int in roundi(seconds * PassTime.STEPS_PER_SECOND):
 		Game.submit(PassTime.new(1))
 		for frame: int in 3:
 			_step(FRAME)
-	_run_for(1.0)
 
 
 func _run_for(seconds: float) -> void:
