@@ -3,6 +3,9 @@
 # seemed made of stone. Both authors felt it in the trial stretch (card #153) on
 # 22/12 and Matheus tuned it there: the numbers of his nearness, of the dark and of
 # every sign are the ones approved. The siege's is a Proposta, for the trial had none.
+# He frightens whoever looks out for him, through the window or the door, and for some
+# seconds after; unseen, only once he is near, and lower: all the way through the
+# pursuit it tired (Matheus, 25/12).
 # It answers only to what the player already knows: his applause, his bow, the dark
 # with him behind, the strained rope, the crowd around. Never to an impostor, the
 # stowaway or a knock: a heart that quickened for one would tell on them.
@@ -26,6 +29,11 @@ const RISE := 0.3
 const FALL := 0.07
 ## His applause just heard, and him at the door.
 const HEARD := Vector2(0.2, 0.92)
+## Unseen: how near he has to be, and how much of the fear is left.
+const NEAR := 0.5
+const UNSEEN := 0.5
+## How long after a look out he is still as seen, in seconds.
+const LINGER := 3.0
 ## With him behind and no light; the rope with something at its other end.
 const DARK := 0.05
 const ROPE := 0.25
@@ -67,6 +75,8 @@ var _rules: RunRules
 # let them go.
 var _visitor := &""
 var _leaving := 0.0
+# The seconds left of the last look out.
+var _seen_left := 0.0
 var _clock := 0.0
 var _until_beat := 0.0
 var _kick := 0.0
@@ -100,6 +110,7 @@ func advance(seconds: float) -> void:
 	if visitor != _visitor:
 		_leaving = Portrait.departure_seconds(Game.rules, _visitor)
 		_visitor = visitor
+	_seen_left = LINGER if _looks_out() else maxf(_seen_left - seconds, 0.0)
 	follow(fear(), visitor != &"" or _leaving > 0.0, seconds)
 
 
@@ -115,9 +126,12 @@ func fear() -> float:
 	if rules.siege_active():
 		all += SIEGE
 	elif near >= 0.0:
-		all += lerpf(HEARD.x, HEARD.y, near)
-		all += 0.0 if rules.lantern_burns() else DARK
-		all += HELD if rules.ringmaster_bows() else 0.0
+		var of_him := lerpf(HEARD.x, HEARD.y, near)
+		of_him += 0.0 if rules.lantern_burns() else DARK
+		of_him += HELD if rules.ringmaster_bows() else 0.0
+		if not _looks_out() and _seen_left <= 0.0:
+			of_him *= UNSEEN if near >= NEAR else 0.0
+		all += of_him
 	return clampf(all, 0.0, 1.0)
 
 
@@ -158,9 +172,15 @@ func quiet() -> void:
 	_until_beat = 0.0
 	_visitor = &""
 	_leaving = 0.0
+	_seen_left = 0.0
 	for player: AudioStreamPlayer in [_low, _high, _heart]:
 		player.stop()
 		player.volume_db = SILENT_DB
+
+
+# At the window, or at the door with the road behind before the eyes.
+func _looks_out() -> bool:
+	return Game.rules.state.post == RunState.POST_WINDOW or Game.rules.watches_road()
 
 
 func _rope_held() -> bool:

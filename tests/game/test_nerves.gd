@@ -42,6 +42,8 @@ func before_each() -> void:
 	_nerves = Nerves.new()
 	_nerves.set_process(false)
 	add_child_autofree(_nerves)
+	# Most of these are about the fear of whoever looks at him.
+	Game.rules.state.pursuit.watched = true
 
 
 func after_each() -> void:
@@ -62,11 +64,61 @@ func test_fear_grows_as_he_nears() -> void:
 	assert_gt(_nerves.fear(), far + 0.4)
 
 
+# Asked by Matheus on 25/12: all the way through the pursuit it tired.
+func test_far_behind_he_frightens_only_who_looks_out() -> void:
+	Game.rules.state.pursuit.come(START * 3 / 4)
+	var seen := _nerves.fear()
+	assert_gt(seen, Nerves.HEARD.x)
+	Game.rules.state.pursuit.watched = false
+	assert_eq(_nerves.fear(), 0.0)
+	Game.submit(PutOutLantern.new())
+	assert_eq(_nerves.fear(), 0.0, "the dark alone brings it back")
+	Game.submit(LightLantern.new())
+	Game.rules.state.post = RunState.POST_WINDOW
+	assert_eq(_nerves.fear(), seen, "the window is a look out as the door is")
+
+
+func test_the_fear_lasts_some_seconds_after_the_look() -> void:
+	Game.rules.state.pursuit.come(START * 3 / 4)
+	_run(10.0)
+	var seen := _nerves.level
+	assert_gt(seen, Nerves.BREATH_FROM)
+	Game.rules.state.pursuit.watched = false
+	_run(Nerves.LINGER - 0.5)
+	assert_almost_eq(_nerves.level, seen, 0.0001)
+	_run(6.0)
+	assert_lt(_nerves.level, Nerves.BREATH_FROM)
+	assert_false(_low().playing or _high().playing)
+
+
+func test_near_he_frightens_who_does_not_look_too_but_lower() -> void:
+	Game.rules.state.pursuit.come(START / 10)
+	_run(20.0)
+	var seen := _loudest_breath()
+	Game.rules.state.pursuit.watched = false
+	_run(20.0)
+	assert_true(_low().playing)
+	assert_between(seen - _loudest_breath(), 4.0, 12.0)
+	assert_eq(_nerves.tremble(_nerves.level), Vector3.ZERO)
+
+
+# What was seen in one run is not remembered in the next.
+func test_a_look_does_not_last_into_another_run() -> void:
+	Game.rules.state.pursuit.come(START * 3 / 4)
+	_run(1.0)
+	Game.start_run(SEED + 1)
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	Game.rules.state.pursuit.come(START * 3 / 4)
+	_run(1.0)
+	assert_eq(_nerves.level, 0.0)
+
+
 func test_the_dark_makes_him_worse() -> void:
 	Game.rules.state.pursuit.come(START / 2)
 	assert_true(Game.rules.lantern_burns())
 	var lit := _nerves.fear()
 	Game.submit(PutOutLantern.new())
+	Game.rules.state.pursuit.watched = true
 	assert_almost_eq(_nerves.fear() - lit, Nerves.DARK, 0.0001)
 
 
@@ -226,6 +278,7 @@ func test_the_breath_stays_held_in_while_the_visitor_leaves() -> void:
 	assert_true(Game.submit(IgnoreVisitor.new(KNOCKER)))
 	assert_eq(Game.rules.visitor_at_door(), &"")
 	Game.rules.state.pursuit.come(START / 2)
+	Game.rules.state.pursuit.watched = true
 	_run(0.5)
 	assert_almost_eq(_low().volume_db, held, 0.1)
 	_run(20.0)
@@ -276,6 +329,10 @@ func _beats(at: float) -> int:
 			beats += 1
 		last = kick
 	return beats
+
+
+func _loudest_breath() -> float:
+	return maxf(_low().volume_db, _high().volume_db)
 
 
 func _low() -> AudioStreamPlayer:
