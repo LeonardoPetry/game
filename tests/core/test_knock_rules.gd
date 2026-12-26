@@ -338,3 +338,36 @@ func _two_visitors() -> ContentDB:
 	var content := ContentFixture.db(defs)
 	content.balance().knock_chance = 1.0
 	return content
+
+
+# What the carriage creaks before (card #203).
+func test_it_tells_how_long_until_someone_knocks() -> void:
+	var rules := RunRules.start(ContentDB.load_dir(), 7)
+	assert_true(rules.submit(EnterRegion.new(&"region.feira")))
+	var state := rules.state
+	state.next_knock = RunState.NO_KNOCK
+	assert_eq(rules.seconds_to_knock(), INF)
+	state.next_knock = state.time_of_day + 5 * PassTime.STEPS_PER_SECOND
+	assert_almost_eq(rules.seconds_to_knock(), 5.0, 0.01)
+	state.time_of_day = state.next_knock + 3
+	assert_eq(rules.seconds_to_knock(), 0.0)
+	state.visitors.values()[0].place = VisitorInstance.OUTSIDE
+	assert_eq(rules.seconds_to_knock(), INF, "someone is there already")
+	for visitor: VisitorInstance in state.visitors.values():
+		visitor.place = VisitorInstance.LOST
+	assert_eq(rules.seconds_to_knock(), INF, "nobody is left to come")
+
+
+func test_one_ignored_who_waits_is_on_the_way_too() -> void:
+	var rules := RunRules.start(ContentDB.load_dir(), 7)
+	assert_true(rules.submit(EnterRegion.new(&"region.feira")))
+	var state := rules.state
+	state.next_knock = RunState.NO_KNOCK
+	state.ignored = state.visitors.keys()[0]
+	state.ignored_due = state.time_of_day + 4 * PassTime.STEPS_PER_SECOND
+	state.ignored_plan = RunState.IGNORED_WINDOW
+	assert_eq(rules.seconds_to_knock(), INF, "a face at the window is no knock")
+	state.ignored_plan = RunState.IGNORED_WAIT
+	assert_almost_eq(rules.seconds_to_knock(), 4.0, 0.01)
+	state.visitors[state.ignored].place = VisitorInstance.LOST
+	assert_eq(rules.seconds_to_knock(), INF)
