@@ -26,6 +26,10 @@ Os corpos dos sete visitantes e do Apresentador (`arte/visitantes/originais/*_tr
 
 A órbita do olho e o braço da carruagem (`arte/enxertos/originais/*_tripo.glb`) foram gerados em 26/12/2026 com a mesma assinatura Pro, e dependem da mesma leitura dos Termos.
 
+## A boca do Tripo Pro (card #218)
+
+A boca no chão da carruagem (`arte/boca/originais/boca_tripo.glb`) foi gerada em 26/12/2026 com a mesma assinatura Pro, e depende da mesma leitura dos Termos.
+
 ## O que vai na tela de créditos do jogo
 
 Toda linha com `credito_exigido` = `sim` (CC BY) precisa aparecer na tela de créditos, com título, autor, link e licença, e dizendo que o som foi alterado. CC0 não exige crédito, mas a linha fica registrada do mesmo jeito.
