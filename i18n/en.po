@@ -143,7 +143,7 @@ msgstr "Someone is walking on the roof."
 msgid "ui.journey.hatch"
 msgstr "They are forcing the hatch, up in the roof. Hold the lid down."
 
-#. Caption of when whoever was left at the door calls from outside, on the next road (card #204). The voice has no words; do not say who it is.
+#. Caption of when whoever was left at the door calls from outside, on the next road (card #204), or whoever knocks unanswered (card #181). The voice has no words; do not say who it is.
 msgid "ui.journey.call"
 msgstr "Someone is calling outside."
 
@@ -1698,6 +1698,26 @@ msgstr "Hang it back"
 msgid "ui.map.too_dark"
 msgstr "Too dark to read."
 
-#. Hint in the corner, at the refuge, until a rope is pulled for the first time.
+#. Help in the corner, at the refuge, for whoever stands still (card #181).
 msgid "ui.use.pull_rope"
 msgstr "Pull the rope by the window to set out"
+
+#. The same help at a crossroads: each window shows a road.
+msgid "ui.help.choose_road"
+msgstr "Pull the rope by the window that shows the road"
+
+#. The same help, with one way ahead.
+msgid "ui.help.move_on"
+msgstr "Pull the rope by the window to move on"
+
+#. The same help, at the last gate.
+msgid "ui.help.return"
+msgstr "Pull the rope by the window to go back"
+
+#. The same help, with someone knocking.
+msgid "ui.help.answer"
+msgstr "Answer whoever knocks, at the door"
+
+#. The same help, with the playbill's piece fallen outside.
+msgid "ui.help.piece"
+msgstr "Hook the page through the hatch, in the roof"

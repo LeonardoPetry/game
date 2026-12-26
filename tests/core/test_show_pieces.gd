@@ -191,6 +191,8 @@ func test_losing_a_prop_does_not_remove_it_from_the_only_stop_that_has_it() -> v
 
 func _at_wheel() -> RunRules:
 	var rules := _at_camp()
+	# Somebody already came to the door: no road owes the first knock.
+	rules.state.facts.record(FactTypes.VISITOR_KNOCKED, 1, {"visitor": &"visitor.mother"})
 	Ride.take(rules, ROADS[1])
 	rules.state.next_knock = RunState.NO_KNOCK
 	rules.state.next_lightning = RunState.NO_LIGHTNING

@@ -66,10 +66,13 @@ func _ready() -> void:
 	scares.hatch_forced.connect(($Interface/JourneyCaption as JourneyCaption).tell_hatch)
 	scares.called.connect(($Interface/JourneyCaption as JourneyCaption).tell_call)
 	_posts.rope_pulled.connect(_carriage.hear_rope)
+	($Interface/StuckHelp as StuckHelp).nudged.connect(_on_nudged)
 	_update_title()
 	($Morning as MorningScreen).again.connect(_on_another_run)
 	if Game.rules == null:
 		_start_run()
+	if _is_new_run():
+		_carriage.first_light.begin()
 
 
 func _start_run() -> void:
@@ -91,6 +94,18 @@ func _on_another_run() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_inside_tree():
 		_update_title()
+
+
+# Nothing happened yet but the rumors it starts with (_start_run).
+func _is_new_run() -> bool:
+	return Game.rules.state.region == &"" and Game.rules.state.facts.entries().all(func(fact: Fact) -> bool: return fact.type == FactTypes.RUMOR_HEARD)
+
+
+# The first two steps of the help are the carriage's; a voice with no words is written too.
+func _on_nudged(goal: StringName, step: int) -> void:
+	_carriage.nudge(goal, step)
+	if goal == StuckHelp.ANSWER and step == 2:
+		($Interface/JourneyCaption as JourneyCaption).tell_call()
 
 
 func _on_map_toggled() -> void:

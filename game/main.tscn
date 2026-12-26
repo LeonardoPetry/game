@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://game/ui/eyepiece.gd" id="10_eyepiece"]
 [ext_resource type="Script" path="res://game/ui/journey_caption.gd" id="11_caption"]
 [ext_resource type="Script" path="res://game/refuge/fire_talk.gd" id="90_fire_talk"]
-[ext_resource type="Script" path="res://game/ui/rope_hint.gd" id="14_rope_hint"]
+[ext_resource type="Script" path="res://game/ui/stuck_help.gd" id="14_stuck_help"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="12_theme"]
 [ext_resource type="PackedScene" path="res://game/ui/pause.tscn" id="13_pause"]
 [ext_resource type="Script" path="res://game/ui/input_prompts.gd" id="15_prompts"]
@@ -175,7 +175,7 @@ theme = ExtResource("12_theme")
 script = ExtResource("90_fire_talk")
 posts = NodePath("../../Posts")
 
-[node name="RopeHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "door")]
+[node name="StuckHelp" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "door")]
 visible = false
 anchors_preset = 2
 anchor_top = 1.0
@@ -187,7 +187,7 @@ offset_bottom = -13.0
 grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("12_theme")
-script = ExtResource("14_rope_hint")
+script = ExtResource("14_stuck_help")
 posts = NodePath("../../Posts")
 door = NodePath("../Door")
 

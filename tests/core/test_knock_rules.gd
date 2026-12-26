@@ -40,6 +40,86 @@ func test_the_first_road_of_the_run_always_brings_someone() -> void:
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK, "the second road is sure too")
 
 
+# On the road itself, and not at its end (card #181): there it is all there is to do.
+func test_the_first_knock_comes_on_the_road_and_the_arrival_brings_no_other() -> void:
+	var rules := _long_first_road()
+	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+	assert_true(rules.on_road())
+	var knocker := rules.visitor_at_door()
+	assert_ne(knocker, &"")
+	# Answered on the road: the stop is quiet.
+	rules.submit(HoldDoor.new(knocker))
+	Ride.arrive(rules)
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK, "a second knock with no road between them")
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_KNOCKED), 1)
+
+
+func test_whoever_knocks_as_the_carriage_arrives_goes_on_knocking() -> void:
+	var rules := _long_first_road()
+	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+	rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+	var knocker := rules.visitor_at_door()
+	Ride.arrive(rules)
+	assert_eq(rules.visitor_at_door(), knocker)
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+	assert_eq(rules.state.facts.count(FactTypes.VISITOR_IGNORED), 0)
+
+
+# The first knock is as sure as before for a run saved halfway through its first road when
+# the arrival still drew it (card #181).
+func test_a_run_saved_on_its_first_road_before_still_gets_the_first_knock() -> void:
+	var rules := _long_first_road()
+	rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+	rules.state.next_knock = RunState.NO_KNOCK
+	Ride.arrive(rules)
+	assert_ne(rules.state.next_knock, RunState.NO_KNOCK)
+
+
+# The siege holds the door: a knock on the way would leave someone at it.
+func test_the_road_to_the_siege_brings_no_first_knock() -> void:
+	var rules := RunRules.start(OldRing.content(), 4)
+	rules.submit(EnterRegion.new(&"region.feira"))
+	rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"
+	rules.submit(TravelRoad.new(&"road.feira.gate_mask_theater"))
+	assert_true(rules.on_road())
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+
+
+# On the road that leads to who brings the page, the arrival has its own knock: one on the
+# way, with nothing to offer, would take its place.
+func test_the_road_to_who_brings_the_page_brings_no_first_knock() -> void:
+	var rules := RunRules.start(OldRing.content(), 4)
+	rules.submit(EnterRegion.new(&"region.feira"))
+	rules.state.regions[&"region.feira"].siege_stop = &""
+	rules.submit(TravelRoad.new(&"road.feira.gate_camp"))
+	assert_true(rules.on_road())
+	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
+
+
+# Only the first knock is answered with the carriage riding (card #181): whoever gets on
+# there is not lost, nor does harm, on the end of the same road.
+func test_whoever_boards_on_the_first_road_is_safe_until_the_next() -> void:
+	for place: StringName in [VisitorInstance.ON_STEP, VisitorInstance.INSIDE]:
+		var rules := _long_first_road()
+		var balance := rules._content.balance()
+		balance.step_loss_chance = 1.0
+		balance.step_loss_most = 1.0
+		balance.mischief_chance = 1.0
+		balance.knock_chance = 0.0
+		balance.knock_chance_most = 0.0
+		rules.submit(TravelRoad.new(ContentFixture.GATE_SIDE))
+		rules.submit(PassTime.new(rules.state.next_knock - rules.state.time_of_day))
+		var guest := rules.visitor_at_door()
+		rules.state.visitors[guest].nature = VisitorInstance.IMPOSTOR
+		assert_true(rules.submit(LetClimb.new(guest) if place == VisitorInstance.ON_STEP else OpenDoor.new(guest)))
+		var harms := func() -> int: return rules.state.facts.count(FactTypes.VISITOR_FLED) + rules.state.facts.count(FactTypes.OIL_TAKEN) + rules.state.facts.count(FactTypes.LANTERN_SNUFFED)
+		Ride.arrive(rules)
+		assert_eq(harms.call(), 0, "%s: harmed on the road they got on" % place)
+		Ride.take(rules, ContentFixture.GATE_SIDE)
+		assert_eq(harms.call(), 1, "%s: nothing to compare with" % place)
+
+
 # Not always the first in id order, as at the refuge's door before #134.
 func test_who_knocks_first_is_drawn_among_all() -> void:
 	var knockers: Dictionary[StringName, bool] = {}
@@ -371,3 +451,13 @@ func test_one_ignored_who_waits_is_on_the_way_too() -> void:
 	assert_almost_eq(rules.seconds_to_knock(), 4.0, 0.01)
 	state.visitors[state.ignored].place = VisitorInstance.LOST
 	assert_eq(rules.seconds_to_knock(), INF)
+
+
+# At the gate with nobody come yet, and a road longer than any knock takes.
+func _long_first_road() -> RunRules:
+	var rules := _first_expedition()
+	rules._content.road(ContentFixture.GATE_SIDE).seconds = 60
+	# A knock drawn at the arrival too would always come.
+	rules._content.balance().knock_chance = 1.0
+	rules._content.balance().knock_chance_most = 1.0
+	return rules

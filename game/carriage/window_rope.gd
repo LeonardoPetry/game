@@ -15,6 +15,9 @@ const PULL := 0.11
 const DOWN_SECONDS := 0.16
 const BACK_SECONDS := 0.7
 const LENGTH := 0.86
+## How far it swings by itself, in radians, and how long each way.
+const SWING := 0.09
+const SWING_SECONDS := 0.45
 const THICK := 0.0085
 ## How long the pick is, up from the knot: the hand goes to the end of it.
 const PICK := 0.5
@@ -25,6 +28,7 @@ const HEMP := Color(0.36, 0.27, 0.19)
 
 var _cord: Node3D
 var _pull: Tween
+var _swing: Tween
 
 
 func _ready() -> void:
@@ -66,6 +70,19 @@ func pull() -> void:
 	_pull = create_tween()
 	_pull.tween_property(_cord, ^"position:y", -PULL, DOWN_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	_pull.tween_property(_cord, ^"position:y", 0.0, BACK_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+
+
+## Swings by itself, this much, for whoever does not know what leads on (card #181).
+func stir(strength: float) -> void:
+	if _swing != null:
+		_swing.kill()
+	_swing = create_tween()
+	for turn: float in [1.0, -0.8, 0.55, -0.3, 0.0]:
+		_swing.tween_property(_cord, ^"rotation:x", SWING * strength * turn, SWING_SECONDS).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+
+
+func stirring() -> bool:
+	return _swing != null and _swing.is_running()
 
 
 func _part(mesh: PrimitiveMesh, size: Vector2, at: Vector3, material: Material) -> MeshInstance3D:

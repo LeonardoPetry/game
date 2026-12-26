@@ -258,6 +258,10 @@ const CREAK_PITCH := 0.55
 const CREAK_DB := 7.0
 const CREAK_GUST := 0.9
 const CREAK_SHAKE := 0.5
+## The creak that helps (card #181) is higher than the one that warns.
+const NUDGE_PITCH := 1.35
+## The hatch, over where the player stands to use it, in metres.
+const HATCH_OVER_SPOT := 0.6
 ## How far each bang of the siege jolts the cabin sideways, in metres.
 const SIEGE_JOLT := 0.012
 ## How far down the lantern in hand goes while the map is open, in metres.
@@ -320,6 +324,9 @@ var _next_dust := 0
 var _refuge_open := false
 var _split: ShaderMaterial
 var _opening := 0.0
+## How the light comes as a run begins (card #181).
+var first_light: FirstLight
+var _caller := LeftOut.new()
 var _hungry := false
 # The visitor the gap and the lantern answer, and the seconds left of their
 # departure when an action sent them away: the portrait still shows them.
@@ -404,6 +411,9 @@ var _pushed := false
 
 func _ready() -> void:
 	$Cabin.add_child(CabinGrafts.new())
+	first_light = FirstLight.new(self, _lantern, $Cabin/Playbill)
+	add_child(first_light)
+	add_child(_caller)
 	($Scares as Scares).omen.creaked.connect(creak)
 	# The glass and the roof would shut the light in: the shadows of the cabin
 	# are the walls', the door's and the bench's, cast by this light. The fist
@@ -447,7 +457,8 @@ func _process(delta: float) -> void:
 	var look := Vector3.ZERO if blackout else FLAME_LOOKS[flame]
 	_carry_the_flame(delta)
 	_flicker.advance(delta, look.z, _stage.pace())
-	_lantern_light.light_energy = _light_energy * look.y * _flicker.light
+	first_light.advance(delta)
+	_lantern_light.light_energy = _light_energy * look.y * _flicker.light * first_light.cabin()
 	_lantern_light.position = _light_place + _flicker.sway
 	# Weaker, it burns redder.
 	_lantern_light.light_color = _light_color.lerp(LOW_LIGHT, clampf((1.0 - _flicker.light) * 1.5, 0.0, 1.0))
@@ -465,8 +476,12 @@ func _process(delta: float) -> void:
 	elif _flame == RunRules.FLAME_OUT:
 		_ambient.ambient_light_energy = lerpf(_ambient.ambient_light_energy, DARK_AMBIENT, 1.0 - exp(-DARK_RATE * delta))
 	else:
-		_ambient.ambient_light_energy = _lit_ambient
+		_ambient.ambient_light_energy = _lit_ambient * first_light.cabin()
 	_knock_on(delta)
+	# One call is enough: the next ones would come from the windows.
+	if _caller.calls > 0 and not _caller.playing:
+		_caller.quiet()
+	_caller.advance(delta, not _at_door)
 
 
 ## The player came to the door's post or left it: the right hand rises toward
@@ -612,6 +627,35 @@ func _aim_visitor_periscope() -> void:
 ## The rope by a side window, pulled there (CabinPosts.rope_pulled).
 func hear_rope(at: Vector3) -> void:
 	_sounds.play(GameSounds.WINDOW_ROPE, _sounds.to_local(at))
+
+
+## Help for whoever does not get on (card #181, game/ui/stuck_help.gd): first the thing that
+## leads on is heard and moves, then the wood creaks there, or whoever waits at the door
+## calls. Both ropes, or it would choose a road. The creak is higher than the one that warns
+## of something coming (creak), and shakes neither the door nor the flame.
+func nudge(goal: StringName, step: int) -> void:
+	match goal:
+		StuckHelp.ANSWER:
+			# The first step is the knock itself, which goes on (_knock_on).
+			var def := Game.content.visitor(Game.rules.visitor_at_door())
+			if step == 2 and def != null and def.voice != null:
+				_caller.send(def.voice, 0)
+		StuckHelp.PIECE:
+			if step == 1:
+				_sounds.play(GameSounds.PAPER, %WindowSpot.position)
+			else:
+				_nudge_creak(%HatchSpot.position + Vector3.UP * HATCH_OVER_SPOT)
+		_:
+			for rope: WindowRope in [$Cabin/LeftRope, $Cabin/RightRope]:
+				rope.stir(float(step))
+				if step == 1:
+					_sounds.play(GameSounds.WINDOW_ROPE, rope.position)
+				else:
+					_nudge_creak(rope.position)
+
+
+func _nudge_creak(at: Vector3) -> void:
+	(_sounds.play(GameSounds.ROOF_LEAN, at) as AudioStreamPlayer3D).pitch_scale = NUDGE_PITCH
 
 
 ## A clap of the Apresentador, this near (GameSounds.clap).

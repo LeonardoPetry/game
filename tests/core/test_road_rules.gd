@@ -125,13 +125,17 @@ func test_the_draws_read_the_light_the_road_was_taken_in() -> void:
 
 func test_a_knock_still_on_its_way_does_not_follow_the_carriage() -> void:
 	var rules := _at_the_gate()
+	rules._content.balance().knock_chance = 1.0
+	rules._content.balance().knock_chance_most = 1.0
+	# Somebody already came to the door: no road owes the first knock.
+	rules.state.facts.record(FactTypes.VISITOR_KNOCKED, 1, {"visitor": &"visitor.a"})
 	rules.state.next_knock = rules.state.time_of_day + 2
 	rules.submit(TravelRoad.new(GATE_NEAR))
 	assert_eq(rules.state.next_knock, RunState.NO_KNOCK)
 	rules.submit(PassTime.new(STEPS - 1))
 	assert_eq(rules.visitor_at_door(), &"")
 	rules.submit(PassTime.new(1))
-	assert_gt(rules.state.next_knock, rules.state.time_of_day, "the arrival brings the first knock")
+	assert_gt(rules.state.next_knock, rules.state.time_of_day, "the arrival brings its own")
 
 
 # A long step crosses the arrival, the knock it brings and whoever answers it

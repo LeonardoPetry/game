@@ -547,6 +547,13 @@ func test_at_the_camp_the_logs_are_seats_and_the_map_waits() -> void:
 	Game.submit(HoldDoor.new(KNOCKER))
 	Game.rules.state.visitors[KNOCKER].place = VisitorInstance.AWAY
 	Game.state_changed.emit()
+	# Still going, they alone would keep the line away.
+	(_main.get_node("Interface/Door") as Control)._process(60.0)
+	# Stuck in the cabin first: the line is on when they step out.
+	var hint := _main.get_node("Interface/StuckHelp") as StuckHelp
+	for step: float in StuckHelp.STEPS:
+		hint.advance(step)
+	assert_true(hint.visible, "nothing to compare with")
 	var walker := _walker()
 	var log_seat := _carriage().get_node("Camp").find_children("LogSeat*", "Area3D", true, false)[0] as Area3D
 	var out := log_seat.global_basis.z
@@ -558,9 +565,8 @@ func test_at_the_camp_the_logs_are_seats_and_the_map_waits() -> void:
 	assert_eq(walker.aimed(), log_seat, "the sight does not find the log")
 	assert_true(_posts().can_use(log_seat))
 	assert_eq(_posts().verb_of(log_seat), "ui.use.sit_log")
-	var hint := _main.get_node("Interface/RopeHint") as RopeHint
-	hint._process(FRAME)
-	assert_false(hint.visible, "the rope's hint over the camp")
+	hint.advance(0.0)
+	assert_false(hint.visible, "the help's line over the camp")
 	assert_true(_posts().use(log_seat))
 	assert_true(walker.seated)
 

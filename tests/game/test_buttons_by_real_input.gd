@@ -182,15 +182,17 @@ func test_the_mouse_leaves_the_question_and_never_answers_it() -> void:
 
 # REGRESSÃO — card #102: once the door was empty nothing said how to go on: only walking was
 # left. Since card #170 it is the rope. Not while a use comes on its own (review of #102,
-# finding 5), and not again once a rope was pulled (card #137).
+# finding 5), once the player is stuck (card #181).
 func test_the_rope_is_told_when_nothing_in_the_cabin_has_a_use() -> void:
-	var hint := _main.get_node("Interface/RopeHint") as RopeHint
+	var hint := _main.get_node("Interface/StuckHelp") as StuckHelp
 	await wait_process_frames(2)
-	assert_false(hint.visible, "the hint shows while someone knocks")
+	assert_eq(hint.goal(), StuckHelp.ANSWER, "the rope is told while someone knocks")
 	Game.submit(IgnoreVisitor.new(KNOCKER))
 	await wait_process_frames(2)
 	assert_false(hint.visible, "the hint shows while the visitor still goes")
 	await _let_the_visitor_go()
+	assert_false(hint.visible, "told before the player is stuck (card #181)")
+	_get_stuck(hint)
 	assert_true(hint.visible, "nothing says how to go on")
 	assert_eq(hint.key_name(), "E")
 	assert_eq(hint.verb_key, "ui.use.pull_rope")
@@ -212,16 +214,9 @@ func test_the_rope_is_told_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_true(_posts().use(_main.get_node("WorldView/World/Carriage/Cabin/LeftRope/Pick") as Area3D))
 	await wait_process_frames(2)
 	assert_eq(Game.rules.current_region(), ContentFixture.REGION)
-	assert_true(hint.learned)
-	hint.learned = false
 	_main.get_node("WorldView/World/Carriage/Stage").call(&"_process", Stage.SET_OUT_SECONDS + 1.0)
 	await wait_process_frames(2)
-	assert_false(_posts().any_post_usable(), "nothing to compare with")
 	assert_false(hint.visible, "how to set out, told to who is already out")
-	hint.learned = true
-	Game.submit(ReturnToRefuge.new())
-	await wait_process_frames(2)
-	assert_false(hint.visible, "told again after a rope was pulled")
 
 
 # REGRESSÃO — card #102: raising the lantern without it in hand was offered
@@ -255,7 +250,9 @@ func test_after_the_talk_sends_the_visitor_in_the_cabin_still_answers() -> void:
 	await wait_process_frames(2)
 	assert_eq(Game.rules.state.post, RunState.WALKING, "the player stayed at an empty door")
 	# What the hint and the rope do from there is test_the_rope_is_told_when_nothing_in_the_cabin_has_a_use.
-	assert_true((_main.get_node("Interface/RopeHint") as Control).visible, "nothing says how to go on")
+	var help := _main.get_node("Interface/StuckHelp") as StuckHelp
+	_get_stuck(help)
+	assert_true(help.visible, "nothing says how to go on")
 
 
 # REGRESSÃO — card #102, review: B is leave_post, so at the hatch with the hook
@@ -531,3 +528,9 @@ func _posts() -> CabinPosts:
 
 func _walker() -> CabinWalker:
 	return _main.get_node("WorldView/World/Carriage/Walker") as CabinWalker
+
+
+# As long without getting on as the line takes to come.
+func _get_stuck(help: StuckHelp) -> void:
+	for step: float in StuckHelp.STEPS:
+		help.advance(step)

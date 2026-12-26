@@ -2412,6 +2412,8 @@ func _travel(road_id: StringName) -> bool:
 		if on_the_way != RunState.NO_KNOCK:
 			state.next_knock = maxi(on_the_way, state.time_of_day + state.road_steps + 1)
 		return true
+	if _brings_the_first_knock(to):
+		_draw_knock(road_id, state.road_lit)
 	_leave_ringmaster_behind(map.entry != null and map.entry.id == to)
 	if graft == ChooseGraft.LAMP:
 		_be_seen()
@@ -2439,7 +2441,8 @@ func _arrive() -> void:
 	var road := _content.road(road_id)
 	if road == null or road.length > 0:
 		_journey(road_id, lit and oil_left() > 0)
-		_draw_knock(road_id, lit and oil_left() > 0 and not _snuffed_this_visit())
+		if not _knock_came_on_the_way():
+			_draw_knock(road_id, lit and oil_left() > 0 and not _snuffed_this_visit())
 	_check_stop_arrival()
 
 
@@ -2504,8 +2507,9 @@ func _journey(road_id: StringName, lit: bool) -> void:
 	var had_oil := oil_left() > 0
 	var on_step := travellers(VisitorInstance.ON_STEP)
 	var inside := travellers(VisitorInstance.INSIDE)
+	var new_here := _boarded_on_this_road()
 	for def: VisitorDef in _content.visitors():
-		if not (on_step.has(def.id) or inside.has(def.id)):
+		if not (on_step.has(def.id) or inside.has(def.id)) or new_here.has(def.id):
 			continue
 		var roll := rng.randf()
 		var which := rng.randf()
@@ -2516,6 +2520,20 @@ func _journey(road_id: StringName, lit: bool) -> void:
 			_record(how, {"visitor": def.id})
 		elif inside.has(def.id) and _harmful(visitor) and balance != null and chance_holds(roll, mischief):
 			_harm(def.id, chance_holds(which, balance.mischief_snuff_share), burning, had_oil)
+
+
+# Who got on since the carriage set off. The first knock comes on the road (card #181), and
+# the first lesson does not punish an answer given seconds before the end of it: they
+# pay from the next road on, as whoever boards at a stop.
+func _boarded_on_this_road() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if entries[i].type == FactTypes.ROAD_TAKEN:
+			break
+		if entries[i].type in [FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED, FactTypes.VISITOR_CLIMBED]:
+			ids.append(StringName(entries[i].args["visitor"]))
+	return ids
 
 
 # Putting out a lantern the road found out does nothing, so that harm takes oil
@@ -2572,6 +2590,29 @@ func _draw_knock(road_id: StringName, lit: bool) -> void:
 		return
 	var seconds := lerpf(balance.knock_delay_least, balance.knock_delay_most, delay)
 	state.next_knock = state.time_of_day + maxi(1, roundi(seconds * PassTime.STEPS_PER_SECOND))
+
+
+# The run's first knock comes on the road itself (card #181), where there is nothing else
+# to do, and not at the stop: whoever is still there at the end of it goes on knocking.
+# But where the arrival has its own say of who comes, the siege or whoever brings a piece
+# of the show, it waits for it as all the others do.
+func _brings_the_first_knock(to: StringName) -> bool:
+	var stop := _stop_at(to)
+	return not _anyone_came() and not _would_besiege(stop) and _unoffered_prop(stop) == null
+
+
+# Whether the road that ends now already brought its knock, or has it still on its way. A
+# run saved on its first road before card #181 has neither, and the arrival brings it.
+func _knock_came_on_the_way() -> bool:
+	if state.next_knock != RunState.NO_KNOCK:
+		return true
+	var came := false
+	var entries := state.facts.entries()
+	for i: int in range(entries.size() - 1, -1, -1):
+		if entries[i].type == FactTypes.ROAD_TAKEN:
+			break
+		came = came or entries[i].type == FactTypes.VISITOR_KNOCKED
+	return came
 
 
 # Whoever knocks is drawn among those out in the world who were not turned away

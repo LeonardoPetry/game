@@ -174,16 +174,6 @@ func test_a_screen_that_goes_stops_the_look() -> void:
 	assert_false(Game.rules.watches_road())
 
 
-# The map's key shows while nothing leads on (card #102): the road to watch,
-# there whenever nobody knocks, would hide it for good.
-func test_the_road_to_watch_does_not_count_as_something_to_do() -> void:
-	assert_true(_posts().usable(RunState.POST_DOOR))
-	assert_false(_posts().any_post_usable())
-	Knocks.everyone(Game.rules)
-	Game.state_changed.emit()
-	assert_true(_posts().any_post_usable())
-
-
 func test_the_lantern_in_hand_goes_down_out_of_the_way_of_the_road() -> void:
 	_posts().use(_carriage().get_node("%LanternPick") as Area3D)
 	_run(0.5)

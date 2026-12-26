@@ -310,11 +310,11 @@ Antes de abrir a PR de qualquer card de código, conferir:
 | Na partida | Na chegada |
 | --- | --- |
 | Quem batia fica para trás, e a multidão, o plano do ignorado e a batida que ainda não caiu acabam | `map_node` vira o destino |
-| O óleo do comprimento é gasto | Grava `road_travelled`, com os argumentos de sempre, antes do resto |
+| O óleo do comprimento é gasto, e a primeira batida da run é sorteada (card #181) | Grava `road_travelled`, com os argumentos de sempre, antes do resto |
 | Grava `road_taken(road, from, lit)` | Quem se perde do estribo e as maldades de quem viaja dentro |
-| | A batida é sorteada, e depois vêm o cerco e as regras de `stop_arrive` |
+| | A batida é sorteada, se a estrada já não trouxe a dela, e depois vêm o cerco e as regras de `stop_arrive` |
 
-- **A batida continua na chegada.** A primeira versão desta seção a sorteava na partida. Ela só muda quando a batida da primeira estrada entrar, agendada à parte.
+- **A batida é sorteada na chegada, menos a primeira da run** (card #181). Enquanto ninguém chegou à porta, ela é sorteada na partida e cai na própria estrada, onde não há mais nada a fazer; a chegada dessa estrada não sorteia outra, e quem está batendo atravessa a chegada e continua batendo. Quem embarca no meio dela não entra nos sorteios da chegada (cair do estribo, maldades): paga a partir da estrada seguinte. Se a estrada leva ao cerco, ou a uma parada onde alguém traz uma peça do espetáculo, a primeira batida também espera a chegada. Um save feito antes disso no meio da primeira estrada não tem batida a caminho, e a chegada a sorteia como antes.
 - **Por que dois fatos:** o mapa lê `road_travelled` como "a carruagem chegou lá", e gravá-lo na partida revelaria o destino antes da hora. O que lê "partiu" (a lanterna que um impostor apagou e volta a queimar) aceita os dois, e assim os saves antigos, que não têm `road_taken`, continuam certos.
 - **O escuro da estrada é o da partida** (`road_lit`), em todos os sorteios dela. Senão, bastaria acender a lanterna no último segundo. Uma lanterna que chega sem óleo conta como escura, seja porque a estrada gastou o resto, seja porque alguém o levou.
 - **A parada aparece antes de se chegar a ela.** `stop_in_view`, `plain_finds_in_view` e `crowd_in_view` são só para a tela mostrar a aproximação. Toda regra pergunta por `current_stop`, que é vazio na estrada.
@@ -450,6 +450,8 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | vigia (quem viaja no banco) / o que ele viu | `lookout` / `sight` |
 | aplauso do Apresentador / uma palma | `applause` / `clap` |
 | espetáculo / peça (do espetáculo) / cartaz | `show` / `show_piece` / `playbill` |
+| ajuda para quem travou / objetivo da ajuda | `stuck_help` / `goal` |
+| a luz do começo da run | `first_light` |
 | bifurcação / ramo (do mapa) | `fork` / `branch` |
 | na estrada / quanto falta para chegar | `on_road` / `road_left` |
 | fome (da carruagem) / alimentar | `hunger` / `feed` |
