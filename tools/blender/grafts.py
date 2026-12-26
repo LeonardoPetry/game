@@ -57,11 +57,6 @@ FINGERS = {"Index": (-0.066, -0.013), "Middle": (-0.020, -0.027), "Ring": (0.025
 THUMB_FROM, THUMB_JOINT = Vector((-0.07, 0.02, 0.19)), Vector((-0.112, 0.045, 0.135))
 
 
-def output_folder():
-    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    return os.path.abspath(args[0]) if args else os.path.join(c.ROOT, "assets", "graphics", "grafts")
-
-
 def triangles(obj):
     return sum(len(face.vertices) - 2 for face in obj.data.polygons)
 
@@ -262,7 +257,7 @@ def write(objs, path, before):
     print(f"MODEL {os.path.basename(path)} tris={before}->{after}")
 
 
-out = output_folder()
+out = os.path.dirname(c.output_path("eye.glb", "grafts"))
 os.makedirs(out, exist_ok=True)
 only = sys.argv[sys.argv.index("--") + 2:] if "--" in sys.argv else []
 for one in (eye, arm):

@@ -13,7 +13,8 @@ extends Node3D
 const EYE := preload("res://assets/graphics/grafts/eye.glb")
 const ARM := preload("res://assets/graphics/grafts/arm.glb")
 ## Clear of the periscope, seen from the middle of the cabin, and over the map's nail.
-const EYE_AT := Vector3(-0.88, 1.5, -0.94)
+## Its back is open: any nearer, a gap shows between it and the planks.
+const EYE_AT := Vector3(-0.88, 1.5, -0.985)
 ## Between the hatch and the door's wall, clear of the rope by the window.
 const ARM_AT := Vector3(0.72, 1.895, -0.2)
 ## How far each lid turns from shut, in radians: the upper goes up, the lower down.
@@ -21,15 +22,18 @@ const LID_OPEN := 0.62
 ## Where it looks when it looks at the road: past the side of the carriage, away from
 ## the player, wherever they stand.
 const ROAD_GAZE := Vector3(-0.62, 0.0, 0.78)
-## Past this the iris would go under the wood.
-const GAZE_REACH := 0.62
+## Past these, aside and down, the pupil would go under the wood: the opening is low,
+## and the player is always below it.
+const GAZE_ASIDE := 0.62
+const GAZE_DOWN := 0.3
 ## How bent the elbow waits, and how much more it folds to put away, in radians.
 const ELBOW_BENT := 1.35
 const ELBOW_FOLDED := 0.95
 const FINGERS: Array[String] = ["Index", "Middle", "Ring", "Little"]
 const KEEP_SECONDS := 2.6
-## The gesture is for who is in the cabin, near enough: with the hook out no one sees it.
-const SEEN_FROM := 4.0
+
+## Whose eyes the gesture waits for.
+var walker: CabinWalker
 
 var _eye: Node3D
 var _ball: Node3D
@@ -99,21 +103,19 @@ func _look(camera: Camera3D, delta: float) -> void:
 	var gaze := ROAD_GAZE
 	if inward and camera != null:
 		gaze = _eye.to_local(camera.global_position) - _ball.position
-	gaze = gaze.normalized()
-	var off := Vector3.BACK.angle_to(gaze)
-	if off > GAZE_REACH:
-		gaze = Vector3.BACK.slerp(gaze, GAZE_REACH / off)
+	var aside := clampf(atan2(gaze.x, gaze.z), -GAZE_ASIDE, GAZE_ASIDE)
+	var up := clampf(atan2(gaze.y, Vector2(gaze.x, gaze.z).length()), -GAZE_DOWN, GAZE_DOWN)
+	gaze = Vector3(sin(aside) * cos(up), sin(up), cos(aside) * cos(up))
 	_gaze = _gaze.slerp(gaze, minf(1.0, delta * 6.0)).normalized()
 	_ball.basis = Basis.looking_at(_gaze, Vector3.UP, true)
 
 
 func _is_seen(camera: Camera3D) -> bool:
-	if camera == null:
+	# Not through the lens of the hook or the periscope, nor from the camp, nor behind a
+	# sheet that covers the view.
+	if walker == null or camera != walker.eyes or walker.outside() or walker.covered:
 		return false
-	var hand := _arm.to_global(Vector3(0.0, -0.25, -0.35))
-	# Over the ceiling is the lens of the hook, or of the periscope.
-	return to_local(camera.global_position).y < ARM_AT.y \
-			and camera.global_position.distance_to(hand) < SEEN_FROM and camera.is_position_in_frustum(hand)
+	return camera.is_position_in_frustum(_arm.to_global(Vector3(0.0, -0.25, -0.35)))
 
 
 # Waiting, it breathes and the fingers move one after the other. Keeping, the hand
@@ -183,3 +185,8 @@ static func _dress(model: Node, material: Material) -> void:
 	for mesh: MeshInstance3D in meshes:
 		mesh.material_override = material
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Keeps the red of the refuge's fire and of the road behind them off the wood.
+		var cover := WorldView.cover_accent(mesh)
+		if mesh.skin != null:
+			cover.skin = mesh.skin
+			cover.skeleton = cover.get_path_to(mesh.get_node(mesh.skeleton))

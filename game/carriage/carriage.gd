@@ -410,7 +410,9 @@ var _pushed := false
 
 
 func _ready() -> void:
-	$Cabin.add_child(CabinGrafts.new())
+	var grafts := CabinGrafts.new()
+	grafts.walker = $Walker as CabinWalker
+	$Cabin.add_child(grafts)
 	first_light = FirstLight.new(self, _lantern, $Cabin/Playbill)
 	add_child(first_light)
 	add_child(_caller)
