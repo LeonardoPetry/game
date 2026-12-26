@@ -182,6 +182,40 @@ func test_a_find_revealed_by_an_action_that_searches_no_stop_is_an_error() -> vo
 	_assert_error(defs, "%s: %s does not search a stop, so it cannot reveal %s" % [STOP, ContentFixture.ASK, DARK])
 
 
+# Card #175: what goes round with the stop is seen from the arrival and taken only
+# in the dark, so nothing else may show it.
+func test_a_find_that_goes_round_needs_a_stop_that_turns_and_no_search() -> void:
+	var defs := ContentFixture.region_with_stop()
+	var entry := _stop(defs).finds[1]
+	entry.turns_in_the_dark = true
+	_assert_error(defs, "%s: %s goes round, and the stop does not turn" % [STOP, DARK])
+	_assert_error(defs, "%s: %s goes round, so it is in plain sight and no search shows it" % [STOP, DARK])
+	_stop(defs).turn_seconds = 12
+	entry.revealed_by.clear()
+	entry.shown_by_lightning = false
+	entry.in_plain_sight = true
+	assert_eq(ContentFixture.db(defs).errors, PackedStringArray())
+
+
+func test_a_find_tied_to_nothing_that_turns_is_an_error() -> void:
+	var defs := _in_3d()
+	var entry := _stop(defs).finds[1]
+	entry.turns_in_the_dark = true
+	entry.tied_to = &"nowhere"
+	_assert_error(defs, "%s: %s is tied to nowhere, and no piece that turns has it" % [STOP, DARK])
+	var carousel := (ContentDB.load_dir().stop(&"stop.feira.carousel") as StopDef).duplicate(true) as StopDef
+	assert_eq(ContentDB.check_stop_model(carousel), PackedStringArray())
+	var mask := carousel.finds.filter(func(found: StopFindDef) -> bool: return found.turns_in_the_dark)[0] as StopFindDef
+	var ring := carousel.model.pieces.filter(func(piece: StopPieceDef) -> bool: return piece.turns)[0] as StopPieceDef
+	# Neither the piece itself nor what stays on the ground goes round.
+	for wrong: StringName in [ring.model.get_state().get_node_name(0), ring.stays[0]]:
+		mask.tied_to = wrong
+		assert_eq(ContentDB.check_stop_model(carousel).size(), 1, "tied to %s" % wrong)
+	mask.tied_to = &"tripo_horse_pale_2"
+	carousel.model.pieces.append(ring)
+	assert_eq(ContentDB.check_stop_model(carousel).size(), 1, "two pieces turn")
+
+
 # Either way the rumor would be a lie in every run.
 func test_a_rumor_of_a_find_that_is_not_at_its_point_is_an_error() -> void:
 	var defs := ContentFixture.region_with_stop()

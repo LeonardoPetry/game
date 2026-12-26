@@ -391,6 +391,10 @@ msgstr "Your hand bleeds and will not stop shaking."
 msgid "ui.stop.hook_lost"
 msgstr "Only a length of rope is left."
 
+#. Stop that turns (card #175): in the lantern's light it stands, with what it carries behind.
+msgid "ui.stop.light_holds"
+msgstr "With the lantern lit, nothing here turns."
+
 #. Door, talk (card #89): the button that starts talking with who knocks.
 msgid "ui.door.talk"
 msgstr "Talk"

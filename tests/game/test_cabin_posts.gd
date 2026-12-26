@@ -130,6 +130,14 @@ func test_the_periscope_looks_at_the_visitor_and_pays_once() -> void:
 	assert_eq(_investigated(), 1, "looking again paid again")
 
 
+# Card #175: the mouse aims the hook.
+func test_the_hatch_keeps_the_cursor_caught() -> void:
+	Game.rules.state.post = RunState.POST_HATCH
+	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_CAPTURED)
+	_posts().covered = true
+	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_VISIBLE)
+
+
 # Card #109: the mouse and W A S D look through the periscope, so its post keeps
 # the cursor caught; the map has the cursor, and the lens under it stays put.
 func test_the_periscope_looks_freely_and_stands_still_under_the_map() -> void:

@@ -444,6 +444,10 @@ msgstr "Sua mão sangra e não para de tremer."
 msgid "ui.stop.hook_lost"
 msgstr "Só sobrou um pedaço de corda."
 
+#. Parada que gira (card #175): com a lanterna acesa ela fica parada, com o que carrega atrás.
+msgid "ui.stop.light_holds"
+msgstr "Com a lanterna acesa, nada aqui gira."
+
 #. Porta, conversa (card #89): o botão que começa a conversa com quem bate.
 msgid "ui.door.talk"
 msgstr "Falar"

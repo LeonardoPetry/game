@@ -1,6 +1,7 @@
 # A camera that turns in place, within limits of its own (card #42): the look
 # actions turn it at a steady speed (the right stick, docs/arquitetura.md,
-# section 11), and at the hook's lens so does the cursor near the window's edges.
+# section 11), and so does the captured mouse where it looks freely, or else the
+# cursor near the window's edges.
 # It was the seated camera of the cabin; since card #88 the player
 # walks (game/carriage/cabin_walker.gd), and these are the cameras the player
 # looks through standing at a post: the stop's periscope
@@ -10,7 +11,7 @@
 # Both periscopes look freely since card #109: the captured mouse turns them, as
 # on foot, and so do W A S D and the left stick, since nobody walks at a post.
 # The edges of the window were hard to aim with (Leonardo's test of 19/12). The
-# hook's lens keeps the cursor, which its throw is made with.
+# hook's lens too since card #175: with the cursor its aim was always late.
 # Left out on purpose: the carriage's sway on the road.
 class_name SeatedCamera
 extends Camera3D

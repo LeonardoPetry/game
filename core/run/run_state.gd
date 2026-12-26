@@ -85,6 +85,9 @@ var facts := FactLog.new()
 var time_of_day: int = 0
 ## The steps spent watching a stop that owes a free flash (card #174).
 var watching_steps: int = 0
+## How far round the stop is, in PassTime steps of StopDef.turn_seconds: 0 is where it
+## rests in the light, with what it carries behind (card #175).
+var turn_steps: int = 0
 ## The Apresentador behind the carriage (card #157).
 var pursuit := Pursuit.new()
 ## The post the player stands at, or WALKING.
@@ -160,6 +163,7 @@ func to_dict() -> Dictionary:
 		"facts": facts.to_array(),
 		"time_of_day": time_of_day,
 		"watching_steps": watching_steps,
+		"turn_steps": turn_steps,
 		"pursuit": pursuit.to_dict(),
 		"post": String(post),
 		"weather": String(weather),
@@ -199,6 +203,7 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.facts = FactLog.from_array(data["facts"])
 	state.time_of_day = int(data["time_of_day"])
 	state.watching_steps = int(data["watching_steps"])
+	state.turn_steps = int(data["turn_steps"])
 	state.pursuit = Pursuit.from_dict(data["pursuit"])
 	state.post = StringName(data["post"])
 	state.weather = StringName(data["weather"])

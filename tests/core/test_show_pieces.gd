@@ -95,6 +95,9 @@ func test_the_three_props_survive_a_save_after_each_catch(siege: StringName = us
 			rules.submit(IgnoreVisitor.new(_wait_for_page(rules)))
 			assert_has(rules.finds_in_plain_sight(), PROPS[0])
 		rules.submit(SearchStop.new(&"investigation.lantern"))
+		if PROPS[i] == &"find.mask":
+			# The carousel stands in the light (card #175).
+			rules.submit(PutOutLantern.new())
 		assert_has(rules.finds_to_hook(), PROPS[i])
 		rules.submit(PullHook.new(PROPS[i], 1.0))
 		if rules.held_by() != &"":

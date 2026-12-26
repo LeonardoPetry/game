@@ -3,7 +3,8 @@
 # painting's space (StopView.Painting): x along it, -z away from the carriage. What
 # the hook and the periscope aim at stays the painting's plane, so the rules of the
 # search do not change: the finds hang on it, where the model has something to
-# hold them (StopFindDef.model_at).
+# hold them (StopFindDef.model_at), but for one tied to the piece that turns (card
+# #175), which goes round with it.
 class_name StopModel
 extends Node3D
 
@@ -14,6 +15,12 @@ const COATS := "res://assets/graphics/stop/models/%s.png"
 ## How a light carried round its place goes (StopLightDef.Burn.ORBIT).
 const ORBIT_REACH := 1.9
 const ORBIT_SECONDS := 18.0
+const CREAK := preload("res://assets/audio/ambience/creak.wav")
+## What rides on the piece that turns (its generated models: the horses) rises and
+## falls this far, in metres, this many times a turn.
+const RIDERS := "tripo_"
+const RISE := 0.09
+const RISES := 3.0
 
 # The materials of the generated models, by the name of their texture.
 static var _coats: Dictionary[String, StandardMaterial3D] = {}
@@ -28,6 +35,12 @@ var _middles: Array[Vector3] = []
 # The glass of the window someone passes behind, or null.
 var _window: StandardMaterial3D
 var _time := 0.0
+# The piece that turns, or null; what turns of it, as [node, where it rests, its
+# phase in the rise or NAN]; the lights that hang on it; and its creak.
+var _ring: Node3D
+var _turning: Array[Array] = []
+var _hung: Array[int] = []
+var _creak: AudioStreamPlayer3D
 
 
 func _init(def: StopModelDef) -> void:
@@ -49,6 +62,37 @@ static func find_model(find: FindDef) -> Node3D:
 		dress(mesh)
 		WorldView.cover_accent(mesh)
 	return model
+
+
+## Whether a piece of it goes round.
+func turns() -> bool:
+	return _ring != null
+
+
+## Turns it this share of a turn from where it rests; speed, from 0 to 1 of the
+## full one, is how loud it creaks.
+func turn(share: float, speed: float) -> void:
+	if _ring == null:
+		return
+	var angle := TAU * share
+	var spin := Transform3D(Basis(Vector3.UP, angle))
+	for entry: Array in _turning:
+		var node: Node3D = entry[0]
+		node.transform = spin * (entry[1] as Transform3D)
+		var phase: float = entry[2]
+		if not is_nan(phase):
+			node.position.y += RISE * (sin(angle * RISES + phase) - sin(phase))
+	for index: int in _hung:
+		_lights[index].position = _ring.position + (_middles[index] - _ring.position).rotated(Vector3.UP, angle)
+	_creak.volume_db = linear_to_db(maxf(speed, 0.001)) - 4.0
+	if _creak.is_inside_tree() and _creak.playing != (speed > 0.02):
+		_creak.playing = speed > 0.02
+
+
+## Where a find tied to the piece that turns is now, in the painting's space.
+func tied(entry: StopFindDef) -> Vector3:
+	var carrier := _ring.get_node(NodePath(entry.tied_to)) as Node3D
+	return _ring.transform * (carrier.transform * entry.tied_at)
 
 
 ## Stands every piece on the road's hills (the ground is level under a stop, see
@@ -101,6 +145,8 @@ func _stand(def: StopPieceDef) -> void:
 	piece.scale = Vector3.ONE * def.size
 	piece.set_meta(&"piece", true)
 	add_child(piece)
+	if def.turns:
+		_set_turning(piece, def.stays)
 	for mesh: MeshInstance3D in RefugeCamp.meshes_of(piece):
 		mesh.layers = RefugeCamp.LAYERS
 		if mesh.name.begins_with("red_"):
@@ -112,6 +158,23 @@ func _stand(def: StopPieceDef) -> void:
 		else:
 			dress(mesh)
 			WorldView.cover_accent(mesh)
+
+
+func _set_turning(piece: Node3D, stays: Array[StringName]) -> void:
+	_ring = piece
+	for node: Node in piece.get_children():
+		if node is Node3D and not stays.has(StringName(node.name)):
+			var phase := node.get_index() * 2.1 if String(node.name).begins_with(RIDERS) else NAN
+			_turning.append([node, (node as Node3D).transform, phase])
+	_creak = AudioStreamPlayer3D.new()
+	_creak.name = "Creak"
+	_creak.stream = CREAK
+	_creak.bus = &"Exterior"
+	_creak.pitch_scale = 0.62
+	_creak.unit_size = 14.0
+	# Never louder than its own volume, however near.
+	_creak.max_db = 0.0
+	piece.add_child(_creak)
 
 
 func _light(def: StopLightDef) -> void:
@@ -130,6 +193,8 @@ func _light(def: StopLightDef) -> void:
 	_energies.append(def.energy)
 	_burns.append(def.burn)
 	_middles.append(light.position)
+	if def.turns:
+		_hung.append(_lights.size() - 1)
 
 
 func _burn(at: Vector3) -> void:

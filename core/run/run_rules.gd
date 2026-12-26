@@ -1169,6 +1169,29 @@ func finds_in_plain_sight() -> Array[StringName]:
 	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return entry.in_plain_sight))
 
 
+## The finds of this stop that go round with it, in id order (card #175).
+func finds_that_turn() -> Array[StringName]:
+	return _ids_of_finds(_finds_here().filter(func(entry: StopFindDef) -> bool: return entry.turns_in_the_dark))
+
+
+## Whether the light keeps something here out of the hook's reach: the player sees
+## it, and the lantern holds the stop still with it behind.
+func light_holds_the_stop() -> bool:
+	return can_search_stop() and lantern_burns() and not finds_that_turn().is_empty()
+
+
+## How many PassTime steps a whole turn of this stop takes, or 0 when it stands.
+func turn_length() -> int:
+	var stop := _stop_here()
+	return stop.turn_seconds * PassTime.STEPS_PER_SECOND if stop != null else 0
+
+
+## How far round this stop is, from 0, at rest, to 1.
+func turn_share() -> float:
+	var whole := turn_length()
+	return float(state.turn_steps % whole) / whole if whole > 0 else 0.0
+
+
 ## Whether searching the stop this way still serves in this visit (docs/hud.md,
 ## rule 2): each search once, and one made blind again when there is light (card
 ## #92). The lantern hangs at the window instead, and may be taken down and
@@ -1234,7 +1257,8 @@ func show_complete() -> bool:
 
 ## The finds the player can throw the hook at now, in id order, once they have
 ## searched the stop in this visit or a lightning lit it: what those showed and
-## what lies in plain sight, since the player sees it under the hook. One of the
+## what lies in plain sight, since the player sees it under the hook. What turns
+## with the stop needs no search, but the dark (card #175). One of the
 ## lightning is among them after the flash, so it is hooked in the dark, from
 ## memory, as is what a search showed before the light went. A search made blind
 ## shows nothing in plain sight either.
@@ -1246,6 +1270,10 @@ func finds_to_hook() -> Array[StringName]:
 			shown.append_array(finds_shown_by(action.id) + finds_in_plain_sight())
 	if lightning_lit_this_visit():
 		shown.append_array(finds_shown_by_lightning() + finds_in_plain_sight())
+	var turning := finds_that_turn()
+	shown = shown.filter(func(id: StringName) -> bool: return not turning.has(id))
+	if not lantern_burns():
+		shown.append_array(turning)
 	for id: StringName in shown:
 		if not ids.has(id):
 			ids.append(id)
@@ -2113,6 +2141,7 @@ func _facts_since(type: StringName) -> Array[Fact]:
 
 func _check_stop_arrival() -> void:
 	state.watching_steps = 0
+	state.turn_steps = 0
 	var stop := _stop_here()
 	if stop == null:
 		return
@@ -2862,8 +2891,20 @@ func _burn_time(steps: int) -> void:
 			_perceived = true
 	state.steps_out += steps
 	state.steps_dark += steps - lit
+	_turn_stop(lit, steps - lit)
 	if flame() != before:
 		_perceived = true
+
+
+# In the light it goes on only until it is back at rest; in the dark, round and
+# round. The light comes first: within a stretch it can only go out.
+func _turn_stop(lit: int, dark: int) -> void:
+	var whole := turn_length()
+	if whole <= 0:
+		return
+	if state.turn_steps > 0:
+		state.turn_steps = state.turn_steps + lit if state.turn_steps + lit < whole else 0
+	state.turn_steps = (state.turn_steps + dark) % whole
 
 
 # What the time reached falls in the order it falls, so a lightning after a

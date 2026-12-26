@@ -13,3 +13,7 @@ enum Red { GLASS, CLOTH, WINDOW }
 @export var turn := 0.0
 @export var size := 1.0
 @export var red := Red.GLASS
+## It goes round its middle as its stop turns (StopDef.turn_seconds), but for these
+## nodes of it, which stay where they lie.
+@export var turns := false
+@export var stays: Array[StringName] = []

@@ -24,3 +24,6 @@ extends Resource
 @export var finds: Array[StopFindDef] = []
 ## A free flash after this many seconds watching. Zero leaves it to the weather.
 @export var flash_after_seconds: int = 0
+## Seconds of a whole turn of the pieces that turn (StopPieceDef.turns), which go round
+## only with the lantern out (card #175). Zero is a stop that stands.
+@export var turn_seconds: int = 0

@@ -25,7 +25,8 @@
 # says which. While the hook flies or comes back nothing gets the player up, and
 # the corner is empty. The corner stands apart from the stop's plaque: at the
 # window a face looks in on the road too (card #98), with no stop to name.
-# A note says what the player feels: the hurt hand, the hook that is gone.
+# A note says what the player feels: the hurt hand, the hook that is gone; or that
+# the light holds still what goes round there (card #175).
 # Walking, nothing shows.
 #
 # In the Feira's siege (card #49) the stop shows the crowd and nothing can be
@@ -51,6 +52,7 @@ const STAND_UP_KEY := "ui.prompt.stand_up"
 const LET_GO_KEY := "ui.stop.let_go"
 const HURT_KEY := "ui.stop.hand_hurt"
 const HOOK_LOST_KEY := "ui.stop.hook_lost"
+const LIGHT_HOLDS_KEY := "ui.stop.light_holds"
 
 @export var view: StopView
 ## The door's plaque, which keeps the screen while it still shows a visitor.
@@ -64,7 +66,7 @@ var _can_throw := false
 # the roof (card #99). &"" for none.
 var _target: StringName = &""
 var _periscope_sees := true
-# The hand hurts or the hook is gone: the note says so.
+# The hand hurts, the hook is gone or the light holds the stop: the note says so.
 var _feels := false
 
 ## The player carries the lantern (game/carriage/posts.gd): only then it can be
@@ -178,8 +180,8 @@ func _refresh() -> void:
 	_can_throw = rules != null and rules.can_throw_hook()
 	_periscope_sees = rules == null or rules.search_sees(StopView.PERISCOPE)
 	if _can_watch:
-		_note.text = HOOK_LOST_KEY if not rules.has_hook() else HURT_KEY
-		_feels = not rules.has_hook() or rules.hand_is_hurt()
+		_note.text = HOOK_LOST_KEY if not rules.has_hook() else HURT_KEY if rules.hand_is_hurt() else LIGHT_HOLDS_KEY
+		_feels = not rules.has_hook() or rules.hand_is_hurt() or rules.light_holds_the_stop()
 		var node := Game.content.map_node(rules.carriage_node())
 		_place.text = node.name_key if node != null else ""
 	_update()

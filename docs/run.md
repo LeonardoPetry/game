@@ -38,7 +38,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 | Ponto | Escolha |
 | --- | --- |
 | As três peças (**Decidido**) | A última página, a corda do pano e a máscara |
-| Onde ficam (**Proposta**, #171) | A página no acampamento, a corda na roda-gigante e a máscara no carrossel. Hoje a máscara está no teatro: ela muda de lugar |
+| Onde ficam (**Proposta**, #171) | A página no acampamento, a corda na roda-gigante e a máscara no carrossel, presa a um cavalo (no código desde o card #175) |
 | Como o jogador sabe o objetivo (**Proposta**, #171) | Um **cartaz do espetáculo** pregado na cabine, com três espaços vazios na forma das peças. Cada peça achada é pendurada ali. Não há tela de objetivo nem menu |
 | Perder uma peça (**Proposta**, #167 e #171) | Ela volta no ramo perigoso da expedição seguinte. A página nunca se perde: fica no acampamento, ao alcance do gancho |
 | Quando o teatro abre (**Proposta**, #171) | Só com as três peças. Nenhum caminho pode deixar a run sem saída, e um teste prova isso |
@@ -159,7 +159,7 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 ### Expedição 3: a virada (#175, #179)
 
-- **A máscara do carrossel só passa no escuro.** Com a lanterna na janela, o carrossel para longe dela. É a única cena que contraria o que o jogo ensinou: até ali, luz e olhar protegem.
+- **A máscara do carrossel só passa no escuro.** Com a lanterna acesa, em qualquer lugar da cabine, o carrossel termina a volta e para com a máscara atrás da coluna, e uma nota diz que nada ali gira na luz (a nota é **Proposta**, no código desde o card #175). No escuro ele roda, uma volta a cada 12 s, e o gancho pega a máscara quando ela passa pela frente. É a única cena que contraria o que o jogo ensinou: até ali, luz e olhar protegem.
 - **O teatro:**
   1. As peças saem do cartaz, uma por vez, e os espaços delas aparecem no palco.
   2. O jogador veste a máscara, lê a última fala e puxa a corda, na mesma disputa do gancho, de costas para a porta.

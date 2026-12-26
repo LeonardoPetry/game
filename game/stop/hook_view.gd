@@ -28,16 +28,20 @@ const HAUL_SECONDS := 0.9
 const BACK_SECONDS := 0.5
 ## How far from the middle of a find, as a share of its height, the aim is worth
 ## nothing. Where the hook begins to catch is the core's to say
-## (BalanceDef.hook_catch_from).
-const AIM_REACH := 1.0
-## How far the hanging hook sways, in radians, with a sound hand and a hurt one.
+## (BalanceDef.hook_catch_from). At 1 a still find was hard and one that moves,
+## impossible (Matheus, 22/12, card #153).
+const AIM_REACH := 2.0
+## How far the hanging hook sways, in radians, with a sound hand and a hurt one,
+## which must miss at times whatever AIM_REACH forgives.
 const SWAY := 0.008
-const HURT_SWAY := 0.035
+const HURT_SWAY := 0.07
 ## Where the rope leaves the hatch and where the hook hangs, from the lens.
 const HATCH := Vector3(0.35, -0.5, -1.2)
 const HANG := 2.5
 const ROPE := Color(0.46, 0.36, 0.25)
 const IRON := Color(0.62, 0.58, 0.52)
+## The hook over something it would catch.
+const READY := Color(1.0, 0.86, 0.55)
 ## Widths and sizes as a share of the distance from the lens, so the rope keeps
 ## its pixels near and far.
 const ROPE_WIDTH := 0.0035
@@ -83,8 +87,9 @@ var _rope := ImmediateMesh.new()
 func _ready() -> void:
 	_lens.actions = AIM_ACTIONS
 	_lens.turn_speed = StopView.PERISCOPE_TURN_SPEED
-	# From the middle on, the farther the cursor the faster the lens follows it.
-	_lens.edge_band = Vector2(0.5, 0.5)
+	# The hand moves the aim itself, as at the periscope: chasing the cursor, it was
+	# always late (card #153).
+	_lens.free_look = true
 	var rope := MeshInstance3D.new()
 	rope.name = "Rope"
 	rope.mesh = _rope
@@ -178,7 +183,11 @@ func _process(delta: float) -> void:
 		Phase.AIM:
 			_aiming_for += delta
 			_lens.sway = sway_at(_aiming_for, _hurt)
+			_measure()
 		Phase.FLY:
+			# A good throw goes to where the find is by now (card #175).
+			if _catches():
+				_landing = _view.find_spot(_target)
 			if _clock >= FLY_SECONDS:
 				_land()
 		Phase.HELD:
@@ -192,20 +201,38 @@ func _process(delta: float) -> void:
 	_draw()
 
 
-# The nearest find the core lets the hook go for, seen or not: one the
-# lightning showed is there in the dark.
 func _throw() -> void:
+	_measure()
+	_enter(Phase.FLY)
+
+
+## Whether a throw now would catch something: the hook lights up to say it.
+func ready_to_catch() -> bool:
+	return phase == Phase.AIM and _catches()
+
+
+func _catches() -> bool:
+	return _target != &"" and _quality >= Game.content.balance().hook_catch_from
+
+
+# What a throw now would be worth, and at which find: the nearest the core lets the
+# hook go for, seen or not, since one the lightning showed is there in the dark.
+func _measure() -> void:
 	_landing = _view.aimed_at(_lens)
 	_quality = 0.0
 	_target = &""
 	var nearest := INF
 	for id: StringName in Game.rules.finds_to_hook():
-		var miss := _view.find_spot(id).distance_to(_landing)
+		var spot := _view.find_spot(id)
+		var at := _view.aimed_at(_lens, spot.z)
+		var miss := spot.distance_to(at)
 		if miss < nearest:
 			nearest = miss
 			_target = id
-			_quality = aim_quality(miss, Game.content.find(id).height)
-	_enter(Phase.FLY)
+			_quality = aim_quality(miss, Game.content.find(id).height) if _view.in_reach(id) else 0.0
+			# A miss falls on the plane of the stop: as deep as what goes round behind
+			# (card #175), it would go through the ground.
+			_landing = at if _catches() else _view.aimed_at(_lens)
 
 
 func _land() -> void:
@@ -388,7 +415,7 @@ func _draw_hook(point: Vector3, hatch: Vector3, eye: Vector3) -> Vector3:
 		var turn := PI * step / 6.0
 		points.append(point + side * (0.4 - 0.4 * cos(turn)) - back * (0.1 + 0.4 * sin(turn)))
 	points.append(point + side * 0.8 + back * 1.1)
-	_ribbon(points, IRON, eye)
+	_ribbon(points, READY if ready_to_catch() else IRON, eye)
 	return points[-1]
 
 

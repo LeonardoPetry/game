@@ -2,8 +2,8 @@
 # postos"; docs/arquitetura.md, section 7): the player walks, aims the sight at
 # the door, the right window, the periscope or the hatch and presses interact,
 # and the camera locks there with the cursor free; leave_post gets them up
-# again. The cursor stays caught at the periscope, where the mouse turns its lens
-# (card #109), and over the road watched from the door (below). Entering and leaving are EnterPost and LeavePost for the core, which
+# again. The cursor stays caught at the periscope and at the hatch, where the mouse
+# turns the lens (cards #109 and #175), and over the road watched from the door (below). Entering and leaving are EnterPost and LeavePost for the core, which
 # keeps the post (section 2); the walking, the eyes and the cursor are this
 # screen's.
 #
@@ -169,11 +169,11 @@ func _process(delta: float) -> void:
 		Input.mouse_mode = mouse_mode_wanted()
 
 
-## The cursor is captured while the player walks and at the periscope, for the
-## mouse to look, and watching the road, where there is nothing to point at. It is
+## The cursor is captured while the player walks, at the periscope and at the hatch,
+## for the mouse to look and to aim the hook, and watching the road, where there is nothing to point at. It is
 ## free at the other posts and under the map.
 func mouse_mode_wanted() -> Input.MouseMode:
-	var looks := post() == RunState.WALKING or post() == RunState.POST_PERISCOPE or _peeking
+	var looks := post() == RunState.WALKING or post() == RunState.POST_PERISCOPE or post() == RunState.POST_HATCH or _peeking
 	return Input.MOUSE_MODE_CAPTURED if watching_scene or (looks and not covered) else Input.MOUSE_MODE_VISIBLE
 
 
