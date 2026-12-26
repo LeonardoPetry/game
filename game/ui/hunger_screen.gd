@@ -2,6 +2,8 @@
 class_name HungerScreen
 extends CenterContainer
 
+signal grafted
+
 const LESSON_SECONDS := 5.0
 
 var _shown: Fact
@@ -10,6 +12,7 @@ var _shown: Fact
 var _person := ""
 var _lesson := 0.0
 var _warning := false
+var _offered_to: RunRules
 
 
 func _ready() -> void:
@@ -36,6 +39,9 @@ func _fit() -> void:
 
 
 func _refresh() -> void:
+	if _offered_to != null and _offered_to != Game.rules:
+		_offered_to = null
+		hide()
 	var due: Fact = Game.rules.hunger if Game.rules != null else null
 	if due == _shown:
 		return
@@ -85,10 +91,31 @@ func _choose() -> void:
 	_draw_meals()
 
 
-func _draw_meals() -> void:
+func offer_grafts() -> void:
+	_offered_to = Game.rules
+	_clear_rows()
+	show()
+	_line(tr("graft.offer"))
+	for token: StringName in ChooseGraft.OPTIONS:
+		_button(tr("graft." + String(token)), _graft.bind(token))
+	(_rows.get_child(1) as Button).grab_focus()
+
+
+func _graft(token: StringName) -> void:
+	if _offered_to == Game.rules and Game.submit(ChooseGraft.new(token)):
+		_offered_to = null
+		hide()
+		grafted.emit()
+
+
+func _clear_rows() -> void:
 	for row: Node in _rows.get_children():
 		_rows.remove_child(row)
 		row.queue_free()
+
+
+func _draw_meals() -> void:
+	_clear_rows()
 	show()
 	var rules := Game.rules
 	var people := rules.at_fire()

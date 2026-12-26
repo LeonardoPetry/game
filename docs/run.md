@@ -138,12 +138,12 @@ A carruagem aceita comida, velas e quem está na fogueira. Ao adiar a decisão e
 - Se o Apresentador já levou alguém nesta expedição, a carruagem sempre aceita um objeto, e há um ao alcance: duas perdas seguidas sem escolha seriam só castigo (#191).
 - Na tela, a porta não fecha, a madeira do chão se abre, e um recrutado diz: "Ela quer uma coisa que foi de alguém".
 
-**Os dois enxertos (Proposta, #164):**
+**Os dois enxertos (#164).** Depois de alimentar a carruagem pela primeira vez, tente partir pelo mapa. Há um lampião e uma luva na soleira. Encaixe um deles ou deixe os dois para trás. A escolha vale para o resto da partida. A oferta na soleira e os valores abaixo são provisórios.
 
 | Enxerto | Vem de | O que faz | O preço |
 | --- | --- | --- | --- |
-| O olho, na parede de trás | Um lampião de alguém | Provoca uma reverência por estrada, sem o jogador olhar | Às vezes, ele olha para o jogador |
-| O braço, na escotilha | Uma luva ou ferramenta | Alcança o que o gancho não alcança | Fica com parte do que pega |
+| O olho, na parede de trás | Um lampião de alguém | Uma reverência automática por travessia com o Apresentador em aproximação e a estrada visível | Em algumas travessias, vira o olhar para dentro |
+| O braço, na escotilha | Uma luva de couro | O periscópio revela uma reserva extra na roda-gigante e outra no carrossel | De cada quatro medidas, bebe uma. A lanterna recebe até três |
 
 O ouvido no teto, o enxerto de uma pessoa e o limite de enxertos ficam para o jogo completo.
 

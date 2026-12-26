@@ -166,6 +166,9 @@ func _place() -> void:
 
 
 func _on_fact(fact: Fact) -> void:
+	if fact.type == FactTypes.ARM_KEPT:
+		_show(tr("graft.kept") % fact.args["amount"])
+		return
 	if fact.type == FactTypes.RUN_ENDED:
 		_waiting.clear()
 	if fact.type == FactTypes.ROAD_TAKEN:

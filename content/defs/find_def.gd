@@ -13,7 +13,8 @@ extends Resource
 @export var cargo_name_key: String
 @export var feeds_carriage := false
 @export var heals_hand := false
-@export var graft := false
+## Only bonus reserves beyond normal reach have a cost. The rest stays accessible.
+@export_range(0, 10) var arm_keeps := 0
 @export var oil_gain := 0
 ## A page offer, available only while carrying this find.
 @export var page_trade: ChoiceDef

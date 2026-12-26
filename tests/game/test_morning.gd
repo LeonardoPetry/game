@@ -37,6 +37,22 @@ func after_each() -> void:
 	get_tree().paused = false
 
 
+func test_graft_is_visible_only_after_the_choice_and_leaves_with_the_run() -> void:
+	Game.start_run(SEED)
+	Game.submit(EnterRegion.new(&"region.feira"))
+	Game.submit(ReturnToRefuge.new())
+	Game.submit(FeedCarriage.new("1", "keepsake"))
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var fittings := main.get_node("WorldView/World/Carriage/Cabin/Grafts") as CabinGrafts
+	assert_null(fittings._eye)
+	assert_true(Game.submit(ChooseGraft.new(ChooseGraft.LAMP)))
+	assert_true(fittings._eye.visible)
+	await _frames(3)
+	Game.start_run(SEED)
+	assert_false(fittings._eye.visible)
+
+
 func test_the_floor_opens_once_and_departure_asks_before_taking_food() -> void:
 	Game.start_run(SEED)
 	var main := (load(MAIN_SCENE) as PackedScene).instantiate()

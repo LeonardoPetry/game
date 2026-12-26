@@ -24,6 +24,7 @@
 extends Control
 
 signal hunger_warning
+signal graft_offered
 
 ## The parchment as the lamps show it, and the ink of what is written on it.
 const PARCHMENT := Color("#a5815f")
@@ -358,6 +359,10 @@ func _on_set_out() -> void:
 			_move(SpendLastNight.new())
 		return
 	if Game.rules == null or _region == &"" or _why_not_set_out() != "" or not _in_sight():
+		return
+	if Game.rules.can_graft():
+		hide()
+		graft_offered.emit()
 		return
 	if WhoGoes.needed() and not _who_goes.visible:
 		_who_goes.open()

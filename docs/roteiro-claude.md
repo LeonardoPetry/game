@@ -120,6 +120,8 @@ Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/u
 
 ### PR 08 · #164, #165 · Olho e braço
 
+Implementada a escolha no mapa, a reverência por travessia e o alcance extra com retenção de óleo. Compare a semente 4 em `tests/core/test_grafts.gd`. Os modelos de `CabinGrafts` são provisórios até a arte de #165. Falta observar em playtest se a virada do olho e a retenção são percebidas sem legenda. A próxima entrega de código é a PR 09.
+
 - **Olho** — associe um lampião pessoal ao enxerto traseiro. Uma vez por travessia elegível, acione a mesma reverência usada na fresta. Não empilhe com a manual. Salve a ativação pela travessia, pois o mesmo caminho pode ser repetido. Às vezes vira o olhar para dentro. Comece pelo efeito visual e meça se o jogador o percebe.
 - **Braço** — uma luva ou ferramenta altera o alcance na escotilha. Marque em dados os alvos extras. A regra valida o alcance e `game/stop/hook_view.gd` o apresenta. Defina uma parcela do ganho como preço, com retorno legível. Nunca retenha peça necessária, único recurso de recuperação ou quantidade maior que a recompensa.
 - **Aceite** — compare três saídas na mesma semente, sem enxerto, com olho e com braço. Mostre um resultado específico que muda em cada caso. Verifique recarga, ativação dupla, estoque cheio e conflito com cerco. Deixe ouvido e enxerto humano para depois do protótipo.

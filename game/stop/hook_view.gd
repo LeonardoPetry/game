@@ -12,8 +12,7 @@
 # It stays closed while the door or the road takes the player away, and waits
 # where it was under the map.
 # Left out on purpose: the art of the hook and the rope, drawn here by script
-# until it is generated; the sounds (game/sound/game_sounds.gd); the grafts that change the gathering,
-# which the prototype does not have.
+# until it is generated; the sounds (game/sound/game_sounds.gd).
 class_name HookView
 extends Node3D
 
@@ -381,6 +380,19 @@ func _draw() -> void:
 	if _catch != null:
 		_catch.global_position = point
 	var tied := point if _torn else _draw_hook(point, hatch, eye)
+	var target := Game.content.find(_target) if _target != &"" and Game.rules.graft == ChooseGraft.GLOVE else null
+	if target != null and target.arm_keeps > 0:
+		# The forearm reaches past the ordinary rope. A second line curls back
+		# to the hatch with its share of the oil on a successful haul.
+		var wrist := hatch.lerp(tied, 0.55)
+		var elbow := hatch.lerp(wrist, 0.45) + _lens.global_basis.x * 0.16
+		for side: int in [-1, 1]:
+			var joint := elbow + _lens.global_basis.x * side * 0.045
+			_ribbon(PackedVector3Array([hatch, joint, wrist]), Color("995332"), eye, 3.0)
+		if phase == Phase.HAUL:
+			var drop := wrist.lerp(hatch, clampf(_clock * 2.0 / HAUL_SECONDS, 0.0, 1.0))
+			_ribbon(PackedVector3Array([drop, drop.lerp(wrist, 0.1)]), READY, eye, 2.0)
+		hatch = wrist
 	_draw_rope(hatch, tied, slack, eye)
 
 
@@ -420,12 +432,12 @@ func _draw_hook(point: Vector3, hatch: Vector3, eye: Vector3) -> Vector3:
 
 
 # A strip that faces the lens, as wide near as far.
-func _ribbon(points: PackedVector3Array, color: Color, eye: Vector3) -> void:
+func _ribbon(points: PackedVector3Array, color: Color, eye: Vector3, width := 1.0) -> void:
 	_rope.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for index: int in points.size():
 		var along := points[mini(index + 1, points.size() - 1)] - points[maxi(index - 1, 0)]
 		var to_eye := eye - points[index]
-		var side := along.cross(to_eye).normalized() * (ROPE_WIDTH * 0.5 * to_eye.length())
+		var side := along.cross(to_eye).normalized() * (ROPE_WIDTH * width * 0.5 * to_eye.length())
 		for edge: Vector3 in [points[index] - side, points[index] + side]:
 			_rope.surface_set_color(color)
 			_rope.surface_add_vertex(edge)

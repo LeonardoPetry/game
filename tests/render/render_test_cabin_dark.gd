@@ -82,6 +82,27 @@ func _leave_oil(points: int) -> void:
 	simulate(_carriage, SETTLE_FRAMES, FRAME)
 
 
+func test_grafts_survive_the_final_palette(token: StringName = use_parameters([ChooseGraft.LAMP, ChooseGraft.GLOVE])) -> void:
+	var walker := _carriage.get_node("Walker") as CabinWalker
+	walker.angles = Vector2(0.11, 0.49) if token == ChooseGraft.LAMP else Vector2(0.54, -1.39)
+	Game.rules.graft = token
+	Game.rules.eye_inward = true
+	Game.state_changed.emit()
+	await wait_process_frames(18)
+	var fittings := _carriage.get_node("Cabin/Grafts") as CabinGrafts
+	var fitted := await _fixture.render(get_tree())
+	if OS.get_environment("CAPTURE_GRAFTS") == "1":
+		fitted.save_png("res://.godot/graft_%s.png" % token)
+	fittings.hide()
+	var bare := await _fixture.render(get_tree())
+	var changed := 0
+	for y: int in fitted.get_height():
+		for x: int in fitted.get_width():
+			if fitted.get_pixel(x, y) != bare.get_pixel(x, y):
+				changed += 1
+	assert_gt(changed, 100, "the fitting disappeared into the wood")
+
+
 func _look(angles: Vector2, lantern_spot := "LanternRest") -> Image:
 	(_carriage.get_node("Walker") as CabinWalker).angles = angles
 	# The eyes turn first: the lantern in hand hangs from them.

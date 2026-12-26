@@ -16,6 +16,16 @@
 [ext_resource type="PackedScene" path="res://assets/graphics/stop/models/ferris_wheel.glb" id="model_ferris_wheel"]
 [ext_resource type="PackedScene" path="res://assets/graphics/stop/models/booth.glb" id="model_booth"]
 
+[ext_resource type="Resource" path="res://content/finds/find_reserve.tres" id="reserve"]
+
+[sub_resource type="Resource" id="Resource_reserve"]
+script = ExtResource("3_entry")
+find = ExtResource("reserve")
+at = Vector2i(286, 225)
+model_at = Vector2(-0.65, 0.26)
+chance = 1.0
+revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
+
 [sub_resource type="Resource" id="Resource_view"]
 script = ExtResource("2_layer")
 texture = ExtResource("5_view")
@@ -97,4 +107,4 @@ layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
 ground_color = Color(0.144, 0.102, 0.079, 1)
 earth_height = 1.3
 model = SubResource("Resource_model")
-finds = Array[ExtResource("3_entry")]([SubResource("Resource_lamp_oil"), SubResource("Resource_food"), SubResource("Resource_rope")])
+finds = Array[ExtResource("3_entry")]([SubResource("Resource_reserve"), SubResource("Resource_lamp_oil"), SubResource("Resource_food"), SubResource("Resource_rope")])

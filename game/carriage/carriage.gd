@@ -391,6 +391,7 @@ var _visitor_aim := Vector2.ZERO
 
 
 func _ready() -> void:
+	$Cabin.add_child(CabinGrafts.new())
 	# The glass and the roof would shut the light in: the shadows of the cabin
 	# are the walls', the door's and the bench's, cast by this light. The fist
 	# too: over the flame, it threw a blot across the ceiling. And the right

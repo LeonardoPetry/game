@@ -541,6 +541,9 @@ static func _is_run(run: Variant) -> bool:
 		if visitors[id]["encounter_from"] >= (facts as Array).size():
 			return false
 	var expedition := 0
+	var graft := &""
+	var crossings := 0
+	var watched := 0
 	var last_bill := 0
 	var hungry := false
 	for fact: Variant in facts:
@@ -567,6 +570,19 @@ static func _is_run(run: Variant) -> bool:
 				if hungry:
 					return false
 				expedition += 1
+			FactTypes.GRAFT_CHOSEN:
+				if graft != &"" or expedition != 1 or hungry or last_bill != 1 or not ChooseGraft.OPTIONS.has(StringName(args["token"])):
+					return false
+				graft = StringName(args["token"])
+			FactTypes.ROAD_TAKEN:
+				crossings += 1
+			FactTypes.EYE_WATCHED:
+				if graft != ChooseGraft.LAMP or watched == crossings or args["crossing"] != str(crossings) or not args["gaze"] in ["inside", "road"]:
+					return false
+				watched = crossings
+			FactTypes.ARM_KEPT:
+				if graft != ChooseGraft.GLOVE or String(args["amount"]).to_int() <= 0:
+					return false
 			FactTypes.HUNGER_DUE:
 				if last_bill == expedition or str(expedition) != args["expedition"]:
 					return false
