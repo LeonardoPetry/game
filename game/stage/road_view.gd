@@ -26,6 +26,8 @@ const LAMP_ENERGY := 6.0
 ## takes to go, in seconds.
 const LEVELS := 16
 const FADE_SECONDS := 2.0
+## Where a crossroads that is not there is.
+const NO_FORK := 100000.0
 const LOST_MASK := preload("res://assets/graphics/stop/models/lost_mask.glb")
 const BANNER_POLE := preload("res://assets/graphics/stop/models/banner_pole.glb")
 ## Between which distances two stalls get a string of flags.
@@ -107,9 +109,10 @@ func slide(traveled: float) -> void:
 		var node: Node3D = thing[0]
 		var z := fposmod(float(thing[1]) - traveled + LOOP * 0.5, LOOP) - LOOP * 0.5
 		node.position.z = z
-		var stands := float(thing[2]) <= 0.0 or not _in_a_clearing(Vector2(float(thing[2]), z))
+		# The strips of grass, along the whole road, have no distance from it and stay.
+		var stands := is_zero_approx(float(thing[2])) or not _in_a_clearing(Vector2(float(thing[2]), z))
 		# A string of flags hangs only while both its ends stand.
-		if thing.size() > 4 and stands and float(thing[2]) > 0.0:
+		if thing.size() > 4 and stands:
 			var end: Vector2 = thing[4]
 			stands = not _in_a_clearing(Vector2(float(thing[2]), z) + end) and not _in_a_clearing(Vector2(float(thing[2]), z) + end * 0.5)
 		thing[3] = stands
@@ -136,6 +139,12 @@ func keep_clear(circles: Array[Array]) -> void:
 		level.resize(LEVELS)
 		_ground.set_shader_parameter(&"levels", level)
 		slide(_traveled)
+
+
+## The ruts that go off both sides of the road, this far along from the carriage (card
+## #168): two crossroads at most, the one ahead and the one behind.
+func cross(forks: PackedFloat32Array) -> void:
+	_ground.set_shader_parameter(&"forks", Vector2(forks[0] if forks.size() > 0 else NO_FORK, forks[1] if forks.size() > 1 else NO_FORK))
 
 
 ## Shows this much of everything under `root`, from 0 to 1, but the covers of the

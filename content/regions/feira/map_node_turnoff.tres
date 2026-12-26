@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MapNodeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://content/defs/map_node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"map_node.feira.turnoff"
+name_key = "map_node.feira.turnoff.name"
+position = Vector2i(204, 236)

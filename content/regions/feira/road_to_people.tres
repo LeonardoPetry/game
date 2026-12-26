@@ -1,8 +1,57 @@
-[gd_resource type="Resource" script_class="RoadDef" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="RoadDef" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://content/defs/road_def.gd" id="1_road"]
+[ext_resource type="Script" path="res://content/defs/stop_model_def.gd" id="model"]
+[ext_resource type="Script" path="res://content/defs/stop_piece_def.gd" id="piece"]
+[ext_resource type="Script" path="res://content/defs/stop_light_def.gd" id="light"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_gate.tres" id="2_from"]
 [ext_resource type="Resource" path="res://content/regions/feira/map_node_people.tres" id="3_to"]
+[ext_resource type="AudioStream" path="res://assets/audio/refuge/fire.wav" id="sound"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/clothesline.glb" id="model_clothesline"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/fire_pit.glb" id="model_fire_pit"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/log_seat_0.glb" id="model_log_seat_0"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/sacks.glb" id="model_sacks"]
+
+[sub_resource type="Resource" id="Resource_piece_0"]
+script = ExtResource("piece")
+model = ExtResource("model_fire_pit")
+at = Vector2(1.5, -8.0)
+turn = 0.3
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_1"]
+script = ExtResource("piece")
+model = ExtResource("model_log_seat_0")
+at = Vector2(2.9, -8.6)
+turn = 0.8
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_2"]
+script = ExtResource("piece")
+model = ExtResource("model_clothesline")
+at = Vector2(-2.4, -10.2)
+turn = 0.2
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_3"]
+script = ExtResource("piece")
+model = ExtResource("model_sacks")
+at = Vector2(-1.6, -7.6)
+turn = 0.9
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_light_0"]
+script = ExtResource("light")
+color = Color(1, 0.62, 0.34, 1)
+energy = 4.4
+reach = 6.0
+at = Vector3(1.5, 0.8, -7.6)
+burn = 0
+
+[sub_resource type="Resource" id="Resource_sign"]
+script = ExtResource("model")
+pieces = Array[ExtResource("piece")]([SubResource("Resource_piece_0"), SubResource("Resource_piece_1"), SubResource("Resource_piece_2"), SubResource("Resource_piece_3")])
+lights = Array[ExtResource("light")]([SubResource("Resource_light_0")])
 
 [resource]
 script = ExtResource("1_road")
@@ -10,5 +59,8 @@ id = &"road.feira.to_people"
 from = ExtResource("2_from")
 to = ExtResource("3_to")
 bend = Vector2i(230, 388)
+length = 1
 seconds = 60
 sure_knock = true
+sign_model = SubResource("Resource_sign")
+sign_sound = ExtResource("sound")

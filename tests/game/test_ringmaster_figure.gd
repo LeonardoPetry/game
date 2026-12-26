@@ -50,6 +50,23 @@ func test_he_is_shown_only_while_the_core_has_him_on_the_road() -> void:
 	assert_false(_figure.visible)
 
 
+# REGRESSÃO — review of #168: the road swung behind the carriage as it turned, and he went
+# on straight behind it, among the fences. At the door he stays at the door.
+func test_he_swings_with_the_road_but_not_at_the_door() -> void:
+	var stage := (load("res://game/stage/stage.tscn") as PackedScene).instantiate() as Node3D
+	add_child_autofree(stage)
+	_figure.stage = stage
+	stage.rotation.y = 0.3
+	Game.rules.state.pursuit.come(300)
+	_let_pass(2.0)
+	var away := Vector2(_figure.position.x, _figure.position.z).length()
+	assert_gt(away, 10.0)
+	assert_almost_eq(atan2(-_figure.position.x, -_figure.position.z), 0.3, 0.05)
+	Game.rules.state.pursuit.come(1)
+	_let_pass(2.0)
+	assert_almost_eq(_figure.position.x, RingmasterFigure.BESIDE, 0.05)
+
+
 # REGRESSÃO — review of #159: the camp takes the road's place at once, and he went on
 # dissolving in it, outside the open door.
 func test_back_at_the_refuge_he_is_gone_at_once() -> void:

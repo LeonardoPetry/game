@@ -59,6 +59,7 @@ func _ready() -> void:
 	scares.walked_above.connect(($Interface/JourneyCaption as JourneyCaption).tell_roof)
 	scares.hatch_forced.connect(($Interface/JourneyCaption as JourneyCaption).tell_hatch)
 	scares.called.connect(($Interface/JourneyCaption as JourneyCaption).tell_call)
+	_posts.rope_pulled.connect(_carriage.hear_rope)
 	_update_title()
 	($Morning as MorningScreen).again.connect(_on_another_run)
 	if Game.rules == null:

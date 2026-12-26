@@ -696,22 +696,29 @@ func _check_turning(stop_def: StopDef, entry: StopFindDef) -> PackedStringArray:
 	return problems
 
 
+## What the pieces and lights of a model have wrong, for the stops and for what the
+## windows show of a road (RoadDef.sign_model); the scenes ask it too.
+static func check_model(owner_id: StringName, model: StopModelDef) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if model.pieces.is_empty():
+		problems.append("%s: its model has no pieces" % owner_id)
+	for index: int in model.pieces.size():
+		if model.pieces[index] == null or model.pieces[index].model == null:
+			problems.append("%s: piece %d of its model is empty" % [owner_id, index])
+	for index: int in model.lights.size():
+		if model.lights[index] == null or model.lights[index].reach <= 0.0:
+			problems.append("%s: light %d of its model lights nothing" % [owner_id, index])
+	return problems
+
+
 ## In 3D (card #184) a missing piece is a hole in the stop, and a find with no
 ## place or no model a flat picture hanging in the air. Public because the scene
 ## asks it too, and shows the painting instead: the game only logs catalog errors.
 static func check_stop_model(stop_def: StopDef) -> PackedStringArray:
-	var problems := PackedStringArray()
 	var model := stop_def.model
-	if model.pieces.is_empty():
-		problems.append("%s: its model has no pieces" % stop_def.id)
-	for index: int in model.pieces.size():
-		if model.pieces[index] == null or model.pieces[index].model == null:
-			problems.append("%s: piece %d of its model is empty" % [stop_def.id, index])
+	var problems := check_model(stop_def.id, model)
 	if model.pieces.filter(func(piece: StopPieceDef) -> bool: return piece != null and piece.turns).size() > 1:
 		problems.append("%s: more than one piece of its model turns" % stop_def.id)
-	for index: int in model.lights.size():
-		if model.lights[index] == null or model.lights[index].reach <= 0.0:
-			problems.append("%s: light %d of its model lights nothing" % [stop_def.id, index])
 	for entry: StopFindDef in stop_def.finds:
 		if entry == null or entry.find == null:
 			continue
@@ -817,6 +824,14 @@ func _check_ways(map: MapDef) -> PackedStringArray:
 			problems.append("%s: no road leaves %s" % [map.id, node.id])
 		elif ways.size() > 2:
 			problems.append("%s: %s forks in more than two" % [map.id, node.id])
+		elif ways.size() == 2:
+			if node.stop != null:
+				problems.append("%s: %s forks at a stop, whose view takes a window" % [map.id, node.id])
+			for road: RoadDef in _distinct(map.roads):
+				if road.from == node and (road.sign_model == null or road.sign_model.lights.is_empty()):
+					problems.append("%s: no window can show %s, which has no lit sign" % [map.id, road.id])
+				elif road.from == node:
+					problems.append_array(check_model(road.id, road.sign_model))
 		if node != map.entry and _comes_round(node.id, map.entry.id, out):
 			problems.append("%s: a way comes back to %s without the entry" % [map.id, node.id])
 		if node != map.entry and not (map.roads.any(func(road: RoadDef) -> bool: return road != null and road.to == node)):

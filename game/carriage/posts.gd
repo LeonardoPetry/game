@@ -77,6 +77,9 @@ const TAKE_LANTERN := &"lantern"
 const HANG_LANTERN := &"lantern_hook"
 const WINDOW_CLOTH := &"window_cloth"
 const LEFT_WINDOW_CLOTH := &"left_window_cloth"
+## The ropes by the side windows (card #168, window_rope.gd).
+const LEFT_ROPE := &"left_rope"
+const RIGHT_ROPE := &"right_rope"
 const BENCH := &"bench"
 ## A log by the refuge's fire (card #97), sat on as the bench is.
 const LOG_SEAT := &"log_seat"
@@ -98,6 +101,8 @@ const USE_VERBS := {
 }
 const COVER_WINDOW_KEY := "ui.use.cover_window"
 const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
+const TURN_HERE_KEY := "ui.use.turn_here"
+const MOVE_ON_KEY := "ui.use.move_on"
 const HOLD_HATCH_KEY := "ui.use.hold_hatch"
 const WATCH_ROAD_KEY := "ui.use.watch_road"
 const ASK_LOOKOUT_KEY := "ui.use.lookout"
@@ -107,6 +112,8 @@ const LOOK_AFTER := 0.6
 
 ## The player talks to this one at the refuge's fire (game/refuge/fire_talk.gd).
 signal talked(visitor_id: StringName)
+## The player pulled the rope by a window, here (card #168).
+signal rope_pulled(at: Vector3)
 
 @export var carriage: Node3D
 @export var walker: CabinWalker
@@ -253,6 +260,12 @@ func use(pick: Area3D) -> bool:
 		WINDOW_CLOTH, LEFT_WINDOW_CLOTH:
 			var left := _use_of(pick) == LEFT_WINDOW_CLOTH
 			return Game.submit(UncoverWindow.new(left) if _cloth_is_down(left) else CoverWindow.new(left))
+		LEFT_ROPE, RIGHT_ROPE:
+			if not Game.submit(TravelRoad.new(Game.rules.way_by(_use_of(pick) == LEFT_ROPE))):
+				return false
+			(pick.get_parent() as WindowRope).pull()
+			rope_pulled.emit(pick.global_position)
+			return true
 		BENCH, LOG_SEAT:
 			walker.sit_on(pick)
 			return true
@@ -269,6 +282,8 @@ func verb_of(pick: Area3D) -> String:
 	var use_of := _use_of(pick)
 	if use_of == WINDOW_CLOTH or use_of == LEFT_WINDOW_CLOTH:
 		return UNCOVER_WINDOW_KEY if _cloth_is_down(use_of == LEFT_WINDOW_CLOTH) else COVER_WINDOW_KEY
+	if use_of == LEFT_ROPE or use_of == RIGHT_ROPE:
+		return MOVE_ON_KEY if Game.rules.way_by(true) == Game.rules.way_by(false) else TURN_HERE_KEY
 	if use_of == RunState.POST_DOOR and not door.call(&"can_go_to_door"):
 		return WATCH_ROAD_KEY
 	if _hatch_is_forced(pick):
@@ -292,6 +307,9 @@ func can_use(pick: Area3D) -> bool:
 			return lantern_in_hand()
 		WINDOW_CLOTH, LEFT_WINDOW_CLOTH:
 			return Game.rules != null
+		LEFT_ROPE, RIGHT_ROPE:
+			return not walker.seated and Game.rules != null and not Game.rules.ringmaster_waits() and not Game.rules.run_ended() \
+					and Game.rules.way_by(_use_of(pick) == LEFT_ROPE) != &""
 		BENCH, LOG_SEAT:
 			return not walker.seated
 		TALK:

@@ -1844,3 +1844,14 @@ msgstr "Encruzilhada"
 #. Mapa: na última saída, a carruagem não parte sem a peça que ficou aqui.
 msgid "ui.map.piece_holds"
 msgstr "A carruagem não anda. Falta uma peça aqui."
+
+msgid "map_node.feira.turnoff.name"
+msgstr "Desvio"
+
+#. Mira na corda ao lado de uma janela, na encruzilhada.
+msgid "ui.use.turn_here"
+msgstr "Virar para este lado"
+
+#. Mira na corda ao lado de uma janela, com um caminho só.
+msgid "ui.use.move_on"
+msgstr "Seguir viagem"

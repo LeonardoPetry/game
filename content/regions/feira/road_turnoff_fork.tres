@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="RoadDef" load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://content/defs/road_def.gd" id="1_road"]
+[ext_resource type="Script" path="res://content/defs/stop_model_def.gd" id="model"]
+[ext_resource type="Script" path="res://content/defs/stop_piece_def.gd" id="piece"]
+[ext_resource type="Script" path="res://content/defs/stop_light_def.gd" id="light"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_turnoff.tres" id="2_from"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_fork.tres" id="3_to"]
+[ext_resource type="PackedScene" path="res://assets/graphics/stop/models/banner_pole.glb" id="model_banner_pole"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/bunting.glb" id="model_bunting"]
+[ext_resource type="PackedScene" path="res://assets/graphics/stop/models/lost_mask.glb" id="model_lost_mask"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/stump.glb" id="model_stump"]
+
+[sub_resource type="Resource" id="Resource_piece_0"]
+script = ExtResource("piece")
+model = ExtResource("model_bunting")
+at = Vector2(0.0, -10.0)
+turn = 0.2
+size = 1.0
+red = 1
+
+[sub_resource type="Resource" id="Resource_piece_1"]
+script = ExtResource("piece")
+model = ExtResource("model_banner_pole")
+at = Vector2(2.0, -7.8)
+turn = 0.2
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_2"]
+script = ExtResource("piece")
+model = ExtResource("model_stump")
+at = Vector2(-1.6, -7.2)
+turn = 0.7
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_3"]
+script = ExtResource("piece")
+model = ExtResource("model_lost_mask")
+at = Vector2(-1.6, -7.0)
+turn = 0.4
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_light_0"]
+script = ExtResource("light")
+color = Color(1, 0.62, 0.34, 1)
+energy = 3.0
+reach = 5.0
+at = Vector3(-1.0, 1.6, -6.4)
+burn = 2
+
+[sub_resource type="Resource" id="Resource_sign"]
+script = ExtResource("model")
+pieces = Array[ExtResource("piece")]([SubResource("Resource_piece_0"), SubResource("Resource_piece_1"), SubResource("Resource_piece_2"), SubResource("Resource_piece_3")])
+lights = Array[ExtResource("light")]([SubResource("Resource_light_0")])
+
+[resource]
+script = ExtResource("1_road")
+id = &"road.feira.turnoff_fork"
+from = ExtResource("2_from")
+to = ExtResource("3_to")
+bend = Vector2i(270, 190)
+length = 0
+seconds = 15
+sign_model = SubResource("Resource_sign")

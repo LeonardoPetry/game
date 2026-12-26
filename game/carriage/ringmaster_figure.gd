@@ -148,6 +148,10 @@ func show_at(seconds: float, bowing: bool, ground_speed: float, delta: float) ->
 		_stride += delta * lerpf(STRIDE_RATE, STRIDE_RATE_RIDING, clampf(ground_speed / Stage.TOP_SPEED, 0.0, 1.0))
 	position = Vector3(BESIDE, Stage.GROUND_HEIGHT, -AT_DOOR - _seconds * METRES_PER_SECOND - _left)
 	var far := clampf(-position.z / FAR, 0.0, 1.0)
+	# He is on the road, which swings behind as the carriage turns (crossroads_view.gd);
+	# but not at the door, which he holds.
+	if stage != null:
+		position = position.rotated(Vector3.UP, stage.rotation.y * smoothstep(3.0, 10.0, -position.z))
 	_paint.set_shader_parameter(&"tone", NEAR_TONE.lerp(Color.BLACK, far))
 	_paint.set_shader_parameter(&"fog", FOG * FOG_SHARE * far)
 	_paint.set_shader_parameter(&"presence", _presence)

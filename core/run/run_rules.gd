@@ -1152,6 +1152,36 @@ func road_to(node_id: StringName) -> StringName:
 	return &""
 
 
+## The road the rope by this side window takes (card #168): at a crossroads the one that
+## window shows, and with only one way ahead, that one by either. &"" when none is open.
+func way_by(left: bool) -> StringName:
+	var open: Array[StringName] = []
+	var map := _map_of(state.region)
+	if map != null:
+		for road: RoadDef in map.roads:
+			if road != null and _far_end(road) != &"":
+				open.append(road.id)
+	if open.is_empty():
+		return &""
+	return open[0] if left else open[mini(1, open.size() - 1)]
+
+
+## The two roads that leave this point of the map, as the windows show them, the left one
+## first: the order the map lists them in, so a run loaded there finds them on the same
+## sides. None where there is no choice, nor at a point the expedition already left.
+func crossroads_at(node_id: StringName) -> Array[StringName]:
+	var sides: Array[StringName] = []
+	var map := _map_of(state.region)
+	if map == null or not map.forward_only or _left_in_this_trip(node_id):
+		return sides
+	for road: RoadDef in map.roads:
+		if road != null and road.from != null and road.from.id == node_id:
+			sides.append(road.id)
+	if sides.size() != 2:
+		sides.clear()
+	return sides
+
+
 # Where this road of the map takes the carriage from where it stands, or &"" when it
 # cannot take it: forward only, where the map goes only forward, and never from a point
 # already left in this expedition (card #167).

@@ -316,6 +316,41 @@ func test_the_left_cloth_follows_a_run_loaded_or_swapped_in() -> void:
 	assert_eq(left.get(&"shown"), 0.0, "the cloth of the run before stayed down")
 
 
+# Card #168: the sight, the verb, the key and the pull, on the real content. A second pull
+# on the way does nothing.
+func test_the_rope_by_each_window_takes_its_road() -> void:
+	for left: bool in [true, false]:
+		_main.queue_free()
+		Game.content = _saved_content
+		Game.start_run(SEED)
+		Game.submit(EnterRegion.new(&"region.feira"))
+		_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+		add_child_autofree(_main)
+		_posts().drives_mouse = false
+		watch_signals(_posts())
+		var rope := _carriage().get_node("Cabin/LeftRope" if left else "Cabin/RightRope") as WindowRope
+		_aim_at(rope.global_position + Vector3(0.0, -0.35, 0.0), 0.35 * signf(rope.position.x))
+		await wait_physics_frames(2)
+		assert_eq(_walker().aimed(), rope.get_node("Pick"), "the sight misses the rope")
+		assert_true(_posts().can_use(_walker().aimed()))
+		assert_eq(_posts().verb_of(_walker().aimed()), "ui.use.turn_here")
+		_posts()._unhandled_input(_interact())
+		assert_eq(Game.rules.state.road, &"road.feira.to_wreck" if left else &"road.feira.to_people")
+		assert_signal_emit_count(_posts(), "rope_pulled", 1)
+		assert_false(_posts().can_use(rope.get_node("Pick")), "still to be pulled on the way")
+		_posts()._unhandled_input(_interact())
+		assert_signal_emit_count(_posts(), "rope_pulled", 1)
+		Ride.arrive(Game)
+		assert_eq(_posts().verb_of(rope.get_node("Pick")), "ui.use.move_on", "one way ahead")
+
+
+func test_the_ropes_do_nothing_with_no_road() -> void:
+	Game.start_run(SEED)
+	assert_eq(Game.rules.current_region(), &"")
+	for path: String in ["Cabin/LeftRope/Pick", "Cabin/RightRope/Pick"]:
+		assert_false(_posts().can_use(_carriage().get_node(path) as Area3D))
+
+
 func _play_with_the_cloth(path: String, is_covered: Callable) -> void:
 	var cloth := _carriage().get_node(path) as Node3D
 	var sheet := cloth.get_node("Sheet") as MeshInstance3D

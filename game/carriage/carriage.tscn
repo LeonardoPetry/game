@@ -35,6 +35,8 @@
 [ext_resource type="Script" path="res://game/scares/scares.gd" id="207_scares"]
 [ext_resource type="Script" path="res://game/sound/chase_music.gd" id="185_chase"]
 [ext_resource type="Script" path="res://game/carriage/ringmaster_figure.gd" id="159_ringmaster"]
+[ext_resource type="Script" path="res://game/carriage/window_rope.gd" id="168_rope"]
+[ext_resource type="Script" path="res://game/stage/crossroads_view.gd" id="168_crossroads"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -489,6 +491,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.135, 1.49, 0.175)
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.135, 1.49, 0.175)
 left = true
 
+[node name="RightRope" type="Node3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.09, 1.56, -0.24)
+script = ExtResource("168_rope")
+
+[node name="LeftRope" type="Node3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.09, 1.56, -0.24)
+script = ExtResource("168_rope")
+left = true
+
 [node name="WindowSpot" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true
 transform = Transform3D(0.559193, -0.07946, -0.82522, 0, 0.995396, -0.0958457, 0.829038, 0.0535962, 0.556619, 1.0, 1.2, 0.42)
@@ -585,6 +596,10 @@ lantern = NodePath("../Cabin/Lantern/LanternLight")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0.7)
 stage = NodePath("../Stage")
 seat = NodePath("../Walker/Eyes")
+
+[node name="CrossroadsView" type="Node3D" parent="." node_paths=PackedStringArray("stage")]
+script = ExtResource("168_crossroads")
+stage = NodePath("../Stage")
 
 [node name="Ambience" parent="." instance=ExtResource("16_ambience")]
 
