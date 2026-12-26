@@ -102,6 +102,33 @@ func test_the_sill_never_catches_the_player() -> void:
 			assert_true(_walker.position.z > -0.6 if inward else _walker.position.z < -2.4, "caught at %s, %s" % [_walker.position, "going in" if inward else "going out"])
 
 
+# By the keys themselves, as the player does it.
+func test_the_keys_go_down_choose_knock_and_answer() -> void:
+	_walker.position = Vector3(0.0, 0.0, -0.45)
+	_walker.angles = Vector2.ZERO
+	_walker.place_eyes(0.0)
+	await wait_physics_frames(3)
+	assert_eq(_trial.call(&"_use_in_sight"), Trial.GO_DOWN)
+	_press(KEY_E)
+	assert_eq(_trial.part, Trial.Part.CHOOSING)
+	await wait_process_frames(2)
+	_press(KEY_E)
+	assert_eq(_trial.part, Trial.Part.OUT)
+	assert_false(_walker.covered, "the player cannot walk after choosing")
+	_trial.set_process(false)
+	_trial.keeper.harsh = true
+	_walker.position = Vector3(0.0, WreckYard.GROUND + 0.4, -2.0)
+	_trial.call(&"_shut_the_door")
+	_walker.angles = Vector2(0.0, PI)
+	_walker.place_eyes(0.0)
+	await wait_physics_frames(3)
+	_press(KEY_E)
+	assert_eq(_trial.part, Trial.Part.KNOCKING)
+	assert_eq(_trial.keeper.step, DoorKeeper.Step.QUESTION)
+	_press([KEY_1, KEY_2, KEY_3][_trial.keeper.right_answer()])
+	assert_eq(_trial.keeper.step, DoorKeeper.Step.LIGHT)
+
+
 func test_the_betrayal_never_ends_the_run_and_takes_the_best_find() -> void:
 	await _go_down(false, true)
 	_trial.bag.assign(["ui.trial.find.food", "ui.trial.find.page"])
@@ -181,3 +208,13 @@ func _stand_at(index: int) -> bool:
 func _run(seconds: float) -> void:
 	for frame: int in ceili(seconds / FRAME):
 		_trial._process(FRAME)
+
+
+func _press(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()

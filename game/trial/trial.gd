@@ -476,9 +476,7 @@ func _input(event: InputEvent) -> void:
 			if get_tree().current_scene == self:
 				get_tree().reload_current_scene.call_deferred()
 		return
-	if event.is_action_pressed(&"map_toggle"):
-		_take(event)
-	elif part == Part.CHOOSING:
+	if part == Part.CHOOSING:
 		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"leave_post"):
 			_take(event)
 			_choice.hide()
