@@ -70,10 +70,10 @@ func _ready() -> void:
 	window = WindowSpy.new(walker)
 	add_child(window)
 	add_child(lens)
-	window.came.connect(func() -> void: _last = WINDOW)
+	window.came.connect(_on_came)
 	window.seen.connect(frighten)
 	window.tapped.connect(_on_tapped)
-	lens.seen.connect(frighten)
+	lens.seen.connect(_on_face)
 
 
 func _process(delta: float) -> void:
@@ -92,7 +92,6 @@ func advance(seconds: float) -> void:
 	_follow_the_road()
 	if planned == WINDOW and allowed and rest <= 0.0 and _rules.road_progress() >= _when:
 		planned = NONE
-		_told_of_taps = false
 		window.send(_someone_outside())
 	window.advance(seconds, allowed and _rules.on_road())
 	_watch_the_lens(allowed)
@@ -152,6 +151,9 @@ func _follow_the_road() -> void:
 	_riding = true
 	_road = _roads()
 	planned = kind_on(_rules.state.run_seed, _road, _last)
+	# With a single kind, a quiet road is what parts two of it.
+	if planned == NONE and KINDS.size() == 1:
+		_last = NONE
 	# Another number than the kind's, or it would say which comes.
 	_when = _rng_of(_rules.state.run_seed, -_road).randf_range(WHEN.x, WHEN.y)
 
@@ -161,9 +163,9 @@ func _watch_the_lens(allowed: bool) -> void:
 	if not view.periscope_up or not allowed:
 		lens.quiet()
 		return
-	if _lens_spent or rest > 0.0 or _road < _lens_road:
+	# Unlit, the eyepiece is black: the breath would be caught at nothing.
+	if _lens_spent or rest > 0.0 or _road < _lens_road or not _rules.search_sees(StopView.PERISCOPE):
 		return
-	_lens_spent = true
 	lens.meet(_someone_outside(), view.get_viewport().get_camera_3d())
 
 
@@ -172,12 +174,14 @@ func _allowed() -> bool:
 	return _rules.state.region != &"" and not nerves.at_door() and not _rules.siege_active() and not _rules.ringmaster_waits() and not walker.covered
 
 
+# Of whoever was turned away and hides on the roof the player knows nothing: they spy
+# as if they had left, or another face would say where they are.
 func _someone_outside() -> StringName:
 	var facts := _rules.state.facts.entries()
 	for index: int in range(facts.size() - 1, -1, -1):
 		if RunRules.TURNED_AWAY.has(facts[index].type):
 			var turned := StringName(facts[index].args["visitor"])
-			if _is_outside(turned):
+			if _is_outside(turned) or _rules.state.visitors[turned].place == VisitorInstance.ON_ROOF and BenchRiders.body_of(turned) != null:
 				return turned
 	var strangers := _rules.state.visitors.keys().filter(_is_outside)
 	strangers.sort()
@@ -196,6 +200,16 @@ static func _rng_of(run_seed: int, road: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([&"scares", run_seed, road])
 	return rng
+
+
+func _on_came() -> void:
+	_last = WINDOW
+	_told_of_taps = false
+
+
+func _on_face() -> void:
+	_lens_spent = true
+	frighten()
 
 
 func _on_tapped(left: bool, at: Vector3) -> void:

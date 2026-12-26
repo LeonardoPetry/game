@@ -116,6 +116,59 @@ func test_the_plan_is_made_as_a_road_begins() -> void:
 		assert_eq(_scares.planned, Scares.NONE)
 
 
+# With the kinds the game has, not made-up ones: with only one, it came once a run.
+func test_the_window_has_more_than_one_in_a_run() -> void:
+	var came: Array[int] = []
+	for road: int in range(1, 15):
+		_ride()
+		_scares.advance(STEP)
+		if _scares.planned == Scares.WINDOW:
+			came.append(road)
+			_spy.came.emit()
+		Game.submit(PassTime.new(Game.rules.state.road_left))
+		_quiet_outside()
+		_scares.advance(STEP)
+	assert_gt(came.size(), 1)
+	for index: int in range(1, came.size()):
+		assert_gt(came[index] - came[index - 1], 1, "a quiet road between two of the same")
+
+
+# From near, a window past the angle may still have an edge on screen.
+func test_nobody_comes_while_an_edge_of_the_window_is_on_screen() -> void:
+	_ride()
+	assert_true(Game.submit(CoverWindow.new()), "only the left one is open")
+	_walker.global_position = Vector3(-0.62, 0.0, 0.175)
+	_walker.place_eyes(0.0)
+	var eyes := _walker.eyes.global_position
+	_walker.angles = Vector2(0.0, PI * 0.5 - deg_to_rad(68.0))
+	_walker.place_eyes(0.0)
+	var edge := _scares.to_global(Vector3(-WindowSpy.OPENING.x, eyes.y, WindowSpy.OPENING.z - WindowSpy.OPENING_HALF.x))
+	assert_gt(_spy._angle_to(WindowSpy._mirrored(WindowSpy.OPENING, true)), WindowSpy.UNSEEN_BEYOND)
+	assert_true(_walker.eyes.is_position_in_frustum(edge))
+	_spy.send(TURNED)
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.WAITING)
+
+
+# The bones it moves are named alike in every body.
+func test_everyone_with_a_body_can_spy() -> void:
+	_ride()
+	_scares.advance(0.0)
+	var bodies := 0
+	for def: VisitorDef in Game.content.visitors():
+		if BenchRiders.body_of(def.id) == null:
+			continue
+		bodies += 1
+		_scares.planned = Scares.NONE
+		_face(WindowSpy.OPENING)
+		_spy.send(def.id)
+		_scares.advance(STEP)
+		assert_eq(_spy.doing, Doing.SPYING, def.id)
+		_the_body_is_outside()
+		_spy.quiet()
+	assert_gt(bodies, 1)
+
+
 func test_they_come_while_the_player_looks_away_and_slip_away_when_seen() -> void:
 	watch_signals(_spy)
 	_ride()
@@ -148,11 +201,23 @@ func test_they_come_while_the_player_looks_away_and_slip_away_when_seen() -> voi
 func test_someone_at_the_door_sends_them_off_until_later() -> void:
 	_ride()
 	_send()
-	Game.rules.state.visitors[&"visitor.mother"].place = VisitorInstance.OUTSIDE
+	_scares.nerves.advance(STEP)
+	Game.rules.state.next_knock = Game.rules.state.time_of_day + 1
+	Game.submit(PassTime.new(2))
+	var knocker := Game.rules.visitor_at_door()
+	assert_ne(knocker, &"")
 	_scares.nerves.advance(STEP)
 	_scares.advance(STEP)
 	assert_eq(_spy.doing, Doing.WAITING)
 	assert_null(_spy._body)
+	assert_true(Game.submit(IgnoreVisitor.new(knocker)))
+	_quiet_outside()
+	_scares.nerves.advance(STEP)
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.WAITING, "whoever leaves is still in sight")
+	_scares.nerves.advance(30.0)
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.SPYING)
 
 
 func test_nobody_comes_with_the_map_open() -> void:
@@ -202,6 +267,15 @@ func test_the_last_one_turned_away_is_who_spies_and_never_one_aboard_or_lost() -
 	assert_eq(_spy.doing, Doing.NOTHING)
 
 
+# The player does not know of whoever climbed onto the roof (docs/arquitetura.md,
+# section 3): another face at the window would tell them.
+func test_whoever_hides_on_the_roof_spies_as_if_they_did_not() -> void:
+	for id: StringName in [&"visitor.mother", TURNED]:
+		Game.rules.state.facts.record(FactTypes.VISITOR_IGNORED, 0, {"visitor": id})
+	Game.rules.state.visitors[TURNED].place = VisitorInstance.ON_ROOF
+	assert_eq(_scares._someone_outside(), TURNED)
+
+
 # A human and an impostor must spy the same: nothing may ask who they are.
 func test_the_nature_changes_nothing() -> void:
 	var asked := {}
@@ -223,6 +297,13 @@ func test_ignored_they_tap_and_the_caption_says_so_once() -> void:
 		_scares.advance(STEP)
 	assert_eq(heard.count(GameSounds.SIEGE_HAND), 2)
 	assert_eq(told, [true] as Array[bool])
+	# Sent off by the cloth, they come at the other window: that is news.
+	assert_true(Game.submit(CoverWindow.new(true)))
+	_scares.advance(STEP)
+	_face(Vector3(-1.225, 1.15, 0.175))
+	for step: int in int((WindowSpy.TAPS_AFTER + 0.5) / STEP):
+		_scares.advance(STEP)
+	assert_eq(told, [true, false] as Array[bool])
 
 
 func test_after_a_fright_the_next_waits() -> void:
@@ -261,6 +342,35 @@ func test_the_lens_has_a_face_once_a_run() -> void:
 	_scares.rest = 0.0
 	_scares.advance(STEP)
 	assert_eq(_scares.lens.doing, LensFace.Doing.NOTHING, "never again")
+
+
+func test_the_lens_brought_down_before_the_face_keeps_it_for_later() -> void:
+	_at_the_lens()
+	_scares._road = _scares._lens_road
+	_scares.advance(LensFace.CLEAR_FOR * 0.5)
+	assert_eq(_scares.lens.doing, LensFace.Doing.CLEAR)
+	_scares.view.lower_periscope()
+	_scares.advance(STEP)
+	assert_false(_scares._lens_spent, "the player saw nobody")
+
+
+# Unlit, the eyepiece is all black (game/stop/stop.gd).
+func test_a_dark_lens_has_nobody() -> void:
+	assert_true(Game.submit(PutOutLantern.new()))
+	# After it: the view, which stands at no stop here, brings it down on a new state.
+	_at_the_lens()
+	_scares._road = _scares._lens_road
+	assert_false(Game.rules.search_sees(StopView.PERISCOPE))
+	assert_true(_scares.view.periscope_up)
+	assert_true(_scares._allowed())
+	assert_eq(_scares.rest, 0.0)
+	_scares.advance(LensFace.CLEAR_FOR + STEP)
+	assert_eq(_scares.lens.doing, LensFace.Doing.NOTHING)
+	assert_false(_scares._breath.playing)
+
+
+func test_the_night_behind_them_covers_the_marked_red() -> void:
+	assert_true(_spy._night.has_node(^"AccentCover"))
 
 
 func test_the_lens_coming_down_ends_it() -> void:

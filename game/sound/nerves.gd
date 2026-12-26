@@ -159,10 +159,10 @@ func fear() -> float:
 	return clampf(all, 0.0, 1.0)
 
 
-func follow(wanted: float, at_door: bool, seconds: float) -> void:
+func follow(wanted: float, visited: bool, seconds: float) -> void:
 	level = move_toward(level, wanted, (RISE if wanted > level else FALL) * seconds)
 	var panic := smoothstep(PANIC.x, PANIC.y, level)
-	var breath := lerpf(BREATH_DB.x, BREATH_DB.y, _share(BREATH_FROM)) + (AT_DOOR_DB if at_door else 0.0)
+	var breath := lerpf(BREATH_DB.x, BREATH_DB.y, _share(BREATH_FROM)) + (AT_DOOR_DB if visited else 0.0)
 	var heard := level > BREATH_FROM
 	_breathe(_low, breath + linear_to_db(maxf(sqrt(1.0 - panic), 0.001)), heard and panic < 1.0, seconds)
 	_breathe(_high, breath + linear_to_db(maxf(sqrt(panic), 0.001)), heard and panic > 0.0, seconds)

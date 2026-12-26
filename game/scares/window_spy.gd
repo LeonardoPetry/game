@@ -37,7 +37,8 @@ const NIGHT := Color(0.006, 0.006, 0.007, 0.82)
 ## glimpse in passing is not a look.
 const SEEN_WITHIN := deg_to_rad(32.0)
 const SEEN_AFTER := 0.12
-## They come only while the window is at least this far from the sight.
+## They come only while the window is at least this far from the sight, and no corner of
+## it on screen: from near, an edge of it may be.
 const UNSEEN_BEYOND := deg_to_rad(65.0)
 const TAPS_AFTER := 5.0
 const TAPS_EVERY := 3.5
@@ -86,6 +87,7 @@ func _ready() -> void:
 	_night.position.z = NIGHT_BEHIND
 	_night.visible = false
 	_pane.add_child(_night)
+	WorldView.cover_accent(_night)
 
 
 ## The light a face is seen by, which falls on nobody else.
@@ -116,7 +118,7 @@ func advance(delta: float, allowed: bool) -> void:
 		Doing.WAITING:
 			if allowed and _walker.eyes.current:
 				for left: bool in [true, false]:
-					if not _covered(left) and _angle_to(_mirrored(OPENING, left)) > UNSEEN_BEYOND:
+					if not _covered(left) and _out_of_sight(left):
 						_come(left)
 						break
 		Doing.SPYING:
@@ -208,6 +210,16 @@ func _move(delta: float, agitation: float) -> void:
 	_body.watched = _walker.eyes.global_position
 	_body.agitation = agitation
 	_body.advance(delta)
+
+
+func _out_of_sight(left: bool) -> bool:
+	if _angle_to(_mirrored(OPENING, left)) <= UNSEEN_BEYOND:
+		return false
+	for up: float in [-OPENING_HALF.y, OPENING_HALF.y]:
+		for along: float in [-OPENING_HALF.x, OPENING_HALF.x]:
+			if _walker.eyes.is_position_in_frustum(to_global(_mirrored(OPENING + Vector3(0.0, up, along), left))):
+				return false
+	return true
 
 
 func _angle_to(spot: Vector3) -> float:
