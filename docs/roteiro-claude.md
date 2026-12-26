@@ -136,7 +136,7 @@ Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/u
 
 ### PR 08 · ✅ Integrada · #164, #165 · Olho e braço
 
-Implementada a escolha no mapa, a reverência por travessia e o alcance extra com retenção de óleo. Compare a semente 4 em `tests/core/test_grafts.gd`. Os modelos de `CabinGrafts` são provisórios até a arte de #165. Falta observar em playtest se a virada do olho e a retenção são percebidas sem legenda. A entrega seguinte foi a PR 09.
+Implementada a escolha ao partir, a reverência por travessia e o alcance extra com retenção de óleo. Compare a semente 4 em `tests/core/test_grafts.gd`. Os modelos de `CabinGrafts` são provisórios até a arte de #165. Falta observar em playtest se a virada do olho e a retenção são percebidas sem legenda. A entrega seguinte foi a PR 09.
 
 - **Olho** — associe um lampião pessoal ao enxerto traseiro. Uma vez por travessia elegível, acione a mesma reverência usada na fresta. Não empilhe com a manual. Salve a ativação pela travessia, pois o mesmo caminho pode ser repetido. Às vezes vira o olhar para dentro. Comece pelo efeito visual e meça se o jogador o percebe.
 - **Braço** — uma luva ou ferramenta altera o alcance na escotilha. Marque em dados os alvos extras. A regra valida o alcance e `game/stop/hook_view.gd` o apresenta. Defina uma parcela do ganho como preço, com retorno legível. Nunca retenha peça necessária, único recurso de recuperação ou quantidade maior que a recompensa.
@@ -159,7 +159,7 @@ Parta de `content/regions/feira/`, `road_to`, `known_roads`, `_draw_world` e `_t
 - Para cada nó de saída irreversível, calcule quais peças faltam e quais ainda são alcançáveis. Se a ação fechar a última oportunidade, crie uma recuperação explícita antes de prosseguir. Recusar uma coleta opcional não pode deixar o jogador vivo num teatro impossível. Teste zero óleo, cerco, nenhum visitante, captura e todos os itens já coletados.
 - Migre saves do anel com mapa legado até o retorno ou conversão documentada dos nós. Nunca carregue um ID antigo em uma aresta arbitrária. Teste que cartaz e participantes atravessam a mudança.
 
-### PR 10 · ◐ #168 integrado · #169 e #170 a fazer · Escolher pelas janelas
+### PR 10 · ◐ #168 integrado · #170 sem o que falha pela história · #169 a fazer · Escolher pelas janelas
 
 Adicione uma fase de bifurcação. A carruagem desacelera e espera indefinidamente, com o Apresentador ativo. Cada janela mostra um caminho. Uma corda por lado envia a escolha da aresta correspondente. Valide a fase e consuma apenas a primeira escolha. Em save, preserve os lados. A pista da janela é verdadeira e tem equivalente visual para cada som.
 

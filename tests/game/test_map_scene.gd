@@ -1,6 +1,6 @@
 # The map scene of card #54: it shows only what the core answers (the points
-# seen, the roads known, the carriage, the notes of the rumors heard) and turns
-# a pick into a command. The catalog is the small region of ContentFixture, so
+# seen, the roads known, the carriage, the notes of the rumors heard) and, since
+# card #170, takes the carriage nowhere (test_map_on_nail.gd). The catalog is the small region of ContentFixture, so
 # content added to the Feira does not break these tests. The Game autoload is
 # shared by every test file, so its catalog and run are put back after this one.
 # The sheet in the hands is in test_map_sheet.gd (card #137).
@@ -41,100 +41,55 @@ func before_each() -> void:
 	add_child_autofree(_map)
 
 
-func test_the_map_opens_and_closes_with_its_action() -> void:
+# The key that takes it from the nail hangs it back, and so does the one that leaves any
+# post, and cancel.
+func test_each_way_of_putting_it_away_closes_the_map() -> void:
 	assert_false(_map.visible)
-	_map._unhandled_input(_action(&"map_toggle"))
-	assert_true(_map.visible)
-	_map._unhandled_input(_action(&"map_toggle"))
-	assert_false(_map.visible)
+	_map._unhandled_input(_action(&"interact"))
+	assert_false(_map.visible, "the map opened by itself")
+	for action: StringName in [&"interact", &"leave_post", &"ui_cancel"]:
+		await _open()
+		_map._unhandled_input(_action(action))
+		assert_false(_map.visible, action)
 
 
-func test_cancel_closes_the_open_map() -> void:
-	await _open()
-	_map._unhandled_input(_action(&"ui_cancel"))
-	assert_false(_map.visible)
-
-
-# A map that let the mouse through would click on the world under it.
-func test_the_open_map_catches_the_cursor() -> void:
-	assert_eq(_map.mouse_filter, Control.MOUSE_FILTER_STOP)
-
-
-func test_at_the_refuge_it_shows_the_entry_and_offers_to_set_out() -> void:
+func test_at_the_refuge_it_shows_the_entry() -> void:
 	await _open()
 	assert_eq(_label("RegionName").text, "region.test.name")
 	assert_eq(_place_names(), ["map_node_test_gate"])
-	assert_true(_place(ContentFixture.GATE).disabled, "no road leaves from the refuge")
-	assert_true(_button("SetOutButton").visible)
-	assert_false(_button("ReturnButton").visible)
 
 
-# REGRESSÃO — review of #137: a place with no road to it looked like the ones
-# that can be picked, and the mouse over one of these showed nothing.
-func test_a_place_that_can_be_picked_looks_it_and_answers_the_mouse() -> void:
+func test_it_shows_more_as_the_carriage_goes() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	await _open()
-	var gate := _place(ContentFixture.GATE)
-	var ink := gate.get_theme_color(&"font_color")
-	var faded := gate.get_theme_color(&"font_disabled_color")
-	assert_gt(faded.get_luminance() - ink.get_luminance(), 0.08, "a place out of reach is as dark")
-	var side := _place(ContentFixture.SIDE)
-	assert_false(side.has_focus())
-	# A map rebuilt under a resting mouse must not take the controller's focus.
-	side.mouse_entered.emit()
-	side.gui_input.emit(InputEventMouseMotion.new())
-	assert_false(side.has_focus(), "a mouse standing still took the focus")
-	var motion := InputEventMouseMotion.new()
-	motion.relative = Vector2(3.0, 0.0)
-	side.gui_input.emit(motion)
-	assert_true(side.has_focus(), "the mouse over a place shows nothing")
-	gate.gui_input.emit(motion)
-	assert_true(side.has_focus(), "a place that cannot be picked took the focus")
-
-
-func test_setting_out_enters_the_region_and_offers_the_roads_from_the_entry() -> void:
-	await _open()
-	_button("SetOutButton").pressed.emit()
-	await _open()
-	assert_eq(Game.rules.carriage_node(), ContentFixture.GATE)
 	assert_eq(_place_names(), ["map_node_test_gate", "map_node_test_near", "map_node_test_side"])
-	assert_true(_place(ContentFixture.GATE).disabled, "the carriage is already there")
-	assert_false(_place(ContentFixture.NEAR).disabled)
-	assert_false(_place(ContentFixture.SIDE).disabled)
-	assert_false(_button("SetOutButton").visible)
-	assert_false(_button("ReturnButton").disabled)
+	Ride.take(Game, ContentFixture.GATE_NEAR)
+	await _open()
+	assert_has(_place_names(), "map_node_test_far")
 
 
-func test_picking_a_point_takes_the_road_and_lifts_the_fog_past_it() -> void:
+# Card #170: nothing on it is pressed, so no road is taken from it.
+func test_nothing_on_the_map_can_be_pressed() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	await _open()
-	_place(ContentFixture.NEAR).pressed.emit()
-	Ride.arrive(Game)
-	await _open()
-	assert_eq(Game.rules.carriage_node(), ContentFixture.NEAR)
-	assert_has(_place_names(), "map_node_test_far")
-	assert_false(_place(ContentFixture.FAR).disabled)
-	assert_true(_button("ReturnButton").disabled, "the way back is from the entry")
+	assert_eq(_map.find_children("*", "Button", true, false), [])
 
 
-# REGRESSÃO — card #48: the map stayed open over the ride the stage plays
-# behind it. It closes each time the carriage moves: setting out, taking a road
-# and going back.
-func test_the_map_closes_when_the_carriage_moves() -> void:
+# Card #170: it needs light. The names go with the flame, and it says why.
+func test_in_the_dark_it_cannot_be_read() -> void:
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	var places := _map.find_child("Places", true, false) as Control
 	await _open()
-	_button("SetOutButton").pressed.emit()
-	assert_false(_map.visible, "setting out left the map open")
-	await _open()
-	_place(ContentFixture.NEAR).pressed.emit()
-	assert_false(_map.visible, "taking a road left the map open")
-	Ride.arrive(Game)
-	await _open()
-	_place(ContentFixture.GATE).pressed.emit()
-	Ride.arrive(Game)
-	await _open()
-	_button("ReturnButton").pressed.emit()
-	assert_false(_map.visible, "going back left the map open")
-	assert_eq(Game.rules.current_region(), &"")
+	assert_true(places.visible)
+	assert_false(_label("Note").visible)
+	Game.submit(PutOutLantern.new())
+	await wait_process_frames(2)
+	assert_false(places.visible, "read with no flame")
+	assert_eq(_label("Note").text, "ui.map.too_dark")
+	assert_true(_label("Note").visible)
+	Game.submit(LightLantern.new())
+	await wait_process_frames(2)
+	assert_true(places.visible)
 
 
 func test_a_heard_rumor_shows_its_point_and_its_note() -> void:
@@ -146,102 +101,13 @@ func test_a_heard_rumor_shows_its_point_and_its_note() -> void:
 	assert_eq(note.text, "%s.note" % ContentFixture.RUMOR_FAR)
 
 
-func test_going_back_from_the_entry_leaves_the_region() -> void:
+# REGRESSÃO — review of #83, finding 1: the plank theme gave the names an ink that could not
+# be read on the parchment.
+func test_a_place_name_reads_on_the_parchment() -> void:
 	Game.submit(EnterRegion.new(ContentFixture.REGION))
 	await _open()
-	_button("ReturnButton").pressed.emit()
-	await _open()
-	assert_eq(Game.rules.current_region(), &"")
-	assert_true(_button("SetOutButton").visible)
-
-
-func test_the_open_map_gives_the_focus_to_the_next_stretch() -> void:
-	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	await _open()
-	await get_tree().process_frame
-	assert_eq(get_viewport().gui_get_focus_owner(), _place(ContentFixture.NEAR))
-
-
-# REGRESSÃO — review of #83, findings 1 and 4: the plank theme gave every
-# button dark ink and no focus frame, so the map's names, flat on the dark
-# parchment, could not be read, and a controller saw no sign of the point it
-# was about to travel to. Since card #137 the parchment is the light one.
-func test_a_place_name_reads_on_the_parchment_and_shows_the_focus() -> void:
-	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	await _open()
-	for place: Button in [_place(ContentFixture.NEAR), _place(ContentFixture.GATE)]:
-		var ink := place.get_theme_color(&"font_disabled_color" if place.disabled else &"font_color")
-		assert_gt(Map.PARCHMENT.get_luminance() - ink.get_luminance(), 0.2, "%s fades into the parchment" % place.name)
-	var focus := _place(ContentFixture.NEAR).get_theme_stylebox(&"focus")
-	assert_false(focus is StyleBoxEmpty, "the focused point shows nothing")
-	var pointers := _map.get_children().filter(func(child: Node) -> bool: return child is PlaquePointer)
-	assert_eq(pointers.size(), 1, "the map's plank shows no focus")
-
-
-# REGRESSÃO — review of #90: since a lightning tells the screens, the open map
-# rebuilt its points on each one, and the focus went back to the first: a
-# controller's A then sent the carriage down a road the player had not picked.
-func test_a_rebuild_keeps_the_focus_on_the_same_point() -> void:
-	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	Ride.take(Game, ContentFixture.GATE_NEAR)
-	await _open()
-	var open := _map.find_child("Places", true, false).get_children().filter(
-		func(child: Node) -> bool: return child is Button and not (child as Button).disabled)
-	assert_gt(open.size(), 1, "the test needs two points to pick")
-	var picked := String((open[-1] as Button).name)
-	(open[-1] as Button).grab_focus()
-	Game.state_changed.emit()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var focused := get_viewport().gui_get_focus_owner()
-	assert_eq(String(focused.name) if focused != null else "", picked)
-
-
-# REGRESSÃO — checklist of #54, section 8: two presses of a point in one frame,
-# before the map rebuilt, sent the carriage there and straight back.
-func test_a_point_pressed_twice_before_the_map_rebuilds_is_taken_once() -> void:
-	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	await _open()
-	var near := _place(ContentFixture.NEAR)
-	near.pressed.emit()
-	near.pressed.emit()
-	assert_eq(Game.rules.road_destination(), ContentFixture.NEAR)
-	assert_eq(Game.rules.state.facts.count(FactTypes.ROAD_TAKEN), 1)
-
-
-# Card #156: on a road the map opens and shows the way, and nothing on it can be
-# picked until the carriage arrives.
-func test_nothing_can_be_picked_while_the_carriage_rides() -> void:
-	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR))
-	await _open()
-	for place: StringName in [ContentFixture.GATE, ContentFixture.NEAR, ContentFixture.SIDE]:
-		assert_true(_place(place).disabled, "%s can be picked on the road" % place)
-	assert_true(_button("ReturnButton").disabled, "it can go back from the road")
-	Ride.arrive(Game)
-	await _open()
-	assert_false(_place(ContentFixture.GATE).disabled, "the arrival leaves the map shut")
-
-
-# REGRESSÃO — review of #54, block 3: a controller had no button that pressed a
-# focused point; interact (E, or A on a controller) does.
-func test_interact_takes_the_focused_point() -> void:
-	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	await _open()
-	await get_tree().process_frame
-	_map._unhandled_input(_action(&"interact"))
-	assert_eq(Game.rules.road_destination(), ContentFixture.NEAR)
-
-
-# REGRESSÃO — review of #54, block 3: the focus stopped on points that cannot be
-# picked and on a going back that was off.
-func test_only_what_can_be_picked_takes_the_focus() -> void:
-	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	Ride.take(Game, ContentFixture.GATE_NEAR)
-	await _open()
-	assert_eq(_place(ContentFixture.NEAR).focus_mode, Control.FOCUS_NONE, "the carriage is already there")
-	assert_eq(_place(ContentFixture.FAR).focus_mode, Control.FOCUS_ALL)
-	assert_eq(_button("ReturnButton").focus_mode, Control.FOCUS_NONE, "the way back is from the entry")
+	var ink := _place(ContentFixture.NEAR).get_theme_color(&"font_color")
+	assert_gt(Map.PARCHMENT.get_luminance() - ink.get_luminance(), 0.2, "it fades into the parchment")
 
 
 # REGRESSÃO — review of #54, block 3: under the open map the door kept its
@@ -282,24 +148,7 @@ func test_the_main_scene_draws_the_map_over_the_door() -> void:
 	assert_gt(map.get_index(), main.get_node("Interface/Door").get_index(), "the door would cover the map")
 
 
-# REGRESSÃO — review of #103: the key of interact stood by the planks whatever
-# had the focus, so with a road's point in focus "[E] Voltar ao refúgio" pressed
-# the road. It shows only by the plank in focus.
-func test_the_key_of_interact_shows_only_by_the_plank_in_focus() -> void:
-	var map := (load(MAP_SCENE) as PackedScene).instantiate() as Control
-	add_child_autofree(map)
-	map.show()
-	await wait_process_frames(2)
-	var key := map.find_child("Planks", true, false).get_node("Key") as KeyCap
-	var set_out := map.find_child("SetOutButton", true, false) as Button
-	assert_true(set_out.has_focus(), "setting out does not have the focus at the refuge")
-	assert_true(key.is_visible_in_tree(), "no key by the plank in focus")
-	set_out.release_focus()
-	await wait_process_frames(1)
-	assert_false(key.is_visible_in_tree(), "the key stands by a plank out of focus")
-
-
-# Since card #103 the way home is only on the map (docs/hud.md, section 3): the
+# The way home is the ropes' (card #170): the
 # door offers none, from the entry or from the middle of the map.
 func test_the_door_offers_no_way_back() -> void:
 	var door: Control = (load(DOOR_SCENE) as PackedScene).instantiate()
@@ -331,64 +180,15 @@ func _action(action: StringName) -> InputEventAction:
 func _place_names() -> Array[String]:
 	var names: Array[String] = []
 	for child: Node in _map.find_child("Places", true, false).get_children():
-		if child is Button:
+		if String(child.name).begins_with("map_node"):
 			names.append(String(child.name))
 	names.sort()
 	return names
 
 
-func _place(node_id: StringName) -> Button:
-	return _map.find_child(String(node_id).replace(".", "_"), true, false) as Button
-
-
-func _button(button_name: String) -> Button:
-	return _map.find_child(button_name, true, false) as Button
+func _place(node_id: StringName) -> Label:
+	return _map.find_child(String(node_id).replace(".", "_"), true, false) as Label
 
 
 func _label(label_name: String) -> Label:
 	return _map.find_child(label_name, true, false) as Label
-
-
-# Card #97: the carriage does not leave with the player down at the camp, nor
-# after the run's last expedition, and the map says why.
-func test_setting_out_waits_for_the_player_to_be_inside() -> void:
-	_map.set(&"player_outside", true)
-	await _open()
-	assert_true(_button("SetOutButton").disabled)
-	assert_eq(_label("SetOutWhy").text, "ui.map.go_inside")
-	assert_true(_label("SetOutWhy").visible)
-	_map.hide()
-	_map.set(&"player_outside", false)
-	await _open()
-	assert_false(_button("SetOutButton").disabled)
-	assert_false(_label("SetOutWhy").visible)
-
-
-func test_after_the_last_expedition_the_map_does_not_set_out() -> void:
-	var defs := ContentFixture.region()
-	Game.content = ContentFixture.db(defs)
-	Game.content.balance().expeditions = 1
-	ContentFixture.start_game_at_the_door(SEED)
-	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_true(Game.submit(ReturnToRefuge.new()))
-	await _open()
-	# The same plank spends the last night (card #50), with no reason beside it:
-	# it pushed the closing key over a place's name.
-	assert_false(_label("SetOutWhy").visible)
-	assert_eq(_button("SetOutButton").text, "ui.map.last_night")
-	assert_false(_button("SetOutButton").disabled)
-	# One press never ends the run: the plank says what it does, and the second
-	# press of it, not a double click, spends the night.
-	_button("SetOutButton").pressed.emit()
-	assert_eq(_button("SetOutButton").text, "ui.map.end_journey")
-	_button("SetOutButton").pressed.emit()
-	assert_false(Game.rules.run_ended(), "a double click")
-	_map.hide()
-	await _open()
-	assert_eq(_button("SetOutButton").text, "ui.map.last_night", "closing the map forgets it")
-	_button("SetOutButton").pressed.emit()
-	await wait_seconds(0.5)
-	_button("SetOutButton").pressed.emit()
-	assert_true(Game.rules.run_ended())
-	assert_eq(Game.rules.state.facts.count(FactTypes.REGION_ENTERED), 1)
-	assert_false(_map.visible)

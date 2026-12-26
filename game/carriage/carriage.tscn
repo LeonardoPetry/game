@@ -37,6 +37,7 @@
 [ext_resource type="Script" path="res://game/carriage/ringmaster_figure.gd" id="159_ringmaster"]
 [ext_resource type="Script" path="res://game/carriage/window_rope.gd" id="168_rope"]
 [ext_resource type="Script" path="res://game/stage/crossroads_view.gd" id="168_crossroads"]
+[ext_resource type="Script" path="res://game/carriage/map_on_nail.gd" id="170_nail"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
@@ -499,6 +500,10 @@ script = ExtResource("168_rope")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.09, 1.56, -0.24)
 script = ExtResource("168_rope")
 left = true
+
+[node name="MapOnNail" type="Node3D" parent="Cabin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.72, 1.06, -0.96)
+script = ExtResource("170_nail")
 
 [node name="WindowSpot" type="Marker3D" parent="Cabin"]
 unique_name_in_owner = true

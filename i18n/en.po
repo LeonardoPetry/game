@@ -203,7 +203,7 @@ msgstr "Raise the lantern"
 msgid "investigation.wait.name"
 msgstr "Wait"
 
-#. Map: set out from the refuge to the region the map shows.
+#. Rope by the window, at the refuge, and the plank of "Who goes?": set out for the region.
 msgid "ui.map.set_out"
 msgstr "Set out"
 
@@ -632,10 +632,6 @@ msgstr "Let the cloth down"
 msgid "ui.use.uncover_window"
 msgstr "Roll the cloth up"
 
-#. In the sight's place, when nothing in the cabin has a use: the key that opens the map.
-msgid "ui.use.open_map"
-msgstr "Open the map"
-
 msgid "ui.prompt.shut_door"
 msgstr "Shut the door"
 
@@ -654,7 +650,7 @@ msgstr "Look"
 msgid "ui.prompt.wind"
 msgstr "Hold to wind the rope in"
 
-#. Map: close the map and go back.
+#. "Who goes?" and the last night: close without setting out.
 msgid "ui.prompt.close"
 msgstr "Close"
 
@@ -721,10 +717,6 @@ msgstr "Aim the hook"
 #. Pause, list of controls: throw the hook and wind its rope in.
 msgid "ui.control.hook_pull"
 msgstr "Throw and wind in"
-
-#. Pause, list of controls: open and close the map.
-msgid "ui.control.map_toggle"
-msgstr "Map"
 
 #. Pause, list of controls: this pause.
 msgid "ui.control.pause"
@@ -793,10 +785,6 @@ msgstr "Take the hook"
 #. Under the sight, at the refuge's camp: sit on the log by the fire.
 msgid "ui.use.sit_log"
 msgstr "Sit on the log"
-
-#. Map, at the refuge: why Set out is greyed out with the player outside the carriage.
-msgid "ui.map.go_inside"
-msgstr "Go back to the carriage"
 
 #. Under the sight, at the refuge's camp: talk to whoever sits by the fire.
 msgid "ui.use.talk"
@@ -966,7 +954,7 @@ msgstr "Don't look at the boy from the theatre from above. He'll run."
 msgid "rumor.masked_boy.lie"
 msgstr "The boy from the theatre has a steady voice. If it cracks, don't open."
 
-#. Map, at the refuge, after the last expedition, in place of Set out: spends the last night, and the run ends.
+#. Rope by the window, at the refuge, after the last expedition: asks for the last night.
 msgid "ui.map.last_night"
 msgstr "Spend the night"
 
@@ -1030,7 +1018,7 @@ msgstr "The veil hangs at the window."
 msgid "line.masked_boy.morning"
 msgstr "The mask lies on the ground, face up, smiling."
 
-#. Map, at the refuge, after pressing Spend the night: the second press ends the run.
+#. Plank that confirms the last night the rope asked for: the run ends.
 msgid "ui.map.end_journey"
 msgstr "End the journey"
 
@@ -1683,7 +1671,7 @@ msgstr "Folk on the road"
 msgid "map_node.feira.fork.name"
 msgstr "Crossroads"
 
-#. Map: on the last trip, the carriage will not leave the piece that lies here.
+#. Map in the hands, and caption when the rope is pulled: on the last trip, the carriage will not leave the piece that lies here.
 msgid "ui.map.piece_holds"
 msgstr "The carriage will not move. A piece is left here."
 
@@ -1697,3 +1685,19 @@ msgstr "Turn this way"
 #. Sight on the rope by a window, with one way ahead.
 msgid "ui.use.move_on"
 msgstr "Move on"
+
+#. Sight on the map hanging by the door.
+msgid "ui.use.take_map"
+msgstr "Take the map"
+
+#. Map in hand: back on its nail.
+msgid "ui.prompt.hang_back"
+msgstr "Hang it back"
+
+#. Map in hand with the lantern out.
+msgid "ui.map.too_dark"
+msgstr "Too dark to read."
+
+#. Hint in the corner, at the refuge, until a rope is pulled for the first time.
+msgid "ui.use.pull_rope"
+msgstr "Pull the rope by the window to set out"

@@ -3,7 +3,7 @@
 # refuge's fire. One row for each recruit with where they ride (inside, on the
 # step, or staying), and pressing it moves them on to the next place that has
 # room. It shows what the core answers and hands it ChooseTraveller; Set out
-# itself stays the map's (game/map/map.gd).
+# itself stays the plank's (game/map/departure.gd).
 # It is here and not at the logs of the fire because interact there is the talk,
 # and whoever has no model yet is not seen there (game/refuge/fire_circle.gd).
 # The rows stay while the choices change, so the focus of a controller does too.
@@ -35,9 +35,10 @@ const PLACES: Array[StringName] = [ChooseTraveller.STAYS, VisitorInstance.INSIDE
 const ROWS_HEIGHT := 138.0
 const BAR_TONE := Color("#b68f75")
 
-## Seconds the night's row takes no press as the box comes up: it takes the focus, and the
-## second press of a quick double one on the plank would send them off (review of #196).
-const NIGHT_GUARD_SECONDS := 0.4
+## Seconds the rows take no press as the box comes up: the first takes the focus, and the
+## second press of a quick double one on the rope would move them, or send them off before
+## the last night (review of #196).
+const GUARD_SECONDS := 0.4
 
 var _buttons: Dictionary[StringName, Button] = {}
 var _opened_at := 0
@@ -159,9 +160,9 @@ func _add_row(visitor_id: StringName) -> void:
 
 # Asked at the press, not kept from the refresh: the core may have moved on.
 func _on_pressed(visitor_id: StringName) -> void:
+	if Time.get_ticks_msec() - _opened_at < GUARD_SECONDS * 1000.0:
+		return
 	if Game.rules != null and Game.rules.who_asks() == visitor_id:
-		if Time.get_ticks_msec() - _opened_at < NIGHT_GUARD_SECONDS * 1000.0:
-			return
 		var stays := Game.rules.night_choice() == DecideNight.STAYS
 		Game.submit(DecideNight.new(visitor_id, DecideNight.GOES if stays else DecideNight.STAYS))
 		return

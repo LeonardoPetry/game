@@ -37,7 +37,7 @@ const MUSIC := &"Music"
 ## and the translation key of its name.
 const CONTROLS: Array[StringName] = [
 	&"move", &"look", &"interact", &"leave_post", &"crouch", &"door_open", &"door_climb", &"door_hold",
-	&"door_ignore", &"lantern", &"hook_aim", &"hook_pull", &"map_toggle", &"pause",
+	&"door_ignore", &"lantern", &"hook_aim", &"hook_pull", &"pause",
 ]
 
 @onready var _slider: HSlider = %VolumeSlider

@@ -26,6 +26,7 @@ const TITLE_KEY := "ui.game.title"
 
 
 @onready var _map: Control = $Interface/Map
+@onready var _departure: Departure = $Interface/Departure
 @onready var _door: Control = $Interface/Door
 @onready var _stop: Control = $Interface/Stop
 @onready var _point_out: PointOutScreen = $Interface/PointOut
@@ -42,9 +43,14 @@ func _ready() -> void:
 	_point_out.holding_changed.connect(_on_holding_changed)
 	$Interface.add_child(_meal)
 	_meal.visibility_changed.connect(_cover)
-	_map.connect(&"hunger_warning", _meal.warn)
-	_map.connect(&"graft_offered", _meal.offer_grafts)
-	_meal.grafted.connect(_map.show)
+	_departure.visibility_changed.connect(_on_departure_toggled)
+	_departure.hunger_warning.connect(_meal.warn)
+	_departure.graft_offered.connect(_meal.offer_grafts)
+	# The graft was the last thing between the player and the road.
+	_meal.grafted.connect(_departure.ask)
+	_posts.set_out_asked.connect(_departure.ask)
+	_posts.map_taken.connect(_map.show)
+	_posts.held_by_the_piece.connect(($Interface/JourneyCaption as JourneyCaption).tell_held)
 	_hold.name = "Cargo"
 	_hold.hide()
 	$Interface.add_child(_hold)
@@ -88,10 +94,15 @@ func _notification(what: int) -> void:
 
 
 func _on_map_toggled() -> void:
-	_map.set(&"player_outside", _posts.walker.outside())
 	_cover()
 	_posts.carriage.set(&"hands_on_map", _map.visible)
+	(_posts.carriage.get_node(^"Cabin/MapOnNail") as MapOnNail).taken = _map.visible
 	($Interface/JourneyCaption as JourneyCaption).step_aside(_map.visible)
+
+
+func _on_departure_toggled() -> void:
+	_cover()
+	($Interface/JourneyCaption as JourneyCaption).step_aside(_departure.visible)
 
 
 func _on_holding_changed() -> void:
@@ -100,7 +111,7 @@ func _on_holding_changed() -> void:
 
 
 func _cover() -> void:
-	var covered := _map.visible or _point_out.holding() or _hold.visible or _meal.visible
+	var covered := _map.visible or _departure.visible or _point_out.holding() or _hold.visible or _meal.visible
 	_door.visible = not covered
 	_stop.visible = not covered
 	_posts.covered = covered

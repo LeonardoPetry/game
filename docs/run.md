@@ -47,7 +47,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 **Decidido:** um mapa de ramos entra no lugar do anel de cinco pontos, e o jogador escolhe o lado **na bifurcação**. O mapa deixa de abrir de qualquer lugar com a tecla M.
 
-**No código desde o card #167** (**Proposta**, como todo número e lugar daqui): três mapas feitos à mão, um por expedição. A estrada se escolhe pelas janelas (#168); a folha do mapa também escolhe, até o #170.
+**No código desde o card #167** (**Proposta**, como todo número e lugar daqui): três mapas feitos à mão, um por expedição. A estrada se escolhe pelas janelas (#168), e só por elas desde o #170.
 
 | Expedição | Caminho |
 | --- | --- |
@@ -81,11 +81,12 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 As pistas usam os modelos e sons que o jogo já tem; a arte própria é o #169. O pano baixado sobre a janela as esconde.
 
-### O mapa como item (**Proposta**, #170)
+### O mapa como item (**Proposta**, no código desde o card #170)
 
 - Fica num prego ao lado da porta. Ocupa as duas mãos, precisa de luz e não para o tempo.
 - Mostra o caminho, os ícones e os rumores, mas não leva a carruagem a lugar nenhum: quem escolhe a estrada é a bifurcação.
-- Pode falhar pela história: um impostor risca uma estrada falsa, ou a carruagem o come. A run segue pelas janelas.
+- Tudo o que move a carruagem é da corda: partir, seguir, voltar ao refúgio e a última noite. A run termina sem ninguém pegar o mapa.
+- Pode falhar pela história (ainda fora do código): um impostor risca uma estrada falsa, ou a carruagem o come. A run segue pelas janelas.
 - **Volta atrás se**, no teste, a pessoa pega e devolve sem pensar. Aí ele abre de novo de qualquer lugar, e só a bifurcação fica.
 
 ### O cerco e a estrada bloqueada
@@ -151,7 +152,7 @@ A carruagem aceita comida, velas e quem está na fogueira. Ao adiar a decisão e
 - Se o Apresentador já levou alguém nesta expedição, a carruagem sempre aceita um objeto, e há um ao alcance: duas perdas seguidas sem escolha seriam só castigo (#191).
 - Na tela, a porta não fecha, a madeira do chão se abre, e um recrutado diz: "Ela quer uma coisa que foi de alguém".
 
-**Os dois enxertos (#164).** Depois de alimentar a carruagem pela primeira vez, tente partir pelo mapa. Há um lampião e uma luva na soleira. Encaixe um deles ou deixe os dois para trás. A escolha vale para o resto da partida. A oferta na soleira e os valores abaixo são provisórios.
+**Os dois enxertos (#164).** Depois de alimentar a carruagem pela primeira vez, puxe a corda para partir. Há um lampião e uma luva na soleira. Encaixe um deles ou deixe os dois para trás. A escolha vale para o resto da partida. A oferta na soleira e os valores abaixo são provisórios.
 
 | Enxerto | Vem de | O que faz | O preço |
 | --- | --- | --- | --- |
@@ -264,7 +265,7 @@ O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máxi
 - **Na última noite,** ele pede que você decida: "Se eu não responder amanhã, não abre." O jogador escolhe entre deixá-lo ficar e pedir que vá.
   - **Se fica,** ele toma o lugar de alguém, como qualquer impostor, sem querer.
   - **Se vai,** ele não leva ninguém naquela noite, e a run perde quem mais ajudava.
-- **No jogo desde o card #196.** São **Proposta**: a chance de 40% por batida de um impostor, da expedição 2 em diante (`BalanceDef.unaware_chance`); as três falas serem as mesmas para quem quer que seja; ele também não fazer maldade na estrada, vigiar tão bem quanto um humano e cair do estribo em vez de sumir calado; e a escolha aparecer no mapa, ao apertar "Passar a noite". Outro impostor no refúgio continua levando alguém. A coveira e o acendedor empurram a porta segurada por temperamento, sejam o que forem, e ele também. O medo de impostores ainda não tem fala própria: a ajuda dele é dizer a verdade nos rumores, na acusação e na vigia. De manhã, quem foi mandado embora aparece como "Foi embora antes da noite", sem dizer o que era.
+- **No jogo desde o card #196.** São **Proposta**: a chance de 40% por batida de um impostor, da expedição 2 em diante (`BalanceDef.unaware_chance`); as três falas serem as mesmas para quem quer que seja; ele também não fazer maldade na estrada, vigiar tão bem quanto um humano e cair do estribo em vez de sumir calado; e a escolha aparecer ao puxar a corda em "Passar a noite". Outro impostor no refúgio continua levando alguém. A coveira e o acendedor empurram a porta segurada por temperamento, sejam o que forem, e ele também. O medo de impostores ainda não tem fala própria: a ajuda dele é dizer a verdade nos rumores, na acusação e na vigia. De manhã, quem foi mandado embora aparece como "Foi embora antes da noite", sem dizer o que era.
 - **Por que é a mais forte (segredo dos autores):** pela lore, quem joga a run depois do final do impostor já é o impostor que tomou o lugar do jogador, e não sabe (`docs/lore.md`, "O ciclo entre as runs"). Ele é o jogador visto de fora. O jogo nunca diz isso.
 
 **A ordem:** primeiro o recusado que volta, que reusa quase tudo; depois o impostor que não sabe, que é texto e uma escolha; por último os dois juntos.

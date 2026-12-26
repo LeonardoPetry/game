@@ -27,11 +27,21 @@ const RED := Color("#BC4F3D")
 ## Under the glove's thumb, where it parts from the palm: the paper's edge goes
 ## in there.
 const GRIP := Vector3(-0.055, 0.028, -0.060)
+const SEEN_BY_ITSELF := 0.32
+const UNLIT := Color(0.4, 0.4, 0.4)
 const COLUMNS := 32
 const ROWS := 16
 
 var paper := MapPaper.new()
 var raised := false
+## There is light to read by: without it the parchment shows only what the night does.
+var lit := true:
+	set(value):
+		lit = value
+		_mark.visible = value
+		if _paper_material != null:
+			_paper_material.emission_energy_multiplier = SEEN_BY_ITSELF if value else 0.0
+			_paper_material.albedo_color = Color.WHITE if value else UNLIT
 ## The carriage's point, in the sheet's units, ringed in red.
 var carriage := Vector2.INF:
 	set(value):
@@ -42,6 +52,7 @@ var carriage := Vector2.INF:
 var _share := 0.0
 var _hands: Array[Node3D] = []
 var _screen := SubViewport.new()
+var _paper_material: StandardMaterial3D
 var _sheet := MeshInstance3D.new()
 # Apart from the sheet: only it is marked for the red, or the parchment's own
 # browns came out speckled with it.
@@ -96,10 +107,12 @@ func _ready() -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 1.0
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-	# Never too dark to read: a little of it is seen by itself.
+	# With a flame lit it is never too dark to read: a little of it is seen by itself.
 	material.emission_enabled = true
 	material.emission_texture = _screen.get_texture()
-	material.emission_energy_multiplier = 0.32
+	material.emission_energy_multiplier = SEEN_BY_ITSELF if lit else 0.0
+	material.albedo_color = Color.WHITE if lit else UNLIT
+	_paper_material = material
 	_draw_near(material)
 	_sheet.material_override = material
 	WorldView.cover_accent(_sheet, DRAWN_NEAR)

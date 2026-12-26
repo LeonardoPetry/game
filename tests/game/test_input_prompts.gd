@@ -20,7 +20,6 @@ func test_the_keyboard_names_each_action_by_its_key() -> void:
 	assert_eq(InputPrompts.name_for(&"door_climb", keyboard), "C")
 	assert_eq(InputPrompts.name_for(&"door_ignore", keyboard), "G")
 	assert_eq(InputPrompts.name_for(&"lantern", keyboard), "Q")
-	assert_eq(InputPrompts.name_for(&"map_toggle", keyboard), "M")
 	assert_eq(InputPrompts.name_for(&"door_hold", keyboard), tr("ui.key.space"))
 	assert_eq(InputPrompts.name_for(&"pause", keyboard), tr("ui.key.escape"))
 	assert_eq(InputPrompts.name_for(&"hook_pull", keyboard), tr("ui.key.click"))
@@ -36,7 +35,6 @@ func test_the_controller_names_each_action_by_its_xbox_button() -> void:
 	assert_eq(InputPrompts.name_for(&"door_ignore", pad), "LT")
 	assert_eq(InputPrompts.name_for(&"lantern", pad), "X")
 	assert_eq(InputPrompts.name_for(&"hook_pull", pad), "RT")
-	assert_eq(InputPrompts.name_for(&"map_toggle", pad), "View")
 	assert_eq(InputPrompts.name_for(&"pause", pad), "Start")
 
 

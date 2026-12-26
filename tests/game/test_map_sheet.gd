@@ -265,7 +265,7 @@ func test_the_map_says_why_the_carriage_stands_still() -> void:
 	Game.submit(EnterRegion.new(FEIRA))
 	Ride.take(Game, &"road.feira.to_wreck")
 	await _open(main)
-	var why := main.get_node("Interface/Map").get("_set_out_why") as Label
+	var why := main.get_node("Interface/Map").get("_note") as Label
 	assert_true(why.is_visible_in_tree())
 	assert_eq(why.text, "ui.map.piece_holds")
 	for entry: StopFindDef in Game.rules._finds_here():
@@ -274,6 +274,29 @@ func test_the_map_says_why_the_carriage_stands_still() -> void:
 	Game.state_changed.emit()
 	await wait_process_frames(2)
 	assert_false(why.is_visible_in_tree())
+
+
+# Card #170: with the flame out the parchment is bare, on the road too, and comes back with it.
+func test_in_the_dark_the_sheet_shows_nothing() -> void:
+	Game.content = _saved_content
+	Game.start_run(SEED)
+	var main := await _main_open()
+	Game.submit(EnterRegion.new(FEIRA))
+	Game.submit(TravelRoad.new(&"road.feira.to_wreck"))
+	var sheet := _sheet(main)
+	await _open(main)
+	assert_ne(sheet.carriage, Vector2.INF)
+	assert_gt(sheet.paper.roads.size(), 0)
+	Game.submit(PutOutLantern.new())
+	await wait_process_frames(3)
+	assert_eq(sheet.carriage, Vector2.INF)
+	assert_eq(sheet.paper.roads.size(), 0)
+	assert_eq(sheet.paper.known.max(), 0.0)
+	assert_false(sheet.lit)
+	Game.submit(LightLantern.new())
+	await wait_process_frames(3)
+	assert_gt(sheet.paper.roads.size(), 0)
+	assert_true(sheet.lit)
 
 
 func test_the_caption_is_read_above_the_open_map() -> void:
@@ -288,27 +311,6 @@ func test_the_caption_is_read_above_the_open_map() -> void:
 	main.get_node("Interface/Map").hide()
 	await wait_process_frames(2)
 	assert_gt(caption.get_global_rect().position.y, 200.0)
-
-
-# REGRESSÃO — review of #137: M and at once E took a road before the map showed.
-func test_nothing_is_picked_before_the_map_can_be_read() -> void:
-	var main := await _main_with_map()
-	Game.submit(EnterRegion.new(ContentFixture.REGION))
-	var map := main.get_node("Interface/Map") as Control
-	map.hide()
-	await wait_seconds(MapSheet.RAISE_SECONDS + 0.2)
-	await _open(main)
-	var focused := map.get_viewport().gui_get_focus_owner() as Button
-	assert_not_null(focused, "nothing has the focus: the test proves nothing")
-	var interact := InputEventAction.new()
-	interact.action = &"interact"
-	interact.pressed = true
-	map._unhandled_input(interact)
-	focused.pressed.emit()
-	assert_eq(Game.rules.carriage_node(), ContentFixture.GATE, "a road was taken unseen")
-	await wait_seconds(MapSheet.RAISE_SECONDS + 0.2)
-	map._unhandled_input(interact)
-	assert_true(Game.rules.on_road(), "the map in sight does not answer")
 
 
 func _main_with_map() -> Node:
