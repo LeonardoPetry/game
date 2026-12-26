@@ -221,13 +221,13 @@ func test_the_aim_calls_whoever_it_is_nearest_to() -> void:
 func test_no_find_of_a_stop_is_left_in_the_air() -> void:
 	var looked := 0
 	for stop: StopDef in _stops():
-		var painting := _painting(stop)
+		var painting := _settled(stop)
 		for entry: StopFindDef in stop.finds:
 			# What goes round hangs on the piece that turns (card #175).
 			if entry.turns_in_the_dark:
 				continue
-			# High on the wheel, whose rim is 4 m behind the plane: from the window's post and
-			# the periscope, the only places it is seen from, it looks tied to the rim.
+			# High on the wheel, whose rim is 4 m behind the plane: from the window's post,
+			# the periscope and the hook's lens it looks tied to the rim (seen in captures).
 			if stop.id == SIEGED and entry.find.id == &"find.rope":
 				continue
 			looked += 1
@@ -239,14 +239,14 @@ func test_no_find_of_a_stop_is_left_in_the_air() -> void:
 				assert_lt(at.z - held.z, 0.3, "%s has nothing behind it" % told)
 			if entry.find.id != &"find.rope":
 				var under := maxf(_hit(painting, at, Vector3.DOWN).y, Stage.GROUND_HEIGHT)
-				assert_almost_eq(_bottom(painting, entry), under, 0.1 if under == Stage.GROUND_HEIGHT else 0.03, "%s is in the air" % told)
+				assert_almost_eq(_bottom(painting, entry), under, 0.1 if under == Stage.GROUND_HEIGHT else 0.02, "%s is in the air" % told)
 	assert_gt(looked, 0, "no find was looked at")
 
 
 # REGRESSÃO: the food hung before the wall, under the counter, with nothing below it (card #220).
 func test_what_waits_at_the_theater_rests_on_its_counter() -> void:
 	var stop: StopDef = Game.content.stop(&"stop.feira.mask_theater")
-	var painting := _painting(stop)
+	var painting := _settled(stop)
 	var booth := painting.model.find_child("tripo_booth_0", true, false) as MeshInstance3D
 	var wood := booth.mesh.generate_triangle_mesh()
 	var from_view := (booth.global_transform.affine_inverse() * painting.root.global_transform)
@@ -255,18 +255,13 @@ func test_what_waits_at_the_theater_rests_on_its_counter() -> void:
 		if entry.model_at.y < 1.0:
 			continue
 		rested += 1
-		painting.add_finds([entry.find.id] as Array[StringName], &"")
-		var solid := (painting._finds[entry.find.id] as Node3D).get_node("Solid") as Node3D
-		var bottom := INF
-		for mesh: MeshInstance3D in RefugeCamp.meshes_of(solid):
-			var box := painting.root.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
-			bottom = minf(bottom, box.position.y)
+		var bottom := _bottom(painting, entry)
 		var at := painting.spot_of(entry.find.id)
 		var hit := wood.intersect_ray(from_view * at, from_view.basis * Vector3.DOWN)
 		assert_false(hit.is_empty(), "%s has nothing under it" % entry.find.id)
 		if not hit.is_empty():
 			var top: Vector3 = from_view.affine_inverse() * (hit["position"] as Vector3)
-			assert_almost_eq(bottom, top.y, 0.03, "%s is off the counter" % entry.find.id)
+			assert_almost_eq(bottom, top.y, 0.02, "%s is off the counter" % entry.find.id)
 	assert_eq(rested, 2, "the food and the medicine")
 
 
@@ -301,6 +296,16 @@ func test_the_booth_of_the_theater_wears_its_paint_whole() -> void:
 	assert_true(worn.albedo_texture.resource_path.ends_with("tripo_booth.png"))
 	var image := worn.albedo_texture.get_image()
 	assert_false(image.has_mipmaps() or image.is_compressed(), "the import changes the texture")
+
+
+# A stop as the game stands it: settled, every piece sinks 3 cm into the ground, and the
+# finds do not.
+func _settled(stop: StopDef) -> StopView.Painting:
+	var stage := _stage(Game.content.region(REGION).stage)
+	stage.traveled = 31.0
+	var painting := _painting(stop)
+	painting.settle(stage)
+	return painting
 
 
 # The lowest point of a find's body, in the painting's space.

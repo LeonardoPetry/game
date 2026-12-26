@@ -63,7 +63,7 @@ revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 script = ExtResource("3_entry")
 find = ExtResource("find_medicine")
 at = Vector2i(306, 155)
-model_at = Vector2(3.75, 0.8)
+model_at = Vector2(3.75, 0.78)
 chance = 0.6
 shown_by_lightning = true
 
