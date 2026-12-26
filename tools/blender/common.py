@@ -340,14 +340,20 @@ def base_tones():
     return list(_BASE)
 
 
-def reduce(obj, triangles):
+def reduce(obj, triangles, spared=None):
     """Reduces a generated model to about this many triangles: at 480x270 the
-    generator's hundreds of thousands are wasted. Returns how many it had."""
+    generator's hundreds of thousands are wasted. Returns how many it had.
+    spared: the vertices to thin less than the others."""
     tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
     mod = obj.modifiers.new("reduce", "DECIMATE")
     mod.decimate_type = "COLLAPSE"
     mod.ratio = triangles / tris
     mod.use_collapse_triangulate = True
+    if spared is not None:
+        group = obj.vertex_groups.new(name="thinned")
+        group.add(range(len(obj.data.vertices)), 1.0, "REPLACE")
+        group.add([int(k) for k in spared], 0.1, "REPLACE")
+        mod.vertex_group = group.name
     bpy.ops.object.modifier_apply(modifier=mod.name)
     return tris
 
