@@ -61,7 +61,7 @@ in_plain_sight = true
 script = ExtResource("3_entry")
 find = ExtResource("find_candles")
 at = Vector2i(499, 199)
-model_at = Vector2(3.6, 0.55)
+model_at = Vector2(3.6, 0.23)
 chance = 0.6
 shown_by_lightning = true
 

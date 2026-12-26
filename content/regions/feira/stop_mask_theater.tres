@@ -25,7 +25,7 @@ height = 7.0
 script = ExtResource("3_entry")
 find = ExtResource("find_food")
 at = Vector2i(316, 190)
-model_at = Vector2(-0.8, 1.82)
+model_at = Vector2(-0.8, 1.785)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
 in_plain_sight = true
@@ -42,7 +42,7 @@ revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 script = ExtResource("3_entry")
 find = ExtResource("find_medicine")
 at = Vector2i(306, 155)
-model_at = Vector2(-0.25, 1.86)
+model_at = Vector2(-0.25, 1.835)
 chance = 0.6
 shown_by_lightning = true
 
