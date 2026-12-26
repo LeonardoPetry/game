@@ -244,29 +244,31 @@ func test_no_find_of_a_stop_is_left_in_the_air() -> void:
 
 
 # REGRESSÃO — card #222: brought forward to hold the finds, a crate and the broken barrel
-# went into the wreck's cart. The loose boards on the ground lie under what they like.
-# Left out: the camp, whose wagons already stood into its crate and into each other.
-func test_nothing_at_the_wreck_goes_into_the_cart() -> void:
-	var stop: StopDef = Game.content.stop(&"stop.feira.wreck")
-	var painting := _settled(stop)
-	var solids: Array[PackedVector3Array] = []
-	var names: Array[String] = []
-	for index: int in stop.model.pieces.size():
-		var file := stop.model.pieces[index].model.resource_path.get_file()
-		if file == "debris.glb":
-			continue
-		var faces := PackedVector3Array()
-		for mesh: MeshInstance3D in RefugeCamp.meshes_of(painting.model.get_child(index)):
-			faces.append_array(mesh.global_transform * mesh.mesh.get_faces())
-		solids.append(faces)
-		names.append("%s (%d)" % [file, index])
-	assert_gt(solids.size(), 1, "nothing to compare")
-	for one: int in solids.size():
-		var solid := TriangleMesh.new()
-		solid.create_from_faces(solids[one])
-		for other: int in solids.size():
-			if one != other:
-				assert_eq(_edges_through(solids[other], solid), 0, "%s goes into %s" % [names[other], names[one]])
+# went into the wreck's cart; at the camp, two wagons went into each other and one into
+# its crate and barrel. The loose boards on the ground lie under what they like.
+func test_no_piece_of_a_stop_goes_into_another() -> void:
+	var looked := 0
+	for stop: StopDef in _stops():
+		var painting := _settled(stop)
+		var solids: Array[PackedVector3Array] = []
+		var names: Array[String] = []
+		for index: int in stop.model.pieces.size():
+			var file := stop.model.pieces[index].model.resource_path.get_file()
+			if file == "debris.glb":
+				continue
+			var faces := PackedVector3Array()
+			for mesh: MeshInstance3D in RefugeCamp.meshes_of(painting.model.get_child(index)):
+				faces.append_array(mesh.global_transform * mesh.mesh.get_faces())
+			solids.append(faces)
+			names.append("%s (%d)" % [file, index])
+		looked += solids.size()
+		for one: int in solids.size():
+			var solid := TriangleMesh.new()
+			solid.create_from_faces(solids[one])
+			for other: int in solids.size():
+				if one != other:
+					assert_eq(_edges_through(solids[other], solid), 0, "%s: %s goes into %s" % [stop.id, names[other], names[one]])
+	assert_gt(looked, 1, "nothing to compare")
 
 
 # REGRESSÃO: the food hung before the wall, under the counter, with nothing below it (card #220).
