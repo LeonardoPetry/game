@@ -181,15 +181,15 @@ func test_pulled_back_with_the_hand_already_hurt_the_hook_goes() -> void:
 
 
 func test_the_noise_and_the_yank_bring_him_nearer() -> void:
-	var rules := _held({"hook_hold_chance": 0.0, "winch_haste": 0.6, "winch_yank_seconds": 4.0})
+	var rules := _held({"hook_hold_chance": 0.0, "winch_haste": 0.4, "winch_yank_seconds": 7.0})
 	rules.state.pursuit.come(500)
 	assert_true(rules.submit(RattleWinch.new(5)))
-	assert_eq(rules.state.pursuit.distance, 497)
+	assert_eq(rules.state.pursuit.distance, 498)
 	rules.submit(YankRope.new())
-	assert_eq(rules.state.pursuit.distance, 457)
+	assert_eq(rules.state.pursuit.distance, 428)
 	for nothing: int in [0, -5]:
 		assert_false(rules.submit(RattleWinch.new(nothing)))
-	assert_eq(rules.state.pursuit.distance, 457)
+	assert_eq(rules.state.pursuit.distance, 428)
 
 
 # He arrives with the time alone, never in the middle of an answer of the rope.

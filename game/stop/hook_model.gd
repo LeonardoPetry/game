@@ -84,3 +84,5 @@ func _dress(model: Node3D, material: ShaderMaterial) -> void:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = material
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The stops have marked reds behind: the iron hides them (card #97).
+		WorldView.cover_accent(mesh)

@@ -2719,8 +2719,8 @@ func _finds_at(stop: StopDef) -> Array[StopFindDef]:
 		var which := {"stop": stop.id, "find": entry.find.id}
 		if entry.trade != null and (offered_prop(visitor_at_door()) == entry or (state.next_knock != RunState.NO_KNOCK and _unoffered_prop() == entry)):
 			continue
-		# A missed prop can be fished out again on this map. Only supplies
-		# disappear forever when the rope slips.
+		# A missed prop can be fished out again on this map. Only
+		# supplies the old tug lost, in saves from before card #214, are gone.
 		var taken := state.facts.count(FactTypes.FIND_COLLECTED, which)
 		if entry.find.show_piece == &"":
 			taken += state.facts.count(FactTypes.FIND_LOST, which)

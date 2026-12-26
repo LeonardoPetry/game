@@ -87,7 +87,7 @@ var _pulling := false
 # counts after hook_pull was let up.
 var _let_up := true
 var _won := false
-# The tug tore the hook away: only the rope comes back.
+# The rope pulled back tore the hook away: only the rope comes back.
 var _torn := false
 # A submit of this screen is being answered, so a state_changed that lets go of
 # the rope is its own doing, not the core's.

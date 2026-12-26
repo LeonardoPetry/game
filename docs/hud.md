@@ -124,7 +124,7 @@ A lista completa, como a pausa vai mostrar:
 | Pausa | `pause` | Esc | Start |
 
 - **Deixar subir e Ignorar ganham botões no controle** (**Decidido pelo Leonardo** em 19/12, que segue a regra 5). O LT é o único botão livre que não se aperta sem querer (o clique do analógico esquerdo escapa ao andar).
-  - O RT já lança e puxa o gancho, mas só na escotilha, e a porta só atende as decisões no posto da porta. Uma batida guarda o gancho e levanta o jogador da escotilha, mesmo com a corda fora (`game/stop/hook_view.gd`, `_refresh`). Ainda assim, o código testa o RT na porta e na escotilha, com o evento entregue pelo motor, e confere que ele nunca deixa ninguém subir fora da porta.
+  - O RT já lança o gancho e recolhe a corda, mas só na escotilha, e a porta só atende as decisões no posto da porta. Uma batida guarda o gancho e levanta o jogador da escotilha, mesmo com a corda fora (`game/stop/hook_view.gd`, `_refresh`). Ainda assim, o código testa o RT na porta e na escotilha, com o evento entregue pelo motor, e confere que ele nunca deixa ninguém subir fora da porta.
   - Um gatilho manda um evento a cada passo do curso. A porta conta um aperto quando ele passa da zona morta, e outro só depois que ele volta. O Godot não entrega eixo ao `_shortcut_input`, então os gatilhos chegam à porta pelo `_unhandled_input`.
   - Deixar subir fica no gatilho da direita, junto com Abrir (Y) e Segurar (RB): os três agem sobre a porta. Ignorar, que é dar as costas, fica no gatilho da esquerda.
   - Alternativas descartadas: o LB, que já é "sair do posto" (Decidido no #88); o direcional, que move o foco na lista das falas; e manter as duas só pelo foco e o A, que deixa as decisões sem volta mais lentas no controle que no teclado.

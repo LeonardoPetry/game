@@ -313,6 +313,37 @@ func test_winding_in_bursts_brings_the_find_in_unheard() -> void:
 
 
 # What something alive does to the rope is seen before the player winds.
+func test_the_crank_clicks_while_it_turns_and_only_then() -> void:
+	_held({"hook_hold_chance": 0.0})
+	watch_signals(_hook)
+	_step_for(0.5)
+	assert_signal_not_emitted(_hook, "clicked")
+	_wind_for(0.5)
+	assert_signal_emitted(_hook, "clicked")
+
+
+# The checklist of #214: a red of the stop showed through the iron before it.
+func test_the_iron_hides_the_marked_red_behind_it() -> void:
+	_held({})
+	var parts := _hook.find_children("*", "MeshInstance3D", true, false).filter(
+		func(mesh: MeshInstance3D) -> bool:
+			return mesh.material_override is ShaderMaterial and mesh.material_override.shader == HookModel.ModelShader
+	)
+	assert_gt(parts.size(), 2)
+	for mesh: MeshInstance3D in parts:
+		assert_not_null(mesh.get_node_or_null("AccentCover"), "%s lets the red through" % mesh.name)
+
+
+# As the glove's (#120): the editor would compress them the first time in 3D.
+func test_the_iron_s_textures_keep_their_tones_exact_on_screen() -> void:
+	for image: String in ["hook", "winch"]:
+		var settings := ConfigFile.new()
+		assert_eq(settings.load("res://assets/graphics/hook/%s_albedo.png.import" % image), OK)
+		assert_eq(settings.get_value("params", "detect_3d/compress_to"), 0, image)
+		assert_eq(settings.get_value("params", "compress/mode"), 0, image)
+		assert_false(settings.get_value("params", "mipmaps/generate"), image)
+
+
 func test_only_something_alive_tugs_at_the_rope() -> void:
 	for alive: bool in [true, false]:
 		_held({"hook_hold_chance": 1.0 if alive else 0.0})
