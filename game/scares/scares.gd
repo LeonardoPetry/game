@@ -3,7 +3,8 @@
 # are spread over the whole run (24/12). At most one a road, never the same one twice
 # running, whole roads with nothing, and a little more often as the run goes on.
 # The numbers are a Proposta until both have played a run with them.
-# Only the screen's (docs/arquitetura.md, section 12): no rule asks for it, it is not in
+# Only the screen's (docs/arquitetura.md, section 12): but for a hand that puts out the
+# lantern, as the player would (card #201), it changes nothing. No rule asks for it, it is not in
 # the save, and it draws from no generator of the run. What each road has comes from the
 # seed and the number of the road, so the same run frightens at the same places.
 # Whoever spies is the last one the player turned away (card #199) or, with nobody
@@ -11,16 +12,17 @@
 # It is the same for a human and an impostor, and never while someone is at the door:
 # it would pass for a clue about them.
 # But for who calls from outside and the carriage's wood, which feels what comes
-# (game/scares/omen.gd), the only sound of a fright is the player's own
+# (game/scares/omen.gd), and the window's frame under a hand, the only sound of a fright is the player's own
 # breath: a scream and strings were tried, and were not of this game (Matheus, 24/12).
 # It stays in their body for some seconds (game/sound/nerves.gd).
-# Left out on purpose: the scares that ask something of the player (cards #200 and
-# #201), and sanity (card #25).
+# Left out on purpose: whoever walks on the roof (card #200), and sanity (card #25).
 class_name Scares
 extends Node3D
 
 ## Fingers tap on the frame of a window, for the first time this visit.
 signal tapped(left: bool)
+## Something comes in by a window.
+signal reached_in(left: bool)
 ## Someone calls from outside, for the first time on this road.
 signal called
 
@@ -45,12 +47,17 @@ const LENS_ROAD := Vector2i(3, 6)
 const REST := 20.0
 const GASP := preload("res://assets/audio/scares/gasp.wav")
 const TAPS_DB := 2.0
+## The frame under the arm: thin, or it would pass for the stowaway's lean on the roof
+## (card #99) or for the carriage's own creak, which is deep.
+const ARM_PITCH := 1.7
 
 @export var walker: CabinWalker
 @export var view: StopView
 @export var sounds: GameSounds
 @export var nerves: Nerves
 @export var riders: BenchRiders
+## What a hand that comes in by the window is after.
+@export var lantern: Node3D
 
 ## Seconds left before another may come.
 var rest := 0.0
@@ -79,7 +86,7 @@ func _ready() -> void:
 	_breath.bus = &"Interior"
 	_breath.stream = GASP
 	add_child(_breath)
-	window = WindowSpy.new(walker)
+	window = WindowSpy.new(walker, lantern)
 	add_child(window)
 	add_child(lens)
 	add_child(left_out)
@@ -91,6 +98,8 @@ func _ready() -> void:
 	window.came.connect(_on_came)
 	window.seen.connect(frighten)
 	window.tapped.connect(_on_tapped)
+	window.reached_in.connect(_on_reached_in)
+	window.found_the_light.connect(_on_light_found)
 	lens.seen.connect(_on_face)
 
 
@@ -184,8 +193,7 @@ func _follow_the_road() -> void:
 		omen.call_off()
 		_riding = false
 		planned = NONE
-		if window.doing != WindowSpy.Doing.LEAVING:
-			window.quiet()
+		window.send_off()
 		restless.call_off()
 		left_out.quiet()
 		return
@@ -324,6 +332,18 @@ func _on_called() -> void:
 func _on_face() -> void:
 	_lens_spent = true
 	frighten()
+
+
+func _on_reached_in(left: bool, at: Vector3) -> void:
+	(sounds.play(GameSounds.ROOF_LEAN, at) as AudioStreamPlayer3D).pitch_scale = ARM_PITCH
+	reached_in.emit(left)
+
+
+# The only thing a scare does to the run, and by the command the player has for it: they
+# may light it again (WindowSpy.light_to_take), and the save and the rules see no more than that.
+func _on_light_found() -> void:
+	frighten()
+	Game.submit(PutOutLantern.new())
 
 
 func _on_tapped(left: bool, at: Vector3) -> void:

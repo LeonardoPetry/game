@@ -246,6 +246,127 @@ func test_a_covered_window_has_nobody() -> void:
 	assert_ne(_spy.doing, Doing.SPYING, "the cloth comes down on them")
 
 
+func test_ignored_they_reach_in_for_the_lantern_and_put_it_out() -> void:
+	watch_signals(_scares)
+	_ignored_until_the_arm()
+	assert_signal_emitted_with_parameters(_scares, "reached_in", [true])
+	assert_true(Game.rules.lantern_burns())
+	var way := _hand_to_lantern()
+	for step: int in 20:
+		_scares.advance(STEP)
+	assert_lt(_hand_to_lantern(), way - 0.1, "the hand goes to it")
+	for step: int in 400:
+		if _spy.doing != Doing.SPYING:
+			break
+		_scares.advance(STEP)
+	assert_false(Game.rules.lantern_burns())
+	assert_true(_scares._breath.playing)
+	assert_almost_eq(_scares.nerves.level, Nerves.STARTLED, 0.001)
+	_scares.advance(WindowSpy.PULLED_IN + STEP)
+	assert_false(_spy._body.gropes.is_finite(), "the arm is out before they go")
+	_scares.advance(WindowSpy.STAYS + WindowSpy.SLIPS_IN)
+	assert_eq(_spy.doing, Doing.NOTHING)
+
+
+func test_the_look_drives_the_arm_out_too() -> void:
+	_ignored_until_the_arm()
+	# Deep in the cabin, away from the face: the hand alone is in sight.
+	_spy._hand = _scares.to_local(_walker.eyes.global_position) + Vector3(0.6, -0.1, 0.6)
+	_scares.lantern.global_position = _scares.to_global(_spy._hand + Vector3(0.0, 0.0, 0.8))
+	_face(_spy._hand)
+	_scares.advance(WindowSpy.SEEN_AFTER + 0.01)
+	assert_eq(_spy.doing, Doing.LEAVING)
+	assert_true(Game.rules.lantern_burns())
+
+
+func test_the_cloth_drives_the_arm_out() -> void:
+	_ignored_until_the_arm()
+	assert_true(Game.submit(CoverWindow.new(true)))
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.LEAVING)
+	assert_true(Game.rules.lantern_burns())
+	assert_false(_scares._breath.playing, "the player did it")
+
+
+# It may be in sight: it does not vanish with the stop, or with a knock.
+func test_the_arm_is_pulled_out_when_the_road_ends_or_someone_knocks() -> void:
+	_ignored_until_the_arm()
+	Game.submit(PassTime.new(Game.rules.state.road_left))
+	_quiet_outside()
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.LEAVING)
+	_scares.advance(WindowSpy.STAYS + WindowSpy.SLIPS_IN + STEP)
+	assert_eq(_spy.doing, Doing.NOTHING)
+	_ride()
+	_ignored_until_the_arm()
+	Game.rules.state.visitors[&"visitor.mother"].place = VisitorInstance.OUTSIDE
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.LEAVING)
+
+
+func test_in_the_dark_nobody_reaches_in() -> void:
+	_ride()
+	assert_true(Game.submit(PutOutLantern.new()))
+	_send()
+	for step: int in int((WindowSpy.REACHES_AFTER + 3.0) / STEP):
+		_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.SPYING)
+	assert_false(_spy._hand.is_finite())
+
+
+# It would never be lit again: that is no scare's to take.
+func test_the_last_drop_is_not_theirs() -> void:
+	_ride()
+	Game.rules.state.oil = 0
+	Game.rules.state.last_drop = true
+	assert_true(Game.rules.lantern_burns())
+	_send()
+	for step: int in int((WindowSpy.REACHES_AFTER + 3.0) / STEP):
+		_scares.advance(STEP)
+	assert_false(_spy._hand.is_finite())
+
+
+func test_put_out_under_the_hand_the_light_sends_it_off() -> void:
+	_ignored_until_the_arm()
+	assert_true(Game.submit(PutOutLantern.new()))
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.LEAVING)
+	assert_false(_scares._breath.playing)
+
+
+func test_lit_again_the_lantern_does_not_bring_the_hand_at_once() -> void:
+	_ride()
+	_send()
+	for step: int in int((WindowSpy.REACHES_AFTER - 1.0) / STEP):
+		_scares.advance(STEP)
+	assert_true(Game.submit(PutOutLantern.new()))
+	_scares.advance(STEP)
+	assert_true(Game.submit(LightLantern.new()))
+	for step: int in int((WindowSpy.REACHES_AFTER - 1.0) / STEP):
+		_scares.advance(STEP)
+	assert_false(_spy._hand.is_finite())
+	for step: int in int(2.0 / STEP):
+		_scares.advance(STEP)
+	assert_true(_spy._hand.is_finite())
+
+
+func test_another_run_begins_with_no_arm_in() -> void:
+	_ignored_until_the_arm()
+	Game.start_run(SEED + 1)
+	_scares.advance(STEP)
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.NOTHING)
+	assert_null(_spy._body)
+
+
+func test_the_frame_does_not_sound_as_the_stowaway() -> void:
+	watch_signals(_scares.sounds)
+	_scares._on_reached_in(true, Vector3.ZERO)
+	assert_signal_emitted_with_parameters(_scares.sounds, "played", [GameSounds.ROOF_LEAN])
+	var player := _scares.sounds.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(one: AudioStreamPlayer3D) -> bool: return is_equal_approx(one.pitch_scale, Scares.ARM_PITCH))
+	assert_eq(player.size(), 1)
+
+
 func test_only_through_the_opening_are_they_seen() -> void:
 	var inside := Vector3(0.0, 1.2, 0.3)
 	assert_true(WindowSpy.through_the_opening(inside, FACE, false))
@@ -444,6 +565,9 @@ func test_the_game_reads_the_taps_out() -> void:
 	caption.visible = false
 	(main.get_node("WorldView/World/Carriage/Scares") as Scares).called.emit()
 	assert_eq(caption.text, JourneyCaption.CALL_KEY)
+	caption.visible = false
+	(main.get_node("WorldView/World/Carriage/Scares") as Scares).reached_in.emit(false)
+	assert_eq(caption.text, JourneyCaption.ARM_RIGHT_KEY)
 
 
 # Nobody knocks and no lightning falls while the time runs.
@@ -477,6 +601,24 @@ func _send() -> void:
 
 func _at_the_lens() -> void:
 	_scares.view.periscope_up = true
+
+
+# The player looks at the other window, with the lantern behind them: carried, it would
+# bring the hand into their sight.
+func _ignored_until_the_arm() -> void:
+	if not Game.rules.on_road():
+		_ride()
+	_scares.lantern.global_position = _scares.to_global(Vector3(-0.7, 1.4, 0.3))
+	_send()
+	for step: int in int((WindowSpy.REACHES_AFTER + 1.0) / STEP):
+		_scares.advance(STEP)
+		if _spy._hand.is_finite():
+			break
+	assert_true(_spy._hand.is_finite(), "an arm is in")
+
+
+func _hand_to_lantern() -> float:
+	return _spy._hand.distance_to(_spy.to_local(_scares.lantern.global_position))
 
 
 # Matheus's picture of 24/12: bent as one piece, the legs came in through the wall.

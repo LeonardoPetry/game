@@ -282,6 +282,14 @@ msgstr "{who}. Foi quem ele levou."
 msgid "ui.journey.paper"
 msgstr "O vento arrasta um papel, lá fora."
 
+#. Legenda de quando um braço entra pela janela da esquerda atrás da lanterna (card #201). Não dizer que é um braço: o jogador que se vire e veja.
+msgid "ui.journey.arm_left"
+msgstr "Algo entra pela janela da esquerda."
+
+#. O mesmo, na janela da direita (card #201).
+msgid "ui.journey.arm_right"
+msgstr "Algo entra pela janela da direita."
+
 #. Legenda de quando quem ficou na porta chama lá de fora, na estrada seguinte (card #204). A voz não tem palavras; não dizer quem é.
 msgid "ui.journey.call"
 msgstr "Alguém chama lá fora."

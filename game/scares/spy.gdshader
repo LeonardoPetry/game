@@ -7,6 +7,9 @@ render_mode cull_disabled;
 uniform sampler2D paint : source_color, filter_nearest;
 uniform bool walled = false;
 uniform mat4 to_cabin;
+// An arm is in: past the wall's inner face it shows wherever it goes (card #201).
+uniform bool arm_in = false;
+uniform float inner_wall = 1.13;
 // Where the outer face of the wall is, and the middle and half size of the opening
 // (along the wall, and up).
 uniform float wall = 1.27;
@@ -18,7 +21,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (walled && abs(at.x) < wall) {
+	if (walled && abs(at.x) < wall && !(arm_in && abs(at.x) < inner_wall)) {
 		vec2 off = abs(vec2(at.z, at.y) - opening.xy);
 		if (off.x > opening.z || off.y > opening.w) {
 			discard;
