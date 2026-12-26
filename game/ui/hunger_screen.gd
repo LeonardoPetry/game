@@ -5,8 +5,8 @@ extends CenterContainer
 const LESSON_SECONDS := 5.0
 
 var _shown: Fact
-var _rows := VBoxContainer.new()
-var _scroll := ScrollContainer.new()
+@onready var _rows := VBoxContainer.new()
+@onready var _scroll := ScrollContainer.new()
 var _person := ""
 var _lesson := 0.0
 var _warning := false

@@ -21,8 +21,8 @@ extends Node
 
 const TITLE_KEY := "ui.game.title"
 
-var _hold := CenterContainer.new()
-var _meal := HungerScreen.new()
+@onready var _hold := CenterContainer.new()
+@onready var _meal := HungerScreen.new()
 
 
 @onready var _map: Control = $Interface/Map
