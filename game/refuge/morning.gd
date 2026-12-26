@@ -24,6 +24,7 @@ const FATE_KEYS: Dictionary[StringName, String] = {
 	FactTypes.VISITOR_FELL: "ui.morning.fell",
 	FactTypes.VISITOR_FLED: "ui.morning.fled",
 	FactTypes.RINGMASTER_TOOK: "ui.morning.given",
+	FactTypes.CARRIAGE_ATE: "hunger.absent",
 }
 ## How long the dark lasts alone, and what is written takes to come up after it.
 const DARK_SECONDS := 1.5
@@ -116,6 +117,10 @@ func _write() -> void:
 	for row: Node in _rows.get_children():
 		_rows.remove_child(row)
 		row.queue_free()
+	if Game.rules.ending() == FactTypes.STARVED:
+		_title.text = "hunger.end"
+		_rows.add_child(_label("hunger.end_line", TEXT_TONE))
+		return
 	var defeat := Game.rules.ending() == FactTypes.PLAYER_TAKEN
 	_title.text = "ui.defeat.taken" if defeat else "ui.morning.title"
 	if defeat:

@@ -96,6 +96,69 @@ msgstr "Murros na porta. Do lado de fora, ninguém vai esperar muito mais."
 
 #. Porta: o tempo de espera gastou um pouco da paciência de quem bate (card
 #. #91). Bem mais leve que as reações às ações, e nunca um recuo. Sem gênero.
+msgid "hunger.door"
+msgstr "A porta emperra. O chão se abre entre as tábuas."
+
+msgid "hunger.voice"
+msgstr "%s — Ela quer uma coisa que foi de alguém."
+
+msgid "hunger.page"
+msgstr "Uma fita de cabelo veio presa à página."
+
+msgid "hunger.threshold"
+msgstr "Uma fita de cabelo ficou presa na soleira."
+
+msgid "hunger.lesson"
+msgstr "A madeira puxa para dentro a %s."
+
+msgid "hunger.ribbon"
+msgstr "fita de cabelo"
+
+msgid "hunger.button"
+msgstr "Botão"
+
+msgid "hunger.bench"
+msgstr "%s de %s, caído no banco"
+
+msgid "hunger.step"
+msgstr "%s de %s, preso no estribo"
+
+msgid "hunger.unknown"
+msgstr "quem se foi"
+
+msgid "hunger.empty"
+msgstr "Sem nada para oferecer, é você que ela vai levar."
+
+msgid "hunger.accept"
+msgstr "Encarar a fome"
+
+msgid "hunger.warning"
+msgstr "Se deixar a escolha com ela, você vai perder %s."
+
+msgid "hunger.back"
+msgstr "Escolher o que entregar"
+
+msgid "hunger.confirm"
+msgstr "Deixar a carruagem escolher"
+
+msgid "hunger.give"
+msgstr "Entregar · %s"
+
+msgid "hunger.loss"
+msgstr "%s vai desaparecer da fogueira para sempre."
+
+msgid "hunger.later"
+msgstr "Decidir antes de partir"
+
+msgid "hunger.end"
+msgstr "A última refeição"
+
+msgid "hunger.end_line"
+msgstr "A madeira se fechou sobre você."
+
+msgid "hunger.absent"
+msgstr "A carruagem levou."
+
 msgid "cargo.food"
 msgstr "Comida"
 

@@ -10,7 +10,7 @@ Este documento diz o que o jogador tenta fazer numa run do protótipo, do refúg
 - **Proposta:** o detalhe que veio dos cards, citado pelo número. Pode ser trocado sem custo.
 - **O que veio do `/critico` de 23/12** está marcado com o card [#191](https://trello.com/c/FBTMYbZa). O Matheus escolheu fazer a run inteira, sem corte, antes de chamar de jogável. Em 23/12 os dois decidiram que o jogador escolhe quem o Apresentador leva e que o jogo passa de quatro visitantes. O resto é Proposta.
 
-**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158), o Apresentador nela, com o aplauso e a poeira (#159), e a escolha de quem ele leva, com a derrota quando não sobra ninguém (#160), a vigia de quem viaja no banco (#162) e a trilha da perseguição (#185). Também entraram o porão provisório e a troca de achados pela página (#177, #173). No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
+**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158), o Apresentador nela, com o aplauso e a poeira (#159), e a escolha de quem ele leva, com a derrota quando não sobra ninguém (#160), a vigia de quem viaja no banco (#162) e a trilha da perseguição (#185). Também entraram o porão provisório, a troca de achados pela página (#177, #173) e a fome na volta (#163). No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
 
 ## 1. A run em uma página
 
@@ -126,7 +126,11 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 **Decidido:** a fome e dois enxertos entram no protótipo, sem esperar o trecho de teste (#210). Dá para alimentar a carruagem com uma pessoa.
 
-**Proposta** (#163):
+**No protótipo (#163).** Na primeira volta, uma fita de cabelo vem com a página ou fica na soleira se a carruagem voltou cedo. A madeira a engole sem gastar espaço no porão. Nas demais voltas, se o Apresentador levou alguém, um botão dessa pessoa fica no banco ou no estribo. A fita e o botão são provisórios.
+
+A carruagem aceita comida, velas e quem está na fogueira. Ao adiar a decisão e tentar partir, o jogador vê o que ela escolheria. A preferência atual é botão, primeiro objeto aceito no porão e por último uma pessoa. O jogador pode voltar atrás. Se não houver oferta, a tela avisa antes do final da fome.
+
+**Regras de design**
 
 - Ela cobra uma vez a cada volta ao refúgio. Não há medidor.
 - Na expedição 1, come sozinha um achado que foi de alguém. A partir da 2, o jogador escolhe um objeto ou uma pessoa. Se não escolher, ela escolhe.
@@ -198,7 +202,7 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
   - **A conferir jogando**. Comparar a primeira fala com a resposta à pergunta, com fones, em mono e sem som. Avançar o texto no meio da resposta e verificar se a pista ainda é compreensível. Depois, atender outro visitante e conferir se a voz anterior sumiu. Observar se a legenda entrega a solução por contagem e se o segundo sussurro se distingue da reverberação da porta.
 - **Os achados** (#177). O protótipo usa três espaços configuráveis em `BalanceDef.hold_capacity`. Comida, velas e remédio ocupam um espaço por unidade. Com o porão cheio, a partida espera a escolha de largar o novo achado ou substituir um antigo, inclusive depois de carregar o save. O óleo recupera até duas medidas na lanterna. Página, corda e máscara vão para o cartaz.
 - Depois de olhar pela fresta, cada tipo de objeto no porão ganha uma opção de troca pela página. O visitante leva uma unidade e vai embora. A troca consome o objeto de vez, inclusive se era o último antes da volta.
-- **Proposta para as próximas etapas.** Comida e velas podem alimentar a carruagem, e remédio pode curar a mão. O mesmo pode servir a mais de um fim.
+- Comida e velas alimentam a carruagem. Curar a mão com remédio continua como proposta. O mesmo pode servir a mais de um fim.
 
 ### Mais gente na porta (#191, #192)
 

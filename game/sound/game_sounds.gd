@@ -317,6 +317,10 @@ func halted() -> void:
 
 func _on_fact(fact: Fact) -> void:
 	match fact.type:
+		FactTypes.HUNGER_DUE:
+			play(DOOR_SHOVE, _door.position)
+		FactTypes.CARRIAGE_ATE:
+			play(STEP_WOOD, null, 8.0)
 		FactTypes.DOOR_FORCED:
 			_forced = true
 		FactTypes.VISITOR_FELL:

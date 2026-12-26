@@ -158,14 +158,18 @@ const IMPOSTOR_REVEALED := &"impostor_revealed"
 ## On the last night, an impostor took a human who sat at the fire. Args:
 ## visitor (the human), by (the impostor).
 const VISITOR_TAKEN := &"visitor_taken"
+## One meal owed on returning from this expedition (#163).
+const HUNGER_DUE := &"hunger_due"
+## The item or person lost, with no indication of their nature.
+const CARRIAGE_ATE := &"carriage_ate"
 ## The run is over: its last fact, always. Args: ending, one of ENDINGS.
 const RUN_ENDED := &"run_ended"
 
-## The endings of a run (card #180): the last night passed, or the Apresentador
-## took the player (card #160).
+## The endings of a run (card #180).
+const STARVED := &"starved"
 const LAST_NIGHT := &"last_night"
 const PLAYER_TAKEN := &"player_taken"
-const ENDINGS: Array[StringName] = [LAST_NIGHT, PLAYER_TAKEN]
+const ENDINGS: Array[StringName] = [LAST_NIGHT, PLAYER_TAKEN, STARVED]
 
 ## The values of the lit arg: every arg of a fact is a name, never a bool.
 const LIT := &"yes"
@@ -184,7 +188,7 @@ const ALL: Array[StringName] = [
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN, ITEM_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
 	STOWAWAY_CLIMBED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
-	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
+	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, HUNGER_DUE, CARRIAGE_ATE, RUN_ENDED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -240,6 +244,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	LOOKOUT_TOLD: ["visitor", "sight"],
 	IMPOSTOR_REVEALED: ["visitor"],
 	VISITOR_TAKEN: ["visitor", "by"],
+	HUNGER_DUE: ["expedition", "keepsake", "owner", "place"],
+	CARRIAGE_ATE: ["expedition", "item", "visitor", "origin", "owner"],
 	RUN_ENDED: ["ending"],
 }
 

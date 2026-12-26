@@ -152,6 +152,22 @@ func test_the_three_props_survive_a_save_after_each_catch(siege: StringName = us
 
 # REGRESSÃO — card #212: the game told of the paper in the wind, and the hatch stayed
 # shut until some search was made.
+func test_a_page_from_the_hook_brings_the_first_meal_without_a_passenger() -> void:
+	var rules := _at_camp()
+	rules.submit(IgnoreVisitor.new(_wait_for_page(rules)))
+	assert_true(rules.submit(PullHook.new(PROPS[0], 1.0)))
+	if rules.held_by() != &"":
+		assert_true(rules.submit(InsistHook.new(1.0)))
+	assert_true(rules.has_show_piece(&"page"))
+	Ride.take(rules, ROADS[0])
+	assert_true(rules.submit(ReturnToRefuge.new()))
+	assert_true(rules.at_fire().is_empty())
+	assert_eq(rules.hunger.args["place"], "camp")
+	assert_true(rules.submit(FeedCarriage.new("1", "keepsake")))
+	assert_true(rules.has_show_piece(&"page"))
+	assert_true(rules.state.cargo.is_empty())
+
+
 func test_the_page_left_behind_can_be_hooked_with_no_search() -> void:
 	var rules := _at_camp()
 	var caller := _wait_for_page(rules)

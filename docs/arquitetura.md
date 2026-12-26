@@ -367,7 +367,15 @@ Descartado: sortear a natureza do erro quando a pessoa entra (alguém que sempre
 
 Enquanto há um achado pendente, só `DropCargo` avança a partida. O índice -1 deixa o novo achado para trás. Outro índice válido substitui o objeto naquele espaço. A tela reaparece quando a partida é carregada.
 
-Na fresta, `FindDef.page_trade` define a fala para cada tipo de pagamento. A troca remove uma unidade, registra `ITEM_GIVEN` e entrega a página. A fome da próxima etapa deve consultar a carga atual, pois `FIND_COLLECTED` também registra objetos já gastos ou abandonados.
+Na fresta, `FindDef.page_trade` define a fala para cada tipo de pagamento. A troca remove uma unidade, registra `ITEM_GIVEN` e entrega a página. A fome consulta a carga atual, pois `FIND_COLLECTED` também registra objetos já gastos ou abandonados.
+
+### Fome na volta (#163)
+
+O número de eventos `REGION_ENTERED` identifica a expedição, inclusive quando o jogador volta logo no portão. A região precisa estar ativa antes do retorno. O catálogo da Feira ativa a cobrança com `BalanceDef.first_keepsake`. Uma partida antiga no refúgio não recebe uma cobrança retroativa.
+
+`HUNGER_DUE` guarda expedição, pertence, dono e lugar. `RunRules.hunger` recupera a cobrança aberta no histórico do save 22. `meals()` oferece o pertence reservado, objetos com `feeds_carriage` e quem ainda está em `at_fire()`. A primeira volta oferece só a fita. `meal_order` define a prioridade automática, seguida da ordem dos espaços ou do identificador do visitante.
+
+`FeedCarriage` valida expedição e oferta. Na escolha delegada, o resultado precisa coincidir com o aviso. `CARRIAGE_ATE` registra o objeto ou a pessoa, a origem e o dono. Quem desaparece passa para `LOST` e fica no histórico para o teatro. Sem oferta, confirmar a derrota gera `RUN_ENDED` com `STARVED`. A partida não sai do refúgio nem chega à última noite enquanto houver cobrança.
 
 ### Quem o Apresentador leva (card #160)
 

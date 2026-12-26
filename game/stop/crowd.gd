@@ -172,7 +172,13 @@ static func pose_arms(body: Node3D, variant: int, reaching := false, pressing :=
 	var bones := found[0] as Skeleton3D
 	# Out of the tree a skeleton answers with its old pose, and drops the new one.
 	if not bones.is_inside_tree():
-		bones.tree_entered.connect(pose_arms.bind(body, variant, reaching, pressing), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+		# A return at the gate can unload the crowd before the deferred pose.
+		var pending: WeakRef = weakref(body)
+		var on_entry := func() -> void:
+			var rider := pending.get_ref() as Node3D
+			if rider != null:
+				pose_arms(rider, variant, reaching, pressing)
+		bones.tree_entered.connect(on_entry, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 		return
 	var leant := bones.find_bone(LEANT)
 	if leant >= 0:
