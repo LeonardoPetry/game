@@ -15,6 +15,7 @@
 class_name Nerves
 extends Node
 
+const Portrait := preload("res://game/door/portrait.gd")
 const BREATH_LOW: AudioStreamWAV = preload("res://assets/audio/nerves/breath_low.wav")
 const BREATH_HIGH: AudioStreamWAV = preload("res://assets/audio/nerves/breath_high.wav")
 const HEART: AudioStreamWAV = preload("res://assets/audio/nerves/heart.wav")
@@ -30,8 +31,7 @@ const DARK := 0.05
 const ROPE := 0.25
 ## Held by a look he comes no nearer.
 const HELD := -0.12
-## The crowd around the carriage: the heart, and no tremble over the faces the
-## player has to pick from.
+## The crowd around the carriage: the breath and the heart.
 const SIEGE := 0.5
 ## Where each sign begins, and where the breath goes from one recording to the other.
 const BREATH_FROM := 0.1
@@ -63,6 +63,10 @@ var level := 0.0
 var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()
 var _rules: RunRules
+# Who was last at the door, and the seconds they are still seen there once the core
+# let them go.
+var _visitor := &""
+var _leaving := 0.0
 var _clock := 0.0
 var _until_beat := 0.0
 var _kick := 0.0
@@ -91,7 +95,12 @@ func advance(seconds: float) -> void:
 		_rules = Game.rules
 		quiet()
 		return
-	follow(fear(), Game.rules.visitor_at_door() != &"", seconds)
+	_leaving = maxf(_leaving - seconds, 0.0)
+	var visitor := Game.rules.visitor_at_door()
+	if visitor != _visitor:
+		_leaving = Portrait.departure_seconds(Game.rules, _visitor)
+		_visitor = visitor
+	follow(fear(), visitor != &"" or _leaving > 0.0, seconds)
 
 
 ## How frightening it all is now, from 0 to 1.
@@ -124,9 +133,10 @@ func follow(wanted: float, at_door: bool, seconds: float) -> void:
 
 ## Turns the eyes a little, over where the walker has just put them: it places them
 ## anew each frame, so nothing adds up. Through the periscope or the hook's lens
-## nothing trembles, or the aim would be luck.
+## nothing trembles, or the aim would be luck; nor in the siege, over the faces the
+## player has to pick from.
 func shake() -> void:
-	if not trembles or not eyes.current:
+	if not trembles or not eyes.current or (Game.rules != null and Game.rules.siege_active()):
 		return
 	var turn := tremble(level)
 	turn.x += KICK * _kick * _share(HEART_FROM)
@@ -146,6 +156,8 @@ func quiet() -> void:
 	level = 0.0
 	_kick = 0.0
 	_until_beat = 0.0
+	_visitor = &""
+	_leaving = 0.0
 	for player: AudioStreamPlayer in [_low, _high, _heart]:
 		player.stop()
 		player.volume_db = SILENT_DB
@@ -187,7 +199,7 @@ func _beat(seconds: float) -> void:
 	_until_beat = 60.0 / lerpf(HEART_BPM.x, HEART_BPM.y, strength)
 	_kick = 1.0
 	_heart.volume_db = lerpf(HEART_DB.x, HEART_DB.y, strength)
-	# Quicker as it races: a beat longer than the wait for the next would be cut.
+	# Quicker as it races, so the next beat cuts only the last of this one's fade.
 	_heart.pitch_scale = lerpf(0.9, 1.25, strength) * _rng.randf_range(0.97, 1.03)
 	_heart.play()
 

@@ -202,6 +202,45 @@ func test_the_hook_and_the_periscope_do_not_tremble() -> void:
 	assert_true(walker.eyes.global_basis.is_equal_approx(walker.head().basis))
 
 
+# Whoever comes to the siege already frightened has faces to pick from too.
+func test_the_sight_stands_still_in_the_siege_however_frightened() -> void:
+	var main := _main()
+	var walker := main.get_node("WorldView/World/Carriage/Walker") as CabinWalker
+	var nerves := main.get_node("WorldView/World/Carriage/Nerves") as Nerves
+	await wait_process_frames(2)
+	Game.rules.state.map_node = ContentFixture.NEAR
+	Game.rules.state.facts.record(FactTypes.SIEGE_BEGAN, 1, {"stop": Game.rules.current_stop()})
+	nerves.level = 1.0
+	await wait_process_frames(3)
+	assert_gt(nerves.level, 0.9)
+	assert_true(walker.eyes.global_basis.is_equal_approx(walker.head().basis))
+
+
+# Gone for the core, they are still at the door for the player.
+func test_the_breath_stays_held_in_while_the_visitor_leaves() -> void:
+	Game.rules.state.pursuit.come(START / 2)
+	Knocks.everyone(Game.rules)
+	Game.rules.state.pursuit.come(START / 2)
+	_run(30.0)
+	var held := _low().volume_db
+	assert_true(Game.submit(IgnoreVisitor.new(KNOCKER)))
+	assert_eq(Game.rules.visitor_at_door(), &"")
+	Game.rules.state.pursuit.come(START / 2)
+	_run(0.5)
+	assert_almost_eq(_low().volume_db, held, 0.1)
+	_run(20.0)
+	assert_almost_eq(_low().volume_db - held, -Nerves.AT_DOOR_DB, 0.1)
+
+
+# The heart comes after the breath, and races with the fear.
+func test_the_heart_beats_once_afraid_and_faster_the_worse_it_is() -> void:
+	assert_eq(_beats(Nerves.HEART_FROM - 0.05), 0)
+	var some := _beats(0.5)
+	var worst := _beats(1.0)
+	assert_between(some, 12, 16)
+	assert_between(worst, 23, 25)
+
+
 func test_the_rope_that_something_holds_frightens() -> void:
 	var main := _main()
 	var nerves := main.get_node("WorldView/World/Carriage/Nerves") as Nerves
@@ -222,6 +261,21 @@ func _main() -> Node:
 func _run(seconds: float) -> void:
 	for frame: int in ceili(seconds / FRAME):
 		_nerves.advance(FRAME)
+
+
+# In ten seconds with the fear held there, by the kick each beat gives.
+func _beats(at: float) -> int:
+	_nerves.quiet()
+	_nerves.level = at
+	var beats := 0
+	var last := 0.0
+	for frame: int in ceili(10.0 / FRAME):
+		_nerves.follow(at, false, FRAME)
+		var kick: float = _nerves.get(&"_kick")
+		if kick > last:
+			beats += 1
+		last = kick
+	return beats
 
 
 func _low() -> AudioStreamPlayer:
