@@ -18,10 +18,13 @@ func test_the_real_searches_burn_and_need_the_light_as_decided() -> void:
 	assert_true(db.investigation(PERISCOPE).needs_light)
 
 
-func test_a_road_of_no_length_is_an_error() -> void:
+func test_a_road_of_no_length_to_a_stop_is_an_error() -> void:
 	var defs := ContentFixture.region()
-	(ContentFixture.find(defs, ContentFixture.GATE_SIDE) as RoadDef).length = 0
-	_assert_error(defs, "%s: length below one" % ContentFixture.GATE_SIDE)
+	(ContentFixture.find(defs, ContentFixture.NEAR) as MapNodeDef).stop = StopDef.new()
+	(ContentFixture.find(defs, ContentFixture.GATE_NEAR) as RoadDef).length = 0
+	_assert_error(defs, "%s: only the stretch to a crossroads has no length" % ContentFixture.GATE_NEAR)
+	(ContentFixture.find(defs, ContentFixture.GATE_NEAR) as RoadDef).length = -1
+	_assert_error(defs, "%s: length below zero" % ContentFixture.GATE_NEAR)
 
 
 func test_a_lantern_that_holds_no_oil_is_an_error() -> void:

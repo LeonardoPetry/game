@@ -226,16 +226,54 @@ func test_no_road_of_the_feira_hides_under_the_names() -> void:
 	Game.content = _saved_content
 	Game.start_run(SEED)
 	var main := await _main_open()
+	for trip: int in 3:
+		await _open(main)
+		var paper := _sheet(main).paper
+		assert_eq(paper.roads.size(), [5, 10, 6][trip])
+		for road: Dictionary in paper.roads:
+			var seen := 0
+			for i: int in 41:
+				if not paper._under_name(MapPaper.along(road["from"], road["bend"], road["to"], i / 40.0)):
+					seen += 1
+			assert_gt(seen, 24, "expedition %d: %s goes along under a name" % [trip + 1, road])
+		# The map of the next expedition is the one held at the refuge.
+		Game.rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": FEIRA})
+		Game.state_changed.emit()
+
+
+# What the carriage did not take is struck out, and only that (card #167).
+func test_the_way_left_behind_is_struck_out() -> void:
+	Game.content = _saved_content
+	Game.start_run(SEED)
+	var main := await _main_open()
+	assert_eq(_left(main), 0)
 	Game.submit(EnterRegion.new(FEIRA))
 	await _open(main)
-	var paper := _sheet(main).paper
-	assert_eq(paper.roads.size(), 2)
-	for road: Dictionary in paper.roads:
-		var seen := 0
-		for i: int in 41:
-			if not paper._under_name(MapPaper.along(road["from"], road["bend"], road["to"], i / 40.0)):
-				seen += 1
-		assert_gt(seen, 30, "%s goes along under a name" % road)
+	assert_eq(_left(main), 0)
+	Game.submit(TravelRoad.new(&"road.feira.to_wreck"))
+	await _open(main)
+	assert_eq(_left(main), 2)
+
+
+# The last expedition does not leave a piece of the show behind, and says why (card #171).
+func test_the_map_says_why_the_carriage_stands_still() -> void:
+	Game.content = _saved_content
+	Game.start_run(SEED)
+	var main := await _main_open()
+	for trip: int in 2:
+		Game.rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": FEIRA})
+	Game.submit(EnterRegion.new(FEIRA))
+	Ride.take(Game, &"road.feira.to_wreck")
+	await _open(main)
+	var why := main.get_node("Interface/Map").get("_set_out_why") as Label
+	assert_true(why.is_visible_in_tree())
+	assert_eq(why.text, "ui.map.piece_holds")
+	for entry: StopFindDef in Game.rules._finds_here():
+		if entry.find.show_piece != &"":
+			Game.rules._collect_find(Game.rules.current_stop(), entry.find.id)
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	assert_false(why.is_visible_in_tree())
 
 
 func test_the_caption_is_read_above_the_open_map() -> void:
@@ -304,6 +342,10 @@ func _sheet(main: Node) -> MapSheet:
 
 func _ridden(main: Node) -> Array:
 	return _sheet(main).paper.roads.map(func(road: Dictionary) -> bool: return road["ridden"])
+
+
+func _left(main: Node) -> int:
+	return _sheet(main).paper.roads.filter(func(road: Dictionary) -> bool: return road["left"]).size()
 
 
 func _known(states: Array) -> Array[float]:

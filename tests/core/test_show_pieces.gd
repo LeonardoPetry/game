@@ -16,7 +16,7 @@ func _wait_for_page(rules: RunRules) -> StringName:
 
 
 func _at_camp() -> RunRules:
-	var rules := RunRules.start(ContentDB.load_dir(), 4)
+	var rules := RunRules.start(OldRing.content(), 4)
 	rules.submit(EnterRegion.new(&"region.feira"))
 	rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"
 	Ride.take(rules, ROADS[0])
@@ -25,7 +25,7 @@ func _at_camp() -> RunRules:
 
 # Card #156: the page somebody will bring is not seen lying there from the road.
 func test_the_page_ahead_is_not_seen_from_the_road() -> void:
-	var rules := RunRules.start(ContentDB.load_dir(), 4)
+	var rules := RunRules.start(OldRing.content(), 4)
 	rules.submit(EnterRegion.new(&"region.feira"))
 	rules.state.regions[&"region.feira"].siege_stop = &""
 	rules.submit(TravelRoad.new(ROADS[0]))
@@ -61,7 +61,7 @@ func test_page_payment_checks_the_gap_caller_and_remaining_cargo() -> void:
 	assert_true(rules.submit(Choose.new(caller, pay)))
 	assert_eq(rules.oil_left(), oil)
 	assert_false(rules.submit(Choose.new(caller, pay)))
-	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	rules = RunRules.new(OldRing.content(), RunSave.from_text(RunSave.to_text(rules.state)))
 	assert_true(rules.state.cargo.is_empty())
 	assert_eq(rules.visitor_at_door(), &"")
 	assert_true(rules.has_show_piece(&"page"))
@@ -102,7 +102,7 @@ func test_trade_needs_the_gap_and_enough_oil_and_survives_a_save() -> void:
 	var caller := _wait_for_page(rules)
 	assert_does_not_have(rules.choices_offered(caller), TRADE)
 	rules.submit(Investigate.new(caller, RunRules.DOOR_GAP))
-	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	rules = RunRules.new(OldRing.content(), RunSave.from_text(RunSave.to_text(rules.state)))
 	rules.state.oil = 1
 	rules.submit(Choose.new(caller, TRADE))
 	assert_false(rules.has_show_piece(&"page"))
@@ -116,7 +116,7 @@ func test_trade_needs_the_gap_and_enough_oil_and_survives_a_save() -> void:
 
 
 func test_the_three_props_survive_a_save_after_each_catch(siege: StringName = use_parameters([&"stop.feira.camp", &"stop.feira.ferris_wheel", &"stop.feira.carousel", &"stop.feira.mask_theater"])) -> void:
-	var db := ContentDB.load_dir()
+	var db := OldRing.content()
 	assert_eq(db.errors, PackedStringArray())
 	var rules := RunRules.start(db, 17)
 	rules.submit(EnterRegion.new(&"region.feira"))
@@ -208,7 +208,7 @@ func test_waiting_for_the_flash_costs_distance_even_in_dry_weather() -> void:
 	rules.submit(EnterPost.new(RunState.POST_WINDOW))
 	rules.submit(PassTime.new(59))
 	assert_false(rules.lightning_lit_this_visit())
-	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	rules = RunRules.new(OldRing.content(), RunSave.from_text(RunSave.to_text(rules.state)))
 	rules.submit(PassTime.new(21))
 	assert_eq(rules.state.facts.count(FactTypes.LIGHTNING_STRUCK, {"stop": &"stop.feira.ferris_wheel"}), 1)
 	assert_eq(rules.state.pursuit.distance, 700 - 150, "the wait did not cost distance")

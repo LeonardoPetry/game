@@ -34,7 +34,7 @@ func before_each() -> void:
 
 
 func _quiet_road(nature: StringName) -> void:
-	Game.content = ContentDB.load_dir()
+	Game.content = OldRing.content()
 	Game.start_run(SEED)
 	Game.submit(EnterRegion.new(&"region.feira"))
 	Game.rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"
@@ -76,7 +76,7 @@ func test_the_voice_does_not_predict_a_knock_or_cover_a_scream() -> void:
 
 
 func test_every_rider_has_a_translated_aside() -> void:
-	var content := ContentDB.load_dir()
+	var content := OldRing.content()
 	var translation := load("res://i18n/pt_BR.po") as Translation
 	for rider: VisitorDef in content.visitors():
 		assert_ne(rider.bench_line_key, "", rider.id)

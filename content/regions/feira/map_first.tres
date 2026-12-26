@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MapDef" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://content/defs/map_def.gd" id="1_map"]
+[ext_resource type="Script" path="res://content/defs/map_node_def.gd" id="2_node_script"]
+[ext_resource type="Script" path="res://content/defs/road_def.gd" id="3_road_script"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_gate.tres" id="node_gate"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_wreck.tres" id="node_wreck"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_people.tres" id="node_people"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_camp.tres" id="node_camp"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_to_wreck.tres" id="road_to_wreck"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_to_people.tres" id="road_to_people"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_wreck_camp.tres" id="road_wreck_camp"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_people_camp.tres" id="road_people_camp"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_camp_gate.tres" id="road_camp_gate"]
+
+[resource]
+script = ExtResource("1_map")
+id = &"map.feira.first"
+entry = ExtResource("node_gate")
+nodes = Array[ExtResource("2_node_script")]([ExtResource("node_gate"), ExtResource("node_wreck"), ExtResource("node_people"), ExtResource("node_camp")])
+roads = Array[ExtResource("3_road_script")]([ExtResource("road_to_wreck"), ExtResource("road_to_people"), ExtResource("road_wreck_camp"), ExtResource("road_people_camp"), ExtResource("road_camp_gate")])
+forward_only = true

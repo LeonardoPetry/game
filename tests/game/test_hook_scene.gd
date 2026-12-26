@@ -51,7 +51,7 @@ func after_each() -> void:
 
 
 func test_a_glove_at_the_map_reaches_the_reserve_at_the_wheel() -> void:
-	Game.content = ContentDB.load_dir()
+	Game.content = OldRing.content()
 	Game.start_run(4)
 	Game.submit(EnterRegion.new(&"region.feira"))
 	Game.submit(ReturnToRefuge.new())
@@ -211,7 +211,7 @@ func test_a_hurt_hand_sways_more() -> void:
 	assert_gt(widest[true], widest[false] * 3.0)
 	# REGRESSÃO — review of #175: the wider reach of the aim took the hurt hand's price
 	# away. Aimed at the middle, a sound hand always catches and a hurt one may miss.
-	var content := ContentDB.load_dir()
+	var content := OldRing.content()
 	var depth := content.stop(&"stop.feira.camp").layers[0].distance
 	for hurt: bool in widest:
 		var quality := HookView.aim_quality(depth * tan(widest[hurt]), content.find(&"find.medicine").height)

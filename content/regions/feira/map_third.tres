@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MapDef" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://content/defs/map_def.gd" id="1_map"]
+[ext_resource type="Script" path="res://content/defs/map_node_def.gd" id="2_node_script"]
+[ext_resource type="Script" path="res://content/defs/road_def.gd" id="3_road_script"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_gate.tres" id="node_gate"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_wreck.tres" id="node_wreck"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_people.tres" id="node_people"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_carousel.tres" id="node_carousel"]
+[ext_resource type="Resource" path="res://content/regions/feira/map_node_mask_theater.tres" id="node_mask_theater"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_to_wreck.tres" id="road_to_wreck"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_to_people.tres" id="road_to_people"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_wreck_carousel.tres" id="road_wreck_carousel"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_people_carousel.tres" id="road_people_carousel"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_carousel_theater.tres" id="road_carousel_theater"]
+[ext_resource type="Resource" path="res://content/regions/feira/road_theater_gate.tres" id="road_theater_gate"]
+
+[resource]
+script = ExtResource("1_map")
+id = &"map.feira.third"
+entry = ExtResource("node_gate")
+nodes = Array[ExtResource("2_node_script")]([ExtResource("node_gate"), ExtResource("node_wreck"), ExtResource("node_people"), ExtResource("node_carousel"), ExtResource("node_mask_theater")])
+roads = Array[ExtResource("3_road_script")]([ExtResource("road_to_wreck"), ExtResource("road_to_people"), ExtResource("road_wreck_carousel"), ExtResource("road_people_carousel"), ExtResource("road_carousel_theater"), ExtResource("road_theater_gate")])
+forward_only = true
+last_chance = true

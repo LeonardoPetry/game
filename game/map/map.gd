@@ -30,6 +30,7 @@ signal graft_offered
 const PARCHMENT := Color("#a5815f")
 const INK := Color("#1a0d09")
 const NOTE_WIDTH := 80.0
+const PIECE_HOLDS_KEY := "ui.map.piece_holds"
 const NOTE_MARGIN := 5.0
 ## How much of what is written on the sheet shows under the list of who goes.
 const DIMMED := 0.3
@@ -187,8 +188,12 @@ func _refresh() -> void:
 	_return.visible = not at_refuge
 	_return.disabled = rules == null or not rules.can_return_to_refuge()
 	_return.focus_mode = Control.FOCUS_NONE if _return.disabled else Control.FOCUS_ALL
-	if region != null and region.map != null and rules != null:
-		_show_map(rules, region.map)
+	if not at_refuge and rules.piece_holds_the_carriage():
+		_set_out_why.text = PIECE_HOLDS_KEY
+		_set_out_why.visible = true
+	var map := rules.map_shown(_region) if rules != null else null
+	if map != null:
+		_show_map(rules, map)
 	_keep_focus.call_deferred(kept)
 
 
@@ -212,14 +217,18 @@ func _show_map(rules: RunRules, map: MapDef) -> void:
 			carriage = _stand(node)
 	var slips: Array[Dictionary] = []
 	for rumor_id: StringName in rules.heard_rumors(_region):
-		slips.append(_add_note(Game.content.rumor(rumor_id)))
+		# The slip waits for the expedition whose sheet has the place (card #167).
+		if map.nodes.has(Game.content.rumor(rumor_id).node):
+			slips.append(_add_note(Game.content.rumor(rumor_id)))
 	if sheet == null:
 		return
 	var roads: Array[Dictionary] = []
+	var taken := rules.roads_taken(_region)
+	var left := rules.roads_left_behind(_region)
 	for road_id: StringName in rules.known_roads(_region):
 		var road := Game.content.road(road_id)
 		var ends := [_stand(road.from), _stand(road.to)]
-		roads.append({"from": ends[0], "to": ends[1], "bend": _bend(road), "ridden": rules.state.facts.count(FactTypes.ROAD_TRAVELLED, {"road": road_id}) > 0})
+		roads.append({"from": ends[0], "to": ends[1], "bend": _bend(road), "ridden": taken.has(road_id), "left": left.has(road_id)})
 	sheet.carriage = _along_the_road(rules) if rules.on_road() else carriage
 	sheet.paper.roads = roads
 	sheet.paper.slips = slips

@@ -1,0 +1,170 @@
+[gd_resource type="Resource" script_class="StopDef" load_steps=42 format=3]
+
+[ext_resource type="Script" path="res://content/defs/stop_def.gd" id="1_stop"]
+[ext_resource type="Script" path="res://content/defs/stage_layer_def.gd" id="2_layer"]
+[ext_resource type="Script" path="res://content/defs/stop_find_def.gd" id="3_entry"]
+[ext_resource type="Script" path="res://content/defs/investigation_def.gd" id="4_action"]
+[ext_resource type="Script" path="res://content/defs/stop_model_def.gd" id="model"]
+[ext_resource type="Script" path="res://content/defs/stop_piece_def.gd" id="piece"]
+[ext_resource type="Script" path="res://content/defs/stop_light_def.gd" id="light"]
+[ext_resource type="Texture2D" path="res://assets/graphics/stop/feira/camp.png" id="5_view"]
+[ext_resource type="Resource" path="res://content/door/investigation_lantern.tres" id="lantern"]
+[ext_resource type="Resource" path="res://content/door/investigation_periscope.tres" id="periscope"]
+[ext_resource type="Resource" path="res://content/finds/find_candles.tres" id="find_candles"]
+[ext_resource type="Resource" path="res://content/finds/find_food.tres" id="find_food"]
+[ext_resource type="Resource" path="res://content/finds/find_page.tres" id="find_page"]
+[ext_resource type="Resource" path="res://content/finds/find_rope.tres" id="find_rope"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/clothesline.glb" id="model_clothesline"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/crate.glb" id="model_crate"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/fence_0.glb" id="model_fence_0"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/fire_pit.glb" id="model_fire_pit"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/log_seat_0.glb" id="model_log_seat_0"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/log_seat_1.glb" id="model_log_seat_1"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/sacks.glb" id="model_sacks"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/stall.glb" id="model_stall"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/steps.glb" id="model_steps"]
+[ext_resource type="PackedScene" path="res://assets/graphics/refuge/stump.glb" id="model_stump"]
+
+[sub_resource type="Resource" id="Resource_view"]
+script = ExtResource("2_layer")
+texture = ExtResource("5_view")
+distance = 8.0
+height = 7.0
+
+[sub_resource type="Resource" id="Resource_food"]
+script = ExtResource("3_entry")
+find = ExtResource("find_food")
+at = Vector2i(282, 236)
+model_at = Vector2(-2.4, 0.72)
+chance = 0.6
+revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
+
+[sub_resource type="Resource" id="Resource_candles"]
+script = ExtResource("3_entry")
+find = ExtResource("find_candles")
+at = Vector2i(499, 199)
+model_at = Vector2(2.4, 0.74)
+chance = 0.6
+revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
+in_plain_sight = true
+
+[sub_resource type="Resource" id="Resource_page"]
+script = ExtResource("3_entry")
+find = ExtResource("find_page")
+at = Vector2i(376, 228)
+model_at = Vector2(-3.6, 1.5)
+chance = 1.0
+revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope"), ExtResource("lantern")])
+in_plain_sight = true
+from_expedition = 3
+
+[sub_resource type="Resource" id="Resource_rope"]
+script = ExtResource("3_entry")
+find = ExtResource("find_rope")
+at = Vector2i(240, 215)
+model_at = Vector2(4.0, 1.2)
+chance = 1.0
+revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope"), ExtResource("lantern")])
+in_plain_sight = true
+from_expedition = 3
+
+[sub_resource type="Resource" id="Resource_piece_0"]
+script = ExtResource("piece")
+model = ExtResource("model_fire_pit")
+at = Vector2(0.2, -9.6)
+turn = 0.4
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_1"]
+script = ExtResource("piece")
+model = ExtResource("model_log_seat_0")
+at = Vector2(1.9, -10.0)
+turn = 0.7
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_2"]
+script = ExtResource("piece")
+model = ExtResource("model_log_seat_1")
+at = Vector2(-1.5, -10.3)
+turn = -0.6
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_3"]
+script = ExtResource("piece")
+model = ExtResource("model_clothesline")
+at = Vector2(-5.4, -11.0)
+turn = 0.25
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_4"]
+script = ExtResource("piece")
+model = ExtResource("model_sacks")
+at = Vector2(-2.7, -9.0)
+turn = 1.2
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_5"]
+script = ExtResource("piece")
+model = ExtResource("model_steps")
+at = Vector2(3.4, -9.4)
+turn = 0.4
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_6"]
+script = ExtResource("piece")
+model = ExtResource("model_stall")
+at = Vector2(4.0, -11.4)
+turn = -0.35
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_7"]
+script = ExtResource("piece")
+model = ExtResource("model_crate")
+at = Vector2(2.4, -8.7)
+turn = 0.4
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_8"]
+script = ExtResource("piece")
+model = ExtResource("model_fence_0")
+at = Vector2(-6.4, -9.6)
+turn = 0.2
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_piece_9"]
+script = ExtResource("piece")
+model = ExtResource("model_stump")
+at = Vector2(-3.8, -9.6)
+turn = 1.8
+size = 1.0
+
+[sub_resource type="Resource" id="Resource_light_0"]
+script = ExtResource("light")
+color = Color(1, 0.62, 0.34, 1)
+energy = 3.4
+reach = 5.5
+at = Vector3(0.2, 0.6, -9.4)
+burn = 3
+
+[sub_resource type="Resource" id="Resource_light_1"]
+script = ExtResource("light")
+color = Color(1, 0.62, 0.34, 1)
+energy = 1.6
+reach = 4.0
+at = Vector3(3.8, 1.9, -10.6)
+burn = 2
+
+[sub_resource type="Resource" id="Resource_model"]
+script = ExtResource("model")
+pieces = Array[ExtResource("piece")]([SubResource("Resource_piece_0"), SubResource("Resource_piece_1"), SubResource("Resource_piece_2"), SubResource("Resource_piece_3"), SubResource("Resource_piece_4"), SubResource("Resource_piece_5"), SubResource("Resource_piece_6"), SubResource("Resource_piece_7"), SubResource("Resource_piece_8"), SubResource("Resource_piece_9")])
+lights = Array[ExtResource("light")]([SubResource("Resource_light_0"), SubResource("Resource_light_1")])
+clearings = PackedVector3Array(0.2, -9.8, 4.6, -4.6, -10.4, 2.6, 4.0, -11.0, 2.4)
+
+[resource]
+script = ExtResource("1_stop")
+id = &"stop.feira.people"
+layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
+ground_color = Color(0.202, 0.159, 0.119, 1)
+earth_height = 1.35
+model = SubResource("Resource_model")
+finds = Array[ExtResource("3_entry")]([SubResource("Resource_food"), SubResource("Resource_candles"), SubResource("Resource_page"), SubResource("Resource_rope")])
