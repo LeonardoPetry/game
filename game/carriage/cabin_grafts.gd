@@ -1,13 +1,52 @@
-# Temporary carved fittings for #164. The rules own the gaze and catches.
+# The grafts the carriage grew (cards #164 and #165; tools/blender/grafts.py): the eye
+# in the door's wall and the arm by the hatch. The rules own the gaze and the catches;
+# here they only become a look, a lid and a gesture.
+#
+# The eye is shut until it has something to look at: the road, to the side, or the
+# player. The arm waits with its palm up. What it keeps it closes its hand on and
+# takes up into the wood.
+# Left out on purpose: any shadow of theirs, which the lantern, so close, would throw
+# over half the cabin.
 class_name CabinGrafts
 extends Node3D
 
+const EYE := preload("res://assets/graphics/grafts/eye.glb")
+const ARM := preload("res://assets/graphics/grafts/arm.glb")
+## Clear of the periscope, seen from the middle of the cabin, and over the map's nail.
+## Its back is open: any nearer, a gap shows between it and the planks.
+const EYE_AT := Vector3(-0.88, 1.5, -0.985)
+## Between the hatch and the door's wall, clear of the rope by the window.
+const ARM_AT := Vector3(0.72, 1.895, -0.2)
+## How far each lid turns from shut, in radians: the upper goes up, the lower down.
+const LID_OPEN := 0.62
+## Where it looks when it looks at the road: past the side of the carriage, away from
+## the player, wherever they stand.
+const ROAD_GAZE := Vector3(-0.62, 0.0, 0.78)
+## Past these, aside and down, the pupil would go under the wood: the opening is low,
+## and the player is always below it.
+const GAZE_ASIDE := 0.62
+const GAZE_DOWN := 0.3
+## How bent the elbow waits, and how much more it folds to put away, in radians.
+const ELBOW_BENT := 1.35
+const ELBOW_FOLDED := 0.95
+const FINGERS: Array[String] = ["Index", "Middle", "Ring", "Little"]
+const KEEP_SECONDS := 2.6
+
+## Whose eyes the gesture waits for.
+var walker: CabinWalker
+
 var _eye: Node3D
-var _pupil: Node3D
+var _ball: Node3D
+var _lids: Array[Node3D] = []
 var _arm: Node3D
-var _lids: Array[MeshInstance3D] = []
+var _bones: Skeleton3D
 var _elapsed := 0.0
-var _bite := 0.0
+var _open := 0.0
+var _gaze := ROAD_GAZE
+## A catch it kept and the player has not seen it put away yet.
+var _kept := false
+## How far the gesture went, 0 to 1.
+var _keeping := 1.0
 
 
 func _ready() -> void:
@@ -27,80 +66,127 @@ func _refresh() -> void:
 		_eye.visible = token == ChooseGraft.LAMP
 	if _arm != null:
 		_arm.visible = token == ChooseGraft.GLOVE
+	if token != ChooseGraft.GLOVE:
+		_kept = false
+		_keeping = 1.0
 	set_process(token == ChooseGraft.LAMP or token == ChooseGraft.GLOVE)
 
 
 func _on_fact(fact: Fact) -> void:
 	if fact.type == FactTypes.ARM_KEPT:
-		_bite = 1.0
+		_kept = true
 
 
 func _process(delta: float) -> void:
 	if Game.rules == null:
 		return
 	_elapsed += delta
+	var camera := get_viewport().get_camera_3d()
 	if _eye != null and _eye.visible:
-		var inward := Game.rules.eye_inward
-		var open := Game.rules.ringmaster_bows() or inward
-		var blink := 1.0 - pow(maxf(cos(_elapsed * 1.5), 0.0), 90.0)
-		var gap := (0.064 if open else 0.013) * blink
-		for i: int in 2:
-			_lids[i].position.y = lerpf(_lids[i].position.y, (gap + 0.027) * (1 if i else -1), minf(1.0, delta * 16.0))
-		var camera := get_viewport().get_camera_3d()
-		var gaze := Vector3(-0.060, 0, 0.055)
-		if inward and camera != null:
-			gaze = _eye.to_local(camera.global_position).normalized() * 0.064
-			gaze.z = 0.064
-		_pupil.position = _pupil.position.lerp(gaze, minf(1.0, delta * 6.0))
+		_look(camera, delta)
 	if _arm != null and _arm.visible:
-		_bite = maxf(0.0, _bite - delta)
-		_arm.rotation.z = 0.12 * sin(_elapsed * 1.8) + 0.48 * sin(_bite * PI)
+		if _kept and _is_seen(camera):
+			_kept = false
+			_keeping = 0.0
+		_keeping = minf(1.0, _keeping + delta / KEEP_SECONDS)
+		_pose_arm()
+
+
+func _look(camera: Camera3D, delta: float) -> void:
+	var inward := Game.rules.eye_inward
+	var awake := Game.rules.ringmaster_bows() or inward
+	_open = move_toward(_open, 1.0 if awake else 0.0, delta * 3.0)
+	var blink := 1.0 - pow(maxf(cos(_elapsed * 1.5), 0.0), 90.0)
+	var turn := LID_OPEN * smoothstep(0.0, 1.0, _open) * blink
+	_lids[0].rotation.x = -turn
+	_lids[1].rotation.x = turn
+	var gaze := ROAD_GAZE
+	if inward and camera != null:
+		gaze = _eye.to_local(camera.global_position) - _ball.position
+	var aside := clampf(atan2(gaze.x, gaze.z), -GAZE_ASIDE, GAZE_ASIDE)
+	var up := clampf(atan2(gaze.y, Vector2(gaze.x, gaze.z).length()), -GAZE_DOWN, GAZE_DOWN)
+	gaze = Vector3(sin(aside) * cos(up), sin(up), cos(aside) * cos(up))
+	_gaze = _gaze.slerp(gaze, minf(1.0, delta * 6.0)).normalized()
+	_ball.basis = Basis.looking_at(_gaze, Vector3.UP, true)
+
+
+func _is_seen(camera: Camera3D) -> bool:
+	# Not through the lens of the hook or the periscope, nor from the camp, nor behind a
+	# sheet that covers the view.
+	if walker == null or camera != walker.eyes or walker.outside() or walker.covered:
+		return false
+	return camera.is_position_in_frustum(_arm.to_global(Vector3(0.0, -0.25, -0.35)))
+
+
+# Waiting, it breathes and the fingers move one after the other. Keeping, the hand
+# closes, the elbow folds up to the wood, and it comes back open.
+func _pose_arm() -> void:
+	var grip := smoothstep(0.0, 0.18, _keeping) * (1.0 - smoothstep(0.8, 1.0, _keeping))
+	var fold := smoothstep(0.18, 0.45, _keeping) * (1.0 - smoothstep(0.66, 0.92, _keeping))
+	var breath := sin(_elapsed * 1.3)
+	_bend("Upper", Vector3(0.05 * breath - 0.25 * fold, 0.0, 0.04 * sin(_elapsed * 0.7)))
+	_bend("Fore", Vector3(ELBOW_BENT + 0.06 * breath + ELBOW_FOLDED * fold, 0.0, 0.0))
+	_bend("Hand", Vector3(-0.3 + 0.08 * sin(_elapsed * 1.3 - 0.8) + 0.5 * grip, 0.0, 0.0))
+	for index: int in FINGERS.size():
+		var stir := 0.12 * maxf(0.0, sin(_elapsed * 1.9 - index * 0.55))
+		_bend(FINGERS[index] + "1", Vector3(lerpf(0.22 + stir, 1.25, grip), 0.0, 0.0))
+		_bend(FINGERS[index] + "2", Vector3(lerpf(0.3 + stir, 1.35, grip), 0.0, 0.0))
+	_bend("Thumb1", Vector3(lerpf(0.1, 0.6, grip), 0.0, lerpf(0.0, 0.45, grip)))
+	_bend("Thumb2", Vector3(lerpf(0.1, 0.5, grip), 0.0, lerpf(0.0, 0.4, grip)))
+
+
+# Turns a bone from its rest round the axes of the arm, not its own.
+func _bend(bone_name: String, angles: Vector3) -> void:
+	var bone := _bones.find_bone(bone_name)
+	var rest := _bones.get_bone_global_rest(bone).basis.orthonormalized()
+	var turn := rest.inverse() * Basis.from_euler(angles) * rest
+	_bones.set_bone_pose_rotation(bone, (_bones.get_bone_rest(bone).basis.orthonormalized() * turn).get_rotation_quaternion())
 
 
 func _build_eye() -> void:
-	_eye = Node3D.new()
+	_eye = EYE.instantiate() as Node3D
+	_eye.position = EYE_AT
 	add_child(_eye)
-	_eye.position = Vector3(-0.72, 1.38, -0.92)
-	_part(_eye, Vector3.ZERO, Vector3(0.17, 0.115, 0.05), "422418")
-	_part(_eye, Vector3(0, 0, 0.032), Vector3(0.116, 0.062, 0.038), "df9b46", true)
-	_pupil = Node3D.new()
-	_eye.add_child(_pupil)
-	_pupil.position.z = 0.064
-	_part(_pupil, Vector3.ZERO, Vector3(0.045, 0.051, 0.012), "8c4516", true)
-	_part(_pupil, Vector3(0, 0, 0.009), Vector3(0.018, 0.044, 0.008), "100804")
-	_part(_pupil, Vector3(-0.009, 0.017, 0.018), Vector3.ONE * 0.009, "ffd884", true)
-	for side: int in [-1, 1]:
-		_lids.append(_part(_eye, Vector3(0, side * 0.04, 0.083), Vector3(0.137, 0.043, 0.022), "653423"))
-		for rib: int in 3:
-			var splinter := _part(_eye, Vector3(side * (0.07 + rib * 0.023), side * 0.086, -0.011), Vector3(0.016, 0.125 - rib * 0.019, 0.026), "643a24")
-			splinter.rotation.z = -0.3 - rib * 0.21
+	_ball = _eye.find_child("Ball", true, false) as Node3D
+	_lids = [_eye.find_child("LidUpper", true, false) as Node3D, _eye.find_child("LidLower", true, false) as Node3D]
+	_dress(_eye.find_child("Socket", true, false), _paint(preload("res://assets/graphics/grafts/eye_socket.png")))
+	var lid := _paint(preload("res://assets/graphics/grafts/eye_lid.png"))
+	for one: Node3D in _lids:
+		_dress(one, lid)
+	# The flame of the lamp it came from is still in it.
+	var glass := _paint(preload("res://assets/graphics/grafts/eye_ball.png"))
+	glass.emission_enabled = true
+	glass.emission_texture = preload("res://assets/graphics/grafts/eye_glow.png")
+	glass.emission_energy_multiplier = 1.0
+	_dress(_ball, glass)
 
 
 func _build_arm() -> void:
-	_arm = Node3D.new()
+	_arm = ARM.instantiate() as Node3D
+	_arm.position = ARM_AT
 	add_child(_arm)
-	_arm.position = Vector3(0.88, 1.83, 0.19)
-	_part(_arm, Vector3(0, -0.085, 0), Vector3(0.055, 0.139, 0.057), "653923")
-	_part(_arm, Vector3(-0.071, -0.194, 0), Vector3(0.122, 0.042, 0.039), "784328").rotation.z = 0.22
-	_part(_arm, Vector3(-0.19, -0.218, 0), Vector3(0.065, 0.033, 0.054), "3e251a")
-	for finger: int in 4:
-		_part(_arm, Vector3(-0.257, -0.201, (finger - 1.5) * 0.023), Vector3(0.044, 0.012, 0.01), "593321").rotation.z = -0.62
-	_part(_arm, Vector3(-0.205, -0.196, 0.053), Vector3(0.038, 0.014, 0.015), "593321").rotation.z = -0.75
+	_bones = _arm.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	_dress(_arm, _paint(preload("res://assets/graphics/grafts/arm_albedo.png")))
+	_pose_arm()
 
 
-static func _part(root: Node3D, at: Vector3, radii: Vector3, tint: String, lit := false) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	var shape := SphereMesh.new()
-	shape.radial_segments = 16
-	shape.rings = 8
-	part.mesh = shape
-	part.scale = radii * 2.0
-	part.position = at
-	var surface := StandardMaterial3D.new()
-	surface.albedo_color = Color(tint)
-	surface.emission_enabled = lit
-	surface.emission = surface.albedo_color * 0.48
-	part.material_override = surface
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(part)
-	return part
+static func _paint(image: Texture2D) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = image
+	material.roughness = 0.8
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	return material
+
+
+static func _dress(model: Node, material: Material) -> void:
+	var meshes := model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.append(model)
+	for mesh: MeshInstance3D in meshes:
+		mesh.material_override = material
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Keeps the red of the refuge's fire and of the road behind them off the wood.
+		var cover := WorldView.cover_accent(mesh)
+		if mesh.skin != null:
+			cover.skin = mesh.skin
+			cover.skeleton = cover.get_path_to(mesh.get_node(mesh.skeleton))

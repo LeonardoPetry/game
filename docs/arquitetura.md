@@ -387,6 +387,7 @@ O número de eventos `REGION_ENTERED` identifica a expedição, inclusive quando
 
 Depois da primeira refeição, ao pedir a segunda saída pela corda, `ChooseGraft` registra `GRAFT_CHOSEN` com `lamp`, `glove` ou `none`. A escolha vale até o fim da partida. Os dois pertences estão na soleira e não ocupam espaço de carga. A oferta é uma etapa da partida, portanto simuladores e partidas antigas podem continuar sem enxerto.
 
+- **Na tela (#165):** `game/carriage/cabin_grafts.gd` só traduz o estado. O olho fica fechado, olha a estrada ou olha o jogador. O gesto do braço ao reter óleo espera o jogador voltar do gancho e olhar para ele.
 - O olho usa `_be_seen` na partida pela estrada ou quando o Apresentador aparece enquanto a carruagem ainda viaja. A fresta e o olho compartilham a mesma reverência. `EYE_WATCHED` guarda a ordem de `ROAD_TAKEN` e a direção do olhar. Repetir a mesma estrada gera outra travessia. A direção depende da semente e da travessia, sem consumir sorteios da perseguição.
 - A luva libera reservas extras na roda-gigante e no carrossel. `find.reserve` tem quatro medidas e `arm_keeps` igual a uma. A reserva é fixa e não altera os sorteios da Feira. `_finds_at` filtra os alvos antes de mostrar ou aceitar o lançamento. `_collect_find` aplica a retenção e registra `ARM_KEPT` apenas no sucesso. O catálogo rejeita retenção em peças e valores sem saldo para a lanterna.
 - O save continua na versão 22. Os fatos reconstituem a escolha e o uso do olho. A carga, o óleo e o registro do achado impedem uma segunda recompensa.
