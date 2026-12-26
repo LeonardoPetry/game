@@ -50,25 +50,19 @@ func after_each() -> void:
 		Input.action_release(action)
 
 
-func test_a_glove_at_the_map_reaches_the_reserve_at_the_wheel() -> void:
+func test_a_glove_before_the_road_reaches_the_reserve_at_the_wheel() -> void:
 	Game.content = OldRing.content()
 	Game.start_run(4)
 	Game.submit(EnterRegion.new(&"region.feira"))
 	Game.submit(ReturnToRefuge.new())
 	Game.submit(FeedCarriage.new("1", "keepsake"))
 	_open()
-	var map := _main.get_node("Interface/Map") as Control
-	map.set("sheet", null)
-	map.show()
-	map.call("_refresh")
-	map.call("_on_set_out")
+	(_main.get_node("Interface/Departure") as Departure).ask()
 	var offer := _main.get_node("Interface/Hunger") as HungerScreen
 	assert_true(offer.visible)
 	(offer._rows.get_child(2) as Button).pressed.emit()
 	assert_eq(Game.rules.graft, ChooseGraft.GLOVE)
-	assert_true(map.visible)
-	map.call("_on_set_out")
-	assert_eq(Game.rules.current_region(), &"region.feira")
+	assert_eq(Game.rules.current_region(), &"region.feira", "the choice was the last thing before the road")
 	Game.rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.mask_theater"
 	_ride_out()
 	Ride.take(Game, &"road.feira.gate_camp")

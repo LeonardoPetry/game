@@ -147,17 +147,6 @@ func test_who_was_speaking_at_the_door_falls_silent() -> void:
 	assert_false(voice.murmuring(), "the line goes on over his silence")
 
 
-func test_the_map_hint_is_not_beside_the_list() -> void:
-	_ride({A: IN})
-	var hint := _main.find_child("MapHint", true, false)
-	hint.set(&"learned", false)
-	hint._process(FRAME)
-	assert_true(hint.visible, "nothing to compare with")
-	_reach()
-	hint._process(FRAME)
-	assert_false(hint.visible)
-
-
 func test_nothing_under_it_answers_a_key() -> void:
 	_ride({A: IN})
 	(_main.get_node("Interface/Map") as Control).show()
@@ -165,15 +154,14 @@ func test_nothing_under_it_answers_a_key() -> void:
 	var map := _main.get_node("Interface/Map") as Control
 	assert_false(map.visible, "the map stays over the choice")
 	assert_false(_carriage().get(&"hands_on_map"))
-	_press(&"map_toggle")
+	_main.get_node("Posts").use(_carriage().get_node("Cabin/MapOnNail/Pick"))
 	assert_false(map.visible)
 	_press(&"crouch")
 	assert_false(_walker().crouched)
 	_be_quiet()
 	_press(&"interact")
 	assert_true(_scene().playing())
-	_press(&"map_toggle")
-	assert_false(map.visible, "the map opened over the scene")
+	assert_true((_main.get_node("Posts") as CabinPosts).covered, "the map can be taken over the scene")
 
 
 func test_the_pause_still_opens_over_it() -> void:

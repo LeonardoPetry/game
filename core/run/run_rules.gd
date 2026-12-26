@@ -1152,6 +1152,11 @@ func road_to(node_id: StringName) -> StringName:
 	return &""
 
 
+## Whether the player sees to read (card #170): the cabin's flame, or the refuge's fire.
+func light_to_read() -> bool:
+	return current_region() == &"" or lantern_burns()
+
+
 ## The road the rope by this side window takes (card #168): at a crossroads the one that
 ## window shows, and with only one way ahead, that one by either. &"" when none is open.
 func way_by(left: bool) -> StringName:

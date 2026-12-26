@@ -15,7 +15,7 @@ const MAIN_SCENE := "res://game/main.tscn"
 const INTENT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_forward", &"move_back",
 	&"interact", &"leave_post", &"crouch", &"door_open", &"door_climb", &"door_hold", &"door_ignore", &"lantern",
-	&"hook_pull", &"map_toggle", &"hold_toggle", &"pause",
+	&"hook_pull", &"hold_toggle", &"pause",
 ]
 # Looking and the hook's aim are the mouse's on the desktop, read straight from
 # its motion and its cursor (section 11, card #88), so in the InputMap they hold

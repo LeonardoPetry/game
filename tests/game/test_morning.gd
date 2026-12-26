@@ -76,12 +76,9 @@ func test_the_floor_opens_once_and_departure_asks_before_taking_food() -> void:
 	assert_true(Rect2(0, 0, 480, 270).encloses((screen.get_child(0) as Control).get_global_rect()))
 	(screen._rows.get_child(-1) as Button).pressed.emit()
 	assert_false(screen.visible)
-	var map := main.get_node("Interface/Map") as Control
-	map.show()
-	map.set("sheet", null)
-	map.call("_on_set_out")
+	(main.get_node("Interface/Departure") as Departure).ask()
 	assert_true(screen.visible)
-	assert_false(map.visible)
+	assert_eq(Game.rules.current_region(), &"")
 	assert_eq(Game.rules.state.cargo.size(), 1)
 	(screen._rows.get_child(-1) as Button).pressed.emit()
 	assert_true(Game.rules.state.cargo.is_empty())
@@ -241,7 +238,7 @@ func test_neither_the_pause_nor_the_map_opens_over_it() -> void:
 	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child_autofree(main)
 	Game.submit(SpendLastNight.new())
-	for action: StringName in [&"pause", &"map_toggle"]:
+	for action: StringName in [&"pause", &"interact"]:
 		_send(action)
 		await _frames(2)
 	assert_false((main.get_node("Pause") as CanvasLayer).visible)

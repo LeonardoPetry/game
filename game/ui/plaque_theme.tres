@@ -56,14 +56,6 @@ modulate_color = Color(0.42, 0.42, 0.42, 1)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_label"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_place_focus"]
-draw_center = false
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.101961, 0.0509804, 0.0352941, 1)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_talk_box"]
 content_margin_left = 8.0
 content_margin_top = 6.0
@@ -150,16 +142,10 @@ Label/colors/font_outline_color = Color(0.027451, 0.0117647, 0.00784314, 1)
 Label/constants/line_spacing = -2
 Label/constants/outline_size = 2
 Label/styles/normal = SubResource("StyleBoxEmpty_label")
-MapPlace/base_type = &"Button"
+MapPlace/base_type = &"Label"
 MapPlace/colors/font_color = Color(0.101961, 0.0509804, 0.0352941, 1)
-MapPlace/colors/font_disabled_color = Color(0.36, 0.22, 0.15, 1)
-MapPlace/colors/font_focus_color = Color(0.101961, 0.0509804, 0.0352941, 1)
-MapPlace/colors/font_hover_color = Color(0.101961, 0.0509804, 0.0352941, 1)
-MapPlace/colors/font_hover_pressed_color = Color(0.101961, 0.0509804, 0.0352941, 1)
 MapPlace/colors/font_outline_color = Color(0.71, 0.56, 0.43, 1)
-MapPlace/colors/font_pressed_color = Color(0.101961, 0.0509804, 0.0352941, 1)
 MapPlace/constants/outline_size = 4
-MapPlace/styles/focus = SubResource("StyleBoxFlat_place_focus")
 PanelContainer/styles/panel = SubResource("StyleBoxEmpty_panel")
 TalkBox/base_type = &"PanelContainer"
 TalkBox/styles/panel = SubResource("StyleBoxFlat_talk_box")

@@ -47,7 +47,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 **Decidido:** um mapa de ramos entra no lugar do anel de cinco pontos, e o jogador escolhe o lado **na bifurcação**. O mapa deixa de abrir de qualquer lugar com a tecla M.
 
-**No código desde o card #167** (**Proposta**, como todo número e lugar daqui): três mapas feitos à mão, um por expedição. A estrada se escolhe pelas janelas (#168); a folha do mapa também escolhe, até o #170.
+**No código desde o card #167** (**Proposta**, como todo número e lugar daqui): três mapas feitos à mão, um por expedição. A estrada se escolhe pelas janelas (#168), e só por elas desde o #170.
 
 | Expedição | Caminho |
 | --- | --- |
@@ -81,11 +81,12 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 
 As pistas usam os modelos e sons que o jogo já tem; a arte própria é o #169. O pano baixado sobre a janela as esconde.
 
-### O mapa como item (**Proposta**, #170)
+### O mapa como item (**Proposta**, no código desde o card #170)
 
 - Fica num prego ao lado da porta. Ocupa as duas mãos, precisa de luz e não para o tempo.
 - Mostra o caminho, os ícones e os rumores, mas não leva a carruagem a lugar nenhum: quem escolhe a estrada é a bifurcação.
-- Pode falhar pela história: um impostor risca uma estrada falsa, ou a carruagem o come. A run segue pelas janelas.
+- Tudo o que move a carruagem é da corda: partir, seguir, voltar ao refúgio e a última noite. A run termina sem ninguém pegar o mapa.
+- Pode falhar pela história (ainda fora do código): um impostor risca uma estrada falsa, ou a carruagem o come. A run segue pelas janelas.
 - **Volta atrás se**, no teste, a pessoa pega e devolve sem pensar. Aí ele abre de novo de qualquer lugar, e só a bifurcação fica.
 
 ### O cerco e a estrada bloqueada

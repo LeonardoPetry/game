@@ -311,20 +311,20 @@ func test_the_hints_of_the_corner_stay_off_the_journey_caption() -> void:
 			assert_false(box.intersects(caption.get_global_rect()), "%s, %s: over the caption" % [language, hint])
 
 
-# On the road nothing at a post has a use, and the map's hint is in its corner:
+# On the road nothing at a post has a use, and the rope's hint is in its corner:
 # the bench is for that time above all, and must say it can be sat on.
 func test_with_nobody_at_the_door_the_sight_still_offers_the_bench() -> void:
 	Game.submit(HoldDoor.new(KNOCKER))
 	(_main.get_node("Interface/Door") as Control)._process(60.0)
-	var map_hint := _main.get_node("Interface/MapHint") as MapHint
+	var rope_hint := _main.get_node("Interface/RopeHint") as RopeHint
 	_stand_before_the_bench()
 	_walker().angles = Vector2.ZERO
 	await wait_process_frames(4)
-	assert_true(map_hint.visible, "the map's hint does not show with nothing to do")
+	assert_true(rope_hint.visible, "the rope's hint does not show with nothing to do")
 	_look_at(Vector3(0.0, SEAT_TOP, 3.4))
 	await wait_physics_frames(2)
 	await wait_process_frames(4)
-	assert_false(map_hint.get_global_rect().intersects((_crosshair().get_node("Use") as Control).get_global_rect()), "the map's hint covers the bench's")
+	assert_false(rope_hint.get_global_rect().intersects((_crosshair().get_node("Use") as Control).get_global_rect()), "the rope's hint covers the bench's")
 	assert_true((_crosshair().get_node("Use") as Control).is_visible_in_tree(), "nothing says the bench can be sat on")
 
 

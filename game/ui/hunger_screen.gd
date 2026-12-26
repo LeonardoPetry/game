@@ -64,11 +64,6 @@ func _process(delta: float) -> void:
 			_give("keepsake", false)
 
 
-func _input(event: InputEvent) -> void:
-	if visible and event.is_action(&"map_toggle"):
-		get_viewport().set_input_as_handled()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and not event.is_action(&"pause"):
 		PlaqueInput.press_focused(self, event)

@@ -214,6 +214,12 @@ func _on_fact(fact: Fact) -> void:
 			_show(def.held_line_key)
 
 
+## A piece of the show still to be taken here holds the carriage (card #170).
+func tell_held() -> void:
+	_stop_chatter()
+	_show("ui.map.piece_holds")
+
+
 ## Something comes in by the left window, or the right (card #201).
 func tell_arm(left: bool) -> void:
 	_stop_chatter()

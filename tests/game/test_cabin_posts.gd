@@ -344,9 +344,12 @@ func test_the_rope_by_each_window_takes_its_road() -> void:
 		assert_eq(_posts().verb_of(rope.get_node("Pick")), "ui.use.move_on", "one way ahead")
 
 
-func test_the_ropes_do_nothing_with_no_road() -> void:
+# On the way there is nothing to pull for.
+func test_the_ropes_do_nothing_on_the_road() -> void:
+	Game.content = _saved_content
 	Game.start_run(SEED)
-	assert_eq(Game.rules.current_region(), &"")
+	Game.submit(EnterRegion.new(&"region.feira"))
+	Game.submit(TravelRoad.new(&"road.feira.to_wreck"))
 	for path: String in ["Cabin/LeftRope/Pick", "Cabin/RightRope/Pick"]:
 		assert_false(_posts().can_use(_carriage().get_node(path) as Area3D))
 
@@ -555,13 +558,9 @@ func test_at_the_camp_the_logs_are_seats_and_the_map_waits() -> void:
 	assert_eq(walker.aimed(), log_seat, "the sight does not find the log")
 	assert_true(_posts().can_use(log_seat))
 	assert_eq(_posts().verb_of(log_seat), "ui.use.sit_log")
-	var hint := _main.get_node("Interface/MapHint") as MapHint
+	var hint := _main.get_node("Interface/RopeHint") as RopeHint
 	hint._process(FRAME)
-	assert_false(hint.visible, "the map's hint over the camp")
-	var map := _main.get_node("Interface/Map") as Control
-	map.show()
-	assert_true(map.get(&"player_outside"))
-	map.hide()
+	assert_false(hint.visible, "the rope's hint over the camp")
 	assert_true(_posts().use(log_seat))
 	assert_true(walker.seated)
 

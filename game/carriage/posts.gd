@@ -77,7 +77,10 @@ const TAKE_LANTERN := &"lantern"
 const HANG_LANTERN := &"lantern_hook"
 const WINDOW_CLOTH := &"window_cloth"
 const LEFT_WINDOW_CLOTH := &"left_window_cloth"
-## The ropes by the side windows (card #168, window_rope.gd).
+## The map on its nail (card #170, map_on_nail.gd).
+const MAP := &"map"
+## The ropes by the side windows (cards #168 and #170, window_rope.gd): all that moves the
+## carriage is asked by them.
 const LEFT_ROPE := &"left_rope"
 const RIGHT_ROPE := &"right_rope"
 const BENCH := &"bench"
@@ -98,11 +101,15 @@ const USE_VERBS := {
 	BENCH: "ui.use.sit",
 	LOG_SEAT: "ui.use.sit_log",
 	TALK: "ui.use.talk",
+	MAP: "ui.use.take_map",
 }
 const COVER_WINDOW_KEY := "ui.use.cover_window"
 const UNCOVER_WINDOW_KEY := "ui.use.uncover_window"
 const TURN_HERE_KEY := "ui.use.turn_here"
 const MOVE_ON_KEY := "ui.use.move_on"
+const SET_OUT_KEY := "ui.map.set_out"
+const LAST_NIGHT_KEY := "ui.map.last_night"
+const RETURN_KEY := "ui.refuge.return"
 const HOLD_HATCH_KEY := "ui.use.hold_hatch"
 const WATCH_ROAD_KEY := "ui.use.watch_road"
 const ASK_LOOKOUT_KEY := "ui.use.lookout"
@@ -114,6 +121,13 @@ const LOOK_AFTER := 0.6
 signal talked(visitor_id: StringName)
 ## The player pulled the rope by a window, here (card #168).
 signal rope_pulled(at: Vector3)
+## The rope was pulled at the refuge: what setting out asks comes first
+## (game/map/departure.gd).
+signal set_out_asked
+## The rope was pulled with a piece of the show still to be taken here, which holds the
+## carriage (RunRules.piece_holds_the_carriage).
+signal held_by_the_piece
+signal map_taken
 
 @export var carriage: Node3D
 @export var walker: CabinWalker
@@ -261,10 +275,13 @@ func use(pick: Area3D) -> bool:
 			var left := _use_of(pick) == LEFT_WINDOW_CLOTH
 			return Game.submit(UncoverWindow.new(left) if _cloth_is_down(left) else CoverWindow.new(left))
 		LEFT_ROPE, RIGHT_ROPE:
-			if not Game.submit(TravelRoad.new(Game.rules.way_by(_use_of(pick) == LEFT_ROPE))):
+			if not _pull_rope(_use_of(pick) == LEFT_ROPE):
 				return false
 			(pick.get_parent() as WindowRope).pull()
 			rope_pulled.emit(pick.global_position)
+			return true
+		MAP:
+			map_taken.emit()
 			return true
 		BENCH, LOG_SEAT:
 			walker.sit_on(pick)
@@ -283,7 +300,7 @@ func verb_of(pick: Area3D) -> String:
 	if use_of == WINDOW_CLOTH or use_of == LEFT_WINDOW_CLOTH:
 		return UNCOVER_WINDOW_KEY if _cloth_is_down(use_of == LEFT_WINDOW_CLOTH) else COVER_WINDOW_KEY
 	if use_of == LEFT_ROPE or use_of == RIGHT_ROPE:
-		return MOVE_ON_KEY if Game.rules.way_by(true) == Game.rules.way_by(false) else TURN_HERE_KEY
+		return _rope_verb()
 	if use_of == RunState.POST_DOOR and not door.call(&"can_go_to_door"):
 		return WATCH_ROAD_KEY
 	if _hatch_is_forced(pick):
@@ -309,7 +326,9 @@ func can_use(pick: Area3D) -> bool:
 			return Game.rules != null
 		LEFT_ROPE, RIGHT_ROPE:
 			return not walker.seated and Game.rules != null and not Game.rules.ringmaster_waits() and not Game.rules.run_ended() \
-					and Game.rules.way_by(_use_of(pick) == LEFT_ROPE) != &""
+					and _rope_answers()
+		MAP:
+			return not walker.seated and Game.rules != null and not Game.rules.ringmaster_waits() and not Game.rules.run_ended()
 		BENCH, LOG_SEAT:
 			return not walker.seated
 		TALK:
@@ -343,8 +362,8 @@ func usable(at: StringName) -> bool:
 	return false
 
 
-## Whether any post of the cabin leads on now: when none does, the map is the only
-## way on (game/ui/map_hint.gd). Watching the road, there whenever nobody knocks,
+## Whether any post of the cabin leads on now: when none does, the ropes are the only
+## way on (game/ui/rope_hint.gd). Watching the road, there whenever nobody knocks,
 ## leads nowhere.
 func any_post_usable() -> bool:
 	for at: StringName in RunState.POSTS:
@@ -434,6 +453,34 @@ func _watch_the_road(delta: float) -> void:
 	_peeked += delta
 	if _peeked >= LOOK_AFTER and not Game.rules.watches_road():
 		Game.submit(WatchRoad.new())
+
+
+# The ropes answer whenever the carriage can go somewhere, or is held by what they say.
+func _rope_answers() -> bool:
+	var rules := Game.rules
+	return rules.current_region() == &"" or rules.way_by(true) != &"" or rules.can_return_to_refuge() or rules.piece_holds_the_carriage()
+
+
+func _rope_verb() -> String:
+	var rules := Game.rules
+	if rules.current_region() == &"":
+		return LAST_NIGHT_KEY if rules.can_spend_last_night() else SET_OUT_KEY
+	if rules.way_by(true) == &"" and rules.can_return_to_refuge():
+		return RETURN_KEY
+	return MOVE_ON_KEY if rules.way_by(true) == rules.way_by(false) else TURN_HERE_KEY
+
+
+func _pull_rope(left: bool) -> bool:
+	var rules := Game.rules
+	if rules.current_region() == &"":
+		set_out_asked.emit()
+		return true
+	if rules.way_by(left) != &"":
+		return Game.submit(TravelRoad.new(rules.way_by(left)))
+	if rules.can_return_to_refuge():
+		return Game.submit(ReturnToRefuge.new())
+	held_by_the_piece.emit()
+	return true
 
 
 func _cloth_is_down(left: bool) -> bool:

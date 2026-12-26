@@ -76,8 +76,8 @@ func test_the_controller_s_b_steps_back_and_never_holds() -> void:
 	await _pad(JOY_BUTTON_B)
 	assert_eq(_answers(), 0, "B answered the door")
 	assert_eq(Game.rules.state.post, RunState.WALKING, "B did not get up from the door")
-	await _pad(JOY_BUTTON_BACK)
-	assert_true(_map().visible)
+	_map().show()
+	await wait_process_frames(2)
 	await _pad(JOY_BUTTON_B)
 	assert_false(_map().visible, "B did not close the map")
 	await _pad(JOY_BUTTON_START)
@@ -150,14 +150,11 @@ func test_the_plaques_leave_while_the_player_waits() -> void:
 	assert_true(focused is Button and _main.get_node("Interface/Door").is_ancestor_of(focused), "no door button took the focus back")
 
 
-# REGRESSÃO — card #102: once the door was empty nothing in the cabin had a use,
-# and nothing said the map (a key, not a post) is the way on: only walking was
-# left. Not while a use comes on its own (review of #102, finding 5).
-func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
-	var hint := _main.get_node_or_null("Interface/MapHint") as MapHint
-	assert_not_null(hint, "nothing in the interface tells the map's key")
-	if hint == null:
-		return
+# REGRESSÃO — card #102: once the door was empty nothing said how to go on: only walking was
+# left. Since card #170 it is the rope. Not while a use comes on its own (review of #102,
+# finding 5), and not again once a rope was pulled (card #137).
+func test_the_rope_is_told_when_nothing_in_the_cabin_has_a_use() -> void:
+	var hint := _main.get_node("Interface/RopeHint") as RopeHint
 	await wait_process_frames(2)
 	assert_false(hint.visible, "the hint shows while someone knocks")
 	Game.submit(IgnoreVisitor.new(KNOCKER))
@@ -165,30 +162,29 @@ func test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use() -> void:
 	assert_false(hint.visible, "the hint shows while the visitor still goes")
 	await _let_the_visitor_go()
 	assert_true(hint.visible, "nothing says how to go on")
-	assert_eq(hint.key_name(), "M")
-	assert_eq(hint.verb_key, "ui.use.open_map")
+	assert_eq(hint.key_name(), "E")
+	assert_eq(hint.verb_key, "ui.use.pull_rope")
 	var box := hint.get_global_rect()
-	assert_true(box.end.x < 160.0 and box.position.y > 220.0, "the hint is not in the lower left corner: %s" % box)
-	# On a road there is nothing to pick on the map (card #156).
-	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
-	assert_false(hint.learned)
-	assert_true(Game.submit(TravelRoad.new(ContentFixture.GATE_NEAR)))
+	assert_true(box.position.x < 20.0 and box.end.x < 400.0 and box.position.y > 220.0, "the hint is not in the lower left corner: %s" % box)
+	_map().show()
 	await wait_process_frames(2)
-	assert_false(hint.visible, "the hint shows on the way to a stop")
-
-
-# REGRESSÃO — card #137, seen by Matheus: the hint stood in the middle of the
-# view on every ride. Whoever opened the map once knows its key.
-func test_the_map_key_is_not_told_again_once_the_map_was_opened() -> void:
-	var hint := _main.get_node("Interface/MapHint") as MapHint
-	Game.submit(IgnoreVisitor.new(KNOCKER))
-	await _let_the_visitor_go()
-	assert_true(hint.visible, "nothing says how to go on")
-	await _key(KEY_M)
-	assert_false(hint.is_visible_in_tree(), "the hint shows over the map")
-	await _key(KEY_M)
+	assert_false(hint.visible, "the hint shows over the map")
+	_map().hide()
 	await wait_process_frames(2)
-	assert_false(hint.is_visible_in_tree(), "the hint is back after the map was opened")
+	assert_true(hint.visible, "taking the map is not knowing how to leave")
+	assert_true(_posts().use(_main.get_node("WorldView/World/Carriage/Cabin/LeftRope/Pick") as Area3D))
+	await wait_process_frames(2)
+	assert_eq(Game.rules.current_region(), ContentFixture.REGION)
+	assert_true(hint.learned)
+	hint.learned = false
+	_main.get_node("WorldView/World/Carriage/Stage").call(&"_process", Stage.SET_OUT_SECONDS + 1.0)
+	await wait_process_frames(2)
+	assert_false(_posts().any_post_usable(), "nothing to compare with")
+	assert_false(hint.visible, "how to set out, told to who is already out")
+	hint.learned = true
+	Game.submit(ReturnToRefuge.new())
+	await wait_process_frames(2)
+	assert_false(hint.visible, "told again after a rope was pulled")
 
 
 # REGRESSÃO — card #102: raising the lantern without it in hand was offered
@@ -209,7 +205,7 @@ func test_raising_the_lantern_shows_only_with_it_in_hand() -> void:
 # Card #104, from the first play of the dialogue (#89): the visitor forced the
 # door at the end of the talk and went in, and nothing in the cabin seemed to
 # answer. Played here through the same presses: the player is up from the empty
-# door, and with no post in use the map is the way on, as the hint says (#102).
+# door, and with no post in use the rope is the way on, as the hint says (#102).
 func test_after_the_talk_sends_the_visitor_in_the_cabin_still_answers() -> void:
 	await _open([], 1.0, 1)
 	await _arrive_with_interact()
@@ -221,28 +217,8 @@ func test_after_the_talk_sends_the_visitor_in_the_cabin_still_answers() -> void:
 	await _let_the_visitor_go()
 	await wait_process_frames(2)
 	assert_eq(Game.rules.state.post, RunState.WALKING, "the player stayed at an empty door")
-	# What the hint and the map key do from there is test_the_map_key_shows_when_nothing_in_the_cabin_has_a_use.
-	assert_true((_main.get_node("Interface/MapHint") as Control).visible, "nothing says how to go on")
-
-
-# REGRESSÃO — card #102, review: the hint names the map's key as the InputMap
-# has it when it shows, not as it was when the screen started.
-func test_the_map_hint_names_the_key_the_map_has_now() -> void:
-	var events := InputMap.action_get_events(&"map_toggle")
-	var moved := InputEventKey.new()
-	moved.physical_keycode = KEY_K
-	InputMap.action_erase_events(&"map_toggle")
-	InputMap.action_add_event(&"map_toggle", moved)
-	Game.submit(IgnoreVisitor.new(KNOCKER))
-	await _let_the_visitor_go()
-	var hint := _main.get_node("Interface/MapHint") as MapHint
-	await wait_process_frames(1)
-	var shown := hint.key_name()
-	InputMap.action_erase_events(&"map_toggle")
-	for event: InputEvent in events:
-		InputMap.action_add_event(&"map_toggle", event)
-	assert_true(hint.visible)
-	assert_string_contains(shown, "K", "the hint names the key the map had")
+	# What the hint and the rope do from there is test_the_rope_is_told_when_nothing_in_the_cabin_has_a_use.
+	assert_true((_main.get_node("Interface/RopeHint") as Control).visible, "nothing says how to go on")
 
 
 # REGRESSÃO — card #102, review: B is leave_post, so at the hatch with the hook

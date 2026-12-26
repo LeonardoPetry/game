@@ -1,0 +1,158 @@
+# The map as a thing of the cabin and the ropes as all that moves the carriage (card #170;
+# game/carriage/map_on_nail.gd, posts.gd, game/map/departure.gd): taken from the nail and
+# hung back, and a whole run without ever opening it. On the real content, in the main scene.
+# Left out on purpose: what is written on it (test_map_scene.gd), what setting out asks
+# (test_who_goes.gd), and how it looks, judged in captures.
+extends GutTest
+
+const MAIN_SCENE := "res://game/main.tscn"
+const SEED := 11
+const FEIRA := &"region.feira"
+
+var _main: Node
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+
+
+func before_all() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+
+
+# Put back connected, as in test_map_scene.gd.
+func after_all() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+	if _saved_rules != null and not _saved_rules.state_changed.is_connected(Game.state_changed.emit):
+		_saved_rules.fact_recorded.connect(Game.fact_recorded.emit)
+		_saved_rules.state_changed.connect(Game.state_changed.emit)
+
+
+func before_each() -> void:
+	Game.start_run(SEED)
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(_main)
+	_posts().drives_mouse = false
+	await wait_physics_frames(2)
+
+
+func test_the_sight_takes_it_from_the_nail_and_the_same_key_hangs_it_back() -> void:
+	var nail := _cabin().get_node("MapOnNail") as MapOnNail
+	var walker := _posts().walker
+	walker.global_position = Vector3(-0.35, 0.0, -0.1)
+	var at := nail.global_position - (walker.global_position + Vector3(0.0, CabinWalker.EYE_HEIGHT, 0.0))
+	walker.angles = Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	walker.place_eyes(1.0)
+	await wait_physics_frames(2)
+	assert_eq(walker.aimed(), nail.get_node("Pick"), "the sight misses the map")
+	assert_eq(_posts().verb_of(walker.aimed()), "ui.use.take_map")
+	_press(&"interact")
+	assert_true(_map().visible, "one press does not take it")
+	assert_true(nail.taken)
+	assert_false((nail.get_node("Sheet") as Node3D).visible, "it is in the hands and on the nail")
+	_press(&"interact")
+	assert_false(_map().visible)
+	assert_true((nail.get_node("Sheet") as Node3D).visible)
+
+
+# Under half a second each way, or nobody takes it (card #170).
+func test_taking_it_is_quick() -> void:
+	assert_lt(MapSheet.RAISE_SECONDS, 0.5)
+
+
+func test_time_goes_on_while_it_is_read() -> void:
+	Game.submit(EnterRegion.new(FEIRA))
+	_map().show()
+	var before := Game.rules.state.time_of_day
+	await wait_seconds(0.4)
+	assert_gt(Game.rules.state.time_of_day, before)
+
+
+# Three expeditions and the last night, all by the ropes, with the map never taken.
+func test_a_run_ends_without_the_map() -> void:
+	_map().visibility_changed.connect(func() -> void: assert_false(_map().visible, "the map came up"))
+	var pulls := 0
+	while not Game.rules.can_spend_last_night() and pulls < 60:
+		pulls += 1
+		_pay_the_hunger()
+		if Game.rules.can_graft():
+			Game.submit(ChooseGraft.new(ChooseGraft.OPTIONS[0]))
+		_let_everyone_go()
+		_take_the_pieces()
+		var rope := _rope(pulls % 2 == 0)
+		assert_true(_posts().can_use(rope), "pull %d: the rope is dead at %s" % [pulls, Game.rules.carriage_node()])
+		assert_ne(_posts().verb_of(rope), "")
+		_posts().use(rope)
+		if Game.rules.on_road():
+			Ride.arrive(Game)
+			Game.rules.state.pursuit = Pursuit.new()
+	assert_true(Game.rules.can_spend_last_night(), "stuck after %d pulls" % pulls)
+	assert_eq(_posts().verb_of(_rope(true)), "ui.map.last_night")
+	_posts().use(_rope(true))
+	assert_true(_posts().covered, "the cabin still answers under the question")
+	# The guard counts real time, which a slow frame puts behind the tree's timers.
+	var until := Time.get_ticks_msec() + int(Departure.GUARD_SECONDS * 1000.0) + 50
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	_press(&"interact")
+	assert_true(Game.rules.run_ended())
+
+
+# With a piece to take, the rope answers and says why the carriage stands (card #171).
+func test_the_rope_says_a_piece_holds_the_carriage() -> void:
+	for trip: int in 2:
+		Game.rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": FEIRA})
+	Game.submit(EnterRegion.new(FEIRA))
+	Ride.take(Game, &"road.feira.to_wreck")
+	_let_everyone_go()
+	assert_true(Game.rules.piece_holds_the_carriage())
+	assert_true(_posts().can_use(_rope(true)))
+	assert_true(_posts().use(_rope(true)))
+	assert_false(Game.rules.on_road())
+	assert_eq((_main.get_node("Interface/JourneyCaption") as Label).text, "ui.map.piece_holds")
+
+
+func _pay_the_hunger() -> void:
+	if Game.rules.hunger != null:
+		if Game.rules.meals().is_empty():
+			Game.rules.state.cargo.append({"find": "find.food", "stop": "stop.feira.camp", "owner": ""})
+		Game.submit(FeedCarriage.new(Game.rules.hunger.args["expedition"], Game.rules.meals()[0], true))
+		assert_null(Game.rules.hunger, "the carriage is still hungry")
+
+
+func _let_everyone_go() -> void:
+	for turn: int in 8:
+		if Game.rules.visitor_at_door() == &"":
+			return
+		Game.submit(IgnoreVisitor.new(Game.rules.visitor_at_door()))
+
+
+func _take_the_pieces() -> void:
+	if Game.rules.piece_holds_the_carriage():
+		for entry: StopFindDef in Game.rules._finds_here():
+			if entry.find.show_piece != &"":
+				Game.rules._collect_find(Game.rules.current_stop(), entry.find.id)
+
+
+func _rope(left: bool) -> Area3D:
+	return _cabin().get_node("LeftRope/Pick" if left else "RightRope/Pick") as Area3D
+
+
+func _cabin() -> Node3D:
+	return _main.get_node("WorldView/World/Carriage/Cabin")
+
+
+func _posts() -> CabinPosts:
+	return _main.get_node("Posts")
+
+
+func _map() -> Control:
+	return _main.get_node("Interface/Map")
+
+
+func _press(action: StringName) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		get_viewport().push_input(event, true)

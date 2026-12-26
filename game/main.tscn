@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://game/ui/eyepiece.gd" id="10_eyepiece"]
 [ext_resource type="Script" path="res://game/ui/journey_caption.gd" id="11_caption"]
 [ext_resource type="Script" path="res://game/refuge/fire_talk.gd" id="90_fire_talk"]
-[ext_resource type="Script" path="res://game/ui/map_hint.gd" id="14_map_hint"]
+[ext_resource type="Script" path="res://game/ui/rope_hint.gd" id="14_rope_hint"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="12_theme"]
 [ext_resource type="PackedScene" path="res://game/ui/pause.tscn" id="13_pause"]
 [ext_resource type="Script" path="res://game/ui/input_prompts.gd" id="15_prompts"]
@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://game/refuge/morning.tscn" id="50_morning"]
 [ext_resource type="Script" path="res://game/ui/point_out.gd" id="160_point_out"]
 [ext_resource type="Script" path="res://game/ui/key_prompt.gd" id="160_key_prompt"]
+[ext_resource type="PackedScene" path="res://game/map/departure.tscn" id="170_departure"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -63,6 +64,8 @@ view = NodePath("../../WorldView/World/Carriage/StopView")
 door = NodePath("../Door")
 
 [node name="Map" parent="Interface" instance=ExtResource("5_map")]
+
+[node name="Departure" parent="Interface" instance=ExtResource("170_departure")]
 
 [node name="PointOut" type="Control" parent="Interface" node_paths=PackedStringArray("posts", "scene", "clock", "map", "caption")]
 visible = false
@@ -172,7 +175,7 @@ theme = ExtResource("12_theme")
 script = ExtResource("90_fire_talk")
 posts = NodePath("../../Posts")
 
-[node name="MapHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "map", "door")]
+[node name="RopeHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "door")]
 visible = false
 anchors_preset = 2
 anchor_top = 1.0
@@ -184,9 +187,8 @@ offset_bottom = -13.0
 grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("12_theme")
-script = ExtResource("14_map_hint")
+script = ExtResource("14_rope_hint")
 posts = NodePath("../../Posts")
-map = NodePath("../Map")
 door = NodePath("../Door")
 
 [node name="LanternHint" type="HBoxContainer" parent="Interface" node_paths=PackedStringArray("posts", "stand_up")]

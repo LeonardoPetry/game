@@ -194,7 +194,7 @@ Pedida desde o início, porque é o refactor mais espalhado que existe: texto fi
 
 ## 11. Entrada
 
-- Ações nomeadas pela **intenção** no InputMap: `move`, `look`, `interact`, `leave_post`, `crouch`, `door_open`, `door_hold`, `lantern`, `hook_aim`, `hook_pull`, `map_toggle`, `hold_toggle`, `pause`.
+- Ações nomeadas pela **intenção** no InputMap: `move`, `look`, `interact`, `leave_post`, `crouch`, `door_open`, `door_hold`, `lantern`, `hook_aim`, `hook_pull`, `hold_toggle`, `pause`.
 - **Andar e os postos** (decidido no card #85, no código desde o #88): `move` (andar) fica no W A S D e no analógico esquerdo; `look` e `hook_aim` saem do W A S D e ficam no mouse e no analógico direito. `leave_post` (sair do posto) fica no clique direito, no R, no LB e no B. `interact` usa o que está na mira enquanto o jogador anda, ou o que está sob o cursor dentro de um posto; vigiando a estrada, fecha a porta (card #158). O periscópio não tem ação própria: é um posto. **Proposta do card #109** (pedido do Leonardo em 19/12), à espera do OK do Matheus: no periscópio, `look` e `move` miram a lente, sem tecla nova, `interact` usa o que está no meio da vista (não há cursor), e a borda da tela não a gira mais. A mira do gancho é igual desde o card #175.
 - **Proposta do card #125**, no código e à espera do OK do Matheus: `crouch` (Ctrl e o direcional para baixo) agacha e fica de pé, um aperto para cada. `interact` com a mira no banco senta. `leave_post` levanta do banco e de agachado, além de sair do posto: sair do que se está fazendo é sempre a mesma tecla.
 - `lantern` acende e apaga a lanterna na mão de quem anda pela cabine (card #92, Proposta do #85). Na porta ela ergue a lanterna para o visitante e, na janela, a pendura na busca (card #88); erguer também acende. A lanterna pendurada na janela volta para a mão com `interact`.
@@ -423,9 +423,11 @@ Quais são os finais, e se o final 4 substitui a última noite, segue em aberto 
 - **O mapa só mostra.** Ele deixa de mandar comandos ao núcleo: quem manda `TravelRoad` é a corda da bifurcação. O núcleo não sabe de onde o comando veio, então nada muda nele. É o que deixa barato voltar atrás, se o mapa como item não passar no teste.
 - **Ter o mapa na mão é só da tela,** como a lanterna na mão e o banco (seção 7), e não entra no save. A tela pergunta ao núcleo se há luz para ler. Se uma regra passar a depender disso, vira comando e estado numa PR própria.
 - **O que falha pela história é do núcleo.** A estrada falsa que um impostor risca e o mapa que a carruagem come são fatos, definidos no #170.
-- **Entrada:** `map_toggle` sai da lista da seção 11, e o mapa passa a ser pego com `interact`.
+- **Entrada:** `map_toggle` saiu da lista da seção 11, e o mapa é pego com `interact`. Devolver é `leave_post`, `interact` ou `ui_cancel`.
 
-**Em aberto, a escolher antes do código do #170:** hoje é no mapa que se parte do refúgio, se escolhe quem vai, se volta ao refúgio e se passa a última noite. Os comandos ficam os mesmos, mas falta decidir o gesto de cada um na cabine. Falta também o de sair de uma parada.
+**Escolhido no #170 (Proposta): a corda move a carruagem em tudo.** No refúgio, puxar qualquer uma das duas pede para partir (`EnterRegion`) ou, depois da última expedição, para passar a última noite (`SpendLastNight`). Na região, a corda segue (`TravelRoad`) e, no portão do fim, volta ao refúgio (`ReturnToRefuge`). O que precisa de resposta antes de partir (a fome, o enxerto, quem vai) é da tela `game/map/departure.gd`. Alternativa descartada: um gesto diferente para cada comando, que seriam quatro coisas a ensinar.
+
+**No código desde o #170:** o mapa só mostra, e `RunRules.light_to_read()` responde se há luz. **Falta** o que falha pela história: a estrada falsa e o mapa comido.
 
 ## Glossário PT → EN
 
