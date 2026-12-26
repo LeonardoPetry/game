@@ -13,6 +13,8 @@ const A := &"visitor.a"
 const B := &"visitor.b"
 const C := &"visitor.c"
 const BODILESS := &"visitor.d"
+## Everyone with a body made to sit there.
+const BODIES: Array[StringName] = [&"visitor.lamplighter", &"visitor.bride", &"visitor.mother", &"visitor.masked_boy", &"visitor.courier", &"visitor.ticket_seller", &"visitor.gravedigger"]
 ## Longer than any way in through the door.
 const WAY_IN := 60.0
 
@@ -450,3 +452,40 @@ func test_the_gravediggers_shovel_stays_out_of_the_next_seat() -> void:
 				points += 1
 	assert_gt(points, 0, "no shovel")
 	assert_lt(farthest, 0.28)
+
+
+# REGRESSÃO — review of #213: pieces of the coat hung from the hand's bone, and as
+# the ticket seller sat they crossed his lap as two black blades 0.3 m long. The most
+# a sound body stretches is 0.22 m, the courier's satchel going up to her lap.
+func test_nothing_is_pulled_out_of_a_body_as_it_sits(who: StringName = use_parameters(BODIES)) -> void:
+	var rider := SeatedRider.of(ContentDB.load_dir().visitor(who).body)
+	add_child_autofree(rider)
+	rider.set_process(false)
+	rider._pose()
+	var skeleton := _skeleton_of(rider)
+	var mesh := rider.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var arrays := mesh.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var each := bones.size() / points.size()
+	var poses: Array[Transform3D] = []
+	for bind: int in mesh.skin.get_bind_count():
+		var bone := mesh.skin.get_bind_bone(bind)
+		if bone < 0:
+			bone = skeleton.find_bone(mesh.skin.get_bind_name(bind))
+		poses.append(skeleton.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(bind))
+	var seated := PackedVector3Array()
+	for index: int in points.size():
+		var at := Vector3.ZERO
+		for k: int in each:
+			at += poses[bones[index * each + k]] * points[index] * weights[index * each + k]
+		seated.append(at)
+	var most := 0.0
+	for index: int in corners.size():
+		var a := corners[index]
+		var b := corners[index - 2 if index % 3 == 2 else index + 1]
+		most = maxf(most, seated[a].distance_to(seated[b]) - points[a].distance_to(points[b]))
+	assert_gt(corners.size(), 0, "no body")
+	assert_lt(most, 0.25)

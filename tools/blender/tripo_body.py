@@ -15,6 +15,7 @@ import sys
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.kdtree import KDTree
 
 sys.path.insert(0, os.path.dirname(__file__))
 import common as c  # noqa: E402
@@ -156,9 +157,10 @@ COURIER = {
     # The locks over her forehead, thinned, tore an eyebrow in two.
     "spared": (0.085, 1.21, 1.41),
     "cloth": 0.8, "skin": 0.58, "legs_apart": 0.05, "chin": 0.35,
-    # The satchel hangs on her right at the door, and on her left in the pictures: on
-    # the bench it would read as an impostor's sign.
-    "mirrored": True,
+    # The satchel hangs on her right at the door and in the picture of her back, and on
+    # her left in the front's: on the bench it would read as an impostor's sign. Her
+    # face, with its scar, was on the right side already.
+    "mirrored": True, "face": ((0.004, 1.297), (0.058, 0.075)),
     "hips": (0, 0.746, 0), "spine": (0, 0.872, 0), "chest": (0, 1.0, 0), "neck": (0, 1.185, -0.02), "pivot": (0, 1.265, 0.0),
     "shoulder": (0.135, 1.12, -0.03), "elbow": (0.217, 0.90, -0.02), "wrist": (0.297, 0.74, 0.02),
     "thigh": (0.085, 0.746, 0), "knee": (0.10, 0.41, 0), "ankle": (0.115, 0.103, -0.02),
@@ -255,7 +257,35 @@ def around(where, values, share, size=0.016):
     return out[:, :3] / np.maximum(out[:, 3:], 1e-9)
 
 
-def weights(w, p):
+def joined(arm, hand, p, tris):
+    """The arm without what is not one piece with its hand: the coat's side passes the
+    line that parts them, and hung from the hand it crossed the lap as a blade."""
+    _, spot = np.unique(np.round(p, 4), axis=0, return_inverse=True)
+    spot = spot.reshape(-1)
+    edges = np.concatenate([spot[tris[:, [0, 1]]], spot[tris[:, [1, 2]]], spot[tris[:, [2, 0]]]])
+    inside = np.zeros(spot.max() + 1, dtype=bool)
+    inside[spot[arm > 0.3]] = True
+    own = np.zeros_like(inside)
+    own[spot[np.argmin(np.linalg.norm(p - hand, axis=1))]] = True
+
+    def reach(within):
+        a, b = edges.T
+        found = own.copy()
+        found[b[own[a]]] = True
+        found[a[own[b]]] = True
+        return found & (within | own)
+    while True:
+        more = reach(inside)
+        if (more == own).all():
+            break
+        own = more
+    # And the few points round it where it fades into the trunk.
+    for _ in range(4):
+        own = reach(np.ones_like(own))
+    return arm * own[spot]
+
+
+def weights(w, p, tris):
     """Which bones carry each point. By rule, not by Blender's heat: the skirt is
     one cloth over two legs, and heat tore it between them."""
     j = {k: np.array(w[k], dtype=float) for k in JOINTS}
@@ -279,6 +309,7 @@ def weights(w, p):
         hand = smooth(-0.02, 0.02, (p - wrist) @ way)
         # Wide hair and ears hang over the shoulders and are not the arms'.
         arm = arm * (1 - smooth(j["neck"][1] + 0.01, j["neck"][1] + 0.05, y))
+        arm = joined(arm, wrist, p, tris)
         out[f"upperarm.{name}"] = arm * (1 - fore)
         out[f"forearm.{name}"] = arm * fore * (1 - hand)
         out[f"hand.{name}"] = arm * fore * hand
@@ -328,7 +359,7 @@ class Body(Figure):
         super().__init__()
         p, tris, uv, rgb = read(w)
         self.w = w
-        carried = weights(w, p)
+        carried = weights(w, p, tris)
         # One vertex for each point and place in the paint.
         corners = np.concatenate([tris.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 65536).astype(int)], axis=1)
         _, first, which = np.unique(corners, axis=0, return_index=True, return_inverse=True)
@@ -392,6 +423,12 @@ class Body(Figure):
                 ahead = np.nan_to_num(smooth(0.25, 0.55, self.facing[..., 2]))[..., None]
                 rgb = rgb * (1 - ahead) + front * ahead
             rgb = rgb * (1 - on) + back * on
+        if "face" in w:
+            # Turned over with the body, the face goes back to the side it was on.
+            (mx, my), (wide, high) = w["face"]
+            far = ((self.where[..., 0] - mx) / wide) ** 2 + ((y - my) / high) ** 2
+            on = np.nan_to_num((1 - smooth(0.6, 1, far)) * smooth(0.1, 0.35, self.facing[..., 2]))[..., None]
+            rgb = rgb * (1 - on) + self.turned_over(rgb, on[..., 0] > 0, mx) * on
         light = w["cloth"] + (w["skin"] - w["cloth"]) * np.nan_to_num(skin)
         return rgb * light[..., None]
 
@@ -402,8 +439,21 @@ class Body(Figure):
         picture = man.Picture(f"{w['picture']}_{view}.jpg")
         rows = np.flatnonzero(picture.right > 0) / picture.k
         k = (rows[-1] - rows[0]) / w["height"]
-        across = self.where[..., 0] * (-1 if w.get("mirrored") else 1) * way
+        across = self.where[..., 0] * way
         return ungreen(picture.paint(np.nan_to_num(man.MIDDLE + across * k), np.nan_to_num(rows[0] + (w["height"] - self.where[..., 1]) * k)))
+
+    def turned_over(self, rgb, on, middle):
+        """The paint there, each texel from the one across the middle of the face."""
+        spots = np.argwhere(on)
+        tree = KDTree(len(spots))
+        for index, (row, col) in enumerate(spots):
+            tree.insert(self.where[row, col], index)
+        tree.balance()
+        out = rgb.copy()
+        for row, col in spots:
+            x, y, z = self.where[row, col]
+            out[row, col] = rgb[tuple(spots[tree.find((2 * middle - x, y, z))[1]])]
+        return out
 
     def relight(self, rgb, front, back):
         """Tripo's detail under the pictures' colours: what is about each point is
