@@ -9,8 +9,9 @@
 # screen hides. Which phrase and when are decoration, drawn from a generator of
 # its own (docs/arquitetura.md, section 6).
 # The volumes and the silences are a Proposta until the two listen in the game.
-# Left out on purpose: the main menu's theme, for there is no menu yet, and the
-# music of the Apresentador's chase (card #185).
+# With the Apresentador on the road it leaves the place to his music
+# (game/sound/chase_music.gd), and is silent while he waits at the carriage.
+# Left out on purpose: the main menu's theme, for there is no menu yet.
 class_name Piano
 extends Node
 
@@ -109,7 +110,8 @@ func _begin_phrase() -> void:
 
 
 func _nobody_near() -> bool:
-	return Game.rules.visitor_at_door() == &"" and not Game.rules.siege_active()
+	return Game.rules.visitor_at_door() == &"" and not Game.rules.siege_active() \
+			and not ChaseMusic.behind(Game.rules) and not Game.rules.ringmaster_waits()
 
 
 func _hear(player: AudioStreamPlayer, loudest: float, share: float) -> void:

@@ -50,6 +50,9 @@ const THROW := &"throw"
 const SNAP := &"snap"
 const CLAP := &"clap"
 const PAPER := &"paper"
+## The Apresentador has hold of someone (card #185): bones, as the hand closes on
+## them and just before the light goes.
+const TAKEN := &"taken"
 
 const WHEELS := preload("res://assets/audio/road/wheels.wav")
 const CROWD := preload("res://assets/audio/siege/siege_crowd.wav")
@@ -110,6 +113,7 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/applause/clap_4.wav"),
 		preload("res://assets/audio/applause/clap_5.wav"),
 	]},
+	TAKEN: {"bus": INTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/applause/crack.wav")]},
 	SIEGE_HAND: {"bus": EXTERIOR, "db": -4.0, "takes": [
 		preload("res://assets/audio/siege/siege_hand_1.wav"),
 		preload("res://assets/audio/siege/siege_hand_2.wav"),
