@@ -13,6 +13,10 @@ O punho de luva e a luva aberta (`arte/mao/`) vieram do plano gratuito do Tripo,
 
 O cavalo do carrossel e a máscara do teatro (`arte/cenarios/feira/originais/carrossel_cavalo_tripo.glb` e `teatro_mascara_tripo.glb`) têm a mesma pendência das mãos. Eles estão no jogo em `carousel.glb`, `mask_theater.glb`, `lost_mask.glb` e no achado `mask.glb`. Se for preciso trocá-los, o `tools/blender/stops.py` ainda tem o cavalo e a máscara por script, dos quais os do Tripo tomam o lugar.
 
+## Os corpos do Tripo Pro (card #213)
+
+O corpo da coveira (`arte/visitantes/originais/coveira_tripo.glb`) foi gerado em 25/12/2026 com a assinatura Pro do Matheus. Segundo a ajuda do Tripo, os planos pagos dão uso comercial; o texto dos Termos ainda precisa ser lido por um de nós no navegador (`https://www.tripo3d.ai/terms`, seção 5.2.2).
+
 ## O que vai na tela de créditos do jogo
 
 Toda linha com `credito_exigido` = `sim` (CC BY) precisa aparecer na tela de créditos, com título, autor, link e licença, e dizendo que o som foi alterado. CC0 não exige crédito, mas a linha fica registrada do mesmo jeito.

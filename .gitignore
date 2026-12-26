@@ -7,3 +7,6 @@
 
 # Python bytecode of tools/ (the art pipeline), rebuilt on each run.
 __pycache__/
+
+# Os modelos recebidos do Tripo antes de entrarem em arte/**/originais (card #213)
+arte/tripo_entrada/

@@ -288,6 +288,10 @@ class Figure:
         x, y, w, h = rect
         self.canvas[y:y + h, x:x + w] = colours * exposure
 
+    def shut_eyes(self):
+        """The paint with the eyelids down, for the blink."""
+        self.paint(HEAD_RECT, self.shut)
+
 
 def texels(rect):
     """u and v at the middle of each texel of a rectangle, matching skin()."""
@@ -747,8 +751,9 @@ def sit(rig, arm=None, held=None, apart=9):
 
 
 def save(canvas, folder, name):
-    out = bpy.data.images.new(name, TEXTURE, TEXTURE)
-    rgba = np.concatenate([canvas[::-1] / 255, np.ones((TEXTURE, TEXTURE, 1))], axis=-1).astype(np.float32)
+    high, wide = canvas.shape[:2]
+    out = bpy.data.images.new(name, wide, high)
+    rgba = np.concatenate([canvas[::-1] / 255, np.ones((high, wide, 1))], axis=-1).astype(np.float32)
     out.pixels.foreach_set(rgba.ravel())
     out.filepath_raw = os.path.join(folder, f"{name}.png")
     out.file_format = "PNG"
@@ -765,9 +770,8 @@ def export_figure(fig, name, joints, top, arm=None, held=None, apart=9, seated=T
     folder = os.path.abspath(args[0]) if args else os.path.join(c.ROOT, "assets", "graphics", "visitors")
     os.makedirs(folder, exist_ok=True)
     out = save(fig.canvas, folder, f"{name}_albedo")
-    # The same paint with the eyelids down, for the blink.
     if seated:
-        fig.paint(HEAD_RECT, fig.shut)
+        fig.shut_eyes()
         save(fig.canvas, folder, f"{name}_eyes_closed")
 
     mesh = bpy.data.meshes.new("Body")
