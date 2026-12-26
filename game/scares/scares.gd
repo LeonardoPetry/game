@@ -22,9 +22,11 @@ extends Node3D
 signal tapped(left: bool)
 
 const NONE := &""
+## Whoever spies by a window; and one on the bench who is not as the player left them.
 const WINDOW := &"window"
+const RIDER := &"rider"
 ## What a road may have. The next ones come with their cards.
-const KINDS: Array[StringName] = [WINDOW]
+const KINDS: Array[StringName] = [WINDOW, RIDER]
 ## The chance of a road having one, at the beginning and after so many roads.
 const CHANCE := Vector2(0.45, 0.75)
 const GROWS_OVER := 10.0
@@ -43,12 +45,14 @@ const TAPS_DB := 2.0
 @export var view: StopView
 @export var sounds: GameSounds
 @export var nerves: Nerves
+@export var riders: BenchRiders
 
 ## Seconds left before another may come.
 var rest := 0.0
 ## What this road has and has not had yet.
 var planned := NONE
 var window: WindowSpy
+var restless: RestlessRider
 var lens := LensFace.new()
 
 var _rules: RunRules
@@ -70,6 +74,9 @@ func _ready() -> void:
 	window = WindowSpy.new(walker)
 	add_child(window)
 	add_child(lens)
+	restless = RestlessRider.new(riders, walker)
+	add_child(restless)
+	restless.changed.connect(_on_changed)
 	window.came.connect(_on_came)
 	window.seen.connect(frighten)
 	window.tapped.connect(_on_tapped)
@@ -90,10 +97,14 @@ func advance(seconds: float) -> void:
 	rest = maxf(rest - seconds, 0.0)
 	var allowed := _allowed()
 	_follow_the_road()
-	if planned == WINDOW and allowed and rest <= 0.0 and _rules.road_progress() >= _when:
+	if planned != NONE and allowed and rest <= 0.0 and _rules.road_progress() >= _when:
+		if planned == WINDOW:
+			window.send(_someone_outside())
+		else:
+			restless.send(_rng_of(_rules.state.run_seed, _road))
 		planned = NONE
-		window.send(_someone_outside())
 	window.advance(seconds, allowed and _rules.on_road())
+	restless.advance(seconds, allowed and _rules.on_road())
 	_watch_the_lens(allowed)
 	lens.advance(seconds)
 
@@ -102,6 +113,7 @@ func advance(seconds: float) -> void:
 func quiet() -> void:
 	planned = NONE
 	window.quiet()
+	restless.quiet()
 	lens.quiet()
 
 
@@ -145,14 +157,16 @@ func _follow_the_road() -> void:
 		planned = NONE
 		if window.doing != WindowSpy.Doing.LEAVING:
 			window.quiet()
+		restless.call_off()
 		return
 	if _riding:
 		return
 	_riding = true
 	_road = _roads()
-	planned = kind_on(_rules.state.run_seed, _road, _last)
-	# With a single kind, a quiet road is what parts two of it.
-	if planned == NONE and KINDS.size() == 1:
+	var can := _possible()
+	planned = kind_on(_rules.state.run_seed, _road, _last, can)
+	# With nothing but the last kind possible, a quiet road is what parts two of it.
+	if can.all(func(kind: StringName) -> bool: return kind == _last):
 		_last = NONE
 	# Another number than the kind's, or it would say which comes.
 	_when = _rng_of(_rules.state.run_seed, -_road).randf_range(WHEN.x, WHEN.y)
@@ -167,6 +181,16 @@ func _watch_the_lens(allowed: bool) -> void:
 	if _lens_spent or rest > 0.0 or _road < _lens_road or not _rules.search_sees(StopView.PERISCOPE):
 		return
 	lens.meet(_someone_outside(), view.get_viewport().get_camera_3d())
+
+
+# What there is someone for, on this road.
+func _possible() -> Array[StringName]:
+	var can: Array[StringName] = []
+	if _someone_outside() != NONE:
+		can.append(WINDOW)
+	if not restless.able().is_empty():
+		can.append(RIDER)
+	return can
 
 
 # Nobody at the door or leaving it, no crowd, no scene, and the player's eyes on the cabin.
@@ -205,6 +229,12 @@ static func _rng_of(run_seed: int, road: int) -> RandomNumberGenerator:
 func _on_came() -> void:
 	_last = WINDOW
 	_told_of_taps = false
+
+
+# No breath is caught at it: they find it by themselves.
+func _on_changed() -> void:
+	_last = RIDER
+	rest = REST
 
 
 func _on_face() -> void:
