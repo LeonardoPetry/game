@@ -31,10 +31,10 @@ func _let(seconds: float) -> void:
 
 
 func _look_at(point: Vector3) -> void:
-	var way := point - _walker.eyes.global_position
+	# From where the eyes go on the next frame, not from where they were.
+	var way := point - _walker.head().origin
 	_walker.angles = Vector2(atan2(way.y, Vector2(way.x, way.z).length()), atan2(-way.x, -way.z))
 	_walker.eyes.make_current()
-	# The eyes turn on the next frame.
 	await wait_process_frames(2)
 
 
