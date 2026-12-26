@@ -5,10 +5,13 @@
 # (game/scares/spy_figure.gd). No leap at the player: Matheus had it out (24/12), what
 # frightens there is having been watched.
 # The face is large, lit and still: small and quick it was only a stain (24/12).
-# When one may come is game/scares/scares.gd's. This one knows no rule but the cloths.
+# When one may come is game/scares/scares.gd's. This one knows of the rules
+# only the cloths and the lantern.
 # Ignored for longer, an arm comes in after the lantern (card #201), too long to be one,
 # feeling its way. If it finds it, the light goes out. To look at the hand or the face,
 # or to let the cloth down, drives it out; in the dark there is nothing to find.
+# The hand is seen as the face is, with the eyes on it: at the edge of the view it goes
+# on, or a lantern carried in the hand, always in view, would never be taken.
 # Left out on purpose: any harm but the dark.
 class_name WindowSpy
 extends Node3D
@@ -76,7 +79,7 @@ var _left := false
 var _time := 0.0
 var _seen := 0.0
 var _until_tap := 0.0
-# How long they have been there; where the hand is, in the cabin's space, or
+# How long they have been ignored by the light of the lantern; where the hand is, in the cabin's space, or
 # Vector3.INF; and from where it is pulled out.
 var _there := 0.0
 var _hand := Vector3.INF
@@ -190,7 +193,6 @@ func _spy(delta: float) -> void:
 	if _covered(_left):
 		_step_back()
 		return
-	_there += delta
 	_grope(delta)
 	if doing != Doing.SPYING:
 		return
@@ -234,11 +236,22 @@ func _come(left: bool) -> void:
 	came.emit()
 
 
+## Whether whoever comes in may put the light out: not the last drop of the oil, which
+## would never be lit again.
+static func light_to_take() -> bool:
+	return Game.rules.lantern_burns() and not Game.rules.state.last_drop
+
+
 # After the lantern, wherever it is carried. Out, there is nothing to find.
 func _grope(delta: float) -> void:
-	if _there < REACHES_AFTER or not Game.rules.lantern_burns():
+	if not light_to_take():
+		# Lit again, it does not bring the hand in at once.
+		_there = 0.0
 		if _hand.is_finite():
 			_go()
+		return
+	_there += delta
+	if _there < REACHES_AFTER:
 		return
 	if not _hand.is_finite():
 		_hand = _way_in()
@@ -274,6 +287,8 @@ func _step_back() -> void:
 
 
 func _take_away() -> void:
+	_hand = Vector3.INF
+	_hand_from = Vector3.INF
 	_glow.visible = false
 	_night.visible = false
 	if _body != null:

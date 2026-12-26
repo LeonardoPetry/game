@@ -12,7 +12,7 @@
 # It is the same for a human and an impostor, and never while someone is at the door:
 # it would pass for a clue about them.
 # But for who calls from outside and the carriage's wood, which feels what comes
-# (game/scares/omen.gd), the only sound of a fright is the player's own
+# (game/scares/omen.gd), and the window's frame under a hand, the only sound of a fright is the player's own
 # breath: a scream and strings were tried, and were not of this game (Matheus, 24/12).
 # It stays in their body for some seconds (game/sound/nerves.gd).
 # Left out on purpose: whoever walks on the roof (card #200), and sanity (card #25).
@@ -47,6 +47,9 @@ const LENS_ROAD := Vector2i(3, 6)
 const REST := 20.0
 const GASP := preload("res://assets/audio/scares/gasp.wav")
 const TAPS_DB := 2.0
+## The frame under the arm: thin, or it would pass for the stowaway's lean on the roof
+## (card #99) or for the carriage's own creak, which is deep.
+const ARM_PITCH := 1.7
 
 @export var walker: CabinWalker
 @export var view: StopView
@@ -332,12 +335,12 @@ func _on_face() -> void:
 
 
 func _on_reached_in(left: bool, at: Vector3) -> void:
-	sounds.play(GameSounds.ROOF_LEAN, at)
+	(sounds.play(GameSounds.ROOF_LEAN, at) as AudioStreamPlayer3D).pitch_scale = ARM_PITCH
 	reached_in.emit(left)
 
 
 # The only thing a scare does to the run, and by the command the player has for it: they
-# may light it again, and the save and the rules see no more than that.
+# may light it again (WindowSpy.light_to_take), and the save and the rules see no more than that.
 func _on_light_found() -> void:
 	frighten()
 	Game.submit(PutOutLantern.new())

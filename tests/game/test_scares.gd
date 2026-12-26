@@ -314,6 +314,59 @@ func test_in_the_dark_nobody_reaches_in() -> void:
 	assert_false(_spy._hand.is_finite())
 
 
+# It would never be lit again: that is no scare's to take.
+func test_the_last_drop_is_not_theirs() -> void:
+	_ride()
+	Game.rules.state.oil = 0
+	Game.rules.state.last_drop = true
+	assert_true(Game.rules.lantern_burns())
+	_send()
+	for step: int in int((WindowSpy.REACHES_AFTER + 3.0) / STEP):
+		_scares.advance(STEP)
+	assert_false(_spy._hand.is_finite())
+
+
+func test_put_out_under_the_hand_the_light_sends_it_off() -> void:
+	_ignored_until_the_arm()
+	assert_true(Game.submit(PutOutLantern.new()))
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.LEAVING)
+	assert_false(_scares._breath.playing)
+
+
+func test_lit_again_the_lantern_does_not_bring_the_hand_at_once() -> void:
+	_ride()
+	_send()
+	for step: int in int((WindowSpy.REACHES_AFTER - 1.0) / STEP):
+		_scares.advance(STEP)
+	assert_true(Game.submit(PutOutLantern.new()))
+	_scares.advance(STEP)
+	assert_true(Game.submit(LightLantern.new()))
+	for step: int in int((WindowSpy.REACHES_AFTER - 1.0) / STEP):
+		_scares.advance(STEP)
+	assert_false(_spy._hand.is_finite())
+	for step: int in int(2.0 / STEP):
+		_scares.advance(STEP)
+	assert_true(_spy._hand.is_finite())
+
+
+func test_another_run_begins_with_no_arm_in() -> void:
+	_ignored_until_the_arm()
+	Game.start_run(SEED + 1)
+	_scares.advance(STEP)
+	_scares.advance(STEP)
+	assert_eq(_spy.doing, Doing.NOTHING)
+	assert_null(_spy._body)
+
+
+func test_the_frame_does_not_sound_as_the_stowaway() -> void:
+	watch_signals(_scares.sounds)
+	_scares._on_reached_in(true, Vector3.ZERO)
+	assert_signal_emitted_with_parameters(_scares.sounds, "played", [GameSounds.ROOF_LEAN])
+	var player := _scares.sounds.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(one: AudioStreamPlayer3D) -> bool: return is_equal_approx(one.pitch_scale, Scares.ARM_PITCH))
+	assert_eq(player.size(), 1)
+
+
 func test_only_through_the_opening_are_they_seen() -> void:
 	var inside := Vector3(0.0, 1.2, 0.3)
 	assert_true(WindowSpy.through_the_opening(inside, FACE, false))
