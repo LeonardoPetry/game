@@ -169,7 +169,7 @@ O desenho tem cinco peças, todas decididas na forma, com os detalhes propostos:
 
 - Chegar a um ponto para a carruagem diante de uma **vista fixa**: um painel de 3 ou 4 camadas (na Feira, em 3D desde o card #184) visto pela janela, pelo periscópio e pela fresta. A câmera continua dentro da cabine.
 - **Procurar:** o periscópio aproxima, a lanterna revela, o relâmpago mostra por um instante o que a escuridão escondia. Coisas que dá para pegar aparecem como detalhes na pintura, não como ícones brilhando. O relâmpago deixa de ser busca e vira clima (card #85, ver "O relâmpago vira clima").
-- **Coletar sem sair, pela escotilha:** a ferramenta base é um gancho preso a uma corda, num minijogo curto (de 5 a 15 segundos) de mirar e puxar. O risco: algo segura do outro lado. Soltar perde o item; insistir pode trazer o item, um ferimento, perda de sanidade ou algo pior.
+- **Coletar sem sair, pela escotilha:** a ferramenta base é um gancho preso a uma corda, num minijogo curto (de 5 a 15 segundos) de mirar e recolher numa manivela (card #214). O risco: a pressa faz barulho, e algo do outro lado puxa a corda de volta, com um ferimento, perda de sanidade ou algo pior.
 - **Enxertos mudam a coleta:** por exemplo, um braço da própria carruagem alcança mais longe, mas ela fica com parte do que pega. É o que o brainstorm já pede dos equipamentos: abrir mecânicas, não só somar números.
 - O Charco de Ossos já tinha "decidir quanto saquear antes de o chão fechar". Nele, essa mecânica vira as paradas.
 
@@ -191,10 +191,11 @@ Como o gancho entrou no jogo (card #56, tudo **Proposta**, menos a última linha
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
 | O que dá para fisgar | Depois de procurar na visita: o que a busca mostrou e o que já estava à vista. O achado do relâmpago é fisgado depois do clarão, no escuro e de memória | Fisgar qualquer ponto da pintura: procurar deixaria de importar |
-| Errar | O achado continua lá, mas cada lançamento na parada, certo ou errado, aumenta a chance de algo segurar a corda | Errar perde o achado: pune a mira e não cria o "lanço mais uma vez?" |
-| Algo segura | A corda conta o que é, sem texto: parada é entulho, puxando num ritmo é algo vivo. O jogador observa quanto quiser antes de puxar | Sortear às cegas: insistir viraria cara ou coroa |
-| Insistir | Puxar quando a corda cede e aliviar quando ela puxa, por uns 4 segundos. Soltar perde o achado e mais nada | Apertar um botão e ver o resultado |
-| Quanto custa perder | Entulho: só o achado. Algo vivo: o achado e mais um castigo. Vencer algo vivo também pode ferir a mão. Com a mão já ferida, perder para algo vivo leva o gancho no lugar dela, para insistir contra ele nunca sair de graça | Um castigo só para tudo; com a mão já ferida, perder custar só o achado, como soltar |
+| Errar | O achado continua lá, mas cada lançamento na parada, certo ou errado, aumenta a chance de vir algo vivo na corda do próximo | Errar perde o achado: pune a mira e não cria o "lanço mais uma vez?" |
+| Recolher (**Decidido** pelo Matheus em 22/12, jogando o trecho de teste; card #214) | O que o gancho pega vem numa manivela, segurando um botão. Segurado, ela gira cada vez mais rápido; solto, para, e a catraca guarda o que já veio. Depressa, ela se ouve na estrada (o Apresentador vem mais rápido) e a corda estica; esticada até o fim, é puxada de volta: parte dela volta e ele ganha 4 segundos. A escolha é quanto durar cada giro | A disputa do #56: puxar quando a corda cedia e aliviar quando ela puxava, por uns 4 segundos. O Leonardo achou a mecânica ruim (19/12), e reflexo é difícil de equilibrar |
+| O que há na corda | A corda conta, sem texto: parada é entulho, com trancos num ritmo é algo vivo. O jogador vê antes de girar | Sortear às cegas: a pressa viraria cara ou coroa |
+| Quanto custa a corda puxada de volta | Entulho: só a corda e o barulho. Algo vivo: mais um castigo, a cada puxada. Com a mão já ferida, o gancho vai no lugar dela. Recolhida com cuidado, nem algo vivo cobra nada (**Proposta**) | Perder o achado, como na disputa do #56: dois preços para o mesmo erro |
+| Soltar a corda | O achado volta para o lugar e pode ser fisgado de novo, com mais chance de algo vivo no próximo lançamento (**Proposta**) | Soltar perde o achado, como no #56: ninguém soltaria |
 | Quanto dura | Mão ferida (a mira treme) e gancho perdido (nada de coletar) duram até o refúgio | Curar com o tempo: ninguém voltaria por causa disso |
 | Os três castigos (**Decidido** pelo Leonardo em 17/12) | Mão ferida, gancho perdido e, bem mais raro, alguém deixado de fora segue a corda e bate à porta. Os números ficam em `content/defs/balance_def.gd`. Desde o card #94 (**Proposta**): o deixado de fora é alguém recusado antes desta expedição, nunca quem ainda não bateu, e a corda toma o lugar da batida que a estrada sorteou | Só um deles |
 

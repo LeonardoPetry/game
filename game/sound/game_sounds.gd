@@ -48,6 +48,7 @@ const MAP := &"map"
 const SCREAM := &"scream"
 const THROW := &"throw"
 const SNAP := &"snap"
+const RATCHET := &"ratchet"
 const CLAP := &"clap"
 const PAPER := &"paper"
 ## The Apresentador has hold of someone (card #185): bones, as the hand closes on
@@ -106,6 +107,12 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 	SCREAM: {"bus": EXTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/road/scream.wav")]},
 	THROW: {"bus": EXTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hook/throw.wav")]},
 	SNAP: {"bus": EXTERIOR, "db": 0.0, "takes": [preload("res://assets/audio/hook/snap.wav")]},
+	RATCHET: {"bus": INTERIOR, "db": -5.0, "takes": [
+		preload("res://assets/audio/hook/ratchet_1.wav"),
+		preload("res://assets/audio/hook/ratchet_2.wav"),
+		preload("res://assets/audio/hook/ratchet_3.wav"),
+		preload("res://assets/audio/hook/ratchet_4.wav"),
+	]},
 	CLAP: {"bus": DOOR, "db": 1.0, "takes": [
 		preload("res://assets/audio/applause/clap_1.wav"),
 		preload("res://assets/audio/applause/clap_2.wav"),
@@ -125,6 +132,8 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/siege/siege_hand_8.wav"),
 	]},
 }
+## How much lower the ratchet is with the crank at its slowest.
+const RATCHET_SLOW_DB := -15.0
 const NOISES: Dictionary[StringName, StringName] = {
 	RunState.NOISE_STEPS: ROOF_STEPS,
 	RunState.NOISE_LEAN: ROOF_LEAN,
@@ -238,6 +247,7 @@ func _ready() -> void:
 	Game.state_changed.connect(_meet_run)
 	_carriage.connect(&"knocked", _on_knocked)
 	_hook.changed.connect(_on_hook_changed)
+	_hook.clicked.connect(_on_winch_clicked)
 	_view.find_blew_in.connect(_on_find_blew_in)
 	_meet_run()
 
@@ -337,7 +347,8 @@ func _on_fact(fact: Fact) -> void:
 				play(PENCIL)
 		FactTypes.HOOK_HELD, FactTypes.FIND_COLLECTED:
 			play(CATCH, _hatch.position)
-		FactTypes.HOOK_LOST:
+		# A hook torn away goes in the same pull: one snap for the two.
+		FactTypes.HOOK_YANKED:
 			play(SNAP, _hatch.position)
 
 
@@ -375,14 +386,20 @@ func _on_knocked(by: StringName, strength: float) -> void:
 			_sound(KNOCK, def.knock, INTERIOR, KNOCK_DB + louder, _door.position)
 
 
-# The rope creaks while something holds it, and no longer.
+# Louder and higher the faster the crank goes: what is loud here is heard on the road.
+func _on_winch_clicked(speed: float) -> void:
+	var tooth := play(RATCHET, _hatch.position, lerpf(RATCHET_SLOW_DB, 0.0, speed)) as AudioStreamPlayer3D
+	tooth.pitch_scale = _rng.randf_range(0.85, 0.95) + 0.15 * speed
+
+
+# The rope creaks while it is out with a find, and no longer.
 func _on_hook_changed() -> void:
 	if _hook.phase == HookView.Phase.FLY:
 		play(THROW, _hatch.position)
 	var held := _hook.phase == HookView.Phase.HELD
 	if held and _rope == null:
 		var rope := play(ROPE, _hatch.position) as AudioStreamPlayer3D
-		# A tug can last longer than the recording.
+		# The winding can last longer than the recording.
 		rope.finished.disconnect(rope.queue_free)
 		rope.finished.connect(rope.play)
 		_rope = rope

@@ -47,25 +47,38 @@ extends Resource
 @export_range(1, 99) var expeditions: int = 3
 
 @export_group("Hook")
-## How good the aim must be for the hook to catch, and how well the player must
-## play the rope for insisting to bring the find in (card #56).
+## How good the aim must be for the hook to catch (card #56).
 @export_range(0.0, 1.0) var hook_catch_from: float = 0.4
-@export_range(0.0, 1.0) var hook_grip_from: float = 0.6
-## Chance of something holding the rope on the first throw at a stop, and how
-## much each throw already made there in the run adds to it.
+## Chance of something alive on the rope of the first catch at a stop, and how
+## much each throw already made there in the run adds to it. Otherwise it is debris.
 @export_range(0.0, 1.0) var hook_hold_chance: float = 0.2
 @export_range(0.0, 1.0) var hook_hold_step: float = 0.1
-## Share of the holds that are something alive; the others are debris.
-@export_range(0.0, 1.0) var hook_alive_chance: float = 0.5
-## Chance of the hand getting hurt even when the find is won from something
-## alive.
-@export_range(0.0, 1.0) var hook_hurt_chance: float = 0.3
-## What losing to something alive brings: someone follows the rope to the door
-## (the rare one, decided by Leonardo on 17/12), or the hook is torn away. The
-## rest of the time, the hand is hurt.
+## What something alive takes each time it pulls the rope back: someone follows the
+## rope to the door (the rare one, decided by Leonardo on 17/12), or the hook is
+## torn away. The rest of the time, the hand is hurt.
 @export_range(0.0, 1.0) var hook_follow_share: float = 0.15
 @export_range(0.0, 1.0) var hook_lost_share: float = 0.35
 
+## The winch that brings the rope in (card #214; game/stop/winch.gd), with the
+## numbers Matheus approved in the trial stretch (#153). Seconds to wind it all in at
+## full speed, to reach that speed and to stop.
+@export_range(0.5, 60.0) var winch_seconds: float = 6.0
+@export_range(0.05, 10.0) var winch_speed_up_seconds: float = 1.6
+@export_range(0.05, 10.0) var winch_slow_down_seconds: float = 0.4
+## The share of full speed it may go at without being heard on the road.
+@export_range(0.0, 0.99) var winch_quiet_speed: float = 0.4
+## How long the rope takes the loudest winding before it is pulled back, and how
+## long it takes to calm down.
+@export_range(0.1, 60.0) var winch_strain_seconds: float = 2.2
+@export_range(0.1, 60.0) var winch_calm_seconds: float = 0.7
+## Pulled back, how much of the rope goes out again, and how many seconds nearer
+## the Apresentador is.
+@export_range(0.0, 1.0) var winch_yank_loss: float = 0.35
+@export_range(0.0, 60.0) var winch_yank_seconds: float = 4.0
+## How much faster he comes to the loudest winding: 0.6 is six tenths more.
+@export_range(0.0, 5.0) var winch_haste: float = 0.6
+
+@export_group("Hold")
 @export_range(1, 12) var hold_capacity := 3
 ## A region set with a personal keepsake enables the hunger story.
 @export var first_keepsake: String = ""

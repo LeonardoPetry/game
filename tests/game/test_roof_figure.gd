@@ -37,7 +37,6 @@ func before_each() -> void:
 	add_child_autofree(_window)
 	_view = _main.get_node("WorldView/World/Carriage/StopView")
 	_stop = _main.get_node("Interface/Stop")
-	(_view.get_node("Mount/Periscope") as SeatedCamera).follows_cursor = false
 	(_main.get_node("Posts") as CabinPosts).drives_mouse = false
 
 

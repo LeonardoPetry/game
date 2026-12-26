@@ -16,6 +16,7 @@ Os modelos 3D da cabine são feitos por script no Blender, sem abrir a janela de
 | `figure.py` | nada sozinho | o que os corpos dividem: o esqueleto que o jogo move pelo nome, a pose sentada, a leitura das imagens e a exportação. Quem mudar gera os oito de novo |
 | `props.py` | nada sozinho | o véu e o buquê da noiva, a boneca da mãe e a pose dos braços das duas. A bolsa da moça do capuz já vem na malha do Tripo, e o `tripo_body.py` a põe no colo |
 | `gravedigger.py` | nada sozinho | a pá da coveira e a pose dos braços dela, que o `tripo_body.py` usa. A pá tem um osso só dela, `leant`, que o `Crowd` recolhe quando a figura está de pé (card #198) |
+| `hook.py` | `hook.glb`, `winch.glb` e as duas texturas, em `assets/graphics/hook/` | a base das garras do gancho; no sarilho, o tambor e a manivela têm a origem no eixo em que giram (card #214). Trata dois modelos do Tripo (`arte/gancho/originais/`) e roda à parte do `build.sh`, com o mesmo comando do `hand.py` |
 
 O `camp.py` gera os 28 modelos do acampamento do refúgio (card #97), em `assets/graphics/refuge/`; ver "O acampamento do refúgio".
 

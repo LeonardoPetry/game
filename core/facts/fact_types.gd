@@ -66,14 +66,19 @@ const FIND_SEEN := &"find_seen"
 ## The player threw the hook at a find, whether it caught or not (card #56).
 ## Args: stop, find.
 const HOOK_THROWN := &"hook_thrown"
-## Something held the rope with the find on the hook. Args: stop, find, by
-## (RunRules.SNAG or RunRules.ALIVE).
+## The hook caught the find and its rope is out, to be wound in (card #214). Args:
+## stop, find, by (RunRules.SNAG or RunRules.ALIVE): what is on the rope with it.
 const HOOK_HELD := &"hook_held"
+## Wound too hard, the rope was pulled back, the find still on the hook. Args: stop,
+## find.
+const HOOK_YANKED := &"hook_yanked"
+## The player let go of the rope, or the carriage left or the day turned with it
+## out: the find is in its place again. Args: stop, find.
+const HOOK_RELEASED := &"hook_released"
 ## The hook brought the find in. Args: stop, find.
 const FIND_COLLECTED := &"find_collected"
-## The find on a held rope is gone for the run: the player let go or lost the
-## tug, or the carriage left or the day turned with it still held. Args: stop,
-## find.
+## The find on a held rope was gone for the run. Only runs saved before card #214
+## have it, and in them the find stays gone. Args: stop, find.
 const FIND_LOST := &"find_lost"
 ## The hook itself was torn away: none until the refuge. Args: stop.
 const HOOK_LOST := &"hook_lost"
@@ -186,7 +191,7 @@ const ALL: Array[StringName] = [
 	DOOR_OPENED, DOOR_HELD, VISITOR_IGNORED, REFUGE_RETURNED, RULE_FIRED,
 	INVESTIGATED, TELL_SEEN, VISITOR_LEFT, DOOR_FORCED, REGION_ENTERED,
 	ROAD_TAKEN, ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
-	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
+	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, HOOK_YANKED, HOOK_RELEASED, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN, ITEM_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
@@ -216,6 +221,8 @@ const ARGS: Dictionary[StringName, Array] = {
 	FIND_SEEN: ["stop", "find"],
 	HOOK_THROWN: ["stop", "find"],
 	HOOK_HELD: ["stop", "find", "by"],
+	HOOK_YANKED: ["stop", "find"],
+	HOOK_RELEASED: ["stop", "find"],
 	FIND_COLLECTED: ["stop", "find"],
 	FIND_LOST: ["stop", "find"],
 	HOOK_LOST: ["stop"],

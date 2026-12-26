@@ -120,7 +120,6 @@ var _roof := RoofFigure.new()
 func _ready() -> void:
 	($Mount as Node3D).rotation.y = BEARING
 	_periscope.turn_speed = PERISCOPE_TURN_SPEED
-	_periscope.free_look = true
 	$Mount.add_child(_roof)
 	if stage != null:
 		stage.moved.connect(_on_moved)

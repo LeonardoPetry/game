@@ -24,8 +24,8 @@ const LANTERN := &"investigation.lantern"
 ## (card #44): what the lightning needs to show their shadow (card #90).
 const DOOR_GAP := &"investigation.door_gap"
 
-## What holds the hook's rope (card #56), which the player reads on the rope:
-## debris keeps it still, something alive pulls.
+## What is on the hook's rope with the find (cards #56 and #214), which the player
+## reads on the rope: debris keeps it still, something alive tugs at it.
 const SNAG := &"snag"
 const ALIVE := &"alive"
 
@@ -242,8 +242,12 @@ func submit(command: Command) -> bool:
 		applied = _search_stop((command as SearchStop).action_id)
 	elif command is PullHook:
 		applied = _pull_hook((command as PullHook).find_id, (command as PullHook).quality)
-	elif command is InsistHook:
-		applied = _insist_hook((command as InsistHook).quality)
+	elif command is WindIn:
+		applied = _wind_in()
+	elif command is YankRope:
+		applied = _yank_rope()
+	elif command is RattleWinch:
+		applied = _rattle_winch((command as RattleWinch).steps)
 	elif command is ReleaseHook:
 		applied = _let_go()
 	elif command is PassTime:
@@ -289,7 +293,8 @@ func submit(command: Command) -> bool:
 	# player perceives changes: a lightning does (card #90), and so does a sigh,
 	# a new mood, a visitor the time sent away (card #91), a knock (card #94) or
 	# a flame that burned lower (card #92).
-	if applied and (_perceived or not command is PassTime):
+	# The winch's noise comes as often, and only his claps tell of it (card #214).
+	if applied and (_perceived or not (command is PassTime or command is RattleWinch)):
 		state_changed.emit()
 	return applied
 
@@ -1361,8 +1366,8 @@ func can_throw_hook() -> bool:
 	return can_search_stop() and has_hook() and not finds_to_hook().is_empty()
 
 
-## The chance of something holding the rope on the next throw at this stop:
-## every throw made there in the run, missed or not, stirs the place. Never for
+## The chance of something alive on the rope of the next catch at this stop: every
+## throw made there in the run, missed or not, stirs the place. Never for
 ## the screen, which shows no chances (docs/arquitetura.md, section 2).
 func hold_chance() -> float:
 	var balance := _content.balance()
@@ -1370,13 +1375,13 @@ func hold_chance() -> float:
 	return clampf(balance.hook_hold_chance + balance.hook_hold_step * throws, 0.0, 1.0)
 
 
-## What holds the rope now (SNAG or ALIVE), or &"" when nothing does.
+## What is on the rope that is out (SNAG or ALIVE), or &"" when none is.
 func held_by() -> StringName:
 	var hold := _hold()
 	return StringName(hold.args["by"]) if hold != null else &""
 
 
-## The find on the held rope, or &"" when nothing holds it.
+## The find on the rope that is out, or &"" when none is.
 func held_find() -> StringName:
 	var hold := _hold()
 	return StringName(hold.args["find"]) if hold != null else &""
@@ -2392,8 +2397,8 @@ func _search_stop(action_id: StringName) -> bool:
 	return true
 
 
-# Both numbers are drawn on every catch, so a run draws the same for a throw
-# whatever the balance says of holds. A quality that is not a number is a miss.
+# A catch only puts the find on the hook: the winch brings it in (card #214). A
+# quality that is not a number is a miss.
 func _pull_hook(find_id: StringName, quality: float) -> bool:
 	if not can_throw_hook() or not finds_to_hook().has(find_id):
 		return false
@@ -2404,48 +2409,59 @@ func _pull_hook(find_id: StringName, quality: float) -> bool:
 	if not quality >= balance.hook_catch_from:
 		return true
 	var rng := state.rngs.get_rng(RunRngs.HOOK)
-	var held := chance_holds(rng.randf(), chance)
-	var by := ALIVE if chance_holds(rng.randf(), balance.hook_alive_chance) else SNAG
-	if held:
-		_record(FactTypes.HOOK_HELD, {"stop": stop, "find": find_id, "by": by})
-	else:
-		_collect_find(stop, find_id)
+	var by := ALIVE if chance_holds(rng.randf(), chance) else SNAG
+	_record(FactTypes.HOOK_HELD, {"stop": stop, "find": find_id, "by": by})
 	return true
 
 
-# Debris never costs more than the find. Something alive may hurt the hand even
-# when the player wins, and takes one thing more when they lose.
-func _insist_hook(quality: float) -> bool:
+func _wind_in() -> bool:
+	var hold := _hold()
+	if hold == null:
+		return false
+	_collect_find(StringName(hold.args["stop"]), StringName(hold.args["find"]))
+	return true
+
+
+# Debris only pulls the rope back; something alive takes one thing more, among the
+# three decided on 17/12. Either way it is heard on the road, and the find stays on
+# the hook unless the hook goes or someone comes along the rope.
+func _yank_rope() -> bool:
 	var hold := _hold()
 	if hold == null:
 		return false
 	var balance := _content.balance()
-	var alive := StringName(hold.args["by"]) == ALIVE
-	var won := quality >= balance.hook_grip_from
-	var args := {"stop": StringName(hold.args["stop"]), "find": StringName(hold.args["find"])}
-	if won:
-		_collect_find(args["stop"], args["find"])
-	else:
-		_record(FactTypes.FIND_LOST, args)
-	if not alive:
+	var stop := StringName(hold.args["stop"])
+	_record(FactTypes.HOOK_YANKED, {"stop": stop, "find": StringName(hold.args["find"])})
+	_heard_by_him(_steps(balance.winch_yank_seconds))
+	if StringName(hold.args["by"]) != ALIVE:
 		return true
 	var roll := state.rngs.get_rng(RunRngs.HOOK).randf()
-	if won:
-		if chance_holds(roll, balance.hook_hurt_chance):
-			_record(FactTypes.HAND_HURT, {"stop": args["stop"]})
-	elif chance_holds(roll, balance.hook_follow_share):
-		if not _follow_rope(args["stop"]):
-			_lose_to_the_rope(args["stop"])
+	if chance_holds(roll, balance.hook_follow_share):
+		if not _follow_rope(stop):
+			_lose_to_the_rope(stop)
 	elif chance_holds(roll, balance.hook_follow_share + balance.hook_lost_share):
-		_record(FactTypes.HOOK_LOST, {"stop": args["stop"]})
+		_record(FactTypes.HOOK_LOST, {"stop": stop})
 	else:
-		_lose_to_the_rope(args["stop"])
+		_lose_to_the_rope(stop)
 	return true
 
 
+func _rattle_winch(steps: int) -> bool:
+	if steps <= 0 or _hold() == null:
+		return false
+	_heard_by_him(roundi(steps * _content.balance().winch_haste))
+	return true
+
+
+# A noise on the road brings him this many steps nearer, if he walks: bowing or
+# resting he does not come, and the siege holds him where he is.
+func _heard_by_him(steps: int) -> void:
+	if not siege_active():
+		state.pursuit.hurry(steps, _nearest())
+
+
 # A hand already hurt has nothing more to give the rope, so the hook goes in its
-# place: losing to something alive must cost more than letting go. Debris costs
-# only the find, the same as letting go.
+# place: being pulled back by something alive always costs something.
 func _lose_to_the_rope(stop_id: StringName) -> void:
 	_record(FactTypes.HOOK_LOST if hand_is_hurt() else FactTypes.HAND_HURT, {"stop": stop_id})
 
@@ -2473,20 +2489,20 @@ func _follow_rope(stop_id: StringName) -> bool:
 	return true
 
 
-# Letting go loses the find. The carriage leaving, the refuge and a new day let
-# go too: no hold outlives the visit it began in.
+# The find drops back in its place (card #214). The carriage leaving, the refuge and
+# a new day let go too: no hold outlives the visit it began in.
 func _let_go() -> bool:
 	var hold := _hold()
 	if hold == null:
 		return false
-	_record(FactTypes.FIND_LOST, {"stop": StringName(hold.args["stop"]), "find": StringName(hold.args["find"])})
+	_record(FactTypes.HOOK_RELEASED, {"stop": StringName(hold.args["stop"]), "find": StringName(hold.args["find"])})
 	return true
 
 
-# The hold still to be answered, or null: every answer to one collects or loses
-# its find, so the last of these facts tells. A run saved before its find left
-# the catalog or the stop holds nothing: the screen would look for it in a
-# painting that no longer has it. The light has no say: the lantern may go out
+# The rope that is out, or null: the last of these facts tells. FIND_LOST is of the
+# runs saved before card #214, where letting go or losing the tug lost the find.
+# A run saved before its find left the catalog or the stop holds nothing: the screen
+# would look for it in a painting that no longer has it. The light has no say: the lantern may go out
 # with the rope held (card #92).
 func _hold() -> Fact:
 	var entries := state.facts.entries()
@@ -2495,7 +2511,7 @@ func _hold() -> Fact:
 			FactTypes.HOOK_HELD:
 				var lies_here := _ids_of_finds(_finds_here()).has(StringName(entries[i].args["find"]))
 				return entries[i] if lies_here and StringName(entries[i].args["stop"]) == current_stop() else null
-			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST:
+			FactTypes.FIND_COLLECTED, FactTypes.FIND_LOST, FactTypes.HOOK_RELEASED, FactTypes.HOOK_LOST, FactTypes.ROPE_FOLLOWED:
 				return null
 	return null
 

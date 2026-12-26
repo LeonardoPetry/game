@@ -389,7 +389,7 @@ msgid "ui.stop.hook"
 msgstr "Throw the hook"
 
 
-#. Stop: something holds the rope; letting go loses the find.
+#. Hatch: the rope is out; letting go leaves the find where it was.
 msgid "ui.stop.let_go"
 msgstr "Let go of the rope"
 
@@ -618,9 +618,9 @@ msgstr "Aim"
 msgid "ui.prompt.look"
 msgstr "Look"
 
-#. Hatch: something holds the rope; pulling is insisting.
-msgid "ui.prompt.pull"
-msgstr "Pull"
+#. Hatch: the hook caught; holding the button turns the crank.
+msgid "ui.prompt.wind"
+msgstr "Hold to wind the rope in"
 
 #. Map: close the map and go back.
 msgid "ui.prompt.close"
@@ -688,7 +688,7 @@ msgstr "Aim the hook"
 
 #. Pause, list of controls: throw and pull the hook.
 msgid "ui.control.hook_pull"
-msgstr "Throw and pull"
+msgstr "Throw and wind in"
 
 #. Pause, list of controls: open and close the map.
 msgid "ui.control.map_toggle"

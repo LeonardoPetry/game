@@ -707,7 +707,6 @@ func _start(defs: Array[Resource]) -> void:
 	_stage = _main.get_node("WorldView/World/Carriage/Stage")
 	_view = _main.get_node("WorldView/World/Carriage/StopView")
 	_stop = _main.get_node("Interface/Stop")
-	_periscope().follows_cursor = false
 	_posts().drives_mouse = false
 
 

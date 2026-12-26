@@ -1,29 +1,31 @@
 # The hook through the hatch (card #56; docs/brainstorm.md, "Paradas"): the
 # player leans out over the painting of the stop, aims with the point of the
-# hanging hook and throws. When something holds the rope, the rope itself tells
-# what: debris keeps it still, something alive pulls at it in a rhythm. Pulling
-# is insisting; the button of the plaque (stop.gd) lets go.
+# hanging hook and throws. What a good throw catches is wound in with the winch, by
+# holding the same button (card #214; winch.gd). The rope itself tells what is on it:
+# debris keeps it still, something alive tugs at it in a rhythm. leave_post lets go.
 #
-# The screen measures the aim and the tug (RopePlay) and hands only those
-# numbers to the core, which decides what comes of them and what is on the rope
-# (docs/arquitetura.md, section 2). What it shows of a run it reads from there:
-# a run loaded with something on the rope opens here again.
+# The screen measures the aim and the winding and hands only that to the core,
+# which decides what comes of it and what is on the rope (docs/arquitetura.md,
+# section 2). What it shows of a run it reads from there: a run loaded with the rope
+# out opens here again, with all of it to wind.
 #
 # It stays closed while the door or the road takes the player away, and waits
 # where it was under the map.
-# Left out on purpose: the art of the hook and the rope, drawn here by script
-# until it is generated; the sounds (game/sound/game_sounds.gd).
+# Left out on purpose: the models of the hook and the winch (hook_model.gd) and the
+# sounds (game/sound/game_sounds.gd).
 class_name HookView
 extends Node3D
 
 ## The hook went out, came back, or waits for something else from the player.
 signal changed
+## A tooth of the winch's ratchet went by, with the crank going this fast (0 to 1).
+signal clicked(speed: float)
 
 enum Phase { AWAY, AIM, FLY, HELD, HAUL, BACK }
 
 const AIM_ACTIONS: Array[StringName] = [&"hook_aim_left", &"hook_aim_right", &"hook_aim_up", &"hook_aim_down"]
 const FLY_SECONDS := 0.35
-const HAUL_SECONDS := 0.9
+const HAUL_SECONDS := 0.5
 const BACK_SECONDS := 0.5
 ## How far from the middle of a find, as a share of its height, the aim is worth
 ## nothing. Where the hook begins to catch is the core's to say
@@ -34,17 +36,24 @@ const AIM_REACH := 2.0
 ## which must miss at times whatever AIM_REACH forgives.
 const SWAY := 0.008
 const HURT_SWAY := 0.07
-## Where the rope leaves the hatch and where the hook hangs, from the lens.
-const HATCH := Vector3(0.35, -0.5, -1.2)
+## Where the hook hangs, ahead of the lens.
 const HANG := 2.5
+## Where what was wound in ends up, from the lens: over the winch, not into it.
+const WOUND := Vector3(0.12, 0.05, -2.3)
 const ROPE := Color(0.46, 0.36, 0.25)
-const IRON := Color(0.62, 0.58, 0.52)
-## The hook over something it would catch.
-const READY := Color(1.0, 0.86, 0.55)
-## Widths and sizes as a share of the distance from the lens, so the rope keeps
-## its pixels near and far.
+## The drop of oil the glove takes (card #164).
+const DROP := Color(1.0, 0.86, 0.55)
+## Its width as a share of the distance from the lens, so the rope keeps its pixels
+## near and far.
 const ROPE_WIDTH := 0.0035
-const HOOK_SIZE := 0.03
+## Something alive tugs at the rope for this long, this often.
+const TUG_EVERY := 1.3
+const TUG_LASTS := 0.45
+## Clicks of the ratchet in all of the rope.
+const TEETH := 44
+## The core hears of the noise in parcels of this many PassTime steps of its loudest,
+## and not at every frame.
+const PARCEL := 5
 const ROPE_STEPS := 14
 
 ## Under the map nothing moves and the player looks from the seat.
@@ -62,7 +71,17 @@ var _target: StringName
 var _quality := 0.0
 # Where the hook lands, on the painting.
 var _landing := Vector3.ZERO
-var _play: RopePlay
+var _winch := Winch.new()
+# Whose rope is on the winch, and which find: put away by a knock, it comes back as
+# far in as it was.
+var _wound_run: RunRules
+var _wound_find: StringName
+var _until_click := 0.0
+# The noise the core has not heard of yet, in PassTime steps of the loudest.
+var _loud := 0.0
+# Where the hook is, and where it was as it began to come back.
+var _point := Vector3.ZERO
+var _left_at := Vector3.ZERO
 var _pulling := false
 # A controller trigger reports itself pressed at every twitch, so a pull only
 # counts after hook_pull was let up.
@@ -79,6 +98,7 @@ var _awaiting_halt := false
 var _hurt := false
 var _catch: MeshInstance3D
 var _rope := ImmediateMesh.new()
+var _model := HookModel.new()
 
 @onready var _lens: SeatedCamera = $Lens
 
@@ -86,9 +106,6 @@ var _rope := ImmediateMesh.new()
 func _ready() -> void:
 	_lens.actions = AIM_ACTIONS
 	_lens.turn_speed = StopView.PERISCOPE_TURN_SPEED
-	# The hand moves the aim itself, as at the periscope: chasing the cursor, it was
-	# always late (card #153).
-	_lens.free_look = true
 	var rope := MeshInstance3D.new()
 	rope.name = "Rope"
 	rope.mesh = _rope
@@ -100,6 +117,8 @@ func _ready() -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	rope.material_override = material
 	add_child(rope)
+	_lens.add_child(_model)
+	_winch.yanked.connect(_on_yanked)
 	Game.fact_recorded.connect(_on_fact)
 	Game.state_changed.connect(_refresh)
 
@@ -131,13 +150,18 @@ func take_out() -> void:
 	_enter(Phase.AIM)
 
 
+## How strained the rope is while it is wound, from 0 to 1.
+func strain() -> float:
+	return _winch.strain if phase == Phase.HELD else 0.0
+
+
 ## The carriage goes: the core has let go of whatever was on the rope.
 func leave() -> void:
 	if is_out():
 		_put_away()
 
 
-## Puts the hook away, or lets go of what holds the rope.
+## Puts the hook away, or lets go of the rope.
 func stop() -> void:
 	if phase == Phase.HELD:
 		if _answer(ReleaseHook.new()) and is_out():
@@ -147,7 +171,7 @@ func stop() -> void:
 		_put_away()
 
 
-## The pull of the hook: throws it while aiming, pulls while something holds.
+## The pull of the hook: throws it while aiming, winds while it is held.
 func pull() -> void:
 	if covered or not _let_up:
 		return
@@ -190,7 +214,7 @@ func _process(delta: float) -> void:
 			if _clock >= FLY_SECONDS:
 				_land()
 		Phase.HELD:
-			_tug(delta)
+			_wind(delta)
 		Phase.HAUL:
 			if _clock >= HAUL_SECONDS:
 				_again()
@@ -239,34 +263,60 @@ func _land() -> void:
 	if not Game.submit(PullHook.new(_target, _quality)):
 		_put_away()
 	elif Game.rules.held_by() != &"":
+		_winch.begin()
 		_hold()
-	elif _won:
-		_catch_find()
-		_enter(Phase.HAUL)
 	else:
 		_enter(Phase.BACK)
 
 
 func _hold() -> void:
-	_play = RopePlay.new(Game.rules.held_by() == RunRules.ALIVE)
+	if _wound_run != Game.rules or _wound_find != _target:
+		_winch.begin()
+	_winch.stop()
+	_wound_run = Game.rules
+	_wound_find = _target
+	_until_click = 0.0
+	_loud = 0.0
 	_pulling = false
 	_catch_find()
 	_enter(Phase.HELD)
 
 
-func _tug(delta: float) -> void:
+func _wind(delta: float) -> void:
+	var numbers := Game.content.balance()
 	_pulling = _pulling and Input.is_action_pressed(&"hook_pull")
-	_play.step(delta, _pulling)
-	if not _play.over():
+	_winch.step(delta, _pulling, numbers)
+	# The pull back may have ended this: the hook gone, or someone at the door.
+	if phase != Phase.HELD:
 		return
-	_won = false
-	_answer(InsistHook.new(_play.quality()))
-	# Someone who followed the rope to the door has already closed this.
-	if not is_out():
-		return
-	if _won:
-		_enter(Phase.HAUL)
-	else:
+	_click(delta)
+	_loud += _winch.noise(numbers) * minf(delta, Winch.LONGEST_STEP) * PassTime.STEPS_PER_SECOND
+	if _loud >= PARCEL:
+		_loud -= PARCEL
+		_answer(RattleWinch.new(PARCEL))
+	if _winch.over():
+		_won = false
+		_answer(WindIn.new())
+		if _won and is_out():
+			_enter(Phase.HAUL)
+
+
+# A tooth at a time.
+func _click(delta: float) -> void:
+	_until_click -= delta * _winch.speed * TEETH / Game.content.balance().winch_seconds
+	if _winch.speed <= 0.0:
+		_until_click = 0.0
+	elif _until_click <= 0.0:
+		_until_click = 1.0
+		clicked.emit(_winch.speed)
+
+
+# The rope stays in the player's hands unless the hook went or someone came along it,
+# who has already closed this. To wind again they press anew.
+func _on_yanked() -> void:
+	_pulling = false
+	_answer(YankRope.new())
+	if is_out() and Game.rules.held_by() == &"":
 		_torn = not Game.rules.has_hook()
 		_drop_catch()
 		_enter(Phase.BACK)
@@ -290,6 +340,7 @@ func _again() -> void:
 func _enter(next: Phase) -> void:
 	phase = next
 	_clock = 0.0
+	_left_at = _point
 	_torn = _torn and phase == Phase.BACK
 	# Once thrown, the view stays on the rope the player has to read.
 	_lens.still = phase != Phase.AIM
@@ -301,6 +352,7 @@ func _enter(next: Phase) -> void:
 func _put_away() -> void:
 	_drop_catch()
 	_rope.clear_surfaces()
+	_model.hide()
 	_enter(Phase.AWAY)
 
 
@@ -360,7 +412,10 @@ func _draw() -> void:
 	if not is_out():
 		return
 	var eye := _lens.global_position
-	var hatch := _lens.global_transform * HATCH
+	_model.show()
+	_model.turn(_winch.angle(), _winch.noise(Game.content.balance()) * 0.4 + _winch.strain if phase == Phase.HELD else 0.0)
+	var hatch := _model.rope_from()
+	var wound := _lens.global_transform * WOUND
 	var hanging := _lens.global_transform * Vector3(0.0, 0.0, -HANG)
 	var landing := _view.to_painting(_landing)
 	var point := hanging
@@ -369,17 +424,20 @@ func _draw() -> void:
 		Phase.FLY:
 			point = hanging.lerp(landing, smoothstep(0.0, 1.0, _clock / FLY_SECONDS))
 		Phase.HELD:
-			slack = 0.0 if _play.surging() else 0.15 * (1.0 - _play.tension)
-			point = landing + _strain()
+			slack = 0.0 if tugged() else 0.03 * (1.0 - _winch.speed)
+			point = landing.lerp(wound, smoothstep(0.0, 1.0, _winch.progress))
+			point += _pulled(eye.distance_to(point))
 		Phase.HAUL:
-			point = landing.lerp(hatch, smoothstep(0.0, 1.0, _clock / HAUL_SECONDS))
+			point = _left_at.lerp(hatch, smoothstep(0.0, 1.0, _clock / HAUL_SECONDS))
 			slack = 0.03
 		Phase.BACK:
-			point = landing.lerp(hanging, smoothstep(0.0, 1.0, _clock / BACK_SECONDS))
-			slack = 0.3
+			point = _left_at.lerp(hanging, smoothstep(0.0, 1.0, _clock / BACK_SECONDS))
+			# More would hang out of the picture, the winch being in it.
+			slack = 0.08
+	_point = point
 	if _catch != null:
 		_catch.global_position = point
-	var tied := point if _torn else _draw_hook(point, hatch, eye)
+	var tied := _model.lay(point, hatch, eye, ready_to_catch(), not _torn)
 	var target := Game.content.find(_target) if _target != &"" and Game.rules.graft == ChooseGraft.GLOVE else null
 	if target != null and target.arm_keeps > 0:
 		# The forearm reaches past the ordinary rope. A second line curls back
@@ -391,19 +449,22 @@ func _draw() -> void:
 			_ribbon(PackedVector3Array([hatch, joint, wrist]), Color("995332"), eye, 3.0)
 		if phase == Phase.HAUL:
 			var drop := wrist.lerp(hatch, clampf(_clock * 2.0 / HAUL_SECONDS, 0.0, 1.0))
-			_ribbon(PackedVector3Array([drop, drop.lerp(wrist, 0.1)]), READY, eye, 2.0)
+			_ribbon(PackedVector3Array([drop, drop.lerp(wrist, 0.1)]), DROP, eye, 2.0)
 		hatch = wrist
 	_draw_rope(hatch, tied, slack, eye)
 
 
-# What the rope tells: the pull of something alive drags the hook away in jerks,
-# and a rope about to snap shivers whoever holds it.
-func _strain() -> Vector3:
-	var away := Vector3.ZERO
-	if _play.surging():
-		away = _lens.global_basis.x * (0.22 + 0.05 * sin(_clock * 31.0))
-	var tight := maxf(_play.tension - RopePlay.HIGH, 0.0) / (1.0 - RopePlay.HIGH)
-	return away + _lens.global_basis.y * (0.08 * tight * sin(_clock * 55.0))
+## Whether something alive tugs at the rope now: the player sees it before they
+## choose how hard to wind.
+func tugged() -> bool:
+	return phase == Phase.HELD and Game.rules.held_by() == RunRules.ALIVE and fmod(_clock, TUG_EVERY) >= TUG_EVERY - TUG_LASTS
+
+
+# What the rope tells: something alive drags the hook aside in jerks, and a rope about
+# to be pulled back shivers. As wide on the screen near as far.
+func _pulled(away: float) -> Vector3:
+	var aside := _lens.global_basis.x * (0.028 + 0.006 * sin(_clock * 31.0)) if tugged() else Vector3.ZERO
+	return (aside + _lens.global_basis.y * (0.006 * _winch.strain * sin(_clock * 55.0))) * away
 
 
 func _draw_rope(from: Vector3, to: Vector3, slack: float, eye: Vector3) -> void:
@@ -413,22 +474,6 @@ func _draw_rope(from: Vector3, to: Vector3, slack: float, eye: Vector3) -> void:
 		var at := step / float(ROPE_STEPS)
 		points.append(from.lerp(to, at) + Vector3.DOWN * (4.0 * at * (1.0 - at) * slack * length))
 	_ribbon(points, ROPE, eye)
-
-
-# Its point is where it aims: from there it bends away from the hatch and comes
-# back along the shank. Answers where the rope is tied, at the end of it.
-func _draw_hook(point: Vector3, hatch: Vector3, eye: Vector3) -> Vector3:
-	var size := HOOK_SIZE * eye.distance_to(point)
-	var ahead := (point - eye).normalized()
-	var back := (hatch - point).slide(ahead).normalized() * size
-	var side := ahead.cross(back)
-	var points := PackedVector3Array([point])
-	for step: int in 7:
-		var turn := PI * step / 6.0
-		points.append(point + side * (0.4 - 0.4 * cos(turn)) - back * (0.1 + 0.4 * sin(turn)))
-	points.append(point + side * 0.8 + back * 1.1)
-	_ribbon(points, READY if ready_to_catch() else IRON, eye)
-	return points[-1]
 
 
 # A strip that faces the lens, as wide near as far.

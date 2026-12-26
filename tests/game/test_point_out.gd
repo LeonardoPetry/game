@@ -317,16 +317,15 @@ func test_a_held_rope_is_there_afterwards_as_it_was() -> void:
 	assert_eq(view.hook().phase, HookView.Phase.HELD)
 
 
-# REGRESSÃO — review of #160: the rope's struggle ended in the frame he came in, the
+# REGRESSÃO — review of #160: the rope came to its end in the frame he came in, the
 # core refused it and the screen dropped the find.
-func test_a_struggle_that_ends_as_he_comes_is_not_lost() -> void:
+func test_a_rope_all_in_as_he_comes_is_not_lost() -> void:
 	var hook := _hold_a_rope().hook()
 	Game.rules.state.pursuit.come(1)
 	Game.submit(PassTime.new(1))
-	# The tug begins with the first pull and lasts four seconds.
-	hook._play.step(RopePlay.LONGEST_STEP, true)
+	hook._winch.progress = 1.0
 	for tenth: int in 60:
-		hook._process(RopePlay.LONGEST_STEP)
+		hook._process(Winch.LONGEST_STEP)
 	assert_eq(hook.phase, HookView.Phase.HELD)
 	assert_eq(Game.rules.held_by(), RunRules.SNAG)
 

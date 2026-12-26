@@ -97,7 +97,7 @@ Isso conversa com a lore: num mundo que esqueceu como terminar as coisas (`docs/
 **O que o trecho de teste mudou em relação ao card, e falta escolher:**
 
 - No #157, a reverência dura mesmo sem ninguém olhar, e é assim que está no núcleo. No trecho, ele só para **enquanto é visto**. Quem escolhe entre as duas é o playtest.
-- No trecho, a corda do gancho vem numa manivela. Se for para o jogo, pede card próprio.
+- A corda do gancho vem numa manivela, como no trecho (no jogo desde o card #214; `docs/brainstorm.md`, "Paradas").
 
 **Resolvido no #160 (Proposta):** quando ele leva outra pessoa, precisa ficar claro que não foi o jogador. Em 22/12, o Leonardo viu a noiva ser levada da porta, a luz apagou e ele achou que tinha morrido. Agora o jogador aponta a pessoa e, quando a luz volta, a legenda diz o nome dela.
 
@@ -170,7 +170,7 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 - **A máscara do carrossel só passa no escuro.** Com a lanterna acesa, em qualquer lugar da cabine, o carrossel termina a volta e para com a máscara atrás da coluna, e uma nota diz que nada ali gira na luz (a nota é **Proposta**, no código desde o card #175). No escuro ele roda, uma volta a cada 12 s, e o gancho pega a máscara quando ela passa pela frente. É a única cena que contraria o que o jogo ensinou: até ali, luz e olhar protegem.
 - **O teatro:**
   1. As peças saem do cartaz, uma por vez, e os espaços delas aparecem no palco.
-  2. O jogador veste a máscara, lê a última fala e puxa a corda, na mesma disputa do gancho, de costas para a porta.
+  2. O jogador veste a máscara, lê a última fala e puxa a corda, na mesma manivela do gancho (**Proposta**), de costas para a porta.
   3. O pano desce aos poucos, e o aplauso chega mais perto.
   4. Se o Apresentador chega antes, leva alguém, e o jogador ainda pode puxar. Sem ninguém, leva o jogador.
 - **A plateia (#191):** quem o jogador perdeu ou entregou está na primeira fila, sorrindo. Baixar o pano encerra o espetáculo para eles também. É o motivo para querer terminar, e reaproveita as silhuetas do cerco.

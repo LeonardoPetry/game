@@ -547,7 +547,7 @@ msgid "ui.stop.hook"
 msgstr "Lançar o gancho"
 
 
-#. Parada: algo segura a corda; soltar perde o achado.
+#. Escotilha: a corda está fora; soltar deixa o achado onde estava.
 msgid "ui.stop.let_go"
 msgstr "Soltar a corda"
 
@@ -776,9 +776,9 @@ msgstr "Mirar"
 msgid "ui.prompt.look"
 msgstr "Olhar"
 
-#. Escotilha: algo prende a corda; puxar é insistir.
-msgid "ui.prompt.pull"
-msgstr "Puxar"
+#. Escotilha: o gancho pegou; segurar o botão gira a manivela.
+msgid "ui.prompt.wind"
+msgstr "Segure para recolher a corda"
 
 #. Mapa: fechar o mapa e voltar ao que estava.
 msgid "ui.prompt.close"
@@ -844,9 +844,9 @@ msgstr "Usar a lanterna"
 msgid "ui.control.hook_aim"
 msgstr "Mirar o gancho"
 
-#. Pausa, lista dos controles: lançar e puxar o gancho.
+#. Pausa, lista dos controles: lançar o gancho e recolher a corda.
 msgid "ui.control.hook_pull"
-msgstr "Lançar e puxar"
+msgstr "Lançar e recolher"
 
 #. Pausa, lista dos controles: abrir e fechar o mapa.
 msgid "ui.control.map_toggle"

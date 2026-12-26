@@ -657,7 +657,6 @@ func test_each_post_has_a_spot_and_something_the_sight_finds() -> void:
 # the night behind them only, and has the face in the picture.
 func test_the_roof_periscope_sees_the_visitor_and_nothing_of_the_cabin() -> void:
 	var roof := _carriage.call(&"visitor_periscope") as SeatedCamera
-	roof.follows_cursor = false
 	roof.make_current()
 	roof._process(0.0)
 	var portrait := _carriage.get_node("Portrait") as Node3D

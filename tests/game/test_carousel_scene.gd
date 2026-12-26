@@ -200,7 +200,6 @@ func _aim() -> void:
 	if not _hook.is_out():
 		_hook.take_out()
 	var lens := _hook.get(&"_lens") as SeatedCamera
-	lens.follows_cursor = false
 	lens.sway = Vector2.ZERO
 	lens.angles = _view.angles_to(_view.find_spot(MASK))
 	lens._process(0.0)

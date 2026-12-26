@@ -16,12 +16,12 @@
 # The periscope is a post of its own: posts.gd calls look_through_periscope as
 # the player stops there, and its eyepiece says how to get up
 # (game/ui/eyepiece.gd). At the hatch the hook is out from the start (card #56):
-# "[Mouse] Mirar" and "[Clique] Lançar o gancho", then "[Clique] Puxar" while
-# something holds the rope. The throw and the pull are hook_pull, anywhere on
+# "[Mouse] Mirar" and "[Clique] Lançar o gancho", then "[Clique] Segure para
+# recolher a corda" while the rope is out (card #214). Both are hook_pull, anywhere on
 # the view; with the aim put away (Esc) it takes the hook out again, and the
 # hatch says so (review of #103). leave_post puts the aim away and gets the
 # player up, or lets go of
-# the rope while something holds it (decided by Leonardo on 19/12): the corner
+# the rope while it is out (decided by Leonardo on 19/12): the corner
 # says which. While the hook flies or comes back nothing gets the player up, and
 # the corner is empty. The corner stands apart from the stop's plaque: at the
 # window a face looks in on the road too (card #98), with no stop to name.
@@ -47,7 +47,7 @@ extends Control
 const DoorScreen := preload("res://game/door/door.gd")
 const THROW_KEY := "ui.stop.hook"
 const TAKE_HOOK_KEY := "ui.prompt.take_hook"
-const PULL_KEY := "ui.prompt.pull"
+const WIND_KEY := "ui.prompt.wind"
 const STAND_UP_KEY := "ui.prompt.stand_up"
 const LET_GO_KEY := "ui.stop.let_go"
 const HURT_KEY := "ui.stop.hand_hurt"
@@ -179,7 +179,8 @@ func _refresh() -> void:
 	_can_watch = rules != null and rules.can_watch_stop()
 	_can_throw = rules != null and rules.can_throw_hook()
 	_periscope_sees = rules == null or rules.search_sees(StopView.PERISCOPE)
-	if _can_watch:
+	# With the rope out too: it may hurt the hand and stay in it (card #214).
+	if _can_watch or (rules != null and rules.held_by() != &""):
 		_note.text = HOOK_LOST_KEY if not rules.has_hook() else HURT_KEY if rules.hand_is_hurt() else LIGHT_HOLDS_KEY
 		_feels = not rules.has_hook() or rules.hand_is_hurt() or rules.light_holds_the_stop()
 		var node := Game.content.map_node(rules.carriage_node())
@@ -212,7 +213,7 @@ func _update() -> void:
 	var phase := _hook.phase
 	_aim.visible = at_hatch and phase == HookView.Phase.AIM
 	_pull.visible = at_hatch and (phase == HookView.Phase.AIM or phase == HookView.Phase.HELD or _takes_the_hook_out())
-	_pull.verb_key = PULL_KEY if phase == HookView.Phase.HELD else TAKE_HOOK_KEY if not _hook.is_out() else THROW_KEY
+	_pull.verb_key = WIND_KEY if phase == HookView.Phase.HELD else TAKE_HOOK_KEY if not _hook.is_out() else THROW_KEY
 	# The eyepiece names the way up at the periscope; at the hatch nothing gets
 	# the player up while the hook flies or comes back.
 	# Not tied to the door: the face at the window is the ignored visitor, whom
