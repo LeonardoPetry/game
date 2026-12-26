@@ -383,6 +383,8 @@ O número de eventos `REGION_ENTERED` identifica a expedição, inclusive quando
 
 `FeedCarriage` valida expedição e oferta. Na escolha delegada, o resultado precisa coincidir com o aviso. `CARRIAGE_ATE` registra o objeto ou a pessoa, a origem e o dono. Quem desaparece passa para `LOST` e fica no histórico para o teatro. Sem oferta, confirmar a derrota gera `RUN_ENDED` com `STARVED`. A partida não sai do refúgio nem chega à última noite enquanto houver cobrança.
 
+- **Na tela (#218):** `game/carriage/hungry_mouth.gd` só traduz a cobrança. A boca só fica aberta enquanto a tela da fome está aberta: se o jogador deixa para depois, ela fecha e reabre quando a tela volta. Ela se abre no piso livre em frente à porta, maior a partir da segunda expedição, e morde ao ser alimentada. Enquanto a tela da fome segura a câmera, a cabeça do jogador baixa até ela.
+
 ### Enxertos (#164 e #165)
 
 Depois da primeira refeição, ao pedir a segunda saída pela corda, `ChooseGraft` registra `GRAFT_CHOSEN` com `lamp`, `glove` ou `none`. A escolha vale até o fim da partida. Os dois pertences estão na soleira e não ocupam espaço de carga. A oferta é uma etapa da partida, portanto simuladores e partidas antigas podem continuar sem enxerto.

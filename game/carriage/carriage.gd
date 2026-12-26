@@ -322,8 +322,6 @@ var _next_dust := 0
 # At the refuge, with nobody at the door, it stands wide open and the doorway
 # lets the player out to the camp (card #97).
 var _refuge_open := false
-var _split: ShaderMaterial
-var _opening := 0.0
 ## How the light comes as a run begins (card #181).
 var first_light: FirstLight
 var _caller := LeftOut.new()
@@ -413,6 +411,10 @@ func _ready() -> void:
 	var grafts := CabinGrafts.new()
 	grafts.walker = $Walker as CabinWalker
 	$Cabin.add_child(grafts)
+	var mouth := HungryMouth.new()
+	mouth.boards = $Cabin/Floor as MeshInstance3D
+	mouth.walker = $Walker as CabinWalker
+	$Cabin.add_child(mouth)
 	first_light = FirstLight.new(self, _lantern, $Cabin/Playbill)
 	add_child(first_light)
 	add_child(_caller)
@@ -439,12 +441,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _split != null:
-		_opening = move_toward(_opening, 1.0 if _hungry else 0.0, delta * (0.8 if _hungry else 4.0))
-		_split.set_shader_parameter(&"opening", _opening)
-		if _opening == 0.0:
-			$Cabin/Floor.material_override = null
-			_split = null
 	if _opens_in > 0.0:
 		_opens_in -= delta
 		if _opens_in <= 0.0:
@@ -713,13 +709,6 @@ func _update_lantern_pick() -> void:
 # The flame follows the core even while a visitor's departure holds the door.
 func _refresh() -> void:
 	_hungry = Game.rules != null and Game.rules.hunger != null
-	if _hungry:
-		if _split == null:
-			_split = ShaderMaterial.new()
-			_split.shader = preload("res://game/carriage/hungry_floor.gdshader")
-			_split.set_shader_parameter(&"boards", preload("res://assets/graphics/cabin/floor.png"))
-			$Cabin/Floor.material_override = _split
-		_split.set_shader_parameter(&"reach", 0.0 if Game.rules.hunger.args["expedition"] == "1" else 1.0)
 	_flame = Game.rules.flame() if Game.rules != null else RunRules.FLAME_FULL
 	if _departure_left > 0.0:
 		return
