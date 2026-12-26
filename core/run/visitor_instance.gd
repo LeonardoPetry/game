@@ -1,6 +1,6 @@
 # What this run drew and lived for one visitor (docs/arquitetura.md, section 3).
 # The VisitorDef in content/ holds what never changes; this holds the nature
-# and tells drawn for the run, where the visitor is now and how much it has
+# and tells drawn for the run (once more for a copy, card #196), where the visitor is now and how much it has
 # been investigated, by id only. The tells already seen live in the
 # fact log (tell_seen), not here, so there is one record of them.
 class_name VisitorInstance
@@ -38,18 +38,20 @@ const PLACES: Array[StringName] = [OUTSIDE, INSIDE, ON_STEP, AWAY, LOST, ON_ROOF
 var visitor_id: StringName
 var nature: StringName
 var place: StringName
-## The creature tells this impostor shows, drawn at the start of the run; empty
+## The creature tells this impostor shows, drawn at the start of the run, or
+## when a human turned away comes back copied (card #196, RunRules._come_back); empty
 ## for a human, whose only tells are the quirks of the VisitorDef.
 var tells: Array[StringName] = []
 ## Investigation actions in the current encounter, which set the insistence.
 var actions_taken: int = 0
 ## Patience spent in the whole run, against VisitorDef.patience. It does not
 ## come back with a new encounter, or holding the door and waiting a day would
-## buy endless cheap actions (decided on 14/12, review of #43).
+## buy endless cheap actions (decided on 14/12, review of #43). Only a copy, who is
+## somebody else, starts from zero (card #196).
 var patience_spent: int = 0
 ## PassTime steps of waiting worn off the patience in the whole run (card #91),
 ## against VisitorDef.seconds_per_patience: whole steps, so the same wait wears
-## the same at any frame rate. It stays worn, like patience_spent.
+## the same at any frame rate. It stays worn, and starts over in a copy, like patience_spent.
 var worn_steps: int = 0
 ## Where the current encounter begins in the fact log: the first fact about
 ## this visitor since they last knocked, or NOT_YET before one (card #89). The

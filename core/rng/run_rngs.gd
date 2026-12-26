@@ -6,8 +6,9 @@
 # version 6, the journey (card #96), with save version 9, what an ignored
 # visitor does (card #98), with save version 11, the stowaway (card #99), with
 # save version 15, the last night (card #50), with save version 16, the
-# Apresentador (card #157), with save version 18, and the watch on the road behind
-# (card #162), with save version 21.
+# Apresentador (card #157), with save version 18, the watch on the road behind (card
+# #162), with save version 21, and the copy of whoever was turned away (card #196),
+# with save version 23.
 class_name RunRngs
 extends RefCounted
 
@@ -33,8 +34,10 @@ const NIGHT := &"night"
 const RINGMASTER := &"ringmaster"
 ## What the one who keeps watch gets wrong, and when they look again (card #162).
 const LOOKOUT := &"lookout"
+## Whether a human turned away comes back copied, and the copy's tells (card #196).
+const COPY := &"copy"
 # Append only: a system's place in this list is part of its seed derivation.
-const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK, WEATHER, JOURNEY, IGNORED, STOWAWAY, NIGHT, RINGMASTER, LOOKOUT]
+const SYSTEMS: Array[StringName] = [WORLD, VISITORS, TELLS, DOOR, HOOK, WEATHER, JOURNEY, IGNORED, STOWAWAY, NIGHT, RINGMASTER, LOOKOUT, COPY]
 
 # splitmix64 constants, written as the signed values of 0x9E3779B97F4A7C15,
 # 0xBF58476D1CE4E5B9 and 0x94D049BB133111EB (GDScript int is signed 64-bit).

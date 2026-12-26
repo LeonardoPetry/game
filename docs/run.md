@@ -240,7 +240,8 @@ O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máxi
 - **A segunda pista é a memória.** O humano cita o que você fez: "Da outra vez você ergueu a lanterna." A cópia não sabe, ou erra.
 - **Além disso,** a cópia mostra os sinais de um impostor comum.
 - **O que ela ensina:** recusar também tem preço. O "não" deixa de ser a resposta segura.
-- **O que muda (⚠️ regra nova):** hoje a natureza é sorteada no começo da run e não muda. Aqui ela pode mudar uma vez, só fora da carruagem, e a troca vira um fato no registro da run.
+- **O que muda (⚠️ regra nova):** a natureza é sorteada no começo da run e não mudava. Aqui ela pode mudar uma vez, só fora da carruagem, e a troca vira um fato no registro da run (`visitor_copied`), que nenhuma tela mostra.
+- **No jogo desde o card #196.** São **Proposta**: a chance de 50% por volta de um humano recusado (`BalanceDef.copied_chance`), as falas de memória (`docs/visitantes.md`) e a cópia só não saber, sem nunca errar. A mágoa não ganhou regra nova: a paciência gasta já não volta na run, e a da cópia recomeça inteira.
 
 **3. O impostor que não sabe que é um.** Ele tem medo de impostores e quer ajudar a achá-los.
 - **Na porta,** ele mostra os sinais como qualquer impostor, então a dedução continua justa. O que muda é o comportamento: ele não força a porta e não mente nos rumores.

@@ -328,6 +328,12 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			for key: String in visitor_def.lookout_keys():
 				if key != "":
 					problems.append_array(_check_key(visitor_def.id, key, translation))
+		if visitor_def.again_keys().any(func(key: String) -> bool: return key != ""):
+			if visitor_def.again_keys().has(""):
+				problems.append("%s: a visitor remembers all four ways they left the door or none" % visitor_def.id)
+			for key: String in visitor_def.again_keys():
+				if key != "":
+					problems.append_array(_check_key(visitor_def.id, key, translation))
 		if visitor_def.morning_key != "":
 			problems.append_array(_check_key(visitor_def.id, visitor_def.morning_key, translation))
 		for key: String in visitor_def.fire_lines:

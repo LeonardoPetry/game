@@ -182,6 +182,11 @@ extends Resource
 @export_range(1.0, 3600.0) var noise_least: float = 25.0
 @export_range(1.0, 3600.0) var noise_most: float = 60.0
 
+@export_group("Copies")
+## The chance that a human turned away, back at the door in a later expedition, is no
+## longer them (card #196). At most one in a run. At zero nobody is.
+@export_range(0.0, 1.0) var copied_chance: float = 0.0
+
 @export_group("Pursuit")
 ## How far behind the carriage the Apresentador starts, in the seconds he takes to
 ## reach it (card #157; every number here is a Proposta for the playtest, from the

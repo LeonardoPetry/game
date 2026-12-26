@@ -62,6 +62,12 @@ const CAME_TO_THE_DOOR: Array[StringName] = [
 	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.OIL_GIVEN, FactTypes.ITEM_GIVEN,
 ]
 
+## The facts that say somebody in here answered a visitor outside (card #196): whoever
+## has one was not left at a silent door.
+const ANSWERED: Array[StringName] = [
+	FactTypes.INVESTIGATED, FactTypes.QUESTION_ASKED, FactTypes.DOOR_HELD, FactTypes.VISITOR_LEFT,
+]
+
 ## Who went off with oil (card #89) was not refused, so no rope brings them,
 ## but they too knock again only in a later expedition.
 const SENT_OFF: Array[StringName] = [FactTypes.OIL_GIVEN, FactTypes.ITEM_GIVEN]
@@ -523,11 +529,14 @@ func encounter_end(visitor_id: StringName) -> StringName:
 
 
 ## The tells the player has seen on this visitor in the run, in the order
-## seen. What the screen shows; the nature itself is never asked.
+## seen. What the screen shows; the nature itself is never asked. A copy (card #196)
+## starts with none: the mania seen on the human is not theirs, and shown it would lie.
 func seen_tells(visitor_id: StringName) -> Array[StringName]:
 	var seen: Array[StringName] = []
 	for fact: Fact in state.facts.entries():
-		if fact.type == FactTypes.TELL_SEEN and fact.args.get("visitor") == visitor_id:
+		if fact.type == FactTypes.VISITOR_COPIED and fact.args["visitor"] == visitor_id:
+			seen.clear()
+		elif fact.type == FactTypes.TELL_SEEN and fact.args.get("visitor") == visitor_id:
 			seen.append(StringName(fact.args["tell"]))
 	return seen
 
@@ -648,7 +657,30 @@ func line_pages(visitor_id: StringName) -> Array[String]:
 	var pages: Array[String] = []
 	if said != null:
 		pages.assign(pages_of(said, visitor_id))
+		var again := memory_of(visitor_id)
+		if said == _content.visitor(visitor_id).greeting and again != "":
+			pages.push_front(again)
 	return pages
+
+
+## What the visitor at the door says first of the last time, when the player turned them
+## away or sent them off with something in an earlier expedition, as a translation key; "" with nothing to remember. A
+## copy says nothing: that it does not is the clue (card #196).
+func memory_of(visitor_id: StringName) -> String:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	var def := _content.visitor(visitor_id)
+	if def == null or visitor == null or visitor.place != VisitorInstance.OUTSIDE:
+		return ""
+	match _memory(visitor_id):
+		&"":
+			return ""
+		LANTERN:
+			return def.again_lantern_key
+		FactTypes.OIL_GIVEN:
+			return def.again_given_key
+		FactTypes.VISITOR_IGNORED:
+			return def.again_ignored_key
+	return def.again_refused_key
 
 
 ## A line as this visitor says it: with the slip in its place for an impostor
@@ -1823,7 +1855,7 @@ static func ids_of(defs: Array) -> Array[StringName]:
 
 # A tell is seen for the first time only once in the run.
 func _see_tell(visitor_id: StringName, tell_id: StringName) -> void:
-	if state.facts.count(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id}) == 0:
+	if not seen_tells(visitor_id).has(tell_id):
 		_record(FactTypes.TELL_SEEN, {"visitor": visitor_id, "tell": tell_id})
 
 
@@ -2238,7 +2270,7 @@ func _abandon_crowd() -> void:
 func _call_from_crowd(visitor_id: StringName) -> bool:
 	if not (can_call_from_crowd() and crowd().has(visitor_id)):
 		return false
-	state.visitors[visitor_id].knock_again()
+	_come_back(visitor_id)
 	_record(FactTypes.VISITOR_KNOCKED, {"visitor": visitor_id})
 	return true
 
@@ -2277,12 +2309,75 @@ func _knock() -> void:
 			_perceived = true
 		return
 	var knocker := can_come[state.rngs.get_rng(RunRngs.DOOR).randi_range(0, can_come.size() - 1)]
-	state.visitors[knocker].knock_again()
+	_come_back(knocker)
 	_record(FactTypes.VISITOR_KNOCKED, {"visitor": knocker})
 	var prop := _unoffered_prop()
 	if prop != null:
 		_record(FactTypes.PROP_OFFERED, {"visitor": knocker, "stop": current_stop(), "find": prop.find.id})
 	_perceived = true
+
+
+# Someone from out in the world is at the door, by a knock, the rope or the crowd. One
+# human turned away in an earlier expedition, and not yet in this one, may be copied by
+# then (card #196): the only time in a run a nature changes, and never of one aboard. The copy knows nothing of
+# before: its patience is whole and it says none of what the player did (memory_of). It
+# shows as many tells as any impostor. Drawn from a generator of its own (section 6).
+func _come_back(visitor_id: StringName) -> void:
+	var visitor: VisitorInstance = state.visitors[visitor_id]
+	var balance := _content.balance()
+	if visitor.nature == VisitorInstance.HUMAN and balance != null and state.facts.count(FactTypes.VISITOR_COPIED) == 0 \
+			and not [&"", FactTypes.OIL_GIVEN].has(_memory(visitor_id)) and not _turned_away_this_expedition(visitor_id):
+		var rng := state.rngs.get_rng(RunRngs.COPY)
+		var roll := rng.randf()
+		var tells := draw_tells(balance, rng)
+		if chance_holds(roll, balance.copied_chance):
+			visitor.nature = VisitorInstance.IMPOSTOR
+			visitor.tells = tells
+			visitor.patience_spent = 0
+			visitor.worn_steps = 0
+			_record(FactTypes.VISITOR_COPIED, {"visitor": visitor_id})
+	visitor.knock_again()
+
+
+# What the player did with this visitor the last expedition they came to the door before
+# this one, while it was still them: gave them something (OIL_GIVEN), raised the lantern,
+# answered and left them outside (DOOR_HELD) or never answered (VISITOR_IGNORED). &"" with
+# nothing to remember, or for a copy. The whole expedition counts, since one who waits
+# knocks twice in it; and the one under way never does, so a second knock in it changes
+# nothing. Driving off from someone ignores them too, so who was talked with is not told
+# as unanswered. One abandoned in the siege's crowd never got to the door, and remembers
+# the time before it.
+func _memory(visitor_id: StringName) -> StringName:
+	var entries := state.facts.entries()
+	var earlier := false
+	var how := &""
+	var answered := false
+	var lit := false
+	for i: int in range(entries.size() - 1, -1, -1):
+		var fact: Fact = entries[i]
+		if fact.type == FactTypes.REGION_ENTERED:
+			if how != &"":
+				break
+			earlier = true
+		if fact.args.get("visitor") != visitor_id:
+			continue
+		if fact.type == FactTypes.VISITOR_COPIED:
+			break
+		if not earlier:
+			continue
+		if how == &"" and ENCOUNTER_ENDS.has(fact.type):
+			if SENT_OFF.has(fact.type):
+				return FactTypes.OIL_GIVEN
+			if not TURNED_AWAY.has(fact.type):
+				return &""
+			how = fact.type
+		answered = answered or ANSWERED.has(fact.type)
+		lit = lit or (fact.type == FactTypes.INVESTIGATED and fact.args["action"] == LANTERN)
+	if how == &"":
+		return &""
+	if lit:
+		return LANTERN
+	return FactTypes.DOOR_HELD if answered else FactTypes.VISITOR_IGNORED
 
 
 # Who is out in the world and was not turned away in this expedition.
@@ -2504,7 +2599,7 @@ func _follow_rope(stop_id: StringName) -> bool:
 	if outside.is_empty():
 		return false
 	var id := outside[state.rngs.get_rng(RunRngs.HOOK).randi_range(0, outside.size() - 1)]
-	state.visitors[id].knock_again()
+	_come_back(id)
 	state.next_knock = RunState.NO_KNOCK
 	_record(FactTypes.ROPE_FOLLOWED, {"stop": stop_id, "visitor": id})
 	return true

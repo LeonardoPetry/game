@@ -1390,6 +1390,17 @@ func test_a_lookout_gone_from_the_catalog_is_nobody() -> void:
 		assert_eq(RunRules.new(_map_content(), back).lookout(), &"")
 
 
+# Card #196: an older run may have a copy from here on, drawn as a new one of its seed.
+func test_a_version_22_run_opens_with_the_generator_of_the_copies() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["save_version"] = 22
+	data["run"]["rngs"].erase("copy")
+	var back := RunSave.from_text(var_to_str(data))
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.rngs.get_rng(RunRngs.COPY).state, RunRngs.fresh_state(BIG_SEED, RunRngs.COPY))
+
+
 func _with_a_lookout() -> RunRules:
 	var rules := RunRules.start(_map_content(), BIG_SEED)
 	rules.submit(EnterRegion.new(ContentFixture.REGION))

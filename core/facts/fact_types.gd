@@ -134,6 +134,10 @@ const TRAVELLER_CHOSEN := &"traveller_chosen"
 ## One held off or ignored climbed onto the roof instead of leaving (card #99).
 ## The player is not told: no screen may show it. Args: visitor.
 const STOWAWAY_CLIMBED := &"stowaway_climbed"
+## A human turned away came back as a copy (card #196): from here on the run has an
+## impostor in their place. The player is not told: no screen may show it. Args:
+## visitor.
+const VISITOR_COPIED := &"visitor_copied"
 ## The stowaway made a noise they did not mean to (card #99): a screen shows the
 ## noise, one of RunState.NOISES, and never who. Args: visitor, noise.
 const STOWAWAY_HEARD := &"stowaway_heard"
@@ -195,7 +199,7 @@ const ALL: Array[StringName] = [
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN, ITEM_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
-	STOWAWAY_CLIMBED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
+	STOWAWAY_CLIMBED, VISITOR_COPIED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
 	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, HUNGER_DUE, CARRIAGE_ATE, GRAFT_CHOSEN, EYE_WATCHED, ARM_KEPT, RUN_ENDED,
 ]
 
@@ -244,6 +248,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	VISITOR_ABANDONED: ["visitor"],
 	TRAVELLER_CHOSEN: ["visitor", "place"],
 	STOWAWAY_CLIMBED: ["visitor"],
+	VISITOR_COPIED: ["visitor"],
 	STOWAWAY_HEARD: ["visitor", "noise"],
 	RINGMASTER_APPEARED: [],
 	RINGMASTER_BOWED: [],
