@@ -1544,7 +1544,8 @@ msgstr "Relieve from the watch"
 
 #. Whoever was turned away in one expedition and knocks again in a later one (card #196):
 #. the first thing they say, by what the player did: raised the lantern (lantern), left
-#. them outside (refused) or pretended nobody was in (ignored). A copy says none.
+#. them outside (refused) or pretended nobody was in (ignored) or gave them
+#. something (given). A copy says none.
 msgid "line.mother.again.lantern"
 msgstr "Last time you raised the light to his face. Not tonight."
 
@@ -1553,6 +1554,9 @@ msgstr "Last time you did not open. He is still cold."
 
 msgid "line.mother.again.ignored"
 msgstr "Last time I knocked softly. You heard, and did not answer."
+
+msgid "line.mother.again.given"
+msgstr "Last time you helped me. He slept better."
 
 msgid "line.lamplighter.again.lantern"
 msgstr "Last time you raised that lantern. The wick is crooked."
@@ -1563,6 +1567,9 @@ msgstr "Last time I was left in the dark. Because of you."
 msgid "line.lamplighter.again.ignored"
 msgstr "Last time nobody answered. I heard you in there."
 
+msgid "line.lamplighter.again.given"
+msgstr "Last time you helped me. It has run out."
+
 msgid "line.bride.again.lantern"
 msgstr "You raised the light to me before. It was not him."
 
@@ -1571,6 +1578,9 @@ msgstr "I knocked here before. I was left on the road."
 
 msgid "line.bride.again.ignored"
 msgstr "I knocked here before. Nobody came. I waited."
+
+msgid "line.bride.again.given"
+msgstr "You helped me before. I kept some for him."
 
 msgid "line.masked_boy.again.lantern"
 msgstr "Last time you put the light on my mask. Do not do it again."
@@ -1581,6 +1591,9 @@ msgstr "It is the same door. Last time I stayed outside."
 msgid "line.masked_boy.again.ignored"
 msgstr "Last time you pretended nobody was in."
 
+msgid "line.masked_boy.again.given"
+msgstr "You helped me last time. I remember."
+
 msgid "line.courier.again.lantern"
 msgstr "I was here before. You raised the light and ignored the letter."
 
@@ -1589,6 +1602,9 @@ msgstr "I was here before. The letter went back with me."
 
 msgid "line.courier.again.ignored"
 msgstr "I was here before. I knocked, and nobody answered."
+
+msgid "line.courier.again.given"
+msgstr "I was here before. You helped me, and I went on."
 
 msgid "line.ticket_seller.again.lantern"
 msgstr "We have met. You put the light in my face, as if I were a thief."
@@ -1599,6 +1615,9 @@ msgstr "We have met. You left me outside."
 msgid "line.ticket_seller.again.ignored"
 msgstr "I have stood at this door. Nobody had the courtesy to answer."
 
+msgid "line.ticket_seller.again.given"
+msgstr "We have met. I have not forgotten your kindness."
+
 msgid "line.gravedigger.again.lantern"
 msgstr "You have looked at me with that light before. I am still standing."
 
@@ -1607,3 +1626,6 @@ msgstr "I knocked here before. I stayed outside."
 
 msgid "line.gravedigger.again.ignored"
 msgstr "I knocked here before. Nobody answered. Someone was in."
+
+msgid "line.gravedigger.again.given"
+msgstr "I knocked here before. You helped me. It did not last."

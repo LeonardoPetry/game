@@ -88,12 +88,13 @@ const MOST_PATIENCE := 20
 @export var lie_rumor_key: String
 ## What they say before anything else when they knock again in a later expedition (card
 ## #196), as translation keys, by what the player did the last time: raised the lantern
-## at them, sent them away or let them go, pretended nobody was in. The human's and the
+## at them, left them outside, never answered, gave them oil or an item. The human's and the
 ## impostor's alike; whoever was copied in between knows of none and says nothing of
-## it. All three or none.
+## it. All four or none.
 @export var again_lantern_key: String
 @export var again_refused_key: String
 @export var again_ignored_key: String
+@export var again_given_key: String
 ## What they say when the player turns to talk with them (card #89): the first
 ## line of the conversation, and through its choices all the others. Optional
 ## for the catalog, as the portrait is, so the core tests may knock with no
@@ -112,7 +113,7 @@ func can_keep_watch() -> bool:
 
 
 func again_keys() -> Array[String]:
-	return [again_lantern_key, again_refused_key, again_ignored_key]
+	return [again_lantern_key, again_refused_key, again_ignored_key, again_given_key]
 
 
 ## Whether the others have what to tell of this one. The catalog takes all three

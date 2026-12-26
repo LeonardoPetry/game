@@ -711,21 +711,21 @@ O que cada um diz quando o jogador pede que vigie a estrada. As falas são iguai
 
 **Continuidade:** cada fala se apoia no que a ficha já diz (o filho que dorme, o noivo que não vem, os lampiões, as cartas, as covas, a palavra do velho). Nenhum fio novo se abre, e ninguém diz quem é que vem atrás.
 
-## Quem volta depois de recusado (Proposta do card #196)
+## Quem volta à porta (Proposta do card #196)
 
 A primeira coisa que cada um diz quando bate de novo numa expedição seguinte, pelo que o jogador fez da outra vez. As falas são iguais para o humano e para quem sempre foi impostor. Quem foi copiado no meio do caminho não diz nenhuma: abre a conversa como se fosse a primeira vez, e essa falta é a pista (`docs/run.md`, seção 8).
 
-| Quem | Lanterna erguida | Ficou de fora | Fingiu que não havia ninguém |
-| --- | --- | --- | --- |
-| A mãe | "Da outra vez você ergueu a luz no rosto dele. Hoje não." | "Da outra vez você não abriu. Ele ainda está com frio." | "Da outra vez eu bati baixo. Você ouviu e não respondeu." |
-| O acendedor | "Da outra vez você ergueu essa lanterna. O pavio está torto." | "Da outra vez fiquei no escuro. Por sua causa." | "Da outra vez ninguém respondeu. Eu ouvi você aí dentro." |
-| A noiva | "Você já ergueu a luz pra mim. Não era ele." | "Já bati aqui. Fiquei na estrada." | "Já bati aqui. Ninguém veio. Eu esperei." |
-| O menino da máscara | "Da outra vez você pôs a luz na minha máscara. Não faz de novo." | "É a mesma porta. Da outra vez eu fiquei de fora." | "Da outra vez você fingiu que não tinha ninguém." |
-| A moça do capuz | "Já estive aqui. Você ergueu a luz e nem olhou a carta." | "Já estive aqui. A carta voltou comigo." | "Já estive aqui. Bati, e ninguém atendeu." |
-| A coveira | "Você já me olhou com essa luz. Continuo de pé." | "Já bati aqui. Fiquei do lado de fora." | "Já bati aqui. Ninguém respondeu. Tinha gente." |
-| O velho de terno | "Já nos vimos. Você me pôs a luz no rosto, como a um ladrão." | "Já nos vimos. Você me deixou do lado de fora." | "Já estive nesta porta. Ninguém teve a gentileza de responder." |
+| Quem | Lanterna erguida | Ficou de fora | Fingiu que não havia ninguém | Ganhou óleo ou um objeto |
+| --- | --- | --- | --- | --- |
+| A mãe | "Da outra vez você ergueu a luz no rosto dele. Hoje não." | "Da outra vez você não abriu. Ele ainda está com frio." | "Da outra vez eu bati baixo. Você ouviu e não respondeu." | "Da outra vez você me ajudou. Ele dormiu melhor." |
+| O acendedor | "Da outra vez você ergueu essa lanterna. O pavio está torto." | "Da outra vez fiquei no escuro. Por sua causa." | "Da outra vez ninguém respondeu. Eu ouvi você aí dentro." | "Da outra vez você me ajudou. Já acabou." |
+| A noiva | "Você já ergueu a luz pra mim. Não era ele." | "Já bati aqui. Fiquei na estrada." | "Já bati aqui. Ninguém veio. Eu esperei." | "Você já me ajudou. Eu guardei um pouco pra ele." |
+| O menino da máscara | "Da outra vez você pôs a luz na minha máscara. Não faz de novo." | "É a mesma porta. Da outra vez eu fiquei de fora." | "Da outra vez você fingiu que não tinha ninguém." | "Você me ajudou da outra vez. Eu lembro." |
+| A moça do capuz | "Já estive aqui. Você ergueu a luz e nem olhou a carta." | "Já estive aqui. A carta voltou comigo." | "Já estive aqui. Bati, e ninguém atendeu." | "Já estive aqui. Você me ajudou, e eu segui." |
+| A coveira | "Você já me olhou com essa luz. Continuo de pé." | "Já bati aqui. Fiquei do lado de fora." | "Já bati aqui. Ninguém respondeu. Tinha gente." | "Já bati aqui. Você me ajudou. Durou pouco." |
+| O velho de terno | "Já nos vimos. Você me pôs a luz no rosto, como a um ladrão." | "Já nos vimos. Você me deixou do lado de fora." | "Já estive nesta porta. Ninguém teve a gentileza de responder." | "Já nos vimos. Não esqueci a sua gentileza." |
 
-A lanterna vem primeiro: quem a viu erguida fala dela, tenha sido segurado ou ignorado.
+Vale a expedição anterior em que a pessoa bateu, inteira. O presente vem primeiro, depois a lanterna: quem a viu erguida fala dela, tenha sido segurado ou ignorado. Quem conversou e foi deixado para trás na estrada diz que ficou de fora, e não que ninguém respondeu. Quem ganhou algo não volta copiado, porque não foi recusado, mas tem a sua fala: calado, pareceria uma cópia.
 
 **Continuidade:** cada fala se apoia na ficha (o filho no colo, o pavio, o noivo, a máscara, a carta, a cortesia do velho, a cova). Nenhum fio novo se abre, e nenhuma fala diz que houve uma cópia. O homem de chapéu e o encapuzado ganham as suas quando entrarem no jogo.
 

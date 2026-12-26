@@ -170,6 +170,82 @@ func test_by_the_rope_they_may_be_copied_too() -> void:
 	assert_eq(_nature(rules, A), VisitorInstance.IMPOSTOR)
 
 
+# From the crowd of a siege too (card #49), which is not a knock.
+func test_called_from_the_crowd_they_may_be_copied_too() -> void:
+	var rules := _start(1.0, [A], SEED, true)
+	_turn_away(rules, A)
+	_next_expedition(rules)
+	Ride.take(rules, ContentFixture.GATE_NEAR)
+	assert_true(rules.submit(EnterPost.new(RunState.POST_PERISCOPE)))
+	assert_true(rules.submit(CallFromCrowd.new(A)))
+	assert_eq(_nature(rules, A), VisitorInstance.IMPOSTOR)
+
+
+# The mania seen on the human is not the copy's, and its missing is a clue.
+func test_what_was_seen_on_the_human_is_not_on_the_copy() -> void:
+	var rules := _start(1.0)
+	_stand(rules, A)
+	for tell: StringName in [ContentFixture.NO_BREATH, ContentFixture.EYE_SHINE]:
+		rules._see_tell(A, tell)
+	assert_eq(rules.seen_tells(A).size(), 2)
+	assert_true(rules.submit(HoldDoor.new(A)))
+	_next_expedition(rules)
+	_knock(rules)
+	assert_eq(rules.seen_tells(A), [] as Array[StringName])
+	rules._see_tell(A, ContentFixture.EYE_SHINE)
+	assert_eq(rules.seen_tells(A), [ContentFixture.EYE_SHINE] as Array[StringName], "its own is seen anew")
+
+
+# Left behind in the middle of a talk is ignored in the facts, but somebody answered.
+func test_whoever_was_talked_with_does_not_say_nobody_answered() -> void:
+	var rules := _start(0.0)
+	_stand(rules, A)
+	assert_true(rules.submit(Choose.new(A, &"choice.a")))
+	assert_true(rules.submit(IgnoreVisitor.new(A)))
+	_next_expedition(rules)
+	_knock(rules)
+	assert_eq(rules.memory_of(A), "a.refused")
+
+
+# Silent, they would sound like a copy, which one not refused never is.
+func test_whoever_was_given_something_says_so_and_is_not_copied() -> void:
+	var rules := _start(1.0)
+	_stand(rules, A)
+	assert_true(rules.submit(Investigate.new(A, LANTERN)))
+	rules._record(FactTypes.OIL_GIVEN, {"visitor": A, "choice": &"choice.a"})
+	rules.state.visitors[A].place = VisitorInstance.AWAY
+	_next_expedition(rules)
+	_knock(rules)
+	assert_eq(_nature(rules, A), VisitorInstance.HUMAN)
+	assert_eq(rules.memory_of(A), "a.given")
+
+
+# One who waits knocks twice in an expedition: they still remember the one before, and
+# are not swapped after the player has met them in this one.
+func test_a_second_knock_in_the_expedition_changes_nothing() -> void:
+	var rules := _start(0.0)
+	_turn_away(rules, A)
+	_next_expedition(rules)
+	_knock(rules)
+	assert_true(rules.submit(IgnoreVisitor.new(A)))
+	rules._content.balance().copied_chance = 1.0
+	rules._come_back(A)
+	assert_eq(_nature(rules, A), VisitorInstance.HUMAN)
+	assert_eq(rules.memory_of(A), "a.refused")
+
+
+func test_the_lantern_of_the_first_of_two_knocks_is_remembered() -> void:
+	var rules := _start(0.0)
+	_stand(rules, A)
+	assert_true(rules.submit(Investigate.new(A, LANTERN)))
+	assert_true(rules.submit(IgnoreVisitor.new(A)))
+	_stand(rules, A)
+	assert_true(rules.submit(IgnoreVisitor.new(A)))
+	_next_expedition(rules)
+	_knock(rules)
+	assert_eq(rules.memory_of(A), "a.lantern")
+
+
 func test_every_visitor_of_the_game_remembers() -> void:
 	for visitor: VisitorDef in ContentDB.load_dir().visitors():
 		assert_false(visitor.again_keys().has(""), visitor.id)
@@ -179,17 +255,20 @@ func test_the_catalog_takes_all_the_memories_or_none() -> void:
 	var visitor := ContentFixture.visitor(A)
 	visitor.again_lantern_key = "a.lantern"
 	var problems := ContentFixture.db([visitor]).errors
-	assert_true("\n".join(problems).contains("remembers all three"), "\n".join(problems))
+	assert_true("\n".join(problems).contains("remembers all four"), "\n".join(problems))
 
 
-func _start(chance: float, ids: Array[StringName] = [A], run_seed := SEED) -> RunRules:
+func _start(chance: float, ids: Array[StringName] = [A], run_seed := SEED, besieged := false) -> RunRules:
 	var defs := ContentFixture.region_with_stop()
+	if besieged:
+		(ContentFixture.find(defs, ContentFixture.REGION) as RegionDef).mechanic = SiegeDef.new()
 	for id: StringName in ids:
 		var visitor := ContentFixture.visitor(id, 0.0)
 		visitor.patience = 9
 		visitor.again_lantern_key = "a.lantern"
 		visitor.again_refused_key = "a.refused"
 		visitor.again_ignored_key = "a.ignored"
+		visitor.again_given_key = "a.given"
 		var free := ContentFixture.choice(&"choice.a", ContentFixture.line(["a.answer"] as Array[String]), ChoiceDef.NEUTRAL, ChoiceDef.SAY, 0)
 		visitor.greeting = ContentFixture.line(["a.greeting"] as Array[String], [free] as Array[ChoiceDef])
 		defs.append(visitor)
