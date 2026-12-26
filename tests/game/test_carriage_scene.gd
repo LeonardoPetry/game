@@ -311,6 +311,7 @@ func test_the_gap_and_the_lantern_go_back_in_the_dark() -> void:
 	Game.submit(OpenDoor.new(TEST_VISITOR))
 	_assert_they_come_in_in_the_dark()
 	assert_lantern_at("LanternRest")
+	assert_eq((_carriage.get_node("%LanternPick") as Area3D).collision_layer, Carriage.USABLE_LAYER, "hangs there and cannot be taken")
 
 
 func test_no_dark_for_whoever_does_not_go_in() -> void:

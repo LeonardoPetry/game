@@ -6,8 +6,9 @@
 # leaves the door (decided by Leonardo on 15/12); when an action sent the
 # visitor away, both stay for the departure, and the gap or the lantern that
 # action paid for comes too (cards #74 and #86). Since card #94 every answer
-# holds them, and the door swings wide for whoever goes in, who crosses the
-# cabin in a moment of dark (card #215, game/carriage/way_in_dark.gd). Outside stands the
+# holds them, but for whoever goes in: the door swings wide, they cross the
+# cabin in a moment of dark, and the gap and the lantern go back in it (card
+# #215, game/carriage/way_in_dark.gd). Outside stands the
 # stage of the region (#48): the door is at the back of the carriage, which
 # rides away from it, and a window in each side wall shows the layers passing
 # (decided by Leonardo on 16/12). There is no window to the front: the road
@@ -694,6 +695,7 @@ func _on_way_in_dark() -> void:
 	_door_open = Game.rules != null and Game.rules.current_region() == &"" and Game.rules.visitor_at_door() == &""
 	_gap_open = false
 	_lantern_raised = false
+	_update_lantern_pick()
 	_settle(1.0)
 
 

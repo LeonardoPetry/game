@@ -1,6 +1,7 @@
 # The moment of dark in which whoever goes in crosses the cabin (card #215,
 # asked by Matheus on 26/12): the picture closes, and when it is back they are
-# on the bench and the door is shut. It replaces the figure that walked to the
+# on the bench and the door is shut (open at the refuge, on the camp; and whoever
+# finds the player in their place sits later, game/carriage/bench_riders.gd). It replaces the figure that walked to the
 # middle of the door and dissolved there (card #115): a flat portrait coming at
 # the eyes. The carriage starts it as the door opens, let in or forced.
 # It is drawn inside the world's viewport, so the final shader closes it in the
