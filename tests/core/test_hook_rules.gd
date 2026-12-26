@@ -436,6 +436,7 @@ func test_a_run_saved_in_the_old_tug_goes_on() -> void:
 	var rules := _searched({})
 	rules.state.facts.record(FactTypes.HOOK_HELD, 1, {"stop": STOP, "find": TOLD, "by": RunRules.ALIVE})
 	rules.state.facts.record(FactTypes.FIND_LOST, 1, {"stop": STOP, "find": TOLD})
+	assert_eq(rules.held_by(), &"", "the rope the old tug lost is out again")
 	rules.state.facts.record(FactTypes.HOOK_HELD, 1, {"stop": STOP, "find": DARK, "by": RunRules.SNAG})
 	var again := RunRules.new(_db({}), RunSave.from_text(RunSave.to_text(rules.state)))
 	assert_eq(again.held_find(), DARK)

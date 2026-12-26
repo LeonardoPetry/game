@@ -686,7 +686,7 @@ msgstr "Use the lantern"
 msgid "ui.control.hook_aim"
 msgstr "Aim the hook"
 
-#. Pause, list of controls: throw and pull the hook.
+#. Pause, list of controls: throw the hook and wind its rope in.
 msgid "ui.control.hook_pull"
 msgstr "Throw and wind in"
 
