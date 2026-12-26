@@ -243,6 +243,34 @@ func test_no_find_of_a_stop_is_left_in_the_air() -> void:
 	assert_gt(looked, 0, "no find was looked at")
 
 
+# REGRESSÃO — card #222: brought forward to hold the finds, a crate and the broken barrel
+# went into the wreck's cart; at the camp, two wagons went into each other and one into
+# its crate and barrel. The loose boards on the ground lie under what they like.
+func test_no_piece_of_a_stop_goes_into_another() -> void:
+	var looked := 0
+	for stop: StopDef in _stops():
+		var painting := _settled(stop)
+		var solids: Array[PackedVector3Array] = []
+		var names: Array[String] = []
+		for index: int in stop.model.pieces.size():
+			var file := stop.model.pieces[index].model.resource_path.get_file()
+			if file == "debris.glb":
+				continue
+			var faces := PackedVector3Array()
+			for mesh: MeshInstance3D in RefugeCamp.meshes_of(painting.model.get_child(index)):
+				faces.append_array(mesh.global_transform * mesh.mesh.get_faces())
+			solids.append(faces)
+			names.append("%s (%d)" % [file, index])
+		looked += solids.size()
+		for one: int in solids.size():
+			var solid := TriangleMesh.new()
+			solid.create_from_faces(solids[one])
+			for other: int in solids.size():
+				if one != other:
+					assert_eq(_edges_through(solids[other], solid), 0, "%s: %s goes into %s" % [stop.id, names[other], names[one]])
+	assert_gt(looked, 1, "nothing to compare")
+
+
 # REGRESSÃO: the food hung before the wall, under the counter, with nothing below it (card #220).
 func test_what_waits_at_the_theater_rests_on_its_counter() -> void:
 	var stop: StopDef = Game.content.stop(&"stop.feira.mask_theater")
@@ -317,6 +345,16 @@ func _bottom(painting: StopView.Painting, entry: StopFindDef) -> float:
 		var box := painting.root.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
 		bottom = minf(bottom, box.position.y)
 	return bottom
+
+
+# How many edges of these triangles cross a solid.
+func _edges_through(faces: PackedVector3Array, solid: TriangleMesh) -> int:
+	var crossed := 0
+	for first: int in range(0, faces.size(), 3):
+		for side: int in 3:
+			if not solid.intersect_segment(faces[first + side], faces[first + (side + 1) % 3]).is_empty():
+				crossed += 1
+	return crossed
 
 
 # The nearest point of the stop's pieces from here, this way, or -INF on every axis.
