@@ -283,7 +283,7 @@ static func farewell_key(rules: RunRules, visitor_id: StringName) -> String:
 		return "ui.door.knocks_stop"
 	# Who went with the oil says their own line as they go (parting_text); this
 	# is only for one whose gift has none.
-	if end == FactTypes.OIL_GIVEN:
+	if RunRules.SENT_OFF.has(end):
 		return "ui.door.knocks_stop"
 	return ""
 

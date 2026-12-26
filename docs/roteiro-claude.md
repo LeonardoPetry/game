@@ -22,7 +22,7 @@ O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho
 |---|---|---|
 | [#130](https://github.com/LeonardoPetry/game/pull/130) | Sorteio de pistas, voz e legenda | Chuva atravessando o rosto ainda em texto. Vigiar a estrada não pode dar pistas grátis. |
 | [#131](https://github.com/LeonardoPetry/game/pull/131) | Cartaz, página, corda, máscara, `has_show_piece` e `show_complete` | #171 continua parcial até recuperar peças nos ramos e abrir o teatro. |
-| [#132](https://github.com/LeonardoPetry/game/pull/132) | Página por embarque, duas medidas de óleo ou gancho | #173 ainda pede troca por objeto e teste de reconhecimento visual. |
+| [#132](https://github.com/LeonardoPetry/game/pull/132) | Página por embarque, duas medidas de óleo ou gancho | A etapa 06 acrescenta a troca por objeto. Falta o teste de reconhecimento visual. |
 | [#133](https://github.com/LeonardoPetry/game/pull/133) | Conversas de sete passageiros durante a viagem | Recalibrar pausas quando a estrada durar mais. Uma pessoa removida não pode continuar falando. |
 | [#134](https://github.com/LeonardoPetry/game/pull/134) | Clarão em até 6 s de observação, lanterna por um óleo e pesca de memória | Aproximação local em 30 s aumenta a chance de disputa até 100%. Substituir pela perseguição real. |
 

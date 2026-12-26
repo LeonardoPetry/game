@@ -117,6 +117,27 @@ func test_aiming_at_a_find_brings_it_in() -> void:
 	assert_eq(_hook.phase, HookView.Phase.AIM, "another find is left to throw at")
 
 
+func test_full_hold_covers_the_hook_until_a_replacement_is_chosen() -> void:
+	_at_stop({})
+	Game.content.balance().hold_capacity = 1
+	Game.content.find(DARK).cargo_name_key = "cargo.food"
+	Game.rules.state.cargo.append({"find": "find.old", "stop": "stop.old", "owner": ""})
+	_aim_at(DARK)
+	_throw()
+	await get_tree().process_frame
+	var hold := _main.get_node("Interface/Cargo") as Control
+	assert_true(hold.visible)
+	assert_false(_stop.visible)
+	var buttons := hold.find_children("*", "Button", true, false)
+	assert_eq(buttons.size(), 2)
+	if buttons.size() == 2:
+		(buttons[1] as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_false(hold.visible)
+	assert_true(_stop.visible)
+	assert_eq(Game.rules.state.cargo[0]["find"], String(DARK))
+
+
 func test_missing_leaves_the_find_and_aims_again() -> void:
 	_at_stop({})
 	_aim_at(DARK, Vector2(0.15, 0.0))

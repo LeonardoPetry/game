@@ -357,6 +357,33 @@ func _defs(numbers: Dictionary) -> Array[Resource]:
 	return defs
 
 
+func test_full_hold_survives_reload_and_settles_once(slot: int = use_parameters([-1, 0])) -> void:
+	var db := _db({"hook_hold_chance": 0.0})
+	db.balance().hold_capacity = 1
+	db.find(DARK).cargo_name_key = "cargo.food"
+	var rules := ContentFixture.start_at_the_door(db, SEED)
+	rules.submit(EnterRegion.new(ContentFixture.REGION))
+	Ride.take(rules, ContentFixture.GATE_NEAR)
+	rules.submit(SearchStop.new(LANTERN))
+	rules.state.cargo.append({"find": String(PLAIN), "stop": String(STOP), "owner": ""})
+	assert_true(rules.submit(PullHook.new(DARK, GOOD)))
+	assert_false(rules.submit(PassTime.new(1)))
+	rules = RunRules.new(db, RunSave.from_text(RunSave.to_text(rules.state)))
+	assert_eq(rules.state.incoming.get("find"), String(DARK))
+	assert_true(rules.submit(DropCargo.new(slot)))
+	assert_false(rules.submit(DropCargo.new(slot)))
+	assert_false(rules.submit(PullHook.new(DARK, GOOD)))
+	assert_eq(rules.state.cargo.size(), 1)
+	assert_eq(rules.state.cargo[0]["find"], String(PLAIN if slot == -1 else DARK))
+
+
+func test_disputed_cargo_only_enters_on_a_win(won: bool = use_parameters([true, false])) -> void:
+	var rules := _held({"hook_alive_chance": 0.0})
+	rules._content.find(DARK).cargo_name_key = "cargo.food"
+	assert_true(rules.submit(InsistHook.new(GOOD if won else BAD)))
+	assert_eq(rules.state.cargo.size(), 1 if won else 0)
+
+
 func _db(numbers: Dictionary) -> ContentDB:
 	return ContentFixture.db(_defs(numbers))
 

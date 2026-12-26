@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 
 
 func advance(seconds: float) -> void:
-	if Game.rules == null or held:
+	if Game.rules == null or held or not Game.rules.state.incoming.is_empty():
 		return
 	var waited := Game.rules.ringmaster_waits()
 	_unsent += (minf(seconds, LONGEST_WAIT) if waited else seconds) * PassTime.STEPS_PER_SECOND

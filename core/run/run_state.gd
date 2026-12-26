@@ -90,6 +90,9 @@ var watching_steps: int = 0
 var turn_steps: int = 0
 ## The Apresentador behind the carriage (card #157).
 var pursuit := Pursuit.new()
+## Plain string records (find, stop, owner), independent of the hold's layout.
+var cargo: Array = []
+var incoming: Dictionary = {}
 ## Who keeps watch on the road behind (card #162).
 var lookout := Lookout.new()
 ## The post the player stands at, or WALKING.
@@ -166,6 +169,8 @@ func to_dict() -> Dictionary:
 		"time_of_day": time_of_day,
 		"watching_steps": watching_steps,
 		"turn_steps": turn_steps,
+		"cargo": cargo.duplicate(true),
+		"incoming": incoming.duplicate(),
 		"pursuit": pursuit.to_dict(),
 		"lookout": lookout.to_dict(),
 		"post": String(post),
@@ -207,6 +212,8 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.time_of_day = int(data["time_of_day"])
 	state.watching_steps = int(data["watching_steps"])
 	state.turn_steps = int(data["turn_steps"])
+	state.cargo = data["cargo"].duplicate(true)
+	state.incoming = data["incoming"].duplicate()
 	state.pursuit = Pursuit.from_dict(data["pursuit"])
 	state.lookout = Lookout.from_dict(data["lookout"])
 	state.post = StringName(data["post"])

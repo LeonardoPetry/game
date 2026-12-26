@@ -44,6 +44,48 @@ func test_boarding_hands_over_the_page_once(on_step: bool = use_parameters([true
 	assert_does_not_have(rules.finds_in_plain_sight(), PROPS[0])
 
 
+func test_page_payment_checks_the_gap_caller_and_remaining_cargo() -> void:
+	var rules := _at_camp()
+	var caller := _wait_for_page(rules)
+	var pay := &"choice.feira.page_food"
+	var item := {"find": "find.food", "stop": String(rules.current_stop()), "owner": ""}
+	rules.state.cargo.append(item)
+	assert_false(rules.submit(Choose.new(caller, pay)))
+	rules.submit(Investigate.new(caller, RunRules.DOOR_GAP))
+	assert_has(rules.choices_offered(caller), pay)
+	assert_false(rules.submit(Choose.new(&"visitor.absent", pay)))
+	rules.state.cargo.clear()
+	assert_false(rules.submit(Choose.new(caller, pay)))
+	rules.state.cargo.append(item)
+	var oil := rules.oil_left()
+	assert_true(rules.submit(Choose.new(caller, pay)))
+	assert_eq(rules.oil_left(), oil)
+	assert_false(rules.submit(Choose.new(caller, pay)))
+	rules = RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	assert_true(rules.state.cargo.is_empty())
+	assert_eq(rules.visitor_at_door(), &"")
+	assert_true(rules.has_show_piece(&"page"))
+	assert_eq(rules.state.facts.count(FactTypes.ITEM_GIVEN), 1)
+	Ride.take(rules, ROADS[0])
+	assert_true(rules.submit(ReturnToRefuge.new()))
+	assert_true(rules.state.cargo.is_empty())
+
+
+func test_camp_oil_goes_to_the_lantern_once_even_with_a_full_hold() -> void:
+	var rules := _at_camp()
+	assert_true(rules.submit(SearchStop.new(&"investigation.periscope")))
+	var oil := &"find.lamp_oil"
+	rules.state.oil = 1
+	for slot: int in rules._content.balance().hold_capacity:
+		rules.state.cargo.append({"find": "find.food", "stop": String(rules.current_stop()), "owner": ""})
+	assert_true(rules.submit(PullHook.new(oil, 1.0)))
+	if rules.held_by() != &"":
+		assert_true(rules.submit(InsistHook.new(1.0)))
+	assert_false(rules.submit(PullHook.new(oil, 1.0)))
+	assert_eq(rules.oil_left(), 3)
+	assert_true(rules.state.incoming.is_empty())
+
+
 func test_a_forced_entry_brings_the_page_inside() -> void:
 	var rules := _at_camp()
 	var caller := _wait_for_page(rules)

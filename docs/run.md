@@ -10,7 +10,7 @@ Este documento diz o que o jogador tenta fazer numa run do protótipo, do refúg
 - **Proposta:** o detalhe que veio dos cards, citado pelo número. Pode ser trocado sem custo.
 - **O que veio do `/critico` de 23/12** está marcado com o card [#191](https://trello.com/c/FBTMYbZa). O Matheus escolheu fazer a run inteira, sem corte, antes de chamar de jogável. Em 23/12 os dois decidiram que o jogador escolhe quem o Apresentador leva e que o jogo passa de quatro visitantes. O resto é Proposta.
 
-**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158), o Apresentador nela, com o aplauso e a poeira (#159), e a escolha de quem ele leva, com a derrota quando não sobra ninguém (#160), a vigia de quem viaja no banco (#162) e a trilha da perseguição (#185). No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
+**Pouco disto está no jogo.** Já entraram o tempo na estrada (#156), a perseguição (#157), a porta que abre para vigiar a estrada (#158), o Apresentador nela, com o aplauso e a poeira (#159), e a escolha de quem ele leva, com a derrota quando não sobra ninguém (#160), a vigia de quem viaja no banco (#162) e a trilha da perseguição (#185). Também entraram o porão provisório e a troca de achados pela página (#177, #173). No resto, o código segue como está em `docs/prototipo.md` e `docs/brainstorm.md` até cada card entrar.
 
 ## 1. A run em uma página
 
@@ -196,7 +196,9 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 - **Os sinais do impostor** (**Proposta**, #178): espalhá-los entre as ações da porta, para as duas ações grátis não bastarem. Depende da saída escolhida no [#70](https://trello.com/c/Sdo9YYon). Todo impostor continua mostrando o mínimo de sinais.
 - **Só vale o sinal que se percebe** ([#190](https://trello.com/c/mIZFVhYv) e #191, em teste). O sorteio reserva no máximo um sinal de voz por visitante. A voz pode soar de dentro da cabine, ganhar um segundo sussurro ou cair de tom no meio da frase. A legenda descreve o que se ouve, inclusive quando um humano tem a mesma mania. A chuva que atravessa o rosto aparece por enquanto em texto. O clima e as contradições que dependem de uma resposta específica ficam fora do mínimo de duas pistas. A contradição só entra no registro quando o visitante dá a resposta correspondente.
   - **A conferir jogando**. Comparar a primeira fala com a resposta à pergunta, com fones, em mono e sem som. Avançar o texto no meio da resposta e verificar se a pista ainda é compreensível. Depois, atender outro visitante e conferir se a voz anterior sumiu. Observar se a legenda entrega a solução por contagem e se o segundo sussurro se distingue da reverberação da porta.
-- **Os achados** (**Proposta**, #177): cada um cura a mão, serve de troca, alimenta a carruagem ou é uma peça. O mesmo pode servir a mais de um fim.
+- **Os achados** (#177). O protótipo usa três espaços configuráveis em `BalanceDef.hold_capacity`. Comida, velas e remédio ocupam um espaço por unidade. Com o porão cheio, a partida espera a escolha de largar o novo achado ou substituir um antigo, inclusive depois de carregar o save. O óleo recupera até duas medidas na lanterna. Página, corda e máscara vão para o cartaz.
+- Depois de olhar pela fresta, cada tipo de objeto no porão ganha uma opção de troca pela página. O visitante leva uma unidade e vai embora. A troca consome o objeto de vez, inclusive se era o último antes da volta.
+- **Proposta para as próximas etapas.** Comida e velas podem alimentar a carruagem, e remédio pode curar a mão. O mesmo pode servir a mais de um fim.
 
 ### Mais gente na porta (#191, #192)
 

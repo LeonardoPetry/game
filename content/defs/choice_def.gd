@@ -30,7 +30,8 @@ const END := &"end"
 ## Give the visitor oil from the lantern: they go away satisfied, human or
 ## impostor (a trade, oil for the risk).
 const GIVE_OIL := &"give_oil"
-const EFFECTS: Array[StringName] = [SAY, WAIT, END, GIVE_OIL]
+const GIVE_ITEM := &"give_item"
+const EFFECTS: Array[StringName] = [SAY, WAIT, END, GIVE_OIL, GIVE_ITEM]
 
 ## Stable id, never renamed: facts name it. "choice." prefix; the questions of
 ## the script before card #89 became choices and keep their "question." ids.
@@ -40,7 +41,7 @@ const EFFECTS: Array[StringName] = [SAY, WAIT, END, GIVE_OIL]
 ## Hidden from the player; one of TONES.
 @export_enum("neutral", "welcome", "confront") var tone: String = "neutral"
 ## One of EFFECTS.
-@export_enum("say", "wait", "end", "give_oil") var effect: String = "say"
+@export_enum("say", "wait", "end", "give_oil", "give_item") var effect: String = "say"
 ## Patience a line or a silence takes, before the sore point and the
 ## insistence. 0: free talk. Ending and giving cost none.
 @export_range(0, 10) var patience_cost: int = 1

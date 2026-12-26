@@ -361,6 +361,14 @@ Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. S
 
 Descartado: sortear a natureza do erro quando a pessoa entra (alguém que sempre mente), porque dois avisos conferidos já a entregariam.
 
+### Porão e troca pela página (#177 e #173)
+
+`RunRules._collect_find` entrega a recompensa do gancho, da disputa ou da porta. Cada objeto em `RunState.cargo` guarda o identificador do achado, a parada de origem e o dono, vazio quando desconhecido. A versão 22 do save também guarda `incoming`. Saves anteriores começam sem carga.
+
+Enquanto há um achado pendente, só `DropCargo` avança a partida. O índice -1 deixa o novo achado para trás. Outro índice válido substitui o objeto naquele espaço. A tela reaparece quando a partida é carregada.
+
+Na fresta, `FindDef.page_trade` define a fala para cada tipo de pagamento. A troca remove uma unidade, registra `ITEM_GIVEN` e entrega a página. A fome da próxima etapa deve consultar a carga atual, pois `FIND_COLLECTED` também registra objetos já gastos ou abandonados.
+
 ### Quem o Apresentador leva (card #160)
 
 **No código desde o card #160.** Que o jogador escolhe é **Decidido** (#191). O resto é **Proposta**.

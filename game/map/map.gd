@@ -87,6 +87,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Game.rules != null and not Game.rules.state.incoming.is_empty():
+		return
 	if event.is_action_pressed(&"map_toggle"):
 		visible = not visible
 	elif visible and event.is_action_pressed(&"ui_cancel"):
