@@ -30,6 +30,10 @@ A órbita do olho e o braço da carruagem (`arte/enxertos/originais/*_tripo.glb`
 
 A boca no chão da carruagem (`arte/boca/originais/boca_tripo.glb`) foi gerada em 26/12/2026 com a mesma assinatura Pro, e depende da mesma leitura dos Termos.
 
+## A casa do teatro do Tripo Pro (card #220)
+
+A casa do teatro de máscaras (`arte/cenarios/feira/originais/teatro_casa_pro_tripo.glb`) foi gerada em 26/12/2026 com a mesma assinatura Pro, e depende da mesma leitura dos Termos.
+
 ## O que vai na tela de créditos do jogo
 
 Toda linha com `credito_exigido` = `sim` (CC BY) precisa aparecer na tela de créditos, com título, autor, link e licença, e dizendo que o som foi alterado. CC0 não exige crédito, mas a linha fica registrada do mesmo jeito.

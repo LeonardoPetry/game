@@ -77,55 +77,15 @@ def lantern(k, at):
         k.tube([(x + dx, y + dy, top - 0.48), (x + dx, y + dy, top - 0.24)], [0.008, 0.008], k.iron, sides=4)
 
 
-def mask_theater():
-    """Built by theater.py, which hangs Tripo's mask where face_mask() is called."""
-    k = Kit("mask_theater")
-    theater_booth(k)
-    theater_dressing(k)
-    k.write(reach=1.1, floor=0.25)
+# Where the theatre's candle stands, x and y; its flame is the stop's (StopModelDef.flames).
+CANDLE = (0.55, -1.0)
 
 
-def theater_booth(k):
-    w, front, back = 2.75, -0.9, 1.3
-    mats = (k.wood, k.wood, k.dark, k.pale)
-    # The frame.
-    for x in (-w, w):
-        for y, h in ((front, 4.55), (back, 4.1)):
-            k.plank((x, y, -0.2), (x + k.r(-0.05, 0.05), y, h), 0.24, 0.2, k.dark, face=(0, -1, 0))
-    k.plank((-w - 0.35, front - 0.06, 4.3), (w + 0.4, front - 0.06, 4.24), 0.26, 0.16, k.dark, face=(0, -1, 0))
-    for s in (-1, 1):
-        k.plank((s * w, front - 0.1, 3.55), (s * (w - 0.75), front - 0.1, 4.2), 0.13, 0.07, k.pale, face=(0, -1, 0))
-        k.plank((s * (w + 0.75), front - 0.3, -0.05), (s * (w + 0.02), front, 2.1), 0.14, 0.08, k.dark, face=(0, -1, 0))
-        k.plank((s * (w + 0.9), 0.5, -0.05), (s * (w + 0.05), 0.5, 2.6), 0.14, 0.08, k.wood, face=(0, -1, 0))
-    # The front: under the counter, both sides of the mouth and over it.
-    wall(k, (-w, front), (w, front), 0, 1.62, mats, (0, -1, 0), gaps=(5,), chip=0.08)
-    wall(k, (-w, front), (-1.4, front), 1.62, 4.2, mats, (0, -1, 0))
-    wall(k, (1.4, front), (w, front), 1.62, 4.2, mats, (0, -1, 0))
-    wall(k, (-1.4, front), (1.4, front), 3.3, 4.2, mats, (0, -1, 0))
-    for z, l, r in ((3.02, -1.36, 1.0), (2.2, -1.5, 1.0), (2.62, 1.0, 1.0)):
-        s = -1 if l < 0 else 1
-        k.plank((s * (w + 0.22), front - 0.05, z), (s * 1.42, front - 0.05, z + k.r(-0.12, 0.12)), 0.17, 0.035, k.rng.choice(mats), face=(0, -1, 0), chip=0.1)
-    k.plank((-0.75, front - 0.06, 3.82), (0.8, front - 0.06, 3.86), 0.36, 0.05, k.pale, face=(0, -1, 0), chip=0.05)
-    k.plank((-1.5, front - 0.1, 3.36), (1.52, front - 0.1, 3.34), 0.17, 0.12, k.dark, face=(0, -1, 0))
-    for s in (-1, 1):
-        k.plank((s * 1.42, front - 0.08, 1.62), (s * 1.42, front - 0.08, 3.4), 0.16, 0.1, k.dark, face=(0, -1, 0))
-    for i in range(3):
-        k.plank((-1.7, front - 0.24 + i * 0.2, 1.66), (1.72, front - 0.24 + i * 0.2, 1.65), 0.19, 0.06, k.rng.choice((k.pale, k.wood)), face=(0, 0, 1), chip=0.05)
-    # The room behind the mouth: a floor, a dark back and the walls.
-    k.mesh([(-w, front + 0.05, 1.6), (w, front + 0.05, 1.6), (w, back, 1.6), (-w, back, 1.6)], [(0, 1, 2, 3)], k.dark)
-    k.mesh([(-w, back - 0.06, 0), (w, back - 0.06, 0), (w, back - 0.06, 4.1), (-w, back - 0.06, 4.1)], [(0, 1, 2, 3)], k.black)
-    for s in (-1, 1):
-        wall(k, (s * w, front), (s * w, back), 0, 4.15, mats, (s, 0, 0), gaps=(4,) if s > 0 else (), chip=0.07)
-        inner = [(s * 1.75, front + 0.06, 1.6), (s * 1.75, back, 1.6), (s * 1.75, back, 4.0), (s * 1.75, front + 0.06, 4.0)]
-        k.mesh(inner, [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0)], k.black)
-    wall(k, (-w, back), (w, back), 0, 4.0, mats, (0, 1, 0))
-    for i in range(8):
-        y = front - 0.25 + i * 0.36
-        k.plank((-w - 0.3 + k.r(-0.1, 0.1), y, 4.45 - i * 0.05), (w + 0.3 + k.r(-0.4, 0.15), y, 4.42 - i * 0.05 + k.r(-0.05, 0.06)), 0.34, 0.04, k.rng.choice(mats), face=(0, 0, 1), chip=0.12)
-
-
-def theater_dressing(k):
-    """The curtain, the candle, the masks and the bench, before a wall at y -0.9."""
+def theater_dressing(k, wall_at, counter):
+    """The curtain, the candle, the masks and the bench, before a wall at y -0.9.
+    `wall_at` says how far out what a mask hangs on comes, at its x and z;
+    `counter` is how high the counter is under the candle. The booth is Tripo's:
+    theater.py puts them together."""
     front = -0.9
     # The curtain, tied back to both sides, and its valance.
     for s in (-1, 1):
@@ -137,14 +97,15 @@ def theater_dressing(k):
         k.sheet(side, 34, 16, k.cloth, torn=0.12, ragged=0.1, into=k.reds)
     k.sheet(lambda u, v: Vector((-1.4 + 2.8 * u, front + 0.1 + 0.04 * math.sin(u * 60), 3.42 - v * (0.22 + 0.24 * abs(math.sin(u * math.pi * 3)))) ), 60, 6, k.cloth, ragged=0.15, into=k.reds)
     # The candle on the counter.
-    k.tube([(0.55, front - 0.1, 1.69), (0.55, front - 0.1, 1.72)], [0.09, 0.08], k.iron, sides=9)
-    k.tube([(0.55, front - 0.1, 1.71), (0.56, front - 0.1, 1.86), (0.55, front - 0.1, 1.97)], [0.045, 0.04, 0.036], k.mask, sides=8, rough=0.2)
+    k.tube([(*CANDLE, counter), (*CANDLE, counter + 0.03)], [0.09, 0.08], k.iron, sides=9)
+    k.tube([(*CANDLE, counter + 0.02), (CANDLE[0] + 0.01, CANDLE[1], counter + 0.17), (*CANDLE, counter + 0.28)], [0.045, 0.04, 0.036], k.mask, sides=8, rough=0.2)
     # The masks, each hung a little crooked.
     stand = R(math.pi / 2, 4, "X")
     spots = [(-2.4, 2.75), (-1.86, 2.68), (-2.42, 2.02), (-1.88, 2.05), (1.86, 2.75), (2.4, 2.72), (1.92, 2.06), (2.42, 1.98), (-1.85, 1.2), (-1.28, 1.08), (-0.75, 1.14), (0.5, 1.2), (1.0, 1.1), (1.8, 1.25), (-2.45, 1.3), (2.38, 3.35), (-2.1, 3.4)]
     for i, (x, z) in enumerate(spots):
-        k.tube([(x, front - 0.03, z + 0.27), (x, front - 0.09, z + 0.27)], [0.012, 0.012], k.iron, sides=4)
-        face_mask(k, T((x, front - 0.07, z)) @ R(k.r(-0.22, 0.22), 4, "Y") @ R(k.r(-0.12, 0.05), 4, "X") @ stand, k.r(1.65, 1.95), sad=i % 3 == 1)
+        y = wall_at(x, z)
+        k.tube([(x, y - 0.03, z + 0.27), (x, y - 0.09, z + 0.27)], [0.012, 0.012], k.iron, sides=4)
+        face_mask(k, T((x, y - 0.07, z)) @ R(k.r(-0.22, 0.22), 4, "Y") @ R(k.r(-0.12, 0.05), 4, "X") @ stand, k.r(1.65, 1.95), sad=i % 3 == 1)
     # The bench on its side before it.
     lay = T((1.25, front - 1.35, 0.28)) @ R(0.35, 4, "Z") @ R(1.2, 4, "X")
     before = len(k.parts)

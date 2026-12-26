@@ -216,6 +216,66 @@ func test_the_aim_calls_whoever_it_is_nearest_to() -> void:
 			assert_eq(crowd.named_at(from, -figure.global_basis.z), id, "%s, %.2f off its middle" % [id, off])
 
 
+# REGRESSÃO: the food hung before the wall, under the counter, with nothing below it (card #220).
+func test_what_waits_at_the_theater_rests_on_its_counter() -> void:
+	var stop: StopDef = Game.content.stop(&"stop.feira.mask_theater")
+	var painting := _painting(stop)
+	var booth := painting.model.find_child("tripo_booth_0", true, false) as MeshInstance3D
+	var wood := booth.mesh.generate_triangle_mesh()
+	var from_view := (booth.global_transform.affine_inverse() * painting.root.global_transform)
+	var rested := 0
+	for entry: StopFindDef in stop.finds:
+		if entry.model_at.y < 1.0:
+			continue
+		rested += 1
+		painting.add_finds([entry.find.id] as Array[StringName], &"")
+		var solid := (painting._finds[entry.find.id] as Node3D).get_node("Solid") as Node3D
+		var bottom := INF
+		for mesh: MeshInstance3D in RefugeCamp.meshes_of(solid):
+			var box := painting.root.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+			bottom = minf(bottom, box.position.y)
+		var at := painting.spot_of(entry.find.id)
+		var hit := wood.intersect_ray(from_view * at, from_view.basis * Vector3.DOWN)
+		assert_false(hit.is_empty(), "%s has nothing under it" % entry.find.id)
+		if not hit.is_empty():
+			var top: Vector3 = from_view.affine_inverse() * (hit["position"] as Vector3)
+			assert_almost_eq(bottom, top.y, 0.03, "%s is off the counter" % entry.find.id)
+	assert_eq(rested, 2, "the food and the medicine")
+
+
+# REGRESSÃO — review of #220: the candle kept the height of the old counter and hung
+# over the new one.
+func test_the_candle_of_the_theater_stands_on_its_counter() -> void:
+	var stop: StopDef = Game.content.stop(&"stop.feira.mask_theater")
+	var piece := _painting(stop).model.get_child(0)
+	var booth := piece.find_child("tripo_booth_0", true, false) as MeshInstance3D
+	var dressing := piece.find_child("mask_theater", true, false) as MeshInstance3D
+	var flame := stop.model.flames[0] - Vector3(stop.model.pieces[0].at.x, 0.0, stop.model.pieces[0].at.y)
+	var hit := booth.mesh.generate_triangle_mesh().intersect_ray(flame, Vector3.DOWN)
+	assert_false(hit.is_empty(), "no counter under the flame")
+	if hit.is_empty():
+		return
+	var foot := INF
+	var wick := -INF
+	for corner: Vector3 in dressing.mesh.get_faces():
+		if absf(corner.y - flame.y) < 0.5 and Vector2(corner.x - flame.x, corner.z - flame.z).length() < 0.1:
+			foot = minf(foot, corner.y)
+			wick = maxf(wick, corner.y)
+	assert_almost_eq(foot, (hit["position"] as Vector3).y, 0.01, "the dish is off the counter")
+	assert_between(flame.y - wick, 0.0, 0.08, "the flame is off the candle")
+
+
+# Mipmaps or a filter blend the tones the booth was repainted with (card #220).
+func test_the_booth_of_the_theater_wears_its_paint_whole() -> void:
+	var painting := _painting(Game.content.stop(&"stop.feira.mask_theater"))
+	var booth := painting.model.find_child("tripo_booth_0", true, false) as MeshInstance3D
+	var worn := booth.material_override as StandardMaterial3D
+	assert_eq(worn.texture_filter, BaseMaterial3D.TEXTURE_FILTER_NEAREST)
+	assert_true(worn.albedo_texture.resource_path.ends_with("tripo_booth.png"))
+	var image := worn.albedo_texture.get_image()
+	assert_false(image.has_mipmaps() or image.is_compressed(), "the import changes the texture")
+
+
 func _yaw(way: Vector3) -> float:
 	return atan2(-way.x, -way.z)
 
