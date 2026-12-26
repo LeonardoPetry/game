@@ -316,7 +316,9 @@ func test_the_hints_of_the_corner_stay_off_the_journey_caption() -> void:
 func test_with_nobody_at_the_door_the_sight_still_offers_the_bench() -> void:
 	Game.submit(HoldDoor.new(KNOCKER))
 	(_main.get_node("Interface/Door") as Control)._process(60.0)
-	var rope_hint := _main.get_node("Interface/RopeHint") as RopeHint
+	var rope_hint := _main.get_node("Interface/StuckHelp") as StuckHelp
+	for step: float in StuckHelp.STEPS:
+		rope_hint.advance(step)
 	_stand_before_the_bench()
 	_walker().angles = Vector2.ZERO
 	await wait_process_frames(4)

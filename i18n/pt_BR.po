@@ -1856,6 +1856,26 @@ msgstr "Devolver"
 msgid "ui.map.too_dark"
 msgstr "Escuro demais para ler."
 
-#. Dica no canto, no refúgio, até a primeira vez que uma corda é puxada.
+#. Ajuda no canto, no refúgio, para quem ficou parado (card #181).
 msgid "ui.use.pull_rope"
 msgstr "Puxar a corda ao lado da janela para partir"
+
+#. A mesma ajuda, na bifurcação: cada janela mostra uma estrada.
+msgid "ui.help.choose_road"
+msgstr "Puxar a corda da janela que mostra a estrada"
+
+#. A mesma ajuda, com um caminho só pela frente.
+msgid "ui.help.move_on"
+msgstr "Puxar a corda ao lado da janela para seguir"
+
+#. A mesma ajuda, no portão do fim.
+msgid "ui.help.return"
+msgstr "Puxar a corda ao lado da janela para voltar"
+
+#. A mesma ajuda, com alguém batendo.
+msgid "ui.help.answer"
+msgstr "Atender quem bate, na porta"
+
+#. A mesma ajuda, com a peça do cartaz caída do lado de fora.
+msgid "ui.help.piece"
+msgstr "Pescar a página pela escotilha, no teto"

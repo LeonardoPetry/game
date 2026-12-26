@@ -558,8 +558,12 @@ func test_at_the_camp_the_logs_are_seats_and_the_map_waits() -> void:
 	assert_eq(walker.aimed(), log_seat, "the sight does not find the log")
 	assert_true(_posts().can_use(log_seat))
 	assert_eq(_posts().verb_of(log_seat), "ui.use.sit_log")
-	var hint := _main.get_node("Interface/RopeHint") as RopeHint
-	hint._process(FRAME)
+	# Still going, they alone would keep the line away.
+	(_main.get_node("Interface/Door") as Control)._process(60.0)
+	var hint := _main.get_node("Interface/StuckHelp") as StuckHelp
+	for step: float in StuckHelp.STEPS:
+		hint.advance(step)
+	assert_eq(hint.step(), StuckHelp.STEPS.size(), "nothing to compare with")
 	assert_false(hint.visible, "the rope's hint over the camp")
 	assert_true(_posts().use(log_seat))
 	assert_true(walker.seated)

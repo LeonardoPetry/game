@@ -369,7 +369,7 @@ func usable(at: StringName) -> bool:
 
 
 ## Whether any post of the cabin leads on now: when none does, the ropes are the only
-## way on (game/ui/rope_hint.gd). Watching the road, there whenever nobody knocks,
+## way on (game/ui/stuck_help.gd). Watching the road, there whenever nobody knocks,
 ## leads nowhere.
 func any_post_usable() -> bool:
 	for at: StringName in RunState.POSTS:
