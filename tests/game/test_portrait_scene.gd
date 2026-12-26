@@ -305,13 +305,13 @@ func _look_through_the_gap(visitor_id: StringName) -> void:
 # Now they stand still, and are gone from the doorway once the dark is whole.
 func test_who_is_let_in_stands_still_until_the_dark_takes_them() -> void:
 	Game.submit(OpenDoor.new(IMPOSTOR))
-	_step(1.0)
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) - 2.0 * FRAME)
 	assert_eq(_portrait.leave_offset(), Vector3.ZERO, "came at the eyes")
 	assert_true(_figure().visible, "gone before the dark")
 	_portrait.leave_the_doorway()
 	assert_false(_figure().visible, "still in the doorway")
 	assert_false((_portrait.get_node("Backdrop") as MeshInstance3D).visible)
-	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR))
+	_step(4.0 * FRAME)
 	assert_true(_figure().visible, "the next one never came")
 
 
