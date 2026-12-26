@@ -9,6 +9,9 @@
 # the fogueira sends inside (card #97) waits only for that look.
 # One being taken (card #150, game/carriage/taken_scene.gd) is held on the bench
 # after the core no longer lists them, until the dark in which they go.
+# Whoever has the words for it can be found by the sight and asked to keep watch on
+# the road behind (card #162, game/carriage/posts.gd), and the one at it keeps their
+# face to the door: that is how the player sees who watches.
 # The seat is only this screen's: no rule asks who sits where, and it is not in
 # the save.
 # Left out on purpose: whoever has no model yet (VisitorDef.body) is not shown
@@ -31,6 +34,11 @@ const SEEN_AT: Array[Vector3] = [
 ## How near their knees the player's body keeps them from appearing.
 const CLEAR_OF_BODY := 0.4
 const KNEES := Vector3(0.0, 0.0, -0.4)
+## What the sight finds of a rider, from their hips' place on the floor: ahead past
+## the lap (SeatedRider.LAP), whose body would stop the sight first, and no wider than the seat.
+const PICK := AABB(Vector3(-0.25, 0.0, -0.62), Vector3(0.5, 1.3, 0.85))
+## Where whoever keeps watch looks, in the cabin: the road, at the door.
+const ROAD_AT := Vector3(0.0, 1.1, -1.0)
 
 @export var seats: Node3D
 @export var walker: CabinWalker
@@ -45,6 +53,8 @@ var _coming: Dictionary[StringName, float] = {}
 var _boarded: Dictionary[StringName, bool] = {}
 # Who stays in sight whatever the core says, or none.
 var _held := &""
+# Whose face is kept to the road, or none.
+var _watching := &""
 
 
 func _ready() -> void:
@@ -126,6 +136,17 @@ func _refresh() -> void:
 			_boarded.erase(visitor_id)
 		else:
 			_seat(visitor_id)
+	_face_the_road()
+
+
+# Whoever is held has their eyes led by the scene that holds them.
+func _face_the_road() -> void:
+	var at_it := Game.rules.lookout() if Game.rules != null else &""
+	if _watching != at_it and _watching != _held and _riders.has(_watching):
+		_riders[_watching].watched = Vector3.INF
+	_watching = at_it
+	if _riders.has(at_it) and at_it != _held:
+		_riders[at_it].watched = seats.to_global(ROAD_AT)
 
 
 # One is always left for the player: the one they sit on, or the last.
@@ -150,6 +171,28 @@ func _seat(visitor_id: StringName) -> void:
 	# frame tells the rider where their eyes are.
 	if walker.is_node_ready():
 		rider.player_eyes = walker.eyes.global_position
+	var def := Game.content.visitor(visitor_id)
+	if def.can_keep_watch():
+		rider.add_child(_pick_of(visitor_id))
+	_face_the_road()
+
+
+func _pick_of(visitor_id: StringName) -> Area3D:
+	var pick := Area3D.new()
+	pick.name = "Pick"
+	pick.collision_layer = CabinWalker.USABLE
+	pick.collision_mask = 0
+	pick.monitoring = false
+	pick.monitorable = false
+	pick.set_meta(&"use", CabinPosts.LOOKOUT)
+	pick.set_meta(&"visitor", visitor_id)
+	var box := BoxShape3D.new()
+	box.size = PICK.size
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	shape.position = PICK.get_center()
+	pick.add_child(shape)
+	return pick
 
 
 func _leave(visitor_id: StringName) -> void:
