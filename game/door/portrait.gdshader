@@ -15,7 +15,6 @@
 // - The lantern: the figure is lit, with the pipeline's normal map for relief.
 // - `fill`: the night's light outside, as emission, so a figure no lamp reaches
 //   still shows through the gap; `flash` adds the lightning on top of it.
-// - `gone`: whoever went in dissolves, pixel by pixel of the art (card #115).
 // - No ambient light: the cabin's rises in the dark so the cabin stays in sight
 //   (card #116), and the visitor would show more with the lantern out.
 //
@@ -49,17 +48,6 @@ uniform float shine_rim = 1.5;
 uniform float rim_darkness = 0.85;
 uniform float fill = 0.35;
 uniform float flash = 0.0;
-// From 0 to 1, the share of the figure's pixels already dissolved: whoever went
-// in goes pixel by pixel of the art, in the final shader's 4x4 Bayer order
-// (card #115).
-uniform float gone = 0.0;
-
-const float BAYER[16] = {
-	0.0, 8.0, 2.0, 10.0,
-	12.0, 4.0, 14.0, 6.0,
-	3.0, 11.0, 1.0, 9.0,
-	15.0, 7.0, 13.0, 5.0
-};
 
 void fragment() {
 	vec2 px = vec2(UV.x * size.x, UV.y * (size.y + headroom) - headroom);
@@ -80,8 +68,7 @@ void fragment() {
 	float rim = (in_eyes && near > shine_radius && near <= shine_radius + shine_rim) ? 1.0 : 0.0;
 	color.rgb *= 1.0 - rim_darkness * rim * open_shine;
 	ALBEDO = color.rgb;
-	ivec2 at = ivec2(mod(cell, 4.0));
-	ALPHA = (BAYER[at.y * 4 + at.x] + 0.5) / 16.0 < gone ? 0.0 : color.a;
+	ALPHA = color.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	NORMAL_MAP = texture(relief, uv).rgb;
 	ROUGHNESS = 1.0;

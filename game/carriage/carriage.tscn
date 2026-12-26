@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://game/carriage/cabin_walker.gd" id="14_walker"]
 [ext_resource type="Script" path="res://game/carriage/step_riders.gd" id="15_step_riders"]
 [ext_resource type="Script" path="res://game/carriage/bench_riders.gd" id="126_bench_riders"]
+[ext_resource type="Script" path="res://game/carriage/way_in_dark.gd" id="215_way_in_dark"]
 [ext_resource type="PackedScene" path="res://game/carriage/ambience.tscn" id="16_ambience"]
 [ext_resource type="PackedScene" path="res://game/carriage/window_cloth.tscn" id="17_cloth"]
 [ext_resource type="PackedScene" uid="uid://dcnnk8prragku" path="res://assets/graphics/cabin/walls.glb" id="19_walls_model"]
@@ -620,6 +621,9 @@ script = ExtResource("15_step_riders")
 script = ExtResource("126_bench_riders")
 seats = NodePath("../Cabin/Seats")
 walker = NodePath("../Walker")
+
+[node name="WayInDark" type="CanvasLayer" parent="."]
+script = ExtResource("215_way_in_dark")
 
 [node name="TakenScene" type="Node3D" parent="." node_paths=PackedStringArray("walker", "riders", "sounds")]
 script = ExtResource("150_taken_scene")

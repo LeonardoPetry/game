@@ -6,7 +6,9 @@
 # leaves the door (decided by Leonardo on 15/12); when an action sent the
 # visitor away, both stay for the departure, and the gap or the lantern that
 # action paid for comes too (cards #74 and #86). Since card #94 every answer
-# holds them, and the door swings wide for whoever goes in. Outside stands the
+# holds them, but for whoever goes in: the door swings wide, they cross the
+# cabin in a moment of dark, and the gap and the lantern go back in it (card
+# #215, game/carriage/way_in_dark.gd). Outside stands the
 # stage of the region (#48): the door is at the back of the carriage, which
 # rides away from it, and a window in each side wall shows the layers passing
 # (decided by Leonardo on 16/12). There is no window to the front: the road
@@ -343,8 +345,6 @@ var _door_angle := 0.0
 var _outside_angle := 0.0
 # A visitor pushes against the door the player holds (card #94).
 var _pushed := false
-# Where the roof's lens was aimed, at the visitor standing at the door.
-var _visitor_aim := Vector2.ZERO
 
 @onready var _door_hinge: Node3D = %DoorHinge
 @onready var _doorway: CollisionShape3D = %Doorway
@@ -382,6 +382,7 @@ var _visitor_aim := Vector2.ZERO
 @onready var _visitor_periscope: SeatedCamera = %VisitorPeriscope
 @onready var _furniture: Array[AABB] = _furniture_boxes()
 @onready var _bench_riders: BenchRiders = $BenchRiders
+@onready var _way_in: WayInDark = $WayInDark
 @onready var _spots: Dictionary[StringName, Node3D] = {
 	RunState.POST_DOOR: %DoorSpot,
 	RunState.POST_WINDOW: %WindowSpot,
@@ -407,6 +408,7 @@ func _ready() -> void:
 		_clap_dusts.append(dust)
 	($Sounds as GameSounds).clapped.connect(_on_clapped)
 	_aim_visitor_periscope()
+	_way_in.closed.connect(_on_way_in_dark)
 	Game.state_changed.connect(_refresh)
 	_refresh()
 	_settle(1.0)
@@ -421,15 +423,13 @@ func _process(delta: float) -> void:
 			_split = null
 	if _opens_in > 0.0:
 		_opens_in -= delta
-		_door_open = _opens_in <= 0.0
+		if _opens_in <= 0.0:
+			_let_in()
 	if _departure_left > 0.0:
 		_departure_left -= delta
 		if _departure_left <= 0.0:
 			_shown_visitor = &""
 			_refresh()
-	# Whoever goes in walks to the middle of the door, out of a lens that stayed
-	# (review of #115); who is turned away walks out of it.
-	_visitor_periscope.sway = _aim_at_figure() - _visitor_aim if _door_open else Vector2.ZERO
 	_settle(1.0 - exp(-SETTLE_RATE * delta))
 	var flame := RunRules.FLAME_DYING if staged_flame and _flame != RunRules.FLAME_OUT else _flame
 	var look := Vector3.ZERO if blackout else FLAME_LOOKS[flame]
@@ -574,20 +574,13 @@ func knock_strength() -> float:
 # render layer of the visitor (5, "visitor", on the portrait's meshes), since a
 # near plane past the wall cut it into planks and a black band.
 func _aim_visitor_periscope() -> void:
-	var center := _aim_at_figure()
-	_visitor_aim = center
-	_visitor_periscope.angles = center
-	_visitor_periscope.limits = Rect2(center - Vector2(0.12, 0.2), Vector2(0.24, 0.4))
-	_visitor_periscope.turn_speed = StopView.PERISCOPE_TURN_SPEED
-
-
-# The pitch and yaw from the roof's lens to the upper half of the figure at the
-# door, wherever it is now.
-func _aim_at_figure() -> Vector2:
 	var figure := get_node(^"Portrait/Figure") as MeshInstance3D
 	var box := figure.global_transform * figure.get_aabb()
 	var at := box.get_center() + Vector3(0.0, box.size.y * 0.25, 0.0) - _visitor_periscope.global_position
-	return Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	var center := Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
+	_visitor_periscope.angles = center
+	_visitor_periscope.limits = Rect2(center - Vector2(0.12, 0.2), Vector2(0.24, 0.4))
+	_visitor_periscope.turn_speed = StopView.PERISCOPE_TURN_SPEED
 
 
 ## A clap of the Apresentador, this near (GameSounds.clap).
@@ -665,7 +658,8 @@ func _refresh() -> void:
 		var end := Game.rules.encounter_end(_shown_visitor)
 		var goes_in := RunRules.WENT_IN.has(end)
 		_opens_in = Portrait.answer_seconds(Game.rules, _shown_visitor) if goes_in else 0.0
-		_door_open = goes_in and _opens_in <= 0.0
+		if goes_in and _opens_in <= 0.0:
+			_let_in()
 		return
 	_shown_visitor = visitor
 	_door_open = false
@@ -685,6 +679,28 @@ func _refresh() -> void:
 	_raise_carried_off = _raise_carried_off and _lantern_raised
 	_lantern_at_window = Game.rules != null and Game.rules.lantern_hangs_at_window()
 	_update_lantern_pick()
+
+
+# What the action that spent the last patience showed is seen first (card #86):
+# during their answer to it, or, with none, standing in the open door.
+func _let_in() -> void:
+	_door_open = true
+	var showed := Game.rules.action_that_sent_away(_shown_visitor) != &""
+	var answered := Portrait.answer_seconds(Game.rules, _shown_visitor) > 0.0
+	_way_in.fall(Portrait.READ_SECONDS if showed and not answered else 0.0)
+
+
+# Nobody sees now: whoever went in leaves the doorway for the bench, and the door
+# and the lantern raised at them are back in place when the light returns. The
+# door stays open only where it would open right after, on the refuge's camp.
+func _on_way_in_dark() -> void:
+	_portrait.leave_the_doorway()
+	_bench_riders.sit_down()
+	_door_open = Game.rules != null and Game.rules.current_region() == &"" and Game.rules.visitor_at_door() == &""
+	_gap_open = false
+	_lantern_raised = false
+	_update_lantern_pick()
+	_settle(1.0)
 
 
 ## A bus's cutoff for a door swung to angle: from shut, the voice's unless told, to

@@ -495,10 +495,11 @@ func _show_roof(through_it: bool) -> void:
 
 # The lens stays on the one it looked at while they go, but not on whoever
 # knocks next: that one was never looked at, and the periscope's tells of the
-# first would be drawn on a face they were never paid for (review of #88).
+# first would be drawn on a face they were never paid for (review of #88). Nor on
+# the empty doorway of one already in (card #215).
 func _still_watched() -> bool:
 	var at_door := Game.rules.visitor_at_door()
-	return door.call(&"shows_visitor") and (at_door == _watched or at_door == &"")
+	return door.call(&"shows_visitor") and not carriage.get_node(^"Portrait").get(&"gone_in") and (at_door == _watched or at_door == &"")
 
 
 func _stop_looking_through_periscope() -> void:

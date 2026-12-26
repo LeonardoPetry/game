@@ -143,6 +143,24 @@ func test_the_door_creaks_open_and_shuts() -> void:
 	assert_eq(_heard.count(GameSounds.DOOR_CLOSE), 1)
 
 
+# REGRESSÃO — review of #215: whoever goes in has the door shut again in a
+# quarter of a second, and it went on creaking open for three more.
+func test_the_door_stops_creaking_open_once_it_is_shut() -> void:
+	# On the road: at the refuge it stays open on the camp.
+	Game.rules.state.region = ContentFixture.REGION
+	_step(FRAME)
+	assert_true(Game.submit(OpenDoor.new(A)))
+	_step(FRAME)
+	assert_has(_heard, GameSounds.DOOR_OPEN)
+	(_carriage.get_node("WayInDark") as WayInDark)._process(WayInDark.CLOSES)
+	_step(FRAME)
+	assert_has(_heard, GameSounds.DOOR_CLOSE)
+	await wait_seconds(GameSounds.CREAK_STOPS + 0.1)
+	var creak: AudioStream = GameSounds.SOUNDS[GameSounds.DOOR_OPEN]["takes"][0]
+	for player: Node in _sounds.get_children():
+		assert_ne(player.get(&"stream"), creak, "still creaking open")
+
+
 func test_a_forced_door_breaks_instead_of_creaking() -> void:
 	_step(FRAME)
 	_tell(FactTypes.DOOR_FORCED, {"visitor": A})

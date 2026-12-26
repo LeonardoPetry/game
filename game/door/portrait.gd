@@ -21,10 +21,10 @@
 # and then what became of them (card #113).
 # Only then the door moves on. Since card #94 every answer at the door holds
 # them too, for ANSWER_SECONDS and what came of it (farewell_key), and they go
-# as the answer says: in toward the door (opened, or forced), up onto the step
-# (let climb), or aside out of the gap (held, ignored, gone). Aside, since the
-# backdrop stands just behind them: there is no depth to walk back into. Whoever
-# goes in dissolves at the end, in the middle of the open door (card #115).
+# as the answer says: up onto the step (let climb), or aside out of the gap
+# (held, ignored, gone). Aside, since the backdrop stands just behind them: there
+# is no depth to walk back into. Whoever goes in (opened, or forced) stands still
+# until the dark takes them from the doorway (card #215, leave_the_doorway).
 # Breathing and the blinking rhythm are decoration
 # (section 6): their own generator, never a rule.
 # The same scene shows the face of an ignored visitor at the right window
@@ -76,16 +76,9 @@ const READ_SECONDS := 1.5
 ## read it and watch them go.
 const ANSWER_SECONDS := 3.0
 ## Where each way of going takes the figure by the end of the departure, in
-## metres. The camera is on +z, through the door. Whoever goes in stands right of
-## the opening, where the gap shows them: they come to its middle and stop just
-## short of the wall, where they fill it (card #115). Straight ahead the wall cut
-## them in half, and past it the frame would: the portraits are wider than it.
-const GO_IN := Vector3(-0.45, 0.0, 0.2)
+## metres. The camera is on +z, through the door.
 const GO_UP := Vector3(0.0, 0.45, 0.0)
 const GO_ASIDE := Vector3(-0.9, 0.0, 0.0)
-## Seconds the figure takes to dissolve at the end of going in: whole in the open
-## door, it would vanish from one frame to the next (review of #115).
-const FADE_SECONDS := 0.6
 ## The share of the departure spent before they start to move: first the line
 ## is read.
 const MOVE_FROM := 0.35
@@ -99,6 +92,9 @@ var eyes_shine := false
 var casts_shadow := true
 ## The lightning's light now, from 0 to 1.
 var flash := 0.0
+
+## Whoever went in has left the doorway, though the visit still holds the door.
+var gone_in := false
 
 var _visitor := &""
 ## The visitor whose patience an action ended stays in view for
@@ -173,6 +169,16 @@ func _process(delta: float) -> void:
 			_leaving = false
 			_refresh(true)
 	_apply()
+
+
+## Whoever is going in is no longer at the door, though the visit still holds it
+## for its line to be read. Called when nobody sees it (card #215).
+func leave_the_doorway() -> void:
+	if not _leaving:
+		return
+	_show(null)
+	gone_in = true
+	eyes_shine = false
 
 
 ## Whether the eyes catch the lantern now, from where the visitor stood at the
@@ -300,7 +306,7 @@ func _go(rules: RunRules) -> void:
 	_moves_from = maxf(MOVE_FROM, answer_seconds(rules, _visitor) / _leaving_total)
 	var end := rules.encounter_end(_visitor)
 	if RunRules.WENT_IN.has(end):
-		_going = GO_IN
+		_going = Vector3.ZERO
 	elif end == FactTypes.VISITOR_CLIMBED:
 		_going = GO_UP
 	else:
@@ -332,6 +338,7 @@ func _strike() -> void:
 
 
 func _show(portrait: PortraitDef) -> void:
+	gone_in = false
 	# The game logs catalog errors and carries on, so a portrait the catalog
 	# rejected can still knock: shown, it would break the scene halfway.
 	if portrait != null:
@@ -390,12 +397,7 @@ func _apply() -> void:
 	_figure_material.set_shader_parameter(&"eyes_shut", 1.0 if _blink_left > 0.0 else 0.0)
 	_figure_material.set_shader_parameter(&"shine", 1.0 if eyes_shine else 0.0)
 	_figure_material.set_shader_parameter(&"flash", flash)
-	var gone := 0.0
-	if _leaving and _going == GO_IN:
-		gone = clampf(1.0 - _leaving_left / FADE_SECONDS, 0.0, 1.0)
-	_figure_material.set_shader_parameter(&"gone", gone)
-	_cover.visible = gone < 0.5
-	_shadow_material.set_shader_parameter(&"strength", flash * (1.0 - gone) if casts_shadow else 0.0)
+	_shadow_material.set_shader_parameter(&"strength", flash if casts_shadow else 0.0)
 	_backdrop_material.set_shader_parameter(&"flash", flash)
 
 
