@@ -107,6 +107,7 @@ const LANTERN_SNUFFED := &"lantern_snuffed"
 ## The player gave the visitor at the door oil from the lantern, through the
 ## conversation (card #89): they went away satisfied. The oil is the choice's
 ## (ChoiceDef.oil). Args: visitor, choice.
+const ITEM_GIVEN := &"item_given"
 const OIL_GIVEN := &"oil_given"
 ## A visitor the player ignored looked in at the uncovered window and saw them
 ## (card #98): the pretending fell. A face at a covered window sees nobody and
@@ -180,7 +181,7 @@ const ALL: Array[StringName] = [
 	ROAD_TAKEN, ROAD_TRAVELLED, RUMOR_HEARD, QUESTION_ASKED, OPENED_UP,
 	STOP_SEARCHED, FIND_SEEN, HOOK_THROWN, HOOK_HELD, FIND_COLLECTED, FIND_LOST,
 	HOOK_LOST, HAND_HURT, ROPE_FOLLOWED, LIGHTNING_STRUCK, WAITED_OUT, VISITOR_CLIMBED,
-	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN,
+	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN, ITEM_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
 	STOWAWAY_CLIMBED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
 	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, RUN_ENDED,
@@ -223,6 +224,7 @@ const ARGS: Dictionary[StringName, Array] = {
 	OIL_TAKEN: ["visitor"],
 	LANTERN_SNUFFED: ["visitor"],
 	OIL_GIVEN: ["visitor", "choice"],
+	ITEM_GIVEN: ["visitor", "choice", "find"],
 	VISITOR_AT_WINDOW: ["visitor"],
 	SIEGE_BEGAN: ["stop"],
 	VISITOR_ABANDONED: ["visitor"],

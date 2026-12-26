@@ -21,6 +21,8 @@ extends Node
 
 const TITLE_KEY := "ui.game.title"
 
+var _hold := CenterContainer.new()
+
 
 @onready var _map: Control = $Interface/Map
 @onready var _door: Control = $Interface/Door
@@ -37,6 +39,12 @@ func _ready() -> void:
 	_map.set(&"sheet", sheet)
 	_map.visibility_changed.connect(_on_map_toggled)
 	_point_out.holding_changed.connect(_on_holding_changed)
+	_hold.name = "Cargo"
+	_hold.hide()
+	$Interface.add_child(_hold)
+	_hold.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Game.state_changed.connect(_refresh_hold, CONNECT_DEFERRED)
+	_refresh_hold()
 	_door.approach_changed.connect(_carriage.approach_door)
 	_door.contest_changed.connect(_carriage.push_against_door)
 	_update_title()
@@ -74,15 +82,58 @@ func _on_map_toggled() -> void:
 
 
 func _on_holding_changed() -> void:
-	_posts.carriage.set(&"held", _point_out.holding())
+	_posts.carriage.set(&"held", _point_out.holding() or _hold.visible)
 	_cover()
 
 
 func _cover() -> void:
-	var covered := _map.visible or _point_out.holding()
+	var covered := _map.visible or _point_out.holding() or _hold.visible
 	_door.visible = not covered
 	_stop.visible = not covered
 	_posts.covered = covered
+
+
+# Wait until the hook has finished submitting its command before covering it.
+func _refresh_hold() -> void:
+	var pending := Game.rules != null and not Game.rules.state.incoming.is_empty()
+	if not pending and not _hold.visible:
+		return
+	for child: Node in _hold.get_children():
+		_hold.remove_child(child)
+		child.queue_free()
+	_hold.visible = pending
+	_on_holding_changed()
+	if not pending:
+		return
+	_map.hide()
+	var panel := PanelContainer.new()
+	_hold.add_child(panel)
+	var rows := VBoxContainer.new()
+	panel.add_child(rows)
+	var title := Label.new()
+	title.text = "cargo.full"
+	rows.add_child(title)
+	var state := Game.rules.state
+	for slot: int in range(-1, state.cargo.size()):
+		var item: Dictionary = state.incoming if slot == -1 else state.cargo[slot]
+		var found := Game.content.find(StringName(item["find"]))
+		var label := tr(found.cargo_name_key) if found != null else String(item["find"])
+		var button := Button.new()
+		button.text = tr("cargo.leave" if slot == -1 else "cargo.replace") % label
+		button.pressed.connect(_drop_cargo.bind(slot))
+		rows.add_child(button)
+		if slot == -1:
+			button.grab_focus()
+
+
+func _drop_cargo(slot: int) -> void:
+	Game.submit(DropCargo.new(slot))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _hold.visible and not event.is_action(&"pause"):
+		PlaqueInput.press_focused(_hold, event)
+		get_viewport().set_input_as_handled()
 
 
 func _update_title() -> void:

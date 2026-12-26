@@ -2,8 +2,7 @@
 # encontra"): a thing painted into the view, never a glowing icon. Where it
 # may lie, and what shows it there, belongs to each stop (StopFindDef), so the
 # same can of oil can lie at two of them.
-# Left out on purpose: its name and its shape in the hold (#58) and what it
-# becomes at the refuge (#50).
+# Cargo is independent of its layout in the hold (#177).
 class_name FindDef
 extends Resource
 
@@ -11,6 +10,13 @@ extends Resource
 @export var id: StringName
 ## Empty for supplies. A stage prop stays on the playbill across expeditions.
 @export var show_piece: StringName
+@export var cargo_name_key: String
+@export var feeds_carriage := false
+@export var heals_hand := false
+@export var graft := false
+@export var oil_gain := 0
+## A page offer, available only while carrying this find.
+@export var page_trade: ChoiceDef
 ## The cut-out thing, from the art pipeline (python tools/art_pipeline process
 ## find), with as many pixels a metre as the stops' paintings (card #110).
 @export var texture: Texture2D

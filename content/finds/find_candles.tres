@@ -4,9 +4,14 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/finds/candles.png" id="2_image"]
 [ext_resource type="PackedScene" path="res://assets/graphics/finds/candles.glb" id="3_model"]
 
+[ext_resource type="Resource" path="res://content/regions/feira/choice_page_candles.tres" id="payment"]
+
 [resource]
 script = ExtResource("1_find")
 id = &"find.candles"
+cargo_name_key = "cargo.candles"
+feeds_carriage = true
+page_trade = ExtResource("payment")
 texture = ExtResource("2_image")
 height = 0.4667
 model = ExtResource("3_model")

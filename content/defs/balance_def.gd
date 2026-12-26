@@ -66,6 +66,8 @@ extends Resource
 @export_range(0.0, 1.0) var hook_follow_share: float = 0.15
 @export_range(0.0, 1.0) var hook_lost_share: float = 0.35
 
+@export_range(1, 12) var hold_capacity := 3
+
 @export_group("Oil")
 ## What a full lantern holds: it leaves the refuge full (card #57). The screen
 ## shows the flame (RunRules.flame), not this number.

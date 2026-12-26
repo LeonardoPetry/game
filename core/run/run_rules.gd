@@ -40,7 +40,7 @@ const FLAME_OUT := &"out"
 const ENCOUNTER_ENDS: Array[StringName] = [
 	FactTypes.DOOR_OPENED, FactTypes.VISITOR_CLIMBED, FactTypes.DOOR_HELD,
 	FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.DOOR_FORCED,
-	FactTypes.OIL_GIVEN,
+	FactTypes.OIL_GIVEN, FactTypes.ITEM_GIVEN,
 ]
 
 ## The ends of an encounter that put the visitor inside the carriage: the
@@ -59,12 +59,12 @@ const TURNED_AWAY: Array[StringName] = [
 ## Not VISITOR_ABANDONED: the siege's crowd never got there.
 const CAME_TO_THE_DOOR: Array[StringName] = [
 	FactTypes.VISITOR_KNOCKED, FactTypes.DOOR_OPENED, FactTypes.DOOR_FORCED, FactTypes.VISITOR_CLIMBED,
-	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.OIL_GIVEN,
+	FactTypes.DOOR_HELD, FactTypes.VISITOR_IGNORED, FactTypes.VISITOR_LEFT, FactTypes.OIL_GIVEN, FactTypes.ITEM_GIVEN,
 ]
 
 ## Who went off with oil (card #89) was not refused, so no rope brings them,
 ## but they too knock again only in a later expedition.
-const SENT_OFF: Array[StringName] = [FactTypes.OIL_GIVEN]
+const SENT_OFF: Array[StringName] = [FactTypes.OIL_GIVEN, FactTypes.ITEM_GIVEN]
 
 ## What an investigation records after its investigated fact, before the
 ## visitor may leave: walking back from the leaving, these are skipped to
@@ -174,7 +174,19 @@ func submit(command: Command) -> bool:
 		return false
 	var applied := false
 	_perceived = false
-	if command is OpenDoor:
+	if not state.incoming.is_empty():
+		if not command is DropCargo:
+			return false
+		var slot := (command as DropCargo).slot
+		if slot < -1 or slot >= state.cargo.size():
+			return false
+		if slot >= 0:
+			state.cargo[slot] = state.incoming
+		state.incoming = {}
+		applied = true
+	elif command is DropCargo:
+		return false
+	elif command is OpenDoor:
 		applied = _answer_door((command as OpenDoor).visitor_id, FactTypes.DOOR_OPENED, VisitorInstance.INSIDE)
 	elif command is LetClimb:
 		applied = _answer_door((command as LetClimb).visitor_id, FactTypes.VISITOR_CLIMBED, VisitorInstance.ON_STEP)
@@ -504,9 +516,9 @@ func action_that_sent_away(visitor_id: StringName) -> StringName:
 ## view.
 func choice_that_sent_away(visitor_id: StringName) -> StringName:
 	var entries := state.facts.entries()
-	if encounter_end(visitor_id) == FactTypes.OIL_GIVEN:
+	if SENT_OFF.has(encounter_end(visitor_id)):
 		for i: int in range(entries.size() - 1, -1, -1):
-			if entries[i].type == FactTypes.OIL_GIVEN and entries[i].args.get("visitor") == visitor_id:
+			if SENT_OFF.has(entries[i].type) and entries[i].args.get("visitor") == visitor_id:
 				return StringName(entries[i].args["choice"])
 	var at := _investigation_that_sent_away(visitor_id)
 	if at < 0:
@@ -683,8 +695,14 @@ func choices_offered(visitor_id: StringName) -> Array[StringName]:
 			continue
 		offered.append(option.id)
 	var prop := offered_prop(visitor_id)
-	if prop != null and oil_left() >= prop.trade.oil and investigated_this_encounter(visitor_id, DOOR_GAP):
-		offered.push_front(prop.trade.id)
+	if prop != null and investigated_this_encounter(visitor_id, DOOR_GAP):
+		if prop.find.show_piece == &"page":
+			for item: Dictionary in state.cargo:
+				var carried := _content.find(StringName(item["find"]))
+				if carried != null and carried.page_trade != null and not offered.has(carried.page_trade.id):
+					offered.push_front(carried.page_trade.id)
+		if oil_left() >= prop.trade.oil:
+			offered.push_front(prop.trade.id)
 	return offered
 
 
@@ -1643,6 +1661,21 @@ func _choose(visitor_id: StringName, choice_id: StringName) -> bool:
 	if cost < 0:
 		return false
 	var option := _content.choice(choice_id)
+	if option.effect == ChoiceDef.GIVE_ITEM:
+		var page := offered_prop(visitor_id)
+		if page == null or page.find.show_piece != &"page" or not investigated_this_encounter(visitor_id, DOOR_GAP):
+			return false
+		for slot: int in state.cargo.size():
+			var payment := _content.find(StringName(state.cargo[slot]["find"]))
+			if payment == null or payment.page_trade != option:
+				continue
+			state.cargo.remove_at(slot)
+			state.visitors[visitor_id].place = VisitorInstance.AWAY
+			_record(FactTypes.QUESTION_ASKED, {"visitor": visitor_id, "question": choice_id, "tone": StringName(option.tone)})
+			_record(FactTypes.ITEM_GIVEN, {"visitor": visitor_id, "choice": choice_id, "find": payment.id})
+			_collect_prop(page)
+			return true
+		return false
 	var action := _action_of(option)
 	if action != null:
 		_take_action(visitor_id, action.id, cost)
@@ -2126,7 +2159,22 @@ func offered_prop(visitor_id: StringName) -> StopFindDef:
 
 
 func _collect_prop(entry: StopFindDef) -> void:
-	_record(FactTypes.FIND_COLLECTED, {"stop": current_stop(), "find": entry.find.id})
+	_collect_find(current_stop(), entry.find.id)
+
+
+func _collect_find(stop: StringName, find_id: StringName) -> void:
+	var found := _content.find(find_id)
+	if found != null and found.show_piece == &"":
+		if found.oil_gain > 0:
+			state.oil = mini(oil_left() + found.oil_gain, _content.balance().lantern_oil)
+			state.last_drop = false
+		elif not found.cargo_name_key.is_empty():
+			var item := {"find": String(find_id), "stop": String(stop), "owner": ""}
+			if state.cargo.size() < _content.balance().hold_capacity:
+				state.cargo.append(item)
+			else:
+				state.incoming = item
+	_record(FactTypes.FIND_COLLECTED, {"stop": stop, "find": find_id})
 
 
 # Whether anyone has been at the door in this run. Answers count too: in a run
@@ -2226,7 +2274,7 @@ func _pull_hook(find_id: StringName, quality: float) -> bool:
 	if held:
 		_record(FactTypes.HOOK_HELD, {"stop": stop, "find": find_id, "by": by})
 	else:
-		_record(FactTypes.FIND_COLLECTED, {"stop": stop, "find": find_id})
+		_collect_find(stop, find_id)
 	return true
 
 
@@ -2240,7 +2288,10 @@ func _insist_hook(quality: float) -> bool:
 	var alive := StringName(hold.args["by"]) == ALIVE
 	var won := quality >= balance.hook_grip_from
 	var args := {"stop": StringName(hold.args["stop"]), "find": StringName(hold.args["find"])}
-	_record(FactTypes.FIND_COLLECTED if won else FactTypes.FIND_LOST, args)
+	if won:
+		_collect_find(args["stop"], args["find"])
+	else:
+		_record(FactTypes.FIND_LOST, args)
 	if not alive:
 		return true
 	var roll := state.rngs.get_rng(RunRngs.HOOK).randf()

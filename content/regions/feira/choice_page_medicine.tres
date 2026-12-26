@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ChoiceDef" format=3]
+
+[ext_resource type="Script" path="res://content/defs/choice_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"choice.feira.page_medicine"
+text_key = "choice.feira.page_medicine.text"
+effect = "give_item"
+patience_cost = 0

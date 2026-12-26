@@ -35,7 +35,8 @@ extends RefCounted
 ## says which ending it was (#180).
 ## 20: how far round the carousel is (#175).
 ## 21: who keeps watch on the road behind, and their generator (#162).
-const SAVE_VERSION := 21
+## 22: cargo and an unresolved full hold (#177).
+const SAVE_VERSION := 22
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -150,6 +151,9 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_19_to_20(run)
 	if version < 21:
 		run = _from_20_to_21(run)
+	if version < 22 and run is Dictionary:
+		run["cargo"] = []
+		run["incoming"] = {}
 	return run
 
 
@@ -446,10 +450,22 @@ static func _from_20_to_21(run: Variant) -> Variant:
 	return run
 
 
+static func _is_cargo(item: Variant) -> bool:
+	return item is Dictionary and _has_strings(item, ["find", "stop", "owner"]) \
+			and item["find"].begins_with("find.") and item["stop"] != ""
+
+
 static func _is_run(run: Variant) -> bool:
 	if not run is Dictionary:
 		return false
 	var data: Dictionary = run
+	if not data.get("cargo") is Array or not data.get("incoming") is Dictionary:
+		return false
+	for item: Variant in data["cargo"]:
+		if not _is_cargo(item):
+			return false
+	if not data["incoming"].is_empty() and (data["cargo"].is_empty() or not _is_cargo(data["incoming"])):
+		return false
 	if not (data.get("run_seed") is int and data.get("day") is int) or data["day"] < 1:
 		return false
 	var rngs: Variant = data.get("rngs")

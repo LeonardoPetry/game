@@ -12,6 +12,16 @@ func after_each() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 
 
+func test_old_saves_begin_with_an_empty_hold() -> void:
+	var data: Dictionary = str_to_var(RunSave.to_text(_played_run().state))
+	data["save_version"] = 21
+	data["run"].erase("cargo")
+	data["run"].erase("incoming")
+	var back := RunSave.from_text(var_to_str(data))
+	assert_true(back.cargo.is_empty())
+	assert_true(back.incoming.is_empty())
+
+
 func test_a_run_comes_back_the_same() -> void:
 	var rules := _played_run()
 	var back := RunSave.from_text(RunSave.to_text(rules.state))

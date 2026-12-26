@@ -460,6 +460,14 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 		problems.append_array(_check_stop(def as StopDef))
 	elif def is FindDef:
 		var find_def := def as FindDef
+		if not find_def.cargo_name_key.is_empty():
+			problems.append_array(_check_key(find_def.id, find_def.cargo_name_key, translation))
+			if find_def.show_piece != &"" or find_def.oil_gain != 0:
+				problems.append("%s: props and immediate supplies cannot occupy cargo slots" % find_def.id)
+		if find_def.page_trade != null:
+			problems.append_array(_check_refs(find_def.id, [find_def.page_trade]))
+			if find_def.page_trade.effect != ChoiceDef.GIVE_ITEM or find_def.cargo_name_key.is_empty():
+				problems.append("%s: page payment needs cargo and an item choice" % find_def.id)
 		if find_def.texture == null:
 			problems.append("%s: it has no image" % find_def.id)
 		if find_def.height <= 0.0:

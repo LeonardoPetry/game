@@ -63,7 +63,7 @@ func before_each() -> void:
 	_door = _new_door()
 
 
-func test_the_camp_caller_shows_the_playbill_page_before_the_oil_trade() -> void:
+func test_the_camp_caller_shows_the_playbill_page_before_the_trade(payment: String = use_parameters(["oil", "food", "medicine", "candles"])) -> void:
 	_door.free()
 	Game.content = ContentDB.load_dir()
 	Game.start_run(4)
@@ -72,6 +72,8 @@ func test_the_camp_caller_shows_the_playbill_page_before_the_oil_trade() -> void
 	Ride.take(Game, &"road.feira.gate_camp")
 	Game.submit(PassTime.new(Game.rules.state.next_knock - Game.rules.state.time_of_day))
 	_door = _new_door()
+	if payment != "oil":
+		Game.rules.state.cargo.append({"find": "find." + payment, "stop": String(Game.rules.current_stop()), "owner": ""})
 	var page := _door.find_child("OfferedPage", true, false) as TextureRect
 	assert_false(page.visible)
 	_investigation(DOOR_GAP).pressed.emit()
@@ -79,7 +81,10 @@ func test_the_camp_caller_shows_the_playbill_page_before_the_oil_trade() -> void
 	assert_eq(page.texture.resource_path, "res://game/carriage/playbill_page.svg")
 	_read_the_line()
 	assert_has(_reply_texts(), "choice.feira.page_oil.text")
-	_reply_button("choice.feira.page_oil.text").pressed.emit()
+	var key := "choice.feira.page_%s.text" % payment
+	assert_has(_reply_texts(), key)
+	_reply_button(key).pressed.emit()
+	assert_true(Game.rules.state.cargo.is_empty())
 	assert_true(Game.rules.has_show_piece(&"page"))
 	assert_false(page.visible)
 
