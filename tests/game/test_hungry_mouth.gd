@@ -26,7 +26,10 @@ func before_each() -> void:
 	_mouth.set_process(false)
 
 
+# The end of a run pauses the tree (game/refuge/morning.gd), and the next file would wait
+# for ever.
 func after_each() -> void:
+	get_tree().paused = false
 	Game.start_run(5)
 
 
