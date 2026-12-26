@@ -294,6 +294,12 @@ var staged_door := false
 ## The same scene's door ajar, while he asks for someone (card #160).
 var staged_gap := false
 var staged_flame := false
+## The door stands open for the player to go down at a stop and back (card #216, on
+## trial), as it does at the refuge.
+var way_out := false:
+	set(value):
+		way_out = value
+		_doorway.set_deferred(&"disabled", _refuge_open or value)
 var blackout := false:
 	set(value):
 		blackout = value
@@ -565,7 +571,7 @@ func door_swing() -> float:
 		return OPEN_ANGLE if staged_door else GAP_ANGLE if staged_gap else 0.0
 	if _refuge_open and _hungry:
 		return OPEN_ANGLE * 0.78
-	if _door_open or _refuge_open or staged_door:
+	if _door_open or _refuge_open or staged_door or way_out:
 		return OPEN_ANGLE
 	if watching_road and _shown_visitor == &"":
 		return ROAD_ANGLE
@@ -735,7 +741,7 @@ func _refresh() -> void:
 		_door_hinge.rotation.y = 0.0
 	var was_open := _refuge_open
 	_refuge_open = Game.rules != null and visitor == &"" and Game.rules.current_region() == &""
-	_doorway.set_deferred(&"disabled", _refuge_open)
+	_doorway.set_deferred(&"disabled", _refuge_open or way_out)
 	# Only as it shuts: a player leaning on the shut door is as near its wall as
 	# one in the open doorway.
 	if was_open and not _refuge_open:
