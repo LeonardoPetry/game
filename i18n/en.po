@@ -123,6 +123,10 @@ msgstr "{who}. That is who he took."
 msgid "ui.journey.paper"
 msgstr "The wind drags a sheet of paper, outside."
 
+#. Caption of when whoever was left at the door calls from outside, on the next road (card #204). The voice has no words; do not say who it is.
+msgid "ui.journey.call"
+msgstr "Someone is calling outside."
+
 #. Caption of when somebody spies unseen by the left window and taps on its frame (card #199). Does not say it is somebody.
 msgid "ui.journey.taps_left"
 msgstr "Fingers tap on the frame of the left window."

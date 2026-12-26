@@ -438,6 +438,9 @@ func test_the_game_reads_the_taps_out() -> void:
 	(main.get_node("WorldView/World/Carriage/Scares") as Scares).tapped.emit(true)
 	assert_true(caption.visible)
 	assert_eq(caption.text, JourneyCaption.TAPS_LEFT_KEY)
+	caption.visible = false
+	(main.get_node("WorldView/World/Carriage/Scares") as Scares).called.emit()
+	assert_eq(caption.text, JourneyCaption.CALL_KEY)
 
 
 # Nobody knocks and no lightning falls while the time runs.
