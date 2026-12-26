@@ -16,6 +16,8 @@
 # own end.
 # Since card #211 it says the wind dragged a paper in at a stop: with the player
 # away from the window, or playing without sound, nothing told that it came.
+# Since card #199 it says fingers tap on a window's frame, and which one: who plays
+# without sound would not know to look (game/scares/scares.gd).
 # Since card #162 it says what the one who keeps watch answers and tells of the road
 # (lookout_asked, lookout_told). It takes the place of an aside of the bench and is
 # read over the map too, since it is there that the player does not look; it waits
@@ -32,6 +34,8 @@ const SCREAM_KEY := "ui.journey.scream"
 const TAKEN_KEY := "ui.journey.taken"
 const SIEGE_KEY := "ui.journey.siege"
 const PAPER_KEY := "ui.journey.paper"
+const TAPS_LEFT_KEY := "ui.journey.taps_left"
+const TAPS_RIGHT_KEY := "ui.journey.taps_right"
 const NOISE_KEYS: Dictionary[StringName, String] = {
 	RunState.NOISE_STEPS: "ui.journey.noise_steps",
 	RunState.NOISE_LEAN: "ui.journey.noise_lean",
@@ -203,6 +207,12 @@ func _on_fact(fact: Fact) -> void:
 		var def := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
 		if def != null and def.held_line_key != "":
 			_show(def.held_line_key)
+
+
+## Fingers on the frame of the left window, or the right.
+func tell_taps(left: bool) -> void:
+	_stop_chatter()
+	_show(TAPS_LEFT_KEY if left else TAPS_RIGHT_KEY)
 
 
 func _on_find_blew_in(_at: Vector3) -> void:

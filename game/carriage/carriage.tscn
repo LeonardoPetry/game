@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://game/carriage/taken_scene.gd" id="150_taken_scene"]
 [ext_resource type="Script" path="res://game/sound/piano.gd" id="186_piano"]
 [ext_resource type="Script" path="res://game/sound/nerves.gd" id="187_nerves"]
+[ext_resource type="Script" path="res://game/scares/scares.gd" id="207_scares"]
 [ext_resource type="Script" path="res://game/sound/chase_music.gd" id="185_chase"]
 [ext_resource type="Script" path="res://game/carriage/ringmaster_figure.gd" id="159_ringmaster"]
 
@@ -667,3 +668,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, -0.42, 0.05)
 script = ExtResource("187_nerves")
 eyes = NodePath("../Walker/Eyes")
 view = NodePath("../StopView")
+
+[node name="Scares" type="Node3D" parent="." node_paths=PackedStringArray("walker", "view", "sounds", "nerves")]
+script = ExtResource("207_scares")
+walker = NodePath("../Walker")
+view = NodePath("../StopView")
+sounds = NodePath("../Sounds")
+nerves = NodePath("../Nerves")

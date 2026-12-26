@@ -282,6 +282,14 @@ msgstr "{who}. Foi quem ele levou."
 msgid "ui.journey.paper"
 msgstr "O vento arrasta um papel, lá fora."
 
+#. Legenda de quando alguém espia pela janela da esquerda sem ser visto e bate na moldura (card #199). Sem dizer que é alguém.
+msgid "ui.journey.taps_left"
+msgstr "Dedos batem na moldura da janela da esquerda."
+
+#. O mesmo, na janela da direita (card #199).
+msgid "ui.journey.taps_right"
+msgstr "Dedos batem na moldura da janela da direita."
+
 #. Legenda do barulho de quem subiu escondido no teto (card #99), até existir som (#38). Sem dizer que há alguém.
 msgid "ui.journey.noise_steps"
 msgstr "Passos no teto."

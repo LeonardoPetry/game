@@ -9,6 +9,8 @@
 # It answers only to what the player already knows: his applause, his bow, the dark
 # with him behind, the strained rope, the crowd around. Never to an impostor, the
 # stowaway or a knock: a heart that quickened for one would tell on them.
+# A fright (card #199, game/scares/scares.gd) puts the heart at a race at once, and
+# leaves it there for some seconds: the player saw it, so it tells them nothing.
 # It is not the sanity of card #25, which would change what the player perceives and
 # last the run: this is the body, now, and it is kept nowhere.
 # It sits after the walker in the carriage and at its priority, to turn the eyes once
@@ -41,6 +43,11 @@ const ROPE := 0.25
 const HELD := -0.12
 ## The crowd around the carriage: the breath and the heart.
 const SIEGE := 0.5
+## A fright: the level, for how long, and the breath held under the gasp, for two at
+## once would be two people.
+const STARTLED := 0.92
+const STARTLED_FOR := 6.0
+const GASPS_FOR := 0.8
 ## Where each sign begins, and where the breath goes from one recording to the other.
 const BREATH_FROM := 0.1
 const PANIC := Vector2(0.55, 0.8)
@@ -77,6 +84,9 @@ var _visitor := &""
 var _leaving := 0.0
 # The seconds left of the last look out.
 var _seen_left := 0.0
+# The seconds left of the last fright, and of its gasp.
+var _startled := 0.0
+var _gasping := 0.0
 var _clock := 0.0
 var _until_beat := 0.0
 var _kick := 0.0
@@ -111,7 +121,21 @@ func advance(seconds: float) -> void:
 		_leaving = Portrait.departure_seconds(Game.rules, _visitor)
 		_visitor = visitor
 	_seen_left = LINGER if _looks_out() else maxf(_seen_left - seconds, 0.0)
-	follow(fear(), visitor != &"" or _leaving > 0.0, seconds)
+	_gasping = maxf(_gasping - seconds, 0.0)
+	_startled = maxf(_startled - seconds, 0.0)
+	follow(maxf(fear(), STARTLED if _startled > 0.0 else 0.0), at_door() or _gasping > 0.0, seconds)
+
+
+## Whether someone is at the door, or still in sight as they leave it.
+func at_door() -> bool:
+	return (Game.rules != null and Game.rules.visitor_at_door() != &"") or _leaving > 0.0
+
+
+## Something frightened the player just now.
+func startle() -> void:
+	level = maxf(level, STARTLED)
+	_startled = STARTLED_FOR
+	_gasping = GASPS_FOR
 
 
 ## How frightening it all is now, from 0 to 1.
@@ -135,10 +159,10 @@ func fear() -> float:
 	return clampf(all, 0.0, 1.0)
 
 
-func follow(wanted: float, at_door: bool, seconds: float) -> void:
+func follow(wanted: float, visited: bool, seconds: float) -> void:
 	level = move_toward(level, wanted, (RISE if wanted > level else FALL) * seconds)
 	var panic := smoothstep(PANIC.x, PANIC.y, level)
-	var breath := lerpf(BREATH_DB.x, BREATH_DB.y, _share(BREATH_FROM)) + (AT_DOOR_DB if at_door else 0.0)
+	var breath := lerpf(BREATH_DB.x, BREATH_DB.y, _share(BREATH_FROM)) + (AT_DOOR_DB if visited else 0.0)
 	var heard := level > BREATH_FROM
 	_breathe(_low, breath + linear_to_db(maxf(sqrt(1.0 - panic), 0.001)), heard and panic < 1.0, seconds)
 	_breathe(_high, breath + linear_to_db(maxf(sqrt(panic), 0.001)), heard and panic > 0.0, seconds)
@@ -173,6 +197,8 @@ func quiet() -> void:
 	_visitor = &""
 	_leaving = 0.0
 	_seen_left = 0.0
+	_startled = 0.0
+	_gasping = 0.0
 	for player: AudioStreamPlayer in [_low, _high, _heart]:
 		player.stop()
 		player.volume_db = SILENT_DB
