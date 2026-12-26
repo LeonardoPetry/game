@@ -131,6 +131,18 @@ msgstr "Something comes in through the left window."
 msgid "ui.journey.arm_right"
 msgstr "Something comes in through the right window."
 
+#. Under the sight, at the hatch forced from outside (card #200): the key is kept down.
+msgid "ui.use.hold_hatch"
+msgstr "Hold (keep it down)"
+
+#. Caption of when someone walks on the roof, on the way to the hatch (card #200). Do not say who.
+msgid "ui.journey.roof"
+msgstr "Someone is walking on the roof."
+
+#. Caption of when the hatch is forced (card #200): it teaches what to do.
+msgid "ui.journey.hatch"
+msgstr "They are forcing the hatch, up in the roof. Hold the lid down."
+
 #. Caption of when whoever was left at the door calls from outside, on the next road (card #204). The voice has no words; do not say who it is.
 msgid "ui.journey.call"
 msgstr "Someone is calling outside."

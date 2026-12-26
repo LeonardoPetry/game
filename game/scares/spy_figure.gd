@@ -37,6 +37,8 @@ var agitation := 0.0:
 		agitation = value
 ## Whether it holds a window's frame (half of the opening: WOOD) or lies on the glass.
 var framed := false
+## Hanging upside down through a hatch (game/scares/roof_walker.gd): the hands hold its rim.
+var hanging := false
 ## Where the right hand gropes, in the world, or Vector3.INF: the arm goes in through the
 ## window and grows as long as it must (card #201).
 var gropes := Vector3.INF:
@@ -251,6 +253,10 @@ func _hold(side: int, out: float) -> Transform3D:
 		palm = Vector3(out, 0.0, 0.0)
 		fingers = Vector3(0.0, 0.45, -1.0).normalized()
 		at = Vector3(out * (WOOD.x - PALM), _along[side], WRIST_OUT)
+	elif hanging:
+		palm = Vector3(out, 0.0, 0.0)
+		fingers = Vector3(0.0, 1.0, -0.35).normalized()
+		at = Vector3(out * 0.2, -0.03, 0.04)
 	return Transform3D(Basis(fingers.cross(palm), fingers, palm), at - palm * 0.12 * _lifted[side])
 
 

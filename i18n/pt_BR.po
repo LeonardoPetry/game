@@ -290,6 +290,18 @@ msgstr "Algo entra pela janela da esquerda."
 msgid "ui.journey.arm_right"
 msgstr "Algo entra pela janela da direita."
 
+#. Sob a mira, na escotilha forçada por fora (card #200): a tecla fica apertada.
+msgid "ui.use.hold_hatch"
+msgstr "Segurar (não solte)"
+
+#. Legenda de quando alguém anda no teto, a caminho da escotilha (card #200). Não dizer quem.
+msgid "ui.journey.roof"
+msgstr "Alguém anda no teto."
+
+#. Legenda de quando forçam a escotilha (card #200): ensina o que fazer.
+msgid "ui.journey.hatch"
+msgstr "Estão forçando a escotilha, no teto. Segure a tampa."
+
 #. Legenda de quando quem ficou na porta chama lá de fora, na estrada seguinte (card #204). A voz não tem palavras; não dizer quem é.
 msgid "ui.journey.call"
 msgstr "Alguém chama lá fora."
