@@ -27,6 +27,8 @@ func _second(token: StringName) -> RunRules:
 	rules = _reload(rules)
 	assert_eq(rules.graft, token)
 	assert_true(rules.submit(EnterRegion.new(REGION)))
+	# Somebody already came to the door: no road owes the first knock.
+	rules.state.facts.record(FactTypes.VISITOR_KNOCKED, 1, {"visitor": &"visitor.mother"})
 	rules.state.regions[REGION].siege_stop = &"stop.feira.mask_theater"
 	rules.state.pursuit.come(700)
 	return rules
