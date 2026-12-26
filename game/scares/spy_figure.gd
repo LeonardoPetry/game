@@ -99,7 +99,7 @@ func _build(body: BodyDef) -> void:
 	for player: AnimationPlayer in _model.find_children("*", "AnimationPlayer", true, false):
 		player.free()
 	# The bride's flowers: the hands are on the glass.
-	var held := _skeleton.find_bone("held")
+	var held := _skeleton.find_bone(SeatedRider.HELD)
 	if held >= 0:
 		_skeleton.set_bone_pose_scale(held, Vector3.ONE * 0.001)
 

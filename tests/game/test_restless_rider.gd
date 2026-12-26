@@ -66,6 +66,52 @@ func test_they_stand_until_seen_and_are_seated_again_once_unseen() -> void:
 	assert_eq((_rider().get_node("Pick") as Area3D).collision_layer, CabinWalker.USABLE)
 
 
+# The map or the dark over the screen: the bench is ahead, but nobody sees it.
+func test_a_covered_screen_sees_nobody() -> void:
+	_change(Way.STAND)
+	_walker.covered = true
+	_look_at_bench(true)
+	_live(2.0)
+	_walker.covered = false
+	_look_at_bench(false)
+	_live(RestlessRider.UNSEEN_FOR + STEP * 2.0)
+	assert_eq(_restless.doing, Doing.CHANGED)
+
+
+# As modelled, the arms are half open, and the shovel, the doll and the bouquet are
+# where the hands of who sits hold them.
+func test_on_their_feet_the_arms_are_down_and_nothing_floats() -> void:
+	for id: StringName in [A, &"visitor.mother", &"visitor.bride"]:
+		_begin([id])
+		_change(Way.STAND)
+		var bones := _restless._figure.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		for mesh: MeshInstance3D in _restless._figure.find_children("*", "MeshInstance3D", true, false):
+			assert_eq(mesh.layers & RefugeCamp.CAMP_LAYER, 0, "lit as the seated are")
+			assert_ne(mesh.layers, 0)
+		for side: String in ["L", "R"]:
+			var elbow := bones.get_bone_global_pose(bones.find_bone("forearm." + side)).origin
+			var shoulder := bones.get_bone_global_pose(bones.find_bone("upperarm." + side)).origin
+			assert_gt((shoulder - elbow).normalized().y, 0.95, "%s, %s" % [id, side])
+		for thing: String in ["leant", "held"]:
+			if bones.find_bone(thing) >= 0:
+				assert_lt(bones.get_bone_pose_scale(bones.find_bone(thing)).x, 0.01, "%s, %s" % [id, thing])
+
+
+func test_the_lantern_in_hand_stops_short_of_who_stands() -> void:
+	_change(Way.STAND)
+	var carriage := _scares.get_parent()
+	var cabin := carriage.get_node(^"Cabin") as Node3D
+	var spot := cabin.to_local(_restless._spot())
+	_walker.global_position = cabin.to_global(Vector3(spot.x, 0.0, 1.9))
+	_look_at_bench(true)
+	var wanted := cabin.to_global(Vector3(spot.x, 0.9, 3.0))
+	var kept := cabin.to_local(carriage.call(&"_in_hand_room", wanted, Vector3.ZERO) as Vector3)
+	assert_lt(kept.z, spot.z - RestlessRider.THICK)
+	_restless.quiet()
+	kept = cabin.to_local(carriage.call(&"_in_hand_room", wanted, Vector3.ZERO) as Vector3)
+	assert_gt(kept.z, spot.z - RestlessRider.THICK, "seated again, they are farther")
+
+
 func test_they_do_not_stand_on_top_of_the_player() -> void:
 	_send(Way.STAND)
 	_walker.global_position = _restless._spot() + Vector3(0.0, 0.0, -0.6)
@@ -129,6 +175,7 @@ func test_whoever_leaves_takes_it_with_them() -> void:
 	Game.state_changed.emit()
 	_restless.advance(STEP, true)
 	assert_null(_restless._figure)
+	assert_eq(_riders.on_feet, &"")
 
 
 # A human and an impostor do the same (docs/brainstorm.md).
@@ -175,6 +222,53 @@ func test_the_director_sends_it_and_the_next_one_waits() -> void:
 	assert_eq(_scares._last, Scares.RIDER)
 	assert_almost_eq(_scares.rest, Scares.REST, 1.5)
 	assert_false(_scares._breath.playing, "no breath is caught at what was not seen")
+
+
+# Two frights at once spend each other.
+func test_nothing_else_comes_while_they_were_not_found() -> void:
+	_change(Way.STAND)
+	_scares.rest = 0.0
+	_scares.planned = Scares.WINDOW
+	_scares._when = 0.0
+	_scares.advance(STEP)
+	assert_eq(_scares.window.doing, WindowSpy.Doing.NOTHING)
+	_scares._road = _scares._lens_road
+	_scares.view.periscope_up = true
+	_scares.advance(STEP)
+	assert_eq(_scares.lens.doing, LensFace.Doing.NOTHING)
+	_scares.view.periscope_up = false
+	_look_at_bench(true)
+	for step: int in 6:
+		_scares.advance(STEP)
+	assert_almost_eq(_scares.rest, Scares.REST, 0.5, "the rest is counted from when they are found")
+
+
+# With both cloths down nobody can come by a window: it is not what the road has.
+func test_with_the_windows_covered_the_road_has_only_the_rider() -> void:
+	assert_true(Game.submit(CoverWindow.new()))
+	assert_true(_scares._possible().has(Scares.WINDOW), "one is open")
+	assert_true(Game.submit(CoverWindow.new(true)))
+	assert_eq(_scares._possible(), [Scares.RIDER] as Array[StringName])
+
+
+func test_someone_at_the_door_puts_it_off() -> void:
+	_scares.nerves.advance(STEP)
+	_look_at_bench(false)
+	_send(Way.STAND)
+	Game.rules.state.next_knock = Game.rules.state.time_of_day + 1
+	Game.submit(PassTime.new(2))
+	assert_ne(Game.rules.visitor_at_door(), &"")
+	for step: int in 30:
+		_scares.advance(STEP)
+	assert_eq(_restless.doing, Doing.WAITING)
+
+
+func test_a_road_s_end_undoes_what_nobody_saw() -> void:
+	_change(Way.STAND)
+	Game.submit(PassTime.new(Game.rules.state.road_left))
+	_scares.advance(STEP)
+	assert_eq(_restless.doing, Doing.NOTHING)
+	assert_true(_rider().visible)
 
 
 func test_the_road_s_end_calls_off_what_has_not_happened() -> void:

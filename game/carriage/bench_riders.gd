@@ -44,6 +44,9 @@ const ROAD_AT := Vector3(0.0, 1.1, -1.0)
 @export var seats: Node3D
 @export var walker: CabinWalker
 
+## Who has a seat but is on their feet before it now, or none (card #202).
+var on_feet := &""
+
 # Who has a seat, and the one of each; the riders already on theirs; and the
 # seconds left of the way in of those who are not.
 var _seats: Dictionary[StringName, Area3D] = {}
@@ -97,6 +100,11 @@ func places() -> Array[float]:
 	for visitor_id: StringName in _riders:
 		at.append(_seats[visitor_id].position.x)
 	return at
+
+
+## Whether whoever has the seat at this x stands before it.
+func stands_at(place: float) -> bool:
+	return _seats.has(on_feet) and _seats[on_feet].position.x == place
 
 
 ## The seat this visitor has, also before they are seen on it, or null.

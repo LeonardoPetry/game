@@ -12,6 +12,8 @@ extends Node3D
 
 ## They are not as the player left them, just now.
 signal changed
+## The player has found them so.
+signal found
 
 enum Doing { NOTHING, WAITING, CHANGED }
 enum Way { STARE, SEAT, STAND }
@@ -79,16 +81,19 @@ func advance(delta: float, allowed: bool) -> void:
 		return
 	if way == Way.STARE:
 		rider.watched = _walker.eyes.global_position
-	if sees:
+	# Behind the map, or anything else over the screen, the bench is not seen.
+	if sees and not _walker.covered:
+		if _seen < SEEN_FOR and _seen + delta >= SEEN_FOR:
+			found.emit()
 		_seen += delta
 	if _seen >= SEEN_FOR and _unseen >= UNSEEN_FOR:
 		quiet()
 
 
-## Not to happen after all, if it has not yet.
+## Not to happen after all, if the player has seen none of it.
 func call_off() -> void:
-	if doing == Doing.WAITING:
-		doing = Doing.NOTHING
+	if doing == Doing.WAITING or doing == Doing.CHANGED and _seen == 0.0 and not in_view():
+		quiet()
 
 
 ## Back on the bench as if nothing had been.
@@ -98,6 +103,7 @@ func quiet() -> void:
 	if _figure != null:
 		_figure.queue_free()
 		_figure = null
+		_riders.on_feet = &""
 	var rider := _riders.rider_of(_who)
 	if was != Doing.CHANGED or rider == null:
 		return
@@ -140,28 +146,26 @@ func _spot() -> Vector3:
 	return _riders.seat_of(_who).global_transform * BEFORE_SEAT
 
 
-# The model as it is made, on its feet, the arms let down.
+# As the crowd's bodies stand, the arms let down. What their hands hold when seated is
+# put away too, or it would hang in the air where the lap was.
 func _stand(rider: SeatedRider) -> void:
-	var body := BenchRiders.body_of(_who)
-	_figure = body.model.instantiate() as Node3D
+	_figure = Crowd.body_in(BenchRiders.body_of(_who), StandardMaterial3D.new(), Color.WHITE)
 	add_child(_figure)
 	_figure.global_position = _spot()
 	var to := _walker.global_position - _figure.global_position
 	_figure.global_rotation = Vector3(0.0, atan2(-to.x, -to.z), 0.0)
-	var paint := StandardMaterial3D.new()
-	paint.albedo_texture = body.albedo
-	paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint.roughness = 0.85
-	var skeleton := _figure.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	for mesh: MeshInstance3D in _figure.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = paint
-		var cover := WorldView.cover_accent(mesh)
-		cover.skin = mesh.skin
-		cover.skeleton = cover.get_path_to(skeleton)
 	for player: AnimationPlayer in _figure.find_children("*", "AnimationPlayer", true, false):
 		player.free()
+	# Lit as the seated are: the camp's lights would add to the lantern's.
+	for mesh: MeshInstance3D in _figure.find_children("*", "MeshInstance3D", true, false):
+		mesh.layers &= ~RefugeCamp.CAMP_LAYER
+	Crowd.pose_arms(_figure, 0)
+	var bones := _figure.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var held := bones.find_bone(SeatedRider.HELD)
+	if held >= 0:
+		bones.set_bone_pose_scale(held, Vector3.ONE * 0.001)
 	_figure.add_child(_solid())
+	_riders.on_feet = _who
 	_be_there(rider, false)
 
 

@@ -77,6 +77,7 @@ func _ready() -> void:
 	restless = RestlessRider.new(riders, walker)
 	add_child(restless)
 	restless.changed.connect(_on_changed)
+	restless.found.connect(func() -> void: rest = REST)
 	window.came.connect(_on_came)
 	window.seen.connect(frighten)
 	window.tapped.connect(_on_tapped)
@@ -97,7 +98,8 @@ func advance(seconds: float) -> void:
 	rest = maxf(rest - seconds, 0.0)
 	var allowed := _allowed()
 	_follow_the_road()
-	if planned != NONE and allowed and rest <= 0.0 and _rules.road_progress() >= _when:
+	var free := rest <= 0.0 and restless.doing != RestlessRider.Doing.CHANGED
+	if planned != NONE and allowed and free and _rules.road_progress() >= _when:
 		if planned == WINDOW:
 			window.send(_someone_outside())
 		else:
@@ -178,7 +180,7 @@ func _watch_the_lens(allowed: bool) -> void:
 		lens.quiet()
 		return
 	# Unlit, the eyepiece is black: the breath would be caught at nothing.
-	if _lens_spent or rest > 0.0 or _road < _lens_road or not _rules.search_sees(StopView.PERISCOPE):
+	if _lens_spent or rest > 0.0 or restless.doing == RestlessRider.Doing.CHANGED or _road < _lens_road or not _rules.search_sees(StopView.PERISCOPE):
 		return
 	lens.meet(_someone_outside(), view.get_viewport().get_camera_3d())
 
@@ -186,7 +188,7 @@ func _watch_the_lens(allowed: bool) -> void:
 # What there is someone for, on this road.
 func _possible() -> Array[StringName]:
 	var can: Array[StringName] = []
-	if _someone_outside() != NONE:
+	if _someone_outside() != NONE and not (_rules.window_covered() and _rules.left_window_covered()):
 		can.append(WINDOW)
 	if not restless.able().is_empty():
 		can.append(RIDER)
@@ -231,7 +233,7 @@ func _on_came() -> void:
 	_told_of_taps = false
 
 
-# No breath is caught at it: they find it by themselves.
+# No breath is caught at it: they find it by themselves, and only then do they rest.
 func _on_changed() -> void:
 	_last = RIDER
 	rest = REST
