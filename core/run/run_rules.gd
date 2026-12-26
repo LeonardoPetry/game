@@ -648,7 +648,28 @@ func line_pages(visitor_id: StringName) -> Array[String]:
 	var pages: Array[String] = []
 	if said != null:
 		pages.assign(pages_of(said, visitor_id))
+		var again := memory_of(visitor_id)
+		if said == _content.visitor(visitor_id).greeting and again != "":
+			pages.push_front(again)
 	return pages
+
+
+## What the visitor at the door says first of the last time, when the player turned them
+## away in an earlier expedition, as a translation key; "" with nothing to remember. A
+## copy says nothing: that it does not is the clue (card #196).
+func memory_of(visitor_id: StringName) -> String:
+	var visitor: VisitorInstance = state.visitors.get(visitor_id)
+	var def := _content.visitor(visitor_id)
+	if def == null or visitor == null or visitor.place != VisitorInstance.OUTSIDE:
+		return ""
+	match _memory(visitor_id, visitor.encounter_from if visitor.encounter_from != VisitorInstance.NOT_YET else state.facts.size()):
+		&"":
+			return ""
+		LANTERN:
+			return def.again_lantern_key
+		FactTypes.VISITOR_IGNORED:
+			return def.again_ignored_key
+	return def.again_refused_key
 
 
 ## A line as this visitor says it: with the slip in its place for an impostor
@@ -2238,7 +2259,7 @@ func _abandon_crowd() -> void:
 func _call_from_crowd(visitor_id: StringName) -> bool:
 	if not (can_call_from_crowd() and crowd().has(visitor_id)):
 		return false
-	state.visitors[visitor_id].knock_again()
+	_come_back(visitor_id)
 	_record(FactTypes.VISITOR_KNOCKED, {"visitor": visitor_id})
 	return true
 
@@ -2277,12 +2298,59 @@ func _knock() -> void:
 			_perceived = true
 		return
 	var knocker := can_come[state.rngs.get_rng(RunRngs.DOOR).randi_range(0, can_come.size() - 1)]
-	state.visitors[knocker].knock_again()
+	_come_back(knocker)
 	_record(FactTypes.VISITOR_KNOCKED, {"visitor": knocker})
 	var prop := _unoffered_prop()
 	if prop != null:
 		_record(FactTypes.PROP_OFFERED, {"visitor": knocker, "stop": current_stop(), "find": prop.find.id})
 	_perceived = true
+
+
+# Someone from out in the world is at the door, by a knock, the rope or the crowd. One
+# human turned away in an earlier expedition may be copied by then (card #196): the only
+# time in a run a nature changes, and never of one aboard. The copy knows nothing of
+# before: its patience is whole and it says none of what the player did (memory_of). It
+# shows as many tells as any impostor. Drawn from a generator of its own (section 6).
+func _come_back(visitor_id: StringName) -> void:
+	var visitor: VisitorInstance = state.visitors[visitor_id]
+	var balance := _content.balance()
+	if visitor.nature == VisitorInstance.HUMAN and balance != null and state.facts.count(FactTypes.VISITOR_COPIED) == 0 \
+			and _memory(visitor_id, state.facts.size()) != &"":
+		var rng := state.rngs.get_rng(RunRngs.COPY)
+		var roll := rng.randf()
+		var tells := draw_tells(balance, rng)
+		if chance_holds(roll, balance.copied_chance):
+			visitor.nature = VisitorInstance.IMPOSTOR
+			visitor.tells = tells
+			visitor.patience_spent = 0
+			visitor.worn_steps = 0
+			_record(FactTypes.VISITOR_COPIED, {"visitor": visitor_id})
+	visitor.knock_again()
+
+
+# How the player turned this visitor away the last time, if it was in an earlier
+# expedition and it was still them: seen in the facts before this one. &"" otherwise.
+func _memory(visitor_id: StringName, before: int) -> StringName:
+	var entries := state.facts.entries()
+	var left := false
+	var how := &""
+	for i: int in range(before - 1, -1, -1):
+		var fact: Fact = entries[i]
+		left = left or fact.type == FactTypes.REGION_ENTERED
+		if fact.args.get("visitor") != visitor_id:
+			continue
+		if how != &"":
+			if ENCOUNTER_ENDS.has(fact.type):
+				return how
+			if fact.type == FactTypes.INVESTIGATED and fact.args["action"] == LANTERN:
+				return LANTERN
+		elif fact.type == FactTypes.VISITOR_COPIED:
+			return &""
+		elif ENCOUNTER_ENDS.has(fact.type):
+			if not left or not TURNED_AWAY.has(fact.type):
+				return &""
+			how = fact.type
+	return how
 
 
 # Who is out in the world and was not turned away in this expedition.
@@ -2504,7 +2572,7 @@ func _follow_rope(stop_id: StringName) -> bool:
 	if outside.is_empty():
 		return false
 	var id := outside[state.rngs.get_rng(RunRngs.HOOK).randi_range(0, outside.size() - 1)]
-	state.visitors[id].knock_again()
+	_come_back(id)
 	state.next_knock = RunState.NO_KNOCK
 	_record(FactTypes.ROPE_FOLLOWED, {"stop": stop_id, "visitor": id})
 	return true

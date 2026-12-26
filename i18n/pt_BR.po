@@ -1699,3 +1699,69 @@ msgstr "Pedir para vigiar a estrada"
 #. Mira em quem já vigia a estrada (card #162).
 msgid "ui.use.dismiss_lookout"
 msgstr "Dispensar da vigia"
+
+#. Quem foi recusado numa expedição e bate de novo na seguinte (card #196): a primeira
+#. coisa que diz, pelo que o jogador fez: ergueu a lanterna (lantern), deixou de fora
+#. (refused) ou fingiu que não havia ninguém (ignored). Quem foi copiado não diz nenhuma.
+msgid "line.mother.again.lantern"
+msgstr "Da outra vez você ergueu a luz no rosto dele. Hoje não."
+
+msgid "line.mother.again.refused"
+msgstr "Da outra vez você não abriu. Ele ainda está com frio."
+
+msgid "line.mother.again.ignored"
+msgstr "Da outra vez eu bati baixo. Você ouviu e não respondeu."
+
+msgid "line.lamplighter.again.lantern"
+msgstr "Da outra vez você ergueu essa lanterna. O pavio está torto."
+
+msgid "line.lamplighter.again.refused"
+msgstr "Da outra vez fiquei no escuro. Por sua causa."
+
+msgid "line.lamplighter.again.ignored"
+msgstr "Da outra vez ninguém respondeu. Eu ouvi você aí dentro."
+
+msgid "line.bride.again.lantern"
+msgstr "Você já ergueu a luz pra mim. Não era ele."
+
+msgid "line.bride.again.refused"
+msgstr "Já bati aqui. Fiquei na estrada."
+
+msgid "line.bride.again.ignored"
+msgstr "Já bati aqui. Ninguém veio. Eu esperei."
+
+msgid "line.masked_boy.again.lantern"
+msgstr "Da outra vez você pôs a luz na minha máscara. Não faz de novo."
+
+msgid "line.masked_boy.again.refused"
+msgstr "É a mesma porta. Da outra vez eu fiquei de fora."
+
+msgid "line.masked_boy.again.ignored"
+msgstr "Da outra vez você fingiu que não tinha ninguém."
+
+msgid "line.courier.again.lantern"
+msgstr "Já estive aqui. Você ergueu a luz e nem olhou a carta."
+
+msgid "line.courier.again.refused"
+msgstr "Já estive aqui. A carta voltou comigo."
+
+msgid "line.courier.again.ignored"
+msgstr "Já estive aqui. Bati, e ninguém atendeu."
+
+msgid "line.ticket_seller.again.lantern"
+msgstr "Já nos vimos. Você me pôs a luz no rosto, como a um ladrão."
+
+msgid "line.ticket_seller.again.refused"
+msgstr "Já nos vimos. Você me deixou do lado de fora."
+
+msgid "line.ticket_seller.again.ignored"
+msgstr "Já estive nesta porta. Ninguém teve a gentileza de responder."
+
+msgid "line.gravedigger.again.lantern"
+msgstr "Você já me olhou com essa luz. Continuo de pé."
+
+msgid "line.gravedigger.again.refused"
+msgstr "Já bati aqui. Fiquei do lado de fora."
+
+msgid "line.gravedigger.again.ignored"
+msgstr "Já bati aqui. Ninguém respondeu. Tinha gente."

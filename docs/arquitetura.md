@@ -118,6 +118,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Desde o card #50, o gerador da noite (`RunRngs.NIGHT`, depois do clandestino) sorteia quem cada impostor leva na última noite, na ordem dos ids deles.
 - Desde o card #157, o gerador do Apresentador (`RunRngs.RINGMASTER`, depois da noite) sorteia quanto ele demora a aparecer e quanto dura cada trégua.
 - Desde o card #162, o gerador da vigia (`RunRngs.LOOKOUT`, depois do Apresentador) sorteia cada olhada: se sai errada e se sai atrasada, sempre os dois números, e quando vem a seguinte. A natureza só entra na comparação com a chance, então humano e impostor tiram os mesmos números, no mesmo ritmo.
+- Desde o card #196, o gerador das cópias (`RunRngs.COPY`, depois da vigia) sorteia se um humano recusado volta copiado numa expedição seguinte, e os sinais da cópia. É a única vez em que a natureza muda numa run, no máximo uma por run, e fica no fato `visitor_copied`, que nenhuma tela mostra. A memória de quem volta (`RunRules.memory_of`) é lida dos fatos, e a cópia não a tem.
 - O estado de cada gerador (`RandomNumberGenerator.state`) vai no save.
 - Aleatoriedade só de enfeite (variação de tom de um rangido, gotas de chuva) usa um gerador próprio da tela, que **nunca** afeta regra e não é salvo.
 
