@@ -94,6 +94,26 @@ func test_whoever_rides_inside_is_accused() -> void:
 	assert_eq(rules.accused_by(HUMAN), &"", "accuses themself")
 
 
+# Card #196: one who means it goes for the human; one who does not know accuses as a human
+# would, the first on the bench.
+func test_the_impostor_who_does_not_know_does_not_hunt_the_human() -> void:
+	var human := ContentFixture.visitor(&"visitor.z", 0.0)
+	var other := ContentFixture.visitor(&"visitor.m", 1.0)
+	for def: VisitorDef in [human, other]:
+		var quirk := ContentFixture.tell(StringName("tell.of_%s" % String(def.id).get_extension()), [])
+		quirk.told_key = "told.%s" % def.id
+		def.quirks = [quirk] as Array[TellDef]
+	var content := ContentFixture.db([human, other, ContentFixture.visitor(&"visitor.a", 1.0)])
+	var rules := RunRules.start(content, 7)
+	for def: VisitorDef in [human, other]:
+		rules.state.visitors[def.id].place = VisitorInstance.INSIDE
+		rules._record(FactTypes.DOOR_OPENED, {"visitor": def.id})
+	rules.state.visitors[&"visitor.a"].place = VisitorInstance.OUTSIDE
+	assert_eq(rules.accused_by(&"visitor.a"), &"visitor.z")
+	rules._record(FactTypes.IMPOSTOR_UNAWARE, {"visitor": &"visitor.a"})
+	assert_eq(rules.accused_by(&"visitor.a"), &"visitor.m")
+
+
 # REGRESSÃO — review of #160: the Apresentador took the accused in the middle of the
 # talk, and the visitor went on about somebody else, or about nobody.
 func test_the_accused_stays_the_same_when_he_takes_them_in_the_talk() -> void:

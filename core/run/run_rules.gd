@@ -540,6 +540,7 @@ func ending() -> StringName:
 ## each one the carriage took in, [id, fate], where the fate is the type of the
 ## fact that took them, or &"" for one still at the fire. First the impostors who
 ## were at the fire, each followed by whom they took; then who stayed; then who
+## was sent off before the night (NIGHT_DECIDED, card #196), with no nature told; then who
 ## was lost on the roads or to the Apresentador. It is the first time a nature is told, and only of who
 ## slept at the refuge: whether one turned away was human stays unknown.
 func morning() -> Array[Array]:
@@ -2405,8 +2406,9 @@ func _come_back(visitor_id: StringName) -> void:
 
 
 # One impostor in a run may not know they are one (card #196), and never in the first
-# expedition. They show the tells of any other, so the door stays fair, and in all the rest
-# they act as the person they take themselves for (_harmful). Never a copy: that one is
+# expedition. They show the tells of any other, so the door stays fair, and until the last
+# night they act as the person they take themselves for (_harmful); that night, if they
+# stay, they take someone as any other impostor, without meaning to. Never a copy: that one is
 # already the run's other surprise, and forgets the player.
 func _maybe_unaware(visitor: VisitorInstance) -> void:
 	var balance := _content.balance()
@@ -2422,8 +2424,10 @@ func _is_unaware(visitor_id: StringName) -> bool:
 	return state.facts.count(FactTypes.IMPOSTOR_UNAWARE, {"visitor": visitor_id}) > 0
 
 
-# An impostor who means it: forces the door, lies, does harm on the road and lets go of
-# the step in silence. One who does not know does none of it.
+# An impostor who means it: forces the door once out of patience, lies, does harm on the
+# road and lets go of the step in silence. One who does not know does none of it. Pushing
+# the door held on them is temper and not nature (VisitorDef.held_reaction): a human of
+# the same temper does it too, so it says nothing.
 func _harmful(visitor: VisitorInstance) -> bool:
 	return visitor.nature == VisitorInstance.IMPOSTOR and not _is_unaware(visitor.visitor_id)
 

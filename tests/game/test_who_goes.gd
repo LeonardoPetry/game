@@ -214,6 +214,7 @@ func test_before_the_last_night_it_asks_whether_who_asks_stays() -> void:
 	assert_null(_row(A), "nobody else is asked about")
 	assert_true(_place(B).has_focus())
 	assert_eq(_place(B).text, "ui.who_goes.stays")
+	await _wait_the_guard()
 	_place(B).pressed.emit()
 	assert_eq(Game.rules.night_choice(), DecideNight.GOES)
 	assert_eq(_place(B).text, "ui.who_goes.leaves")
@@ -227,6 +228,22 @@ func test_before_the_last_night_it_asks_whether_who_asks_stays() -> void:
 	await _wait_the_guard()
 	_set_out().pressed.emit()
 	assert_true(Game.rules.run_ended())
+
+
+# REGRESSÃO — review of #196: the box takes the focus from the plank, and the second press
+# of a quick double one fell on the row and sent them off unasked.
+func test_a_double_press_does_not_send_off_who_asks() -> void:
+	await _recruit([B])
+	Game.content.balance().expeditions = 0
+	Game.rules._record(FactTypes.IMPOSTOR_UNAWARE, {"visitor": B})
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	_set_out().pressed.emit()
+	_place(B).pressed.emit()
+	assert_eq(Game.rules.night_choice(), DecideNight.STAYS)
+	await _wait_the_guard()
+	_place(B).pressed.emit()
+	assert_eq(Game.rules.night_choice(), DecideNight.GOES)
 
 
 func test_the_last_night_asks_nothing_when_nobody_asked() -> void:

@@ -35,7 +35,12 @@ const PLACES: Array[StringName] = [ChooseTraveller.STAYS, VisitorInstance.INSIDE
 const ROWS_HEIGHT := 138.0
 const BAR_TONE := Color("#b68f75")
 
+## Seconds the night's row takes no press as the box comes up: it takes the focus, and the
+## second press of a quick double one on the plank would send them off (review of #196).
+const NIGHT_GUARD_SECONDS := 0.4
+
 var _buttons: Dictionary[StringName, Button] = {}
+var _opened_at := 0
 
 @onready var _title: Label = $List/Title
 @onready var _room: Control = $List/Room
@@ -73,6 +78,7 @@ static func _asked() -> Array[StringName]:
 
 ## Comes up with the focus on the first who can be moved.
 func open() -> void:
+	_opened_at = Time.get_ticks_msec()
 	show()
 	_refresh()
 	for button: Button in _buttons.values():
@@ -154,6 +160,8 @@ func _add_row(visitor_id: StringName) -> void:
 # Asked at the press, not kept from the refresh: the core may have moved on.
 func _on_pressed(visitor_id: StringName) -> void:
 	if Game.rules != null and Game.rules.who_asks() == visitor_id:
+		if Time.get_ticks_msec() - _opened_at < NIGHT_GUARD_SECONDS * 1000.0:
+			return
 		var stays := Game.rules.night_choice() == DecideNight.STAYS
 		Game.submit(DecideNight.new(visitor_id, DecideNight.GOES if stays else DecideNight.STAYS))
 		return
