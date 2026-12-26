@@ -8,10 +8,10 @@
 # The hatch's model is one piece and the roof has no hole: the lid is cut from the mesh
 # here, and a black sheet over it hides what rises past it and the body of whoever
 # hangs in (game/scares/spy_figure.gd).
-# Under the map it all waits, or the player would lose with the hatch out of sight, or
-# escape it with a key. The interact key is polled: it is held, and not pressed.
-# Left out on purpose: at a stop, where the hatch is the hook's; and who it is, which
-# would be a clue about the stowaway of card #99, who never comes in.
+# It goes on under the map, as the road does: waiting there, the player would be rid of
+# it for free. The interact key is polled: it is held, and not pressed.
+# Left out on purpose: at a stop, where the hatch is the hook's; and the stowaway of
+# card #99, whose steps up there are a clue (game/scares/scares.gd).
 class_name RoofWalker
 extends Node3D
 
@@ -28,6 +28,9 @@ enum Doing { NOTHING, WALKING, SHOVING, HANGING, LEAVING }
 ## The hatch's middle and half of its lid, in the cabin's space.
 const HATCH := Vector3(0.55, 1.89, 0.2)
 const LID := 0.228
+## Up to where the model is the lid's: the planks end at 0.223 and the inner faces of the
+## frame begin at 0.225.
+const CUT := 0.224
 const NIGHT_AT := -0.008
 ## Where they come from, over the bench, and where they stop for a moment.
 const FROM := Vector3(-0.35, 1.93, 3.3)
@@ -126,12 +129,7 @@ func send(visitor_id: StringName) -> void:
 	withstood = 0
 	_told = false
 	doing = Doing.WALKING
-	_night.visible = true
 	walked.emit()
-
-
-func busy() -> bool:
-	return doing != Doing.NOTHING
 
 
 ## Whether the lid can be held down now.
@@ -145,22 +143,19 @@ func quiet() -> void:
 	doing = Doing.NOTHING
 	open = 0.0
 	held = false
-	_night.visible = false
 	_set_lid()
 
 
 ## Nothing more here for whoever is up there: the lid falls and they walk away. A face
 ## already in goes as it was going, for it is in sight.
 func send_off() -> void:
-	if doing == Doing.WALKING or doing == Doing.SHOVING:
+	if doing in [Doing.WALKING, Doing.SHOVING]:
 		doing = Doing.LEAVING
 		_until = 0.0
 		held = false
 
 
 func advance(delta: float) -> void:
-	if _walker.covered:
-		return
 	_time += delta
 	held = wants_hands() and _hands_on_it() and Input.is_action_pressed(&"interact")
 	match doing:
@@ -263,7 +258,7 @@ func _take_the_face_away() -> void:
 
 # The sight on the lid, walking: the bench and the posts keep the hands.
 func _hands_on_it() -> bool:
-	if Game.rules.state.post != RunState.WALKING or not _walker.settled() or _walker.seated:
+	if Game.rules.state.post != RunState.WALKING or _walker.covered or not _walker.settled() or _walker.seated:
 		return false
 	var aimed := _walker.aimed()
 	return aimed != null and aimed.get_meta(&"use", &"") == RunState.POST_HATCH
@@ -276,6 +271,8 @@ func _shed_dust(at: Vector3) -> void:
 
 # Between shoves it does not lie still: someone leans on the other side.
 func _set_lid() -> void:
+	# Shut, it has nothing to hide, and the hook opens this hatch at a stop.
+	_night.visible = open > 0.0
 	var quiver := 0.012 * sin(_time * 31.0) if doing == Doing.SHOVING and open > 0.0 else 0.0
 	_lid.rotation.x = pow(maxf(open + quiver, 0.0), 1.8) * OPEN_ANGLE
 
@@ -292,7 +289,7 @@ func _cut(whole: MeshInstance3D) -> void:
 		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		for i: int in range(0, index.size(), 3):
 			var middle := (points[index[i]] + points[index[i + 1]] + points[index[i + 2]]) / 3.0
-			parts[int(absf(middle.x) < LID and absf(middle.z) < LID)].append_array(index.slice(i, i + 3))
+			parts[int(absf(middle.x) < CUT and absf(middle.z) < CUT)].append_array(index.slice(i, i + 3))
 		for part: int in 2:
 			if parts[part].is_empty():
 				continue

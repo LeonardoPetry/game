@@ -53,8 +53,10 @@ const LENS_ROAD := Vector2i(3, 6)
 const REST := 20.0
 const GASP := preload("res://assets/audio/scares/gasp.wav")
 const TAPS_DB := 2.0
-## A knock nearer than this would stop whoever is on the roof halfway.
-const ROOF_TAKES := 30.0
+## With less than this left of the road, whoever is on the roof would be stopped halfway:
+## the creaks, the walk and the shoves. So they come early, up to this share of it.
+const ROOF_TAKES := 24.0
+const ROOF_BY := 0.4
 ## The frame under the arm: thin, or it would pass for the stowaway's lean on the roof
 ## (card #99) or for the carriage's own creak, which is deep.
 const ARM_PITCH := 1.7
@@ -146,8 +148,10 @@ func advance(seconds: float) -> void:
 				if _rules.seconds_to_knock() > Omen.WARNS * 2.0:
 					omen.of(_send_to_the_window)
 			ROOF:
-				if _rules.seconds_to_knock() > ROOF_TAKES:
+				if _rules.road_seconds_left() >= ROOF_TAKES:
 					omen.of(_send_to_the_roof)
+				else:
+					planned = NONE
 			RIDER:
 				restless.send(_rng_of(_rules.state.run_seed, _road))
 			CALL:
@@ -158,7 +162,7 @@ func advance(seconds: float) -> void:
 	omen.feel_knock(_rules.seconds_to_knock() if _rules.state.region != &"" and not nerves.at_door() else INF)
 	omen.advance(seconds)
 	window.advance(seconds, allowed and _rules.on_road())
-	# The map only holds them; a knock, or the end of the road, sends them off.
+	# They go on under the map; a knock, or the end of the road, sends them off.
 	if not allowed and not walker.covered or not _rules.on_road():
 		roof.send_off()
 	roof.advance(seconds)
@@ -233,7 +237,7 @@ func _follow_the_road() -> void:
 	if can.all(func(kind: StringName) -> bool: return kind == _last):
 		_last = NONE
 	# Another number than the kind's, or it would say which comes.
-	_when = _rng_of(_rules.state.run_seed, -_road).randf_range(WHEN.x, WHEN.y)
+	_when = _rng_of(_rules.state.run_seed, -_road).randf_range(WHEN.x, ROOF_BY if planned == ROOF else WHEN.y)
 
 
 # The lens is raised at a stop, whoever may be on the roof: once a run.
@@ -379,8 +383,9 @@ func _on_reached_in(left: bool, at: Vector3) -> void:
 	reached_in.emit(left)
 
 
-# From the window or the hatch. The only thing a scare does to the run, and by the command the player has for it: they
-# may light it again (WindowSpy.light_to_take), and the save and the rules see no more than that.
+# From the window or the hatch. The only thing a scare does to the run, and by the
+# command the player has for it: they may light it again (WindowSpy.light_to_take), and
+# the save and the rules see no more than that.
 func _on_light_found() -> void:
 	frighten()
 	if WindowSpy.light_to_take():
