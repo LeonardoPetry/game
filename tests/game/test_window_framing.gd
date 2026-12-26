@@ -174,7 +174,7 @@ func test_the_window_s_post_shows_what_hangs_on_the_stops_in_3d() -> void:
 	var checked := 0
 	for stop: StopDef in _stops():
 		for entry: StopFindDef in stop.finds:
-			var from_here := entry.trade != null or entry.revealed_by.any(func(action: InvestigationDef) -> bool: return action.id == LANTERN)
+			var from_here := entry.trade != null or entry.shown_by_lightning or entry.revealed_by.any(func(action: InvestigationDef) -> bool: return action.id == LANTERN)
 			if stop.model == null or not from_here or entry.turns_in_the_dark:
 				continue
 			checked += 1
