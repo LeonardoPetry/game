@@ -123,6 +123,14 @@ msgstr "{who}. That is who he took."
 msgid "ui.journey.paper"
 msgstr "The wind drags a sheet of paper, outside."
 
+#. Caption of when somebody spies unseen by the left window and taps on its frame (card #199). Does not say it is somebody.
+msgid "ui.journey.taps_left"
+msgstr "Fingers tap on the frame of the left window."
+
+#. The same, at the right window (card #199).
+msgid "ui.journey.taps_right"
+msgstr "Fingers tap on the frame of the right window."
+
 #. Caption of the noise of whoever climbed onto the roof unseen (card #99), until there is sound (#38). Does not say somebody is there.
 msgid "ui.journey.noise_steps"
 msgstr "Steps on the roof."

@@ -1,0 +1,205 @@
+# When the player is frightened by what does them no harm (card #207): in the trial
+# stretch (card #153) Matheus liked each scare and had too many together, so here they
+# are spread over the whole run (24/12). At most one a road, never the same one twice
+# running, whole roads with nothing, and a little more often as the run goes on.
+# The numbers are a Proposta until both have played a run with them.
+# Only the screen's (docs/arquitetura.md, section 12): no rule asks for it, it is not in
+# the save, and it draws from no generator of the run. What each road has comes from the
+# seed and the number of the road, so the same run frightens at the same places.
+# Whoever spies is the last one the player turned away (card #199) or, with nobody
+# turned away yet, someone still out there. Never the Apresentador, whom a look holds.
+# It is the same for a human and an impostor, and never while someone is at the door:
+# it would pass for a clue about them.
+# The only sound of a fright is the player's own breath: a scream and strings were
+# tried, and were not of this game (Matheus, 24/12). It stays in their body for some
+# seconds (game/sound/nerves.gd).
+# Left out on purpose: the scares that ask something of the player (cards #200 and
+# #201), and sanity (card #25).
+class_name Scares
+extends Node3D
+
+## Fingers tap on the frame of a window, for the first time this visit.
+signal tapped(left: bool)
+
+const NONE := &""
+const WINDOW := &"window"
+## What a road may have. The next ones come with their cards.
+const KINDS: Array[StringName] = [WINDOW]
+## The chance of a road having one, at the beginning and after so many roads.
+const CHANCE := Vector2(0.45, 0.75)
+const GROWS_OVER := 10.0
+## The first road is the first knock's (card #134).
+const FIRST_ROAD := 2
+## Where on the road it comes, as a share of it.
+const WHEN := Vector2(0.25, 0.6)
+## The face at the lens comes once a run, no sooner than one of these roads.
+const LENS_ROAD := Vector2i(3, 6)
+## After a fright, so many seconds without another: two in a row spend each other.
+const REST := 20.0
+const GASP := preload("res://assets/audio/scares/gasp.wav")
+const TAPS_DB := 2.0
+
+@export var walker: CabinWalker
+@export var view: StopView
+@export var sounds: GameSounds
+@export var nerves: Nerves
+
+## Seconds left before another may come.
+var rest := 0.0
+## What this road has and has not had yet.
+var planned := NONE
+var window: WindowSpy
+var lens := LensFace.new()
+
+var _rules: RunRules
+var _road := 0
+var _riding := false
+var _when := 0.0
+var _last := NONE
+var _lens_road := 0
+var _lens_spent := false
+var _told_of_taps := false
+var _breath := AudioStreamPlayer.new()
+
+
+func _ready() -> void:
+	_breath.name = "Breath"
+	_breath.bus = &"Interior"
+	_breath.stream = GASP
+	add_child(_breath)
+	window = WindowSpy.new(walker)
+	add_child(window)
+	add_child(lens)
+	window.came.connect(func() -> void: _last = WINDOW)
+	window.seen.connect(frighten)
+	window.tapped.connect(_on_tapped)
+	lens.seen.connect(frighten)
+
+
+func _process(delta: float) -> void:
+	advance(delta)
+
+
+## Moves it all on by this many seconds. Public for the tests, which drive time by hand.
+func advance(seconds: float) -> void:
+	if Game.rules != _rules:
+		_meet_run()
+	if _rules == null or _rules.run_ended():
+		quiet()
+		return
+	rest = maxf(rest - seconds, 0.0)
+	var allowed := _allowed()
+	_follow_the_road()
+	if planned == WINDOW and allowed and rest <= 0.0 and _rules.road_progress() >= _when:
+		planned = NONE
+		_told_of_taps = false
+		window.send(_someone_outside())
+	window.advance(seconds, allowed and _rules.on_road())
+	_watch_the_lens(allowed)
+	lens.advance(seconds)
+
+
+## Nothing on its way, and nobody anywhere.
+func quiet() -> void:
+	planned = NONE
+	window.quiet()
+	lens.quiet()
+
+
+## What this road of the run has, from 1, after the last one that came.
+static func kind_on(run_seed: int, road: int, last: StringName, kinds := KINDS) -> StringName:
+	var rng := _rng_of(run_seed, road)
+	var chance := lerpf(CHANCE.x, CHANCE.y, minf(road / GROWS_OVER, 1.0))
+	var comes := rng.randf() < chance
+	var fresh := kinds.filter(func(kind: StringName) -> bool: return kind != last)
+	if road < FIRST_ROAD or not comes or fresh.is_empty():
+		return NONE
+	return fresh[rng.randi() % fresh.size()]
+
+
+## The sight, the breath caught at it, and what it leaves in the body.
+func frighten() -> void:
+	rest = REST
+	_breath.play()
+	nerves.startle()
+
+
+func _meet_run() -> void:
+	_rules = Game.rules
+	quiet()
+	rest = 0.0
+	_road = 0
+	_riding = false
+	_last = NONE
+	_lens_spent = false
+	if _rules != null:
+		# Whatever a run picked up on the road had there is behind it.
+		_road = _roads()
+		_riding = _rules.on_road()
+		_lens_road = _rng_of(_rules.state.run_seed, 0).randi_range(LENS_ROAD.x, LENS_ROAD.y)
+
+
+# A road begins, or ends with whoever nobody saw.
+func _follow_the_road() -> void:
+	if not _rules.on_road():
+		_riding = false
+		planned = NONE
+		if window.doing != WindowSpy.Doing.LEAVING:
+			window.quiet()
+		return
+	if _riding:
+		return
+	_riding = true
+	_road = _roads()
+	planned = kind_on(_rules.state.run_seed, _road, _last)
+	# Another number than the kind's, or it would say which comes.
+	_when = _rng_of(_rules.state.run_seed, -_road).randf_range(WHEN.x, WHEN.y)
+
+
+# The lens is raised at a stop, whoever may be on the roof: once a run.
+func _watch_the_lens(allowed: bool) -> void:
+	if not view.periscope_up or not allowed:
+		lens.quiet()
+		return
+	if _lens_spent or rest > 0.0 or _road < _lens_road:
+		return
+	_lens_spent = true
+	lens.meet(_someone_outside(), view.get_viewport().get_camera_3d())
+
+
+# Nobody at the door or leaving it, no crowd, no scene, and the player's eyes on the cabin.
+func _allowed() -> bool:
+	return _rules.state.region != &"" and not nerves.at_door() and not _rules.siege_active() and not _rules.ringmaster_waits() and not walker.covered
+
+
+func _someone_outside() -> StringName:
+	var facts := _rules.state.facts.entries()
+	for index: int in range(facts.size() - 1, -1, -1):
+		if RunRules.TURNED_AWAY.has(facts[index].type):
+			var turned := StringName(facts[index].args["visitor"])
+			if _is_outside(turned):
+				return turned
+	var strangers := _rules.state.visitors.keys().filter(_is_outside)
+	strangers.sort()
+	return strangers[_rng_of(_rules.state.run_seed, _road).randi() % strangers.size()] if not strangers.is_empty() else NONE
+
+
+func _is_outside(visitor_id: StringName) -> bool:
+	return _rules.state.visitors[visitor_id].place == VisitorInstance.AWAY and BenchRiders.body_of(visitor_id) != null
+
+
+func _roads() -> int:
+	return _rules.state.facts.count(FactTypes.ROAD_TAKEN)
+
+
+static func _rng_of(run_seed: int, road: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([&"scares", run_seed, road])
+	return rng
+
+
+func _on_tapped(left: bool, at: Vector3) -> void:
+	sounds.play(GameSounds.SIEGE_HAND, at, TAPS_DB)
+	if not _told_of_taps:
+		_told_of_taps = true
+		tapped.emit(left)
