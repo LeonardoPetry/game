@@ -38,7 +38,7 @@ height = 7.0
 script = ExtResource("3_entry")
 find = ExtResource("find_lamp_oil")
 at = Vector2i(196, 232)
-model_at = Vector2(-2.7, 0.55)
+model_at = Vector2(-2.7, 0.24)
 chance = 1.0
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope")])
 in_plain_sight = true
@@ -47,7 +47,7 @@ in_plain_sight = true
 script = ExtResource("3_entry")
 find = ExtResource("find_candles")
 at = Vector2i(330, 222)
-model_at = Vector2(0.35, 0.62)
+model_at = Vector2(-0.1, 0.23)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 
@@ -55,7 +55,7 @@ revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 script = ExtResource("3_entry")
 find = ExtResource("find_food")
 at = Vector2i(282, 236)
-model_at = Vector2(-1.2, 0.3)
+model_at = Vector2(-1.2, 0.15)
 chance = 0.6
 revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 
@@ -63,7 +63,7 @@ revealed_by = Array[ExtResource("4_action")]([ExtResource("lantern")])
 script = ExtResource("3_entry")
 find = ExtResource("find_medicine")
 at = Vector2i(306, 155)
-model_at = Vector2(3.75, 0.74)
+model_at = Vector2(3.75, 0.8)
 chance = 0.6
 shown_by_lightning = true
 
@@ -71,7 +71,7 @@ shown_by_lightning = true
 script = ExtResource("3_entry")
 find = ExtResource("find_page")
 at = Vector2i(376, 228)
-model_at = Vector2(0.2, 1.5)
+model_at = Vector2(0.38, 0.23)
 chance = 1.0
 revealed_by = Array[ExtResource("4_action")]([ExtResource("periscope"), ExtResource("lantern")])
 in_plain_sight = true
@@ -111,28 +111,28 @@ size = 1.0
 [sub_resource type="Resource" id="Resource_piece_3"]
 script = ExtResource("piece")
 model = ExtResource("model_crate")
-at = Vector2(3.6, -8.8)
+at = Vector2(3.65, -8.1)
 turn = 0.2
 size = 1.0
 
 [sub_resource type="Resource" id="Resource_piece_4"]
 script = ExtResource("piece")
 model = ExtResource("model_crate")
-at = Vector2(3.9, -9.6)
-turn = 0.9
+at = Vector2(0.45, -8.45)
+turn = 0.2
 size = 1.0
 
 [sub_resource type="Resource" id="Resource_piece_5"]
 script = ExtResource("piece")
 model = ExtResource("model_sacks")
-at = Vector2(0.95, -8.5)
+at = Vector2(1.7, -9.0)
 turn = 2.3
 size = 1.0
 
 [sub_resource type="Resource" id="Resource_piece_6"]
 script = ExtResource("piece")
 model = ExtResource("model_barrel_broken")
-at = Vector2(-0.6, -8.4)
+at = Vector2(-0.7, -8.6)
 turn = 1.4
 size = 1.0
 
@@ -160,7 +160,7 @@ size = 1.0
 [sub_resource type="Resource" id="Resource_piece_10"]
 script = ExtResource("piece")
 model = ExtResource("model_lamp_post")
-at = Vector2(4.6, -9.8)
+at = Vector2(4.2, -8.15)
 turn = 2.8
 size = 1.0
 
@@ -176,7 +176,7 @@ script = ExtResource("light")
 color = Color(1, 0.62, 0.34, 1)
 energy = 3.2
 reach = 5.0
-at = Vector3(4.1, 2.3, -9.6)
+at = Vector3(3.7, 2.3, -7.95)
 burn = 3
 
 [sub_resource type="Resource" id="Resource_light_1"]
