@@ -44,6 +44,9 @@ const ROAD_AT := Vector3(0.0, 1.1, -1.0)
 @export var seats: Node3D
 @export var walker: CabinWalker
 
+## Who has a seat but is on their feet before it now, or none (card #202).
+var on_feet := &""
+
 # Who has a seat, and the one of each; the riders already on theirs; and the
 # seconds left of the way in of those who are not.
 var _seats: Dictionary[StringName, Area3D] = {}
@@ -67,7 +70,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	for visitor_id: StringName in _coming.keys():
 		_coming[visitor_id] -= delta
-		if _coming[visitor_id] <= 0.0 and not _in_view(_seats[visitor_id]) and not _in_the_way(_seats[visitor_id]):
+		if _coming[visitor_id] <= 0.0 and not in_view(_seats[visitor_id]) and not _in_the_way(_seats[visitor_id]):
 			_seat(visitor_id)
 	for rider: SeatedRider in _riders.values():
 		rider.player_eyes = walker.eyes.global_position
@@ -99,6 +102,11 @@ func places() -> Array[float]:
 	return at
 
 
+## Whether whoever has the seat at this x stands before it.
+func stands_at(place: float) -> bool:
+	return _seats.has(on_feet) and _seats[on_feet].position.x == place
+
+
 ## The seat this visitor has, also before they are seen on it, or null.
 func seat_of(visitor_id: StringName) -> Area3D:
 	return _seats.get(visitor_id)
@@ -107,6 +115,24 @@ func seat_of(visitor_id: StringName) -> Area3D:
 ## Keeps this rider on the bench until let_go, also once they no longer travel.
 func hold(visitor_id: StringName) -> void:
 	_held = visitor_id
+
+
+## Whether a scene keeps this rider.
+func holds(visitor_id: StringName) -> bool:
+	return _held != &"" and _held == visitor_id
+
+
+## Moves whoever is seen on the bench to the other seat that is free, if the player
+## neither sees it nor is in the way (card #202).
+func shift(visitor_id: StringName) -> bool:
+	var to := _free_seat()
+	if to == null or not _riders.has(visitor_id) or in_view(to) or _in_the_way(to):
+		return false
+	_seats[visitor_id].collision_layer = CabinWalker.USABLE
+	_seats[visitor_id] = to
+	to.collision_layer = 0
+	_riders[visitor_id].global_transform = to.global_transform.translated_local(HIPS)
+	return true
 
 
 ## Whoever was held follows the core again: gone, if they no longer travel.
@@ -221,7 +247,8 @@ static func body_of(visitor_id: StringName) -> BodyDef:
 	return def.body
 
 
-func _in_view(seat: Area3D) -> bool:
+## Whether the camera would see any of a rider on this seat.
+func in_view(seat: Area3D) -> bool:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return false

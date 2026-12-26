@@ -33,6 +33,8 @@ const REST_DOWN := deg_to_rad(12.0)
 ## The legs and lap, for the player not to walk into them.
 const LAP := AABB(Vector3(-0.18, 0.0, -0.55), Vector3(0.36, 0.9, 0.5))
 const WALLS := 1
+## The bone, in some bodies, of what their hands hold when seated.
+const HELD := &"held"
 
 ## Where the player's eyes are, in world space.
 var player_eyes := Vector3.ZERO

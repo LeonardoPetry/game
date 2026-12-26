@@ -669,9 +669,10 @@ script = ExtResource("187_nerves")
 eyes = NodePath("../Walker/Eyes")
 view = NodePath("../StopView")
 
-[node name="Scares" type="Node3D" parent="." node_paths=PackedStringArray("walker", "view", "sounds", "nerves")]
+[node name="Scares" type="Node3D" parent="." node_paths=PackedStringArray("walker", "view", "sounds", "nerves", "riders")]
 script = ExtResource("207_scares")
 walker = NodePath("../Walker")
 view = NodePath("../StopView")
 sounds = NodePath("../Sounds")
 nerves = NodePath("../Nerves")
+riders = NodePath("../BenchRiders")

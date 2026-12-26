@@ -1,7 +1,7 @@
 # Pictures of the scares of the run (card #207, game/scares/) as the player meets them,
 # to judge a change by eye. Run it as tools/captura/perseguicao.gd is, through
 # tools/captura/oculto.py:
-#   Godot --path <repo> -s <repo>/tools/captura/sustos.gd -- <pasta> <visitante> <janela|lente>
+#   Godot --path <repo> -s <repo>/tools/captura/sustos.gd -- <pasta> <visitante> <janela|lente|banco>
 extends SceneTree
 
 const SEED := 5
@@ -32,7 +32,7 @@ func _shot(name: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 3:
-		push_error("uso: -- <pasta> <visitante> <janela|lente>")
+		push_error("uso: -- <pasta> <visitante> <janela|lente|banco>")
 		quit(1)
 		return
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
@@ -46,6 +46,9 @@ func _run() -> void:
 	await _frames(10)
 	_main.find_child("Pause", true, false).free()
 	_game.start_run(SEED)
+	if args[2] == "banco":
+		_game.rules.state.visitors[StringName(args[1])].place = &"inside"
+		_game.submit(load("res://core/commands/choose_traveller.gd").new(StringName(args[1]), &"inside"))
 	_game.submit(load("res://core/commands/enter_region.gd").new(&"region.feira"))
 	_game.submit(load("res://core/commands/travel_road.gd").new(&"road.feira.gate_mask_theater"))
 	_game.rules.state.next_knock = -1
@@ -58,6 +61,8 @@ func _run() -> void:
 	await _frames(60)
 	if args[2] == "janela":
 		await _at_the_window(StringName(args[1]))
+	elif args[2] == "banco":
+		await _on_the_bench()
 	else:
 		await _at_the_lens(StringName(args[1]))
 	quit(0)
@@ -90,3 +95,21 @@ func _at_the_lens(who: StringName) -> void:
 			_scares.lens.advance(1.0 / 60.0)
 			await process_frame
 		await _shot("%d" % index)
+
+
+# Each way they may be found: as they were, staring, at the other end, on their feet.
+func _on_the_bench() -> void:
+	for index: int in 4:
+		_walker.angles = Vector2(0.0, 0.0)
+		await _frames(4)
+		if index > 0:
+			_scares.restless.send(RandomNumberGenerator.new())
+			_scares.restless.way = index - 1
+			for step: int in 20:
+				_scares.restless.advance(0.1, true)
+		_walker.angles = Vector2(-0.15, PI)
+		for frame: int in 60:
+			_scares.restless.advance(0.0, true)
+			await process_frame
+		await _shot("%d" % index)
+		_scares.restless.quiet()

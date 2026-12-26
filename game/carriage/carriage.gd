@@ -201,6 +201,8 @@ const RIDER_KNEES := 2.84
 const RIDER_LAP := Vector2(0.6, 0.9)
 ## From how far to the side of them the player is beside them and not in front.
 const RIDER_BESIDE := Vector2(0.18, 0.42)
+## Where it stops before whoever is on their feet (card #202), at any height.
+const RIDER_STANDS := 2.45
 const SEAT_NEAR := 2.92
 const SEAT_FRONT := 3.17
 ## Pulled back by a wall farther than this, the lantern also goes down, as much
@@ -802,17 +804,17 @@ func _in_hand_room(at: Vector3, cuff: Vector3) -> Vector3:
 	place.x = clampf(place.x, -left - minf(cuff.x, 0.0), right - maxf(cuff.x, 0.0))
 	place.y = clampf(place.y, lerpf(OVER_FLOOR, OVER_SEAT, over_seat), HAND_ROOM.y)
 	for seat: float in _bench_riders.places():
-		place = _off_a_rider(place, cuff, seat)
+		place = _off_a_rider(place, cuff, seat, _bench_riders.stands_at(seat))
 	return _cabin.to_global(place)
 
 
 # The nearest place to this one clear of whoever sits at this x of the bench. The
 # player beside them has the lantern kept to their side, and one in front has it
 # kept short of them; between the two, a little of each, or it would leap.
-func _off_a_rider(place: Vector3, cuff: Vector3, seat: float) -> Vector3:
+func _off_a_rider(place: Vector3, cuff: Vector3, seat: float, standing: bool) -> Vector3:
 	var off := _cabin.to_local(_walker.eyes.global_position).x - seat
 	var way := 1.0 if off >= 0.0 else -1.0
-	var stop := lerpf(RIDER_KNEES, RIDER_CHEST, smoothstep(RIDER_LAP.x, RIDER_LAP.y, place.y))
+	var stop := RIDER_STANDS if standing else lerpf(RIDER_KNEES, RIDER_CHEST, smoothstep(RIDER_LAP.x, RIDER_LAP.y, place.y))
 	var beside := place
 	var past := maxf(stop - place.z, 0.0)
 	var side := RIDER_SIDE - past * HAND_OPENS + maxf(-cuff.x * way, 0.0)

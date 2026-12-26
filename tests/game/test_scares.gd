@@ -108,7 +108,7 @@ func test_the_plan_is_made_as_a_road_begins() -> void:
 	for time: int in 3:
 		_ride()
 		_scares.advance(STEP)
-		assert_eq(_scares.planned, Scares.kind_on(SEED, time + 1, Scares.NONE))
+		assert_eq(_scares.planned, Scares.kind_on(SEED, time + 1, Scares.NONE, [Scares.WINDOW]))
 		assert_between(_scares._when, Scares.WHEN.x, Scares.WHEN.y)
 		Game.submit(PassTime.new(Game.rules.state.road_left))
 		_quiet_outside()
