@@ -298,30 +298,26 @@ func _look_through_the_gap(visitor_id: StringName) -> void:
 	Game.submit(Investigate.new(visitor_id, DOOR_GAP))
 
 
-# Card #94: whoever the door answered goes as the answer says, in through the
-# door, up onto the step or aside out of the gap (the backdrop stands just
+# Card #94: whoever the door answered goes as the answer says, up onto the step or aside out of the gap (the backdrop stands just
 # behind them, so there is no depth to go back into), and the next portrait
 # stands where they stood.
-func test_who_is_let_in_goes_toward_the_door() -> void:
+# Card #215 (Matheus, 26/12): they came at the eyes and dissolved there (#115).
+# Now they stand still, and are gone from the doorway once the dark is whole.
+func test_who_is_let_in_stands_still_until_the_dark_takes_them() -> void:
 	Game.submit(OpenDoor.new(IMPOSTOR))
-	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) - 2.0 * FRAME)
-	assert_gt(_portrait.leave_offset().z, 0.1)
+	_step(1.0)
+	assert_eq(_portrait.leave_offset(), Vector3.ZERO, "came at the eyes")
+	assert_true(_figure().visible, "gone before the dark")
+	_portrait.leave_the_doorway()
+	assert_false(_figure().visible, "still in the doorway")
+	assert_false((_portrait.get_node("Backdrop") as MeshInstance3D).visible)
+	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR))
+	assert_true(_figure().visible, "the next one never came")
 
 
-# REGRESSÃO — review of #115: whole in the middle of the open door, whoever went
-# in vanished from one frame to the next. Who walks aside leaves the gap on foot.
-func test_who_goes_in_fades_into_the_dark_as_they_end() -> void:
-	Game.submit(OpenDoor.new(IMPOSTOR))
-	var departure := Portrait.departure_seconds(Game.rules, IMPOSTOR)
-	_step(departure - Portrait.FADE_SECONDS - 2.0 * FRAME)
-	assert_eq(float(_param(&"gone")), 0.0, "fading before the end")
-	_step(Portrait.FADE_SECONDS)
-	assert_gt(float(_param(&"gone")), 0.9, "still there as they vanish")
-	_step(4.0 * FRAME)
-	assert_eq(float(_param(&"gone")), 0.0, "the next one comes faded")
-	Game.submit(HoldDoor.new(HUMAN))
-	_step(Portrait.departure_seconds(Game.rules, HUMAN) - 2.0 * FRAME)
-	assert_eq(float(_param(&"gone")), 0.0, "who is turned away fades")
+func test_nobody_leaves_the_doorway_without_going_in() -> void:
+	_portrait.leave_the_doorway()
+	assert_true(_figure().visible)
 
 
 func test_who_climbs_goes_up_onto_the_step() -> void:
@@ -367,8 +363,6 @@ func test_who_answers_as_the_patience_ends_stands_until_it_is_read() -> void:
 	assert_gt(answer / Portrait.departure_seconds(Game.rules, IMPOSTOR), Portrait.MOVE_FROM, "too short an answer to tell")
 	_step(answer - 2.0 * FRAME)
 	assert_eq(_portrait.leave_offset(), Vector3.ZERO, "walked off in the middle of the answer")
-	_step(Portrait.departure_seconds(Game.rules, IMPOSTOR) - answer - 2.0 * FRAME)
-	assert_gt(_portrait.leave_offset().z, 0.1)
 
 
 # Holds the door against the visitor and lets them go: since card #94 every
@@ -424,7 +418,7 @@ func _figure() -> MeshInstance3D:
 
 
 # The visitor keeps the red of the refuge's fire off their face with their own
-# outline (card #97), as it breathes, and lets go of it as they dissolve.
+# outline (card #97), as it breathes, and lets go of it once they are in.
 func test_the_cover_follows_the_figure() -> void:
 	var cover := _figure().get_node("AccentCover") as MeshInstance3D
 	var material := cover.material_override as ShaderMaterial
@@ -435,6 +429,5 @@ func test_the_cover_follows_the_figure() -> void:
 	assert_eq(material.get_shader_parameter(&"rise"), _param(&"rise"))
 	assert_true(cover.visible)
 	assert_true(Game.submit(OpenDoor.new(IMPOSTOR)))
-	_portrait._process(Portrait.departure_seconds(Game.rules, IMPOSTOR) - 0.05)
-	assert_gt(float(_param(&"gone")), 0.5)
-	assert_false(cover.visible, "covers what has dissolved")
+	_portrait.leave_the_doorway()
+	assert_false(cover.is_visible_in_tree(), "covers who is no longer there")

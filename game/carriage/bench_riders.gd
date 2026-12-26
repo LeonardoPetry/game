@@ -3,10 +3,11 @@
 # taking a seat away from the player's sight. It reconciles with the core on
 # every state change (RunRules.travellers), like the step's riders, so a run
 # loaded or started anew shows what its state says.
-# Whoever has just come in is still seen going through the door
-# (game/door/portrait.gd): they take the seat at once, and appear on it when
-# that is over and nobody is looking at it, so they do not pop into view. Whom
-# the fogueira sends inside (card #97) waits only for that look.
+# Whoever has just come in takes the seat at once and appears on it in the
+# moment of dark they cross the cabin in (card #215, way_in_dark.gd). Whoever
+# missed it, with the player standing in their place, appears once the visit is
+# over and nobody is looking there, so they do not pop into view. Whom the
+# fogueira sends inside (card #97) waits only for that look.
 # One being taken (card #150, game/carriage/taken_scene.gd) is held on the bench
 # after the core no longer lists them, until the dark in which they go.
 # Whoever has the words for it can be found by the sight and asked to keep watch on
@@ -70,6 +71,13 @@ func _process(delta: float) -> void:
 			_seat(visitor_id)
 	for rider: SeatedRider in _riders.values():
 		rider.player_eyes = walker.eyes.global_position
+
+
+## The dark is whole: whoever is on the way in is on the bench when it lifts.
+func sit_down() -> void:
+	for visitor_id: StringName in _coming.keys():
+		if not _in_the_way(_seats[visitor_id]):
+			_seat(visitor_id)
 
 
 ## Who is seen on the bench.

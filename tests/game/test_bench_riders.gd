@@ -72,6 +72,23 @@ func test_whoever_goes_in_takes_a_seat_after_their_way_through_the_door() -> voi
 	assert_eq(_riders.shown(), [A])
 
 
+# Card #215: when the light is back they are already there, looked at or not.
+func test_whoever_goes_in_is_on_the_bench_as_the_dark_lifts() -> void:
+	_let_in(A)
+	_walker.angles = Vector2(-0.2, PI)
+	_walker.place_eyes(0.0)
+	(_carriage.get_node("WayInDark") as WayInDark)._process(WayInDark.CLOSES)
+	assert_eq(_riders.shown(), [A])
+
+
+func test_nobody_sits_down_in_the_dark_over_the_player() -> void:
+	_let_in(A)
+	_walker.global_position = _riders.seat_of(A).global_position + Vector3(0.0, 0.0, 3.0)
+	(_carriage.get_node("WayInDark") as WayInDark)._process(WayInDark.CLOSES)
+	assert_eq(_riders.shown(), [])
+
+
+# Out of the dark, for whoever missed it.
 func test_nobody_appears_on_the_bench_under_the_players_eyes() -> void:
 	_let_in(A)
 	_walker.angles = Vector2(-0.2, PI)

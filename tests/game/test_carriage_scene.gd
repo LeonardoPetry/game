@@ -263,15 +263,14 @@ func test_the_main_scene_tells_the_cabin_of_the_contest() -> void:
 	assert_true(door.is_connected(&"contest_changed", Callable(carriage, &"push_against_door")))
 
 
-# Card #94: the door swings open for whoever goes in, and shuts after them.
+# Card #94: the door swings open for whoever goes in; since #215 it shuts in the dark.
 func test_the_door_swings_open_for_whoever_forces_it() -> void:
 	Game.rules.state.visitors[TEST_VISITOR].nature = VisitorInstance.IMPOSTOR
 	for i: int in 10:
 		if Game.rules.visitor_at_door() != &"":
 			Game.submit(Investigate.new(TEST_VISITOR, WAIT))
 	assert_eq(Game.rules.encounter_end(TEST_VISITOR), FactTypes.DOOR_FORCED)
-	simulate(_carriage, floori(Portrait.departure_seconds(Game.rules, TEST_VISITOR) * 0.8 / FRAME), FRAME)
-	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.02)
+	_assert_they_come_in_in_the_dark()
 
 
 # REGRESSÃO — card #113 (review): the door opens as the plaque says they forced it, not while their
@@ -294,24 +293,73 @@ func test_the_door_waits_for_the_answer_of_whoever_forces_it() -> void:
 	assert_gt(answer, 0.0, "no answer to wait for")
 	simulate(_carriage, floori(answer / FRAME) - 1, FRAME)
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the door opened in the middle of the answer")
-	simulate(_carriage, floori((Portrait.departure_seconds(Game.rules, TEST_VISITOR) - answer) * 0.8 / FRAME), FRAME)
-	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.02, "the door never opened for them")
+	assert_eq(_way_in().share(), 0.0, "dark in the middle of the answer")
+	simulate(_carriage, 2, FRAME)
+	_assert_they_come_in_in_the_dark()
 
 
-func test_the_door_swings_open_for_whoever_goes_in() -> void:
-	for command: Command in [OpenDoor.new(TEST_VISITOR), HoldDoor.new(TEST_VISITOR)]:
+func test_whoever_is_let_in_crosses_the_cabin_in_the_dark() -> void:
+	Game.submit(OpenDoor.new(TEST_VISITOR))
+	_assert_they_come_in_in_the_dark()
+
+
+# The gap and the lantern stay for a departure (#74), but not for one already in.
+func test_the_gap_and_the_lantern_go_back_in_the_dark() -> void:
+	Game.submit(Investigate.new(TEST_VISITOR, DOOR_GAP))
+	Game.submit(Investigate.new(TEST_VISITOR, LANTERN))
+	_settle()
+	Game.submit(OpenDoor.new(TEST_VISITOR))
+	_assert_they_come_in_in_the_dark()
+	assert_lantern_at("LanternRest")
+
+
+func test_no_dark_for_whoever_does_not_go_in() -> void:
+	for command: Command in [HoldDoor.new(TEST_VISITOR), IgnoreVisitor.new(TEST_VISITOR), LetClimb.new(TEST_VISITOR)]:
 		_start_on_the_road()
 		Game.state_changed.emit()
 		_settle()
-		Game.submit(command)
-		_settle()
-		var name: String = command.get_script().get_global_name()
-		if command is OpenDoor:
-			assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.01, "%s: the door did not open" % name)
-		else:
-			assert_almost_eq(_door_angle(), 0.0, 0.001, "%s: the door opened" % name)
+		assert_true(Game.submit(command))
+		for i: int in 40:
+			simulate(_carriage, 1, FRAME)
+			assert_eq(_way_in().share(), 0.0, "%s: went dark" % command.get_script().get_global_name())
 		simulate(_carriage, ceili(Portrait.departure_seconds(Game.rules, TEST_VISITOR) / FRAME) + SETTLE_FRAMES, FRAME)
-		assert_almost_eq(_door_angle(), 0.0, 0.001, "%s: the door stayed open" % name)
+
+
+# A frame longer than the whole dark would swap them in plain sight.
+func test_a_slow_frame_does_not_jump_over_the_dark() -> void:
+	Game.submit(OpenDoor.new(TEST_VISITOR))
+	simulate(_carriage, 1, 1.5)
+	assert_eq(_way_in().share(), 1.0)
+
+
+# At the refuge the door stands open on the camp once nobody is at it (card #97):
+# shutting it for the rest of the visit would slam it only to open it again.
+func test_at_the_refuge_the_door_stays_open_after_them() -> void:
+	Game.rules.state.region = &""
+	Game.submit(OpenDoor.new(TEST_VISITOR))
+	simulate(_carriage, ceili(WayInDark.CLOSES / FRAME) + 1, FRAME)
+	assert_almost_eq(_door_angle(), Carriage.OPEN_ANGLE, 0.001)
+
+
+# From the door opening to the light back: open as the dark closes, and by the
+# time it lifts the doorway is empty and the door shut, with nothing left moving.
+func _assert_they_come_in_in_the_dark() -> void:
+	var figure := _carriage.get_node("Portrait/Figure") as MeshInstance3D
+	simulate(_carriage, 3, FRAME)
+	assert_gt(_door_angle(), 0.1, "the door never opened for them")
+	assert_true(figure.visible, "gone in plain sight")
+	assert_between(_way_in().share(), 0.1, 0.9)
+	simulate(_carriage, ceili(WayInDark.CLOSES / FRAME) - 2, FRAME)
+	assert_eq(_way_in().share(), 1.0, "not dark as they cross")
+	assert_false(figure.visible, "still at the door")
+	assert_almost_eq(_door_angle(), 0.0, 0.001, "the door stands open")
+	simulate(_carriage, ceili((WayInDark.STAYS + WayInDark.LIFTS) / FRAME) + 1, FRAME)
+	assert_eq(_way_in().share(), 0.0, "the light never came back")
+	assert_false(figure.visible, "back at the door")
+
+
+func _way_in() -> WayInDark:
+	return _carriage.get_node("WayInDark") as WayInDark
 
 
 # REGRESSÃO — card #74: the portrait keeps the visitor an action sent away (the
@@ -360,29 +408,6 @@ func test_the_gap_that_sends_the_visitor_away_opens_while_they_go() -> void:
 	assert_almost_eq(_door_angle(), Carriage.GAP_ANGLE, 0.01, "the gap never opened as they went")
 	simulate(_carriage, ceili(departure / FRAME) + SETTLE_FRAMES, FRAME)
 	assert_almost_eq(_door_angle(), 0.0, 0.001, "the gap stayed open after they went")
-
-
-# REGRESSÃO — review of #115: whoever goes in walks to the middle of the door,
-# out of a lens that stayed on where they stood; who is turned away walks out of it.
-func test_the_roof_periscope_follows_whoever_goes_in() -> void:
-	for command: Command in [OpenDoor.new(TEST_VISITOR), HoldDoor.new(TEST_VISITOR)]:
-		_start_on_the_road()
-		Game.state_changed.emit()
-		_settle()
-		var roof := _carriage.call(&"visitor_periscope") as SeatedCamera
-		Game.submit(command)
-		simulate(_carriage, floori(Portrait.departure_seconds(Game.rules, TEST_VISITOR) * 0.95 / FRAME), FRAME)
-		var figure := _carriage.get_node("Portrait/Figure") as MeshInstance3D
-		var box := figure.global_transform * figure.get_aabb()
-		var head := box.get_center() + Vector3(0.0, box.size.y * 0.25, 0.0) - roof.global_position
-		var look := Basis.from_euler(Vector3(roof.angles.x + roof.sway.x, roof.angles.y + roof.sway.y, 0.0))
-		var off := rad_to_deg((-look.z).angle_to(head))
-		if command is OpenDoor:
-			assert_lt(off, 3.0, "the lens lost who went in")
-		else:
-			assert_gt(off, 10.0, "the lens followed who was turned away")
-		simulate(_carriage, SETTLE_FRAMES, FRAME)
-		assert_eq(roof.sway, Vector2.ZERO, "the lens did not come back")
 
 
 func test_a_new_run_shuts_the_gap() -> void:
