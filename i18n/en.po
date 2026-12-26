@@ -24,6 +24,16 @@ msgstr "Volume"
 msgid "ui.pause.music"
 msgstr "Music"
 
+#. Pause: turns the camera shake of a frightened player on and off. The plaque beside it says On or Off.
+msgid "ui.pause.tremble"
+msgstr "Camera shake"
+
+msgid "ui.pause.on"
+msgstr "On"
+
+msgid "ui.pause.off"
+msgstr "Off"
+
 #. Pause: the volume as a percentage, beside the slider. {percent} is the number (100 is the game's mix).
 msgid "ui.pause.volume_value"
 msgstr "{percent}%"

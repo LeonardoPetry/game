@@ -146,6 +146,20 @@ func test_the_music_slider_sets_only_the_music() -> void:
 	assert_ne(tr("ui.pause.music"), "ui.pause.music")
 
 
+# Card #187: a camera that shakes makes some people sick.
+func test_the_tremble_of_the_sight_can_be_turned_off_and_on() -> void:
+	var button := _pause.find_child("TrembleButton", true, false) as Button
+	Nerves.trembles = true
+	button.pressed.emit()
+	assert_false(Nerves.trembles)
+	assert_eq(button.text, "ui.pause.off")
+	button.pressed.emit()
+	assert_true(Nerves.trembles)
+	assert_eq(button.text, "ui.pause.on")
+	for key: String in ["ui.pause.tremble", "ui.pause.on", "ui.pause.off"]:
+		assert_ne(tr(key), key)
+
+
 # Asked by Matheus: the slider turns the sound up as well as down, so it starts
 # from where the mix is and goes past it.
 func test_the_slider_starts_at_the_mix_and_goes_up_and_down() -> void:

@@ -78,6 +78,7 @@ func test_each_look_holds_him_less_until_the_last_that_repeats() -> void:
 		_look(rules)
 		assert_true(rules.ringmaster_bows())
 		assert_lt(rules.ringmaster_proximity(), 0.0, "he claps while he bows")
+		assert_eq(rules.ringmaster_nearness(), 0.0, "bowing is not gone")
 		assert_eq(rules.state.pursuit.left, held)
 		rules.submit(StopWatchingRoad.new())
 		assert_true(rules.ringmaster_bows(), "looking away cut the bow")
@@ -233,6 +234,7 @@ func test_the_siege_holds_the_whole_pursuit() -> void:
 		assert_true(rules.siege_active())
 		var before := [rules.state.pursuit.phase, rules.state.pursuit.distance, rules.state.pursuit.left]
 		assert_lt(rules.ringmaster_proximity(), 0.0)
+		assert_lt(rules.ringmaster_nearness(), 0.0)
 		rules.submit(PassTime.new(2000))
 		assert_eq([rules.state.pursuit.phase, rules.state.pursuit.distance, rules.state.pursuit.left], before, phase)
 		assert_false(rules.watches_road())

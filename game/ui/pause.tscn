@@ -94,6 +94,21 @@ custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 horizontal_alignment = 2
 
+[node name="TrembleRow" type="HBoxContainer" parent="Screen/Center/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="TrembleLabel" type="Label" parent="Screen/Center/Box/TrembleRow"]
+layout_mode = 2
+text = "ui.pause.tremble"
+
+[node name="TrembleButton" type="Button" parent="Screen/Center/Box/TrembleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+text = "ui.pause.on"
+
 [node name="ResumeButton" type="Button" parent="Screen/Center/Box"]
 unique_name_in_owner = true
 layout_mode = 2
