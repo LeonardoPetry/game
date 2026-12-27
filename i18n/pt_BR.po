@@ -2095,3 +2095,51 @@ msgstr "comida"
 #. Teste de descer na parada (card #216). Achado, no meio de uma frase.
 msgid "ui.trial.find.medicine"
 msgstr "remédio"
+
+#. Pausa: guarda a viagem e volta à tela de começar.
+msgid "ui.pause.leave"
+msgstr "Guardar e sair"
+
+#. Pausa: a viagem não pôde ser guardada; apertar de novo sai mesmo assim.
+msgid "ui.pause.leave_anyway"
+msgstr "Não guardou. Sair?"
+
+#. Pausa e tela de começar: liga e desliga a tela cheia. Ao lado, a placa diz Ligado ou Desligado.
+msgid "ui.options.fullscreen"
+msgstr "Tela cheia"
+
+#. Tela de começar: volta à viagem guardada.
+msgid "ui.start.continue"
+msgstr "Continuar a viagem"
+
+#. Tela de começar: começa uma viagem nova.
+msgid "ui.start.new"
+msgstr "Começar uma viagem"
+
+#. Tela de começar: fecha o jogo.
+msgid "ui.start.quit"
+msgstr "Fechar o jogo"
+
+#. Tela de começar: o arquivo da viagem guardada está estragado ou é de outra versão.
+msgid "ui.start.unreadable"
+msgstr "A viagem guardada não pôde ser lida."
+
+#. Tela de começar: a pergunta antes de começar outra viagem por cima da guardada.
+msgid "ui.start.confirm"
+msgstr "Começar outra apaga a viagem guardada. Não tem volta."
+
+#. Tela de começar, na pergunta: não começar outra.
+msgid "ui.start.confirm_no"
+msgstr "Voltar"
+
+#. Tela de começar, na pergunta: apagar a guardada e começar outra.
+msgid "ui.start.confirm_yes"
+msgstr "Apagar e começar"
+
+#. Tela de começar: enquanto o jogo carrega.
+msgid "ui.start.loading"
+msgstr "Carregando…"
+
+#. Página do fim da viagem: volta à tela de começar.
+msgid "ui.morning.leave"
+msgstr "Sair"

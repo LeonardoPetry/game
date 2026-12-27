@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://game/ui/pause.gd" id="1_pause"]
 [ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://game/ui/option_rows.tscn" id="3_options"]
 
 [node name="Pause" type="CanvasLayer"]
 process_mode = 3
@@ -34,100 +35,61 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Box" type="VBoxContainer" parent="Screen/Center"]
+[node name="Halves" type="HBoxContainer" parent="Screen/Center"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Screen/Center/Box"]
+[node name="Box" type="VBoxContainer" parent="Screen/Center/Halves"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Screen/Center/Halves/Box"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "ui.pause.title"
 horizontal_alignment = 1
 
-[node name="VolumeRow" type="HBoxContainer" parent="Screen/Center/Box"]
-layout_mode = 2
-theme_override_constants/separation = 6
-alignment = 2
-
-[node name="VolumeLabel" type="Label" parent="Screen/Center/Box/VolumeRow"]
-layout_mode = 2
-text = "ui.pause.volume"
-
-[node name="VolumeSlider" type="HSlider" parent="Screen/Center/Box/VolumeRow"]
+[node name="Options" parent="Screen/Center/Halves/Box" instance=ExtResource("3_options")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
-size_flags_vertical = 4
-max_value = 2.0
-step = 0.05
-value = 1.0
 
-[node name="VolumeValue" type="Label" parent="Screen/Center/Box/VolumeRow"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-custom_minimum_size = Vector2(28, 0)
-layout_mode = 2
-horizontal_alignment = 2
-
-[node name="MusicRow" type="HBoxContainer" parent="Screen/Center/Box"]
-layout_mode = 2
-theme_override_constants/separation = 6
-alignment = 2
-
-[node name="MusicLabel" type="Label" parent="Screen/Center/Box/MusicRow"]
-layout_mode = 2
-text = "ui.pause.music"
-
-[node name="MusicSlider" type="HSlider" parent="Screen/Center/Box/MusicRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 0)
-layout_mode = 2
-size_flags_vertical = 4
-max_value = 2.0
-step = 0.05
-value = 1.0
-
-[node name="MusicValue" type="Label" parent="Screen/Center/Box/MusicRow"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-custom_minimum_size = Vector2(28, 0)
-layout_mode = 2
-horizontal_alignment = 2
-
-[node name="TrembleRow" type="HBoxContainer" parent="Screen/Center/Box"]
-layout_mode = 2
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="TrembleLabel" type="Label" parent="Screen/Center/Box/TrembleRow"]
-layout_mode = 2
-text = "ui.pause.tremble"
-
-[node name="TrembleButton" type="Button" parent="Screen/Center/Box/TrembleRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 0)
-layout_mode = 2
-text = "ui.pause.on"
-
-[node name="ResumeButton" type="Button" parent="Screen/Center/Box"]
-unique_name_in_owner = true
+[node name="Planks" type="VBoxContainer" parent="Screen/Center/Halves/Box"]
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_constants/separation = 4
+
+[node name="ResumeButton" type="Button" parent="Screen/Center/Halves/Box/Planks"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
 text = "ui.pause.resume"
 
-[node name="Rule" type="HSeparator" parent="Screen/Center/Box"]
-custom_minimum_size = Vector2(230, 0)
+[node name="LeaveButton" type="Button" parent="Screen/Center/Halves/Box/Planks"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
+text = "ui.pause.leave"
 
-[node name="ControlsTitle" type="Label" parent="Screen/Center/Box"]
+[node name="Rule" type="ColorRect" parent="Screen/Center/Halves"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.337255, 0.235294, 0.192157, 1)
+
+[node name="List" type="VBoxContainer" parent="Screen/Center/Halves"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="ControlsTitle" type="Label" parent="Screen/Center/Halves/List"]
 layout_mode = 2
 text = "ui.pause.controls"
 horizontal_alignment = 1
 
-[node name="Controls" type="GridContainer" parent="Screen/Center/Box"]
+[node name="Controls" type="GridContainer" parent="Screen/Center/Halves/List"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 1
-columns = 4
+columns = 2

@@ -1,0 +1,94 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/ui/option_rows.gd" id="1_rows"]
+[ext_resource type="Script" path="res://game/ui/key_cap.gd" id="2_key_cap"]
+
+[node name="OptionRows" type="GridContainer"]
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 3
+columns = 3
+script = ExtResource("1_rows")
+
+[node name="WriteTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+one_shot = true
+
+[node name="VolumeLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.pause.volume"
+
+[node name="VolumeSlider" type="HSlider" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 2.0
+step = 0.05
+value = 1.0
+
+[node name="VolumeValue" type="Label" parent="."]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="MusicLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.pause.music"
+
+[node name="MusicSlider" type="HSlider" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 2.0
+step = 0.05
+value = 1.0
+
+[node name="MusicValue" type="Label" parent="."]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="TrembleLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.pause.tremble"
+
+[node name="TrembleButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "ui.pause.on"
+
+[node name="TrembleSpace" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FullscreenName" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="FullscreenLabel" type="Label" parent="FullscreenName"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.options.fullscreen"
+
+[node name="Key" type="Control" parent="FullscreenName"]
+layout_mode = 2
+script = ExtResource("2_key_cap")
+action = &"fullscreen"
+
+[node name="FullscreenButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "ui.pause.on"
