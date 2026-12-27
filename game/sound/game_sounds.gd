@@ -63,6 +63,7 @@ const TAKEN := &"taken"
 const FLOOR_OPENS := &"floor_opens"
 const EATS := &"eats"
 const GRAFT_GROWS := &"graft_grows"
+const CAROUSEL_STOPS := &"carousel_stops"
 
 const WHEELS := preload("res://assets/audio/road/wheels.wav")
 const CROWD := preload("res://assets/audio/siege/siege_crowd.wav")
@@ -146,6 +147,7 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 	FLOOR_OPENS: {"bus": INTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/hunger/floor_opens.wav")]},
 	EATS: {"bus": INTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/hunger/eats.wav")]},
 	GRAFT_GROWS: {"bus": INTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hunger/graft_grows.wav")]},
+	CAROUSEL_STOPS: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/carousel/stops.wav")]},
 	SIEGE_HAND: {"bus": EXTERIOR, "db": -4.0, "takes": [
 		preload("res://assets/audio/siege/siege_hand_1.wav"),
 		preload("res://assets/audio/siege/siege_hand_2.wav"),
@@ -276,6 +278,7 @@ func _ready() -> void:
 	_hook.changed.connect(_on_hook_changed)
 	_hook.clicked.connect(_on_winch_clicked)
 	_view.find_blew_in.connect(_on_find_blew_in)
+	_view.came_to_rest.connect(_on_came_to_rest)
 	_meet_run()
 
 
@@ -383,6 +386,10 @@ func _on_fact(fact: Fact) -> void:
 
 func _on_find_blew_in(at: Vector3) -> void:
 	play(PAPER, to_local(at).limit_length(STOP_REACH))
+
+
+func _on_came_to_rest(at: Vector3) -> void:
+	play(CAROUSEL_STOPS, to_local(at).limit_length(STOP_REACH))
 
 
 # A new run is met as it is: what it opens with does not sound.

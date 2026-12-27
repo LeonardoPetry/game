@@ -42,6 +42,8 @@ signal periscope_moved
 ## The wind dragged a find in before the carriage standing there; at is its place
 ## in the world (card #211).
 signal find_blew_in(at: Vector3)
+## What turned in the stop came to rest; at is the middle of it, in the world (card #182).
+signal came_to_rest(at: Vector3)
 
 const Stage := preload("res://game/stage/stage.gd")
 const RoadView := preload("res://game/stage/road_view.gd")
@@ -157,12 +159,15 @@ func _turn(delta: float) -> void:
 		return
 	# The core has forgotten the stop left behind, still in view: it goes on as it was.
 	for old: Painting in _leaving:
-		old.turn_to(fposmod(old.turned + old.pace * delta, 1.0), minf(old.pace * old.stop.turn_seconds, 1.0))
+		old.turn_to(fposmod(old.turned + old.pace * delta, 1.0), minf(old.pace * old.stop.turn_seconds, 1.0), delta)
 	if _here == null or Game.rules == null or not _here.turns():
 		return
 	var step := wrapf(Game.rules.turn_share() - _here.turned, -0.5, 0.5) * (1.0 - exp(-TURN_RATE * delta))
 	_here.pace = absf(step) / delta
-	_here.turn_to(fposmod(_here.turned + step, 1.0), minf(_here.pace * _here.stop.turn_seconds, 1.0))
+	var played := _here.model.plays()
+	_here.turn_to(fposmod(_here.turned + step, 1.0), minf(_here.pace * _here.stop.turn_seconds, 1.0), delta)
+	if played and not _here.model.plays():
+		came_to_rest.emit(_here.model.global_position)
 
 
 func hook() -> HookView:
@@ -621,12 +626,13 @@ class Painting:
 	func turns() -> bool:
 		return model != null and model.turns()
 
-	## Turns it, with the finds tied to it; speed is from 0 to 1 of the full one.
-	func turn_to(share: float, speed: float) -> void:
+	## Turns it, with the finds tied to it; speed is from 0 to 1 of the full one, and
+	## seconds, how long the way there took.
+	func turn_to(share: float, speed: float, seconds := 0.0) -> void:
 		if not turns():
 			return
 		turned = share
-		model.turn(share, speed)
+		model.turn(share, speed, seconds)
 		for id: StringName in _finds:
 			if _goes_round(id):
 				_finds[id].position = spot_of(id)
