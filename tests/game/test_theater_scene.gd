@@ -156,9 +156,11 @@ func test_pulled_too_hard_the_rope_gives_some_back() -> void:
 	assert_almost_eq(_curtain._winch.progress, Game.rules.curtain_share(), 0.001)
 
 
+# By the map itself, and not by the flag it raises.
 func test_under_the_map_nothing_winds() -> void:
 	_at_the_winch({})
-	_curtain.covered = true
+	(_main.get_node("Interface/Map") as Control).show()
+	assert_true(_curtain.covered)
 	_wind(2.0)
 	assert_eq(Game.rules.state.curtain, 0)
 	assert_false((_curtain.get_node("Lens") as Camera3D).current)
@@ -182,6 +184,7 @@ func test_the_last_bow_comes_before_the_page() -> void:
 	assert_false(_morning.visible)
 	assert_false(get_tree().paused)
 	assert_true((_curtain.get_node("Lens") as Camera3D).current, "the player still sees the stage")
+	assert_true((_curtain.get_node("Lens") as SeatedCamera).still, "and no longer turns it")
 	_play(CurtainCall.HE_COMES + 1.4)
 	assert_true(_call._him.visible, "he comes out")
 	_play(CurtainCall.THEY_GO - CurtainCall.HE_COMES)
@@ -201,10 +204,73 @@ func test_replaced_somebody_stands_before_the_player_with_the_mask_on() -> void:
 	assert_false(_curtain.is_out())
 	assert_not_null(_call._other)
 	assert_gt(_call._other.find_children("*", "BoneAttachment3D", true, false).size(), 0)
-	_play(CurtainCall.REPLACED)
+	_play(CurtainCall.TAKES_OVER - CurtainCall.FLAME_BACK)
+	assert_false(_call._other.visible, "the dark takes them")
+	_play(CurtainCall.REPLACED - CurtainCall.TAKES_OVER)
 	assert_true(_morning.visible)
 	assert_eq((_morning.get_node("%Title") as Label).text, "ui.ending.replaced")
 	assert_eq((_morning.get_node("%Rows") as Control).get_child_count(), 1, "nobody's fate is told")
+
+
+# Saved at the winch and opened again: the player is still there, with what was won, and
+# the button has to be let go before it winds.
+func test_a_run_loaded_at_the_winch_goes_on_from_there() -> void:
+	_at_the_winch({BRIDE: HUMAN})
+	Game.submit(LowerCurtain.new(100))
+	var saved := RunSave.from_text(RunSave.to_text(Game.rules.state))
+	_main.free()
+	Game.rules = RunRules.new(Game.content, saved)
+	_open_scene()
+	# The cabin finds the post it was left at on its first frame.
+	await wait_process_frames(2)
+	assert_eq(_posts.post(), RunState.POST_HATCH)
+	assert_true(_curtain.is_out())
+	Input.action_press(PULL)
+	_curtain.pull()
+	for frame: int in 45:
+		_curtain._process(FRAME)
+	assert_gt(Game.rules.state.curtain, 100)
+	_curtain._on_yanked()
+	var left := Game.rules.state.curtain
+	_curtain.pull()
+	for frame: int in 45:
+		_curtain._process(FRAME)
+	# The crank, which was turning, runs out by a tooth.
+	assert_between(Game.rules.state.curtain, left, left + 2, "still held from before the yank")
+	left = Game.rules.state.curtain
+	Input.action_release(PULL)
+	_curtain._process(FRAME)
+	Input.action_press(PULL)
+	_curtain.pull()
+	for frame: int in 45:
+		_curtain._process(FRAME)
+	assert_gt(Game.rules.state.curtain, left)
+
+
+func test_the_show_is_heard_until_the_curtain_cuts_it() -> void:
+	_open({})
+	var sounds := _main.get_node("WorldView/World/Carriage/Sounds") as GameSounds
+	var heard: Array[StringName] = []
+	sounds.played.connect(func(sound: StringName) -> void: heard.append(sound))
+	_set_pieces()
+	assert_eq(heard, [GameSounds.CLOTH, GameSounds.PIECE_PLACED, GameSounds.PIECE_PLACED] as Array[StringName])
+	assert_true(_posts.enter(RunState.POST_HATCH))
+	_wind(2.0)
+	sounds.advance(FRAME)
+	for loop: StringName in [GameSounds.ROPE_RUNS, GameSounds.CURTAIN_FALLS, GameSounds.APPLAUSE_FEW]:
+		assert_true(sounds._held[loop].playing, loop)
+	Game.submit(LowerCurtain.new(100))
+	_curtain.stop()
+	sounds.advance(FRAME)
+	assert_false(sounds._held[GameSounds.ROPE_RUNS].playing, "nobody winds")
+	assert_true(sounds._held[GameSounds.APPLAUSE_MANY].playing, "the house goes on")
+	heard.clear()
+	Game.submit(LowerCurtain.new(1000))
+	sounds.advance(FRAME)
+	assert_has(heard, GameSounds.CURTAIN_LANDS)
+	assert_has(heard, GameSounds.APPLAUSE_STOPS)
+	for loop: StringName in sounds._held:
+		assert_false(sounds._held[loop].playing, loop)
 
 
 func test_a_run_loaded_after_its_end_opens_on_the_page() -> void:
@@ -219,11 +285,19 @@ func test_a_run_loaded_after_its_end_opens_on_the_page() -> void:
 	assert_true(_morning.visible)
 
 
-func test_another_run_in_the_middle_of_the_scene_puts_it_away() -> void:
-	_at_the_winch({})
+func test_another_run_in_the_middle_of_the_scene_puts_it_away(case: Array = use_parameters([[{}], [{BRIDE: IMPOSTOR}]])) -> void:
+	_at_the_winch(case[0])
 	Game.submit(LowerCurtain.new(1000))
-	_play(3.0)
+	_play(4.0)
+	var carriage := _main.get_node("WorldView/World/Carriage")
 	Game.start_run(9)
+	assert_null(_call._him)
+	assert_null(_call._other)
+	assert_false(carriage.get(&"blackout"))
+	assert_false(carriage.get(&"staged_flame"))
+	assert_true((carriage.get_node("Walker") as CabinWalker).walking)
+	assert_false((_curtain.get_node("Lens") as SeatedCamera).still)
+	assert_false((_curtain.get_node("Lens") as Camera3D).current)
 	assert_false(_call.playing())
 	assert_false(_morning.visible)
 

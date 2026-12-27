@@ -196,7 +196,7 @@ func test_the_audience_is_whoever_was_lost_with_no_nature() -> void:
 
 func test_the_show_comes_back_from_the_save_at_every_step() -> void:
 	var rules := _at_theater([], {A: HUMAN})
-	var steps: Array[Command] = [SetPiece.new(&"mask"), SetPiece.new(&"page"), SetPiece.new(&"rope"), LowerCurtain.new(70), YankRope.new()]
+	var steps: Array[Command] = [SetPiece.new(&"mask"), SetPiece.new(&"page"), SetPiece.new(&"rope"), EnterPost.new(RunState.POST_HATCH), LowerCurtain.new(70), YankRope.new()]
 	for step: Command in steps:
 		assert_true(rules.submit(step))
 		var state := RunSave.from_text(RunSave.to_text(rules.state))
@@ -247,6 +247,56 @@ func test_a_curtain_that_cannot_be_is_refused() -> void:
 	assert_null(RunSave.from_text(var_to_str(open_)), "the curtain fell and the run goes on")
 
 
+# The rope is worked at the hatch and nowhere else, or the player would wind it and hold the
+# Apresentador with a look at once.
+func test_the_rope_is_worked_only_at_the_hatch() -> void:
+	var rules := _with_the_rope()
+	rules.submit(LowerCurtain.new(40))
+	rules.submit(LeavePost.new())
+	for post: StringName in [RunState.WALKING, RunState.POST_DOOR, RunState.POST_PERISCOPE]:
+		if post != RunState.WALKING:
+			assert_true(rules.submit(EnterPost.new(post)))
+		assert_true(rules.can_lower_curtain(), "it is still there to be taken")
+		for command: Command in [LowerCurtain.new(5), YankRope.new(), RattleWinch.new(5)]:
+			assert_false(rules.submit(command), "%s" % post)
+		rules.submit(LeavePost.new())
+	assert_eq(rules.state.curtain, 40)
+
+
+# Whoever kept watch goes with the rest, and the run still opens afterwards.
+func test_the_end_saves_and_opens_whoever_kept_watch(natures: Array = use_parameters([[IMPOSTOR, HUMAN], [HUMAN, IMPOSTOR], [IMPOSTOR, IMPOSTOR], [HUMAN, HUMAN]])) -> void:
+	var rules := _with_the_rope({A: natures[0], B: natures[1]})
+	rules.state.lookout.post(A, 50)
+	assert_not_null(RunSave.from_text(RunSave.to_text(rules.state)))
+	_drop(rules)
+	var back := RunSave.from_text(RunSave.to_text(rules.state))
+	assert_not_null(back, "%s" % [natures])
+	if back != null:
+		assert_eq(RunRules.new(ContentDB.load_dir(), back).ending(), rules.ending())
+
+
+func test_with_the_mask_on_nobody_is_called_down_from_the_roof() -> void:
+	var rules := _at_theater()
+	rules.state.visitors[A].place = VisitorInstance.ON_ROOF
+	assert_eq(rules.stowaway(), A)
+	assert_true(rules.submit(EnterPost.new(RunState.POST_PERISCOPE)))
+	assert_true(rules.can_call_stowaway())
+	assert_true(rules.submit(SetPiece.new(&"mask")))
+	assert_false(rules.can_call_stowaway())
+	assert_false(rules.submit(CallStowaway.new(A)))
+
+
+# With fewer teeth than when it was saved, one is always left to win.
+func test_a_curtain_saved_with_more_teeth_can_still_come_down() -> void:
+	var rules := _with_the_rope()
+	rules.submit(LowerCurtain.new(9))
+	rules.state.curtain = rules._content.balance().curtain_teeth + 40
+	var back := RunRules.new(ContentDB.load_dir(), RunSave.from_text(RunSave.to_text(rules.state)))
+	assert_lt(back.curtain_share(), 1.0)
+	assert_true(back.submit(LowerCurtain.new(1)))
+	assert_eq(back.ending(), FactTypes.CURTAIN)
+
+
 # At the theater in the third expedition, but without these pieces and with these aboard.
 func _at_theater(missing: Array = [], aboard := {}) -> RunRules:
 	var rules := RunRules.start(ContentDB.load_dir(), 4)
@@ -273,6 +323,7 @@ func _with_the_rope(aboard := {}) -> RunRules:
 	var rules := _at_theater([], aboard)
 	for piece: StringName in RunRules.STAGE_ORDER:
 		assert_true(rules.submit(SetPiece.new(piece)))
+	assert_true(rules.submit(EnterPost.new(RunState.POST_HATCH)))
 	return rules
 
 

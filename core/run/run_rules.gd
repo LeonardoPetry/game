@@ -134,6 +134,11 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 	# The one beside is never alone at the door: the other may be gone from the catalog.
 	if visitor_at_door() == &"" and visitor_beside() != &"":
 		state.visitors[visitor_beside()].place = VisitorInstance.OUTSIDE
+	# Saved with another number of teeth: down for good only by the last one, which has to
+	# be won here, or the winch would find nothing more to wind and the run no end.
+	if _content.balance() != null and state.curtain > 0:
+		var teeth := _content.balance().curtain_teeth
+		state.curtain = teeth if curtain_fell() else mini(state.curtain, teeth - 1)
 	# Saved with one the catalog no longer has.
 	if lookout() != &"" and not travellers(VisitorInstance.INSIDE).has(lookout()):
 		_dismiss_lookout()
@@ -1436,9 +1441,10 @@ func stowaway() -> StringName:
 
 ## Whether the player can call the stowaway to the door now: from where they see
 ## them, the periscope with the lantern burning, with nobody at the door. The
-## siege's crowd is the only way to the door while it lasts (card #49).
+## siege's crowd is the only way to the door while it lasts (card #49), and with the mask
+## on the show is all there is (card #179).
 func can_call_stowaway() -> bool:
-	return stowaway() != &"" and state.post == RunState.POST_PERISCOPE and can_search_stop() and lantern_burns()
+	return stowaway() != &"" and not is_piece_set(STAGE_ORDER[0]) and state.post == RunState.POST_PERISCOPE and can_search_stop() and lantern_burns()
 
 
 ## What an ignored visitor does for a roll in [0, 1], by the weights of the
@@ -1627,6 +1633,12 @@ func piece_to_set() -> StringName:
 func can_lower_curtain() -> bool:
 	return show_holds_the_carriage() and is_piece_set(STAGE_ORDER[-1]) and can_search_stop() and not ringmaster_waits() \
 			and _content.balance() != null
+
+
+# What works the curtain's rope is done at the hatch, with the back to the door: to look at
+# the road is to let go of it.
+func _winds_curtain() -> bool:
+	return state.post == RunState.POST_HATCH and can_lower_curtain()
 
 
 ## Whether the run ended by the curtain, whoever was aboard.
@@ -3022,7 +3034,7 @@ func _yank_rope() -> bool:
 
 # Nothing alive is on the curtain's rope, so it costs only what was won and the noise.
 func _yank_curtain(balance: BalanceDef) -> bool:
-	if not can_lower_curtain():
+	if not _winds_curtain():
 		return false
 	state.curtain = maxi(0, state.curtain - balance.curtain_yank_teeth)
 	_record(FactTypes.CURTAIN_YANKED, {"stop": current_stop()})
@@ -3045,7 +3057,7 @@ func _set_piece(piece: StringName) -> bool:
 # player wins if the winch got there first: he arrives only with the time, in a command of
 # its own, and once he waits this one is refused (submit).
 func _lower_curtain(teeth: int) -> bool:
-	if teeth <= 0 or not can_lower_curtain():
+	if teeth <= 0 or not _winds_curtain():
 		return false
 	var whole := _content.balance().curtain_teeth
 	state.curtain = mini(state.curtain + teeth, whole)
@@ -3064,11 +3076,14 @@ func _curtain_spares_the_player() -> bool:
 		(impostors if state.visitors[id].nature == VisitorInstance.IMPOSTOR else humans).append(id)
 	var spared := impostors.is_empty() or not humans.is_empty()
 	_impostors_take(impostors, humans)
+	# Whoever goes keeps no watch: a run saved like that would not open again.
+	if lookout() != &"" and state.visitors[lookout()].place != VisitorInstance.INSIDE:
+		_dismiss_lookout()
 	return spared
 
 
 func _rattle_winch(steps: int) -> bool:
-	if steps <= 0 or (_hold() == null and not can_lower_curtain()):
+	if steps <= 0 or (_hold() == null and not _winds_curtain()):
 		return false
 	_heard_by_him(roundi(steps * _content.balance().winch_haste))
 	return true

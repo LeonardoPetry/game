@@ -69,6 +69,11 @@ func looked_through() -> bool:
 	return _out and (not covered or (Game.rules != null and Game.rules.curtain_fell()))
 
 
+## How fast the crank goes, from 0 to 1.
+func speed() -> float:
+	return _winch.speed if _out and not Game.rules.run_ended() else 0.0
+
+
 func strain() -> float:
 	return _winch.strain if _out else 0.0
 
@@ -152,8 +157,9 @@ func _on_yanked() -> void:
 
 
 # The run was swapped, or the pieces are not there any more. Ended by the curtain, it stays
-# for the scene of the end.
+# for the scene of the end, which the player no longer turns.
 func _refresh() -> void:
+	_lens.still = Game.rules != null and Game.rules.curtain_fell()
 	if _out and (Game.rules == null or not (Game.rules.can_lower_curtain() or Game.rules.curtain_fell())):
 		stop()
 

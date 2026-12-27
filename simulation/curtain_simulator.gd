@@ -34,6 +34,7 @@ static func play(content: ContentDB, behind: float, winding: Winding, looks: int
 	rules.state.pursuit.come(roundi(behind * PassTime.STEPS_PER_SECOND))
 	var numbers := content.balance()
 	var winch := Winch.new()
+	rules.submit(EnterPost.new(RunState.POST_HATCH))
 	winch.length = numbers.curtain_teeth / float(Winch.TEETH)
 	winch.yanked.connect(func() -> void: rules.submit(YankRope.new()))
 	var outcome := Outcome.new()
@@ -62,11 +63,14 @@ static func play(content: ContentDB, behind: float, winding: Winding, looks: int
 			var before := away
 			away -= STEP
 			if before > WALK + LOOK and away <= WALK + LOOK:
+				rules.submit(LeavePost.new())
 				rules.submit(EnterPost.new(RunState.POST_DOOR))
 				rules.submit(WatchRoad.new())
 			if before > WALK and away <= WALK:
 				rules.submit(StopWatchingRoad.new())
 				rules.submit(LeavePost.new())
+			if away <= 0.0:
+				rules.submit(EnterPost.new(RunState.POST_HATCH))
 			continue
 		if looked < looks and rules.state.pursuit.phase == Pursuit.COMING and rules.ringmaster_seconds() < look_at:
 			looked += 1

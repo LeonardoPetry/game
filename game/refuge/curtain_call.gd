@@ -127,6 +127,8 @@ func _somebody_else(before: float, delta: float) -> void:
 	if _passed(TAKES_OVER, before):
 		sounds.play(GameSounds.LANTERN_OUT)
 	if _other != null:
+		# The dark takes them whole: a shape left in it would be a third answer.
+		_other.visible = _time < TAKES_OVER
 		# Nearer, too slowly to be sure of it.
 		_other.position.z = move_toward(_other.position.z, _eyes().z, 0.05 * delta)
 		_look_at_them()
