@@ -100,3 +100,34 @@ static func triangles_in(model: Node3D, box: AABB) -> int:
 			if not piece.is_empty():
 				inside += 1
 	return inside
+
+
+## The triangles of the skinned meshes under `model`, in the world, in the pose their
+## bones have now: three points each. The engine poses them only on the graphics card.
+static func posed_faces(model: Node3D) -> PackedVector3Array:
+	var faces := PackedVector3Array()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin == null or mesh.layers == WorldView.ACCENT_LAYER:
+			continue
+		var bones := mesh.get_node(mesh.skeleton) as Skeleton3D
+		var poses: Array[Transform3D] = []
+		for bind: int in mesh.skin.get_bind_count():
+			var bone := bones.find_bone(mesh.skin.get_bind_name(bind)) if mesh.skin.get_bind_name(bind) != &"" else mesh.skin.get_bind_bone(bind)
+			poses.append(bones.global_transform * bones.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(bind))
+		for surface: int in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var by: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var each := by.size() / points.size()
+			var posed := PackedVector3Array()
+			posed.resize(points.size())
+			for index: int in points.size():
+				var at := Vector3.ZERO
+				for share: int in range(index * each, (index + 1) * each):
+					if weights[share] > 0.0:
+						at += poses[by[share]] * points[index] * weights[share]
+				posed[index] = at
+			for corner: int in arrays[Mesh.ARRAY_INDEX] as PackedInt32Array:
+				faces.append(posed[corner])
+	return faces

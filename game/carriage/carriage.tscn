@@ -639,8 +639,9 @@ script = ExtResource("159_ringmaster")
 stage = NodePath("../Stage")
 sounds = NodePath("../Sounds")
 
-[node name="StepRiders" type="Node3D" parent="."]
+[node name="StepRiders" type="Node3D" parent="." node_paths=PackedStringArray("stage")]
 script = ExtResource("15_step_riders")
+stage = NodePath("../Stage")
 
 [node name="BenchRiders" type="Node3D" parent="." node_paths=PackedStringArray("seats", "walker")]
 script = ExtResource("126_bench_riders")

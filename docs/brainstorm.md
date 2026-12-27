@@ -51,7 +51,7 @@ Fica para depois: criaturas animadas fora da carruagem. No começo, bastam silhu
 
 Alternativa descartada: manter as pinturas com a noite mais escura e a névoa mais perto. Melhorava, mas o papel continuava aparecendo.
 
-**Ainda em 2D:** o visitante na porta, quem vai no estribo e o vulto no teto.
+**Ainda em 2D:** o visitante na porta e o vulto no teto. Quem vai no estribo é o corpo 3D desde o card #229.
 
 ## Arte por IA e animação dos retratos
 
@@ -472,7 +472,9 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 
 ### Quem viaja dentro (card #126)
 
-**Decidido pelos dois em 22/12: quem viaja dentro é um modelo 3D sentado no banco.** O retrato 2D continua na porta. Do banco o jogador vê a pessoa de perto e de lado, e um retrato apareceria como recorte. Isso amplia o caminho híbrido da seção de arte: as pessoas são 2D na porta e no estribo, e 3D dentro da cabine.
+**Decidido pelos dois em 22/12: quem viaja dentro é um modelo 3D sentado no banco.** O retrato 2D continua na porta. Do banco o jogador vê a pessoa de perto e de lado, e um retrato apareceria como recorte. Isso amplia o caminho híbrido da seção de arte: as pessoas são 2D na porta, e 3D dentro da cabine e no estribo.
+
+**Mudado em 27/12 (Leonardo, card #229): quem vai no estribo também é o modelo 3D.** Até ali era o retrato da porta cortado na cintura, e na janela parecia recorte. Agora vai em pé numa tábua sobre a roda de trás, com as mãos num corrimão ou numa correia, e o corpo balança com a carruagem. O retrato fica só para quem não tiver modelo. O corpo tapa os achados das paradas em menos casos do que o retrato tapava, e do posto da janela em nenhum achado a mais.
 
 O resto está no código como **Proposta**, até o playtest:
 
