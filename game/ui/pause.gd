@@ -29,8 +29,9 @@
 class_name PauseScreen
 extends CanvasLayer
 
-## The player asked to leave the run, kept, for the start screen.
-signal leave_asked
+## The player asked to leave the run, kept, for the start screen; anyway, when the
+## plaque already said it could not be.
+signal leave_asked(anyway: bool)
 
 ## The controls listed, in the order of docs/hud.md, section 5: each intention
 ## and the translation key of its name.
@@ -50,13 +51,15 @@ const CONTROLS: Array[StringName] = [
 
 # What had the focus when the pause opened; null if nothing did.
 var _focus_before: Control
+# Whether the plaque says the run could not be kept, since this pause opened.
+var _told := false
 
 
 func _ready() -> void:
 	hide()
 	_options.window = window
 	_resume.pressed.connect(close)
-	_leave.pressed.connect(leave_asked.emit)
+	_leave.pressed.connect(func() -> void: leave_asked.emit(_told))
 	_screen.add_child(PlaquePointer.new())
 	_list_controls()
 
@@ -83,6 +86,7 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_leave.visible = RunKeeper.keeps()
 	_leave.text = "ui.pause.leave"
+	_told = false
 	_options.refresh()
 	_options.take_focus()
 
@@ -100,6 +104,7 @@ func close() -> void:
 ## The run could not be written: says so on the plaque, and the next press leaves.
 func tell_not_kept() -> void:
 	_leave.text = "ui.pause.leave_anyway"
+	_told = true
 
 
 # A name and its key per control; the key redraws itself when the device or the

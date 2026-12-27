@@ -36,8 +36,6 @@ const START_SCENE := "res://game/flow/start.tscn"
 @onready var _carriage: Node = $WorldView/World/Carriage
 @onready var _posts: CabinPosts = $Posts
 
-var _told_not_kept := false
-
 
 func _ready() -> void:
 	var sheet := MapSheet.new()
@@ -74,8 +72,8 @@ func _ready() -> void:
 	($Interface/StuckHelp as StuckHelp).nudged.connect(_on_nudged)
 	_update_title()
 	($Morning as MorningScreen).again.connect(_on_another_run)
-	($Morning as MorningScreen).leave_asked.connect(_on_leave_asked)
-	($Pause as PauseScreen).leave_asked.connect(_on_leave_asked)
+	($Morning as MorningScreen).leave_asked.connect(_on_leave_asked.bind(($Morning as MorningScreen).tell_not_erased))
+	($Pause as PauseScreen).leave_asked.connect(_on_leave_asked.bind(($Pause as PauseScreen).tell_not_kept))
 	if Game.rules == null:
 		_start_run()
 	# A run gone on with may open on a question already up, from before anything here
@@ -101,13 +99,12 @@ func _on_another_run() -> void:
 		get_tree().reload_current_scene()
 
 
-# With the run kept, or erased if it ended. If it could not be, the first press only
-# says so. Game holds the run until the start screen takes the next: the scenes
+# With the run kept, or erased if it ended. If it could not be, the screen that asked
+# says so first, and leaves only when asked again with that written on it. Game holds the run until the start screen takes the next: the scenes
 # here still read it in this frame.
-func _on_leave_asked() -> void:
-	if ($RunKeeper as RunKeeper).write() != OK and not _told_not_kept:
-		_told_not_kept = true
-		($Pause as PauseScreen).tell_not_kept()
+func _on_leave_asked(anyway: bool, tell: Callable) -> void:
+	if ($RunKeeper as RunKeeper).write() != OK and not anyway:
+		tell.call()
 		return
 	if get_tree().current_scene == self:
 		get_tree().paused = false

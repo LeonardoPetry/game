@@ -1,8 +1,10 @@
 # Keeps the run in its file as it is played (card #227; docs/arquitetura.md,
 # section 8), so whoever closes the game, or loses it to a crash, goes on from
-# there: a few seconds after something changes in the run, and at once when the
-# player leaves or closes the window. A run that ended has nothing to go on with,
-# so its file is erased.
+# there: every few seconds, when the run is not as it was last written, and at once
+# when the player leaves or closes the window. It looks at the run itself and not at
+# Game.state_changed, which says nothing of the time that passes alone. A run that
+# ended has nothing to go on with, so its file is erased. What the disk refuses is
+# tried again as long as this lasts.
 #
 # It keeps nothing until the start screen calls keep(): the tests and the capture
 # tools open game/main.tscn straight, and must not write over the run of whoever
@@ -12,15 +14,17 @@
 class_name RunKeeper
 extends Node
 
-## Seconds between two writings, at least: the run is a few kilobytes, but a
-## conversation at the door changes it many times a second.
+## Seconds between two writings, and between two tries: the run is a few kilobytes,
+## but it changes at every tick of the clock.
 const EVERY := 5.0
 
 ## Where the run is kept; empty while nobody asked to keep it.
 static var path := ""
 
-var _changed := true
 var _since := EVERY
+# The run as it is in the file, by its hash; null while nothing of it is there.
+var _kept: Variant = null
+var _saw_end := false
 var _warned := false
 
 
@@ -39,12 +43,16 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_process(keeps())
-	Game.state_changed.connect(_on_state_changed)
 
 
 func _process(delta: float) -> void:
 	_since += delta
-	if _changed and (_since >= EVERY or _ended()):
+	# The end does not wait: its first try is on the spot.
+	if _since < EVERY and _ended() == _saw_end:
+		return
+	_saw_end = _ended()
+	_since = 0.0
+	if _saw_end or _kept != _run_now():
 		write()
 
 
@@ -53,26 +61,22 @@ func _notification(what: int) -> void:
 		write()
 
 
-## Writes the run as it is now, or erases the file of one that ended. The time
-## that passed counts even when nothing else changed.
+## Writes the run as it is now, or erases the file of one that ended.
 func write() -> Error:
 	if not keeps() or Game.rules == null:
 		return OK
-	_changed = false
 	_since = 0.0
-	var error := OK
-	if _ended():
-		error = RunSave.erase(path)
-	else:
-		error = RunSave.write(Game.rules.state, path)
-	if error != OK and not _warned:
-		_warned = true
+	var error := RunSave.erase(path) if _ended() else RunSave.write(Game.rules.state, path)
+	if error == OK:
+		_kept = null if _ended() else _run_now()
+	elif not _warned:
 		push_warning("run not kept: %s" % error_string(error))
+	_warned = error != OK
 	return error
 
 
-func _on_state_changed() -> void:
-	_changed = true
+func _run_now() -> Variant:
+	return Game.rules.state.to_dict().hash() if Game.rules != null else null
 
 
 func _ended() -> bool:

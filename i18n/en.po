@@ -1989,3 +1989,7 @@ msgstr "Loading…"
 #. Página do fim da viagem: volta à tela de começar.
 msgid "ui.morning.leave"
 msgstr "Leave"
+
+#. A viagem acabou, e o disco não deixou apagar o arquivo dela.
+msgid "ui.morning.leave_anyway"
+msgstr "The journey is still saved. Leave?"

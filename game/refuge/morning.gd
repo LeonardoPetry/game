@@ -16,8 +16,9 @@ extends CanvasLayer
 
 ## The player asked for another run.
 signal again
-## The player asked for the start screen, to leave the game from there (card #227).
-signal leave_asked
+## The player asked for the start screen, to leave the game from there (card #227);
+## anyway, when the page already said the file of this run could not be erased.
+signal leave_asked(anyway: bool)
 
 const FATE_KEYS: Dictionary[StringName, String] = {
 	&"": "ui.morning.stayed",
@@ -42,6 +43,8 @@ const TEXT_TONE := Color("#b68f75")
 
 var _tween: Tween
 var _scrolled := 0.0
+# Whether the page says the run is still in its file.
+var _told := false
 
 @onready var _page: Control = %Page
 @onready var _title: Label = %Title
@@ -55,7 +58,7 @@ var _scrolled := 0.0
 func _ready() -> void:
 	hide()
 	_again.pressed.connect(func() -> void: again.emit())
-	_leave.pressed.connect(leave_asked.emit)
+	_leave.pressed.connect(func() -> void: leave_asked.emit(_told))
 	# Opened straight, the game has no start screen to go back to.
 	_leave.visible = RunKeeper.keeps()
 	_page.add_child(PlaquePointer.new())
@@ -65,6 +68,13 @@ func _ready() -> void:
 	Game.state_changed.connect(_refresh)
 	# A run loaded after its end opens on this page.
 	_refresh()
+
+
+## The file of the run that ended could not be erased: says so on the plank, and the
+## next press leaves.
+func tell_not_erased() -> void:
+	_told = true
+	_leave.text = "ui.morning.leave_anyway"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -104,6 +114,8 @@ func _refresh() -> void:
 	# Off until it can be read, so the press that spent the night does not leave it.
 	_again.disabled = true
 	_leave.disabled = true
+	_leave.text = "ui.morning.leave"
+	_told = false
 	_key.wanted = false
 	_page.modulate.a = 0.0
 	_tween = create_tween()

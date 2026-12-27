@@ -167,15 +167,112 @@ func test_a_run_that_ended_leaves_no_file() -> void:
 	keeper._process(0.1)
 	assert_true(FileAccess.file_exists(SAVE))
 	DirAccess.copy_absolute(SAVE, SAVE + ".tmp")
-	Game.rules.state.facts.record(FactTypes.RUN_ENDED, 1, {"ending": FactTypes.LAST_NIGHT})
-	assert_true(Game.rules.run_ended())
-	Game.state_changed.emit()
+	_end_the_run()
 	keeper._process(0.1)
 	assert_false(RunSave.exists(SAVE), "it would be offered again")
 
 
+# PassTime says nothing while nothing seen changes (docs/arquitetura.md, section 2),
+# and the run goes on all the same (review of #227).
+func test_the_time_that_passes_unsaid_is_written_too() -> void:
+	RunKeeper.keep(SAVE)
+	Game.start_run(SEED)
+	Game.submit(EnterRegion.new(&"region.feira"))
+	var keeper := _keeper()
+	keeper._process(0.1)
+	watch_signals(Game)
+	assert_true(Game.submit(PassTime.new(1)))
+	assert_signal_not_emitted(Game, "state_changed")
+	keeper._process(RunKeeper.EVERY)
+	assert_eq(RunSave.read(SAVE).time_of_day, Game.rules.state.time_of_day)
+
+
+# With nothing new, the disk is left alone.
+func test_a_run_standing_still_is_not_written_again() -> void:
+	RunKeeper.keep(SAVE)
+	Game.start_run(SEED)
+	var keeper := _keeper()
+	keeper._process(0.1)
+	RunSave.erase(SAVE)
+	keeper._process(RunKeeper.EVERY)
+	assert_false(RunSave.exists(SAVE))
+
+
+func test_what_could_not_be_written_is_tried_again_and_not_at_every_frame() -> void:
+	RunKeeper.keep("user://no_such_folder/run.save")
+	Game.start_run(SEED)
+	var keeper := _keeper()
+	keeper._process(0.1)
+	RunKeeper.path = SAVE
+	keeper._process(0.1)
+	assert_false(RunSave.exists(SAVE), "it tries at every frame")
+	keeper._process(RunKeeper.EVERY)
+	assert_true(RunSave.exists(SAVE), "it never tried again")
+
+
+func test_what_could_not_be_erased_is_tried_again() -> void:
+	if OS.get_name() != "Windows":
+		pending("only Windows refuses to erase a file somebody holds open")
+		return
+	RunKeeper.keep(SAVE)
+	Game.start_run(SEED)
+	var keeper := _keeper()
+	keeper._process(0.1)
+	var held := FileAccess.open(SAVE, FileAccess.READ)
+	_end_the_run()
+	keeper._process(0.1)
+	assert_true(RunSave.exists(SAVE))
+	held.close()
+	keeper._process(0.1)
+	assert_true(RunSave.exists(SAVE), "it tries at every frame")
+	keeper._process(RunKeeper.EVERY)
+	assert_false(RunSave.exists(SAVE))
+
+
+# Nobody sees the pause under the last page, which has to say it itself; and the
+# start screen does not offer the run that ended.
+func test_the_last_page_says_the_run_could_not_be_erased() -> void:
+	if OS.get_name() != "Windows":
+		pending("only Windows refuses to erase a file somebody holds open")
+		return
+	_keep_a_run()
+	RunKeeper.keep(SAVE)
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var held := FileAccess.open(SAVE, FileAccess.READ)
+	_end_the_run()
+	var page := main.get_node("Morning") as MorningScreen
+	assert_true(page.visible)
+	var leave := page.get_node("%LeaveButton") as Button
+	assert_eq(leave.text, "ui.morning.leave")
+	leave.pressed.emit()
+	assert_eq(leave.text, "ui.morning.leave_anyway")
+	var locale := TranslationServer.get_locale()
+	for language: String in ["pt_BR", "en"]:
+		TranslationServer.set_locale(language)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for button: String in ["%LeaveButton", "%AgainButton"]:
+			var plank := (page.get_node(button) as Button).get_global_rect()
+			assert_true(GRID.encloses(plank), "%s off the screen in %s: %s" % [button, language, plank])
+	TranslationServer.set_locale(locale)
+	assert_ne((main.get_node("Pause").find_child("LeaveButton", true, false) as Button).text, "ui.pause.leave_anyway")
+	get_tree().paused = false
+	main.free()
+	var start := _start()
+	assert_false(_button(start, "ContinueButton").visible, "it offers the run that ended")
+	assert_false(_label(start, "Unreadable").visible)
+	held.close()
+	start.free()
+	_start()
+	assert_false(RunSave.exists(SAVE))
+
+
 # The first game holds the file; the second is this one (review of #227).
 func test_with_the_game_already_open_the_second_neither_plays_nor_writes() -> void:
+	if OS.get_name() != "Windows":
+		pending("only Windows refuses to erase a file somebody holds open")
+		return
 	_keep_a_run()
 	var other := FileAccess.open(SAVE + OneGame.BESIDE, FileAccess.WRITE)
 	Game.leave_run()
@@ -279,6 +376,12 @@ func test_leaving_by_the_pause_keeps_the_run_or_says_it_could_not() -> void:
 	leave.pressed.emit()
 	assert_eq(leave.text, "ui.pause.leave_anyway")
 	pause.close()
+	# The plaque offers to keep it again, and must not leave without telling.
+	pause.open()
+	assert_eq(leave.text, "ui.pause.leave")
+	leave.pressed.emit()
+	assert_eq(leave.text, "ui.pause.leave_anyway", "it left without a word")
+	pause.close()
 
 
 # Leaving takes the whole scene out of the tree within the press (review of #227).
@@ -288,7 +391,7 @@ func test_a_controller_leaves_by_the_pause_with_no_error() -> void:
 	var pause := (load("res://game/ui/pause.tscn") as PackedScene).instantiate() as PauseScreen
 	add_child_autofree(pause)
 	pause.open()
-	pause.leave_asked.connect(func() -> void: remove_child(pause))
+	pause.leave_asked.connect(func(_anyway: bool) -> void: remove_child(pause))
 	(pause.find_child("LeaveButton", true, false) as Button).grab_focus()
 	var press := InputEventJoypadButton.new()
 	press.button_index = JOY_BUTTON_A
@@ -316,6 +419,12 @@ func _assert_covered(main: Node) -> void:
 	assert_true(posts.walker.covered)
 	assert_eq(posts.mouse_mode_wanted(), Input.MOUSE_MODE_VISIBLE)
 	assert_false((main.get_node("Interface/Door") as Control).visible)
+
+
+func _end_the_run() -> void:
+	Game.rules.state.facts.record(FactTypes.RUN_ENDED, 1, {"ending": FactTypes.LAST_NIGHT})
+	assert_true(Game.rules.run_ended())
+	Game.state_changed.emit()
 
 
 func _keep_a_run() -> void:

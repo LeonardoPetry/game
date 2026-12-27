@@ -95,20 +95,23 @@ func _look_again() -> bool:
 	var ours := OneGame.take(save_path)
 	Options.path = options_path if ours else ""
 	RunKeeper.keep(save_path if ours else "")
-	_kept = _run_to_go_on_with()
+	var state := RunSave.read(save_path)
+	_unreadable.visible = ours and state == null and RunSave.exists(save_path)
+	_kept = state if state != null and not _is_over(state) else null
+	if ours and state != null and _kept == null:
+		RunSave.erase(save_path)
 	_already_open.visible = not ours
 	_continue.visible = _kept != null
-	_unreadable.visible = ours and _kept == null and RunSave.exists(save_path)
 	return ours
 
 
 # One that ended is not one to go on with: a game closed by force on its last page
-# may have left it.
-func _run_to_go_on_with() -> RunState:
-	var state := RunSave.read(save_path)
-	if state == null or RunRules.new(Game.content, state).run_ended():
-		return null
-	return state
+# may have left it, or the disk refused to erase it and the file still has it alive.
+func _is_over(state: RunState) -> bool:
+	var last := Game.rules
+	if last != null and last.run_ended() and last.state.run_seed == state.run_seed:
+		return true
+	return RunRules.new(Game.content, state).run_ended()
 
 
 func _go_on() -> void:
