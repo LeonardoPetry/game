@@ -25,6 +25,35 @@ const REGION := &"region.feira"
 const ROAD := &"road.feira.to_wreck"
 const STOP := &"stop.feira.wreck"
 const GO_DOWN := &"trial_go_down"
+const FINDS: Dictionary[String, String] = {
+	"ui.trial.find.oil": "lamp_oil", "ui.trial.find.page": "page", "ui.trial.find.rope": "rope",
+	"ui.trial.find.candles": "candles", "ui.trial.find.food": "food", "ui.trial.find.medicine": "medicine",
+}
+const RUMMAGE: Dictionary[String, AudioStream] = {
+	"crate": preload("res://assets/audio/yard/rummage_crate.wav"),
+	"cart": preload("res://assets/audio/yard/rummage_cart.wav"),
+	"straw": preload("res://assets/audio/yard/rummage_straw.wav"),
+	"chest": preload("res://assets/audio/yard/rummage_chest.wav"),
+}
+const TAKES: Dictionary[String, AudioStream] = {
+	"ui.trial.find.oil": preload("res://assets/audio/yard/find_bottle.wav"),
+	"ui.trial.find.medicine": preload("res://assets/audio/yard/find_bottle.wav"),
+	"ui.trial.find.page": preload("res://assets/audio/road/paper.wav"),
+	"ui.trial.find.rope": preload("res://assets/audio/hook/rope.wav"),
+	"ui.trial.find.food": preload("res://assets/audio/cabin/cloth.wav"),
+	"ui.trial.find.candles": preload("res://assets/audio/yard/find_small.wav"),
+}
+## His feet on the dirt: seconds between two, and how near they are heard.
+const HIS_STEPS := 1.15
+## The fear: how much of it the ground outside is worth, and from how near he adds to it.
+const AFRAID := 0.22
+const AFRAID_WITHIN := 26.0
+## The rope creaks past this much of it, and not again for so many seconds.
+const ROPE_CREAKS := 0.9
+const CREAK_AGAIN := 3.2
+## On a knock, whoever is inside walks to the door.
+const COMES_IN := 0.55
+const BAR := Vector2(64.0, 2.0)
 const PASSENGERS: Array[StringName] = [&"visitor.lamplighter", &"visitor.bride"]
 ## Seconds each pull of a place takes, holding the key.
 const PULL_SECONDS := 7.0
@@ -77,6 +106,16 @@ var _figure := RingmasterFigure.new()
 var _claps := AudioStreamPlayer3D.new()
 var _rustle := AudioStreamPlayer.new()
 var _fist := AudioStreamPlayer.new()
+var _take_sound := AudioStreamPlayer.new()
+var _creak := AudioStreamPlayer.new()
+var _inside := AudioStreamPlayer3D.new()
+var _his_feet := AudioStreamPlayer3D.new()
+var _until_foot := 1.0
+var _since_creak := INF
+var _steps_in := 0
+var _until_step_in := 0.0
+var _hand := RummageHand.new()
+var _digging: WreckYard.Place
 var _snuffed := AudioStreamPlayer3D.new()
 var _voice: Voice = Voice.new()
 var _yard := WreckYard.new()
@@ -85,13 +124,15 @@ var _says := _label()
 var _numbers := _label()
 var _answers := VBoxContainer.new()
 var _choice := PanelContainer.new()
-var _bar := ProgressBar.new()
+var _bar := ColorRect.new()
+var _bar_done := ColorRect.new()
 
 @onready var _main: Node = _open_the_game()
 @onready var _carriage: Carriage = $Main/WorldView/World/Carriage
 @onready var _view: StopView = $Main/WorldView/World/Carriage/StopView
 @onready var _sounds: GameSounds = $Main/WorldView/World/Carriage/Sounds
 @onready var _walker: CabinWalker = $Main/WorldView/World/Carriage/Walker
+@onready var _nerves: Nerves = _main.find_children("*", "Nerves", true, false)[0]
 @onready var _posts: CabinPosts = $Main/Posts
 @onready var _clock: GameClock = $Main/Clock
 @onready var _interface: CanvasLayer = $Main/Interface
@@ -163,11 +204,27 @@ func _ready() -> void:
 	_claps.max_db = 0.0
 	_claps.position.y = 1.4
 	_figure.add_child(_claps)
-	_rustle.stream = preload("res://assets/audio/cabin/cloth.wav")
-	_rustle.volume_db = -8.0
+	_rustle.volume_db = -3.0
 	add_child(_rustle)
-	_fist.stream = preload("res://assets/audio/door/knock_courier.wav")
+	_fist.stream = preload("res://assets/audio/door/knock_gravedigger.wav")
 	add_child(_fist)
+	_take_sound.volume_db = -4.0
+	add_child(_take_sound)
+	_creak.stream = preload("res://assets/audio/hook/rope.wav")
+	_creak.volume_db = -6.0
+	add_child(_creak)
+	_inside.bus = &"Exterior"
+	_inside.unit_size = 4.0
+	_inside.position = Vector3(0.0, 0.6, -0.6)
+	_carriage.add_child(_inside)
+	_his_feet.bus = &"Exterior"
+	_his_feet.unit_size = 5.0
+	_his_feet.max_db = 3.0
+	_figure.add_child(_his_feet)
+	_walker.eyes.add_child(_hand)
+	_hand.dug.connect(_on_dug)
+	# The nerves know the game's pursuit, and here it is held: this one tells them.
+	_nerves.set_process(false)
 	_snuffed.stream = preload("res://assets/audio/cabin/lantern_snuffed.wav")
 	_snuffed.bus = &"Exterior"
 	_snuffed.unit_size = 8.0
@@ -223,7 +280,26 @@ func _process(delta: float) -> void:
 	_rummaging = false
 	if part == Part.OUT or part == Part.KNOCKING or part == Part.BACK:
 		_be_outside(delta)
+	_hand.advance(delta, _rummaging)
+	_be_afraid(delta)
+	if _yard.minder != null and _yard.candle_burns():
+		_yard.minder.watch(_walker.eyes.global_position, delta)
 	_show_words()
+
+
+# Out there the breath never settles; he adds the rest, and more while nobody looks.
+func _be_afraid(delta: float) -> void:
+	var fear := 0.0
+	if _walker.outside() and part != Part.INSIDE:
+		fear = AFRAID
+		if _outside >= HE_COMES_AFTER:
+			var away := pursuer.at.distance_to(Vector2(_walker.position.x, _walker.position.z))
+			var near := 1.0 - clampf(away / AFRAID_WITHIN, 0.0, 1.0)
+			fear += near * (0.65 if _seen else 0.8)
+		if keeper.light_out:
+			fear += 0.12
+	_nerves.follow(clampf(fear, 0.0, 1.0), false, delta)
+	_nerves.shake()
 
 
 func _be_outside(delta: float) -> void:
@@ -252,7 +328,29 @@ func _be_outside(delta: float) -> void:
 		_open_ears()
 	else:
 		_yard.drop_rope()
+	_creak_the_rope(delta)
+	_walk_inside(delta)
 	_bring_him(delta)
+
+
+func _creak_the_rope(delta: float) -> void:
+	_since_creak += delta
+	if _walker.outside() and WreckYard.stretch(_walker.position) > ROPE_CREAKS and _since_creak > CREAK_AGAIN and _walker.velocity.length() > 0.3:
+		_since_creak = 0.0
+		_creak.pitch_scale = _rng.randf_range(0.85, 1.05)
+		_creak.play()
+
+
+func _walk_inside(delta: float) -> void:
+	if _steps_in <= 0:
+		return
+	_until_step_in -= delta
+	if _until_step_in <= 0.0:
+		_steps_in -= 1
+		_until_step_in = COMES_IN
+		_inside.stream = load("res://assets/audio/steps/wood_%d.wav" % _rng.randi_range(1, 8))
+		_inside.volume_db = 2.0 - 3.0 * _steps_in
+		_inside.play()
 
 
 func _bring_him(delta: float) -> void:
@@ -275,6 +373,7 @@ func _bring_him(delta: float) -> void:
 	_figure.position = _him()
 	var toward := _figure.global_position.direction_to(eyes)
 	_figure.rotation.y = atan2(toward.x, toward.z)
+	_tread(delta)
 	_applaud(delta, pursuer.at.distance_to(whom))
 	_warn(pursuer.at.distance_to(whom))
 	if pursuer.has_reached(whom) and _walker.outside():
@@ -292,6 +391,17 @@ func sees_him() -> bool:
 		return false
 	var query := PhysicsRayQueryParameters3D.create(_walker.eyes.global_position, chest, CabinWalker.WALLS, [_walker.get_rid()])
 	return _walker.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _tread(delta: float) -> void:
+	if pursuer.bowing():
+		return
+	_until_foot -= delta
+	if _until_foot <= 0.0:
+		_until_foot = HIS_STEPS
+		_his_feet.stream = load("res://assets/audio/steps/dirt_%d.wav" % _rng.randi_range(1, 6))
+		_his_feet.pitch_scale = _rng.randf_range(0.6, 0.72)
+		_his_feet.play()
 
 
 # His hands are busy while he bows, and the silence tells it.
@@ -320,12 +430,20 @@ func _warn(away: float) -> void:
 
 func _rummage(delta: float) -> void:
 	var place := _yard.place_of(_walker.aimed())
-	if place == null or place.empty() or not Input.is_action_pressed(&"interact"):
-		_rustle.stop()
+	if place == null or place.empty() or not Input.is_action_pressed(&"interact") or _hand.shows():
+		_rustle.stream_paused = true
 		return
 	_rummaging = true
+	if _digging != place:
+		_digging = place
+		_rustle.stream = RUMMAGE[place.kind]
+		_rustle.play()
+		if place.kind == "chest" and place.taken == 0 and place.progress == 0.0:
+			_take_up(preload("res://assets/audio/yard/chest_open.wav"))
+	# It goes on from where it stopped, or each pull would sound the same.
+	_rustle.stream_paused = false
 	if not _rustle.playing:
-		_rustle.pitch_scale = _rng.randf_range(0.8, 1.1)
+		_rustle.pitch_scale = _rng.randf_range(0.92, 1.06)
 		_rustle.play()
 	place.progress += delta / PULL_SECONDS
 	if place.progress < 1.0:
@@ -339,8 +457,27 @@ func _rummage(delta: float) -> void:
 	else:
 		bag.append(find)
 		_tell(tr("ui.trial.found").format({"find": tr(find)}))
-		_sounds.play(GameSounds.CATCH)
+		_take_up(TAKES[find])
+	_hand.show_find(load("res://content/finds/find_%s.tres" % FINDS[find]) as FindDef if find != "" else null)
+	_yard.leave_scraps(place, _rng)
 	_note("vasculhou o lugar %d: %s" % [_yard.places.find(place) + 1, find if find != "" else "nada"])
+
+
+func _take_up(sound: AudioStream) -> void:
+	_take_sound.stream = sound
+	_take_sound.play()
+
+
+# Where the eyes meet the place, or its middle.
+func _on_dug(strength: float) -> void:
+	if _digging == null:
+		return
+	var box := (_digging.pick.get_child(0) as CollisionShape3D).shape as BoxShape3D
+	var into := (_digging.pick.get_child(0) as Node3D).global_transform.affine_inverse()
+	var eyes := _walker.eyes.global_transform
+	var hit: Variant = AABB(-box.size * 0.5, box.size).intersects_ray(into * eyes.origin, into.basis * -eyes.basis.z)
+	var at := into.affine_inverse() * (hit as Vector3 if hit != null else Vector3.ZERO)
+	_yard.dig(_digging, _yard.to_local(at), strength)
 
 
 ## Sends the player down with this one minding the door.
@@ -369,12 +506,18 @@ func ask_who_stays() -> void:
 func _shut_the_door() -> void:
 	_carriage.way_out = false
 	_yard.knock_pick.collision_layer = CabinWalker.USABLE if part == Part.OUT else 0
+	if part == Part.OUT:
+		_inside.stream = preload("res://assets/audio/yard/bolt.wav")
+		_inside.volume_db = 0.0
+		_inside.play()
 
 
 func knock() -> void:
 	part = Part.KNOCKING
 	_yard.knock_pick.collision_layer = 0
 	_fist.play()
+	_steps_in = 3
+	_until_step_in = 0.9
 	keeper.knock(not bag.is_empty())
 	_was_step = DoorKeeper.Step.NONE
 	var left := _yard.places.filter(func(place: WreckYard.Place) -> bool: return not place.empty()).size()
@@ -416,6 +559,7 @@ func _face_is_lit() -> bool:
 
 func _be_taken() -> void:
 	_note("ELE ALCANÇOU, na parte %s" % Part.keys()[part])
+	_rustle.stop()
 	_walker.walking = false
 	_carriage.blackout = true
 	_figure.hide()
@@ -543,16 +687,14 @@ func _lay_words() -> void:
 	_numbers.size = Vector2(200.0, 0.0)
 	_numbers.hide()
 	_answers.position = Vector2(150.0, 202.0)
-	_bar.position = Vector2(200.0, 158.0)
-	_bar.custom_minimum_size = Vector2(80.0, 5.0)
-	_bar.size = _bar.custom_minimum_size
-	_bar.show_percentage = false
-	_bar.max_value = 1.0
+	_bar.position = Vector2(208.0, 160.0)
+	_bar.size = BAR
+	_bar.color = Color(0.03, 0.02, 0.01, 0.8)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for style: Array in [[&"background", Color(0.03, 0.02, 0.01, 0.8)], [&"fill", Color("#A98269")]]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = style[1]
-		_bar.add_theme_stylebox_override(style[0], box)
+	_bar_done.size = BAR
+	_bar_done.color = Color("#A98269")
+	_bar_done.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(_bar_done)
 	_choice.theme_type_variation = &"TalkBox"
 	_choice.position = Vector2(80.0, 50.0)
 	_choice.custom_minimum_size = Vector2(320.0, 0.0)
@@ -585,7 +727,7 @@ func _show_words() -> void:
 	var use := _use_in_sight()
 	var place := _yard.place_of(_walker.aimed())
 	var verb := ""
-	if _posts.post() == RunState.WALKING and part != Part.CHOOSING:
+	if _posts.post() == RunState.WALKING and part != Part.CHOOSING and not _hand.shows():
 		if use == GO_DOWN and part == Part.INSIDE:
 			verb = "ui.trial.go_down"
 		elif use == WreckYard.KNOCK:
@@ -595,8 +737,8 @@ func _show_words() -> void:
 	if verb != "":
 		_posts.crosshair.lit = place == null or not place.empty()
 		_posts.crosshair.verb_key = verb if _posts.crosshair.lit else ""
-	_bar.visible = place != null and place.progress > 0.0 and part == Part.OUT
-	_bar.value = place.progress if place != null else 0.0
+	_bar.visible = place != null and not _hand.shows() and place.progress > 0.0 and part == Part.OUT
+	_bar_done.size.x = roundf(BAR.x * (place.progress if place != null else 0.0))
 	_goal.visible = part != Part.CHOOSING
 	_goal.text = _goal_now()
 	_says.visible = float(_says.get_meta(&"until", 0.0)) > _time

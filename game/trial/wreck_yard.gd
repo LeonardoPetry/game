@@ -26,9 +26,12 @@ const LOW := 0.35
 const MARGIN := 0.25
 const SILL_GAP := 0.05
 const ROPE_POINTS := 24
-const CANDLE := Vector3(1.12, 1.2, 0.2)
-## Whoever minds the door, seen in the window behind the candle.
-const MINDER := Vector3(1.0, 0.45, 0.42)
+const CANDLE := Vector3(1.2, 1.02, -0.01)
+## The middle of the right window's opening, on the inner side of the wall.
+const WINDOW := Vector3(1.19, 1.15, 0.175)
+## What flies out of each kind of place, and how much a dig moves it.
+const BITS: Dictionary[String, String] = {"crate": "wood", "cart": "wood", "straw": "straw", "chest": "cloth"}
+const JOLTS: Dictionary[String, float] = {"crate": 1.0, "cart": 0.3, "straw": 0.8, "chest": 1.0}
 
 
 ## A place to rummage: each pull takes the same time, and gives a find (a
@@ -38,9 +41,15 @@ class Place:
 	var taken := 0
 	var progress := 0.0
 	var pick: Area3D
+	## What it looks and sounds like: crate, cart, straw or chest.
+	var kind: String
+	var piece: Node3D
+	var rest: Transform3D
+	var jolt := 0.0
 
-	func _init(holds: Array[String]) -> void:
+	func _init(holds: Array[String], of_kind: String) -> void:
 		pulls = holds
+		kind = of_kind
 
 	func empty() -> bool:
 		return taken >= pulls.size()
@@ -56,7 +65,10 @@ var _rope := MeshInstance3D.new()
 var _rope_mesh := ImmediateMesh.new()
 var _candle := Node3D.new()
 var _candle_light := OmniLight3D.new()
+var _halo := Sprite3D.new()
+var _bits: Dictionary[String, CPUParticles3D] = {}
 var _time := 0.0
+var minder: MinderFigure
 
 
 ## `pieces` are the stop's, standing where the player will see them.
@@ -78,10 +90,10 @@ func build(pieces: Array[Node3D], rng: RandomNumberGenerator) -> void:
 	_ember(CHEST + Vector3(0.1, 1.0, 0.7))
 	# Each place's pulls come in any order, so the player never knows if the next
 	# one is worth staying for.
-	_place(_nearest(pieces, "crate", TIED), ["ui.trial.find.candles", "ui.trial.find.food", ""], rng)
-	_place(_nearest(pieces, "cart", TIED), ["ui.trial.find.oil", "ui.trial.find.food", ""], rng)
-	_place(_nearest(pieces, "crate_open", TIED), ["ui.trial.find.medicine", "ui.trial.find.candles", ""], rng)
-	_place(chest, ["ui.trial.find.page", "ui.trial.find.rope", "ui.trial.find.medicine"], rng)
+	_place(_nearest(pieces, "crate", TIED), ["ui.trial.find.candles", "ui.trial.find.food", ""], "crate", rng)
+	_place(_nearest(pieces, "cart", TIED), ["ui.trial.find.oil", "ui.trial.find.food", ""], "cart", rng)
+	_place(_nearest(pieces, "crate_open", TIED), ["ui.trial.find.medicine", "ui.trial.find.candles", ""], "straw", rng)
+	_place(chest, ["ui.trial.find.page", "ui.trial.find.rope", "ui.trial.find.medicine"], "chest", rng)
 	knock_pick = _pick(KNOCK, AABB(Vector3(-0.4, 0.0, -0.08), Vector3(0.8, 1.8, 0.16)), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -1.22)))
 	knock_pick.collision_layer = 0
 	_lay_rope()
@@ -124,43 +136,64 @@ static func _wood(tone: float) -> StandardMaterial3D:
 	return material
 
 
-## The candle in the window and whoever minds the door behind it.
-func light_candle(minder: VisitorDef) -> void:
+## The candle on the sill and whoever minds the door behind it, in the light of it.
+func light_candle(of: VisitorDef) -> void:
 	add_child(_candle)
+	var wax := MeshInstance3D.new()
+	var stick := CylinderMesh.new()
+	stick.top_radius = 0.022
+	stick.bottom_radius = 0.028
+	stick.height = 0.13
+	stick.radial_segments = 7
+	wax.mesh = stick
+	var tallow := StandardMaterial3D.new()
+	tallow.albedo_color = Color(0.72, 0.6, 0.45)
+	tallow.emission_enabled = true
+	tallow.emission = Color(0.4, 0.2, 0.08)
+	wax.material_override = tallow
+	wax.position = CANDLE - Vector3(0.0, 0.1, 0.0)
+	_candle.add_child(wax)
 	var flame := MeshInstance3D.new()
 	var drop := SphereMesh.new()
-	drop.radius = 0.035
-	drop.height = 0.16
+	drop.radius = 0.014
+	drop.height = 0.065
 	flame.mesh = drop
-	flame.material_override = _glow(Color(1.0, 0.82, 0.62))
+	flame.material_override = _glow(Color(1.0, 0.86, 0.62))
 	flame.position = CANDLE
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_candle.add_child(flame)
+	# From the cart a flame alone is a pixel, and it going out is the only warning.
+	var fade := GradientTexture2D.new()
+	fade.fill = GradientTexture2D.FILL_RADIAL
+	fade.fill_from = Vector2(0.5, 0.5)
+	fade.fill_to = Vector2(1.0, 0.5)
+	fade.gradient = Gradient.new()
+	fade.gradient.set_color(0, Color(1.0, 0.6, 0.28, 0.6))
+	fade.gradient.set_color(1, Color(1.0, 0.45, 0.15, 0.0))
+	_halo.texture = fade
+	_halo.pixel_size = 0.013
+	_halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_halo.position = CANDLE + Vector3(0.12, 0.0, 0.0)
+	_candle.add_child(_halo)
 	_candle_light.light_color = Color(1.0, 0.62, 0.34)
-	_candle_light.omni_range = 11.0
-	_candle_light.position = CANDLE + Vector3(0.45, 0.0, 0.2)
+	_candle_light.omni_range = 8.0
+	_candle_light.position = CANDLE + Vector3(0.55, 0.0, -0.1)
 	_candle.add_child(_candle_light)
-	# The whole opening glows: from the cart a flame alone is two pixels, and it going
-	# out is the only warning the player gets.
-	var glow := MeshInstance3D.new()
-	var pane := QuadMesh.new()
-	pane.size = Vector2(0.95, 0.8)
-	glow.mesh = pane
-	glow.material_override = _glow(Color(0.62, 0.36, 0.19))
-	glow.position = Vector3(0.9, 1.25, 0.42)
-	glow.rotation.y = PI * 0.5
-	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_candle.add_child(glow)
-	if minder.portrait != null and minder.portrait.texture != null:
-		var figure := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(minder.portrait.texture.get_size()) * preload("res://game/door/portrait.gd").PIXEL_SIZE
-		figure.mesh = quad
-		figure.material_override = Stage.panel_material(minder.portrait.texture, Color(0.8, 0.62, 0.5), null)
-		figure.position = MINDER + Vector3(0.0, quad.size.y * 0.5, 0.0)
-		figure.rotation.y = PI * 0.5
-		figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_candle.add_child(figure)
+	if of.body == null:
+		return
+	# The face is lit from under, by a light that falls on nobody else.
+	var window := Node3D.new()
+	window.position = WINDOW
+	window.rotation.y = -PI * 0.5
+	_candle.add_child(window)
+	minder = MinderFigure.standing(window, of.body)
+	var under := OmniLight3D.new()
+	under.light_color = Color(1.0, 0.7, 0.42)
+	under.light_energy = 0.5
+	under.omni_range = 1.3
+	under.light_cull_mask = SpyFigure.LIT_BY
+	under.position = CANDLE + Vector3(0.14, 0.02, -0.06)
+	_candle.add_child(under)
 
 
 func put_candle_out() -> void:
@@ -169,6 +202,69 @@ func put_candle_out() -> void:
 
 func candle_burns() -> bool:
 	return _candle.is_inside_tree() and _candle.visible
+
+
+## A dig in this place, at this point of it: it jolts and throws what it holds.
+func dig(place: Place, at: Vector3, strength: float) -> void:
+	place.jolt = strength
+	var bits := _bits_of(BITS[place.kind])
+	bits.position = at
+	bits.restart()
+
+
+## What a search leaves around: the place shows it was gone through.
+func leave_scraps(place: Place, rng: RandomNumberGenerator) -> void:
+	var middle := to_local(place.piece.global_position)
+	for index: int in 6:
+		var scrap := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(rng.randf_range(0.03, 0.07), 0.012, rng.randf_range(0.12, 0.34))
+		scrap.mesh = box
+		scrap.material_override = _stuff(BITS[place.kind])
+		var way := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.55, 1.15)
+		scrap.position = Vector3(middle.x + way.x, GROUND + 0.02, middle.z + way.y)
+		scrap.rotation = Vector3(rng.randf_range(-0.1, 0.1), rng.randf() * TAU, 0.0)
+		scrap.layers = RefugeCamp.LAYERS
+		add_child(scrap)
+
+
+func _bits_of(stuff: String) -> CPUParticles3D:
+	if _bits.has(stuff):
+		return _bits[stuff]
+	var bits := CPUParticles3D.new()
+	var piece := BoxMesh.new()
+	piece.size = {"wood": Vector3(0.016, 0.008, 0.07), "straw": Vector3(0.006, 0.006, 0.13), "cloth": Vector3(0.04, 0.004, 0.05)}[stuff]
+	piece.material = _stuff(stuff)
+	bits.mesh = piece
+	bits.amount = 14 if stuff == "straw" else 8
+	bits.one_shot = true
+	bits.explosiveness = 0.9
+	bits.lifetime = 0.8
+	bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	bits.emission_sphere_radius = 0.12
+	bits.direction = Vector3.UP
+	bits.spread = 50.0
+	bits.initial_velocity_min = 0.8
+	bits.initial_velocity_max = 2.0
+	bits.gravity = Vector3(0.0, -6.0, 0.0)
+	bits.angle_min = -180.0
+	bits.angle_max = 180.0
+	bits.particle_flag_rotate_y = true
+	bits.layers = RefugeCamp.LAYERS
+	bits.emitting = false
+	add_child(bits)
+	_bits[stuff] = bits
+	return bits
+
+
+static func _stuff(stuff: String) -> StandardMaterial3D:
+	if stuff == "wood":
+		return _wood(1.6)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = load("res://assets/graphics/refuge/surface_%s.png" % stuff)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	material.roughness = 1.0
+	return material
 
 
 func place_of(pick: Area3D) -> Place:
@@ -222,7 +318,19 @@ func drop_rope() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_candle_light.light_energy = 5.0 * (1.0 + 0.1 * sin(_time * 8.1) + 0.07 * sin(_time * 14.7))
+	var flicker := 1.0 + 0.1 * sin(_time * 8.1) + 0.07 * sin(_time * 14.7)
+	_candle_light.light_energy = 3.0 * flicker
+	# Near, the face is what counts, and the glow would wash it out.
+	var camera := get_viewport().get_camera_3d()
+	var away := camera.global_position.distance_to(to_global(CANDLE)) if camera != null else 0.0
+	_halo.modulate.a = 0.9 * flicker * smoothstep(3.5, 8.0, away)
+	for place: Place in places:
+		if place.jolt <= 0.0:
+			continue
+		place.jolt = maxf(place.jolt - delta * 3.0, 0.0)
+		var far := place.jolt * JOLTS[place.kind]
+		var turn := Basis.from_euler(Vector3(sin(_time * 47.0), sin(_time * 31.0) * 0.5, sin(_time * 39.0)) * 0.03 * far)
+		place.piece.transform = place.rest * Transform3D(turn, Vector3(0.0, 0.012 * far, 0.0))
 
 
 func _lay_rope() -> void:
@@ -264,13 +372,15 @@ func _stop_at(piece: Node3D) -> void:
 	solids.append(Vector3(middle.x, middle.z, maxf(box.size.x, box.size.z) * 0.5 * placed.basis.get_scale().x + 0.25))
 
 
-func _place(piece: Node3D, holds: Array[String], rng: RandomNumberGenerator) -> void:
+func _place(piece: Node3D, holds: Array[String], kind: String, rng: RandomNumberGenerator) -> void:
 	for index: int in range(holds.size() - 1, 0, -1):
 		var other := rng.randi_range(0, index)
 		var kept := holds[index]
 		holds[index] = holds[other]
 		holds[other] = kept
-	var place := Place.new(holds)
+	var place := Place.new(holds, kind)
+	place.piece = piece
+	place.rest = piece.transform
 	place.pick = _pick(SEARCH, _box_of(piece).grow(MARGIN), global_transform.affine_inverse() * piece.global_transform)
 	places.append(place)
 

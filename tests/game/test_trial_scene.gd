@@ -57,8 +57,9 @@ func test_rummaging_a_place_gives_all_it_has() -> void:
 	await _go_down()
 	assert_true(await _stand_at(3))
 	Input.action_press(&"interact")
-	for step: int in 230:
+	for step: int in 270:
 		_trial.call(&"_rummage", 0.1)
+		_trial.get(&"_hand").call(&"advance", 0.1, true)
 	assert_true(_yard.places[3].empty())
 	assert_eq(_trial.bag.size(), 3)
 
@@ -150,6 +151,54 @@ func test_he_takes_whoever_turns_their_back_to_him() -> void:
 	_trial.pursuer.at = Vector2(0.0, -11.0)
 	_run(Trial.HE_COMES_AFTER + 40.0)
 	assert_eq(_trial.part, Trial.Part.OVER)
+
+
+func test_being_taken_in_the_middle_of_a_search_ends_its_sound() -> void:
+	await _go_down()
+	assert_true(await _stand_at(0))
+	Input.action_press(&"interact")
+	_trial.call(&"_rummage", 0.1)
+	var rustle := _trial.get(&"_rustle") as AudioStreamPlayer
+	assert_true(rustle.playing, "the search is silent")
+	_trial.call(&"_be_taken")
+	assert_false(rustle.playing, "the search is heard after he took the player")
+
+
+# Turned to its edge, a page was a line over the hand.
+func test_no_find_is_shown_by_its_edge() -> void:
+	var hand := _trial.get(&"_hand") as RummageHand
+	for find: String in Trial.FINDS.values():
+		hand.show_find(load("res://content/finds/find_%s.tres" % find) as FindDef)
+		var box := hand.find_box()
+		assert_almost_eq(box.get_longest_axis_size(), RummageHand.FIND_SIZE, 0.01, find)
+	var held := hand.get(&"_held") as Node3D
+	while hand.shows():
+		hand.advance(0.1, false)
+		assert_lt(absf(held.rotation.y), 1.0, "turned to its edge")
+
+
+# Held key, sound at once: a cut that opens in silence is heard late.
+func test_what_the_hand_does_is_heard_at_once() -> void:
+	var sounds: Array = Trial.RUMMAGE.values()
+	for find: String in ["ui.trial.find.oil", "ui.trial.find.candles"]:
+		sounds.append(Trial.TAKES[find])
+	for sound: AudioStreamWAV in sounds:
+		assert_lt(_attack(sound), 0.06, sound.resource_path)
+
+
+# Seconds until a tenth of the peak, from the file: the import packs the samples.
+func _attack(sound: AudioStreamWAV) -> float:
+	var raw := AudioStreamWAV.load_from_file(ProjectSettings.globalize_path(sound.resource_path))
+	assert_eq(raw.format, AudioStreamWAV.FORMAT_16_BITS)
+	var data := raw.data
+	var each := 4 if raw.stereo else 2
+	var peak := 0
+	for at: int in range(0, data.size() - 1, 2):
+		peak = maxi(peak, absi(data.decode_s16(at)))
+	for at: int in range(0, data.size() - 1, 2):
+		if absi(data.decode_s16(at)) >= peak * 0.1:
+			return float(at / each) / raw.mix_rate
+	return INF
 
 
 func test_a_look_holds_him_there() -> void:
