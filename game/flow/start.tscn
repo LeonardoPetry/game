@@ -1,0 +1,173 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/flow/start.gd" id="1_start"]
+[ext_resource type="Theme" path="res://game/ui/plaque_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://game/ui/option_rows.tscn" id="3_options"]
+[ext_resource type="Script" path="res://game/ui/game_window.gd" id="4_window"]
+[ext_resource type="Script" path="res://game/ui/input_prompts.gd" id="5_prompts"]
+[ext_resource type="PackedScene" path="res://game/carriage/ambience.tscn" id="6_ambience"]
+
+[node name="Start" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_start")
+
+[node name="GameWindow" type="Node" parent="."]
+script = ExtResource("4_window")
+
+[node name="Ambience" parent="." instance=ExtResource("6_ambience")]
+
+[node name="Dark" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.015, 1)
+
+[node name="Background" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 26.0
+offset_bottom = 68.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.854902, 0.705882, 0.568627, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 33
+text = "ui.game.title"
+horizontal_alignment = 1
+
+[node name="Menu" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_top = 76.0
+offset_bottom = -12.0
+mouse_filter = 2
+
+[node name="Box" type="VBoxContainer" parent="Menu"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Unreadable" type="Label" parent="Menu/Box"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+text = "ui.start.unreadable"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ContinueButton" type="Button" parent="Menu/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "ui.start.continue"
+
+[node name="NewButton" type="Button" parent="Menu/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "ui.start.new"
+
+[node name="Rule" type="HSeparator" parent="Menu/Box"]
+custom_minimum_size = Vector2(200, 9)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Options" parent="Menu/Box" instance=ExtResource("3_options")]
+unique_name_in_owner = true
+layout_mode = 2
+brief = true
+
+[node name="Rule2" type="HSeparator" parent="Menu/Box"]
+custom_minimum_size = Vector2(200, 9)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="QuitButton" type="Button" parent="Menu/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "ui.start.quit"
+
+[node name="Confirm" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_top = 76.0
+offset_bottom = -12.0
+mouse_filter = 2
+
+[node name="Box" type="VBoxContainer" parent="Confirm"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Question" type="Label" parent="Confirm/Box"]
+custom_minimum_size = Vector2(200, 34)
+layout_mode = 2
+text = "ui.start.confirm"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="NoButton" type="Button" parent="Confirm/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "ui.start.confirm_no"
+
+[node name="YesButton" type="Button" parent="Confirm/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "ui.start.confirm_yes"
+
+[node name="Loading" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "ui.start.loading"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InputPrompts" type="Node" parent="."]
+script = ExtResource("5_prompts")

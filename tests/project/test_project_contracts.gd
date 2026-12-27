@@ -7,6 +7,7 @@ extends GutTest
 
 const WORLD_SIZE := Vector2i(480, 270)
 const MAIN_SCENE := "res://game/main.tscn"
+const START_SCENE := "res://game/flow/start.tscn"
 
 # Section 11: actions are named by intent. Each one needs a keyboard or mouse
 # binding and a controller binding, so no scene ever checks a key directly. The
@@ -168,8 +169,12 @@ func test_the_buses_the_door_muffles_have_exactly_one_low_pass() -> void:
 		assert_ne(filters[0], filters[1], "the two buses share one filter")
 
 
+# Section 7: the start screen comes before the run (card #227).
+func test_the_game_opens_on_the_start_screen() -> void:
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), START_SCENE)
+
+
 func test_main_scene_draws_the_world_in_a_480x270_subviewport() -> void:
-	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), MAIN_SCENE)
 	assert_true(ResourceLoader.exists(MAIN_SCENE), "%s does not exist" % MAIN_SCENE)
 	if not ResourceLoader.exists(MAIN_SCENE):
 		return

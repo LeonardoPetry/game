@@ -1,7 +1,8 @@
 # Root of the game (docs/arquitetura.md, sections 7 and 9): holds the world
 # SubViewport and the interface layer. It keeps the window title in the player's
 # language, since config/name is the project name and is not translated, and
-# starts a run for the raw door of card #34. Starting and switching stages
+# starts a run when Game has none (the start screen hands over the one that was
+# kept, card #227; opened straight, there never is one). Switching stages
 # belongs to the flow controller (section 7), which takes this over in its card.
 # Until the refuge tells them, the run starts with every rumor of every
 # region heard, so the map (#54) has its notes. While the map is open it covers
@@ -14,12 +15,14 @@
 # the same way. The overlays to come (hold, journal) share this rule when the flow
 # controller takes it.
 # When the run ends, the morning's page (card #50, game/refuge/morning.gd) covers
-# all of it and asks for the next one, which starts these scenes over.
+# all of it and asks for the next one, which starts these scenes over, or for the
+# start screen, where the pause leaves to as well.
 # The door's screen raises and lowers the cabin's hand (card #83); the posts
 # (card #88, game/carriage/posts.gd) take the player to the door.
 extends Node
 
 const TITLE_KEY := "ui.game.title"
+const START_SCENE := "res://game/flow/start.tscn"
 
 @onready var _hold := CenterContainer.new()
 @onready var _meal := HungerScreen.new()
@@ -32,6 +35,8 @@ const TITLE_KEY := "ui.game.title"
 @onready var _point_out: PointOutScreen = $Interface/PointOut
 @onready var _carriage: Node = $WorldView/World/Carriage
 @onready var _posts: CabinPosts = $Posts
+
+var _told_not_kept := false
 
 
 func _ready() -> void:
@@ -69,6 +74,8 @@ func _ready() -> void:
 	($Interface/StuckHelp as StuckHelp).nudged.connect(_on_nudged)
 	_update_title()
 	($Morning as MorningScreen).again.connect(_on_another_run)
+	($Morning as MorningScreen).leave_asked.connect(_on_leave_asked)
+	($Pause as PauseScreen).leave_asked.connect(_on_leave_asked)
 	if Game.rules == null:
 		_start_run()
 	if _is_new_run():
@@ -89,6 +96,19 @@ func _on_another_run() -> void:
 	_start_run()
 	if get_tree().current_scene == self:
 		get_tree().reload_current_scene()
+
+
+# With the run kept, or erased if it ended. If it could not be, the first press only
+# says so. Game holds the run until the start screen takes the next: the scenes
+# here still read it in this frame.
+func _on_leave_asked() -> void:
+	if ($RunKeeper as RunKeeper).write() != OK and not _told_not_kept:
+		_told_not_kept = true
+		($Pause as PauseScreen).tell_not_kept()
+		return
+	if get_tree().current_scene == self:
+		get_tree().paused = false
+		get_tree().change_scene_to_file(START_SCENE)
 
 
 func _notification(what: int) -> void:
