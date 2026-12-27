@@ -31,6 +31,7 @@ func _ready() -> void:
 		field.set_instance_transform(index, Transform3D.IDENTITY)
 	# The vertex shader wraps the field around the camera anywhere in the clearing.
 	field.custom_aabb = AABB(Vector3(-40, -2, -40), Vector3(80, 12, 80))
+	_drops.name = "Drops"
 	_drops.multimesh = field
 	_drops.material_override = _material
 	# The periscope aimed at a caller sees only the visitor layer.
