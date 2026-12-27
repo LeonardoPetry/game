@@ -499,6 +499,8 @@ func _check(def: Resource, translation: Translation) -> PackedStringArray:
 			problems.append("%s: it is on no map" % road_def.id)
 		if not Rect2i(Vector2i.ZERO, MAP_AREA).has_point(road_def.bend):
 			problems.append("%s: it bends at %s, outside the 640×400 sheet" % [road_def.id, road_def.bend])
+		if road_def.kind != &"" and not RoadDef.KINDS.has(road_def.kind):
+			problems.append("%s: unknown road kind '%s'" % [road_def.id, road_def.kind])
 		if road_def.length < 0:
 			problems.append("%s: length below zero" % road_def.id)
 		if road_def.length == 0 and road_def.to != null and road_def.to.stop != null:

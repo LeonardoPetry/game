@@ -7,5 +7,5 @@
 script = ExtResource("1_node")
 id = &"map_node.feira.people"
 name_key = "map_node.feira.people.name"
-position = Vector2i(330, 352)
+position = Vector2i(420, 352)
 stop = ExtResource("2_stop")

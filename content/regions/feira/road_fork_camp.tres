@@ -72,6 +72,8 @@ lights = Array[ExtResource("light")]([SubResource("Resource_light_0"), SubResour
 [resource]
 script = ExtResource("1_road")
 id = &"road.feira.fork_camp"
+kind = &"siege"
+icon_offset = Vector2i(-33, 35)
 from = ExtResource("2_from")
 to = ExtResource("3_to")
 bend = Vector2i(400, 225)

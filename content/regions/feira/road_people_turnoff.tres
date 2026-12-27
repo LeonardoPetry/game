@@ -9,6 +9,6 @@ script = ExtResource("1_road")
 id = &"road.feira.people_turnoff"
 from = ExtResource("2_from")
 to = ExtResource("3_to")
-bend = Vector2i(375, 290)
+bend = Vector2i(289, 299)
 length = 0
 seconds = 15
