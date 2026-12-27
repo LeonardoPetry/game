@@ -78,6 +78,13 @@ extends Resource
 ## How much faster he comes to the loudest winding: 0.6 is six tenths more.
 @export_range(0.0, 5.0) var winch_haste: float = 0.6
 
+@export_group("Curtain")
+## The teeth of the winch's ratchet from the curtain up to the curtain down (card #179).
+## The hook's whole rope has 44 (HookView.TEETH), so this is six of it: 36 s at full
+## speed. A Proposta for the playtest.
+@export_range(1, 5000) var curtain_teeth: int = 264
+## Pulled back, how many of them go up again.
+@export_range(0, 1000) var curtain_yank_teeth: int = 16
 @export_group("Hold")
 @export_range(1, 12) var hold_capacity := 3
 ## A region set with a personal keepsake enables the hunger story.

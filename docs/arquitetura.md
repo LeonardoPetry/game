@@ -351,6 +351,26 @@ Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. S
 - **Na roda-gigante**, esperar custa a distância dele, como em qualquer lugar. A chance do gancho é só a da parada. O ajuste provisório (`StopDef.approach_seconds`), que deixava o gancho mais difícil e o chamava ali já na primeira expedição, saiu com o #160.
 - **Save:** versão 18. Quem estava parado na roda fica com os segundos que faltavam, com 10 s no mínimo, menos quem salvou no instante da chegada, que passa aquela visita sem ele. Os outros abrem sem ninguém atrás; da segunda expedição em diante, ele vem na próxima estrada.
 
+### O teatro e os finais (cards #179 e #180)
+
+**No código desde o card #179.** Os números e a ordem das peças são **Proposta** para o playtest.
+
+- **Onde:** a parada com `StopDef.ends_the_show`. Com as três peças (`show_complete`), a carruagem não segue dali (`show_holds_the_carriage`). Sem alguma, o que só acontece num save antigo, a estrada continua valendo e a run acaba pela última noite. Um cerco salvo no teatro, do mapa em anel, também deixa seguir.
+- **`SetPiece(piece)`** leva uma peça do cartaz ao palco, na ordem de `RunRules.STAGE_ORDER`: a máscara, a página, a corda. Grava `piece_set(stop, piece)` e não apaga o `find_collected`: o que está no palco sai dos fatos. Só com a porta livre e nada na corda do gancho. Da primeira peça em diante ninguém mais bate.
+- **`LowerCurtain(teeth)`** desce o pano pelos dentes da catraca. A tela mede a manivela, como no gancho, e o núcleo guarda quanto desceu em `RunState.curtain` (de 0 a `BalanceDef.curtain_teeth`). Soltar não perde nada; o puxão de volta (`YankRope`) devolve `curtain_yank_teeth` e chama o Apresentador. `RattleWinch` vale como no gancho. O pano não repinta as telas a cada dente.
+- **O empate:** o último dente acaba a run no próprio comando. O Apresentador só chega por um `PassTime`, que é outro comando. Então vence quem foi aceito primeiro, e, com ele já esperando na carruagem, o pano é recusado até o jogador apontar alguém.
+- **Como acaba:** `_end_run` segue sendo o único lugar que acaba a run, e o `run_ended`, o último fato. O pano que cai grava `curtain_fell` e olha quem viaja na carruagem, dentro e no estribo:
+
+| A bordo | Final | O que é gravado antes |
+| --- | --- | --- |
+| Ninguém, ou só humanos | `curtain` | Nada |
+| Humanos e impostores | `curtain` | Cada impostor se revela e leva um humano, sorteado, como na última noite |
+| Só impostores | `replaced` | Os impostores se revelam |
+
+- **Quem ficou no refúgio não conta** para o final. A página depois do pano diz que ficou, sem dizer o que é.
+- **A plateia** (`RunRules.audience`) é quem embarcou e se perdeu: na estrada, com o Apresentador ou na fome. A tela não diz a natureza de ninguém.
+- **Save:** versão 26. Um save anterior abre com o pano em cima. O `RunSave` recusa peça fora da ordem, pano descido sem a corda no lugar, e pano caído numa run que não acabou por ele.
+
 ### Quem vigia a estrada (card #162)
 
 **No código desde o card #162.** Tudo aqui é **Proposta**; os números ficam no grupo `Lookout` do `BalanceDef`. A contagem mora em `core/run/lookout.gd`, e o `RunRules` decide o que a pessoa vê e erra.
@@ -502,4 +522,5 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | relógio / passo (do relógio) / hora do dia | `clock` / `step` / `time_of_day` |
 | posto / andando (fora de um posto) | `post` / `walking` |
 | clandestino / teto / barulho | `stowaway` / `roof` / `noise` |
+| pano / dente (da catraca) / plateia / pôr a peça no palco | `curtain` / `tooth` / `audience` / `set_piece` |
 | última noite / manhã (a tela que fecha a run) / levado / revelado | `last_night` / `morning` / `taken` / `revealed` |

@@ -39,7 +39,7 @@ extends RefCounted
 ## 23: the generator of the copies (#196).
 ## 24: the generator of the impostor who does not know (#196).
 ## 25: the generator of the two who knock together, and the place beside (#196).
-const SAVE_VERSION := 25
+const SAVE_VERSION := 26
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.
 const MOST_TIME_OF_DAY := 1 << 40
@@ -163,6 +163,8 @@ static func migrate(version: int, run: Variant) -> Variant:
 		run = _from_23_to_24(run)
 	if version < 25:
 		run = _from_24_to_25(run)
+	if version < 26:
+		run = _from_25_to_26(run)
 	return run
 
 
@@ -481,6 +483,13 @@ static func _from_24_to_25(run: Variant) -> Variant:
 	return run
 
 
+# The curtain of card #179 is up in a run saved before it.
+static func _from_25_to_26(run: Variant) -> Variant:
+	if run is Dictionary and not run.has("curtain"):
+		run["curtain"] = 0
+	return run
+
+
 static func _is_cargo(item: Variant) -> bool:
 	return item is Dictionary and _has_strings(item, ["find", "stop", "owner"]) \
 			and item["find"].begins_with("find.") and item["stop"] != ""
@@ -540,6 +549,8 @@ static func _is_run(run: Variant) -> bool:
 		return false
 	if not _is_count(data.get("turn_steps")) or data["turn_steps"] > MOST_TIME_OF_DAY:
 		return false
+	if not _is_count(data.get("curtain")) or data["curtain"] > MOST_TIME_OF_DAY:
+		return false
 	if data["post"] != String(RunState.WALKING) and not RunState.POSTS.has(StringName(data["post"])):
 		return false
 	# No weather is a run saved before it, whose weather the rules draw on load.
@@ -577,6 +588,8 @@ static func _is_run(run: Variant) -> bool:
 	var watched := 0
 	var last_bill := 0
 	var hungry := false
+	var pieces_set := 0
+	var fell := false
 	for fact: Variant in facts:
 		if not (fact is Dictionary and _has_strings(fact, ["type"])):
 			return false
@@ -627,7 +640,19 @@ static func _is_run(run: Variant) -> bool:
 				if (args["visitor"] == "") == (args["item"] == ""):
 					return false
 				hungry = false
+			# Each once, in the order of the stage (card #179).
+			FactTypes.PIECE_SET:
+				if pieces_set >= RunRules.STAGE_ORDER.size() or StringName(args["piece"]) != RunRules.STAGE_ORDER[pieces_set]:
+					return false
+				pieces_set += 1
+			FactTypes.CURTAIN_FELL:
+				if fell or pieces_set < RunRules.STAGE_ORDER.size():
+					return false
+				fell = true
 			FactTypes.RUN_ENDED:
+				# The curtain ends the run in one way or the other, and nothing else does so.
+				if fell != (StringName(args["ending"]) in [FactTypes.CURTAIN, FactTypes.REPLACED]):
+					return false
 				if args["ending"] == FactTypes.STARVED:
 					if not hungry or expedition == 1:
 						return false
@@ -638,6 +663,11 @@ static func _is_run(run: Variant) -> bool:
 			return false
 		if type == FactTypes.RUN_ENDED and not FactTypes.ENDINGS.has(StringName(args["ending"])):
 			return false
+	# Down by some teeth only with the rope on the winch, and all the way only at the end.
+	if fell and not _ended(data):
+		return false
+	if data["curtain"] > 0 and pieces_set < RunRules.STAGE_ORDER.size():
+		return false
 	return not hungry or (data["region"] == "" and data["incoming"].is_empty() and not _ended(data))
 
 

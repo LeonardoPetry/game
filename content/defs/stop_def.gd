@@ -27,3 +27,6 @@ extends Resource
 ## Seconds of a whole turn of the pieces that turn (StopPieceDef.turns), which go round
 ## only with the lantern out (card #175). Zero is a stop that stands.
 @export var turn_seconds: int = 0
+## The show ends here (card #179): with its three pieces the carriage halts for good, and
+## the rope lowers the curtain.
+@export var ends_the_show := false
