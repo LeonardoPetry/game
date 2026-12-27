@@ -68,6 +68,7 @@ func _ready() -> void:
 	for mesh: MeshInstance3D in _hand.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = GLOVE
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		WorldView.cover_accent(mesh, GLOVE.z_clip_scale)
 	add_child(_hand)
 	add_child(_held)
 	_hand.position = AWAY
@@ -166,6 +167,7 @@ static func _sleeve(glove: Transform3D, shoulder: Vector3) -> MeshInstance3D:
 	cloth.z_clip_scale = GLOVE.z_clip_scale
 	sleeve.material_override = cloth
 	sleeve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	WorldView.cover_accent(sleeve, GLOVE.z_clip_scale)
 	# The wrist bends only so far.
 	var way := ARM.normalized().slerp((glove.affine_inverse() * shoulder - CUFF).normalized(), WRIST_BENDS)
 	sleeve.transform = Transform3D(Basis(Quaternion(Vector3.UP, way)), CUFF + way * SLEEVE * 0.5)
@@ -210,6 +212,7 @@ func _closed(grip: Dictionary) -> MeshInstance3D:
 	glove.mesh = bent
 	glove.material_override = GLOVE
 	glove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	WorldView.cover_accent(glove, GLOVE.z_clip_scale)
 	var turned := deg_to_rad(grip["turn"])
 	var fingers := Vector3(-sin(turned), 0.0, -cos(turned))
 	var palm := Vector3.UP if grip.has("under") else Vector3(-cos(turned), 0.0, sin(turned))

@@ -2010,7 +2010,7 @@ msgstr "A carroça quebrada está à direita. Desça pela porta."
 
 #. Teste de descer na parada (card #216). Objetivo na linha de cima, lá fora.
 msgid "ui.trial.goal.search"
-msgstr "Quatro lugares: o caixote do poste, a carroça, os barris e o baú na estrada."
+msgstr "Quatro lugares: o caixote do poste, a carroça, o caixote de palha e o baú na estrada."
 
 #. Teste de descer na parada (card #216). Dica, quando ele aparece pela primeira vez.
 msgid "ui.trial.goal.him"
@@ -2048,7 +2048,7 @@ msgstr "Você voltou."
 msgid "ui.trial.end.taken"
 msgstr "Ele te alcançou."
 
-#. Teste de descer na parada (card #216). Fim: o que trouxe, e de quantas buscas.
+#. Teste de descer na parada (card #216). Fim: quantos achados trouxe, de quantos havia.
 msgid "ui.trial.end.brought"
 msgstr "Trouxe {count} de {all}: {finds}"
 

@@ -104,7 +104,7 @@ func test_who_was_put_through_it_puts_the_player_through_it() -> void:
 func test_a_wrong_answer_costs_a_wait() -> void:
 	var keeper := _keeper(true, false)
 	keeper.knock(false)
-	keeper.answer(1 - mini(keeper.right_answer(), 1))
+	keeper.answer(1 - mini(keeper.asked, 1))
 	assert_eq(keeper.step, DoorKeeper.Step.WAIT)
 	keeper.advance(DoorKeeper.WRONG_SECONDS + 0.1, false)
 	assert_eq(keeper.step, DoorKeeper.Step.LIGHT, "the light is still asked for")
@@ -113,7 +113,7 @@ func test_a_wrong_answer_costs_a_wait() -> void:
 func test_the_light_has_to_stay_on_the_face() -> void:
 	var keeper := _keeper(true, false)
 	keeper.knock(false)
-	keeper.answer(keeper.right_answer())
+	keeper.answer(keeper.asked)
 	keeper.advance(DoorKeeper.LIGHT_SECONDS * 0.7, true)
 	keeper.advance(1.0, false)
 	keeper.advance(DoorKeeper.LIGHT_SECONDS * 0.7, true)
@@ -190,7 +190,7 @@ func _steps_of(keeper: DoorKeeper) -> Array[DoorKeeper.Step]:
 		if keeper.step == DoorKeeper.Step.OPEN:
 			break
 		if keeper.step == DoorKeeper.Step.QUESTION:
-			keeper.answer(keeper.right_answer())
+			keeper.answer(keeper.asked)
 		elif keeper.step == DoorKeeper.Step.PASS:
 			keeper.answer(DoorKeeper.PASS_IT)
 		else:

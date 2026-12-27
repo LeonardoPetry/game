@@ -126,7 +126,7 @@ func test_the_keys_go_down_choose_knock_and_answer() -> void:
 	_press(KEY_E)
 	assert_eq(_trial.part, Trial.Part.KNOCKING)
 	assert_eq(_trial.keeper.step, DoorKeeper.Step.QUESTION)
-	_press([KEY_1, KEY_2, KEY_3][_trial.keeper.right_answer()])
+	_press([KEY_1, KEY_2, KEY_3][_trial.keeper.asked])
 	assert_eq(_trial.keeper.step, DoorKeeper.Step.LIGHT)
 
 
@@ -261,8 +261,10 @@ func test_what_the_hand_does_is_heard_at_once() -> void:
 	var sounds: Array = Trial.RUMMAGE.values()
 	for find: String in ["ui.trial.find.oil", "ui.trial.find.candles"]:
 		sounds.append(Trial.TAKES[find])
+	sounds.append(preload("res://assets/audio/yard/chest_open.wav"))
+	sounds.append(preload("res://assets/audio/yard/bolt.wav"))
 	for sound: AudioStreamWAV in sounds:
-		assert_lt(_attack(sound), 0.06, sound.resource_path)
+		assert_lt(_attack(sound), 0.025, sound.resource_path)
 
 
 # Seconds until a tenth of the peak, from the file: the import packs the samples.
@@ -346,3 +348,98 @@ func _press(code: Key) -> void:
 		event.pressed = pressed
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()
+
+
+func test_the_door_shuts_also_on_who_leaves_the_steps_by_the_side() -> void:
+	_trial.set_process(false)
+	_trial.ask_who_stays()
+	_trial.choose(0)
+	_walker.position = Vector3(3.0, WreckYard.GROUND + 0.05, -1.5)
+	_run(FRAME)
+	assert_false(_trial.get(&"_carriage").way_out, "the door stands open and nothing can be searched")
+
+
+func test_only_who_is_inside_is_back() -> void:
+	await _go_down()
+	_trial.knock()
+	_run(DoorKeeper.ANSWER_SECONDS + 0.2)
+	assert_eq(_trial.part, Trial.Part.BACK)
+	_walker.position = Vector3(2.2, WreckYard.GROUND + 0.05, 1.0)
+	_run(FRAME)
+	assert_eq(_trial.part, Trial.Part.BACK, "back without going in")
+	_walker.position = Vector3(0.0, 0.0, 0.5)
+	_run(FRAME)
+	assert_eq(_trial.part, Trial.Part.OVER)
+
+
+func test_the_rope_holds_also_with_the_door_open() -> void:
+	await _go_down()
+	_trial.knock()
+	_run(DoorKeeper.ANSWER_SECONDS + 0.2)
+	_walker.position = Vector3(6.0, WreckYard.GROUND + 0.05, -30.0)
+	await wait_physics_frames(3)
+	assert_almost_eq(Vector2(_walker.position.x - WreckYard.TIED.x, _walker.position.z - WreckYard.TIED.z).length(), WreckYard.ROPE, 0.1)
+
+
+func test_the_time_inside_is_not_time_outside() -> void:
+	_trial.set_process(false)
+	_trial.ask_who_stays()
+	_trial.choose(0)
+	_run(20.0)
+	assert_eq(float(_trial.get(&"_outside")), 0.0)
+
+
+func test_who_left_the_lantern_on_the_hook_has_it_out_there() -> void:
+	(_trial.get(&"_posts") as CabinPosts).call(&"_set_lantern_in_hand", false)
+	await _go_down()
+	assert_true((_trial.get(&"_posts") as CabinPosts).lantern_in_hand(), "the door asks for a light nobody has")
+
+
+func test_being_taken_is_dark() -> void:
+	await _go_down()
+	_trial.call(&"_be_taken")
+	assert_true((_trial.get_node(^"Curtain/End") as Control).visible, "the lamps still light the yard")
+	assert_false((_trial.get_node(^"Curtain/End/Lines") as Control).visible)
+	_run(Trial.DARK_SECONDS + 0.1)
+	assert_true((_trial.get_node(^"Curtain/End/Lines") as Control).visible)
+
+
+func test_a_test_writes_nothing_in_the_players_log() -> void:
+	var before := FileAccess.get_file_as_string(Trial.LOG_FILE)
+	_trial.call(&"_note", "nothing")
+	assert_eq(FileAccess.get_file_as_string(Trial.LOG_FILE), before)
+
+
+func test_the_answers_show_the_keys_of_the_device_in_use() -> void:
+	await _go_down(true)
+	_trial.knock()
+	_run(FRAME)
+	var lines := _trial.get(&"_answers") as VBoxContainer
+	assert_string_starts_with((lines.get_child(0) as Label).text, "[1]")
+	InputPrompts.device = InputPrompts.Device.PAD
+	_run(FRAME)
+	await wait_process_frames(1)
+	var told := (lines.get_child(0) as Label).text
+	InputPrompts.device = InputPrompts.Device.KEYBOARD
+	assert_string_starts_with(told, "[%s]" % tr("ui.key.dpad_left"))
+
+
+# In the real yard: he stopped for ever where two pieces stood together, and walked
+# through the carriage, where no look could hold him.
+func test_he_reaches_the_player_anywhere_and_never_through_the_carriage() -> void:
+	var stuck: Array[Vector2] = []
+	for x: float in [-9.0, -5.0, -2.4, 0.0, 2.4, 4.5, 8.0]:
+		for z: float in [-11.0, -8.5, -5.0, -2.0, 1.0, 4.0, 9.0]:
+			var whom := Vector2(x, z)
+			if absf(x) < 2.0 and z > -1.4 and z < 8.0 or not WreckYard.held(Vector3(x, 0.0, z)).is_equal_approx(Vector3(x, 0.0, z)):
+				continue
+			var him := TrialPursuer.new(Trial.HE_COMES_FROM)
+			him.solids = _yard.solids
+			for step: int in 700:
+				him.advance(0.5, whom, false)
+				assert_false(absf(him.at.x) < 1.7 and him.at.y > -0.9 and him.at.y < 4.8, "inside the carriage, at %s" % him.at)
+				if him.has_reached(whom):
+					break
+			if not him.has_reached(whom):
+				stuck.append(whom)
+	assert_eq(stuck, [] as Array[Vector2])

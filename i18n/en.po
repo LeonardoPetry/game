@@ -1852,7 +1852,7 @@ msgstr "The broken cart is on the right. Go down by the door."
 
 #. Teste de descer na parada (card #216). Objetivo na linha de cima, lá fora.
 msgid "ui.trial.goal.search"
-msgstr "Four places: the crate by the lamp, the cart, the barrels and the chest on the road."
+msgstr "Four places: the crate by the lamp, the cart, the crate of straw and the chest on the road."
 
 #. Teste de descer na parada (card #216). Dica, quando ele aparece pela primeira vez.
 msgid "ui.trial.goal.him"
@@ -1890,7 +1890,7 @@ msgstr "You came back."
 msgid "ui.trial.end.taken"
 msgstr "He reached you."
 
-#. Teste de descer na parada (card #216). Fim: o que trouxe, e de quantas buscas.
+#. Teste de descer na parada (card #216). Fim: quantos achados trouxe, de quantos havia.
 msgid "ui.trial.end.brought"
 msgstr "Brought {count} of {all}: {finds}"
 

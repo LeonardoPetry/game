@@ -3,12 +3,12 @@
 # Apresentador coming, and has to knock to be let back in. Is it frightening, or do
 # they clean the place in peace? Leonardo and Matheus answer that by playing it.
 #   "$G" --path . res://game/trial/trial.tscn
-# A throwaway prototype on a branch that does not reach main. It plays the real game
-# (game/main.tscn, brought in as a child) halted at the cart, and breaks the contracts
-# on purpose where a proper version would take weeks: nothing out there is in the core
-# nor in the save, the finds do not go to the hold, and the game's clock is held.
-# If it passes, docs/brainstorm.md and docs/arquitetura.md (section 7), which say the
-# player never leaves the carriage at a stop, change in the PR that builds it for good.
+# A prototype that nothing in the game opens: Matheus played it and took the idea
+# (27/12), and the run gets its own version later (docs/arquitetura.md, section 7). It
+# plays the real game (game/main.tscn, brought in as a child) halted at the cart, and
+# breaks the contracts on purpose where a proper version would take weeks: nothing out
+# there is in the core nor in the save, the finds do not go to the hold, and the game's
+# clock is held.
 # F3 shows the numbers, and what happened, with the time of each thing, goes to
 # user://descer_216.log: how long the choice took and what was left unsearched are what
 # the card asks.
@@ -72,10 +72,17 @@ const CLAPS := Vector2(2.8, 0.7)
 const CLEARING := Vector3(-3.0, -4.5, 15.0)
 ## Past the door's swing the door shuts behind the player.
 const OFF_THE_STEPS := -2.35
+## Or to the side of them.
+const BESIDE_THE_STEPS := 1.2
 const IN_THE_CABIN := -0.5
 ## How straight at the door the face must be for the light to show it.
 const FACING := 0.9
 const TOLD_SECONDS := 5.0
+## What answers at the door, on the keyboard and on a controller.
+const ANSWER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
+const ANSWER_BUTTONS: Array[JoyButton] = [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT]
+## Where what is said ends, just over the answers.
+const SAYS_ENDS := 200.0
 const DARK_SECONDS := 1.8
 
 var part := Part.INSIDE
@@ -138,6 +145,7 @@ var _bar_done := ColorRect.new()
 @onready var _clock: GameClock = $Main/Clock
 @onready var _interface: CanvasLayer = $Main/Interface
 @onready var _end: Control = $Curtain/End
+@onready var _end_lines: Control = $Curtain/End/Lines
 @onready var _end_text: Label = $Curtain/End/Lines/Text
 
 
@@ -216,6 +224,7 @@ func _ready() -> void:
 	add_child(_creak)
 	_inside.bus = &"Exterior"
 	_inside.unit_size = 4.0
+	_inside.max_db = 0.0
 	_inside.position = Vector3(0.0, 0.6, -0.6)
 	_carriage.add_child(_inside)
 	_his_feet.bus = &"Exterior"
@@ -264,7 +273,7 @@ func _pieces() -> Array[Node3D]:
 
 
 func _physics_process(_delta: float) -> void:
-	if part == Part.OUT or part == Part.KNOCKING:
+	if part == Part.OUT or part == Part.KNOCKING or part == Part.BACK:
 		_walker.position = WreckYard.held(_walker.position)
 
 
@@ -304,18 +313,20 @@ func _be_afraid(delta: float) -> void:
 
 
 func _be_outside(delta: float) -> void:
-	_outside += delta
+	# Choosing opens the door; the time counts from the first step out of it.
+	if part != Part.OUT or not _carriage.way_out or _walker.outside():
+		_outside += delta
 	_since_warned += delta
 	var at := _walker.position
 	if part == Part.OUT:
-		if _carriage.way_out and at.z < OFF_THE_STEPS:
+		if _carriage.way_out and (at.z < OFF_THE_STEPS or (_walker.outside() and absf(at.x) > BESIDE_THE_STEPS)):
 			_shut_the_door()
 		if not _carriage.way_out:
 			keeper.mind(delta)
 			_rummage(delta)
 	elif part == Part.KNOCKING:
 		_be_at_the_door(delta)
-	elif at.z > IN_THE_CABIN:
+	elif at.z > IN_THE_CABIN and not _walker.outside():
 		_shut_the_door()
 		_finish(false)
 		return
@@ -511,6 +522,9 @@ func _shut_the_door() -> void:
 		_yard.light_candle(Game.content.visitor(keeper.visitor))
 		_yard.open_window(_carriage, true)
 		_bench.rider_of(keeper.visitor).hide()
+		# Whoever had hung it took it on the way: the door may ask for its light, and
+		# the hook is behind that door.
+		_posts._set_lantern_in_hand(true)
 		_inside.stream = preload("res://assets/audio/yard/bolt.wav")
 		_inside.volume_db = 0.0
 		_inside.play()
@@ -571,6 +585,9 @@ func _be_taken() -> void:
 	_rustle.stop()
 	_walker.walking = false
 	_carriage.blackout = true
+	# The stop's own lamps and the candle know nothing of the blackout.
+	_end_lines.hide()
+	_end.show()
 	_figure.hide()
 	_sounds.play(GameSounds.SCREAM)
 	_sounds.play(GameSounds.LANTERN_OUT)
@@ -590,6 +607,7 @@ func _finish(taken: bool) -> void:
 	lines.append(tr("ui.trial.end.time").format({"seconds": roundi(_outside)}))
 	lines.append(tr("ui.trial.end.impostor" if keeper.impostor else "ui.trial.end.human").format({"who": tr(Game.content.visitor(keeper.visitor).name_key)}))
 	_end_text.text = "\n".join(lines)
+	_end_lines.show()
 	_end.show()
 	for words: Control in [_goal, _says, _answers, _bar]:
 		words.hide()
@@ -661,10 +679,10 @@ func _take(_event: InputEvent) -> void:
 func _option_of(event: InputEvent) -> int:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo:
-		return [KEY_1, KEY_2, KEY_3].find(key.keycode)
+		return ANSWER_KEYS.find(key.keycode)
 	var button := event as InputEventJoypadButton
 	if button != null and button.pressed:
-		return [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT].find(button.button_index)
+		return ANSWER_BUTTONS.find(button.button_index)
 	return -1
 
 
@@ -751,6 +769,8 @@ func _show_words() -> void:
 	_goal.visible = part != Part.CHOOSING
 	_goal.text = _goal_now()
 	_says.visible = float(_says.get_meta(&"until", 0.0)) > _time
+	_says.size.y = 0.0
+	_says.position.y = SAYS_ENDS - _says.size.y
 	_show_answers()
 	if _numbers.visible:
 		_numbers.text = "%s %.0f s\nele a %.1f m%s\nolhares %d\ncorda %d%%" % [
@@ -779,16 +799,21 @@ func _show_answers() -> void:
 	if part == Part.KNOCKING:
 		options.assign(keeper.options())
 	_answers.visible = not options.is_empty()
-	if options == _answers.get_meta(&"options", []):
+	if options == _answers.get_meta(&"options", []) and InputPrompts.device == _answers.get_meta(&"device", -1):
 		return
 	_answers.set_meta(&"options", options)
+	_answers.set_meta(&"device", InputPrompts.device)
 	for child: Node in _answers.get_children():
+		_answers.remove_child(child)
 		child.queue_free()
 	for index: int in options.size():
 		var line := _label()
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		line.autowrap_mode = TextServer.AUTOWRAP_OFF
-		line.text = "[%d] %s" % [index + 1, tr(options[index])]
+		var key := OS.get_keycode_string(ANSWER_KEYS[index])
+		if InputPrompts.device == InputPrompts.Device.PAD:
+			key = tr(InputPrompts.PAD_BUTTON_KEYS[ANSWER_BUTTONS[index]])
+		line.text = "[%s] %s" % [key, tr(options[index])]
 		_answers.add_child(line)
 
 
@@ -809,6 +834,9 @@ func _say(key: String) -> void:
 func _note(what: String) -> void:
 	var line := "%6.1f  %s" % [_time, what]
 	print(line)
+	# The file answers what the card asks: the tests and the captures stay out of it.
+	if get_tree().current_scene != self:
+		return
 	var file := FileAccess.open(LOG_FILE, FileAccess.READ_WRITE if FileAccess.file_exists(LOG_FILE) else FileAccess.WRITE)
 	if file == null:
 		return

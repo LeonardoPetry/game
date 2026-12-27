@@ -115,10 +115,6 @@ func options() -> Array[String]:
 	return []
 
 
-func right_answer() -> int:
-	return asked
-
-
 func answer(index: int) -> void:
 	if index < 0 or index >= options().size():
 		return

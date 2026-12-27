@@ -3,7 +3,7 @@
 # around the player's waist and the candle in the carriage's window.
 # It stands on what the stop already shows (game/stop/stop_model.gd), whose pieces
 # have no bodies, since until now nobody went down there; only the chest at the end
-# of the rope is its own.
+# of the rope, the steps and the candle are its own.
 # In the carriage's space, as the camp is (game/refuge/camp.gd).
 class_name WreckYard
 extends Node3D
@@ -162,6 +162,7 @@ func light_candle(of: VisitorDef) -> void:
 	wax.material_override = tallow
 	wax.position = CANDLE - Vector3(0.0, 0.1, 0.0)
 	_candle.add_child(wax)
+	WorldView.cover_accent(wax)
 	var flame := MeshInstance3D.new()
 	var drop := SphereMesh.new()
 	drop.radius = 0.014
@@ -364,6 +365,7 @@ func _lay_rope() -> void:
 	_rope.layers = RefugeCamp.LAYERS
 	_rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_rope)
+	WorldView.cover_accent(_rope)
 	_rope.hide()
 
 
@@ -382,6 +384,11 @@ func _steps() -> void:
 func _carriage() -> void:
 	_block(Vector3(3.5, 0.8, 5.9), Transform3D(Basis.IDENTITY, DOOR + Vector3(0.0, 0.4, 3.02)))
 	_block(Vector3(2.4, 1.2, 2.7), Transform3D(Basis.IDENTITY, DOOR + Vector3(0.0, 0.6, 7.3)))
+	# The same for who walks by circles: no farther out than the player's body stops.
+	for along: float in [1.0, 2.2, 3.4]:
+		solids.append(Vector3(0.0, along, 1.95))
+	for along: float in [5.0, 6.2]:
+		solids.append(Vector3(0.0, along, 1.4))
 
 
 func _stop_at(piece: Node3D) -> void:
