@@ -20,8 +20,9 @@ extends Control
 
 const MAIN_SCENE := "res://game/main.tscn"
 const TITLE_KEY := "ui.game.title"
-## The picture behind, when there is one: 480×270, drawn on the grid.
-const BACKGROUND := "res://assets/graphics/ui/start_background.png"
+## The picture behind, when there is one (card #169): 480×270, drawn on the grid, with its
+## left half dark for the menu, which stands there and leaves the carriage in sight.
+const BACKGROUND := "res://assets/graphics/ui/start.png"
 
 ## After "--" on the command line: straight into the run, the kept one if there is
 ## one. An exported game takes no scene by name, and tools/exportar.sh must see that
