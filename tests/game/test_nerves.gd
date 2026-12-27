@@ -227,13 +227,22 @@ func test_the_sight_trembles_in_the_cabin_and_comes_back_when_turned_off() -> vo
 	var nerves := main.get_node("WorldView/World/Carriage/Nerves") as Nerves
 	Game.rules.state.pursuit.come(1)
 	# It meets the run in its first frame, and begins it calm.
-	await wait_process_frames(2)
+	nerves.advance(0.0)
 	nerves.level = 1.0
+	# Sample between heartbeats so the kick alone cannot pass for a tremble.
+	nerves.advance(FRAME)
+	nerves.advance(0.25)
+	# Keep the scene's processing order but hold the wave at the same phase.
+	var speed := Engine.time_scale
+	Engine.time_scale = 0.0
 	await wait_process_frames(5)
-	var off := walker.eyes.global_basis.get_rotation_quaternion().angle_to(walker.head().basis.get_rotation_quaternion())
+	var turn := (walker.head().basis.inverse() * walker.eyes.global_basis).get_rotation_quaternion()
+	# The scalar part can round to 1 for a small turn. Its vector still measures it.
+	var off := 2.0 * atan2(Vector3(turn.x, turn.y, turn.z).length(), absf(turn.w))
 	assert_between(rad_to_deg(off), 0.01, 1.6)
 	Nerves.trembles = false
 	await wait_process_frames(2)
+	Engine.time_scale = speed
 	assert_true(walker.eyes.global_basis.is_equal_approx(walker.head().basis))
 	assert_gt(nerves.level, 0.9, "only the tremble goes, not the fear")
 
