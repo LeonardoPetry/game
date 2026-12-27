@@ -11,6 +11,10 @@
 class_name HungryMouth
 extends Node3D
 
+## The boards begin to part (card #182): their sound comes with what is seen, each time
+## it asks, and not with the debt.
+signal opened
+
 const MODEL := preload("res://assets/graphics/mouth/mouth.glb")
 const FLOOR_SHADER := preload("res://game/carriage/hungry_floor.gdshader")
 const MOUTH_SHADER := preload("res://game/carriage/hungry_mouth.gdshader")
@@ -82,6 +86,8 @@ func _refresh() -> void:
 	_hole.set_shader_parameter(&"hole", HOLE * scale.x)
 	boards.material_override = _hole
 	show()
+	if not was_hungry:
+		opened.emit()
 
 
 func _process(delta: float) -> void:

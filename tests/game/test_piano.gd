@@ -127,6 +127,25 @@ func test_the_siege_takes_the_piano_away() -> void:
 
 
 # A visit shorter than the hush: the phrase does not swell back over the door.
+# Card #182: the carousel's own music is there to be timed.
+func test_the_piano_gives_way_to_the_carousel() -> void:
+	Game.content = OldRing.content()
+	Game.start_run(4)
+	Game.submit(EnterRegion.new(&"region.feira"))
+	Game.rules.state.regions[&"region.feira"].siege_stop = &"stop.feira.camp"
+	for road: StringName in [&"road.feira.gate_mask_theater", &"road.feira.mask_theater_carousel"]:
+		Ride.take(Game, road)
+	Game.rules.state.next_knock = RunState.NO_KNOCK
+	Game.rules.state.next_lightning = RunState.NO_LIGHTNING
+	Game.rules.state.pursuit = Pursuit.new()
+	_step(Piano.AFTER.y + 0.5)
+	assert_true(_road().playing)
+	Game.submit(PutOutLantern.new())
+	Game.submit(PassTime.new(20))
+	_step(Piano.HUSH + 0.1)
+	assert_false(_road().playing)
+
+
 func test_a_phrase_that_began_to_go_does_not_come_back() -> void:
 	_reach_a_phrase()
 	Knocks.first(Game.rules)

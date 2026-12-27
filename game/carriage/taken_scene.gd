@@ -40,7 +40,7 @@ const ARM_ARRIVES := 3.4
 const DARK := 4.1
 const LIGHT_BACK := 5.0
 const END := 5.8
-## In the dark, the cloth of whoever is pulled from the seat.
+## In the dark, whoever is pulled from the seat: heard, and over before the light is back.
 const PULLED := 4.25
 ## How long before the dark the hand has hold of them.
 const HOLD := DARK - ARM_ARRIVES
@@ -235,7 +235,7 @@ func advance(delta: float) -> void:
 		_arm.hide()
 		riders.let_go()
 	if _passed(_dark + PULLED - DARK, before):
-		sounds.play(GameSounds.CLOTH, _seat_at())
+		sounds.play(GameSounds.PULLED, _seat_at())
 	if _time >= ARM_COMES and _time < _dark:
 		if _on_bench:
 			_reach(smoothstep(0.0, 1.0, (_time - ARM_COMES) / (ARM_ARRIVES - ARM_COMES)))

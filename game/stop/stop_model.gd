@@ -44,11 +44,12 @@ var _middles: Array[Vector3] = []
 var _window: StandardMaterial3D
 var _time := 0.0
 # The piece that turns, or null; what turns of it, as [node, where it rests, its
-# phase in the rise or NAN]; the lights that hang on it; and its creak.
+# phase in the rise or NAN]; the lights that hang on it; its creak and its music.
 var _ring: Node3D
 var _turning: Array[Array] = []
 var _hung: Array[int] = []
 var _creak: AudioStreamPlayer3D
+var _music: CarouselMusic
 
 
 func _init(def: StopModelDef) -> void:
@@ -97,8 +98,9 @@ func turns() -> bool:
 
 
 ## Turns it this share of a turn from where it rests; speed, from 0 to 1 of the
-## full one, is how loud it creaks.
-func turn(share: float, speed: float) -> void:
+## full one, is how loud it creaks, and seconds, how long it took to get there: none when
+## it is only put there. Its music keeps to it.
+func turn(share: float, speed: float, seconds := 0.0) -> void:
 	if _ring == null:
 		return
 	var angle := TAU * share
@@ -114,6 +116,12 @@ func turn(share: float, speed: float) -> void:
 	_creak.volume_db = linear_to_db(maxf(speed, 0.001)) - 4.0
 	if _creak.is_inside_tree() and _creak.playing != (speed > 0.02):
 		_creak.playing = speed > 0.02
+	_music.follow(share, seconds)
+
+
+## Whether its music is on: from when it sets off until it comes to rest.
+func plays() -> bool:
+	return _music != null and _music.playing
 
 
 ## Where a find tied to the piece that turns is now, in the painting's space.
@@ -202,6 +210,8 @@ func _set_turning(piece: Node3D, stays: Array[StringName]) -> void:
 	# Never louder than its own volume, however near.
 	_creak.max_db = 0.0
 	piece.add_child(_creak)
+	_music = CarouselMusic.new()
+	piece.add_child(_music)
 
 
 func _light(def: StopLightDef) -> void:

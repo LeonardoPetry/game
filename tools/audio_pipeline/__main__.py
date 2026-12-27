@@ -12,6 +12,8 @@
 #                                      [--slow R] [--seconds S] [--seed N]
 #   python tools/audio_pipeline voice <quem> <saida.wav> [--originais PASTA]
 #                                     [--slow R] [--seconds S]
+#   python tools/audio_pipeline organ <saida.wav>
+#   python tools/audio_pipeline foley <nome> <saida.wav> [--originais PASTA]
 #
 # loop: cuts the original from --start to --end (seconds), brings it down to
 #       --rate (48000 by default) and folds the end over the start with a
@@ -37,18 +39,25 @@
 # voice: makes the voice of a character (lamplighter, mother, bride, courier, ticket_seller, gravedigger, masked_boy)
 #       from a bank recording of som/vozes, by the recipe in bank_voice.py
 #       (card #149). --slow tries another pace. Refuses to write over a file.
+# organ: writes the carousel's music (card #182, organ.py), one turn long.
+# foley: builds a sound out of several originals of som/efeitos (card #182), by its
+#       recipe in foley.py: floor_opens, eats, curtain_falls... Neither takes a level
+#       or a pace: those are the game's.
 #
 # Left out on purpose: writing into assets/audio/ by itself. Which original
 # becomes a game sound is a decision of the two (som/registro.csv, "situacao"),
 # so the output path is always given by whoever runs it.
 import argparse
+import functools
 import os
 import sys
 
 import bank_voice
 import clip
+import foley
 import loop
 import murmur
+import organ
 import phrase
 import syllables
 
@@ -103,6 +112,12 @@ def main(argv):
     cmd.add_argument("--originais", default=os.path.join("som", "vozes"))
     cmd.add_argument("--slow", type=float)
     cmd.add_argument("--seconds", type=float, default=16.0)
+    cmd = sub.add_parser("organ", help="write the carousel's music")
+    cmd.add_argument("saida")
+    cmd = sub.add_parser("foley", help="build a sound out of several originals")
+    cmd.add_argument("nome", choices=sorted(foley.RECIPES))
+    cmd.add_argument("saida")
+    cmd.add_argument("--originais", default=os.path.join("som", "efeitos"))
     args = parser.parse_args(argv)
     if args.command == "clip":
         whole = args.start is not None and args.end is not None
@@ -116,6 +131,8 @@ def main(argv):
         return _murmur(args)
     if args.command == "voice":
         return _voice(args)
+    if args.command in ("organ", "foley"):
+        return _built(args)
 
     try:
         samples, rate = loop.read_audio(args.original)
@@ -231,6 +248,24 @@ def _voice(args):
         os.makedirs(folder, exist_ok=True)
     loop.write_wav(args.saida, out[:, None], bank_voice.RATE)
     print("%s: %.1f s, %.1f vezes mais lenta" % (args.saida, len(out) / bank_voice.RATE, voice.slow))
+    return 0
+
+
+def _built(args):
+    try:
+        if args.command == "organ":
+            samples, rate = organ.make(), organ.RATE
+        else:
+            read = functools.lru_cache(maxsize=None)(lambda name: loop.read_audio(os.path.join(args.originais, name)))
+            samples, rate = foley.make(foley.RECIPES[args.nome], read), foley.RATE
+    except (OSError, ValueError) as err:
+        print("erro: %s" % err, file=sys.stderr)
+        return 1
+    folder = os.path.dirname(args.saida)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    loop.write_wav(args.saida, samples, rate)
+    print("%s: %.2f s, %d Hz" % (args.saida, len(samples) / rate, rate))
     return 0
 
 

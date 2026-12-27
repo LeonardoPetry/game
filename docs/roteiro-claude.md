@@ -18,7 +18,7 @@ O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho
 | 04 | Escolha de quem é levado e derrota do jogador | [#138](https://github.com/LeonardoPetry/game/pull/138) |
 | 05 | Vigia e trilha. Falta validar o áudio de #185 | [#143](https://github.com/LeonardoPetry/game/pull/143) |
 | 06 | Porão e troca pela página. Pendentes a decisão de #177 e o playtest de #173 | [#144](https://github.com/LeonardoPetry/game/pull/144) |
-| 07 | Fome e derrota sem oferta. A boca no chão é a do #218. Som provisório em #182 | [#145](https://github.com/LeonardoPetry/game/pull/145) |
+| 07 | Fome e derrota sem oferta. A boca no chão é a do #218. Os sons dela são do #182, Proposta até alguém ouvir | [#145](https://github.com/LeonardoPetry/game/pull/145) |
 | 08 | Olho e braço. Falta testar a leitura sem legenda em #164 | [#146](https://github.com/LeonardoPetry/game/pull/146) |
 | 09 | Três mapas só de ida, cerco no ramo perigoso e recuperação de peças. O ícone que mente ficou com o #169 | [#160](https://github.com/LeonardoPetry/game/pull/160) |
 
@@ -124,7 +124,7 @@ Antecipe só a parte do inventário necessária à fome. A divergência entre gr
 
 ### PR 07 · ✅ Integrada · #163, #165, #182 · Fome
 
-Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/ui/hunger_screen.gd`. A abertura do piso é a boca do #218 (`game/carriage/hungry_mouth.gd`). O som é provisório, e as gravações (#182) continuam pendentes.
+Implementada a cobrança em `RunRules`, com histórico no save e tela em `game/ui/hunger_screen.gd`. A abertura do piso é a boca do #218 (`game/carriage/hungry_mouth.gd`). Os sons são do #182, Proposta até alguém ouvir.
 
 1. Inspecione `_return_to_refuge`. Hoje é possível chamar o retorno já no refúgio. Arme a cobrança apenas em transição real de uma saída válida. Dê à expedição um identificador persistente. Registre cobrança e resolução associadas a ele. Visitar o mapa, abrir a fogueira e recarregar nunca cobram de novo.
 2. Na primeira volta, garanta um objeto pessoal secundário por conteúdo, inclusive quando a página foi fisgada e ninguém entrou. Mostre sua origem antes de a madeira consumi-lo. Proposta — um pertence deixado junto da página, independente da peça e com destino definido se o porão estiver cheio. Não sacrifique um passageiro nessa lição.

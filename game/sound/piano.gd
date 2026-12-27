@@ -10,7 +10,9 @@
 # its own (docs/arquitetura.md, section 6).
 # The volumes and the silences are a Proposta until the two listen in the game.
 # With the Apresentador on the road it leaves the place to his music
-# (game/sound/chase_music.gd), and is silent while he waits at the carriage.
+# (game/sound/chase_music.gd), and is silent while he waits at the carriage. It is too
+# while the carousel turns (game/stop/carousel_music.gd): two tunes at once are neither,
+# and that one is there to be timed.
 # Left out on purpose: the main menu's theme, for there is no menu yet.
 class_name Piano
 extends Node
@@ -120,7 +122,8 @@ func _begin_phrase() -> void:
 
 func _nobody_near() -> bool:
 	return Game.rules.visitor_at_door() == &"" and not Game.rules.siege_active() \
-			and not ChaseMusic.behind(Game.rules) and not Game.rules.ringmaster_waits()
+			and not ChaseMusic.behind(Game.rules) and not Game.rules.ringmaster_waits() \
+			and Game.rules.turn_share() <= 0.0
 
 
 func _hear(player: AudioStreamPlayer, loudest: float, share: float) -> void:
