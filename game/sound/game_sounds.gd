@@ -58,6 +58,8 @@ const PAPER := &"paper"
 ## The Apresentador has hold of someone (card #185): bones, as the hand closes on
 ## them and just before the light goes.
 const TAKEN := &"taken"
+## Pulled out of their seat, in the dark (card #182).
+const PULLED := &"pulled"
 ## The carriage's hunger (cards #163 and #182): the boards part, it eats, and what it
 ## was given grows on it.
 const FLOOR_OPENS := &"floor_opens"
@@ -144,6 +146,7 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/applause/clap_5.wav"),
 	]},
 	TAKEN: {"bus": INTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/applause/crack.wav")]},
+	PULLED: {"bus": INTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/cabin/pulled.wav")]},
 	FLOOR_OPENS: {"bus": INTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/hunger/floor_opens.wav")]},
 	EATS: {"bus": INTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/hunger/eats.wav")]},
 	GRAFT_GROWS: {"bus": INTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hunger/graft_grows.wav")]},
