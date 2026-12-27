@@ -91,6 +91,16 @@ func _draw_marks() -> void:
 		_road(road["from"], road["bend"], road["to"], road["ridden"])
 		if road["left"]:
 			_strike_out(along(road["from"], road["bend"], road["to"], 0.5))
+		if road["icon"] != null:
+			# A fine stroke ties each glyph to its branch, short of the cross.
+			var middle := along(road["from"], road["bend"], road["to"], 0.5)
+			var center: Vector2 = road["icon_rect"].get_center()
+			var line := PackedVector2Array()
+			for i: int in 9:
+				line.append(center.move_toward(middle, 16.0).lerp(middle.move_toward(center, 19.0), i / 8.0))
+			for stretch: PackedVector2Array in _clear_of_names(line):
+				_hand(stretch, INK, 1.8, 0.6, 12)
+			_marks.draw_texture_rect(road["icon"], road["icon_rect"], false)
 	for slip: Dictionary in slips:
 		_slip(slip["rect"], slip["about"])
 

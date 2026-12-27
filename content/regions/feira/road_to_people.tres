@@ -56,9 +56,11 @@ lights = Array[ExtResource("light")]([SubResource("Resource_light_0")])
 [resource]
 script = ExtResource("1_road")
 id = &"road.feira.to_people"
+kind = &"people"
+icon_offset = Vector2i(10, -38)
 from = ExtResource("2_from")
 to = ExtResource("3_to")
-bend = Vector2i(230, 388)
+bend = Vector2i(300, 399)
 length = 1
 seconds = 60
 sure_knock = true

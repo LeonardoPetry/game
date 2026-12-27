@@ -430,6 +430,7 @@ Quais são os finais, e se o final 4 substitui a última noite, segue em aberto 
 ### O mapa que não abre de qualquer lugar (card #170)
 
 - **O mapa só mostra.** Ele deixa de mandar comandos ao núcleo: quem manda `TravelRoad` é a corda da bifurcação. O núcleo não sabe de onde o comando veio, então nada muda nele. É o que deixa barato voltar atrás, se o mapa como item não passar no teste.
+- **Ícones de estrada (#169, Proposta).** O `ContentDB` valida `RoadDef.kind`. Vazio deixa o trecho sem ícone. Para cada estrada de `known_roads`, a tela escolhe a textura e soma `icon_offset` ao meio da curva. O `MapPaper` desenha o ícone na própria folha. As máscaras só aparecem na estrada em curso com `siege_ahead()` ou quando essa estrada já consta em `roads_taken`.
 - **Ter o mapa na mão é só da tela,** como a lanterna na mão e o banco (seção 7), e não entra no save. A tela pergunta ao núcleo se há luz para ler. Se uma regra passar a depender disso, vira comando e estado numa PR própria.
 - **O que falha pela história é do núcleo.** A estrada falsa que um impostor risca e o mapa que a carruagem come são fatos, definidos no #170.
 - **Entrada:** `map_toggle` saiu da lista da seção 11, e o mapa é pego com `interact`. Devolver é `leave_post`, `interact` ou `ui_cancel`.
