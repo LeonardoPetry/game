@@ -186,6 +186,31 @@ func test_every_find_is_held_against_the_palm() -> void:
 		assert_almost_eq(nearest, 0.0, 0.015, find + " is not in the hand")
 
 
+# Behind it or inside it, the fingers left the find stuck to the back of the hand.
+func test_the_fingertips_come_out_before_what_they_hold() -> void:
+	var hand := _trial.get(&"_hand") as RummageHand
+	for find: String in ["medicine", "food"]:
+		hand.show_find(load("res://content/finds/find_%s.tres" % find) as FindDef)
+		var box := hand.find_box()
+		var glove := hand.get(&"_held").get_node(^"Glove") as MeshInstance3D
+		var solids: Array = []
+		for mesh: MeshInstance3D in RefugeCamp.meshes_of(hand.get(&"_held").get_node(^"Find")):
+			var into := ((hand.get(&"_held") as Node3D).global_transform.affine_inverse() * mesh.global_transform).affine_inverse()
+			solids.append([into, mesh.mesh.generate_triangle_mesh()])
+		var before := 0
+		for point: Vector3 in glove.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var at := glove.transform * point
+			if at.x < box.get_center().x and _meets(solids, at, Vector3.FORWARD) and not _meets(solids, at, Vector3.BACK):
+				before += 1
+		assert_gt(before, 80, find)
+
+
+func _meets(solids: Array, from: Vector3, way: Vector3) -> bool:
+	return solids.any(func(solid: Array) -> bool:
+		var into := solid[0] as Transform3D
+		return not (solid[1] as TriangleMesh).intersect_ray(into * from, (into.basis * way).normalized()).is_empty())
+
+
 func test_whoever_minds_the_door_is_in_one_place() -> void:
 	var riders := _trial.get(&"_carriage").get_node(^"BenchRiders") as BenchRiders
 	var who := Trial.PASSENGERS[0]
