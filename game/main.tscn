@@ -253,3 +253,5 @@ script = ExtResource("227_window")
 
 [node name="InputPrompts" type="Node" parent="."]
 script = ExtResource("15_prompts")
+
+[editable path="WorldView"]

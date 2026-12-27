@@ -191,6 +191,20 @@ func test_main_scene_draws_the_world_in_a_480x270_subviewport() -> void:
 		assert_true(world.audio_listener_enable_3d, "World has no 3D audio listener")
 
 
+# REGRESSÃO — card #227: exporting packs every scene again, and the carriage, which
+# hangs from inside the instance of the world view, was left out of the exported
+# game (as it would be by saving the scene in the editor) until that instance was
+# marked editable.
+func test_the_main_scene_packed_again_keeps_the_carriage() -> void:
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	var again := PackedScene.new()
+	assert_eq(again.pack(main), OK)
+	main.free()
+	var back := again.instantiate()
+	assert_not_null(back.get_node_or_null("WorldView/World/Carriage"))
+	back.free()
+
+
 # REGRESSÃO — review of #33, finding 5: the window title was the fixed project
 # name, outside the translation keys.
 func test_window_title_is_translated() -> void:
