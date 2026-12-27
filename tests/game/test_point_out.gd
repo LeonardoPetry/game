@@ -256,6 +256,8 @@ func test_a_run_loaded_opens_on_the_choice_and_never_on_the_scene() -> void:
 	_load()
 	_screen()._process(FRAME)
 	assert_true(_screen().visible)
+	assert_true(_posts().covered)
+	assert_eq(_posts().mouse_mode_wanted(), Input.MOUSE_MODE_VISIBLE)
 	_be_quiet()
 	_press(&"interact")
 	assert_true(_scene().playing())

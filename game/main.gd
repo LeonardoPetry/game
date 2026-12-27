@@ -78,6 +78,9 @@ func _ready() -> void:
 	($Pause as PauseScreen).leave_asked.connect(_on_leave_asked)
 	if Game.rules == null:
 		_start_run()
+	# A run gone on with may open on a question already up, from before anything here
+	# listened to it.
+	_cover()
 	if _is_new_run():
 		_carriage.first_light.begin()
 

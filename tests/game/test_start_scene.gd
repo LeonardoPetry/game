@@ -221,6 +221,34 @@ func test_going_on_with_a_run_erased_since_stays_on_the_menu() -> void:
 	assert_eq(get_viewport().gui_get_focus_owner(), _button(start, "NewButton"))
 
 
+# What waits for an answer opens with the run, over a cabin that must know it is
+# covered, or the cursor stays caught (review of #227). Whom to point at is in
+# test_point_out.gd.
+func test_a_run_kept_on_the_carriages_choice_opens_with_the_cursor_free() -> void:
+	Game.start_run(SEED)
+	for trip: int in 2:
+		assert_true(Game.submit(EnterRegion.new(&"region.feira")))
+		assert_true(Game.submit(ReturnToRefuge.new()))
+		if trip == 0:
+			assert_true(Game.submit(FeedCarriage.new("1", "keepsake")))
+	assert_not_null(Game.rules.hunger)
+	var main := await _main_going_on()
+	assert_true((main.get_node("Interface/Hunger") as Control).visible)
+	_assert_covered(main)
+	assert_true((main.get_node("WorldView/World/Carriage/Cabin/Mouth") as HungryMouth).asking)
+
+
+func test_a_run_kept_on_the_full_hold_opens_with_the_cursor_free() -> void:
+	Game.start_run(SEED)
+	Game.submit(EnterRegion.new(&"region.feira"))
+	var item := {"find": "find.food", "stop": "stop.feira.camp", "owner": ""}
+	Game.rules.state.cargo.append(item)
+	Game.rules.state.incoming = item.duplicate()
+	var main := await _main_going_on()
+	assert_true((main.get_node("Interface/Cargo") as Control).visible)
+	_assert_covered(main)
+
+
 # As the tests and the capture tools open it.
 func test_the_main_scene_opened_straight_writes_nothing_and_offers_no_way_back() -> void:
 	var existed := FileAccess.file_exists(RunSave.PATH)
@@ -251,6 +279,26 @@ func test_leaving_by_the_pause_keeps_the_run_or_says_it_could_not() -> void:
 	leave.pressed.emit()
 	assert_eq(leave.text, "ui.pause.leave_anyway")
 	pause.close()
+
+
+func _main_going_on() -> Node:
+	assert_eq(RunSave.write(Game.rules.state, SAVE), OK)
+	Game.leave_run()
+	_button(_start(), "ContinueButton").pressed.emit()
+	assert_not_null(Game.rules, "the run was not taken")
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
+	(main.get_node("Posts") as CabinPosts).drives_mouse = false
+	add_child_autofree(main)
+	await wait_process_frames(3)
+	return main
+
+
+func _assert_covered(main: Node) -> void:
+	var posts := main.get_node("Posts") as CabinPosts
+	assert_true(posts.covered)
+	assert_true(posts.walker.covered)
+	assert_eq(posts.mouse_mode_wanted(), Input.MOUSE_MODE_VISIBLE)
+	assert_false((main.get_node("Interface/Door") as Control).visible)
 
 
 func _keep_a_run() -> void:
