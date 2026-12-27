@@ -134,6 +134,7 @@ var _bar_done := ColorRect.new()
 @onready var _walker: CabinWalker = $Main/WorldView/World/Carriage/Walker
 @onready var _nerves: Nerves = _main.find_children("*", "Nerves", true, false)[0]
 @onready var _posts: CabinPosts = $Main/Posts
+@onready var _bench: BenchRiders = $Main/WorldView/World/Carriage/BenchRiders
 @onready var _clock: GameClock = $Main/Clock
 @onready var _interface: CanvasLayer = $Main/Interface
 @onready var _end: Control = $Curtain/End
@@ -490,7 +491,6 @@ func choose(index: int) -> void:
 	_posts.covered = false
 	part = Part.OUT
 	_carriage.way_out = true
-	_yard.light_candle(Game.content.visitor(keeper.visitor))
 	_say("ui.trial.says.minds")
 	_tell("ui.trial.goal.search")
 
@@ -507,6 +507,10 @@ func _shut_the_door() -> void:
 	_carriage.way_out = false
 	_yard.knock_pick.collision_layer = CabinWalker.USABLE if part == Part.OUT else 0
 	if part == Part.OUT:
+		# Out of the player's sight: from the bench to the window.
+		_yard.light_candle(Game.content.visitor(keeper.visitor))
+		_yard.open_window(_carriage, true)
+		_bench.rider_of(keeper.visitor).hide()
 		_inside.stream = preload("res://assets/audio/yard/bolt.wav")
 		_inside.volume_db = 0.0
 		_inside.play()
@@ -518,6 +522,9 @@ func knock() -> void:
 	_fist.play()
 	_steps_in = 3
 	_until_step_in = 0.9
+	# At the door now, and not at the window.
+	if _yard.minder != null:
+		_yard.minder.hide()
 	keeper.knock(not bag.is_empty())
 	_was_step = DoorKeeper.Step.NONE
 	var left := _yard.places.filter(func(place: WreckYard.Place) -> bool: return not place.empty()).size()
@@ -538,6 +545,8 @@ func _be_at_the_door(delta: float) -> void:
 		_note("traição: ficou com %s" % lost)
 	if keeper.step == DoorKeeper.Step.OPEN:
 		part = Part.BACK
+		_yard.open_window(_carriage, false)
+		_bench.rider_of(keeper.visitor).show()
 		_carriage.way_out = true
 
 

@@ -26,9 +26,17 @@ const LOW := 0.35
 const MARGIN := 0.25
 const SILL_GAP := 0.05
 const ROPE_POINTS := 24
-const CANDLE := Vector3(1.2, 1.02, -0.01)
-## The middle of the right window's opening, on the inner side of the wall.
-const WINDOW := Vector3(1.19, 1.15, 0.175)
+const CANDLE := Vector3(1.27, 1.0, -0.2)
+## The right window as it opens outside (WIN, in tools/blender/exterior.py): its middle,
+## and half its size along the wall and up.
+const WINDOW := Vector3(1.28, 1.3, 0.06)
+const OPENING := Vector2(0.39, 0.45)
+## The cabin's own window is smaller and stands behind that one: from out here it was a
+## window within the window. These go while the player is outside, and what of the walls
+## is in this box.
+const WALLS := ^"Cabin/CabinWalls/Walls"
+const WINDOW_CLOTHS: Array[NodePath] = [^"Cabin/WindowCloth", ^"Cabin/RightRope"]
+const IN_THE_WINDOW := AABB(Vector3(0.95, 0.88, -0.45), Vector3(0.4, 0.95, 1.0))
 ## What flies out of each kind of place, and how much a dig moves it.
 const BITS: Dictionary[String, String] = {"crate": "wood", "cart": "wood", "straw": "straw", "chest": "cloth"}
 const JOLTS: Dictionary[String, float] = {"crate": 1.0, "cart": 0.3, "straw": 0.8, "chest": 1.0}
@@ -69,6 +77,7 @@ var _halo := Sprite3D.new()
 var _bits: Dictionary[String, CPUParticles3D] = {}
 var _time := 0.0
 var minder: MinderFigure
+var _walls_were: Mesh
 
 
 ## `pieces` are the stop's, standing where the player will see them.
@@ -186,7 +195,7 @@ func light_candle(of: VisitorDef) -> void:
 	window.position = WINDOW
 	window.rotation.y = -PI * 0.5
 	_candle.add_child(window)
-	minder = MinderFigure.standing(window, of.body)
+	minder = MinderFigure.standing(window, OPENING, of.body)
 	var under := OmniLight3D.new()
 	under.light_color = Color(1.0, 0.7, 0.42)
 	under.light_energy = 0.5
@@ -194,6 +203,19 @@ func light_candle(of: VisitorDef) -> void:
 	under.light_cull_mask = SpyFigure.LIT_BY
 	under.position = CANDLE + Vector3(0.14, 0.02, -0.06)
 	_candle.add_child(under)
+
+
+## Opens the window for whoever is outside, or gives the cabin its wall back.
+func open_window(carriage: Node3D, wide: bool) -> void:
+	var walls := carriage.get_node(WALLS) as MeshInstance3D
+	if wide and _walls_were == null:
+		_walls_were = walls.mesh
+		walls.mesh = RummageHand.without(_walls_were, func(box: AABB) -> bool: return box.intersects(IN_THE_WINDOW))
+	elif not wide and _walls_were != null:
+		walls.mesh = _walls_were
+		_walls_were = null
+	for path: NodePath in WINDOW_CLOTHS:
+		(carriage.get_node(path) as Node3D).visible = not wide
 
 
 func put_candle_out() -> void:

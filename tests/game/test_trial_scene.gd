@@ -164,17 +164,71 @@ func test_being_taken_in_the_middle_of_a_search_ends_its_sound() -> void:
 	assert_false(rustle.playing, "the search is heard after he took the player")
 
 
-# Turned to its edge, a page was a line over the hand.
-func test_no_find_is_shown_by_its_edge() -> void:
+# They floated over the glove, or went through it (Matheus, 27/12). From behind the
+# palm, what it holds begins where the palm is.
+func test_every_find_is_held_against_the_palm() -> void:
 	var hand := _trial.get(&"_hand") as RummageHand
-	for find: String in Trial.FINDS.values():
-		hand.show_find(load("res://content/finds/find_%s.tres" % find) as FindDef)
-		var box := hand.find_box()
-		assert_almost_eq(box.get_longest_axis_size(), RummageHand.FIND_SIZE, 0.01, find)
 	var held := hand.get(&"_held") as Node3D
-	while hand.shows():
-		hand.advance(0.1, false)
-		assert_lt(absf(held.rotation.y), 1.0, "turned to its edge")
+	for find: String in Trial.FINDS.values():
+		var def := load("res://content/finds/find_%s.tres" % find) as FindDef
+		hand.show_find(def)
+		var grip := RummageHand.GRIPS[def.id]
+		assert_almost_eq(hand.find_box().get_longest_axis_size(), float(grip["size"]), 0.01, find)
+		var glove := (held.get_node(^"Glove") as Node3D).transform
+		var way := glove.basis * RummageHand.PALM
+		var palm := glove * (RummageHand.KNUCKLES + RummageHand.FINGERS * float(grip["along"]))
+		var nearest := INF
+		for mesh: MeshInstance3D in RefugeCamp.meshes_of(held.get_node(^"Find")):
+			var into := (held.global_transform.affine_inverse() * mesh.global_transform).affine_inverse()
+			var hit := mesh.mesh.generate_triangle_mesh().intersect_ray(into * (palm - way * 0.1), (into.basis * way).normalized())
+			if not hit.is_empty():
+				nearest = minf(nearest, (into.affine_inverse() * (hit["position"] as Vector3)).distance_to(palm - way * 0.1) - 0.1)
+		assert_almost_eq(nearest, 0.0, 0.015, find + " is not in the hand")
+
+
+func test_whoever_minds_the_door_is_in_one_place() -> void:
+	var riders := _trial.get(&"_carriage").get_node(^"BenchRiders") as BenchRiders
+	var who := Trial.PASSENGERS[0]
+	assert_true(riders.rider_of(who).visible, "not on the bench before")
+	assert_null(_yard.minder, "at the window before anyone was chosen")
+	await _go_down()
+	_run(FRAME)
+	assert_true(_yard.minder.is_visible_in_tree(), "not at the window")
+	assert_false(riders.rider_of(who).visible, "at the window and on the bench")
+	assert_true(riders.rider_of(Trial.PASSENGERS[1]).visible, "the other left the bench too")
+	_trial.knock()
+	_run(DoorKeeper.ANSWER_SECONDS + 0.2)
+	assert_eq(_trial.part, Trial.Part.BACK)
+	assert_true(riders.rider_of(who).visible, "not back on the bench")
+	assert_false(_yard.minder.is_visible_in_tree(), "on the bench and at the window")
+
+
+# The cabin's own window is smaller than the carriage's, and stood inside it.
+func test_from_outside_there_is_one_window() -> void:
+	var walls := _trial.get(&"_carriage").get_node(WreckYard.WALLS) as MeshInstance3D
+	var were := walls.mesh
+	assert_gt(_in_the_opening(were), 0, "nothing to take away")
+	await _go_down()
+	assert_eq(_in_the_opening(walls.mesh), 0, "a window within the window")
+	var glass := _yard.minder.get_parent() as Node3D
+	for side: int in 2:
+		var hand := glass.to_local(_yard.minder.hand_at(side)).abs()
+		var off := minf(absf(hand.y - WreckYard.OPENING.y), absf(hand.x - WreckYard.OPENING.x))
+		assert_lt(off, 0.06, "hand %d is off the frame" % side)
+	_trial.knock()
+	_run(DoorKeeper.ANSWER_SECONDS + 0.2)
+	assert_eq(walls.mesh, were, "the cabin is left without its wall")
+
+
+func _in_the_opening(mesh: Mesh) -> int:
+	var faces := mesh.get_faces()
+	var middle := WreckYard.WINDOW
+	var seen := AABB(Vector3(1.0, middle.y - 0.35, middle.z - 0.35), Vector3(0.3, 0.7, 0.7))
+	var count := 0
+	for at: int in range(0, faces.size(), 3):
+		if seen.intersects(AABB(faces[at], Vector3.ZERO).expand(faces[at + 1]).expand(faces[at + 2])):
+			count += 1
+	return count
 
 
 # Held key, sound at once: a cut that opens in silence is heard late.

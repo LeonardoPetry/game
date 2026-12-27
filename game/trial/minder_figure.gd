@@ -11,10 +11,11 @@ const FOLLOWS := 2.5
 var _follows := Vector3.INF
 
 
-static func standing(window: Node3D, body: BodyDef) -> MinderFigure:
+static func standing(window: Node3D, opening: Vector2, body: BodyDef) -> MinderFigure:
 	var figure := MinderFigure.new()
 	figure._glass = window
 	figure.framed = true
+	figure.wood = opening
 	figure.bend = 0.34
 	figure.eyes = Vector3(0.03, 0.1, 0.0)
 	figure._build(body)
