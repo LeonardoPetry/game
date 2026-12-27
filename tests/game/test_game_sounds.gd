@@ -53,6 +53,29 @@ func test_every_sound_has_takes_and_a_bus_that_exists() -> void:
 			assert_eq(take.loop_mode, AudioStreamWAV.LOOP_DISABLED, "%s would never end" % sound)
 
 
+func test_what_a_scene_holds_repeats_on_a_bus_that_exists() -> void:
+	for sound: StringName in GameSounds.LOOPS:
+		var entry: Dictionary = GameSounds.LOOPS[sound]
+		assert_ne(AudioServer.get_bus_index(entry["bus"]), -1, "%s: no bus" % sound)
+		assert_eq((entry["stream"] as AudioStreamWAV).loop_mode, AudioStreamWAV.LOOP_FORWARD, sound)
+
+
+# Card #182: for the theatre, whose scene says how much and how fast.
+func test_a_held_loop_follows_its_share_and_goes_silent_with_a_new_run() -> void:
+	var few := _sounds.hold(GameSounds.APPLAUSE_FEW, 0.5)
+	assert_true(few.playing)
+	var half := few.volume_db
+	assert_eq(_sounds.hold(GameSounds.APPLAUSE_FEW, 1.0, 1.1), few, "a second player for the same loop")
+	assert_almost_eq(few.volume_db, float(GameSounds.LOOPS[GameSounds.APPLAUSE_FEW]["db"]), 0.01)
+	assert_gt(few.volume_db, half)
+	assert_almost_eq(few.pitch_scale, 1.1, 0.001)
+	_sounds.hold(GameSounds.APPLAUSE_FEW, 0.0)
+	assert_false(few.playing)
+	_sounds.hold(GameSounds.APPLAUSE_FEW, 1.0)
+	Game.start_run(SEED)
+	assert_false(few.playing, "the last run's house claps on")
+
+
 # Card #182. What is paid is heard; that it is owed is not, before the floor opens.
 func test_the_carriage_eats_where_its_mouth_is() -> void:
 	_tell(FactTypes.HUNGER_DUE, {"expedition": "1", "keepsake": "x", "owner": "", "place": "door"})
