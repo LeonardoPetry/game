@@ -35,7 +35,7 @@ var agitation := 0.0:
 			_until_snap = 0.0
 			_until_pose = 0.0
 		agitation = value
-## Whether it holds a window's frame (half of the opening: WOOD) or lies on the glass.
+## Whether it holds a window's frame (half of the opening: wood) or lies on the glass.
 var framed := false
 ## Hanging upside down through a hatch (game/scares/roof_walker.gd): the hands hold its rim.
 var hanging := false
@@ -52,6 +52,8 @@ var hands: Array[Vector2] = [Vector2(-0.19, -0.1), Vector2(0.2, -0.17)]
 var watched := Vector3.ZERO
 ## How far it bends to the glass, in radians.
 var bend := 0.42
+## Half of the opening it holds, if not the cabin's.
+var wood := WOOD
 
 var _skeleton: Skeleton3D
 var _paint := ShaderMaterial.new()
@@ -186,7 +188,7 @@ func _grope(side: int) -> void:
 	var fore := _bone("forearm." + letter)
 	var hand := _bone("hand." + letter)
 	var to_model := _model.global_transform.affine_inverse()
-	var sill := to_model * _glass.global_transform * Vector3(0.06, -WOOD.y + 0.09, -0.2)
+	var sill := to_model * _glass.global_transform * Vector3(0.06, -wood.y + 0.09, -0.2)
 	var tremble := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * 0.02
 	var end := to_model * gropes + tremble
 	var way := (end - sill).normalized()
@@ -248,11 +250,11 @@ func _hold(side: int, out: float) -> Transform3D:
 	if framed and _on_sill[side]:
 		palm = Vector3.DOWN
 		fingers = Vector3(-out * 0.25, 0.0, -1.0).normalized()
-		at = Vector3(out * _along[side], PALM - WOOD.y, WRIST_OUT)
+		at = Vector3(out * _along[side], PALM - wood.y, WRIST_OUT)
 	elif framed:
 		palm = Vector3(out, 0.0, 0.0)
 		fingers = Vector3(0.0, 0.45, -1.0).normalized()
-		at = Vector3(out * (WOOD.x - PALM), _along[side], WRIST_OUT)
+		at = Vector3(out * (wood.x - PALM), _along[side], WRIST_OUT)
 	elif hanging:
 		palm = Vector3(out, 0.0, 0.0)
 		fingers = Vector3(0.0, 1.0, -0.35).normalized()

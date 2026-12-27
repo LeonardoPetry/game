@@ -1721,3 +1721,219 @@ msgstr "Answer whoever knocks, at the door"
 #. The same help, with the playbill's piece fallen outside.
 msgid "ui.help.piece"
 msgstr "Hook the page through the hatch, in the roof"
+
+#. Teste de descer na parada (card #216). O que a mira diz na porta, com a parada lá fora.
+msgid "ui.trial.go_down"
+msgstr "Go down"
+
+#. Teste de descer na parada (card #216). O que a mira diz na porta fechada, do lado de fora.
+msgid "ui.trial.knock"
+msgstr "Knock"
+
+#. Teste de descer na parada (card #216). O que a mira diz num lugar a vasculhar, com quanto falta dele.
+msgid "ui.trial.search"
+msgstr "Hold to search ({left})"
+
+#. Teste de descer na parada (card #216). Lugar já vasculhado.
+msgid "ui.trial.searched"
+msgstr "Nothing left"
+
+#. Teste de descer na parada (card #216). Título da escolha de quem cuida da porta.
+msgid "ui.trial.who"
+msgstr "Who minds the door?"
+
+#. Teste de descer na parada (card #216). Escolha: como quem entrou logo foi tratado na porta.
+msgid "ui.trial.treated.kind"
+msgstr "You opened as soon as they knocked."
+
+#. Teste de descer na parada (card #216). Escolha: como o outro foi tratado; {asked} é uma das perguntas.
+msgid "ui.trial.treated.harsh"
+msgstr "You asked \"{asked}\", raised the lantern and made them wait."
+
+#. Teste de descer na parada (card #216). Uma das perguntas que o jogador fez.
+msgid "ui.trial.asked.from"
+msgstr "Where do you come from?"
+
+#. Teste de descer na parada (card #216). Uma das perguntas que o jogador fez.
+msgid "ui.trial.asked.alone"
+msgstr "Are you alone?"
+
+#. Teste de descer na parada (card #216). Uma das perguntas que o jogador fez.
+msgid "ui.trial.asked.name"
+msgstr "Who knows you?"
+
+#. Teste de descer na parada (card #216). O que o jogador viu de quem ele não investigou.
+msgid "ui.trial.seen.unchecked"
+msgstr "You did not take a good look."
+
+#. Teste de descer na parada (card #216). O que viu na porta: sinal de impostor.
+msgid "ui.trial.seen.eyes"
+msgstr "The eyes shone in the light."
+
+#. Teste de descer na parada (card #216). O que viu na porta: sinal de impostor.
+msgid "ui.trial.seen.breath"
+msgstr "No breath showed in the cold."
+
+#. Teste de descer na parada (card #216). O que viu na porta: sinal de impostor.
+msgid "ui.trial.seen.story"
+msgstr "The story changed halfway."
+
+#. Teste de descer na parada (card #216). O que viu na porta de um humano.
+msgid "ui.trial.seen.nothing"
+msgstr "You saw nothing odd."
+
+#. Teste de descer na parada (card #216). O que viu na porta: mania de humano.
+msgid "ui.trial.seen.blinks"
+msgstr "Blinked too much."
+
+#. Teste de descer na parada (card #216). O que viu na porta: mania de humano.
+msgid "ui.trial.seen.stammers"
+msgstr "The voice kept failing."
+
+#. Teste de descer na parada (card #216). Quem fica na porta, quando o jogador desce.
+msgid "ui.trial.says.minds"
+msgstr "Go. I will shut it. The candle stays at the window."
+
+#. Teste de descer na parada (card #216). Quem fica na porta avisa que o Apresentador está perto.
+msgid "ui.trial.says.behind"
+msgstr "Behind you!"
+
+#. Teste de descer na parada (card #216). O impostor, depois de apagar a vela, com o Apresentador perto.
+msgid "ui.trial.says.calm"
+msgstr "Take your time. Nobody is coming."
+
+#. Teste de descer na parada (card #216). Quem abre logo, ao ouvir a batida.
+msgid "ui.trial.says.answer"
+msgstr "Coming."
+
+#. Teste de descer na parada (card #216). Quem foi interrogado devolve a pergunta.
+msgid "ui.trial.says.question"
+msgstr "Who is it? What did you ask me, when I knocked?"
+
+#. Teste de descer na parada (card #216). Resposta errada à pergunta da porta.
+msgid "ui.trial.says.wrong"
+msgstr "It was not that. Stay there."
+
+#. Teste de descer na parada (card #216). Quem foi iluminado pede a luz.
+msgid "ui.trial.says.light"
+msgstr "Raise the lantern. Let me see your face."
+
+#. Teste de descer na parada (card #216). Quem esperou faz esperar.
+msgid "ui.trial.says.wait"
+msgstr "Wait. I waited too."
+
+#. Teste de descer na parada (card #216). O impostor pede o achado.
+msgid "ui.trial.says.pass"
+msgstr "Pass me what you found first. Then I open."
+
+#. Teste de descer na parada (card #216). O impostor, com a recusa do jogador.
+msgid "ui.trial.says.kept"
+msgstr "Then wait."
+
+#. Teste de descer na parada (card #216). O impostor, sem nada para pedir.
+msgid "ui.trial.says.stuck"
+msgstr "The door is stuck. Wait a little."
+
+#. Teste de descer na parada (card #216). A porta vai abrir.
+msgid "ui.trial.says.open"
+msgstr "Get in. Quick."
+
+#. Teste de descer na parada (card #216). Resposta ao impostor.
+msgid "ui.trial.pass_it"
+msgstr "Pass it through the gap"
+
+#. Teste de descer na parada (card #216). Resposta ao impostor.
+msgid "ui.trial.keep_it"
+msgstr "Keep it"
+
+#. Teste de descer na parada (card #216). Objetivo na linha de cima, dentro da carruagem.
+msgid "ui.trial.goal.inside"
+msgstr "The broken cart is on the right. Go down by the door."
+
+#. Teste de descer na parada (card #216). Objetivo na linha de cima, lá fora.
+msgid "ui.trial.goal.search"
+msgstr "Four places: the crate by the lamp, the cart, the crate of straw and the chest on the road."
+
+#. Teste de descer na parada (card #216). Dica, quando ele aparece pela primeira vez.
+msgid "ui.trial.goal.him"
+msgstr "Looking at him holds him. For less each time."
+
+#. Teste de descer na parada (card #216). Dica, na corda esticada.
+msgid "ui.trial.goal.rope"
+msgstr "The rope goes no further."
+
+#. Teste de descer na parada (card #216). Dica, à porta fechada.
+msgid "ui.trial.goal.knock"
+msgstr "The door is shut. Knock to get in."
+
+#. Teste de descer na parada (card #216). Dica, com a lanterna apagada quando pedem a luz.
+msgid "ui.trial.goal.light"
+msgstr "Light the lantern and face the door."
+
+#. Teste de descer na parada (card #216). O jogador tirou isto de um lugar.
+msgid "ui.trial.found"
+msgstr "You found: {find}"
+
+#. Teste de descer na parada (card #216). Uma parte do lugar não tinha nada.
+msgid "ui.trial.found_nothing"
+msgstr "Nothing here."
+
+#. Teste de descer na parada (card #216). O impostor levou um achado.
+msgid "ui.trial.lost_find"
+msgstr "Kept by them: {find}"
+
+#. Teste de descer na parada (card #216). Fim: o jogador voltou.
+msgid "ui.trial.end.back"
+msgstr "You came back."
+
+#. Teste de descer na parada (card #216). Fim: o Apresentador alcançou o jogador lá fora.
+msgid "ui.trial.end.taken"
+msgstr "He reached you."
+
+#. Teste de descer na parada (card #216). Fim: quantos achados trouxe, de quantos havia.
+msgid "ui.trial.end.brought"
+msgstr "Brought {count} of {all}: {finds}"
+
+#. Teste de descer na parada (card #216). Fim: não trouxe nada.
+msgid "ui.trial.end.empty"
+msgstr "Brought nothing."
+
+#. Teste de descer na parada (card #216). Fim: quem cuidava da porta.
+msgid "ui.trial.end.human"
+msgstr "{who}: a person."
+
+#. Teste de descer na parada (card #216). Fim: quem cuidava da porta.
+msgid "ui.trial.end.impostor"
+msgstr "{who}: not a person."
+
+#. Teste de descer na parada (card #216). Fim: tempo lá fora.
+msgid "ui.trial.end.time"
+msgstr "{seconds} seconds outside."
+
+#. Teste de descer na parada (card #216). Fim: jogar de novo.
+msgid "ui.trial.again"
+msgstr "Again"
+
+#. Teste de descer na parada (card #216). Achado, no meio de uma frase.
+msgid "ui.trial.find.oil"
+msgstr "lamp oil"
+
+#. Teste de descer na parada (card #216). Achado, no meio de uma frase.
+msgid "ui.trial.find.page"
+msgstr "a page of the show"
+
+#. Teste de descer na parada (card #216). Achado, no meio de uma frase.
+msgid "ui.trial.find.rope"
+msgstr "a length of rope"
+
+#. Teste de descer na parada (card #216). Achado, no meio de uma frase.
+msgid "ui.trial.find.candles"
+msgstr "candles"
+
+#. Teste de descer na parada (card #216). Achado, no meio de uma frase.
+msgid "ui.trial.find.food"
+msgstr "food"
+
+#. Teste de descer na parada (card #216). Achado, no meio de uma frase.
+msgid "ui.trial.find.medicine"
+msgstr "medicine"
