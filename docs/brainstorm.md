@@ -128,7 +128,7 @@ No lado de quem gera:
 
 ## Exploração das regiões
 
-**Decidido:** cada região ganha uma camada de exploração para achar recursos, itens e pistas, no espírito do Dredge, mas do tamanho do nosso escopo. Do Dredge vem a tensão de "pego mais uma coisa ou volto agora?". Como lá, o jogador nunca sai do veículo: tudo o que ele coleta vem de dentro da carruagem.
+**Decidido:** cada região ganha uma camada de exploração para achar recursos, itens e pistas, no espírito do Dredge, mas do tamanho do nosso escopo. Do Dredge vem a tensão de "pego mais uma coisa ou volto agora?". O jogador **pode descer nas paradas** (**Decidido**, Matheus, 27/12, card #216; antes, ele nunca saía do veículo): vai a pé, amarrado à corda, alguém fica dentro cuidando da porta, e na volta é ele quem bate. As paradas eram curtas demais, e no teste ele voltou antes de vasculhar tudo nas três partidas. Por enquanto a descida só existe na cena de teste da Carroça quebrada (`game/trial/`). Na run, a coleta ainda é toda de dentro, e os detalhes do teste (corda, buscas, vela na janela, traição) seguem **Proposta**.
 
 O desenho tem cinco peças, todas decididas na forma, com os detalhes propostos:
 
@@ -423,7 +423,7 @@ Descartado: construir em duas etapas, com o relógio, a lanterna por tempo e a l
 
 | Ponto | Escolha | Alternativa descartada |
 | --- | --- | --- |
-| Onde se anda (**Decidido**) | Só dentro da cabine, com colisão. Ela pode crescer numa versão futura (**Proposta, card #128**: cresceu, ver "A cabine maior") | Descer da carruagem nas paradas: contraria "o jogador nunca sai dela" e pede outro jogo de arte |
+| Onde se anda (**Decidido**) | Só dentro da cabine, com colisão. Ela pode crescer numa versão futura (**Proposta, card #128**: cresceu, ver "A cabine maior") | Descer da carruagem nas paradas: descartado aqui e aceito em 27/12 (card #216, ver "Exploração das regiões"), ainda fora da run |
 | Como se anda (**Decidido**) | W A S D andam, o mouse olha, e uma mira no centro da tela aponta o que dá para usar | A câmera sentada que gira pela borda (#42), que não funcionou no teste |
 | A porta (**Decidido**) | Mirar na porta e clicar leva a câmera a um ângulo fixo, escolhido para ficar bonito, e solta o cursor, como em No, I'm Not a Human. Dali se responde, pergunta, espera, ergue a lanterna, segura, abre e deixa subir. Uma tecla volta a andar | Mirar em cada placa com a mira: lento para uma conversa |
 | Os outros postos (**Decidido**) | O mesmo padrão vale para tudo que se usa parado: a janela da parada, o periscópio e a escotilha do gancho. O posto em que o jogador está é estado do núcleo, porque as regras precisam saber se ele estava olhando quando o relâmpago caiu | Uma placa 2D por posto, como a da parada hoje |
