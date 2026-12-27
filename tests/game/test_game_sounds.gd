@@ -53,6 +53,26 @@ func test_every_sound_has_takes_and_a_bus_that_exists() -> void:
 			assert_eq(take.loop_mode, AudioStreamWAV.LOOP_DISABLED, "%s would never end" % sound)
 
 
+# Card #182. What is paid is heard; that it is owed is not, before the floor opens.
+func test_the_carriage_eats_where_its_mouth_is() -> void:
+	_tell(FactTypes.HUNGER_DUE, {"expedition": "1", "keepsake": "x", "owner": "", "place": "door"})
+	assert_eq(_heard, [] as Array[StringName], "the hunger sounds with nothing to see")
+	_tell(FactTypes.CARRIAGE_ATE, {"expedition": "1", "item": "x", "visitor": "", "origin": "", "owner": ""})
+	assert_eq(_heard, [GameSounds.EATS] as Array[StringName])
+	assert_eq((_last_player() as Node3D).position, HungryMouth.AT)
+
+
+func test_a_graft_is_heard_growing_where_it_is_and_none_is_silent() -> void:
+	for told: Array in [[ChooseGraft.LAMP, CabinGrafts.EYE_AT], [ChooseGraft.GLOVE, CabinGrafts.ARM_AT]]:
+		_heard.clear()
+		_tell(FactTypes.GRAFT_CHOSEN, {"token": String(told[0])})
+		assert_eq(_heard, [GameSounds.GRAFT_GROWS] as Array[StringName])
+		assert_eq((_last_player() as Node3D).position, told[1])
+	_heard.clear()
+	_tell(FactTypes.GRAFT_CHOSEN, {"token": String(ChooseGraft.NONE)})
+	assert_eq(_heard, [] as Array[StringName])
+
+
 func test_the_loops_repeat() -> void:
 	for stream: AudioStreamWAV in [GameSounds.WHEELS, GameSounds.CROWD, preload("res://assets/audio/refuge/fire.wav")]:
 		assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD, stream.resource_path)

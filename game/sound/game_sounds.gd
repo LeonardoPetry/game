@@ -58,6 +58,11 @@ const PAPER := &"paper"
 ## The Apresentador has hold of someone (card #185): bones, as the hand closes on
 ## them and just before the light goes.
 const TAKEN := &"taken"
+## The carriage's hunger (cards #163 and #182): the boards part, it eats, and what it
+## was given grows on it.
+const FLOOR_OPENS := &"floor_opens"
+const EATS := &"eats"
+const GRAFT_GROWS := &"graft_grows"
 
 const WHEELS := preload("res://assets/audio/road/wheels.wav")
 const CROWD := preload("res://assets/audio/siege/siege_crowd.wav")
@@ -138,6 +143,9 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/applause/clap_5.wav"),
 	]},
 	TAKEN: {"bus": INTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/applause/crack.wav")]},
+	FLOOR_OPENS: {"bus": INTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/hunger/floor_opens.wav")]},
+	EATS: {"bus": INTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/hunger/eats.wav")]},
+	GRAFT_GROWS: {"bus": INTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hunger/graft_grows.wav")]},
 	SIEGE_HAND: {"bus": EXTERIOR, "db": -4.0, "takes": [
 		preload("res://assets/audio/siege/siege_hand_1.wav"),
 		preload("res://assets/audio/siege/siege_hand_2.wav"),
@@ -346,10 +354,12 @@ func halted() -> void:
 
 func _on_fact(fact: Fact) -> void:
 	match fact.type:
-		FactTypes.HUNGER_DUE:
-			play(DOOR_SHOVE, _door.position)
 		FactTypes.CARRIAGE_ATE:
-			play(STEP_WOOD, null, 8.0)
+			play(EATS, HungryMouth.AT)
+		FactTypes.GRAFT_CHOSEN:
+			var token := StringName(fact.args["token"])
+			if token != ChooseGraft.NONE:
+				play(GRAFT_GROWS, CabinGrafts.EYE_AT if token == ChooseGraft.LAMP else CabinGrafts.ARM_AT)
 		FactTypes.DOOR_FORCED:
 			_forced = true
 		FactTypes.VISITOR_FELL:
