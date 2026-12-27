@@ -57,6 +57,9 @@
 # Whoever rides on the bench is asked there to keep watch on the road behind, and
 # relieved the same way (card #162): the core's (AskLookout, DismissLookout).
 #
+# At the theater with the three pieces (card #179) the playbill gives them one by one, and
+# then the hatch opens on the curtain's rope instead of the hook (curtain_view.gd).
+#
 # Under the map (#54) nothing here answers; the map
 # is a thing held, not a post, so the post is kept (docs/arquitetura.md, section 7):
 # the periscope, lowered under it, comes up again when it closes, if the stop
@@ -82,6 +85,8 @@ const LEFT_WINDOW_CLOTH := &"left_window_cloth"
 const ROPE_REST_SECONDS := 1.0
 ## The map on its nail (card #170, map_on_nail.gd).
 const MAP := &"map"
+## The playbill by the door, whose pieces go to the theater's stage (card #179).
+const PLAYBILL := &"playbill"
 ## The ropes by the side windows (cards #168 and #170, window_rope.gd): all that moves the
 ## carriage is asked by them.
 const LEFT_ROPE := &"left_rope"
@@ -119,6 +124,13 @@ const ASK_LOOKOUT_KEY := "ui.use.lookout"
 const DISMISS_LOOKOUT_KEY := "ui.use.dismiss_lookout"
 ## Seconds the door takes to open enough for the road to be seen (card #158).
 const LOOK_AFTER := 0.6
+## What each piece on the playbill asks for, at the theater (card #179).
+const PIECE_VERBS: Dictionary[StringName, String] = {
+	&"mask": "ui.use.wear_mask",
+	&"page": "ui.use.read_page",
+	&"rope": "ui.use.tie_rope",
+}
+const PULL_CURTAIN_KEY := "ui.use.pull_curtain"
 
 ## The player talks to this one at the refuge's fire (game/refuge/fire_talk.gd).
 signal talked(visitor_id: StringName)
@@ -130,6 +142,8 @@ signal set_out_asked
 ## The rope was pulled with a piece of the show still to be taken here, which holds the
 ## carriage (RunRules.piece_holds_the_carriage).
 signal held_by_the_piece
+## The rope was pulled at the theater, where the show holds it (card #179).
+signal held_by_the_show
 signal map_taken
 
 @export var carriage: Node3D
@@ -289,6 +303,8 @@ func use(pick: Area3D) -> bool:
 		MAP:
 			map_taken.emit()
 			return true
+		PLAYBILL:
+			return Game.submit(SetPiece.new(Game.rules.piece_to_set()))
 		BENCH, LOG_SEAT:
 			walker.sit_on(pick)
 			return true
@@ -311,6 +327,10 @@ func verb_of(pick: Area3D) -> String:
 		return WATCH_ROAD_KEY
 	if _hatch_is_forced(pick):
 		return HOLD_HATCH_KEY
+	if use_of == RunState.POST_HATCH and Game.rules != null and Game.rules.can_lower_curtain():
+		return PULL_CURTAIN_KEY
+	if use_of == PLAYBILL:
+		return PIECE_VERBS.get(Game.rules.piece_to_set(), "")
 	if use_of == LOOKOUT:
 		return DISMISS_LOOKOUT_KEY if _keeps_watch(pick) else ASK_LOOKOUT_KEY
 	return USE_VERBS.get(use_of, "")
@@ -335,6 +355,8 @@ func can_use(pick: Area3D) -> bool:
 					and not Game.rules.run_ended() and _rope_answers()
 		MAP:
 			return not walker.seated and Game.rules != null and not Game.rules.ringmaster_waits() and not Game.rules.run_ended()
+		PLAYBILL:
+			return not walker.seated and Game.rules != null and Game.rules.piece_to_set() != &"" and view.halted()
 		BENCH, LOG_SEAT:
 			return not walker.seated
 		TALK:
@@ -364,7 +386,7 @@ func usable(at: StringName) -> bool:
 		RunState.POST_PERISCOPE:
 			return door.call(&"can_go_to_door") or _at_stop()
 		RunState.POST_HATCH:
-			return view.hook().is_out() or (_at_stop() and Game.rules.can_throw_hook())
+			return view.hook().is_out() or view.curtain().is_out() or (_at_stop() and (Game.rules.can_throw_hook() or Game.rules.can_lower_curtain()))
 	return false
 
 
@@ -389,7 +411,9 @@ func _show_post(at: StringName) -> void:
 		RunState.POST_PERISCOPE:
 			_look_through_periscope()
 		RunState.POST_HATCH:
-			if not view.hook().is_out():
+			if Game.rules.can_lower_curtain():
+				view.curtain().take_out()
+			elif not view.hook().is_out():
 				view.hook().take_out()
 
 
@@ -429,6 +453,7 @@ func _stood_up(at: StringName) -> void:
 		RunState.POST_HATCH:
 			if hook.phase == HookView.Phase.AIM:
 				hook.stop()
+			view.curtain().stop()
 
 
 # The way to the road behind is clear, and nobody is still going from the door.
@@ -459,7 +484,7 @@ func _on_fact(fact: Fact) -> void:
 # The ropes answer whenever the carriage can go somewhere, or is held by what they say.
 func _rope_answers() -> bool:
 	var rules := Game.rules
-	return rules.current_region() == &"" or rules.way_by(true) != &"" or rules.can_return_to_refuge() or rules.piece_holds_the_carriage()
+	return rules.current_region() == &"" or rules.way_by(true) != &"" or rules.can_return_to_refuge() or rules.piece_holds_the_carriage() or rules.show_holds_the_carriage()
 
 
 func _rope_verb() -> String:
@@ -480,7 +505,10 @@ func _pull_rope(left: bool) -> bool:
 		return Game.submit(TravelRoad.new(rules.way_by(left)))
 	if rules.can_return_to_refuge():
 		return Game.submit(ReturnToRefuge.new())
-	held_by_the_piece.emit()
+	if rules.show_holds_the_carriage():
+		held_by_the_show.emit()
+	else:
+		held_by_the_piece.emit()
 	return true
 
 

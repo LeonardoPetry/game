@@ -83,6 +83,14 @@ static func blown_at(share: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.BACK, left * TAU * 1.5), Vector3(BLOWN_FROM * left, hop, 0.0))
 
 
+## The piece the others stand about: at the theater, its booth.
+func first_piece() -> Node3D:
+	for node: Node in get_children():
+		if node.has_meta(&"piece"):
+			return node as Node3D
+	return null
+
+
 ## Whether a piece of it goes round.
 func turns() -> bool:
 	return _ring != null

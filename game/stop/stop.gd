@@ -25,6 +25,8 @@
 # says which. While the hook flies or comes back nothing gets the player up, and
 # the corner is empty. The corner stands apart from the stop's plaque: at the
 # window a face looks in on the road too (card #98), with no stop to name.
+# At the theater the hatch has the curtain's rope instead of the hook (card #179):
+# "[Clique] Segure para baixar o pano", and leave_post always gets the player up.
 # A note says what the player feels: the hurt hand, the hook that is gone; or that
 # the light holds still what goes round there (card #175).
 # Walking, nothing shows.
@@ -48,6 +50,7 @@ const DoorScreen := preload("res://game/door/door.gd")
 const THROW_KEY := "ui.stop.hook"
 const TAKE_HOOK_KEY := "ui.prompt.take_hook"
 const WIND_KEY := "ui.prompt.wind"
+const LOWER_CURTAIN_KEY := "ui.prompt.lower_curtain"
 const STAND_UP_KEY := "ui.prompt.stand_up"
 const LET_GO_KEY := "ui.stop.let_go"
 const HURT_KEY := "ui.stop.hand_hurt"
@@ -87,6 +90,7 @@ var lantern_in_hand := false:
 @onready var _leave: KeyPrompt = %Leave
 @onready var _note: Label = %Note
 @onready var _hook: HookView = view.hook()
+@onready var _curtain: CurtainView = view.curtain()
 
 
 func _ready() -> void:
@@ -102,6 +106,7 @@ func _ready() -> void:
 	add_child(PlaquePointer.new())
 	view.periscope_moved.connect(_refresh)
 	_hook.changed.connect(_refresh)
+	_curtain.changed.connect(_refresh)
 	Game.state_changed.connect(_refresh)
 	# Under the map (#54) nobody looks through the periscope.
 	visibility_changed.connect(_on_covered)
@@ -119,6 +124,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _hook.is_out() and event.is_action_pressed(&"hook_pull"):
 		_hook.pull()
+	elif _curtain.is_out() and event.is_action_pressed(&"hook_pull"):
+		_curtain.pull()
 	elif _takes_the_hook_out() and event.is_action_pressed(&"hook_pull"):
 		_hook.take_out()
 	elif _target != &"" and event.is_action_pressed(&"interact"):
@@ -195,7 +202,7 @@ func _update() -> void:
 	var at_hatch := post == RunState.POST_HATCH
 	var at_periscope := post == RunState.POST_PERISCOPE and view.periscope_up
 	var besieged := _can_watch and not _can_search and not at_hatch
-	var shown := (at_window or at_hatch or at_periscope) and (_can_search or besieged or _hook.is_out()) and view.halted() and not door_taken
+	var shown := (at_window or at_hatch or at_periscope) and (_can_search or besieged or _hook.is_out() or _curtain.is_out()) and view.halted() and not door_taken
 	_searches.visible = at_window and not _hook.is_out() and _can_search
 	_target = call_target_at(_aim_share()) if shown and (besieged or at_periscope) else &""
 	_call.visible = _target != &""
@@ -212,8 +219,8 @@ func _update() -> void:
 		button.get_parent().visible = button.visible
 	var phase := _hook.phase
 	_aim.visible = at_hatch and phase == HookView.Phase.AIM
-	_pull.visible = at_hatch and (phase == HookView.Phase.AIM or phase == HookView.Phase.HELD or _takes_the_hook_out())
-	_pull.verb_key = WIND_KEY if phase == HookView.Phase.HELD else TAKE_HOOK_KEY if not _hook.is_out() else THROW_KEY
+	_pull.visible = at_hatch and (phase == HookView.Phase.AIM or phase == HookView.Phase.HELD or _takes_the_hook_out() or _curtain.is_out())
+	_pull.verb_key = LOWER_CURTAIN_KEY if _curtain.is_out() else WIND_KEY if phase == HookView.Phase.HELD else TAKE_HOOK_KEY if not _hook.is_out() else THROW_KEY
 	# The eyepiece names the way up at the periscope; at the hatch nothing gets
 	# the player up while the hook flies or comes back.
 	# Not tied to the door: the face at the window is the ignored visitor, whom
@@ -257,5 +264,6 @@ func _keep_focus() -> void:
 
 func _on_covered() -> void:
 	_hook.covered = not is_visible_in_tree()
+	_curtain.covered = _hook.covered
 	if _hook.covered:
 		view.lower_periscope()

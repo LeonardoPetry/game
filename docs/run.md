@@ -182,12 +182,13 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 ### Expedição 3: a virada (#175, #179)
 
 - **A máscara do carrossel só passa no escuro.** Com a lanterna acesa, em qualquer lugar da cabine, o carrossel termina a volta e para com a máscara atrás da coluna, e uma nota diz que nada ali gira na luz (a nota é **Proposta**, no código desde o card #175). No escuro ele roda, uma volta a cada 12 s, e o gancho pega a máscara quando ela passa pela frente. É a única cena que contraria o que o jogo ensinou: até ali, luz e olhar protegem.
-- **O teatro:**
-  1. As peças saem do cartaz, uma por vez, e os espaços delas aparecem no palco.
-  2. O jogador veste a máscara, lê a última fala e puxa a corda, na mesma manivela do gancho (**Proposta**), de costas para a porta.
-  3. O pano desce aos poucos, e o aplauso chega mais perto.
-  4. Se o Apresentador chega antes, leva alguém, e o jogador ainda pode puxar. Sem ninguém, leva o jogador.
-- **A plateia (#191):** quem o jogador perdeu ou entregou está na primeira fila, sorrindo. Baixar o pano encerra o espetáculo para eles também. É o motivo para querer terminar, e reaproveita as silhuetas do cerco.
+- **O teatro (no código desde o card #179):**
+  1. Com as três peças, os cavalos não saem dali. O cartaz ao lado da porta entrega uma peça por vez, com um [E] para cada: vestir a máscara, ler a última fala e amarrar a corda no pano. O lugar dela no cartaz fica vazio.
+  2. **Proposta:** a máscara fica no rosto do jogador, e não no palco. Ela escurece a borda da vista ao ser vestida e outra vez na manivela, que é onde ele faz o último ato. A página fica no balcão do palco, e a corda, na lateral do pano.
+  3. O alçapão passa a abrir na corda do pano, com a mesma manivela do gancho, de costas para a porta. Soltar guarda o que desceu, e [R] levanta para ir olhar a estrada.
+  4. O aplauso chega mais perto enquanto isso. Se o Apresentador chega antes, leva alguém, e o jogador volta a puxar de onde parou. Sem ninguém, leva o jogador.
+- **O tamanho do pano (Proposta):** quatro cordas do gancho, uns 40 s em puxadas curtas. Medido em `simulation/run_curtain_simulation.gd`: sozinho, dá para vencer com ele a 60 s, e com ele a 45 s só olhando para trás uma vez na hora certa. Segurar o botão sem parar perde de qualquer distância. Com um humano a bordo, até com ele a 30 s se vence, ao preço dessa pessoa.
+- **A plateia (#191, no código desde o card #179):** quem o jogador perdeu ou entregou aparece na primeira fila quando ele veste a máscara, de frente para ele e com a máscara sorridente do teatro. O sorriso é igual para todos, então não diz a natureza de ninguém. Quando o pano cai, eles somem e as máscaras ficam no chão. É o motivo para querer terminar.
 - **Palmas aqui dentro (#191, só entra se passar num teste):** se há um impostor a bordo, alguém aplaude no ritmo do Apresentador, que vem mais rápido. O jogador está de costas: ou segue puxando, ou larga a corda e se vira.
   - **A ressalva do Leonardo (23/12):** um impostor que se revela sozinho quebraria a dedução, que é o centro do jogo.
   - **A versão a testar:** as palmas dizem que há um, nunca quem. Param quando o jogador se vira, e ninguém é apontado. Quem ele entrega sai do que viu na porta, nos rumores e na estrada, e ele pode errar.
@@ -198,14 +199,14 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 **Decidido:** a run pode acabar em derrota no meio, antes do teatro.
 
-**Proposta** (#180): quatro finais, de até 30 s cada, em tempo real. Cada um começa por algo que o jogador fez.
+**Proposta** (#180, no código): quatro finais, de até 30 s cada, em tempo real. Cada um começa por algo que o jogador fez.
 
-1. O pano desce. O Apresentador faz a última reverência, e o aplauso para.
+1. O pano desce, e o aplauso para. O Apresentador sai diante do pano, faz a última reverência e some, a plateia some também, e a vela apaga (uns 10 s). A página conta o que foi de cada um.
 2. A carruagem come você.
 3. O Apresentador leva você.
-4. O impostor toma o seu lugar. É a verdade que `docs/lore.md` guarda em "O ciclo entre as runs".
+4. O impostor toma o seu lugar: a cabine escurece, e quando a chama volta alguém está diante do jogador com a máscara dele no rosto (uns 7 s). A página não diz quem era. É a verdade que `docs/lore.md` guarda em "O ciclo entre as runs".
 
-**Quando o final 4 acontece (Proposta, #191):** o pano desce, mas só sobrou impostor a bordo. Se ainda há um humano, o impostor leva esse humano, como na última noite de hoje, e o final é o 1.
+**Quando o final 4 acontece (Proposta, #191, no código):** o pano desce, mas só sobrou impostor a bordo. Se ainda há um humano, o impostor leva esse humano, como na última noite de hoje, e o final é o 1.
 
 **As cutscenes (Decidido):** entram no jogo, mas depois; não se faz nenhuma agora. **Proposta:** até lá, a única que toma a câmera é a cena já pronta do #150, só na primeira vez que o Apresentador leva alguém (#160).
 

@@ -413,7 +413,9 @@ func travellers(place: StringName) -> Array[StringName]:
 ## went in at the door, inside or on the step, and was not lost since. Away
 ## from the refuge, nobody: the fire is the refuge's.
 func at_fire() -> Array[StringName]:
-	return _taken_in() if state.region == &"" else [] as Array[StringName]
+	if state.region != &"":
+		return []
+	return _taken_in()
 
 
 # Everyone who went in at the door and was not lost since, wherever the carriage is.
@@ -1625,6 +1627,11 @@ func piece_to_set() -> StringName:
 func can_lower_curtain() -> bool:
 	return show_holds_the_carriage() and is_piece_set(STAGE_ORDER[-1]) and can_search_stop() and not ringmaster_waits() \
 			and _content.balance() != null
+
+
+## Whether the run ended by the curtain, whoever was aboard.
+func curtain_fell() -> bool:
+	return ending() == FactTypes.CURTAIN or ending() == FactTypes.REPLACED
 
 
 ## How far down the curtain is, from 0 to 1.
@@ -3487,7 +3494,7 @@ func ringmaster_proximity() -> float:
 ## the player's fear (card #187) and the pursuit's music (card #185).
 func ringmaster_nearness() -> float:
 	var start := _pursuit_start()
-	if not state.pursuit.is_behind() or start <= 0 or siege_active():
+	if not state.pursuit.is_behind() or start <= 0 or siege_active() or run_ended():
 		return -1.0
 	return clampf(1.0 - state.pursuit.distance / float(start), 0.0, 1.0)
 
@@ -3495,7 +3502,7 @@ func ringmaster_nearness() -> float:
 ## How far behind the carriage he is, in the seconds he takes to reach it, while he
 ## walks or bows: where the road shows him. Negative while he is not to be seen.
 func ringmaster_seconds() -> float:
-	if not state.pursuit.is_behind() or siege_active():
+	if not state.pursuit.is_behind() or siege_active() or run_ended():
 		return -1.0
 	return state.pursuit.distance / float(PassTime.STEPS_PER_SECOND)
 

@@ -369,6 +369,8 @@ Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. S
 
 - **Quem ficou no refúgio não conta** para o final. A página depois do pano diz que ficou, sem dizer o que é.
 - **A plateia** (`RunRules.audience`) é quem embarcou e se perdeu: na estrada, com o Apresentador ou na fome. A tela não diz a natureza de ninguém.
+- **Na tela:** `ShowStage` é o palco (peças, pano e plateia), sempre lido do núcleo; `CurtainView` é a corda na manivela do alçapão; `CurtainCall` toca o que se vê depois do pano, e a página do fim (`MorningScreen`) espera por ela. A cena começa no fato, então uma run carregada depois do fim abre direto na página.
+- **O equilíbrio** do pano contra a perseguição sai de `CurtainSimulator`, e as pontas dele estão no gate.
 - **Save:** versão 26. Um save anterior abre com o pano em cima. O `RunSave` recusa peça fora da ordem, pano descido sem a corda no lugar, e pano caído numa run que não acabou por ele.
 
 ### Quem vigia a estrada (card #162)

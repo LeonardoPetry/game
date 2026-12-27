@@ -80,9 +80,11 @@ extends Resource
 
 @export_group("Curtain")
 ## The teeth of the winch's ratchet from the curtain up to the curtain down (card #179).
-## The hook's whole rope has 44 (HookView.TEETH), so this is six of it: 36 s at full
-## speed. A Proposta for the playtest.
-@export_range(1, 5000) var curtain_teeth: int = 264
+## The hook's whole rope has 44 (Winch.TEETH), so this is four of it: 24 s at full
+## speed, about 40 in the bursts the rope stands. With six, a player alone won only with
+## him 75 s away or more (simulation/run_curtain_simulation.gd). A Proposta for the
+## playtest.
+@export_range(1, 5000) var curtain_teeth: int = 176
 ## Pulled back, how many of them go up again.
 @export_range(0, 1000) var curtain_yank_teeth: int = 16
 @export_group("Hold")

@@ -255,6 +255,7 @@ var _rope: Node
 @onready var _stage: Stage = _carriage.get_node("Stage")
 @onready var _view: StopView = _carriage.get_node("StopView")
 @onready var _hook: HookView = _view.hook()
+@onready var _curtain: CurtainView = _view.curtain()
 @onready var _cloths: Array[WindowCloth] = [_carriage.get_node("Cabin/WindowCloth"), _carriage.get_node("Cabin/LeftWindowCloth")]
 @onready var _wheels: AudioStreamPlayer = _loop("Wheels", WHEELS)
 @onready var _crowd: AudioStreamPlayer = _loop("Crowd", CROWD)
@@ -267,6 +268,7 @@ func _ready() -> void:
 	_carriage.connect(&"knocked", _on_knocked)
 	_hook.changed.connect(_on_hook_changed)
 	_hook.clicked.connect(_on_winch_clicked)
+	_curtain.clicked.connect(_on_winch_clicked)
 	_view.find_blew_in.connect(_on_find_blew_in)
 	_meet_run()
 

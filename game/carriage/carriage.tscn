@@ -39,6 +39,9 @@
 [ext_resource type="Script" path="res://game/stage/crossroads_view.gd" id="168_crossroads"]
 [ext_resource type="Script" path="res://game/carriage/map_on_nail.gd" id="170_nail"]
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_playbill"]
+size = Vector3(0.64, 0.54, 0.06)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_pick"]
 size = Vector3(0.75, 1.75, 0.15)
 
@@ -206,6 +209,16 @@ surface_material_override/0 = SubResource("StandardMaterial3D_ceiling")
 [node name="Playbill" type="MeshInstance3D" parent="Cabin"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.775, 1.19, -0.971)
 script = ExtResource("171_playbill")
+
+[node name="Pick" type="Area3D" parent="Cabin/Playbill"]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+monitorable = false
+metadata/use = &"playbill"
+
+[node name="Shape" type="CollisionShape3D" parent="Cabin/Playbill/Pick"]
+shape = SubResource("BoxShape3D_playbill")
 
 [node name="FurnitureModel" parent="Cabin" node_paths=PackedStringArray("stage") instance=ExtResource("51_furniture_model")]
 script = ExtResource("52_hanging_things")
