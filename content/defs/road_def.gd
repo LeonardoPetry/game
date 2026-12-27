@@ -5,12 +5,18 @@
 class_name RoadDef
 extends Resource
 
+const KINDS: Array[StringName] = [&"finds", &"people", &"calm", &"dark", &"siege", &"early_return"]
+
 ## Stable id, "road." prefix.
 @export var id: StringName
 @export var from: MapNodeDef
 @export var to: MapNodeDef
 ## Where it bends on the map's sheet, in its units; none, it runs straight.
 @export var bend: Vector2i
+## The branch marked on the sheet, empty for an unmarked stretch (card #169).
+@export var kind: StringName
+## From the middle of the curve, clear of the carriage and the cross.
+@export var icon_offset: Vector2i
 ## How long it is: each length burns BalanceDef.oil_per_length of the lantern's
 ## oil, each time it is taken (card #57). Zero is the short stretch to a
 ## crossroads: no oil, no knock, nobody shaken off the step.

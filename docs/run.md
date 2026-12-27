@@ -84,7 +84,8 @@ As pistas usam os modelos e sons que o jogo já tem; a arte própria é o #169. 
 ### O mapa como item (**Proposta**, no código desde o card #170)
 
 - Fica num prego ao lado da porta. Ocupa as duas mãos, precisa de luz e não para o tempo.
-- Mostra o caminho, os ícones e os rumores, mas não leva a carruagem a lugar nenhum: quem escolhe a estrada é a bifurcação.
+- Mostra o caminho, os ícones e os rumores. A escolha continua na bifurcação.
+- **No código desde o #169** (**Proposta**), a caixa marca os achados e as duas pessoas marcam Gente na estrada. No Desvio, a seta indica a volta cedo e a lua, o caminho quase no escuro até a Encruzilhada. O ramo de folhas marca a estrada calma. As máscaras só aparecem quando a multidão já está à vista na estrada do cerco e ficam na folha depois da chegada.
 - Tudo o que move a carruagem é da corda: partir, seguir, voltar ao refúgio e a última noite. A run termina sem ninguém pegar o mapa.
 - Pode falhar pela história (ainda fora do código): um impostor risca uma estrada falsa, ou a carruagem o come. A run segue pelas janelas.
 - **Volta atrás se**, no teste, a pessoa pega e devolve sem pensar. Aí ele abre de novo de qualquer lugar, e só a bifurcação fica.

@@ -363,3 +363,82 @@ func _within(node: Node3D, top: Node3D) -> Transform3D:
 		all = at.transform * all
 		at = at.get_parent() as Node3D
 	return all
+
+
+func test_the_icons_leave_room_for_names_crosses_and_the_moving_ring() -> void:
+	Game.content = _saved_content
+	Game.start_run(SEED)
+	var main := await _main_open()
+	for trip: int in 3:
+		await _open(main)
+		var expected := {"to_wreck": "finds", "to_people": "people"}
+		if trip == 1:
+			expected.merge({"turnoff_back": "early_return", "turnoff_fork": "dark", "fork_wheel": "calm"})
+		_check_icons(_sheet(main).paper, expected)
+		Game.rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": FEIRA})
+		Game.state_changed.emit()
+
+
+func test_a_rumor_does_not_give_away_a_hidden_road() -> void:
+	var main := await _main_with_map()
+	Game.content.road(ContentFixture.NEAR_FAR).kind = &"dark"
+	Game.submit(EnterRegion.new(ContentFixture.REGION))
+	Game.submit(HearRumor.new(ContentFixture.RUMOR_FAR))
+	await _open(main)
+	assert_eq(_icons(_sheet(main).paper), {})
+	Ride.take(Game, ContentFixture.GATE_NEAR)
+	await _open(main)
+	assert_eq(_icons(_sheet(main).paper), {"near_far": "road_dark.png"})
+
+
+func test_the_masks_wait_for_the_crowd_to_come_into_view() -> void:
+	Game.content = _saved_content
+	Game.start_run(SEED)
+	var main := await _main_open()
+	Game.rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": FEIRA})
+	Game.submit(EnterRegion.new(FEIRA))
+	assert_true(Ride.take(Game, &"road.feira.to_wreck"))
+	assert_true(Ride.take(Game, &"road.feira.wreck_turnoff"))
+	assert_true(Ride.take(Game, &"road.feira.turnoff_fork"))
+	await _open(main)
+	var paper := _sheet(main).paper
+	assert_false(_icons(paper).has("fork_camp"))
+	assert_true(Game.submit(TravelRoad.new(&"road.feira.fork_camp")))
+	assert_true(Game.rules.siege_ahead())
+	await _open(main)
+	_check_icons(paper, {"to_wreck": "finds", "to_people": "people", "turnoff_back": "early_return",
+		"turnoff_fork": "dark", "fork_wheel": "calm", "fork_camp": "siege"})
+	Ride.arrive(Game)
+	await _open(main)
+	assert_eq(_icons(paper).get("fork_camp"), "road_siege.png")
+
+
+func _icons(paper: MapPaper) -> Dictionary:
+	var icons := {}
+	for road: Dictionary in paper.roads:
+		var icon := road.get("icon") as Texture2D
+		if icon != null:
+			icons[String(road["id"]).get_slice(".", 2)] = icon.resource_path.get_file()
+	return icons
+
+
+func _check_icons(paper: MapPaper, expected: Dictionary) -> void:
+	var files := {}
+	for key: String in expected:
+		files[key] = "road_%s.png" % expected[key]
+	assert_eq(_icons(paper), files)
+	var used: Array[Rect2] = paper.names.duplicate()
+	for road: Dictionary in paper.roads:
+		if road.get("icon") == null:
+			continue
+		var box: Rect2 = road["icon_rect"]
+		assert_true(Rect2(Vector2.ZERO, MapPaper.SHEET).encloses(box))
+		for other: Rect2 in used:
+			assert_false(box.intersects(other), "%s overlaps %s" % [road["id"], other])
+		used.append(box)
+		for path: Dictionary in paper.roads:
+			for i: int in 41:
+				var at := MapPaper.along(path["from"], path["bend"], path["to"], i / 40.0)
+				if box.grow_individual(22, 15, 22, 15).has_point(at):
+					fail_test("%s meets the ring on %s at %s" % [road["id"], path["id"], at])
+					break

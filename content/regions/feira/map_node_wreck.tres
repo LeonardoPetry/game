@@ -7,5 +7,5 @@
 script = ExtResource("1_node")
 id = &"map_node.feira.wreck"
 name_key = "map_node.feira.wreck.name"
-position = Vector2i(270, 296)
+position = Vector2i(274, 294)
 stop = ExtResource("2_stop")

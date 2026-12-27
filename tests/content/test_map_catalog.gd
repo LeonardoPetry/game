@@ -301,3 +301,24 @@ func _forward(ways: Array) -> Array[Resource]:
 
 func _map_in(defs: Array[Resource]) -> MapDef:
 	return defs.filter(func(def: Resource) -> bool: return def is MapDef)[0]
+
+
+func test_the_feira_marks_only_the_branches_described_on_the_map() -> void:
+	var kinds := {
+		&"road.feira.to_wreck": &"finds",
+		&"road.feira.to_people": &"people",
+		&"road.feira.turnoff_back": &"early_return",
+		&"road.feira.turnoff_fork": &"dark",
+		&"road.feira.fork_wheel": &"calm",
+		&"road.feira.fork_camp": &"siege",
+	}
+	var db := ContentDB.load_dir()
+	for map: MapDef in db.region(FEIRA).every_map():
+		for road: RoadDef in map.roads:
+			assert_eq(road.kind, kinds.get(road.id, &""), road.id)
+
+
+func test_an_unknown_road_kind_is_an_error() -> void:
+	var defs := ContentFixture.region()
+	_find(defs, ContentFixture.GATE_SIDE).set(&"kind", &"lost")
+	_assert_error(defs, "%s: unknown road kind 'lost'" % ContentFixture.GATE_SIDE)

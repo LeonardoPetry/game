@@ -16,6 +16,15 @@ extends Control
 ## The parchment as the lamps show it, and the ink of what is written on it.
 const PARCHMENT := Color("#a5815f")
 const INK := Color("#1a0d09")
+const ICONS := {
+	&"finds": preload("res://assets/graphics/map/road_finds.png"),
+	&"people": preload("res://assets/graphics/map/road_people.png"),
+	&"early_return": preload("res://assets/graphics/map/road_early_return.png"),
+	&"dark": preload("res://assets/graphics/map/road_dark.png"),
+	&"calm": preload("res://assets/graphics/map/road_calm.png"),
+	&"siege": preload("res://assets/graphics/map/road_siege.png"),
+}
+const ICON_SIZE := Vector2(32, 32)
 const NOTE_WIDTH := 80.0
 const PIECE_HOLDS_KEY := "ui.map.piece_holds"
 const TOO_DARK_KEY := "ui.map.too_dark"
@@ -158,7 +167,18 @@ func _show_map(rules: RunRules, map: MapDef) -> void:
 	for road_id: StringName in rules.known_roads(_region):
 		var road := Game.content.road(road_id)
 		var ends := [_stand(road.from), _stand(road.to)]
-		roads.append({"from": ends[0], "to": ends[1], "bend": _bend(road), "ridden": taken.has(road_id), "left": left.has(road_id)})
+		var bend := _bend(road)
+		var middle := MapPaper.along(ends[0], bend, ends[1], 0.5)
+		var ridden := taken.has(road_id)
+		var icon := ICONS.get(road.kind) as Texture2D
+		# Knowing the route does not mean the crowd is in sight yet.
+		if road.kind == &"siege" and not ridden and not (rules.siege_ahead() and rules.state.road == road_id):
+			icon = null
+		roads.append({
+			"id": road_id, "from": ends[0], "to": ends[1], "bend": bend, "ridden": ridden,
+			"left": left.has(road_id), "icon": icon,
+			"icon_rect": Rect2(middle + Vector2(road.icon_offset) - ICON_SIZE * 0.5, ICON_SIZE),
+		})
 	sheet.carriage = _along_the_road(rules) if rules.on_road() else carriage
 	sheet.paper.roads = roads
 	sheet.paper.slips = slips
