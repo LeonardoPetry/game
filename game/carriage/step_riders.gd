@@ -132,11 +132,6 @@ func figure_of(visitor_id: StringName) -> Node3D:
 	return _figures.get(visitor_id)
 
 
-## Whether anyone is on the step, or was a moment ago: the siege's faces keep off it.
-func anyone() -> bool:
-	return not (_figures.is_empty() and _lost.is_empty())
-
-
 # The fact comes before its state_changed.
 func _on_fact(fact: Fact) -> void:
 	if fact.type == FactTypes.VISITOR_CLIMBED:

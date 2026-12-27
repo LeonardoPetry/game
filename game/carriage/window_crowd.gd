@@ -1,36 +1,55 @@
-# The faces pressed on the right window's glass during the Feira's siege (card
-# #49; docs/brainstorm.md, "A Feira: o cerco"): the visitors' bodies on a road in
-# 3D (card #184), or dark figures cut from their portraits on a painted one, just outside the window, swaying as the
-# crowd pushes. The cloth (game/carriage/window_cloth.gd) hides them simply by
-# standing in front of them, as it hides the stop.
+# The people pressed on both windows during the Feira's siege (cards #49 and #229;
+# docs/brainstorm.md, "A Feira: o cerco"): bodies on a road in 3D (card #184), or
+# dark figures cut from the portraits on a painted one, just outside the glass,
+# swaying as the crowd pushes. The cloths (game/carriage/window_cloth.gd) hide them
+# simply by standing in front of them, as they hide the stop.
+# The two windows do not say the same. The right one has the post, where the player
+# aims at the crowd and calls somebody by name: there they keep to the edges. Nobody
+# is called through the left one, so its glass is full from side to side, and
+# nothing behind it is lit or answers.
+# They are nobody: a dark shape with the hands lit (window_crowd.gdshader). They wear
+# the visitors' bodies, a different one at each place of the two windows, for a face
+# seen at both, or here and among the named ones, would be one person in two places.
 # It reconciles with the core on every state change (RunRules.siege_active),
 # like the step's riders (step_riders.gd), so a run loaded mid-siege shows them.
 # Decoration (docs/arquitetura.md, section 6): it touches no rule, and the sway
 # draws from no generator.
-# Left out on purpose: whose faces these are (the named visitors stand in the
-# crowd on the stop's painting, game/stop/crowd.gd, where the player calls
-# them), and the cloth stirring as they push.
+# Left out on purpose: whose bodies these are (the named visitors stand in the
+# crowd at the stop, game/stop/crowd.gd, where the player calls them); the ones
+# farther off on the left, who ride in with that crowd; and the cloth stirring as
+# they push.
 class_name WindowCrowd
 extends Node3D
 
 const Stage := preload("res://game/stage/stage.gd")
 const Portrait := preload("res://game/door/portrait.gd")
-## Where each one stands, in the cabin's space (the right wall is at x 1.225,
-## the window's middle at z 0.175): close to the glass at its two edges and
-## low, so only part of each head shows and the stop stays in sight between
-## them, where the player aims at the crowd.
-const SPOTS: Array[Vector3] = [Vector3(1.5, 0.3, -0.3), Vector3(1.55, 0.25, 0.62)]
-## What they turn their faces to: the right window (Cabin/WindowSpot).
+const Exterior := preload("res://game/carriage/carriage_exterior.gd")
+const SHADER := preload("res://game/carriage/window_crowd.gdshader")
+## Where each portrait stands, in the cabin's space (the right wall is at x 1.225, the
+## left one at -1.225, the windows' middle at z 0.175): close to the glass at the
+## right one's two edges and low, so only part of each head shows and the stop stays
+## in sight between them, where the player aims at the crowd; and across the left one.
+const SPOTS: Array[Vector3] = [Vector3(1.5, 0.3, -0.3), Vector3(1.55, 0.25, 0.62), Vector3(-1.5, 0.35, -0.12), Vector3(-1.6, 0.4, 0.45)]
+## What they turn their faces to: the seat at the right window (Cabin/WindowSpot),
+## and the middle of the cabin from the left one.
 const FACING := Vector3(1.0, 1.2, 0.42)
+const FACING_LEFT := Vector3(-0.2, 1.2, 0.2)
 ## Nearly black, against the night outside.
 const SHADE := Color(0.08, 0.08, 0.09)
 const SWAY := 0.03
-## On a road in 3D (card #184) they are the visitors' bodies, held up
-## against the wall so the window cuts them at the chest, one at each side: between
-## them the player picks a named visitor of the crowd. Where each one's eyes
-## are, in the cabin's space, and how much of their paint the dark leaves.
+## Bodies held up against the wall, so the window cuts them at the chest. Where each
+## one's eyes are, in the cabin's space. At the right window, one at each
+## side: between them the player picks a named visitor of the crowd.
 const EYES: Array[Vector3] = [Vector3(1.87, 1.1, 0.17), Vector3(1.45, 0.98, -0.86)]
-const BODY_TINT := Color(0.4, 0.38, 0.38)
+## This one of them stands where the step's riders do, and leaves it to them.
+const ON_THE_STEP := 1
+## At the left window: two at the glass and one looking over them.
+const EYES_LEFT: Array[Vector3] = [Vector3(-1.8, 1.16, -0.1), Vector3(-1.84, 1.05, 0.48), Vector3(-2.15, 1.42, 0.2)]
+const DARK := Color(0.16, 0.14, 0.14)
+const HANDS := Color(1.0, 0.92, 0.86)
+## How far ahead of a body the light begins to reach, and has all of it, in metres:
+## between the farthest face and the nearest wrist.
+const AHEAD := Vector2(0.14, 0.2)
 const EYES_SHARE := 0.92
 const SWAY_RATE := 0.9
 
@@ -54,53 +73,86 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	var besieged := Game.rules != null and Game.rules.siege_active()
-	if besieged and get_child_count() == 0:
+	if besieged and not visible:
 		_fill()
 	visible = besieged
+	var by_the_step := get_node_or_null("Right%d" % ON_THE_STEP) as Node3D
+	if by_the_step != null and besieged:
+		by_the_step.visible = Game.rules.travellers(VisitorInstance.ON_STEP).is_empty()
 
 
+# Anew at each siege: who is in the crowd, whose bodies these avoid, changes.
 func _fill() -> void:
+	for figure: Node in get_children():
+		remove_child(figure)
+		figure.queue_free()
 	var region := Game.content.region(Game.rules.current_region())
 	if region != null and region.stage != null and region.stage.in_3d and _fill_bodies():
 		return
 	var textures := Crowd.portraits()
-	if textures.is_empty():
-		return
-	for index: int in SPOTS.size():
-		var texture := textures[index % textures.size()]
-		var size := Vector2(texture.get_size()) * Portrait.PIXEL_SIZE
+	# With fewer portraits than places, a place stays empty: never the same one twice.
+	for index: int in mini(SPOTS.size(), textures.size()):
+		# One at each window before the second at either.
+		var spot := SPOTS[[0, 2, 1, 3][index]]
+		var size := Vector2(textures[index].get_size()) * Portrait.PIXEL_SIZE
 		var mesh := QuadMesh.new()
 		mesh.size = size
 		var figure := MeshInstance3D.new()
-		figure.name = "Face%d" % index
 		figure.mesh = mesh
 		figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		figure.material_override = Stage.panel_material(texture, SHADE, null)
-		figure.position = SPOTS[index] + Vector3(0.0, size.y * 0.5, 0.0)
-		figure.set_meta(&"rest_z", figure.position.z)
-		var toward := FACING - SPOTS[index]
+		figure.material_override = Stage.panel_material(textures[index], SHADE, null)
+		var toward := _looks_at(spot) - spot
 		figure.rotation.y = atan2(toward.x, toward.z)
-		add_child(figure)
+		_put(figure, "Left" if spot.x < 0.0 else "Right", spot + Vector3(0.0, size.y * 0.5, 0.0))
 
 
 func _fill_bodies() -> bool:
-	var ids := Game.content.visitors().filter(func(def: VisitorDef) -> bool: return BenchRiders.body_of(def.id) != null)
-	for index: int in EYES.size() if not ids.is_empty() else 0:
-		var def: VisitorDef = ids[(index + 2) % ids.size()]
-		var body := Crowd.body_in(def.body, StandardMaterial3D.new(), BODY_TINT)
+	var defs := _least_known()
+	var places := EYES + EYES_LEFT
+	for index: int in mini(places.size(), defs.size()):
+		var at := places[[0, 2, 1, 3, 4][index]]
+		var body := Crowd.body_in(defs[index].body, StandardMaterial3D.new(), Color.WHITE)
 		Crowd.pose_arms(body, index, false, true)
+		var material := ShaderMaterial.new()
+		material.shader = SHADER
+		material.set_shader_parameter(&"paint", defs[index].body.albedo)
+		material.set_shader_parameter(&"dark", DARK)
+		material.set_shader_parameter(&"hands", HANDS)
+		material.set_shader_parameter(&"ahead", AHEAD)
 		var tall := 0.0
 		for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 			if mesh.layers == WorldView.ACCENT_LAYER:
 				continue
-			# Only the cabin's own lantern: the road's, five times it, burns them white.
-			mesh.layers = 1
+			mesh.material_override = material
+			# As the carriage's outside: the moon, the lightning and the cabin's own lantern.
+			# The lantern on the road, five times that one, burns them white.
+			mesh.layers = Exterior.SHELL_LAYER
 			tall = maxf(tall, mesh.get_aabb().end.y)
-		body.name = "Face%d" % index
-		body.position = EYES[index] - Vector3(0.0, tall * EYES_SHARE, 0.0)
-		body.set_meta(&"rest_z", body.position.z)
-		var toward := FACING - EYES[index]
+		var toward := _looks_at(at) - at
 		# The models face -Z.
 		body.rotation.y = atan2(-toward.x, -toward.z)
-		add_child(body)
-	return not ids.is_empty()
+		body.set_meta(&"of", defs[index].id)
+		_put(body, "Left" if at.x < 0.0 else "Right", at - Vector3(0.0, tall * EYES_SHARE, 0.0))
+	return not defs.is_empty()
+
+
+# Everyone with a model, those the player can name out there or on board last.
+func _least_known() -> Array[VisitorDef]:
+	var known := Game.rules.crowd_in_view() + Game.rules.travellers(VisitorInstance.ON_STEP)
+	var strangers: Array[VisitorDef] = []
+	var others: Array[VisitorDef] = []
+	for def: VisitorDef in Game.content.visitors():
+		if BenchRiders.body_of(def.id) != null:
+			(others if def.id in known else strangers).append(def)
+	return strangers + others
+
+
+func _put(figure: Node3D, side: String, at: Vector3) -> void:
+	figure.name = "%s%d" % [side, find_children(side + "*", "", false, false).size()]
+	figure.position = at
+	figure.set_meta(&"rest_z", at.z)
+	add_child(figure)
+
+
+func _looks_at(from: Vector3) -> Vector3:
+	return FACING if from.x > 0.0 else FACING_LEFT

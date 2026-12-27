@@ -1,0 +1,144 @@
+# The people pressed on the two windows in the Feira's siege (card #229): some at each,
+# nobody twice, and only the right window has whom to call. On the real catalog, whose
+# visitors have bodies, with the old ring's map (tests/helpers/old_ring.gd).
+# Left out on purpose: a painted road's flat ones (test_siege_scene.gd), the gap where
+# the named are aimed at (test_road_in_3d.gd), and how it looks, which the captures of
+# tools/captura/gente.gd show.
+extends GutTest
+
+const OnScreen := preload("res://tests/helpers/on_screen.gd")
+const SEED := 5
+const REGION := &"region.feira"
+const SIEGED := &"stop.feira.ferris_wheel"
+const RIDER := &"visitor.mother"
+## The windows' opening, as the cabin has it on each side: its middle and half its size.
+const OPENING := Vector3(1.225, 1.15, 0.175)
+const OPENING_HALF := Vector2(0.29, 0.28)
+
+var _saved_content: ContentDB
+var _saved_rules: RunRules
+var _crowd: WindowCrowd
+
+
+func before_each() -> void:
+	_saved_content = Game.content
+	_saved_rules = Game.rules
+	Game.content = OldRing.content()
+	Game.start_run(SEED)
+	_crowd = WindowCrowd.new()
+	add_child_autofree(_crowd)
+
+
+func after_each() -> void:
+	Game.content = _saved_content
+	Game.rules = _saved_rules
+
+
+func test_people_press_on_both_windows_only_in_the_siege() -> void:
+	assert_false(_crowd.visible)
+	_besiege()
+	assert_true(_crowd.visible)
+	await wait_process_frames(2)
+	for side: float in [-1.0, 1.0]:
+		assert_gt(_seen_through(side, Vector3(side * 0.45, 1.2, 0.3)), 0, "nobody at the window on %s" % side)
+	Ride.take(Game, &"road.feira.ferris_wheel_camp")
+	assert_false(_crowd.visible)
+
+
+# One person at both windows, or here and out there with a name, would be in two places.
+func test_no_body_is_seen_twice_and_none_shows_whose_it_is() -> void:
+	_besiege()
+	var of: Array[StringName] = []
+	for figure: Node3D in _crowd.get_children():
+		var id: StringName = figure.get_meta(&"of")
+		assert_does_not_have(of, id, "twice at the windows")
+		of.append(id)
+		for mesh: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
+			if mesh.layers == WorldView.ACCENT_LAYER:
+				continue
+			var material := mesh.material_override as ShaderMaterial
+			assert_not_null(material, "%s wears their own paint" % id)
+			if material != null:
+				assert_lt((material.get_shader_parameter(&"dark") as Color).get_luminance(), 0.2, "%s: the face can be told" % id)
+	assert_eq(of.size(), WindowCrowd.EYES.size() + WindowCrowd.EYES_LEFT.size())
+
+
+# The light reaches the hands alone: no face comes as far ahead as the shader's reach.
+func test_no_face_comes_up_to_the_light() -> void:
+	_besiege()
+	# The bodies take their pose once they are in the tree.
+	await wait_process_frames(2)
+	var reach: Vector2 = WindowCrowd.AHEAD
+	for figure: Node3D in _crowd.get_children():
+		var bones := figure.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var hand := bones.get_bone_global_pose(bones.find_bone("hand.L")).origin
+		assert_gt(-hand.z, reach.y - 0.01, "%s: the hands stay in the dark" % figure.name)
+		var chin := bones.get_bone_global_pose(bones.find_bone("head")).origin
+		var ahead := 0.0
+		var into := figure.global_transform.affine_inverse()
+		for point: Vector3 in OnScreen.posed_faces(figure):
+			var at := into * point
+			if at.y > chin.y and absf(at.x) < 0.1:
+				ahead = maxf(ahead, -at.z)
+		assert_lt(ahead, reach.x, "%s: the face is lit" % figure.name)
+
+
+func test_who_stands_by_the_step_leaves_it_to_its_riders() -> void:
+	Game.rules.state.visitors[RIDER].place = VisitorInstance.ON_STEP
+	_besiege()
+	var by_the_step := _crowd.get_node("Right%d" % WindowCrowd.ON_THE_STEP) as Node3D
+	assert_true(by_the_step.visible)
+	Game.rules.state.facts.record(FactTypes.VISITOR_CLIMBED, 1, {"visitor": RIDER})
+	Game.state_changed.emit()
+	assert_eq(Game.rules.travellers(VisitorInstance.ON_STEP), [RIDER] as Array[StringName])
+	assert_false(by_the_step.visible, "two people in one place")
+
+
+# The dark ones on the left ride in with the crowd, and are nobody to call.
+func test_nobody_on_the_left_is_called() -> void:
+	var stop := Game.content.stop(SIEGED)
+	var view := Node3D.new()
+	add_child_autofree(view)
+	var painting := StopView.Painting.new(stop, Game.content.region(REGION).stage)
+	view.add_child(painting.root)
+	var crowd := Crowd.new(stop.layers[0], painting.plane(), painting.fog(), true)
+	painting.root.add_child(crowd)
+	crowd.show_named([&"visitor.bride", RIDER] as Array[StringName])
+	var left := crowd.find_children("Left*", "Node3D", false, false)
+	assert_eq(left.size(), Crowd.LEFT_SIDE.size())
+	var eye := Vector3(0.0, 1.2, 0.2)
+	for body: Node3D in left:
+		assert_lt(body.global_position.x, -2.5, "in the carriage, or on its right")
+		assert_gt(-body.global_basis.z.x, 0.7, "their back to the carriage")
+		for up: float in [0.4, 0.9, 1.4]:
+			assert_eq(crowd.named_at(eye, (body.global_position + Vector3.UP * up - eye).normalized()), &"")
+
+
+func _besiege() -> void:
+	assert_true(Game.submit(EnterRegion.new(REGION)))
+	Game.rules.state.regions[REGION].siege_stop = SIEGED
+	_quiet()
+	assert_true(Ride.take(Game, &"road.feira.gate_camp"))
+	_quiet()
+	assert_true(Ride.take(Game, &"road.feira.ferris_wheel_camp"))
+	assert_true(Game.rules.siege_active())
+
+
+func _quiet() -> void:
+	Game.rules.state.next_knock = RunState.NO_KNOCK
+	Game.rules.state.pursuit = Pursuit.new()
+
+
+# How many of the people a ray from the eye through the opening on this side meets.
+func _seen_through(side: float, eye: Vector3) -> int:
+	var met := 0
+	for figure: Node3D in _crowd.get_children():
+		var solid := TriangleMesh.new()
+		solid.create_from_faces(OnScreen.posed_faces(figure))
+		var hit := false
+		for index: int in 64:
+			var share := Vector2(index % 8, index / 8) / 3.5 - Vector2.ONE
+			var at := Vector3(side * OPENING.x, OPENING.y + share.y * OPENING_HALF.y, OPENING.z + share.x * OPENING_HALF.x)
+			hit = hit or not solid.intersect_ray(eye, (at - eye).normalized()).is_empty()
+		met += int(hit)
+	return met
