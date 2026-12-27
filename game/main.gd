@@ -74,8 +74,12 @@ func _ready() -> void:
 	($Morning as MorningScreen).again.connect(_on_another_run)
 	($Morning as MorningScreen).leave_asked.connect(_on_leave_asked.bind(($Morning as MorningScreen).tell_not_erased))
 	($Pause as PauseScreen).leave_asked.connect(_on_leave_asked.bind(($Pause as PauseScreen).tell_not_kept))
-	if Game.rules == null:
+	var kept := Game.rules != null
+	if not kept:
 		_start_run()
+	# The proof tools/exportar.sh asks for: this scene opened, and on which run.
+	if OS.get_cmdline_user_args().has(StartScreen.STRAIGHT_IN):
+		print("run open: %s, seed %d, time %d" % ["kept" if kept else "new", Game.rules.state.run_seed, Game.rules.state.time_of_day])
 	# A run gone on with may open on a question already up, from before anything here
 	# listened to it.
 	_cover()

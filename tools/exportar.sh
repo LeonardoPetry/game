@@ -58,25 +58,37 @@ sed 's/$/\r/' tools/exportar/LEIA-ME.txt >"$out/LEIA-ME.txt"
 grep -q '^- "' "$out/CREDITOS.txt" || fail "os créditos não foram achados em creditos/LEIAME.md"
 
 # Three times, in a user folder of its own, to touch nobody's save: the start
-# screen, a run begun and that run gone on with.
+# screen, a run begun and that run gone on with. The main scene says which run it
+# opened (game/main.gd). A save left as it was would prove nothing, so the last
+# time it carries an hour written here, which only a run read from it can have: the
+# latest a save may have, right before its next lightning (core/save/run_save.gd).
 cp "$out/A-Carruagem.exe" "$away/"
 save="$away/Godot/app_userdata/A Carruagem/run.save"
 open_game() {
+	local code=0
 	(cd "$away" && APPDATA="$(cygpath -w "$away")" timeout 120 ./A-Carruagem.exe --headless --log-file saida.log --quit-after 120 "$@") \
-		>/dev/null 2>&1 || true
-	mv "$away/saida.log" "$log" 2>/dev/null || fail "o executável não abriu"
+		>/dev/null 2>&1 || code=$?
+	mv "$away/saida.log" "$log" 2>/dev/null || fail "o executável não abriu (código $code)"
+	[ "$code" -ne 124 ] || fail "o executável travou: não fechou em 120 s ($*)"
+	[ "$code" -eq 0 ] || fail "o executável caiu, com o código $code ($*)"
 	# What is still loaded as it quits is Godot's own report, in the editor too.
 	if grep -vE "still in use at exit|ObjectDB instances|leaked at exit" "$log" | grep -qE "ERROR|Failed to load"; then
 		fail "o executável abriu com erros ($*)"
 	fi
 }
+opened() { tr -d '\r' <"$log" | sed -n 's/^run open: //p'; }
 open_game
 [ ! -e "$save" ] || fail "a tela de começar criou uma run sozinha"
 open_game -- --jogar
 [ -s "$save" ] || fail "o jogo não chegou à run, ou não a guardou"
-seed="$(grep -o '"run_seed": [-0-9]*' "$save")"
+saved() { sed -n "s/^.*\"$1\": \([-0-9]*\).*\$/\1/p" "$save"; }
+seed="$(saved run_seed)"
+hour=$(($(saved next_lightning) - 1))
+[ "$hour" -gt "$(saved time_of_day)" ] || fail "o save não tem um relâmpago à frente para marcar a hora"
+[[ "$(opened)" == "new, seed $seed, time "* ]] || fail "a run guardada não é a que começou: $(opened)"
+sed -i "s/\"time_of_day\": [0-9]*/\"time_of_day\": $hour/" "$save"
 open_game -- --jogar
-[ "$(grep -o '"run_seed": [-0-9]*' "$save")" = "$seed" ] || fail "o jogo não continuou a run guardada"
+[ "$(opened)" = "kept, seed $seed, time $hour" ] || fail "o jogo não continuou a run guardada: $(opened)"
 
 echo "Pronto em $out ($(git rev-parse --short HEAD)$(git diff --quiet HEAD -- || echo ", com mudanças sem commit")):"
 ls -l "$out" | tail -n +2
