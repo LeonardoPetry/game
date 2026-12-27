@@ -12,6 +12,8 @@
 # Beginning another run over one that was kept asks first, with the focus on no.
 # So does one over a file that cannot be read, and the screen says so: a damaged
 # save is never replaced without the player knowing (core/save/run_save.gd).
+# Two games open would write over each other's run, so only the first one plays
+# (game/flow/one_game.gd): the other says so, and plays once the first is closed.
 # Left out on purpose: the music's volume and the tremble, which are in the pause;
 # a list of saves; the credits, which go beside the executable
 # (tools/exportar.sh).
@@ -43,6 +45,7 @@ var _leaving := false
 @onready var _options: OptionRows = %Options
 @onready var _quit: Button = %QuitButton
 @onready var _unreadable: Label = %Unreadable
+@onready var _already_open: Label = %AlreadyOpen
 @onready var _confirm: Control = %Confirm
 @onready var _yes: Button = %YesButton
 @onready var _no: Button = %NoButton
@@ -51,16 +54,13 @@ var _leaving := false
 
 func _ready() -> void:
 	Options.keep(options_path)
-	RunKeeper.keep(save_path)
+	_look_again()
 	_window.settle()
 	_options.window = _window
 	_options.refresh()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if ResourceLoader.exists(BACKGROUND):
 		_background.texture = load(BACKGROUND)
-	_kept = _run_to_go_on_with()
-	_continue.visible = _kept != null
-	_unreadable.visible = _kept == null and RunSave.exists(save_path)
 	_continue.pressed.connect(_go_on)
 	_new.pressed.connect(_ask_for_another)
 	_quit.pressed.connect(_on_quit)
@@ -90,6 +90,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# What is there to go on with now, and whether this is the game that writes it. Asked
+# again at each press that would play: another window may have played, or closed,
+# since this screen opened. Only that game writes, the options too.
+func _look_again() -> bool:
+	var ours := OneGame.take(save_path)
+	Options.path = options_path if ours else ""
+	RunKeeper.keep(save_path if ours else "")
+	_kept = _run_to_go_on_with()
+	_already_open.visible = not ours
+	_continue.visible = _kept != null
+	_unreadable.visible = ours and _kept == null and RunSave.exists(save_path)
+	return ours
+
+
 # One that ended is not one to go on with: a game closed by force on its last page
 # may have left it.
 func _run_to_go_on_with() -> RunState:
@@ -100,11 +114,18 @@ func _run_to_go_on_with() -> RunState:
 
 
 func _go_on() -> void:
+	if not _look_again():
+		return
+	if _kept == null:
+		_back_to_menu()
+		return
 	Game.take_run(_kept)
 	_open_main()
 
 
 func _ask_for_another() -> void:
+	if not _look_again():
+		return
 	if _kept == null and not _unreadable.visible:
 		_begin()
 		return

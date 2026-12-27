@@ -2,11 +2,14 @@
 # (card #227), to judge how the 480×270 picture sits in other screens. Run as
 # estrada.gd, through tools/captura/oculto.py:
 #   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/telas.gd -- <pasta> <tela> <LxA>...
-# tela: comeco, comeco_guardada, comeco_pergunta, pausa, pausa_foco or cabine. The save it shows
-# is its own, in user://telas/, never the player's.
+# tela: comeco, comeco_guardada, comeco_pergunta, comeco_aberto, pausa,
+# pausa_foco or cabine. The save it shows is its own, in user://telas/, never the player's.
 extends SceneTree
 
 const FOLDER := "user://telas"
+
+# Another game over the same save, for comeco_aberto.
+var _other: FileAccess
 
 
 func _initialize() -> void:
@@ -37,6 +40,8 @@ func _run() -> void:
 		if args[1] != "comeco":
 			game.start_run(5)
 			load("res://core/save/run_save.gd").write(game.rules.state, save)
+		if args[1] == "comeco_aberto":
+			_other = FileAccess.open(save + ".open", FileAccess.WRITE)
 	else:
 		scene = load("res://game/main.tscn").instantiate()
 		scene.get_node("Posts").drives_mouse = false

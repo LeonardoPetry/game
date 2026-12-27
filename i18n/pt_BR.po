@@ -2124,6 +2124,10 @@ msgstr "Fechar o jogo"
 msgid "ui.start.unreadable"
 msgstr "A viagem guardada não pôde ser lida."
 
+#. O jogo aberto duas vezes: só o primeiro guarda a viagem.
+msgid "ui.start.already_open"
+msgstr "O jogo já está aberto em outra janela. Feche a outra para jogar nesta."
+
 #. Tela de começar: a pergunta antes de começar outra viagem por cima da guardada.
 msgid "ui.start.confirm"
 msgstr "Começar outra apaga a viagem guardada. Não tem volta."

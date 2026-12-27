@@ -37,6 +37,7 @@ func after_each() -> void:
 	get_tree().paused = false
 	Options.path = ""
 	RunKeeper.path = ""
+	OneGame.let_go()
 	InputPrompts.device = InputPrompts.Device.KEYBOARD
 	_erase()
 
@@ -171,6 +172,53 @@ func test_a_run_that_ended_leaves_no_file() -> void:
 	Game.state_changed.emit()
 	keeper._process(0.1)
 	assert_false(RunSave.exists(SAVE), "it would be offered again")
+
+
+# The first game holds the file; the second is this one (review of #227).
+func test_with_the_game_already_open_the_second_neither_plays_nor_writes() -> void:
+	_keep_a_run()
+	var other := FileAccess.open(SAVE + OneGame.BESIDE, FileAccess.WRITE)
+	Game.leave_run()
+	var start := _start()
+	await wait_process_frames(2)
+	assert_true(_label(start, "AlreadyOpen").visible)
+	for control: Node in start.get_node("%Menu").find_children("*", "Control", true, false):
+		if (control as Control).is_visible_in_tree():
+			assert_true(GRID.encloses((control as Control).get_global_rect()), "%s is off the screen" % control.name)
+	for name: String in ["ContinueButton", "NewButton"]:
+		_button(start, name).pressed.emit()
+		assert_null(Game.rules, name)
+		assert_false(_label(start, "Loading").visible, name)
+		assert_false((start.get_node("%Confirm") as Control).visible, name)
+	assert_false(RunKeeper.keeps())
+	assert_eq(Options.path, "")
+	other.close()
+	_button(start, "ContinueButton").pressed.emit()
+	assert_not_null(Game.rules, "the other closed, and this one still refuses")
+	assert_true(RunKeeper.keeps())
+	assert_eq(Options.path, OPTIONS)
+
+
+# The run may have gone on in another window since this screen opened.
+func test_going_on_reads_the_run_again() -> void:
+	_keep_a_run()
+	var start := _start()
+	Game.start_run(SEED + 1)
+	assert_eq(RunSave.write(Game.rules.state, SAVE), OK)
+	_button(start, "ContinueButton").pressed.emit()
+	assert_eq(Game.rules.state.run_seed, SEED + 1)
+
+
+func test_going_on_with_a_run_erased_since_stays_on_the_menu() -> void:
+	_keep_a_run()
+	var start := _start()
+	Game.leave_run()
+	assert_eq(RunSave.erase(SAVE), OK)
+	_button(start, "ContinueButton").pressed.emit()
+	assert_null(Game.rules)
+	assert_false(_label(start, "Loading").visible)
+	assert_false(_button(start, "ContinueButton").visible)
+	assert_eq(get_viewport().gui_get_focus_owner(), _button(start, "NewButton"))
 
 
 # As the tests and the capture tools open it.

@@ -1966,6 +1966,10 @@ msgstr "Quit the game"
 msgid "ui.start.unreadable"
 msgstr "The saved journey could not be read."
 
+#. O jogo aberto duas vezes: só o primeiro guarda a viagem.
+msgid "ui.start.already_open"
+msgstr "The game is already open in another window. Close it to play in this one."
+
 #. Tela de começar: a pergunta antes de começar outra viagem por cima da guardada.
 msgid "ui.start.confirm"
 msgstr "Beginning another erases the saved journey. There is no going back."
