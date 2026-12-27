@@ -7,6 +7,19 @@ extends GutTest
 const WALKER_SCENE := "res://game/carriage/carriage.tscn"
 const FRAME := 1.0 / 30.0
 
+var _saved_rules: RunRules
+
+
+# The cabin asks the run whether its door stands open: with none, it is shut, whatever run
+# another file left (card #219).
+func before_all() -> void:
+	_saved_rules = Game.rules
+	Game.rules = null
+
+
+func after_all() -> void:
+	Game.rules = _saved_rules
+
 
 func test_forward_walks_where_the_player_faces() -> void:
 	var ahead := CabinWalker.step_velocity(Vector2(0.0, -1.0), 0.0, 2.0)
