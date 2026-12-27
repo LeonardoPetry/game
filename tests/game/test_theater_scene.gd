@@ -288,7 +288,7 @@ func test_a_run_loaded_after_its_end_opens_on_the_page() -> void:
 func test_another_run_in_the_middle_of_the_scene_puts_it_away(case: Array = use_parameters([[{}], [{BRIDE: IMPOSTOR}]])) -> void:
 	_at_the_winch(case[0])
 	Game.submit(LowerCurtain.new(1000))
-	_play(4.0)
+	_play(CurtainCall.TAKES_OVER + 0.2)
 	var carriage := _main.get_node("WorldView/World/Carriage")
 	Game.start_run(9)
 	assert_null(_call._him)
