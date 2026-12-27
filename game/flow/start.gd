@@ -23,6 +23,11 @@ const TITLE_KEY := "ui.game.title"
 ## The picture behind, when there is one: 480×270, drawn on the grid.
 const BACKGROUND := "res://assets/graphics/ui/start_background.png"
 
+## After "--" on the command line: straight into the run, the kept one if there is
+## one. An exported game takes no scene by name, and tools/exportar.sh must see that
+## what it built opens the whole game.
+const STRAIGHT_IN := "--jogar"
+
 @export var options_path := Options.PATH
 @export var save_path := RunSave.PATH
 
@@ -63,6 +68,8 @@ func _ready() -> void:
 	add_child(PlaquePointer.new())
 	_back_to_menu()
 	_update_title()
+	if OS.get_cmdline_user_args().has(STRAIGHT_IN):
+		(_continue if _continue.visible else _new).pressed.emit()
 
 
 func _notification(what: int) -> void:

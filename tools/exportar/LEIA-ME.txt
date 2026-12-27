@@ -1,0 +1,28 @@
+A CARRUAGEM (versão de teste)
+
+Obrigado por jogar! Este jogo ainda está em construção, e o que mais ajuda é
+ver você jogar sem explicação nenhuma.
+
+COMO ABRIR
+1. Extraia a pasta inteira do .zip. Não abra o jogo de dentro dele.
+2. Dê dois cliques em A-Carruagem.exe.
+3. Se o Windows avisar que "protegeu o computador", clique em "Mais
+   informações" e depois em "Executar assim mesmo". O aviso aparece porque o
+   programa ainda não tem assinatura digital.
+
+BOM SABER
+- É um jogo de terror. De fone de ouvido é melhor: ouvir faz parte.
+- Reserve uns 45 minutos. Se precisar parar, aperte Esc e escolha "Guardar e
+  sair": dá para continuar depois.
+- Esc abre a pausa, com o volume e todas as teclas. Dá para jogar no teclado
+  com mouse ou no controle.
+- F11 liga e desliga a tela cheia.
+- Se a câmera tremendo incomodar, desligue o tremor na pausa.
+
+SE ALGO DER ERRADO
+Conte o que você estava fazendo e mande a pasta de registros. Para achá-la,
+aperte Windows + R, cole a linha abaixo e aperte Enter:
+%APPDATA%\Godot\app_userdata\A Carruagem\logs
+
+O jogo precisa de Windows 10 ou 11 de 64 bits e não usa a internet.
+Os créditos e as licenças estão em CREDITOS.txt.
