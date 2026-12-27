@@ -24,7 +24,6 @@ const CHEST := Vector3(1.3, GROUND, -13.9)
 const LOW := 0.35
 ## How far over a piece the sight finds it.
 const MARGIN := 0.25
-const SILL_GAP := 0.05
 const ROPE_POINTS := 24
 const CANDLE := Vector3(1.27, 1.0, -0.2)
 ## The right window as it opens outside (WIN, in tools/blender/exterior.py): its middle,
@@ -369,8 +368,7 @@ func _lay_rope() -> void:
 	_rope.hide()
 
 
-# As the camp's, one ramp under the treads, but it meets the floor SILL_GAP before the
-# floor's edge: meeting past it, the edge caught the body at some strides.
+# As the camp's, one ramp under the treads, SILL_GAP before the door.
 func _steps() -> void:
 	var steps := RefugeCamp.STEPS_MODEL.instantiate() as Node3D
 	steps.position = DOOR
@@ -378,7 +376,7 @@ func _steps() -> void:
 	_dress(steps)
 	var sill := RefugeCamp.SILL
 	var run := RefugeCamp.TREAD * RefugeCamp.STEPS + 0.15
-	_block(Vector3(0.8, 0.1, Vector2(run, sill).length()), Transform3D(Basis.from_euler(Vector3(-atan2(sill, run), 0.0, 0.0)), DOOR + Vector3(0.0, sill * 0.5 - 0.05, -run * 0.5 - SILL_GAP)))
+	_block(Vector3(0.8, 0.1, Vector2(run, sill).length()), Transform3D(Basis.from_euler(Vector3(-atan2(sill, run), 0.0, 0.0)), DOOR + Vector3(0.0, sill * 0.5 - 0.05, -run * 0.5 - RefugeCamp.SILL_GAP)))
 
 
 func _carriage() -> void:

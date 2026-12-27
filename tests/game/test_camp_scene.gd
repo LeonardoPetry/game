@@ -82,8 +82,16 @@ func test_no_stride_is_caught_at_the_sill() -> void:
 		for index: int in 12:
 			var shift := 0.0083 * index
 			_walker().position = Vector3(0.02 * (index % 4), GROUND + 0.05, -3.0 - shift) if inward else Vector3(0.0, 0.02, 0.2 + shift)
-			await _walk(&"move_back" if inward else &"move_forward", 80)
-			var through := _walker().position.z > -0.6 if inward else _walker().position.z < -2.0
+			var action := &"move_back" if inward else &"move_forward"
+			var through := false
+			Input.action_press(action)
+			# Far more than the walk takes: only a body that is caught runs out of it.
+			for frame: int in 90:
+				await wait_physics_frames(1)
+				through = _walker().position.z > -0.6 if inward else _walker().position.z < -2.0
+				if through:
+					break
+			Input.action_release(action)
 			assert_true(through, "caught at %s going %s" % [_walker().position, "in" if inward else "out"])
 
 

@@ -68,6 +68,10 @@ const SILL := 0.9
 ## The steps down from the door: how many, and how deep each tread is.
 const STEPS := 4
 const TREAD := 0.32
+## How far before the door the ramp under the treads reaches the cabin's floor.
+## The floor's box goes 0.025 m past the door: a ramp that met it any farther in
+## left its edge standing out, and it caught the body at some strides (card #224).
+const SILL_GAP := 0.05
 ## Where the Feira stands on its hill, past the fog, off the carriage's right.
 const FEIRA := Vector3(95.0, 6.0, -32.0)
 ## How far the sky hangs, and how far to the left of the Feira's hill the middle
@@ -322,7 +326,7 @@ func _steps() -> void:
 	# One ramp under the treads: a body climbs a slope, not a step.
 	var run := TREAD * STEPS + 0.15
 	var length := Vector2(run, SILL).length()
-	_block(Vector3(0.8, 0.1, length), Vector3(0.0, SILL * 0.5 - 0.05, -run * 0.5), Vector3(-atan2(SILL, run), 0.0, 0.0))
+	_block(Vector3(0.8, 0.1, length), Vector3(0.0, SILL * 0.5 - 0.05, -run * 0.5 - SILL_GAP), Vector3(-atan2(SILL, run), 0.0, 0.0))
 
 
 func _fire() -> void:
