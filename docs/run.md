@@ -206,7 +206,7 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 3. O Apresentador leva você.
 4. O impostor toma o seu lugar: a cabine escurece, e quando a chama volta alguém está diante do jogador com a máscara dele no rosto (uns 7 s). A página não diz quem era. É a verdade que `docs/lore.md` guarda em "O ciclo entre as runs".
 
-**Quando o final 4 acontece (Proposta, #191, no código):** o pano desce, mas só sobrou impostor a bordo. Se ainda há um humano, o impostor leva esse humano, como na última noite de hoje, e o final é o 1.
+**Quando o final 4 acontece (Proposta, #191, no código):** o pano desce, mas só sobrou impostor a bordo. Se ainda há um humano, o impostor leva esse humano, como na última noite de hoje, e o final é o 1. Com isso, a run nova acaba no teatro, porque a última expedição não deixa peça para trás. A última noite (#50) só resta para uma run salva antes de o teatro prender a carruagem.
 
 **As cutscenes (Decidido):** entram no jogo, mas depois; não se faz nenhuma agora. **Proposta:** até lá, a única que toma a câmera é a cena já pronta do #150, só na primeira vez que o Apresentador leva alguém (#160).
 
@@ -303,7 +303,6 @@ Quem é de fora precisa de um executável com uma tela mínima de começar e o v
 
 ## 10. Em aberto
 
-- **A última noite ou o final 4?** A última noite (#50) já fecha a run de hoje, e nela o impostor leva outro humano. O final 4 a substitui ou só acontece quando não sobra ninguém? A seção 7 propõe uma resposta (#180, #191)
 - **Porão em grade (#58) ou poucos espaços sem grade (#177)?**
 - **A reverência dura sem ninguém olhar?** (seção 4)
 - **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. As palmas no teatro (seção 6) avisam que há um, sem dizer quem, e só entram se passarem num teste (#191). Até ser escolhido, vale o Decidido de hoje.

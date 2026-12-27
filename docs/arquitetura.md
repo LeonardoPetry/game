@@ -441,7 +441,7 @@ Descartado: uma lista de perdidos no `RunState`, que repetiria o que o fato já 
 - **A tela pergunta** `RunRules.ending()` e escolhe a cena. `RunRules.morning()` fica só para a última noite, porque supõe a carruagem no refúgio.
 - **Nenhuma cena acaba a run.** A cena toca depois do fato. Quem fecha o jogo no meio dela volta com a run já acabada.
 
-Quais são os finais, e se o final 4 substitui a última noite, segue em aberto em `docs/run.md`, seção 10. O contrato serve às duas respostas.
+Quais são os finais está em `docs/run.md`, seção 7. Desde o #179 a run nova acaba no teatro, e a última noite só resta para uma run salva antes disso.
 
 ### O mapa que não abre de qualquer lugar (card #170)
 

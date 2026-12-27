@@ -256,9 +256,6 @@ eyepiece = NodePath("../Interface/VisitorEyepiece")
 [node name="Morning" parent="." node_paths=PackedStringArray("curtain_call") instance=ExtResource("50_morning")]
 curtain_call = NodePath("../CurtainCall")
 
-[node name="InputPrompts" type="Node" parent="."]
-script = ExtResource("15_prompts")
-
 [node name="CurtainCall" type="Node" parent="." node_paths=PackedStringArray("view", "posts", "walker", "riders", "carriage", "sounds")]
 script = ExtResource("180_curtain_call")
 view = NodePath("../WorldView/World/Carriage/StopView")
@@ -267,3 +264,6 @@ walker = NodePath("../WorldView/World/Carriage/Walker")
 riders = NodePath("../WorldView/World/Carriage/BenchRiders")
 carriage = NodePath("../WorldView/World/Carriage")
 sounds = NodePath("../WorldView/World/Carriage/Sounds")
+
+[node name="InputPrompts" type="Node" parent="."]
+script = ExtResource("15_prompts")
