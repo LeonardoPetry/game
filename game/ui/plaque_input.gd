@@ -9,12 +9,14 @@ extends RefCounted
 
 
 ## Presses the focused button of this plaque when the event is interact. Answers
-## whether it did, for the plaque to mark the event as handled.
+## whether it did. The event is marked as handled before the press, which may leave
+## for another scene: the plaque would then have no viewport to mark it in.
 static func press_focused(plaque: Control, event: InputEvent) -> bool:
 	if event is InputEventMouseButton or not event.is_action_pressed(&"interact"):
 		return false
 	var button := plaque.get_viewport().gui_get_focus_owner() as Button
 	if button == null or not plaque.is_ancestor_of(button) or button.disabled or not button.is_visible_in_tree():
 		return false
+	plaque.get_viewport().set_input_as_handled()
 	button.pressed.emit()
 	return true

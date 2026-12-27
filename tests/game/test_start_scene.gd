@@ -281,6 +281,23 @@ func test_leaving_by_the_pause_keeps_the_run_or_says_it_could_not() -> void:
 	pause.close()
 
 
+# Leaving takes the whole scene out of the tree within the press (review of #227).
+func test_a_controller_leaves_by_the_pause_with_no_error() -> void:
+	RunKeeper.keep(SAVE)
+	Game.start_run(SEED)
+	var pause := (load("res://game/ui/pause.tscn") as PackedScene).instantiate() as PauseScreen
+	add_child_autofree(pause)
+	pause.open()
+	pause.leave_asked.connect(func() -> void: remove_child(pause))
+	(pause.find_child("LeaveButton", true, false) as Button).grab_focus()
+	var press := InputEventJoypadButton.new()
+	press.button_index = JOY_BUTTON_A
+	press.pressed = true
+	get_viewport().push_input(press)
+	assert_false(pause.is_inside_tree(), "the press did not leave")
+	assert_true(get_viewport().is_input_handled())
+
+
 func _main_going_on() -> Node:
 	assert_eq(RunSave.write(Game.rules.state, SAVE), OK)
 	Game.leave_run()

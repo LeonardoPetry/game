@@ -69,9 +69,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			open()
 	elif visible and event.is_action_pressed(&"ui_cancel"):
 		close()
-	elif visible and PlaqueInput.press_focused(_screen, event):
-		pass
 	else:
+		if visible:
+			PlaqueInput.press_focused(_screen, event)
 		return
 	get_viewport().set_input_as_handled()
 

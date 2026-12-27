@@ -83,11 +83,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _confirm.visible and event.is_action_pressed(&"ui_cancel"):
 		_back_to_menu()
-	elif not PlaqueInput.press_focused(self, event):
-		return
-	# The press may have taken this screen out of the tree.
-	if is_inside_tree():
 		get_viewport().set_input_as_handled()
+	else:
+		PlaqueInput.press_focused(self, event)
 
 
 # What is there to go on with now, and whether this is the game that writes it. Asked
