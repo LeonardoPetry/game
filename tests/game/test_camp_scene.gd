@@ -75,8 +75,9 @@ func test_the_player_walks_back_up_into_the_cabin() -> void:
 	assert_almost_eq(_walker().position.y, 0.0, 0.02, "not on the cabin's floor")
 
 
-# Where the ramp met the floor past its edge, the edge caught the body at some
-# strides (card #224), so one walk up proves nothing: each start is another stride.
+# REGRESSÃO — card #224: where the ramp met the floor past its edge, the edge
+# caught the body at some strides, so one walk up proves nothing: each start is
+# another stride.
 func test_no_stride_is_caught_at_the_sill() -> void:
 	for inward: bool in [true, false]:
 		for index: int in 12:
@@ -85,7 +86,7 @@ func test_no_stride_is_caught_at_the_sill() -> void:
 			var action := &"move_back" if inward else &"move_forward"
 			var through := false
 			Input.action_press(action)
-			# Far more than the walk takes: only a body that is caught runs out of it.
+			# About twice what the walk takes: a body that is caught runs out of it.
 			for frame: int in 90:
 				await wait_physics_frames(1)
 				through = _walker().position.z > -0.6 if inward else _walker().position.z < -2.0
