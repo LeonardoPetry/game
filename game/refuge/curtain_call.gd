@@ -86,6 +86,7 @@ func _on_fact(fact: Fact) -> void:
 		return
 	_ending = Game.rules.ending()
 	_time = 0.0
+	posts.watching_scene = true
 	playing_changed.emit()
 
 
@@ -116,12 +117,15 @@ func _last_bow(before: float, delta: float) -> void:
 
 func _somebody_else(before: float, delta: float) -> void:
 	if _passed(LETS_GO, before):
-		sounds.play(GameSounds.LANTERN_OUT)
+		# Already out, it makes no sound going out.
+		if Game.rules.lantern_burns():
+			sounds.play(GameSounds.LANTERN_OUT)
 		view.curtain().stop()
 		walker.unlock()
 		walker.walking = false
 	carriage.set(&"blackout", (_time >= LETS_GO and _time < FLAME_BACK) or _time >= TAKES_OVER)
 	carriage.set(&"staged_flame", _time >= FLAME_BACK and _time < TAKES_OVER)
+	carriage.set(&"staged_relight", true)
 	if _passed(FLAME_BACK, before):
 		_stand_before_the_player()
 	if _passed(TAKES_OVER, before):
@@ -185,6 +189,8 @@ func _finish() -> void:
 	_him = null
 	_other = null
 	carriage.set(&"staged_flame", false)
+	carriage.set(&"staged_relight", false)
+	posts.watching_scene = false
 	if not Game.rules.curtain_fell():
 		carriage.set(&"blackout", false)
 		view.dim_show(1.0)

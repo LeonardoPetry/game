@@ -399,9 +399,9 @@ func _arrive() -> void:
 	_aim_periscope(stop.layers[0])
 
 
-# Only through the periscope, by the lantern's light (RunRules.can_call_stowaway).
+# Only through the periscope, by the lantern's light (RunRules.can_see_stowaway).
 func _show_roof() -> void:
-	_roof.show_one(Game.rules.stowaway() if periscope_up and Game.rules != null and Game.rules.can_call_stowaway() else &"")
+	_roof.show_one(Game.rules.stowaway() if periscope_up and Game.rules != null and Game.rules.can_see_stowaway() else &"")
 
 
 # The crowd stands in front of the painting while the core besieges its stop, and

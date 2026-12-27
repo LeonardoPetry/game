@@ -122,6 +122,9 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if not Game.rules.run_ended():
 		_wind(delta)
+	# The scene of the end goes on for seconds, with nobody at the crank any more.
+	if Game.rules.run_ended():
+		_winch.stop()
 	if _out:
 		_draw()
 

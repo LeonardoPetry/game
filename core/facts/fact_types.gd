@@ -146,7 +146,7 @@ const PAIR_KNOCKED := &"pair_knocked"
 ## The other of the two was answered, and this one saw it from outside (card #196). Args:
 ## visitor.
 const LEFT_OUT := &"left_out"
-## What the player decided for the one who asked before the last night (card #196). The
+## What the player decided for the one who asked before the last departure (card #196). The
 ## last one counts. Args: visitor, choice (DecideNight).
 const NIGHT_DECIDED := &"night_decided"
 ## The stowaway made a noise they did not mean to (card #99): a screen shows the

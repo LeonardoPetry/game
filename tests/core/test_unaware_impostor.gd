@@ -98,13 +98,42 @@ func test_off_the_step_they_fall_as_a_human_does() -> void:
 
 func test_at_the_fire_they_notice_and_then_ask() -> void:
 	var rules := _at_the_fire({A: 1.0, B: 1.0}, 3)
+	rules._content.balance().expeditions = 4
 	assert_eq(rules.fire_lines(A).slice(0, 2), RunRules.NOTICES_KEYS)
 	assert_false(rules.fire_lines(A).has(RunRules.ASKS_KEY))
 	assert_eq(rules.fire_lines(B), ["b.fire"] as Array[String], "one who knows gives nothing away")
 	assert_eq(rules.who_asks(), &"")
-	rules._content.balance().expeditions = 2
-	assert_eq(rules.fire_lines(A)[0], RunRules.ASKS_KEY)
-	assert_eq(rules.who_asks(), A)
+	# Before the last departure, and before the last night of a run saved without the show.
+	for expeditions: int in [3, 2]:
+		rules._content.balance().expeditions = expeditions
+		assert_eq(rules.fire_lines(A)[0], RunRules.ASKS_KEY)
+		assert_eq(rules.who_asks(), A)
+
+
+# REGRESSÃO — a run that ends at the theater has no last night, and nobody asked (#179).
+func test_told_to_go_before_the_last_departure_they_are_not_in_it() -> void:
+	var rules := _at_the_fire({A: 1.0, B: 0.0}, 3)
+	assert_true(rules.submit(ChooseTraveller.new(A, VisitorInstance.INSIDE)))
+	assert_true(rules.submit(DecideNight.new(A, DecideNight.GOES)))
+	assert_eq(rules.travel_place(A), ChooseTraveller.STAYS, "their seat is free")
+	assert_false(rules.can_choose_traveller(A, VisitorInstance.INSIDE))
+	var saved := RunRules.new(rules._content, RunSave.from_text(RunSave.to_text(rules.state)))
+	assert_eq(saved.night_choice(), DecideNight.GOES)
+	assert_true(rules.submit(DecideNight.new(A, DecideNight.STAYS)))
+	assert_true(rules.can_choose_traveller(A, VisitorInstance.INSIDE))
+	assert_true(rules.submit(DecideNight.new(A, DecideNight.GOES)))
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_eq(rules.state.visitors[A].place, VisitorInstance.LOST)
+	assert_eq(rules.state.facts.count(FactTypes.IMPOSTOR_REVEALED), 0)
+	rules._end_run(FactTypes.CURTAIN)
+	assert_has(rules.morning(), [A, FactTypes.NIGHT_DECIDED])
+
+
+func test_told_to_stay_they_ride_in_the_last_departure() -> void:
+	var rules := _at_the_fire({A: 1.0, B: 0.0}, 3)
+	assert_true(rules.submit(ChooseTraveller.new(A, VisitorInstance.INSIDE)))
+	assert_true(rules.submit(EnterRegion.new(ContentFixture.REGION)))
+	assert_eq(rules.travellers(VisitorInstance.INSIDE), [A] as Array[StringName])
 
 
 func test_told_to_go_nobody_is_taken_and_nothing_is_said_of_them() -> void:
@@ -135,8 +164,8 @@ func test_sending_them_off_does_not_stop_the_others() -> void:
 
 
 func test_only_who_asks_is_decided_for() -> void:
-	var rules := _at_the_fire({A: 1.0, B: 0.0}, 3)
-	assert_false(rules.submit(DecideNight.new(A, DecideNight.GOES)), "an expedition is left")
+	var rules := _at_the_fire({A: 1.0, B: 0.0}, 4)
+	assert_false(rules.submit(DecideNight.new(A, DecideNight.GOES)), "more than one expedition is left")
 	rules._content.balance().expeditions = 2
 	assert_false(rules.submit(DecideNight.new(B, DecideNight.GOES)))
 	assert_false(rules.submit(DecideNight.new(&"", DecideNight.GOES)))

@@ -166,7 +166,8 @@ func _write() -> void:
 		row.add_child(_label(FATE_KEYS[entry[1]], TEXT_TONE))
 		person.add_child(row)
 		_rows.add_child(person)
-		if entry[1] == FactTypes.IMPOSTOR_REVEALED and def.morning_key != "":
+		# What they left by the fire: after the curtain nobody was at the refuge to see it.
+		if entry[1] == FactTypes.IMPOSTOR_REVEALED and end == FactTypes.LAST_NIGHT and def.morning_key != "":
 			var scene := _label(def.morning_key, TEXT_TONE)
 			scene.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			person.add_child(scene)

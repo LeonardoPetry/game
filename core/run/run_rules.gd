@@ -471,29 +471,34 @@ func fire_rumor(teller: StringName) -> String:
 
 ## What one at the fogueira says when talked to, in order, as translation keys. The one who
 ## does not know they are an impostor (card #196) begins to notice, and before the last
-## night asks the player to decide (who_asks): docs/run.md, section 8.
+## departure asks the player to decide (who_asks): docs/run.md, section 8.
 func fire_lines(visitor_id: StringName) -> Array[String]:
 	var lines: Array[String] = []
 	var def := _content.visitor(visitor_id)
 	if def == null or not at_fire().has(visitor_id):
 		return lines
 	if _is_unaware(visitor_id):
-		if can_spend_last_night():
+		if _last_chance_to_ask():
 			lines.append(ASKS_KEY)
 		lines.append_array(NOTICES_KEYS)
 	lines.append_array(def.fire_lines)
 	return lines
 
 
-## Who asks, before the last night, that the player decide whether they stay (card #196);
-## &"" with nobody to ask.
+## Who asks, before the last departure, that the player decide whether they stay (card
+## #196); &"" with nobody to ask. A run ends at the theater (card #179), with no night at
+## the refuge after it: only one saved before the show still asks before the last night.
 func who_asks() -> StringName:
-	if not can_spend_last_night():
+	if not _last_chance_to_ask():
 		return &""
 	for id: StringName in at_fire():
 		if _is_unaware(id):
 			return id
 	return &""
+
+
+func _last_chance_to_ask() -> bool:
+	return can_spend_last_night() or (can_set_out() and expeditions_left() == 1)
 
 
 ## What was decided for who asks: DecideNight.STAYS until the player says otherwise.
@@ -530,6 +535,8 @@ func can_choose_traveller(visitor_id: StringName, place: StringName) -> bool:
 		return false
 	if place == ChooseTraveller.STAYS:
 		return true
+	if who_asks() == visitor_id and night_choice() == DecideNight.GOES:
+		return false
 	return (place == VisitorInstance.INSIDE or place == VisitorInstance.ON_STEP) and has_room(place)
 
 
@@ -1444,7 +1451,13 @@ func stowaway() -> StringName:
 ## siege's crowd is the only way to the door while it lasts (card #49), and with the mask
 ## on the show is all there is (card #179).
 func can_call_stowaway() -> bool:
-	return stowaway() != &"" and not is_piece_set(STAGE_ORDER[0]) and state.post == RunState.POST_PERISCOPE and can_search_stop() and lantern_burns()
+	return can_see_stowaway() and not is_piece_set(STAGE_ORDER[0])
+
+
+## Whether the periscope shows whoever hides on the roof. With the show on (card #179)
+## nobody is called down any more, but they are still there, and still heard.
+func can_see_stowaway() -> bool:
+	return stowaway() != &"" and state.post == RunState.POST_PERISCOPE and can_search_stop() and lantern_burns()
 
 
 ## What an ignored visitor does for a roll in [0, 1], by the weights of the
@@ -1707,7 +1720,8 @@ func _pieces_left_here() -> Array[StringName]:
 
 
 func can_throw_hook() -> bool:
-	return can_search_stop() and not can_lower_curtain() and has_hook() and not finds_to_hook().is_empty()
+	# With the mask on nobody comes to the door any more, not even by the rope (_follow_rope).
+	return can_search_stop() and not is_piece_set(STAGE_ORDER[0]) and has_hook() and not finds_to_hook().is_empty()
 
 
 ## The chance of something alive on the rope of the next catch at this stop: every
@@ -2345,6 +2359,9 @@ func _decide_night(visitor_id: StringName, choice: StringName) -> bool:
 	if visitor_id == &"" or who_asks() != visitor_id or choice == night_choice() \
 			or not [DecideNight.STAYS, DecideNight.GOES].has(choice):
 		return false
+	# Whoever goes away takes no seat.
+	if choice == DecideNight.GOES:
+		_choose_traveller(visitor_id, ChooseTraveller.STAYS)
 	_record(FactTypes.NIGHT_DECIDED, {"visitor": visitor_id, "choice": choice})
 	return true
 
@@ -2355,9 +2372,7 @@ func _decide_night(visitor_id: StringName, choice: StringName) -> bool:
 func _spend_last_night() -> bool:
 	if not can_spend_last_night():
 		return false
-	var asked := who_asks()
-	if asked != &"" and night_choice() == DecideNight.GOES:
-		state.visitors[asked].place = VisitorInstance.LOST
+	_send_off_who_asked()
 	var humans: Array[StringName] = []
 	var impostors: Array[StringName] = []
 	for id: StringName in at_fire():
@@ -2365,6 +2380,12 @@ func _spend_last_night() -> bool:
 	_impostors_take(impostors, humans)
 	_end_run(FactTypes.LAST_NIGHT)
 	return true
+
+
+func _send_off_who_asked() -> void:
+	var asked := who_asks()
+	if asked != &"" and night_choice() == DecideNight.GOES:
+		state.visitors[asked].place = VisitorInstance.LOST
 
 
 # Each impostor shows and goes, taking one of the humans left, drawn.
@@ -2392,6 +2413,7 @@ func _enter_region(region_id: StringName) -> bool:
 	var map := _map_of(region_id)
 	if not can_set_out() or map == null or map.entry == null:
 		return false
+	_send_off_who_asked()
 	_draw_world(region_id)
 	_leave_with_lantern()
 	state.region = region_id

@@ -212,6 +212,58 @@ func test_replaced_somebody_stands_before_the_player_with_the_mask_on() -> void:
 	assert_eq((_morning.get_node("%Rows") as Control).get_child_count(), 1, "nobody's fate is told")
 
 
+# REGRESSÃO — review of #180: with the lantern already out nobody was seen in the mask.
+func test_replaced_with_the_lantern_out_the_flame_still_comes_back() -> void:
+	_at_the_winch({BRIDE: IMPOSTOR})
+	Game.submit(PutOutLantern.new())
+	assert_false(Game.rules.lantern_burns())
+	Game.submit(LowerCurtain.new(1000))
+	var carriage := _main.get_node("WorldView").find_child("Carriage", true, false)
+	_play(CurtainCall.LETS_GO - 0.5)
+	carriage._process(0.0)
+	assert_false(carriage._lantern_flame.visible)
+	_play(CurtainCall.FLAME_BACK - CurtainCall.LETS_GO + 0.8)
+	carriage._process(0.0)
+	assert_true(carriage._lantern_flame.visible)
+	assert_gt(carriage._lantern_light.light_energy, 0.0)
+
+
+# REGRESSÃO — review of #180: the cursor stood in the middle of both scenes, the crank
+# shook with nobody at it and the candle outlived its own sound.
+func test_the_end_is_watched_with_nothing_of_the_play_left(case: Array = use_parameters([[{}], [{BRIDE: IMPOSTOR}]])) -> void:
+	_at_the_winch(case[0])
+	_wind(1.2)
+	assert_gt(_curtain._winch.speed, 0.0)
+	Game.rules.submit(LowerCurtain.new(1000))
+	_curtain._process(FRAME)
+	assert_eq(_curtain.strain(), 0.0)
+	assert_eq(_curtain._winch.speed, 0.0)
+	assert_true(_call.playing())
+	assert_eq(_posts.mouse_mode_wanted(), Input.MOUSE_MODE_CAPTURED)
+	if case[0].is_empty():
+		var flames: Array[MeshInstance3D] = _view._here.model._flames
+		assert_gt(flames.size(), 0)
+		_play(CurtainCall.CANDLE_OUT + 0.6)
+		_view._here.model._process(FRAME)
+		for flame: MeshInstance3D in flames:
+			assert_false(flame.visible, "it burns on in the dark")
+	_play(CurtainCall.SHOW_OVER)
+	# The page stops the tree, posts and all, and lets the cursor go by itself.
+	assert_false(_posts.watching_scene)
+	assert_true(_morning.visible)
+
+
+# REGRESSÃO — review of #180: the page told of the refuge's fire, which nobody saw.
+func test_the_page_after_the_curtain_says_nothing_of_the_refuge() -> void:
+	_at_the_winch({BRIDE: HUMAN, &"visitor.gravedigger": IMPOSTOR})
+	Game.submit(LowerCurtain.new(1000))
+	_play(CurtainCall.SHOW_OVER + 0.2)
+	assert_true(_morning.visible)
+	var said := _morning.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	assert_has(said, "ui.morning.impostor")
+	assert_does_not_have(said, "line.gravedigger.morning")
+
+
 # Saved at the winch and opened again: the player is still there, with what was won, and
 # the button has to be let go before it winds.
 func test_a_run_loaded_at_the_winch_goes_on_from_there() -> void:

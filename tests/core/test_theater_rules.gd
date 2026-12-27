@@ -284,6 +284,31 @@ func test_with_the_mask_on_nobody_is_called_down_from_the_roof() -> void:
 	assert_true(rules.submit(SetPiece.new(&"mask")))
 	assert_false(rules.can_call_stowaway())
 	assert_false(rules.submit(CallStowaway.new(A)))
+	assert_true(rules.can_see_stowaway(), "still up there, and still heard")
+
+
+# REGRESSÃO — review of #179: something alive on the hook could bring one back to the door
+# with the mask already on.
+func test_with_the_mask_on_the_hook_stays_in() -> void:
+	var rules := _at_theater()
+	assert_true(rules.submit(EnterPost.new(RunState.POST_PERISCOPE)))
+	assert_true(rules.submit(SearchStop.new(&"investigation.periscope")))
+	assert_true(rules.submit(LeavePost.new()))
+	assert_true(rules.submit(EnterPost.new(RunState.POST_HATCH)))
+	assert_true(rules.can_throw_hook())
+	# With the rope out, whatever is on it comes first.
+	var balance := rules._content.balance()
+	var chance := balance.hook_hold_chance
+	balance.hook_hold_chance = 1.0
+	assert_true(rules.submit(PullHook.new(rules.finds_to_hook()[0], 1.0)))
+	balance.hook_hold_chance = chance
+	assert_ne(rules.held_by(), &"")
+	assert_false(rules.submit(SetPiece.new(&"mask")))
+	assert_true(rules.submit(WindIn.new()))
+	if not rules.state.incoming.is_empty():
+		assert_true(rules.submit(DropCargo.new(-1)))
+	assert_true(rules.submit(SetPiece.new(&"mask")))
+	assert_false(rules.can_throw_hook())
 
 
 # With fewer teeth than when it was saved, one is always left to win.
