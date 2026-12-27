@@ -75,6 +75,27 @@ func test_the_player_walks_back_up_into_the_cabin() -> void:
 	assert_almost_eq(_walker().position.y, 0.0, 0.02, "not on the cabin's floor")
 
 
+# REGRESSÃO — card #224: where the ramp met the floor past its edge, the edge
+# caught the body at some strides, so one walk up proves nothing: each start is
+# another stride.
+func test_no_stride_is_caught_at_the_sill() -> void:
+	for inward: bool in [true, false]:
+		for index: int in 12:
+			var shift := 0.0083 * index
+			_walker().position = Vector3(0.02 * (index % 4), GROUND + 0.05, -3.0 - shift) if inward else Vector3(0.0, 0.02, 0.2 + shift)
+			var action := &"move_back" if inward else &"move_forward"
+			var through := false
+			Input.action_press(action)
+			# About twice what the walk takes: a body that is caught runs out of it.
+			for frame: int in 90:
+				await wait_physics_frames(1)
+				through = _walker().position.z > -0.6 if inward else _walker().position.z < -2.0
+				if through:
+					break
+			Input.action_release(action)
+			assert_true(through, "caught at %s going %s" % [_walker().position, "in" if inward else "out"])
+
+
 func test_a_knock_shuts_the_way_out() -> void:
 	Game.rules.state.visitors[TEST_VISITOR].place = VisitorInstance.OUTSIDE
 	Game.state_changed.emit()

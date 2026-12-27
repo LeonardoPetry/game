@@ -83,8 +83,8 @@ func test_whoever_let_in_at_once_lets_the_player_in() -> void:
 	assert_eq(_trial.part, Trial.Part.OVER, "did not get back in")
 
 
-# The camp's ramp catches the body at the sill at some strides: here it would leave
-# the player to him at an open door.
+# As at the camp (card #224): a body caught at the sill would be left to him at an
+# open door.
 func test_the_sill_never_catches_the_player() -> void:
 	await _go_down()
 	_trial.set_physics_process(false)
