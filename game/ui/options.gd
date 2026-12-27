@@ -39,31 +39,22 @@ static func keep(file: String = PATH) -> void:
 
 
 static func load_kept() -> void:
-	if path != "" and FileAccess.file_exists(path):
-		_apply(read(path))
+	var file := SafeFile.standing(path) if path != "" else ""
+	if file != "":
+		_apply(read(file))
 
 
-## Writes a temporary file and renames it over the last one, so a crash in the
-## middle leaves the last one whole.
+## A crash in the middle leaves the last ones or these, whole (SafeFile).
 static func save() -> Error:
 	if path == "":
 		return OK
-	var temporary := path + ".tmp"
-	var file := FileAccess.open(temporary, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	var stored := file.store_string(JSON.stringify({
+	return SafeFile.write(path, JSON.stringify({
 		"version": VERSION,
 		"volume": volume(MASTER),
 		"music": volume(MUSIC),
 		"tremble": Nerves.trembles,
 		"fullscreen": GameWindow.fullscreen,
 	}, "\t"))
-	file.close()
-	if not stored:
-		DirAccess.remove_absolute(temporary)
-		return ERR_FILE_CANT_WRITE
-	return DirAccess.rename_absolute(temporary, path)
 
 
 ## The good values of this file, by name; empty when it is not one of ours.

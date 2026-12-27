@@ -62,8 +62,7 @@ func write() -> Error:
 	_since = 0.0
 	var error := OK
 	if _ended():
-		if FileAccess.file_exists(path):
-			error = DirAccess.remove_absolute(path)
+		error = RunSave.erase(path)
 	else:
 		error = RunSave.write(Game.rules.state, path)
 	if error != OK and not _warned:

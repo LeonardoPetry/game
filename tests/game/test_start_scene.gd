@@ -165,11 +165,12 @@ func test_a_run_that_ended_leaves_no_file() -> void:
 	var keeper := _keeper()
 	keeper._process(0.1)
 	assert_true(FileAccess.file_exists(SAVE))
+	DirAccess.copy_absolute(SAVE, SAVE + ".tmp")
 	Game.rules.state.facts.record(FactTypes.RUN_ENDED, 1, {"ending": FactTypes.LAST_NIGHT})
 	assert_true(Game.rules.run_ended())
 	Game.state_changed.emit()
 	keeper._process(0.1)
-	assert_false(FileAccess.file_exists(SAVE))
+	assert_false(RunSave.exists(SAVE), "it would be offered again")
 
 
 # As the tests and the capture tools open it.
@@ -233,6 +234,6 @@ func _label(start: Node, name: String) -> Label:
 
 
 func _erase() -> void:
-	for file: String in [SAVE, OPTIONS]:
+	for file: String in [SAVE, SAVE + ".tmp", OPTIONS, OPTIONS + ".tmp"]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)

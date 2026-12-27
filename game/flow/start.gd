@@ -60,7 +60,7 @@ func _ready() -> void:
 		_background.texture = load(BACKGROUND)
 	_kept = _run_to_go_on_with()
 	_continue.visible = _kept != null
-	_unreadable.visible = _kept == null and FileAccess.file_exists(save_path)
+	_unreadable.visible = _kept == null and RunSave.exists(save_path)
 	_continue.pressed.connect(_go_on)
 	_new.pressed.connect(_ask_for_another)
 	_quit.pressed.connect(_on_quit)

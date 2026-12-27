@@ -8,8 +8,9 @@ const PATH := "user://test_run_save.save"
 
 
 func after_each() -> void:
-	if FileAccess.file_exists(PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	for file: String in [PATH, PATH + ".tmp"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
 
 
 func test_old_saves_begin_with_an_empty_hold() -> void:
@@ -173,6 +174,62 @@ func test_writing_again_replaces_the_file_and_leaves_no_temporary() -> void:
 	assert_eq(RunSave.write(second, PATH), OK)
 	assert_eq(RunSave.read(PATH).to_dict(), second.to_dict())
 	assert_false(FileAccess.file_exists(PATH + ".tmp"))
+
+
+# On Windows the rename erases the save and then moves the new one: the game may go
+# down between the two (review of #227).
+func test_a_swap_cut_short_leaves_the_run_in_the_temporary() -> void:
+	var state := _played_run().state
+	assert_eq(RunSave.write(state, PATH), OK)
+	DirAccess.rename_absolute(PATH, PATH + ".tmp")
+	var back := RunSave.read(PATH)
+	assert_not_null(back)
+	if back != null:
+		assert_eq(back.to_dict(), state.to_dict())
+
+
+func test_a_temporary_cut_in_the_middle_never_takes_the_place_of_the_save() -> void:
+	var state := _played_run().state
+	assert_eq(RunSave.write(state, PATH), OK)
+	_leave_a_temporary("{\"save_version\": 25, \"ru")
+	assert_eq(RunSave.read(PATH).to_dict(), state.to_dict())
+	DirAccess.remove_absolute(PATH)
+	assert_null(RunSave.read(PATH))
+
+
+# After a swap cut short the temporary is the only copy, so the next writing must
+# not begin by emptying it.
+func test_the_only_copy_is_not_written_over() -> void:
+	var state := _played_run().state
+	_leave_a_temporary(RunSave.to_text(state))
+	assert_eq(SafeFile.clear_the_way(PATH), OK)
+	assert_eq(FileAccess.get_file_as_string(PATH), RunSave.to_text(state))
+	assert_eq(RunSave.write(state, PATH), OK)
+	assert_false(FileAccess.file_exists(PATH + ".tmp"))
+
+
+func test_erasing_takes_the_temporary_too() -> void:
+	var state := _played_run().state
+	assert_eq(RunSave.write(state, PATH), OK)
+	_leave_a_temporary(RunSave.to_text(state))
+	assert_eq(RunSave.erase(PATH), OK)
+	assert_null(RunSave.read(PATH))
+	assert_false(RunSave.exists(PATH))
+	assert_eq(RunSave.erase(PATH), OK, "nothing to erase is no error")
+
+
+# A full disk cuts the text short; here a mark of byte order, which reading drops.
+func test_what_does_not_read_back_the_same_does_not_replace_the_save() -> void:
+	assert_eq(SafeFile.write(PATH, "good"), OK)
+	assert_eq(SafeFile.write(PATH, char(0xFEFF) + "bad"), ERR_FILE_CORRUPT)
+	assert_eq(FileAccess.get_file_as_string(PATH), "good")
+	assert_false(FileAccess.file_exists(PATH + ".tmp"))
+
+
+func _leave_a_temporary(text: String) -> void:
+	var file := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
 
 
 func test_writing_where_it_cannot_reports_the_error() -> void:

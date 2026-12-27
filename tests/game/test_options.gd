@@ -41,6 +41,18 @@ func test_what_was_set_comes_back_in_another_session() -> void:
 	assert_true(GameWindow.fullscreen)
 
 
+# As the run's (tests/save/test_run_save.gd): the swap erases before it moves.
+func test_a_swap_cut_short_leaves_the_options_in_the_temporary() -> void:
+	Options.path = FILE
+	_set_all(0.5, 0.25, false, true)
+	assert_eq(Options.save(), OK)
+	DirAccess.rename_absolute(FILE, FILE + ".tmp")
+	_set_all(1.0, 1.0, true, false)
+	Options.keep(FILE)
+	assert_almost_eq(Options.volume(Options.MASTER), 0.5, 0.001)
+	assert_true(GameWindow.fullscreen)
+
+
 func test_no_file_leaves_the_game_as_it_ships() -> void:
 	Options.keep(FILE)
 	_assert_as_it_ships("no file")
@@ -270,5 +282,6 @@ func _write(bytes: PackedByteArray) -> void:
 
 
 func _erase() -> void:
-	if FileAccess.file_exists(FILE):
-		DirAccess.remove_absolute(FILE)
+	for file: String in [FILE, FILE + ".tmp"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
