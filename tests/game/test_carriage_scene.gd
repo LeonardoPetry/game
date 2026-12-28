@@ -697,6 +697,10 @@ func test_the_roof_periscope_sees_the_visitor_and_nothing_of_the_cabin() -> void
 			assert_eq((node as VisualInstance3D).layers & roof.cull_mask, 0)
 			continue
 		var seen := ((node as VisualInstance3D).layers & roof.cull_mask) != 0
+		# The rain falls outside, between the lens and them (card #228).
+		if node.name == &"Drops":
+			assert_true(seen, "it stops raining at the lens")
+			continue
 		assert_eq(seen, portrait.is_ancestor_of(node), "%s seen from the roof: %s" % [node.name, seen])
 	var figure := portrait.get_node("Figure") as MeshInstance3D
 	var box := figure.global_transform * figure.get_aabb()
