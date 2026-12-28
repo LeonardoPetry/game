@@ -1,14 +1,14 @@
 # A Carruagem • roteiro de implementação depois da roda-gigante
 
-Progresso conferido em 26/12/2026 • main `a212155` • Godot 4.7.2 • Windows
+Progresso conferido em 28/12/2026 • main `c1bdcd0` • Godot 4.7.2 • Windows
 
 ## Instrução para o Claude
 
-Retome pela **PR 10 · Escolher pelas janelas** (#168, #169, #170). As etapas 01 a 09 já entraram na `main`. Use os respectivos critérios de aceite para verificar regressões. Leia este roteiro até o fim uma vez. Em cada sessão seguinte, confira o HEAD, o cartão ativo e a seção da próxima entrega. Faça uma entrega verificável por vez. Se o repositório avançou, preserve a implementação mais recente e ajuste o roteiro. O número da PR aqui indica ordem sugerida, não o número futuro no GitHub.
+O código das 15 etapas está na `main`: a run vai da primeira saída ao pano descer. O próximo passo é **jogar com gente de fora** (#183), com o roteiro de `docs/playtest.md` e o executável de `tools/exportar.sh`. Use os respectivos critérios de aceite para verificar regressões. Leia este roteiro até o fim uma vez. Em cada sessão seguinte, confira o HEAD, o cartão ativo e a seção da próxima entrega. Faça uma entrega verificável por vez. Se o repositório avançou, preserve a implementação mais recente e ajuste o roteiro. O número da PR aqui indica ordem sugerida, não o número futuro no GitHub.
 
 O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho, conhecer alguém, conseguir a página, voltar sob aplausos distantes, alimentar a carruagem e sair de novo com uma consequência visível. O objetivo do protótipo completo continua sendo baixar o pano no teatro. O marco intermediário serve para detectar erros antes de multiplicar as rotas.
 
-### Progresso • 9 de 15 etapas integradas
+### Progresso • 15 de 15 etapas com código na `main`, e o playtest por fazer
 
 | Etapa | Entrega e pendências | PR integrada |
 |---|---|---|
@@ -21,8 +21,16 @@ O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho
 | 07 | Fome e derrota sem oferta. A boca no chão é a do #218. Os sons dela são do #182, Proposta até alguém ouvir | [#145](https://github.com/LeonardoPetry/game/pull/145) |
 | 08 | Olho e braço. Falta testar a leitura sem legenda em #164 | [#146](https://github.com/LeonardoPetry/game/pull/146) |
 | 09 | Três mapas só de ida, cerco no ramo perigoso e recuperação de peças. O ícone que mente ficou com o #169 | [#160](https://github.com/LeonardoPetry/game/pull/160) |
+| 10 | Escolha pelas cordas das janelas, mapa no prego e ícones das estradas. Faltam o mapa que falha pela história (#170) e as vistas próprias por estrada (#169) | [#161](https://github.com/LeonardoPetry/game/pull/161), [#162](https://github.com/LeonardoPetry/game/pull/162), [#174](https://github.com/LeonardoPetry/game/pull/174) |
+| 11 | Primeira expedição que ensina. Falta alguém de fora jogar (#181, #173, #205) | [#163](https://github.com/LeonardoPetry/game/pull/163) |
+| 12 | Roda e carrossel no mapa definitivo, conferidos por teste e pelo simulador da jornada. O resto do #176 segue aberto | [#179](https://github.com/LeonardoPetry/game/pull/179) |
+| 13 | Teatro: máscara, última fala e pano na manivela. As palmas de dentro seguem desligadas | [#176](https://github.com/LeonardoPetry/game/pull/176) |
+| 14 | Quatro finais. A última noite só existe em run salva antes do save 26 | [#176](https://github.com/LeonardoPetry/game/pull/176) |
+| 15 | Simulador da jornada, executável e roteiro do playtest. **Falta o playtest** | [#177](https://github.com/LeonardoPetry/game/pull/177), [#179](https://github.com/LeonardoPetry/game/pull/179) |
 
-**Próxima entrega • 10.** A escolha pelas janelas. Depois vem a primeira expedição completa (11). As etapas 12 a 15 continuam abertas, incluindo a integração da roda e do carrossel ao mapa definitivo.
+**O que falta.** O playtest com 10 a 12 convidados (#183). Antes de mandar o executável para fora, resolver as licenças do Tripo (`creditos/LEIAME.md`). Descer nas paradas durante a run (#225) foi aceito em 27/12 e **não está em nenhuma etapa daqui**: a Proposta é decidir depois do playtest, com o que os convidados disserem das paradas.
+
+**Em aberto para os autores.** No simulador, quem recusa todos na porta não venceu nenhuma run (`docs/run.md`, seção 9).
 
 ### Como decidir sem reabrir toda a discussão
 
@@ -46,7 +54,7 @@ O primeiro marco jogável é sair do refúgio, ver o cartaz, escolher um caminho
 
 1. `game/clock.gd` entrega `PassTime` em passos de 0,1 s. Use `PassTime.STEPS_PER_SECOND`. `game/game.gd` recebe comandos por `Game.submit`. Regras vivem em `core/run/run_rules.gd`, estado em `core/run/run_state.gd`. Cenas apresentam e pedem ações. Evite um segundo relógio de gameplay em animações.
 2. Consulte `core/commands/`, `core/facts/fact_types.gd`, `core/rng/run_rngs.gd` e `core/content_db.gd`. Registre transições observáveis, sem um fato por frame. Use IDs estáveis, ordem estável e sorteios separados para que a trilha nunca altere o visitante. Preserve o estado das sequências ao salvar.
-3. `core/save/run_save.gd` está na versão 16 nesta base. A cada mudança incompatível, incremente a versão vigente, migre em cadeia, valide antes de desserializar e teste um save anterior real ou fixture. A v16 pode conter ou omitir `approach_steps` e `watching_steps`. Valide também referências, limites e combinações impossíveis. Save antigo em uma parada começa parado, sem simular uma chegada extra.
+3. `core/save/run_save.gd` está na versão 26 nesta base. A cada mudança incompatível, incremente a versão vigente, migre em cadeia, valide antes de desserializar e teste um save anterior real ou fixture. A v16 pode conter ou omitir `approach_steps` e `watching_steps`. Valide também referências, limites e combinações impossíveis. Save antigo em uma parada começa parado, sem simular uma chegada extra.
 4. Garanta que `PassTime(100)` produza o mesmo estado, fatos em ordem e próximos sorteios que cem passos unitários. Dentro de `_pass_time` avance até o evento mais próximo, resolva vencimentos e consuma o restante na fase correta. Toda iteração precisa consumir tempo ou sair de um estado vencido. Revise `_fall_due` e `_burn_time`, especialmente quando uma chegada, captura ou volta muda o gasto no meio do comando.
 5. Em `game/` observe `fact_recorded` para eventos únicos e `state_changed` para reconstruir a cena. Atualize movimentos contínuos consultando o progresso do núcleo. Recarregar não deve reproduzir falas, capturas e cobranças já resolvidas. Código em inglês, textos por chaves de `i18n/`. Teste teclado, controle, som desligado e pausa.
 
@@ -159,13 +167,13 @@ Parta de `content/regions/feira/`, `road_to`, `known_roads`, `_draw_world` e `_t
 - Para cada nó de saída irreversível, calcule quais peças faltam e quais ainda são alcançáveis. Se a ação fechar a última oportunidade, crie uma recuperação explícita antes de prosseguir. Recusar uma coleta opcional não pode deixar o jogador vivo num teatro impossível. Teste zero óleo, cerco, nenhum visitante, captura e todos os itens já coletados.
 - Migre saves do anel com mapa legado até o retorno ou conversão documentada dos nós. Nunca carregue um ID antigo em uma aresta arbitrária. Teste que cartaz e participantes atravessam a mudança.
 
-### PR 10 · ◐ #168 integrado · #170 sem o que falha pela história · #169 a fazer · Escolher pelas janelas
+### PR 10 · ✅ Integrada, sem o mapa que falha pela história (#170) · #168, #169 · Escolher pelas janelas
 
 Adicione uma fase de bifurcação. A carruagem desacelera e espera indefinidamente, com o Apresentador ativo. Cada janela mostra um caminho. Uma corda por lado envia a escolha da aresta correspondente. Valide a fase e consuma apenas a primeira escolha. Em save, preserve os lados. A pista da janela é verdadeira e tem equivalente visual para cada som.
 
 Em `game/map/map.gd`, `map_sheet.gd` e `map_paper.gd` desacople consulta de navegação. Remova o atalho de escolher destino à distância só quando as duas cordas forem usáveis. O mapa físico no prego, com duas mãos, luz e tempo correndo, é uma experiência separável. Caso uma informação do mapa seja falsa, limite a uma por mapa e preserve as janelas. Teste sem mapa, sem óleo, controle, derrubar mapa durante captura e recarregar com bifurcação aberta.
 
-### PR 11 · #181, #173, #205 · Primeira expedição completa
+### PR 11 · ✅ Código integrado, falta jogar · #181, #173, #205 · Primeira expedição completa
 
 Use esta sequência como teste de integração e como roteiro de observação.
 
@@ -185,21 +193,21 @@ Se a primeira batida atravessar a chegada, preserve o visitante e só arme a ofe
 
 ## Bloco D • da segunda saída até os créditos
 
-### PR 12 · #174, #176, #175 · Roda e carrossel no mapa definitivo
+### PR 12 · ✅ Integrada, com o resto do #176 aberto · #174, #176, #175 · Roda e carrossel no mapa definitivo
 
 Repita os testes da roda em rota calma e com cerco. A espera precisa reduzir distância real. Meça distância na chegada e após 6 s, compare com a lanterna, confirme que um clarão natural evita duplicação. No carrossel, derive a fase da rotação de tempo salvo. A máscara entra no alcance apenas no escuro. Luz na janela interrompe o movimento longe dela. Dê uma pista sonora e visual da passagem. Teste apagar, reacender, errar o gancho, salvar em movimento e conseguir nova volta. Confira que a máscara existente não é duplicada no teatro.
 
-### PR 13 · #179, #191 · Teatro
+### PR 13 · ✅ Integrada · #179, #191 · Teatro
 
 Abra quando `show_complete()` e o percurso permitirem. Transfira as três peças visualmente do cartaz ao palco sem apagar o histórico da coleta. Modele fases persistentes de vestir máscara, ler fala e puxar pano. Reaproveite a manivela do gancho (card #214). Guarde progresso ao soltar para olhar atrás. A aproximação continua durante a puxada. Se alguém for levado, retome o pano após a escolha. Sem ninguém, termine a partida. Use as identidades perdidas ou entregues na primeira fila. Teste chegada e último puxão no mesmo passo com precedência documentada. Sugestão — se o comando final já foi aceito antes do próximo avanço do relógio, preserve a vitória.
 
 Deixe as palmas de dentro desligadas até testar se mantêm a dedução. Elas podem sugerir presença de impostor, sem identificar origem pelo estéreo ou modelo. Remova a experiência se tornar investigação dispensável.
 
-### PR 14 · #180 · Finais e regressão da última noite
+### PR 14 · ✅ Integrada · #180 · Finais e regressão da última noite
 
 Centralize uma resolução terminal idempotente. Primeiro resolva derrotas já consumadas por fome ou captura. Ao baixar o pano, diferencie vitória, somente impostores e grupo misto. Proposta de #191 — somente impostores levam à substituição do jogador. Com humano e impostor, retire um humano e conclua a reverência. Sem passageiros e sem captura, o pano ainda pode encerrar o espetáculo. Cruze com `_spend_last_night` e `can_spend_last_night`. Preserve o fluxo legado até decidir a substituição. Impeça dois finais no mesmo save. Teste os quatro resultados, reload terminal, reinício e nenhuma fala após o final.
 
-### PR 15 · #183 · Simulação, balanceamento e playtest
+### PR 15 · ◐ Simulador e executável integrados, playtest por fazer · #183 · Simulação, balanceamento e playtest
 
 - Use `simulation/door_simulator.gd` como referência. Crie um simulador de jornada separado usando os mesmos comandos do jogo. Para rotas, enumere as escolhas possíveis. Para riscos, compare as mesmas sementes com políticas de aceitar todos, recusar todos, investigar e priorizar óleo. Registre semente, versão, caminho e comandos do primeiro erro reproduzível.
 - Meça peças obtidas, óleo gasto, tempo parado, reverências, perdas, cobranças, mortes por fase e finais. Procure estratégia dominante, impossibilidade de recuperação e derrota antes de qualquer aviso. Separe o que uma política ruim perdeu do que ficou impossível por bug.
