@@ -299,7 +299,7 @@ O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máxi
 | Fim da etapa 2 | 2 | A fome é uma decisão ou uma taxa? |
 | A run inteira (#183) | os outros | Dizem o objetivo sem ajuda? Contam uma decisão que doeu e um medo específico? Querem jogar de novo? |
 
-Quem é de fora precisa de um executável com uma tela mínima de começar e o volume. O projeto ainda não tem exportação configurada, e essa tela mínima não é a tela de título, que segue congelada (acima).
+Quem é de fora precisa de um executável com uma tela mínima de começar e o volume. Ele sai de `tools/exportar.sh` (card #227), e o roteiro das sessões está em `docs/playtest.md`. Essa tela mínima não é a tela de título, que segue congelada (acima).
 
 **Duração:** de 35 a 45 minutos por run é um orçamento de tempo, ainda não medido. Quem mede é o playtest da run inteira (#183).
 

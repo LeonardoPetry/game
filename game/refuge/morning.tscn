@@ -50,19 +50,28 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 7
 
-[node name="Planks" type="HBoxContainer" parent="Page/Box"]
+[node name="Ways" type="HBoxContainer" parent="Page/Box"]
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_constants/separation = 24
+
+[node name="Planks" type="HBoxContainer" parent="Page/Box/Ways"]
+layout_mode = 2
 theme_override_constants/separation = 4
 metadata/plaque_row = true
 
-[node name="AgainButton" type="Button" parent="Page/Box/Planks"]
+[node name="AgainButton" type="Button" parent="Page/Box/Ways/Planks"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.morning.again"
 
-[node name="Key" type="Control" parent="Page/Box/Planks"]
+[node name="Key" type="Control" parent="Page/Box/Ways/Planks"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("3_key_cap")
 action = &"interact"
+
+[node name="LeaveButton" type="Button" parent="Page/Box/Ways"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ui.morning.leave"

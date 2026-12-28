@@ -1,7 +1,8 @@
 # Root of the game (docs/arquitetura.md, sections 7 and 9): holds the world
 # SubViewport and the interface layer. It keeps the window title in the player's
 # language, since config/name is the project name and is not translated, and
-# starts a run for the raw door of card #34. Starting and switching stages
+# starts a run when Game has none (the start screen hands over the one that was
+# kept, card #227; opened straight, there never is one). Switching stages
 # belongs to the flow controller (section 7), which takes this over in its card.
 # Until the refuge tells them, the run starts with every rumor of every
 # region heard, so the map (#54) has its notes. While the map is open it covers
@@ -14,12 +15,14 @@
 # the same way. The overlays to come (hold, journal) share this rule when the flow
 # controller takes it.
 # When the run ends, the morning's page (card #50, game/refuge/morning.gd) covers
-# all of it and asks for the next one, which starts these scenes over.
+# all of it and asks for the next one, which starts these scenes over, or for the
+# start screen, where the pause leaves to as well.
 # The door's screen raises and lowers the cabin's hand (card #83); the posts
 # (card #88, game/carriage/posts.gd) take the player to the door.
 extends Node
 
 const TITLE_KEY := "ui.game.title"
+const START_SCENE := "res://game/flow/start.tscn"
 
 @onready var _hold := CenterContainer.new()
 @onready var _meal := HungerScreen.new()
@@ -71,8 +74,19 @@ func _ready() -> void:
 	_update_title()
 	($CurtainCall as CurtainCall).playing_changed.connect(_cover)
 	($Morning as MorningScreen).again.connect(_on_another_run)
-	if Game.rules == null:
+	($Morning as MorningScreen).leave_asked.connect(_on_leave_asked.bind(($Morning as MorningScreen).tell_not_erased))
+	($Pause as PauseScreen).leave_asked.connect(_on_leave_asked.bind(($Pause as PauseScreen).tell_not_kept))
+	($RunKeeper as RunKeeper).not_closed.connect(_on_not_closed)
+	($Pause as PauseScreen).visibility_changed.connect(_on_pause_toggled)
+	var kept := Game.rules != null
+	if not kept:
 		_start_run()
+	# The proof tools/exportar.sh asks for: this scene opened, and on which run.
+	if OS.get_cmdline_user_args().has(StartScreen.STRAIGHT_IN):
+		print("run open: %s, seed %d, time %d" % ["kept" if kept else "new", Game.rules.state.run_seed, Game.rules.state.time_of_day])
+	# A run gone on with may open on a question already up, from before anything here
+	# listened to it.
+	_cover()
 	if _is_new_run():
 		_carriage.first_light.begin()
 
@@ -91,6 +105,35 @@ func _on_another_run() -> void:
 	_start_run()
 	if get_tree().current_scene == self:
 		get_tree().reload_current_scene()
+
+
+# With the run kept, or erased if it ended. If it could not be, the screen that asked
+# says so first, and leaves only when asked again with that written on it. Game holds
+# the run until the start screen takes the next: the scenes here still read it in this
+# frame.
+func _on_leave_asked(anyway: bool, tell: Callable) -> void:
+	if ($RunKeeper as RunKeeper).write() != OK and not anyway:
+		tell.call()
+		return
+	if get_tree().current_scene == self:
+		get_tree().paused = false
+		get_tree().change_scene_to_file(START_SCENE)
+
+
+# The window's X, with the disk refusing the run: the screen that has the player says it.
+func _on_not_closed() -> void:
+	if ($Morning as MorningScreen).visible:
+		($Morning as MorningScreen).tell_not_erased()
+		return
+	var pause := $Pause as PauseScreen
+	if not pause.visible:
+		pause.open()
+	pause.tell_not_kept()
+
+
+func _on_pause_toggled() -> void:
+	if not ($Pause as PauseScreen).visible:
+		($RunKeeper as RunKeeper).play_on()
 
 
 func _notification(what: int) -> void:

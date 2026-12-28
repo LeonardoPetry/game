@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://game/refuge/curtain_call.gd" id="180_curtain_call"]
 [ext_resource type="Script" path="res://game/ui/worn_mask.gd" id="179_worn_mask"]
@@ -24,11 +24,14 @@
 [ext_resource type="Script" path="res://game/ui/point_out.gd" id="160_point_out"]
 [ext_resource type="Script" path="res://game/ui/key_prompt.gd" id="160_key_prompt"]
 [ext_resource type="PackedScene" path="res://game/map/departure.tscn" id="170_departure"]
+[ext_resource type="Script" path="res://game/ui/game_window.gd" id="227_window"]
+[ext_resource type="Script" path="res://game/flow/run_keeper.gd" id="227_keeper"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 
-[node name="Pause" parent="." instance=ExtResource("13_pause")]
+[node name="Pause" parent="." node_paths=PackedStringArray("window") instance=ExtResource("13_pause")]
+window = NodePath("../GameWindow")
 
 [node name="Clock" type="Node" parent="."]
 script = ExtResource("7_clock")
@@ -265,5 +268,13 @@ riders = NodePath("../WorldView/World/Carriage/BenchRiders")
 carriage = NodePath("../WorldView/World/Carriage")
 sounds = NodePath("../WorldView/World/Carriage/Sounds")
 
+[node name="RunKeeper" type="Node" parent="."]
+script = ExtResource("227_keeper")
+
+[node name="GameWindow" type="Node" parent="."]
+script = ExtResource("227_window")
+
 [node name="InputPrompts" type="Node" parent="."]
 script = ExtResource("15_prompts")
+
+[editable path="WorldView"]

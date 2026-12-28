@@ -2,7 +2,8 @@
 // 480×270 world into the palette of the art guide, with ordered dithering, the
 // red accent only where content is marked, paper grain and a vignette.
 //
-// Every output pixel is one of the palette tones. Grain and vignette change the
+// Enlarged by whole numbers, every output pixel is one of the palette tones (by a
+// fraction, the seams between two pixels mix their tones; see fragment). Grain and vignette change the
 // brightness before the tone is picked, never after, so they cannot leave the
 // palette. Everything is computed per world pixel (not per screen pixel), so the
 // dither pattern stays on the 480×270 grid at any window scale.
@@ -93,10 +94,8 @@ float nearest_distance(sampler2D ramp, vec3 c) {
 	return best;
 }
 
-void fragment() {
-	ivec2 world_size = textureSize(TEXTURE, 0);
-	ivec2 px = clamp(ivec2(floor(UV * vec2(world_size))), ivec2(0), world_size - 1);
-	vec3 c = texelFetch(TEXTURE, px, 0).rgb;
+// The tone a world pixel of colour `c` is shown in.
+vec3 shown(vec3 c, ivec2 px, ivec2 world_size) {
 	// Pure blue is a cover (game/shaders/accent_cover.gdshader): something plain
 	// stands in front of what is marked.
 	vec4 mask = texelFetch(accent_mask, px, 0);
@@ -113,6 +112,40 @@ void fragment() {
 	float shade = 1.0 - vignette_strength * smoothstep(0.35, 1.0, length(centred) * 1.4);
 	float grain = (hash(vec2(px) + grain_seed) - 0.5) * grain_strength;
 	float l = luma(c) * shade + grain;
+	return red ? on_ramp(palette_accent, l, threshold) : on_ramp(palette_base, l, threshold);
+}
 
-	COLOR = vec4(red ? on_ramp(palette_accent, l, threshold) : on_ramp(palette_base, l, threshold), 1.0);
+void fragment() {
+	ivec2 world_size = textureSize(TEXTURE, 0);
+	vec2 at = UV * vec2(world_size);
+	// Enlarged by a whole number, a screen pixel lies inside one world pixel and
+	// shows its tone. By a fraction (small screens, game/ui/game_window.gd) some lie
+	// over the seam of two, and take of each what they cover: with the nearest one
+	// alone, some columns came out wider than others and the dither turned to stripes.
+	vec2 half_step = fwidth(at) * 0.5;
+	vec2 per_pixel = 1.0 / max(half_step * 2.0, vec2(1e-6));
+	ivec2 end = world_size - 1;
+	if (all(lessThan(abs(per_pixel - round(per_pixel)), vec2(0.01)))) {
+		ivec2 px = clamp(ivec2(floor(at)), ivec2(0), end);
+		COLOR = vec4(shown(texelFetch(TEXTURE, px, 0).rgb, px, world_size), 1.0);
+	} else {
+		ivec2 first = clamp(ivec2(floor(at - half_step + 1e-3)), ivec2(0), end);
+		ivec2 last = clamp(ivec2(floor(at + half_step - 1e-3)), ivec2(0), end);
+		// Up to the seam, how much of this screen pixel is of the first one.
+		vec2 of_first = clamp((vec2(last) - (at - half_step)) * per_pixel, 0.0, 1.0);
+		ivec2 left = ivec2(first.x, last.y);
+		ivec2 above = ivec2(last.x, first.y);
+		vec3 mixed = shown(texelFetch(TEXTURE, last, 0).rgb, last, world_size);
+		if (first.x != last.x) {
+			mixed = mix(mixed, shown(texelFetch(TEXTURE, left, 0).rgb, left, world_size), of_first.x);
+		}
+		if (first.y != last.y) {
+			vec3 row = shown(texelFetch(TEXTURE, above, 0).rgb, above, world_size);
+			if (first.x != last.x) {
+				row = mix(row, shown(texelFetch(TEXTURE, first, 0).rgb, first, world_size), of_first.x);
+			}
+			mixed = mix(mixed, row, of_first.y);
+		}
+		COLOR = vec4(mixed, 1.0);
+	}
 }

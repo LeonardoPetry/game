@@ -3,9 +3,9 @@
 # scenes. Scenes listen to its signals and never keep state the rules need. It
 # outlives every scene, so starting a new run swaps the RunRules underneath
 # while the scenes stay connected to the same signals.
-# Left out on purpose: saving and loading the run (RunSave is ready, and the
-# flow card decides when to call it) and switching stages (the flow
-# controller, the other autoload section 7 allows).
+# Left out on purpose: writing and reading the run's file, which are
+# game/flow/run_keeper.gd's and game/flow/start.gd's, and switching stages (the
+# flow controller, the other autoload section 7 allows).
 extends Node
 
 ## A fact was added to the current run's log.
@@ -24,12 +24,31 @@ func _ready() -> void:
 
 
 func start_run(run_seed: int) -> void:
-	# A run replaced here must not keep speaking through Game's signals, in
-	# case something still holds it. The tests hand over rules that never spoke here.
+	_take(RunRules.start(content, run_seed))
+
+
+## Goes on with a run that was kept (game/flow/start.gd).
+func take_run(state: RunState) -> void:
+	_take(RunRules.new(content, state))
+
+
+## No run under way: the main scene begins another as it opens.
+func leave_run() -> void:
+	_let_go()
+	rules = null
+
+
+# A run replaced must not keep speaking through Game's signals, in case something
+# still holds it. The tests hand over rules that never spoke here.
+func _let_go() -> void:
 	if rules != null and rules.state_changed.is_connected(state_changed.emit):
 		rules.fact_recorded.disconnect(fact_recorded.emit)
 		rules.state_changed.disconnect(state_changed.emit)
-	rules = RunRules.start(content, run_seed)
+
+
+func _take(taken: RunRules) -> void:
+	_let_go()
+	rules = taken
 	rules.fact_recorded.connect(fact_recorded.emit)
 	rules.state_changed.connect(state_changed.emit)
 	state_changed.emit()

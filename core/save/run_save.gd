@@ -87,28 +87,38 @@ static func from_text(text: String) -> RunState:
 	return RunState.from_dict(run)
 
 
-## Writes a temporary file next to the save and renames it over the save, so a
-## crash or a full disk in the middle leaves the previous save whole.
+## A crash or a full disk in the middle loses neither this run nor the one kept
+## before it (SafeFile).
 static func write(state: RunState, path: String = PATH) -> Error:
-	var temporary := path + ".tmp"
-	var file := FileAccess.open(temporary, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	var stored := file.store_string(to_text(state))
-	file.close()
-	if not stored:
-		DirAccess.remove_absolute(temporary)
-		return ERR_FILE_CANT_WRITE
-	return DirAccess.rename_absolute(temporary, path)
+	return SafeFile.write(path, to_text(state))
 
 
 ## Null both when there is no save and when the file is refused. A caller that
-## would write a new run over a refused file checks FileAccess.file_exists
-## first, so a damaged save is never replaced without the player knowing.
+## would write a new run over a refused file checks exists() first, so a damaged
+## save is never replaced without the player knowing. A damaged one gives the one
+## before it (SafeFile); one of a newer game is whole, and nothing stands for it.
 static func read(path: String = PATH) -> RunState:
-	if not FileAccess.file_exists(path):
-		return null
-	return from_text(FileAccess.get_file_as_string(path))
+	for file: String in SafeFile.copies(path):
+		var text := FileAccess.get_file_as_string(file)
+		var state := from_text(text)
+		if state == null:
+			SafeFile.refuse(file)
+		if state != null or _is_of_a_newer_game(text):
+			return state
+	return null
+
+
+static func _is_of_a_newer_game(text: String) -> bool:
+	var version := RegEx.create_from_string('"save_version": (\\d+)').search(text)
+	return version != null and version.get_string(1).to_int() > SAVE_VERSION
+
+
+static func exists(path: String = PATH) -> bool:
+	return not SafeFile.copies(path).is_empty()
+
+
+static func erase(path: String = PATH) -> Error:
+	return SafeFile.erase(path)
 
 
 ## Brings a run saved by an older version up to SAVE_VERSION, one step at a

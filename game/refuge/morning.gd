@@ -18,6 +18,9 @@ extends CanvasLayer
 
 ## The player asked for another run.
 signal again
+## The player asked for the start screen, to leave the game from there (card #227);
+## anyway, when the page already said the file of this run could not be erased.
+signal leave_asked(anyway: bool)
 
 const FATE_KEYS: Dictionary[StringName, String] = {
 	&"": "ui.morning.stayed",
@@ -53,6 +56,9 @@ const TEXT_TONE := Color("#b68f75")
 
 var _tween: Tween
 var _scrolled := 0.0
+# When the page said the run is still in its file, in the engine's milliseconds; 0
+# when it has not.
+var _told_at := 0
 
 ## What is seen of the curtain falling before the page (card #180).
 @export var curtain_call: CurtainCall
@@ -63,11 +69,15 @@ var _scrolled := 0.0
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _again: Button = %AgainButton
 @onready var _key: KeyCap = %Key
+@onready var _leave: Button = %LeaveButton
 
 
 func _ready() -> void:
 	hide()
 	_again.pressed.connect(func() -> void: again.emit())
+	_leave.pressed.connect(_on_leave_pressed)
+	# Opened straight, the game has no start screen to go back to.
+	_leave.visible = RunKeeper.keeps()
 	_page.add_child(PlaquePointer.new())
 	# As tall as its rows, whose texts wrap only once they have their width.
 	_rows.minimum_size_changed.connect(_fit)
@@ -79,6 +89,13 @@ func _ready() -> void:
 	_refresh()
 
 
+## The file of the run that ended could not be erased: says so on the plank, and the
+## next press leaves.
+func tell_not_erased() -> void:
+	_told_at = Time.get_ticks_msec()
+	_leave.text = "ui.morning.leave_anyway"
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -86,8 +103,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	# ui_accept has no controller button, so interact presses it.
 	# Never the mouse, whose left button is interact too: it clicks the plank.
-	if event.is_action_pressed(&"interact") and not event is InputEventMouseButton and _again.has_focus():
-		_again.pressed.emit()
+	PlaqueInput.press_focused(_page, event)
+
+
+func _on_leave_pressed() -> void:
+	if RunKeeper.was_read(_told_at):
+		leave_asked.emit(_told_at > 0)
 
 
 func _process(delta: float) -> void:
@@ -116,6 +137,9 @@ func _refresh() -> void:
 	_write()
 	# Off until it can be read, so the press that spent the night does not leave it.
 	_again.disabled = true
+	_leave.disabled = true
+	_leave.text = "ui.morning.leave"
+	_told_at = 0
 	_key.wanted = false
 	_page.modulate.a = 0.0
 	_tween = create_tween()
@@ -128,6 +152,7 @@ func _refresh() -> void:
 
 func _let_leave() -> void:
 	_again.disabled = false
+	_leave.disabled = false
 	_key.wanted = true
 	_again.grab_focus()
 

@@ -1938,6 +1938,62 @@ msgstr "food"
 msgid "ui.trial.find.medicine"
 msgstr "medicine"
 
+#. Pausa: guarda a viagem e volta à tela de começar.
+msgid "ui.pause.leave"
+msgstr "Save and leave"
+
+#. Pausa: a viagem não pôde ser guardada; apertar de novo sai mesmo assim.
+msgid "ui.pause.leave_anyway"
+msgstr "Not saved. Leave?"
+
+#. Pausa e tela de começar: liga e desliga a tela cheia. Ao lado, a placa diz Ligado ou Desligado.
+msgid "ui.options.fullscreen"
+msgstr "Full screen"
+
+#. Tela de começar: volta à viagem guardada.
+msgid "ui.start.continue"
+msgstr "Continue the journey"
+
+#. Tela de começar: começa uma viagem nova.
+msgid "ui.start.new"
+msgstr "Begin a journey"
+
+#. Tela de começar: fecha o jogo.
+msgid "ui.start.quit"
+msgstr "Quit the game"
+
+#. Tela de começar: o arquivo da viagem guardada está estragado ou é de outra versão.
+msgid "ui.start.unreadable"
+msgstr "The saved journey could not be read."
+
+#. O jogo aberto duas vezes: só o primeiro guarda a viagem.
+msgid "ui.start.already_open"
+msgstr "The game is already open in another window. Close it to play in this one."
+
+#. Tela de começar: a pergunta antes de começar outra viagem por cima da guardada.
+msgid "ui.start.confirm"
+msgstr "Beginning another erases the saved journey. There is no going back."
+
+#. Tela de começar, na pergunta: não começar outra.
+msgid "ui.start.confirm_no"
+msgstr "Go back"
+
+#. Tela de começar, na pergunta: apagar a guardada e começar outra.
+msgid "ui.start.confirm_yes"
+msgstr "Erase and begin"
+
+#. Tela de começar: enquanto o jogo carrega.
+msgid "ui.start.loading"
+msgstr "Loading…"
+
+#. Página do fim da viagem: volta à tela de começar.
+msgid "ui.morning.leave"
+msgstr "Leave"
+
+#. A viagem acabou, e o disco não deixou apagar o arquivo dela.
+msgid "ui.morning.leave_anyway"
+msgstr "The journey is still saved. Leave?"
+
 #. O teatro (card #179)
 msgid "ui.use.wear_mask"
 msgstr "Put on the mask"

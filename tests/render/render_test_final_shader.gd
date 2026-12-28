@@ -354,3 +354,24 @@ func _plate(color: Color, z: float) -> MeshInstance3D:
 	plate.position.z = z
 	_fx.world.add_child(plate)
 	return plate
+
+
+# Card #227: on a small screen the picture grows by a fraction (1366×768 is 2.84
+# times), where the nearest world pixel alone made some columns 2 wide and others 3.
+func test_enlarged_by_a_fraction_every_column_is_as_wide_as_the_next() -> void:
+	_fx.build(self)
+	_flat_look()
+	_fx.screen.size = Vector2i(1365, 768)
+	_fx.screen.size_2d_override = WorldView.WORLD_SIZE
+	_fx.screen.size_2d_override_stretch = true
+	_fx.add_rect(Rect2(0, 0, 480, 270), _base[0])
+	for x: int in range(10, 470, 7):
+		_fx.add_rect(Rect2(x, 0, 1, 270), _base[-1])
+	var image: Image = await _fx.render(get_tree())
+	assert_eq(_fx.world.size, WorldView.WORLD_SIZE)
+	var scale := 1365.0 / WorldView.WORLD_SIZE.x
+	for x: int in range(10, 470, 7):
+		var wide := 0.0
+		for at: int in range(floori((x - 1) * scale), ceili((x + 2) * scale)):
+			wide += inverse_lerp(_base[0].r, _base[-1].r, image.get_pixel(at, 400).r)
+		assert_almost_eq(wide, scale, 0.06, "column %d" % x)
