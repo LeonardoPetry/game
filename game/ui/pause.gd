@@ -51,15 +51,16 @@ const CONTROLS: Array[StringName] = [
 
 # What had the focus when the pause opened; null if nothing did.
 var _focus_before: Control
-# Whether the plaque says the run could not be kept, since this pause opened.
-var _told := false
+# When the plaque said the run could not be kept, in the engine's milliseconds; 0 when
+# it has not since this pause opened.
+var _told_at := 0
 
 
 func _ready() -> void:
 	hide()
 	_options.window = window
 	_resume.pressed.connect(close)
-	_leave.pressed.connect(func() -> void: leave_asked.emit(_told))
+	_leave.pressed.connect(_on_leave_pressed)
 	_screen.add_child(PlaquePointer.new())
 	_list_controls()
 
@@ -85,8 +86,9 @@ func open() -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_leave.visible = RunKeeper.keeps()
-	_leave.text = "ui.pause.leave"
-	_told = false
+	# The last scene plays on after the end, with nothing left to keep.
+	_leave.text = "ui.morning.leave" if _ended() else "ui.pause.leave"
+	_told_at = 0
 	_options.refresh()
 	_options.take_focus()
 
@@ -101,10 +103,20 @@ func close() -> void:
 		back.grab_focus()
 
 
-## The run could not be written: says so on the plaque, and the next press leaves.
+## The run could not be written, or erased if it ended: says so on the plaque, and
+## the next press leaves.
 func tell_not_kept() -> void:
-	_leave.text = "ui.pause.leave_anyway"
-	_told = true
+	_leave.text = "ui.morning.leave_anyway" if _ended() else "ui.pause.leave_anyway"
+	_told_at = Time.get_ticks_msec()
+
+
+func _on_leave_pressed() -> void:
+	if RunKeeper.was_read(_told_at):
+		leave_asked.emit(_told_at > 0)
+
+
+func _ended() -> bool:
+	return Game.rules != null and Game.rules.run_ended()
 
 
 # A name and its key per control; the key redraws itself when the device or the

@@ -43,8 +43,9 @@ const TEXT_TONE := Color("#b68f75")
 
 var _tween: Tween
 var _scrolled := 0.0
-# Whether the page says the run is still in its file.
-var _told := false
+# When the page said the run is still in its file, in the engine's milliseconds; 0
+# when it has not.
+var _told_at := 0
 
 @onready var _page: Control = %Page
 @onready var _title: Label = %Title
@@ -58,7 +59,7 @@ var _told := false
 func _ready() -> void:
 	hide()
 	_again.pressed.connect(func() -> void: again.emit())
-	_leave.pressed.connect(func() -> void: leave_asked.emit(_told))
+	_leave.pressed.connect(_on_leave_pressed)
 	# Opened straight, the game has no start screen to go back to.
 	_leave.visible = RunKeeper.keeps()
 	_page.add_child(PlaquePointer.new())
@@ -73,7 +74,7 @@ func _ready() -> void:
 ## The file of the run that ended could not be erased: says so on the plank, and the
 ## next press leaves.
 func tell_not_erased() -> void:
-	_told = true
+	_told_at = Time.get_ticks_msec()
 	_leave.text = "ui.morning.leave_anyway"
 
 
@@ -85,6 +86,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	# ui_accept has no controller button, so interact presses it.
 	# Never the mouse, whose left button is interact too: it clicks the plank.
 	PlaqueInput.press_focused(_page, event)
+
+
+func _on_leave_pressed() -> void:
+	if RunKeeper.was_read(_told_at):
+		leave_asked.emit(_told_at > 0)
 
 
 func _process(delta: float) -> void:
@@ -115,7 +121,7 @@ func _refresh() -> void:
 	_again.disabled = true
 	_leave.disabled = true
 	_leave.text = "ui.morning.leave"
-	_told = false
+	_told_at = 0
 	_key.wanted = false
 	_page.modulate.a = 0.0
 	_tween = create_tween()

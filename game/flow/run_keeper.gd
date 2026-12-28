@@ -17,6 +17,9 @@ extends Node
 ## Seconds between two writings, and between two tries: the run is a few kilobytes,
 ## but it changes at every tick of the clock.
 const EVERY := 5.0
+## How long what says the run is lost takes no answer: more than the half second
+## between the two presses of a double click on Windows.
+const GUARD_SECONDS := 0.6
 
 ## Where the run is kept; empty while nobody asked to keep it.
 static var path := ""
@@ -34,6 +37,12 @@ static func keep(file: String = RunSave.PATH) -> void:
 
 static func keeps() -> bool:
 	return path != ""
+
+
+## Whether there was time to read what was said at this moment, in the engine's
+## milliseconds; 0 is nothing said.
+static func was_read(told_at: int) -> bool:
+	return told_at == 0 or Time.get_ticks_msec() - told_at >= GUARD_SECONDS * 1000.0
 
 
 func _init() -> void:

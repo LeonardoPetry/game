@@ -384,6 +384,64 @@ func test_leaving_by_the_pause_keeps_the_run_or_says_it_could_not() -> void:
 	pause.close()
 
 
+# REGRESSÃO — second review of #227: the second press of a double click left without the
+# run, before anybody could read what the plaque had just said.
+func test_the_second_press_of_a_double_click_does_not_leave_without_the_run() -> void:
+	RunKeeper.keep("user://no_such_folder/run.save")
+	Game.start_run(SEED)
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var pause := main.get_node("Pause") as PauseScreen
+	pause.open()
+	var page := main.get_node("Morning") as MorningScreen
+	watch_signals(pause)
+	watch_signals(page)
+	for screen: Array in [[pause, pause.find_child("LeaveButton", true, false)], [page, page.get_node("%LeaveButton")]]:
+		var leave := screen[1] as Button
+		if screen[0] == page:
+			page.tell_not_erased()
+		else:
+			leave.pressed.emit()
+			assert_signal_emit_count(pause, "leave_asked", 1)
+		var said := leave.text
+		leave.pressed.emit()
+		leave.pressed.emit()
+		assert_ne(get_signal_parameters(screen[0], "leave_asked"), [true], "it left with nothing read")
+		assert_eq(leave.text, said)
+		OS.delay_msec(int(RunKeeper.GUARD_SECONDS * 1000.0) + 10)
+		leave.pressed.emit()
+		assert_signal_emitted_with_parameters(screen[0], "leave_asked", [true])
+
+
+# REGRESSÃO — second review of #227: the last scene plays for up to 10 s after the run
+# ended, and the pause over it promised to keep a run there is no more.
+func test_the_pause_over_a_run_that_ended_does_not_offer_to_keep_it() -> void:
+	RunKeeper.keep(SAVE)
+	Game.start_run(SEED)
+	var pause := (load("res://game/ui/pause.tscn") as PackedScene).instantiate() as PauseScreen
+	add_child_autofree(pause)
+	_end_the_run()
+	pause.open()
+	var leave := pause.find_child("LeaveButton", true, false) as Button
+	assert_eq(leave.text, "ui.morning.leave")
+	pause.tell_not_kept()
+	assert_eq(leave.text, "ui.morning.leave_anyway")
+	var controls := pause.find_child("Controls", true, false) as Control
+	var locale := TranslationServer.get_locale()
+	for language: String in ["pt_BR", "en"]:
+		TranslationServer.set_locale(language)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_true(GRID.encloses(leave.get_global_rect()), "%s: %s" % [language, leave.get_global_rect()])
+		assert_true(GRID.encloses(controls.get_global_rect()), "%s: %s" % [language, controls.get_global_rect()])
+		assert_false(leave.get_global_rect().intersects(controls.get_global_rect()), language)
+	TranslationServer.set_locale(locale)
+	Game.start_run(SEED)
+	pause.close()
+	pause.open()
+	assert_eq(leave.text, "ui.pause.leave")
+
+
 # Leaving takes the whole scene out of the tree within the press (review of #227).
 func test_a_controller_leaves_by_the_pause_with_no_error() -> void:
 	RunKeeper.keep(SAVE)
