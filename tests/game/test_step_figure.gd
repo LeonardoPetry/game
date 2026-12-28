@@ -164,6 +164,109 @@ func test_the_bodies_pass_through_nobody() -> void:
 				assert_eq(_edges_through(first[1], solid), 0, "%s goes through %s" % [first[0], second[0]])
 
 
+# REGRESSÃO — review of #229: the second one to climb came along the step through the
+# first, whom the still poses of the test above never meet.
+# With the other at the rail, who goes over to the strap for them, or on it already.
+func test_whoever_climbs_passes_through_nobody_on_the_way() -> void:
+	var ids := _with_bodies()
+	for index: int in ids.size() * 2:
+		var first := ids[index % ids.size()]
+		var second := ids[(index + 1) % ids.size()]
+		if index < ids.size():
+			Game.start_run(SEED)
+			_ride([first])
+		else:
+			var left := ids[(index + 2) % ids.size()]
+			_second(first, left)
+			_lose(left, &"")
+		_climb(second)
+		var met := 0
+		var worst := 0
+		# Past the longest departure.
+		for frame: int in 160:
+			_riders._process(0.1)
+			var there := _riders.figure_of(first)
+			var comes := _riders.figure_of(second)
+			if not comes.visible:
+				continue
+			if met > 0 and not _riders._coming.has(second):
+				break
+			met += 1
+			var solid := TriangleMesh.new()
+			solid.create_from_faces(OnScreen.posed_faces(there))
+			worst = maxi(worst, _edges_through(OnScreen.posed_faces(comes), solid))
+		assert_gt(met, 5, "%s was not seen on the way" % second)
+		assert_eq(worst, 0, "%s goes through %s" % [second, first])
+		assert_almost_eq((_riders.figure_of(first) as Node3D).position, StepRiders.FEET[1], Vector3.ONE * 0.001)
+		assert_almost_eq((_riders.figure_of(second) as Node3D).position, StepRiders.FEET[0], Vector3.ONE * 0.001)
+
+
+# Going over to the strap, one hand always has hold of something.
+func test_who_makes_room_is_never_without_a_hold() -> void:
+	for id: StringName in _with_bodies():
+		Game.start_run(SEED)
+		_ride([id])
+		_climb(&"visitor.bride" if id != &"visitor.bride" else &"visitor.courier")
+		var figure := _riders.figure_of(id) as StepFigure
+		var worst := 0.0
+		while figure.over < 1.0:
+			_riders._process(0.05)
+			var nearest := INF
+			for side: int in 2:
+				if figure.grips(side):
+					var hand := figure.bone_at("hand." + StepFigure.SIDES[side])
+					var rail := Geometry3D.get_closest_point_to_segment(hand, StepRiders.RAIL_FROM, StepRiders.RAIL_TO)
+					nearest = minf(nearest, minf(_from_the_strap(hand), rail.distance_to(hand)))
+			worst = maxf(worst, nearest)
+		assert_lt(worst, 0.12, "%s: both hands in the air" % id)
+
+
+# REGRESSÃO — review of #229: the strap was tied to the right hand, which in the Mãe has
+# the doll: it hung from nothing, and she held nothing.
+func test_the_second_holds_the_strap_with_every_free_hand() -> void:
+	for id: StringName in _with_bodies():
+		var figure := _second(id)
+		var free := 0
+		for side: int in 2:
+			if figure.grips(side):
+				free += 1
+				assert_lt(_from_the_strap(figure.bone_at("hand." + StepFigure.SIDES[side])), AT_HAND, "%s, %s: the hand holds nothing" % [id, StepFigure.SIDES[side]])
+		assert_gt(free, 0)
+
+
+# REGRESSÃO — review of #229: an impostor who lets go in sight, or whom the
+# Apresentador takes, stays as they are until nobody looks. The strap went at once, from
+# under their hand, and told it.
+func test_who_goes_unseen_keeps_the_strap_until_then() -> void:
+	for taken: bool in [false, true]:
+		var id := &"visitor.courier"
+		var figure := _second(id)
+		var camera := _watch()
+		_lose(id, FactTypes.RINGMASTER_TOOK if taken else &"")
+		_riders._process(0.1)
+		assert_false(figure.is_queued_for_deletion(), "gone in sight")
+		assert_lt(_from_the_strap(figure.bone_at("hand.L")), AT_HAND, "taken: %s, the strap tells it" % taken)
+		camera.rotate_y(PI)
+		_riders._process(0.1)
+		assert_true(figure.is_queued_for_deletion())
+		camera.free()
+
+
+# With their hands off it, the strap hangs from the rail, whoever is or was there.
+func test_nobody_s_strap_hangs_from_the_rail() -> void:
+	var hanging := _strap_ends()
+	var figure := _second(&"visitor.courier")
+	assert_ne(_strap_ends(), hanging, "nobody pulls it")
+	var camera := _watch()
+	_lose(&"visitor.courier", FactTypes.VISITOR_FELL)
+	_riders._process(StepRiders.FALL_SECONDS)
+	assert_true(figure.is_queued_for_deletion())
+	_riders._process(2.0)
+	assert_almost_eq(_strap_ends().position, hanging.position, Vector3.ONE * 0.001)
+	assert_almost_eq(_strap_ends().size, hanging.size, Vector3.ONE * 0.001)
+	camera.free()
+
+
 func _edges_through(points: PackedVector3Array, solid: TriangleMesh) -> int:
 	var through := 0
 	for index: int in range(0, points.size(), 3):
@@ -178,3 +281,63 @@ func _ride(ids: Array[StringName]) -> void:
 		Game.rules.state.facts.record(FactTypes.VISITOR_CLIMBED, 1, {"visitor": id})
 	Game.rules.state.region = REGION
 	Game.state_changed.emit()
+
+
+func _climb(id: StringName) -> void:
+	Game.rules.state.visitors[id].place = VisitorInstance.ON_STEP
+	Game.fact_recorded.emit(Game.rules.state.facts.record(FactTypes.VISITOR_CLIMBED, 1, {"visitor": id}))
+	Game.state_changed.emit()
+
+
+# This one in the second place, on the strap, with another in the first.
+func _second(id: StringName, first: StringName = &"") -> StepFigure:
+	Game.start_run(SEED)
+	if first == &"":
+		first = &"visitor.bride" if id != &"visitor.bride" else &"visitor.courier"
+	_ride([first])
+	_ride([id])
+	_riders._process(0.1)
+	return _riders.figure_of(id) as StepFigure
+
+
+func _lose(id: StringName, how: StringName) -> void:
+	Game.rules.state.visitors[id].place = VisitorInstance.LOST
+	if how != &"":
+		Game.rules.state.facts.record(how, 1, {"visitor": id})
+	Game.state_changed.emit()
+
+
+func _watch() -> Camera3D:
+	var camera := Camera3D.new()
+	_riders.add_child(camera)
+	camera.position = StepRiders.FACING
+	camera.look_at(StepRiders.FEET[1] + Vector3.UP)
+	camera.make_current()
+	return camera
+
+
+func _with_bodies() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for visitor: VisitorDef in Game.content.visitors():
+		if visitor.body != null:
+			ids.append(visitor.id)
+	assert_gt(ids.size(), 1)
+	return ids
+
+
+# How far this point is from the strap as it is drawn, or INF with none to see.
+func _from_the_strap(point: Vector3) -> float:
+	if not _riders._strap.visible:
+		return INF
+	var nearest := INF
+	var faces := _riders._strap.mesh.get_faces()
+	for index: int in range(0, faces.size(), 3):
+		for corner: int in 3:
+			var from := _riders._strap.transform * faces[index + corner]
+			var to := _riders._strap.transform * faces[index + (corner + 1) % 3]
+			nearest = minf(nearest, Geometry3D.get_closest_point_to_segment(point, from, to).distance_to(point))
+	return nearest
+
+
+func _strap_ends() -> AABB:
+	return _riders._strap.transform * _riders._strap.mesh.get_aabb()

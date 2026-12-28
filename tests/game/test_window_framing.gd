@@ -275,6 +275,22 @@ func test_the_bodies_on_the_step_hide_no_more_than_the_portraits_did() -> void:
 		assert_lt(solid_in_all, flat_in_all, "from %s" % eyes[index])
 
 
+# The strap in the second one's hands hangs before the ground at the window: no find is
+# behind it, loose or held.
+func test_the_strap_hides_no_find() -> void:
+	_sit_at_the_window()
+	var strap := (_carriage.get_node("StepRiders") as StepRiders)._strap
+	for held: bool in [false, true]:
+		if held:
+			strap.advance(StepStrap.PULL_SECONDS, [StepRiders.HOLDS[1][0], StepRiders.HOLDS[1][1]] as Array[Vector3])
+		var solid := TriangleMesh.new()
+		solid.create_from_faces(strap.mesh.get_faces())
+		for stop: StopDef in _stops():
+			for entry: StopFindDef in stop.finds:
+				if stop.model != null:
+					assert_true(solid.intersect_segment(_walker.eyes.global_position, _solid_point(stop, entry, 0.0)).is_empty(), "%s, %s: held %s" % [stop.id, entry.find.id, held])
+
+
 func test_the_second_body_s_face_is_seen_past_the_first() -> void:
 	_sit_at_the_window()
 	var from := _walker.eyes.global_position

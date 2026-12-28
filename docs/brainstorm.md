@@ -474,7 +474,7 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 
 **Decidido pelos dois em 22/12: quem viaja dentro é um modelo 3D sentado no banco.** O retrato 2D continua na porta. Do banco o jogador vê a pessoa de perto e de lado, e um retrato apareceria como recorte. Isso amplia o caminho híbrido da seção de arte: as pessoas são 2D na porta, e 3D dentro da cabine e no estribo.
 
-**Mudado em 27/12 (Leonardo, card #229): quem vai no estribo também é o modelo 3D.** Até ali era o retrato da porta cortado na cintura, e na janela parecia recorte. Agora vai em pé numa tábua sobre a roda de trás, com as mãos num corrimão ou numa correia, e o corpo balança com a carruagem. O retrato fica só para quem não tiver modelo. O corpo tapa os achados das paradas em menos casos do que o retrato tapava, e do posto da janela em nenhum achado a mais.
+**Mudado em 27/12 (Leonardo, card #229): quem vai no estribo também é o modelo 3D.** Até ali era o retrato da porta cortado na cintura, e na janela parecia recorte. Agora vai em pé numa tábua sobre a roda de trás, com as mãos num corrimão ou numa correia; quem já está no corrimão passa para a correia quando outro sobe. O corpo balança com a carruagem. O retrato fica só para quem não tiver modelo. O corpo tapa os achados das paradas em menos casos do que o retrato tapava, e do posto da janela em nenhum achado a mais.
 
 O resto está no código como **Proposta**, até o playtest:
 

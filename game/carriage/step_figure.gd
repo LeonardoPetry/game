@@ -38,6 +38,7 @@ const SETTLE := 0.8
 ## How far the neck and the head turn, in radians (across, up), and the neck's share.
 const LOOK := Vector2(1.35, 0.5)
 const NECK_SHARE := 0.4
+const HANGING := 0.37
 ## From the rail to the wrist over it.
 const OVER_RAIL := 0.035
 const BEFORE_RAIL := 0.045
@@ -53,8 +54,11 @@ const DRIFT := Vector3(1.1, 0.0, -1.3)
 var holds: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var looks_at := Vector3.ZERO
 ## How far they hang out over the road, in radians: straight from the heels to the
-## neck, the arms long. 0 stands on the step, bent a little to the rail.
+## neck, the arms long. 0 stands on the step, bent a little to the rail, and HANGING
+## is all of it.
 var hangs_out := 0.0
+## How far they have gone over from the rail, at 0, to the strap, at 1.
+var over := 0.0
 ## How tall they are, in metres.
 var tall := 0.0
 
@@ -118,10 +122,11 @@ func pose() -> void:
 	var hips := _bone("hips")
 	var middle := _rest(hips) + Vector3(across * SWING.x, -absf(sin(beat * 1.3)) * SWING.y, ahead * SWING.z) * _swing
 	var high := _rest(hips).y
-	middle += Vector3(0.0, -high * (1.0 - cos(hangs_out)) - CROUCH, high * sin(hangs_out) - (HIPS_AHEAD if hangs_out == 0.0 else 0.0))
+	var hanging := clampf(hangs_out / HANGING, 0.0, 1.0)
+	middle += Vector3(0.0, -high * (1.0 - cos(hangs_out)) - CROUCH, high * sin(hangs_out) - HIPS_AHEAD * (1.0 - hanging))
 	var roll := Basis(Vector3.BACK, across * SWAY * _swing)
 	_skeleton.set_bone_global_pose(hips, Transform3D(roll * _rest_basis(hips), middle))
-	var lean := (LEAN if hangs_out == 0.0 else -hangs_out) + ahead * SWAY * _swing + 0.012 * sin(TAU * _time / Portrait.BREATH_PERIOD)
+	var lean := lerpf(LEAN, -hangs_out, hanging) + ahead * SWAY * _swing + 0.012 * sin(TAU * _time / Portrait.BREATH_PERIOD)
 	_turn("spine", Basis(Vector3.RIGHT, -lean * 0.5))
 	_turn("chest", Basis(Vector3.RIGHT, -lean * 0.5) * Basis(Vector3.BACK, -across * SWAY * _swing))
 	_look()

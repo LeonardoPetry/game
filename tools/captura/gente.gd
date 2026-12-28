@@ -5,6 +5,8 @@
 # tools/captura/oculto.py:
 #   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/gente.gd -- <pasta> cerco [<id de quem vai no estribo>...]
 #   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/gente.gd -- <pasta> estribo <id do visitante> [<id do segundo>]
+#   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/gente.gd -- <pasta> subida <id de quem está> <id de quem sobe>
+#   Godot --audio-driver Dummy --path <repo> -s <repo>/tools/captura/gente.gd -- <pasta> soltura <id do primeiro> <id de quem se solta, e depois cai>
 extends SceneTree
 
 const SEED := 5
@@ -84,10 +86,66 @@ func _cost(name: String, view: Array) -> void:
 	print("CUSTO %s: scripts %.2f ms, cpu %.2f ms, gpu %.2f ms, %d desenhos" % [name, sums.x, sums.y, sums.z, drawn])
 
 
+func _board(id: StringName) -> void:
+	_game.rules.state.visitors[id].place = VisitorInstance.ON_STEP
+	_game.fact_recorded.emit(_game.rules.state.facts.record(FactTypes.VISITOR_CLIMBED, 1, {"visitor": id}))
+	_game.state_changed.emit()
+
+
+# The step moved by hand between two pictures, so each shows a moment, not a chance.
+func _sequence(what: String, first: StringName, second: StringName) -> void:
+	var riders: Node3D = _world.get_node("Carriage/StepRiders")
+	riders.set_process(false)
+	_board(first)
+	riders._process(60.0)
+	_board(second)
+	if what == "subida":
+		var tick := 0.0
+		while riders._moves.has(first) or tick == 0.0:
+			await _moment("subida_a_abre_lugar_%.1fs" % tick)
+			tick += 0.4
+			riders._process(0.4)
+		riders._process(riders._coming[second] - riders.COMES_SECONDS)
+		tick = 0.0
+		while riders._coming.has(second):
+			tick += 0.28
+			riders._process(0.28)
+			await _moment("subida_b_chega_%.2fs" % tick)
+		return
+	riders._process(60.0)
+	# The first is on the strap now.
+	for how: String in ["larga", "cai"]:
+		if how == "cai":
+			_board(second)
+			riders._process(60.0)
+			_board(first)
+			riders._process(60.0)
+			riders._process(60.0)
+		var gone: StringName = riders._places.find_key(1)
+		await _moment("soltura_%s_0_antes" % how)
+		_game.rules.state.visitors[gone].place = VisitorInstance.LOST
+		if how == "cai":
+			_game.rules.state.facts.record(FactTypes.VISITOR_FELL, 1, {"visitor": gone})
+		_game.state_changed.emit()
+		for step: int in 3:
+			riders._process(0.15)
+			await _moment("soltura_%s_%d_a_vista" % [how, step + 1])
+		_camera.position = VIEWS["posto"][0]
+		_camera.rotation.y = PI * 0.5
+		await process_frame
+		riders._process(1.0)
+		await _moment("soltura_%s_4_olhou_de_novo" % how)
+
+
+func _moment(name: String) -> void:
+	await _shot(name + "_fora", [Vector3(3.6, 1.1, 0.7), 62.0, -8.0, 50.0])
+	await _shot(name + "_posto", VIEWS["posto"])
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() < 2 or args[1] not in ["cerco", "estribo"]:
-		push_error("uso: -- <pasta> cerco|estribo [<id>...]")
+	if args.size() < 2 or args[1] not in ["cerco", "estribo", "subida", "soltura"]:
+		push_error("uso: -- <pasta> cerco|estribo|subida|soltura [<id>...]")
 		quit(1)
 		return
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
@@ -124,6 +182,10 @@ func _run() -> void:
 		_submit("travel_road", [&"road.feira.ferris_wheel_camp"])
 		await _arrive()
 	Engine.time_scale = 1.0
+	if args[1] in ["subida", "soltura"]:
+		await _sequence(args[1], StringName(riders[0]), StringName(riders[1]))
+		quit(0)
+		return
 	for id: String in riders:
 		_game.rules.state.visitors[StringName(id)].place = VisitorInstance.ON_STEP
 		_game.rules.state.facts.record(FactTypes.VISITOR_CLIMBED, 1, {"visitor": StringName(id)})
