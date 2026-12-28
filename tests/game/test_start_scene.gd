@@ -456,6 +456,5 @@ func _label(start: Node, name: String) -> Label:
 
 
 func _erase() -> void:
-	for file: String in [SAVE, SAVE + ".tmp", OPTIONS, OPTIONS + ".tmp"]:
-		if FileAccess.file_exists(file):
-			DirAccess.remove_absolute(file)
+	for file: String in [SAVE, OPTIONS]:
+		assert_eq(SafeFile.erase(file), OK)

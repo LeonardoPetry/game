@@ -39,9 +39,14 @@ static func keep(file: String = PATH) -> void:
 
 
 static func load_kept() -> void:
-	var file := SafeFile.standing(path) if path != "" else ""
-	if file != "":
-		_apply(read(file))
+	if path == "":
+		return
+	for file: String in SafeFile.copies(path):
+		var values := read(file)
+		if not values.is_empty():
+			_apply(values)
+			return
+		SafeFile.refuse(file)
 
 
 ## A crash in the middle leaves the last ones or these, whole (SafeFile).

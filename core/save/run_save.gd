@@ -94,14 +94,26 @@ static func write(state: RunState, path: String = PATH) -> Error:
 
 ## Null both when there is no save and when the file is refused. A caller that
 ## would write a new run over a refused file checks exists() first, so a damaged
-## save is never replaced without the player knowing.
+## save is never replaced without the player knowing. A damaged one gives the one
+## before it (SafeFile); one of a newer game is whole, and nothing stands for it.
 static func read(path: String = PATH) -> RunState:
-	var file := SafeFile.standing(path)
-	return from_text(FileAccess.get_file_as_string(file)) if file != "" else null
+	for file: String in SafeFile.copies(path):
+		var text := FileAccess.get_file_as_string(file)
+		var state := from_text(text)
+		if state == null:
+			SafeFile.refuse(file)
+		if state != null or _is_of_a_newer_game(text):
+			return state
+	return null
+
+
+static func _is_of_a_newer_game(text: String) -> bool:
+	var version := RegEx.create_from_string('"save_version": (\\d+)').search(text)
+	return version != null and version.get_string(1).to_int() > SAVE_VERSION
 
 
 static func exists(path: String = PATH) -> bool:
-	return SafeFile.standing(path) != ""
+	return not SafeFile.copies(path).is_empty()
 
 
 static func erase(path: String = PATH) -> Error:

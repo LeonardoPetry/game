@@ -41,7 +41,8 @@ func test_what_was_set_comes_back_in_another_session() -> void:
 	assert_true(GameWindow.fullscreen)
 
 
-# As the run's (tests/save/test_run_save.gd): the swap erases before it moves.
+# REGRESSÃO — review of #227: as the run's (tests/save/test_run_save.gd), the swap
+# erases before it moves.
 func test_a_swap_cut_short_leaves_the_options_in_the_temporary() -> void:
 	Options.path = FILE
 	_set_all(0.5, 0.25, false, true)
@@ -51,6 +52,17 @@ func test_a_swap_cut_short_leaves_the_options_in_the_temporary() -> void:
 	Options.keep(FILE)
 	assert_almost_eq(Options.volume(Options.MASTER), 0.5, 0.001)
 	assert_true(GameWindow.fullscreen)
+
+
+# REGRESSÃO — second review of #227: a file that is there and could not be read was
+# written over with the game's own values.
+func test_a_file_that_was_refused_goes_aside_before_another_is_written() -> void:
+	_write("not read today".to_utf8_buffer())
+	Options.keep(FILE)
+	assert_eq(Options.save(), OK)
+	assert_eq(Options.save(), OK)
+	assert_eq(FileAccess.get_file_as_string(FILE + ".refused"), "not read today")
+	assert_false(Options.read(FILE).is_empty())
 
 
 func test_no_file_leaves_the_game_as_it_ships() -> void:
@@ -282,6 +294,4 @@ func _write(bytes: PackedByteArray) -> void:
 
 
 func _erase() -> void:
-	for file: String in [FILE, FILE + ".tmp"]:
-		if FileAccess.file_exists(file):
-			DirAccess.remove_absolute(file)
+	assert_eq(SafeFile.erase(FILE), OK)
