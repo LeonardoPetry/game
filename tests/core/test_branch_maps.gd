@@ -10,7 +10,8 @@ const FIRST_WAYS: Array[StringName] = [&"road.feira.to_people", &"road.feira.to_
 
 
 # Each way through an expedition, from the gate back to the gate, as its roads.
-func test_every_way_through_each_expedition_comes_back() -> void:
+# The last one ends at the theater (card #179): the road on is only for a run with a piece missing.
+func test_every_way_through_each_expedition_comes_back_or_ends_at_the_theater() -> void:
 	var expected := [2, 6, 2]
 	for trip: int in [1, 2, 3]:
 		var ways := _ways(trip)
@@ -20,8 +21,16 @@ func test_every_way_through_each_expedition_comes_back() -> void:
 			assert_false(rules.can_return_to_refuge(), "it has gone nowhere yet")
 			for road: StringName in way:
 				_catch_the_pieces(rules)
+				if rules.show_holds_the_carriage():
+					break
 				assert_true(Ride.take(rules, road), "%s, in %s" % [road, way])
 				_answer_whoever_comes(rules)
+			if trip == 3:
+				assert_eq(rules.current_stop(), &"stop.feira.mask_theater", "%s" % [way])
+				assert_eq(rules.piece_to_set(), &"mask")
+				assert_eq(_offered(rules), [] as Array[StringName])
+				assert_false(rules.can_return_to_refuge())
+				continue
 			assert_true(rules.can_return_to_refuge(), "%s ends away from the gate" % [way])
 			assert_eq(_offered(rules), [] as Array[StringName], "out again by the gate")
 			assert_true(rules.submit(ReturnToRefuge.new()))
@@ -40,8 +49,11 @@ func test_no_way_reaches_the_theater_without_a_piece() -> void:
 					assert_eq(_offered(rules), [] as Array[StringName])
 					assert_false(rules.submit(TravelRoad.new(road)), "it left a piece behind")
 				_catch_the_pieces(rules)
+				if rules.show_holds_the_carriage():
+					break
 				assert_true(Ride.take(rules, road))
 				_answer_whoever_comes(rules)
+			assert_true(rules.show_holds_the_carriage(), "%s without %s" % [way, missing])
 
 
 # The rope waits at the wheel in the second; before the third no other stop has a piece twice.
@@ -259,6 +271,8 @@ func test_the_ropes_take_what_their_windows_show() -> void:
 			var rules := _at_trip(trip)
 			for road: StringName in way:
 				_catch_the_pieces(rules)
+				if rules.show_holds_the_carriage():
+					break
 				var sides := rules.crossroads_at(rules.carriage_node())
 				var ropes := [rules.way_by(true), rules.way_by(false)]
 				if sides.is_empty():
@@ -273,7 +287,9 @@ func test_the_ropes_take_what_their_windows_show() -> void:
 				assert_eq([rules.way_by(true), rules.way_by(false)], [&"", &""], "a second pull, on the way")
 				Ride.arrive(rules)
 				_answer_whoever_comes(rules)
-			assert_eq([rules.way_by(true), rules.way_by(false)], [&"", &""], "out again by the gate")
+			assert_eq([rules.way_by(true), rules.way_by(false)], [&"", &""], "out again by the gate, or on from the theater")
+			if rules.show_holds_the_carriage():
+				continue
 			assert_eq(rules.crossroads_at(rules.carriage_node()), [] as Array[StringName], "the gate at the end is no choice")
 	assert_gt(choices, 10)
 

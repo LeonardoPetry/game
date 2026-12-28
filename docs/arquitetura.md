@@ -115,7 +115,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Desde o card #49, o sorteio do mundo de uma região com `SiegeDef` tira por último, depois dos achados e dos rumores, qual das suas paradas a multidão cerca. Por ser o último número, as seeds de antes sorteiam os mesmos achados e rumores. A posição e o balanço das figuras da multidão na tela são enfeite, com gerador próprio da tela.
 - Desde o card #98, o gerador do ignorado (`RunRngs.IGNORED`, depois da viagem) sorteia o que faz quem o jogador ignorou na porta: ir embora, esperar e bater de novo, procurar a janela ou voltar outro dia ressentido (pesos `BalanceDef.ignored_*_weight`), e em quantos segundos. Tira sempre os dois números, qualquer que seja o plano. Sair dirigindo de quem bate não sorteia nada: quem fica para trás só vai embora.
 - Desde o card #99, o gerador do clandestino (`RunRngs.STOWAWAY`, depois do ignorado) sorteia se quem foi segurado, ou foi ignorado e iria embora, sobe no teto, e em quantos segundos vem o primeiro barulho: sempre os dois números. Cada barulho tira mais dois: qual é, e quando vem o seguinte.
-- Desde o card #50, o gerador da noite (`RunRngs.NIGHT`, depois do clandestino) sorteia quem cada impostor leva na última noite, na ordem dos ids deles.
+- Desde o card #50, o gerador da noite (`RunRngs.NIGHT`, depois do clandestino) sorteia quem cada impostor leva na última noite, na ordem dos ids deles. Desde o #180, também quem ele leva quando o pano desce com humano e impostor a bordo.
 - Desde o card #157, o gerador do Apresentador (`RunRngs.RINGMASTER`, depois da noite) sorteia quanto ele demora a aparecer e quanto dura cada trégua.
 - Desde o card #162, o gerador da vigia (`RunRngs.LOOKOUT`, depois do Apresentador) sorteia cada olhada: se sai errada e se sai atrasada, sempre os dois números, e quando vem a seguinte. A natureza só entra na comparação com a chance, então humano e impostor tiram os mesmos números, no mesmo ritmo.
 - Desde o card #196, o gerador das cópias (`RunRngs.COPY`, depois da vigia) sorteia se um humano recusado volta copiado numa expedição seguinte, e os sinais da cópia. É a única vez em que a natureza muda numa run, no máximo uma por run, e fica no fato `visitor_copied`, que nenhuma tela mostra. A memória de quem volta (`RunRules.memory_of`) é lida dos fatos, e a cópia não a tem.
@@ -234,8 +234,10 @@ Master
 - O `Exterior` tem o próprio passa-baixa, que segue o mesmo giro (card #189). Com a porta fechada ele abafa menos que a voz (1200 Hz contra 800 Hz, **Proposta** até os dois ouvirem), para os passos no teto e o grito continuarem audíveis. Na escotilha o jogador está com a cabeça para fora, e nada abafa. No refúgio a porta fica aberta, e nada abafa a fogueira nem as conversas. A janela ainda não deixa o som entrar.
 - **Os sons do que acontece** (card #138) ficam em `game/sound/game_sounds.gd`: uma tabela com as gravações, o barramento e o volume de cada som, tocada pelos fatos do núcleo e pelo que a carruagem mostra. Som novo entra nessa tabela. Ficam fora dela a batida, que é de cada visitante (`VisitorDef.knock`), os loops das rodas e da multidão, no mesmo arquivo, a fogueira, em `game/refuge/camp.gd`, e o piano, em `game/sound/piano.gd`. Os volumes são Proposta até os dois ouvirem no jogo.
 - O que tem lugar na cabine (a porta, o teto, as paredes, a escotilha) e a fogueira tocam em 3D (`AudioStreamPlayer3D`), para o jogador se virar para a batida. O céu e a estrada tocam sem lugar.
-- **O piano** (card #186, **Proposta**) fica em `game/sound/piano.gd`, no barramento `Music`: frases com silêncios entre elas na estrada, uma música inteira no refúgio, e nada com alguém na porta ou no cerco. Ele segue só o que o jogador já sabe: a batida, o cerco e onde a carruagem está. O volume da música tem controle próprio na pausa.
+- **O piano** (card #186, **Proposta**) fica em `game/sound/piano.gd`, no barramento `Music`: frases com silêncios entre elas na estrada, uma música inteira no refúgio, e nada com alguém na porta, no cerco ou com o carrossel girando. Ele segue só o que o jogador já sabe: a batida, o cerco e onde a carruagem está. O volume da música tem controle próprio na pausa.
 - **A trilha da perseguição** (card #185, **Proposta**) fica em `game/sound/chase_music.gd`, no mesmo barramento, e toma o lugar do piano com o Apresentador na estrada. Andando, ela conta a mesma proximidade que o aplauso e fica abaixo dele; na reverência, sem aplauso, continua baixa (`ringmaster_nearness`) (a medição está em `som/musica/LEIAME.md`). Sai com alguém na porta, abaixa para o aviso de quem vigia e para o barulho no teto, e para no próprio fato `ringmaster_reached`.
+- **A música do carrossel** (card #182, **Proposta**) fica em `game/stop/carousel_music.gd`, no `Exterior`, e quem a move é o giro que se vê, que segue `RunRules.turn_share`. A valsa dura uma volta exata, e a segunda frase começa com a máscara na frente: dá para mirar no escuro pelo compasso. Ela começa de onde o carrossel está, corrige a diferença entre o relógio do som e o do jogo, cai de tom com o giro e morre com ele. O sinal visual é o próprio giro, com as luzes que ele leva. O piano cala enquanto isso.
+- **O que dura o quanto a cena quiser** (card #182): os loops de `GameSounds.LOOPS`, que a cena segura com `hold(som, parte, velocidade)` e solta com 0. São do teatro: o pano que desce, a corda que corre e a plateia, primeiro poucas mãos e depois todas. Os do que acontece uma vez ali estão em `SOUNDS`, como os outros.
 - **O som nunca conta o que a tela esconde:** o impostor que se solta, o óleo roubado e o clandestino que sobe não têm som. A batida é de cada visitante (`VisitorDef.knock`), a mesma para o humano e o impostor. Quem tem `last_knock` (card #198) troca para ela no limite da paciência, também nos dois casos.
 - **O aplauso do Apresentador** (card #154, Proposta) diz a que distância ele está, por três coisas juntas: volume, brilho e ritmo. Com a porta fechada, o ritmo é o que mais conta. Passa pelo `Door`, porque vem da estrada atrás da porta: abrir a porta deixa todas as palmas mais altas e claras, de propósito, e só o ritmo não muda. Soa igual em qualquer lugar da cabine, para o lugar do jogador não parecer distância dele. Quem bate o ritmo é a perseguição, com `GameSounds.clap` e `seconds_between_claps`. Cada palma sai uma vez só, no sinal `GameSounds.clapped`: é dele que vêm o tremor e a poeira da porta e as mãos da figura na estrada (card #159), para o que se vê e o que se ouve nunca se separarem.
 - **O nervosismo do personagem** (card #187) fica em `game/sound/nerves.gd`, no barramento `Interior`: a respiração, depois o coração e por fim um tremor pequeno na câmera. Ele segue só o que o jogador já sabe: o aplauso e a reverência do Apresentador (`ringmaster_nearness`), o escuro com ele atrás, a corda do gancho esticando e o cerco. O Apresentador só assusta quem olha para fora, pela janela ou pela porta, e por alguns segundos depois; sem olhar, só quando ele está perto, e mais baixo (Matheus, 25/12: a perseguição inteira cansava). Nunca reage a um impostor, ao clandestino ou a uma batida. É só da tela: não muda regra nem entra no save. Com alguém na porta a respiração baixa, porque ouvir a do visitante é uma pista. O tremor não vale no periscópio, no gancho nem no cerco, onde o jogador mira, e se desliga na pausa. Os números da perseguição foram aprovados pelos dois no trecho de teste; o do cerco e os de quem não olha são **Proposta**.
@@ -359,6 +361,29 @@ Descartado: guardar a hora da chegada, como o `next_knock` guarda a da batida. S
 - **Na roda-gigante**, esperar custa a distância dele, como em qualquer lugar. A chance do gancho é só a da parada. O ajuste provisório (`StopDef.approach_seconds`), que deixava o gancho mais difícil e o chamava ali já na primeira expedição, saiu com o #160.
 - **Save:** versão 18. Quem estava parado na roda fica com os segundos que faltavam, com 10 s no mínimo, menos quem salvou no instante da chegada, que passa aquela visita sem ele. Os outros abrem sem ninguém atrás; da segunda expedição em diante, ele vem na próxima estrada.
 
+### O teatro e os finais (cards #179 e #180)
+
+**No código desde o card #179.** Os números e a ordem das peças são **Proposta** para o playtest.
+
+- **Onde:** a parada com `StopDef.ends_the_show`. Com as três peças (`show_complete`), a carruagem não segue dali (`show_holds_the_carriage`). Sem alguma, o que só acontece num save antigo, a estrada continua valendo e a run acaba pela última noite. Um cerco salvo no teatro, do mapa em anel, também deixa seguir.
+- **`SetPiece(piece)`** leva uma peça do cartaz ao palco, na ordem de `RunRules.STAGE_ORDER`: a máscara, a página, a corda. Grava `piece_set(stop, piece)` e não apaga o `find_collected`: o que está no palco sai dos fatos. Só com a porta livre e nada na corda do gancho. Da primeira peça em diante ninguém mais bate, nem o clandestino pode ser chamado do teto.
+- **`LowerCurtain(teeth)`** desce o pano pelos dentes da catraca. A tela mede a manivela, como no gancho, e o núcleo guarda quanto desceu em `RunState.curtain` (de 0 a `BalanceDef.curtain_teeth`). Soltar não perde nada; o puxão de volta (`YankRope`) devolve `curtain_yank_teeth` e chama o Apresentador. `RattleWinch` vale como no gancho. Os três só valem no posto do alçapão: olhar a estrada é largar a corda. O pano não repinta as telas a cada dente.
+- **O empate:** o último dente acaba a run no próprio comando. O Apresentador só chega por um `PassTime`, que é outro comando. Então vence quem foi aceito primeiro, e, com ele já esperando na carruagem, o pano é recusado até o jogador apontar alguém.
+- **Como acaba:** `_end_run` segue sendo o único lugar que acaba a run, e o `run_ended`, o último fato. O pano que cai grava `curtain_fell` e olha quem viaja na carruagem, dentro e no estribo:
+
+| A bordo | Final | O que é gravado antes |
+| --- | --- | --- |
+| Ninguém, ou só humanos | `curtain` | Nada |
+| Humanos e impostores | `curtain` | Cada impostor se revela e leva um humano, sorteado, como na última noite |
+| Só impostores | `replaced` | Os impostores se revelam |
+
+- **Quem ficou no refúgio não conta** para o final. A página depois do pano diz que ficou, sem dizer o que é.
+- **A plateia** (`RunRules.audience`) é quem embarcou e se perdeu: na estrada, com o Apresentador ou na fome. A tela não diz a natureza de ninguém.
+- **Na tela:** `ShowStage` é o palco (peças, pano e plateia), sempre lido do núcleo; `CurtainView` é a corda na manivela do alçapão; `CurtainCall` toca o que se vê depois do pano, e a página do fim (`MorningScreen`) espera por ela. A cena começa no fato, então uma run carregada depois do fim abre direto na página.
+- **O som** (Proposta): cada peça posta, a corda e o pano enquanto a manivela anda, o tranco do puxão, e uma plateia que não se vê e aplaude mais quanto mais o pano desce, e cala no último dente.
+- **O equilíbrio** do pano contra a perseguição sai de `CurtainSimulator`, e as pontas dele estão no gate.
+- **Save:** versão 26. Um save anterior abre com o pano em cima. O `RunSave` recusa peça fora da ordem, pano descido sem a corda no lugar, e pano caído numa run que não acabou por ele. Se o número de dentes mudar entre o save e a abertura, o `RunRules` deixa sempre um por ganhar, ou a run não teria como acabar. Quem vigiava a estrada e vai embora com o pano deixa a vigia no mesmo comando.
+
 ### Quem vigia a estrada (card #162)
 
 **No código desde o card #162.** Tudo aqui é **Proposta**; os números ficam no grupo `Lookout` do `BalanceDef`. A contagem mora em `core/run/lookout.gd`, e o `RunRules` decide o que a pessoa vê e erra.
@@ -419,15 +444,15 @@ Descartado: uma lista de perdidos no `RunState`, que repetiria o que o fato já 
 
 ### A derrota no meio da run (card #180)
 
-**No código desde o card #160,** com dois finais: `last_night` e `player_taken`. A fome e as regras de consequência entram com os cards delas. A apresentação de cada final também: por ora, a derrota é uma página curta no lugar da manhã.
+**No código desde o card #160.** Os finais de uma run nova são quatro: `player_taken`, `starved` (a fome), `curtain` e `replaced` (o teatro, acima). O quinto, `last_night`, só fecha uma run salva antes de o teatro prender a carruagem. As regras de consequência entram com os cards delas. A derrota pelo Apresentador e pela fome é uma página curta no lugar da manhã.
 
 - **Um lugar só acaba a run** no núcleo. A última noite, o Apresentador, a fome e o efeito "final" de uma regra de consequência (seção 4) passam por ele.
 - **O fato diz qual final foi:** `run_ended(ending)`, com o id do final. Continua sendo sempre o último fato, e o núcleo continua recusando todo comando depois dele. Não há campo novo no estado. O save da versão 18, sem o argumento, é lido como a última noite.
 - **A derrota pode cair dentro de um `PassTime`.** O comando para ali, o resto dos passos é descartado, e a tela é avisada (`state_changed`).
-- **A tela pergunta** `RunRules.ending()` e escolhe a cena. `RunRules.morning()` fica só para a última noite, porque supõe a carruagem no refúgio.
+- **A tela pergunta** `RunRules.ending()` e escolhe a cena. `RunRules.morning()`, que diz o que foi de cada um, vale para a última noite e para o final `curtain`.
 - **Nenhuma cena acaba a run.** A cena toca depois do fato. Quem fecha o jogo no meio dela volta com a run já acabada.
 
-Quais são os finais, e se o final 4 substitui a última noite, segue em aberto em `docs/run.md`, seção 10. O contrato serve às duas respostas.
+Quais são os finais está em `docs/run.md`, seção 7. Desde o #179 a run nova acaba no teatro, e a última noite só resta para uma run salva antes disso.
 
 ### O mapa que não abre de qualquer lugar (card #170)
 
@@ -512,4 +537,6 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | relógio / passo (do relógio) / hora do dia | `clock` / `step` / `time_of_day` |
 | posto / andando (fora de um posto) | `post` / `walking` |
 | clandestino / teto / barulho | `stowaway` / `roof` / `noise` |
+| pano / dente (da catraca) / plateia / pôr a peça no palco | `curtain` / `tooth` / `audience` / `set_piece` |
+| tomaram o lugar do jogador (final) / a cena do fim | `replaced` / `curtain_call` |
 | última noite / manhã (a tela que fecha a run) / levado / revelado | `last_night` / `morning` / `taken` / `revealed` |

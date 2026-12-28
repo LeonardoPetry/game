@@ -40,15 +40,17 @@ var _lights: Array[OmniLight3D] = []
 var _energies: Array[float] = []
 var _burns: Array[StopLightDef.Burn] = []
 var _middles: Array[Vector3] = []
+var _flames: Array[MeshInstance3D] = []
 # The glass of the window someone passes behind, or null.
 var _window: StandardMaterial3D
 var _time := 0.0
 # The piece that turns, or null; what turns of it, as [node, where it rests, its
-# phase in the rise or NAN]; the lights that hang on it; and its creak.
+# phase in the rise or NAN]; the lights that hang on it; its creak and its music.
 var _ring: Node3D
 var _turning: Array[Array] = []
 var _hung: Array[int] = []
 var _creak: AudioStreamPlayer3D
+var _music: CarouselMusic
 
 
 func _init(def: StopModelDef) -> void:
@@ -83,14 +85,23 @@ static func blown_at(share: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.BACK, left * TAU * 1.5), Vector3(BLOWN_FROM * left, hop, 0.0))
 
 
+## The piece the others stand about: at the theater, its booth.
+func first_piece() -> Node3D:
+	for node: Node in get_children():
+		if node.has_meta(&"piece"):
+			return node as Node3D
+	return null
+
+
 ## Whether a piece of it goes round.
 func turns() -> bool:
 	return _ring != null
 
 
 ## Turns it this share of a turn from where it rests; speed, from 0 to 1 of the
-## full one, is how loud it creaks.
-func turn(share: float, speed: float) -> void:
+## full one, is how loud it creaks, and seconds, how long it took to get there: none when
+## it is only put there. Its music keeps to it.
+func turn(share: float, speed: float, seconds := 0.0) -> void:
 	if _ring == null:
 		return
 	var angle := TAU * share
@@ -106,6 +117,12 @@ func turn(share: float, speed: float) -> void:
 	_creak.volume_db = linear_to_db(maxf(speed, 0.001)) - 4.0
 	if _creak.is_inside_tree() and _creak.playing != (speed > 0.02):
 		_creak.playing = speed > 0.02
+	_music.follow(share, seconds)
+
+
+## Whether its music is on: from when it sets off until it comes to rest.
+func plays() -> bool:
+	return _music != null and _music.playing
 
 
 ## Where a find tied to the piece that turns is now, in the painting's space.
@@ -142,6 +159,9 @@ func _process(delta: float) -> void:
 				if _window != null:
 					_window.albedo_color = RefugeCamp.RED_LIVE.darkened(0.65 * passing(_time))
 		_lights[index].light_energy = _energies[index] * strength * presence
+	for flame: MeshInstance3D in _flames:
+		flame.visible = presence > 0.0
+		flame.scale = Vector3.ONE * maxf(presence, 0.01)
 
 
 ## How much of a dying lamp is left now. Never out: a find may lie by it.
@@ -194,6 +214,8 @@ func _set_turning(piece: Node3D, stays: Array[StringName]) -> void:
 	# Never louder than its own volume, however near.
 	_creak.max_db = 0.0
 	piece.add_child(_creak)
+	_music = CarouselMusic.new()
+	piece.add_child(_music)
 
 
 func _light(def: StopLightDef) -> void:
@@ -226,6 +248,7 @@ func _burn(at: Vector3) -> void:
 	flame.position = at + Vector3(0.0, Stage.GROUND_HEIGHT, 0.0)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flame)
+	_flames.append(flame)
 
 
 static func _give_to_the_wind(mesh: MeshInstance3D) -> void:

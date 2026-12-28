@@ -88,6 +88,9 @@ var watching_steps: int = 0
 ## How far round the stop is, in PassTime steps of StopDef.turn_seconds: 0 is where it
 ## rests in the light, with what it carries behind (card #175).
 var turn_steps: int = 0
+## How far down the theater's curtain is, in teeth of the winch (card #179): it stays
+## where it was when the player lets the rope go.
+var curtain: int = 0
 ## The Apresentador behind the carriage (card #157).
 var pursuit := Pursuit.new()
 ## Plain string records (find, stop, owner), independent of the hold's layout.
@@ -169,6 +172,7 @@ func to_dict() -> Dictionary:
 		"time_of_day": time_of_day,
 		"watching_steps": watching_steps,
 		"turn_steps": turn_steps,
+		"curtain": curtain,
 		"cargo": cargo.duplicate(true),
 		"incoming": incoming.duplicate(),
 		"pursuit": pursuit.to_dict(),
@@ -212,6 +216,7 @@ static func from_dict(data: Dictionary) -> RunState:
 	state.time_of_day = int(data["time_of_day"])
 	state.watching_steps = int(data["watching_steps"])
 	state.turn_steps = int(data["turn_steps"])
+	state.curtain = int(data["curtain"])
 	state.cargo = data["cargo"].duplicate(true)
 	state.incoming = data["incoming"].duplicate()
 	state.pursuit = Pursuit.from_dict(data["pursuit"])

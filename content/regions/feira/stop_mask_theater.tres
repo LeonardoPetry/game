@@ -87,5 +87,6 @@ id = &"stop.feira.mask_theater"
 layers = Array[ExtResource("2_layer")]([SubResource("Resource_view")])
 ground_color = Color(0.163, 0.115, 0.09, 1)
 earth_height = 1.69
+ends_the_show = true
 model = SubResource("Resource_model")
 finds = Array[ExtResource("3_entry")]([SubResource("Resource_food"), SubResource("Resource_candles"), SubResource("Resource_medicine")])

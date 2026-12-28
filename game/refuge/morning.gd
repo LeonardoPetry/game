@@ -5,6 +5,8 @@
 # keeps nothing; the main scene starts the next run when asked.
 # When the Apresentador took the player (card #160) it is the same page with one
 # line and nobody's fate: a defeat tells no nature.
+# After the curtain (card #180) it waits for what is seen of it falling (curtain_call.gd):
+# with the show ended it tells the same fates, and with the player replaced only a line.
 # It stops the tree as the pause does, since nothing of the run is left to play,
 # and takes every key while it is up, so neither the pause nor the map opens over
 # it.
@@ -29,6 +31,17 @@ const FATE_KEYS: Dictionary[StringName, String] = {
 	FactTypes.RINGMASTER_TOOK: "ui.morning.given",
 	FactTypes.CARRIAGE_ATE: "hunger.absent",
 	FactTypes.NIGHT_DECIDED: "ui.morning.sent_off",
+	FactTypes.TRAVELLER_CHOSEN: "ui.morning.waited",
+}
+const TITLES: Dictionary[StringName, String] = {
+	FactTypes.PLAYER_TAKEN: "ui.defeat.taken",
+	FactTypes.CURTAIN: "ui.ending.curtain",
+	FactTypes.REPLACED: "ui.ending.replaced",
+}
+## The ends that tell nobody's fate, only one line.
+const LINES: Dictionary[StringName, String] = {
+	FactTypes.PLAYER_TAKEN: "ui.defeat.taken_line",
+	FactTypes.REPLACED: "ui.ending.replaced_line",
 }
 ## How long the dark lasts alone, and what is written takes to come up after it.
 const DARK_SECONDS := 1.5
@@ -46,6 +59,9 @@ var _scrolled := 0.0
 # When the page said the run is still in its file, in the engine's milliseconds; 0
 # when it has not.
 var _told_at := 0
+
+## What is seen of the curtain falling before the page (card #180).
+@export var curtain_call: CurtainCall
 
 @onready var _page: Control = %Page
 @onready var _title: Label = %Title
@@ -67,6 +83,8 @@ func _ready() -> void:
 	_rows.minimum_size_changed.connect(_fit)
 	_scroll.get_v_scroll_bar().modulate = TEXT_TONE
 	Game.state_changed.connect(_refresh)
+	if curtain_call != null:
+		curtain_call.playing_changed.connect(_refresh)
 	# A run loaded after its end opens on this page.
 	_refresh()
 
@@ -106,7 +124,7 @@ func _fit() -> void:
 
 
 func _refresh() -> void:
-	var ended := Game.rules != null and Game.rules.run_ended()
+	var ended := Game.rules != null and Game.rules.run_ended() and not (curtain_call != null and curtain_call.playing())
 	if ended == visible:
 		return
 	visible = ended
@@ -147,16 +165,17 @@ func _write() -> void:
 		_title.text = "hunger.end"
 		_rows.add_child(_label("hunger.end_line", TEXT_TONE))
 		return
-	var defeat := Game.rules.ending() == FactTypes.PLAYER_TAKEN
-	_title.text = "ui.defeat.taken" if defeat else "ui.morning.title"
-	if defeat:
-		var line := _label("ui.defeat.taken_line", TEXT_TONE)
+	var end := Game.rules.ending()
+	_title.text = TITLES.get(end, "ui.morning.title")
+	if LINES.has(end):
+		var line := _label(LINES[end], TEXT_TONE)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_rows.add_child(line)
 		return
 	var fates := Game.rules.morning()
 	if fates.is_empty():
-		_rows.add_child(_label("ui.morning.nobody", TEXT_TONE))
+		_rows.add_child(_label("ui.ending.curtain_alone" if end == FactTypes.CURTAIN else "ui.morning.nobody", TEXT_TONE))
 	for entry: Array in fates:
 		var def := Game.content.visitor(entry[0])
 		if def == null:
@@ -172,7 +191,8 @@ func _write() -> void:
 		row.add_child(_label(FATE_KEYS[entry[1]], TEXT_TONE))
 		person.add_child(row)
 		_rows.add_child(person)
-		if entry[1] == FactTypes.IMPOSTOR_REVEALED and def.morning_key != "":
+		# What they left by the fire: after the curtain nobody was at the refuge to see it.
+		if entry[1] == FactTypes.IMPOSTOR_REVEALED and end == FactTypes.LAST_NIGHT and def.morning_key != "":
 			var scene := _label(def.morning_key, TEXT_TONE)
 			scene.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			person.add_child(scene)

@@ -1993,3 +1993,41 @@ msgstr "Leave"
 #. A viagem acabou, e o disco não deixou apagar o arquivo dela.
 msgid "ui.morning.leave_anyway"
 msgstr "The journey is still saved. Leave?"
+
+#. O teatro (card #179)
+msgid "ui.use.wear_mask"
+msgstr "Put on the mask"
+
+msgid "ui.use.read_page"
+msgstr "Read the last line"
+
+msgid "ui.use.tie_rope"
+msgstr "Tie the rope to the curtain"
+
+msgid "ui.use.pull_curtain"
+msgstr "Pull the curtain's rope"
+
+msgid "ui.prompt.lower_curtain"
+msgstr "Hold to lower the curtain"
+
+msgid "ui.journey.last_line"
+msgstr "“Ladies and gentlemen, it is over. You may go home.”"
+
+#. Os finais do pano (card #180)
+msgid "ui.ending.curtain"
+msgstr "The show is over"
+
+msgid "ui.ending.curtain_alone"
+msgstr "Nobody was left to clap."
+
+msgid "ui.ending.replaced"
+msgstr "You stayed at the theater"
+
+msgid "ui.ending.replaced_line"
+msgstr "The carriage rode on. Someone wearing your mask pulled the rope."
+
+msgid "ui.morning.waited"
+msgstr "Stayed waiting at the refuge"
+
+msgid "ui.journey.show_holds"
+msgstr "The horses will not move. The playbill still has a last act."

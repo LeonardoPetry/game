@@ -222,6 +222,34 @@ func test_before_the_last_night_it_asks_whether_who_asks_stays() -> void:
 	assert_true(Game.rules.run_ended())
 
 
+# A run that ends at the theater has no last night (card #179): it asks before the last
+# departure, among the others, and going away is one more place of their row.
+func test_before_the_last_departure_who_asks_may_also_be_sent_away() -> void:
+	await _recruit([A, B])
+	Game.content.balance().expeditions = 1
+	Game.rules._record(FactTypes.IMPOSTOR_UNAWARE, {"visitor": B})
+	Game.state_changed.emit()
+	await wait_process_frames(2)
+	_departure.ask()
+	await _wait_the_guard()
+	assert_eq((_who_goes().get_node("List/Title") as Label).text, "ui.who_goes.title")
+	assert_not_null(_row(A), "the others are asked about too")
+	var words := _who_goes().find_children("Asks", "Label", true, false)
+	assert_eq(words.size(), 1, "only one of them asks")
+	assert_eq((words[0] as Label).text, RunRules.ASKS_KEY)
+	var seen: Array[String] = []
+	for press: int in 8:
+		_place(B).pressed.emit()
+		seen.append(_place(B).text)
+		if seen[-1] == "ui.who_goes.leaves":
+			break
+	assert_has(seen, "ui.who_goes.leaves")
+	assert_has(seen, "ui.who_goes.inside")
+	assert_eq(Game.rules.night_choice(), DecideNight.GOES)
+	_place(B).pressed.emit()
+	assert_eq(_place(B).text, "ui.who_goes.stays")
+
+
 # REGRESSÃO — review of #196: the box takes the focus from the plank, and the second press
 # of a quick double one fell on the row and sent them off unasked.
 func test_a_double_press_does_not_send_off_who_asks() -> void:

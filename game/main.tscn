@@ -1,5 +1,7 @@
 [gd_scene load_steps=23 format=3]
 
+[ext_resource type="Script" path="res://game/refuge/curtain_call.gd" id="180_curtain_call"]
+[ext_resource type="Script" path="res://game/ui/worn_mask.gd" id="179_worn_mask"]
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://game/door/door.tscn" id="2_door"]
 [ext_resource type="PackedScene" path="res://game/carriage/carriage.tscn" id="3_carriage"]
@@ -39,6 +41,17 @@ script = ExtResource("7_clock")
 [node name="Carriage" parent="WorldView/World" instance=ExtResource("3_carriage")]
 
 [node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="WornMask" type="ColorRect" parent="Interface" node_paths=PackedStringArray("view")]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("179_worn_mask")
+view = NodePath("../../WorldView/World/Carriage/StopView")
 
 [node name="VisitorEyepiece" type="Control" parent="Interface"]
 anchors_preset = 15
@@ -243,7 +256,17 @@ view = NodePath("../WorldView/World/Carriage/StopView")
 crosshair = NodePath("../Interface/Crosshair")
 eyepiece = NodePath("../Interface/VisitorEyepiece")
 
-[node name="Morning" parent="." instance=ExtResource("50_morning")]
+[node name="Morning" parent="." node_paths=PackedStringArray("curtain_call") instance=ExtResource("50_morning")]
+curtain_call = NodePath("../CurtainCall")
+
+[node name="CurtainCall" type="Node" parent="." node_paths=PackedStringArray("view", "posts", "walker", "riders", "carriage", "sounds")]
+script = ExtResource("180_curtain_call")
+view = NodePath("../WorldView/World/Carriage/StopView")
+posts = NodePath("../Posts")
+walker = NodePath("../WorldView/World/Carriage/Walker")
+riders = NodePath("../WorldView/World/Carriage/BenchRiders")
+carriage = NodePath("../WorldView/World/Carriage")
+sounds = NodePath("../WorldView/World/Carriage/Sounds")
 
 [node name="RunKeeper" type="Node" parent="."]
 script = ExtResource("227_keeper")

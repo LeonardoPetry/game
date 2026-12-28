@@ -294,6 +294,9 @@ var staged_door := false
 ## The same scene's door ajar, while he asks for someone (card #160).
 var staged_gap := false
 var staged_flame := false
+## With the staged flame, the lantern burns even out: the end of the show (card #180) has
+## to show who stands there.
+var staged_relight := false
 ## The door stands open for the player to go down at a stop and back (card #216, on
 ## trial), as it does at the refuge.
 var way_out := false:
@@ -420,6 +423,7 @@ func _ready() -> void:
 	var mouth := HungryMouth.new()
 	mouth.boards = $Cabin/Floor as MeshInstance3D
 	mouth.walker = $Walker as CabinWalker
+	mouth.opened.connect(func() -> void: _sounds.play(GameSounds.FLOOR_OPENS, HungryMouth.AT))
 	$Cabin.add_child(mouth)
 	first_light = FirstLight.new(self, _lantern, $Cabin/Playbill)
 	add_child(first_light)
@@ -457,7 +461,7 @@ func _process(delta: float) -> void:
 			_shown_visitor = &""
 			_refresh()
 	_settle(1.0 - exp(-SETTLE_RATE * delta))
-	var flame := RunRules.FLAME_DYING if staged_flame and _flame != RunRules.FLAME_OUT else _flame
+	var flame := RunRules.FLAME_DYING if staged_flame and (staged_relight or _flame != RunRules.FLAME_OUT) else _flame
 	var look := Vector3.ZERO if blackout else FLAME_LOOKS[flame]
 	_carry_the_flame(delta)
 	_flicker.advance(delta, look.z, _stage.pace())

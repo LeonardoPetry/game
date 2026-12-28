@@ -1,5 +1,7 @@
 # The playbill is pinned beside the door. Its paper is printed once, then
 # only when a piece changes or the language does. No input or HUD layer.
+# At the theater each piece goes from here to the stage (card #179; posts.gd uses it by the
+# "use" meta of its Pick), and leaves its bare print crossed out by the red line.
 extends MeshInstance3D
 
 const PAPER := preload("res://assets/graphics/map/paper.png")
@@ -18,6 +20,7 @@ const RED := Color("#752819")
 var _press: SubViewport
 var _paper: Node2D
 var _pieces: Array[StringName] = []
+var _placed: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -54,12 +57,16 @@ func _notification(what: int) -> void:
 
 func _refresh() -> void:
 	var found: Array[StringName] = []
+	var placed: Array[StringName] = []
 	if Game.rules != null:
 		for piece: StringName in PIECES:
 			if Game.rules.has_show_piece(piece):
 				found.append(piece)
-	if _pieces != found:
+			if Game.rules.is_piece_set(piece):
+				placed.append(piece)
+	if _pieces != found or _placed != placed:
 		_pieces = found
+		_placed = placed
 		_reprint()
 
 
@@ -84,8 +91,9 @@ func _print_sheet() -> void:
 		var slot := Rect2(x - 78, 176, 156, 156)
 		_paper.draw_texture_rect(PRINTS[i], slot, false, INK)
 		if _pieces.has(PIECES[i]):
-			slot.position += Vector2(-4, -6)
-			_paper.draw_texture_rect(PRINTS[i], slot, false)
+			if not _placed.has(PIECES[i]):
+				slot.position += Vector2(-4, -6)
+				_paper.draw_texture_rect(PRINTS[i], slot, false)
 			_paper.draw_line(Vector2(x - 60, 375), Vector2(x + 60, 370), RED, 7)
 		_line(NAMES[i], x, 362, 36, INK)
 	_paper.draw_line(Vector2(51, 394), Vector2(589, 394), INK, 4)

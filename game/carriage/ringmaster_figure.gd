@@ -131,14 +131,8 @@ func show_at(seconds: float, bowing: bool, ground_speed: float, delta: float) ->
 	var there := seconds >= 0.0
 	if there:
 		_seconds = seconds if _presence <= 0.0 else minf(seconds, _seconds + FALLS_BACK * delta)
-	_presence = move_toward(_presence, 1.0 if there else 0.0, delta / FADE_SECONDS)
-	visible = _presence > 0.0
-	if not visible:
-		_left = 0.0
-		_bow = 0.0
+	if not _come_or_go(there, bowing, delta):
 		return
-	_bow = lerpf(_bow, 1.0 if bowing else 0.0, 1.0 - exp(-BOW_RATE * delta))
-	_bowed_for = _bowed_for + delta if bowing else 0.0
 	_clap = maxf(_clap - delta / CLAP_SECONDS, 0.0)
 	if bowing:
 		var most := lerpf(LEFT_NEAR, LEFT_FAR, clampf(_seconds / LEFT_FAR_AT, 0.0, 1.0))
@@ -155,6 +149,34 @@ func show_at(seconds: float, bowing: bool, ground_speed: float, delta: float) ->
 	_paint.set_shader_parameter(&"tone", NEAR_TONE.lerp(Color.BLACK, far))
 	_paint.set_shader_parameter(&"fog", FOG * FOG_SHARE * far)
 	_paint.set_shader_parameter(&"presence", _presence)
+	_move(delta)
+
+
+## Stands or bows where he was put, on the ground of the theater and not on the road,
+## for whoever plays the show's end (card #180). His own process must be off.
+func perform(there: bool, bowing: bool, delta: float) -> void:
+	if not _come_or_go(there, bowing, delta):
+		return
+	_paint.set_shader_parameter(&"tone", NEAR_TONE)
+	_paint.set_shader_parameter(&"fog", Color.BLACK)
+	_paint.set_shader_parameter(&"presence", _presence)
+	_move(delta)
+
+
+# Answers whether any of him is there.
+func _come_or_go(there: bool, bowing: bool, delta: float) -> bool:
+	_presence = move_toward(_presence, 1.0 if there else 0.0, delta / FADE_SECONDS)
+	visible = _presence > 0.0
+	if not visible:
+		_left = 0.0
+		_bow = 0.0
+		return false
+	_bow = lerpf(_bow, 1.0 if bowing else 0.0, 1.0 - exp(-BOW_RATE * delta))
+	_bowed_for = _bowed_for + delta if bowing else 0.0
+	return true
+
+
+func _move(delta: float) -> void:
 	_shadow_paint.albedo_color.a = _presence
 	_since_pose += delta
 	# The hands are together as the clap is heard, not at the pose after it.

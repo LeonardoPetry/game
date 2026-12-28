@@ -54,6 +54,7 @@ func _ready() -> void:
 	_posts.set_out_asked.connect(_departure.ask)
 	_posts.map_taken.connect(_map.show)
 	_posts.held_by_the_piece.connect(($Interface/JourneyCaption as JourneyCaption).tell_held)
+	_posts.held_by_the_show.connect(($Interface/JourneyCaption as JourneyCaption).tell_show_holds)
 	_hold.name = "Cargo"
 	_hold.hide()
 	$Interface.add_child(_hold)
@@ -71,6 +72,7 @@ func _ready() -> void:
 	_posts.rope_pulled.connect(_carriage.hear_rope)
 	($Interface/StuckHelp as StuckHelp).nudged.connect(_on_nudged)
 	_update_title()
+	($CurtainCall as CurtainCall).playing_changed.connect(_cover)
 	($Morning as MorningScreen).again.connect(_on_another_run)
 	($Morning as MorningScreen).leave_asked.connect(_on_leave_asked.bind(($Morning as MorningScreen).tell_not_erased))
 	($Pause as PauseScreen).leave_asked.connect(_on_leave_asked.bind(($Pause as PauseScreen).tell_not_kept))
@@ -169,7 +171,7 @@ func _on_holding_changed() -> void:
 
 
 func _cover() -> void:
-	var covered := _map.visible or _departure.visible or _point_out.holding() or _hold.visible or _meal.visible
+	var covered := _map.visible or _departure.visible or _point_out.holding() or _hold.visible or _meal.visible or ($CurtainCall as CurtainCall).playing()
 	_door.visible = not covered
 	_stop.visible = not covered
 	_posts.covered = covered

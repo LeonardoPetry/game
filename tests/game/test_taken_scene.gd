@@ -94,6 +94,18 @@ func test_the_door_opens_the_arm_comes_and_the_light_goes_in_that_order() -> voi
 	assert_has(_heard, GameSounds.LANTERN_OUT)
 
 
+# Card #182: heard in the dark, and over before the light shows the empty seat.
+func test_the_pull_is_heard_in_the_dark_and_only_there() -> void:
+	_take()
+	_play_until(TakenScene.DARK + 0.05)
+	assert_does_not_have(_heard, GameSounds.PULLED, "heard with the light just gone")
+	_play_until(TakenScene.PULLED + 0.05)
+	assert_eq(_light.light_energy, 0.0)
+	assert_eq(_heard.count(GameSounds.PULLED), 1)
+	var pull: AudioStream = GameSounds.SOUNDS[GameSounds.PULLED]["takes"][0]
+	assert_lt(TakenScene.PULLED + pull.get_length(), TakenScene.LIGHT_BACK + 0.01, "it goes on over the empty seat")
+
+
 func test_the_flame_gutters_and_comes_back() -> void:
 	var lit := _light.light_energy
 	_take()
