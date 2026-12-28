@@ -19,6 +19,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	Options.path = ""
+	Options.pending = false
 	RunKeeper.path = ""
 	Options.set_volume(Options.MASTER, _volume)
 	Options.set_volume(Options.MUSIC, _music)
@@ -132,6 +133,48 @@ func test_closing_the_window_writes_what_changed() -> void:
 	(pause.find_child("MusicSlider", true, false) as HSlider).value = 0.25
 	pause.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	assert_almost_eq(float(Options.read(FILE).get("music", -1.0)), 0.25, 0.001)
+
+
+# REGRESSÃO — second review of #227: what the disk refused counted as written.
+func test_what_the_disk_refused_is_tried_again() -> void:
+	Options.path = "user://no_such_folder/options.json"
+	var pause := _pause()
+	pause.open()
+	(pause.find_child("VolumeSlider", true, false) as HSlider).value = 0.5
+	var rows := pause.find_child("Options", true, false) as OptionRows
+	rows._process(OptionRows.WRITE_AFTER)
+	assert_true(Options.pending)
+	Options.path = FILE
+	rows._process(OptionRows.WRITE_AFTER)
+	assert_false(FileAccess.file_exists(FILE), "it tries at every moment")
+	rows._process(OptionRows.TRY_AGAIN_AFTER)
+	assert_almost_eq(float(Options.read(FILE).get("volume", -1.0)), 0.5, 0.001)
+	assert_false(Options.pending)
+
+
+# REGRESSÃO — second review of #227: the key wrote and threw the error away.
+func test_the_key_of_the_whole_screen_is_tried_again_too() -> void:
+	var window := GameWindow.new()
+	add_child_autofree(window)
+	var pause := _pause()
+	Options.path = "user://no_such_folder/options.json"
+	_press(KEY_F11)
+	assert_true(Options.pending)
+	Options.path = FILE
+	(pause.find_child("Options", true, false) as OptionRows)._process(OptionRows.TRY_AGAIN_AFTER)
+	assert_eq(Options.read(FILE).get("fullscreen"), true)
+
+
+# The next scene opens with what is still to be written, not with the older file.
+func test_opening_another_screen_does_not_undo_what_was_not_written() -> void:
+	Options.path = FILE
+	_set_all(0.5, 1.0, true, false)
+	assert_eq(Options.save(), OK)
+	Options.path = "user://no_such_folder/options.json"
+	_set_all(0.75, 1.0, true, false)
+	assert_ne(Options.save(), OK)
+	Options.keep(FILE)
+	assert_almost_eq(Options.volume(Options.MASTER), 0.75, 0.001)
 
 
 # F11 and Alt+Enter, and never the Enter that presses what has the focus.

@@ -10,12 +10,15 @@
 #
 # What moves here is heard and seen at once, and written to the player's file
 # (game/ui/options.gd) a moment after the last change, or as the rows leave: a
-# slider that runs from end to end is forty changes.
+# slider that runs from end to end is forty changes. What the disk refuses, the F11
+# too (game/ui/game_window.gd), is tried again from here, which every scene has.
 # Left out on purpose: a slider for the other buses.
 class_name OptionRows
 extends GridContainer
 
 const WRITE_AFTER := 0.4
+## Seconds between two tries of what the disk refused.
+const TRY_AGAIN_AFTER := 5.0
 ## The name of the row with the focus, in the lighter tone of the talk's options:
 ## a slider has no pointing hand (game/ui/plaque_pointer.gd).
 const LIT := Color("#dab491")
@@ -30,7 +33,8 @@ var window: GameWindow:
 		if window != null:
 			window.changed.connect(refresh)
 
-var _unwritten := false
+# Seconds until what changed is written.
+var _wait := 0.0
 
 @onready var _volume: HSlider = %VolumeSlider
 @onready var _volume_value: Label = %VolumeValue
@@ -38,7 +42,6 @@ var _unwritten := false
 @onready var _music_value: Label = %MusicValue
 @onready var _tremble: Button = %TrembleButton
 @onready var _fullscreen: Button = %FullscreenButton
-@onready var _write_timer: Timer = %WriteTimer
 
 
 func _ready() -> void:
@@ -52,7 +55,15 @@ func _ready() -> void:
 	_music.value_changed.connect(_on_volume_changed.bind(Options.MUSIC))
 	_tremble.pressed.connect(_on_tremble_pressed)
 	_fullscreen.pressed.connect(_on_fullscreen_pressed)
-	_write_timer.timeout.connect(write)
+
+
+# The pause's rows go on under the game, for what the disk refused.
+func _process(delta: float) -> void:
+	if not Options.pending:
+		return
+	_wait -= delta
+	if _wait <= 0.0:
+		write()
 
 
 func _exit_tree() -> void:
@@ -79,12 +90,9 @@ func take_focus() -> void:
 
 ## Writes what changed, if anything did.
 func write() -> void:
-	if not _unwritten:
-		return
-	_unwritten = false
-	var error := Options.save()
-	if error != OK:
-		push_warning("options not written: %s" % error_string(error))
+	if Options.pending:
+		_wait = TRY_AGAIN_AFTER
+		Options.save()
 
 
 func _on_volume_changed(value: float, bus: StringName) -> void:
@@ -105,8 +113,8 @@ func _on_fullscreen_pressed() -> void:
 
 func _changed() -> void:
 	_show()
-	_unwritten = true
-	_write_timer.start(WRITE_AFTER)
+	Options.pending = true
+	_wait = WRITE_AFTER
 
 
 func _show() -> void:

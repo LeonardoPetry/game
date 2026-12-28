@@ -30,12 +30,18 @@ const MAX_BYTES := 4096
 
 ## Where the options are kept; empty while nobody asked to keep them.
 static var path := ""
+## Whether what was set is still to be written: since a change, or since the disk
+## refused it. Whoever shows the options tries again (game/ui/option_rows.gd).
+static var pending := false
+static var _warned := false
 
 
-## From here on the options are read from this file and written to it.
+## From here on the options are read from this file and written to it. What is still
+## to be written is newer than the file.
 static func keep(file: String = PATH) -> void:
 	path = file
-	load_kept()
+	if not pending:
+		load_kept()
 
 
 static func load_kept() -> void:
@@ -52,14 +58,20 @@ static func load_kept() -> void:
 ## A crash in the middle leaves the last ones or these, whole (SafeFile).
 static func save() -> Error:
 	if path == "":
+		pending = false
 		return OK
-	return SafeFile.write(path, JSON.stringify({
+	var error := SafeFile.write(path, JSON.stringify({
 		"version": VERSION,
 		"volume": volume(MASTER),
 		"music": volume(MUSIC),
 		"tremble": Nerves.trembles,
 		"fullscreen": GameWindow.fullscreen,
 	}, "\t"))
+	if error != OK and not _warned:
+		push_warning("options not written: %s" % error_string(error))
+	_warned = error != OK
+	pending = error != OK
+	return error
 
 
 ## The good values of this file, by name; empty when it is not one of ours.
