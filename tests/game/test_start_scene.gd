@@ -174,8 +174,8 @@ func test_a_run_that_ended_leaves_no_file() -> void:
 	assert_false(RunSave.exists(SAVE), "it would be offered again")
 
 
-# PassTime says nothing while nothing seen changes (docs/arquitetura.md, section 2),
-# and the run goes on all the same (review of #227).
+# REGRESSÃO — review of #227: PassTime says nothing while nothing seen changes
+# (docs/arquitetura.md, section 2), and the run goes on all the same.
 func test_the_time_that_passes_unsaid_is_written_too() -> void:
 	RunKeeper.keep(SAVE)
 	Game.start_run(SEED)
@@ -200,6 +200,7 @@ func test_a_run_standing_still_is_not_written_again() -> void:
 	assert_false(RunSave.exists(SAVE))
 
 
+# REGRESSÃO — review of #227.
 func test_what_could_not_be_written_is_tried_again_and_not_at_every_frame() -> void:
 	RunKeeper.keep("user://no_such_folder/run.save")
 	Game.start_run(SEED)
@@ -212,6 +213,7 @@ func test_what_could_not_be_written_is_tried_again_and_not_at_every_frame() -> v
 	assert_true(RunSave.exists(SAVE), "it never tried again")
 
 
+# REGRESSÃO — review of #227.
 func test_what_could_not_be_erased_is_tried_again() -> void:
 	if OS.get_name() != "Windows":
 		pending("only Windows refuses to erase a file somebody holds open")
@@ -231,8 +233,8 @@ func test_what_could_not_be_erased_is_tried_again() -> void:
 	assert_false(RunSave.exists(SAVE))
 
 
-# Nobody sees the pause under the last page, which has to say it itself; and the
-# start screen does not offer the run that ended.
+# REGRESSÃO — review of #227: nobody sees the pause under the last page, which has to
+# say it itself; and the start screen does not offer the run that ended.
 func test_the_last_page_says_the_run_could_not_be_erased() -> void:
 	if OS.get_name() != "Windows":
 		pending("only Windows refuses to erase a file somebody holds open")
@@ -270,7 +272,7 @@ func test_the_last_page_says_the_run_could_not_be_erased() -> void:
 	assert_false(RunSave.exists(SAVE))
 
 
-# The first game holds the file; the second is this one (review of #227).
+# REGRESSÃO — review of #227: the first game holds the file; the second is this one.
 func test_with_the_game_already_open_the_second_neither_plays_nor_writes() -> void:
 	if OS.get_name() != "Windows":
 		pending("only Windows refuses to erase a file somebody holds open")
@@ -298,7 +300,25 @@ func test_with_the_game_already_open_the_second_neither_plays_nor_writes() -> vo
 	assert_eq(Options.path, OPTIONS)
 
 
-# The run may have gone on in another window since this screen opened.
+# REGRESSÃO — second review of #227: the other window ended the run, and this one lost the
+# plaque that had the focus: the keyboard and the controller had nothing to press.
+func test_a_run_gone_in_the_other_window_leaves_the_focus_on_something() -> void:
+	if OS.get_name() != "Windows":
+		pending("only Windows refuses to erase a file somebody holds open")
+		return
+	_keep_a_run()
+	var other := FileAccess.open(SAVE + OneGame.BESIDE, FileAccess.WRITE)
+	var start := _start()
+	assert_eq(get_viewport().gui_get_focus_owner(), _button(start, "ContinueButton"))
+	assert_eq(RunSave.erase(SAVE), OK)
+	_button(start, "ContinueButton").pressed.emit()
+	assert_false(_button(start, "ContinueButton").visible)
+	assert_true(_label(start, "AlreadyOpen").visible)
+	assert_eq(get_viewport().gui_get_focus_owner(), _button(start, "NewButton"))
+	other.close()
+
+
+# REGRESSÃO — review of #227: the run may have gone on in another window since this screen opened.
 func test_going_on_reads_the_run_again() -> void:
 	_keep_a_run()
 	var start := _start()
@@ -308,6 +328,7 @@ func test_going_on_reads_the_run_again() -> void:
 	assert_eq(Game.rules.state.run_seed, SEED + 1)
 
 
+# REGRESSÃO — review of #227.
 func test_going_on_with_a_run_erased_since_stays_on_the_menu() -> void:
 	_keep_a_run()
 	var start := _start()
@@ -320,8 +341,8 @@ func test_going_on_with_a_run_erased_since_stays_on_the_menu() -> void:
 	assert_eq(get_viewport().gui_get_focus_owner(), _button(start, "NewButton"))
 
 
-# What waits for an answer opens with the run, over a cabin that must know it is
-# covered, or the cursor stays caught (review of #227). Whom to point at is in
+# REGRESSÃO — review of #227: what waits for an answer opens with the run, over a cabin
+# that must know it is covered, or the cursor stays caught. Whom to point at is in
 # test_point_out.gd.
 func test_a_run_kept_on_the_carriages_choice_opens_with_the_cursor_free() -> void:
 	Game.start_run(SEED)
@@ -362,6 +383,7 @@ func test_the_main_scene_opened_straight_writes_nothing_and_offers_no_way_back()
 	pause.close()
 
 
+# REGRESSÃO — review of #227: opened again, the pause left without the run and said nothing.
 func test_leaving_by_the_pause_keeps_the_run_or_says_it_could_not() -> void:
 	RunKeeper.keep(SAVE)
 	Game.start_run(SEED)
@@ -521,7 +543,8 @@ func _let_it_be_read() -> void:
 	OS.delay_msec(int(RunKeeper.GUARD_SECONDS * 1000.0) + 10)
 
 
-# Leaving takes the whole scene out of the tree within the press (review of #227).
+# REGRESSÃO — review of #227: leaving takes the whole scene out of the tree within the
+# press.
 func test_a_controller_leaves_by_the_pause_with_no_error() -> void:
 	RunKeeper.keep(SAVE)
 	Game.start_run(SEED)

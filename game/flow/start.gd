@@ -115,10 +115,11 @@ func _is_over(state: RunState) -> bool:
 
 
 func _go_on() -> void:
-	if not _look_again():
-		return
+	var ours := _look_again()
 	if _kept == null:
+		# This plaque is gone, and the focus with it.
 		_back_to_menu()
+	if not ours or _kept == null:
 		return
 	Game.take_run(_kept)
 	_open_main()
