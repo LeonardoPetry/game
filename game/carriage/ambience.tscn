@@ -3,14 +3,14 @@
 [ext_resource type="AudioStream" uid="uid://belqew8vkmaoc" path="res://assets/audio/ambience/rain.wav" id="1_rain"]
 [ext_resource type="AudioStream" uid="uid://dq4qf1pxqx637" path="res://assets/audio/ambience/creak.wav" id="2_creak"]
 [ext_resource type="AudioStream" uid="uid://bwe5d0667pavy" path="res://assets/audio/ambience/wind.wav" id="3_wind"]
+[ext_resource type="Script" path="res://game/carriage/ambience.gd" id="4_weather"]
 
 [node name="Ambience" type="Node"]
 process_mode = 3
+script = ExtResource("4_weather")
 
 [node name="Rain" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("1_rain")
-volume_db = -0.2
-autoplay = true
 bus = &"Exterior"
 
 [node name="Creak" type="AudioStreamPlayer" parent="."]
