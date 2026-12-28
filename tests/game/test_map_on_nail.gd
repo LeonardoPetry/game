@@ -36,6 +36,12 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
+# The end of a run pauses the tree (game/refuge/morning.gd), and the next file would wait
+# for ever (card #219).
+func after_each() -> void:
+	get_tree().paused = false
+
+
 func test_the_sight_takes_it_from_the_nail_and_the_same_key_hangs_it_back() -> void:
 	var nail := _cabin().get_node("MapOnNail") as MapOnNail
 	var walker := _posts().walker

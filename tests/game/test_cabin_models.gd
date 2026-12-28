@@ -30,6 +30,18 @@ const HALF := 1.2
 const BACK := 3.8
 
 var _carriage: Node3D
+var _saved_rules: RunRules
+
+
+# The cabin asks the run whether its door stands open: with none, it is shut, whatever run
+# another file left (card #219).
+func before_all() -> void:
+	_saved_rules = Game.rules
+	Game.rules = null
+
+
+func after_all() -> void:
+	Game.rules = _saved_rules
 
 
 func before_each() -> void:
