@@ -74,6 +74,8 @@ func _ready() -> void:
 	($Morning as MorningScreen).again.connect(_on_another_run)
 	($Morning as MorningScreen).leave_asked.connect(_on_leave_asked.bind(($Morning as MorningScreen).tell_not_erased))
 	($Pause as PauseScreen).leave_asked.connect(_on_leave_asked.bind(($Pause as PauseScreen).tell_not_kept))
+	($RunKeeper as RunKeeper).not_closed.connect(_on_not_closed)
+	($Pause as PauseScreen).visibility_changed.connect(_on_pause_toggled)
 	var kept := Game.rules != null
 	if not kept:
 		_start_run()
@@ -104,8 +106,9 @@ func _on_another_run() -> void:
 
 
 # With the run kept, or erased if it ended. If it could not be, the screen that asked
-# says so first, and leaves only when asked again with that written on it. Game holds the run until the start screen takes the next: the scenes
-# here still read it in this frame.
+# says so first, and leaves only when asked again with that written on it. Game holds
+# the run until the start screen takes the next: the scenes here still read it in this
+# frame.
 func _on_leave_asked(anyway: bool, tell: Callable) -> void:
 	if ($RunKeeper as RunKeeper).write() != OK and not anyway:
 		tell.call()
@@ -113,6 +116,22 @@ func _on_leave_asked(anyway: bool, tell: Callable) -> void:
 	if get_tree().current_scene == self:
 		get_tree().paused = false
 		get_tree().change_scene_to_file(START_SCENE)
+
+
+# The window's X, with the disk refusing the run: the screen that has the player says it.
+func _on_not_closed() -> void:
+	if ($Morning as MorningScreen).visible:
+		($Morning as MorningScreen).tell_not_erased()
+		return
+	var pause := $Pause as PauseScreen
+	if not pause.visible:
+		pause.open()
+	pause.tell_not_kept()
+
+
+func _on_pause_toggled() -> void:
+	if not ($Pause as PauseScreen).visible:
+		($RunKeeper as RunKeeper).play_on()
 
 
 func _notification(what: int) -> void:

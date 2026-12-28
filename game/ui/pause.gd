@@ -108,6 +108,8 @@ func close() -> void:
 func tell_not_kept() -> void:
 	_leave.text = "ui.morning.leave_anyway" if _ended() else "ui.pause.leave_anyway"
 	_told_at = Time.get_ticks_msec()
+	# For the hand to point at it: the window's X may have opened this.
+	_leave.grab_focus()
 
 
 func _on_leave_pressed() -> void:

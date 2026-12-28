@@ -6,6 +6,10 @@
 # ended has nothing to go on with, so its file is erased. What the disk refuses is
 # tried again as long as this lasts.
 #
+# A window asked to close with the run refused by the disk stays open once, for the
+# scene to say so (not_closed); asked again, it closes. That state never outlives
+# this node, so nothing can leave the game impossible to close.
+#
 # It keeps nothing until the start screen calls keep(): the tests and the capture
 # tools open game/main.tscn straight, and must not write over the run of whoever
 # runs them.
@@ -13,6 +17,9 @@
 # undo the decisions the game is about.
 class_name RunKeeper
 extends Node
+
+## The window was asked to close, and stays open because the run could not be kept.
+signal not_closed
 
 ## Seconds between two writings, and between two tries: the run is a few kilobytes,
 ## but it changes at every tick of the clock.
@@ -29,6 +36,8 @@ var _since := EVERY
 var _kept: Variant = null
 var _saw_end := false
 var _warned := false
+# When not_closed was told, in the engine's milliseconds; 0 when it has not been.
+var _told_at := 0
 
 
 static func keep(file: String = RunSave.PATH) -> void:
@@ -67,7 +76,25 @@ func _process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		write()
+		_on_close_asked()
+
+
+func _exit_tree() -> void:
+	get_tree().auto_accept_quit = true
+
+
+## The player went back to the run after being told: the next time tells again.
+func play_on() -> void:
+	_told_at = 0
+
+
+# The engine looks at auto_accept_quit right after this notification.
+func _on_close_asked() -> void:
+	var lost := write() != OK
+	get_tree().auto_accept_quit = not lost or (_told_at > 0 and was_read(_told_at))
+	if lost and _told_at == 0:
+		_told_at = Time.get_ticks_msec()
+		not_closed.emit()
 
 
 ## Writes the run as it is now, or erases the file of one that ended.

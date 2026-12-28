@@ -35,7 +35,9 @@ func before_each() -> void:
 
 func after_each() -> void:
 	get_tree().paused = false
+	get_tree().auto_accept_quit = true
 	Options.path = ""
+	Options.pending = false
 	RunKeeper.path = ""
 	OneGame.let_go()
 	InputPrompts.device = InputPrompts.Device.KEYBOARD
@@ -408,7 +410,7 @@ func test_the_second_press_of_a_double_click_does_not_leave_without_the_run() ->
 		leave.pressed.emit()
 		assert_ne(get_signal_parameters(screen[0], "leave_asked"), [true], "it left with nothing read")
 		assert_eq(leave.text, said)
-		OS.delay_msec(int(RunKeeper.GUARD_SECONDS * 1000.0) + 10)
+		_let_it_be_read()
 		leave.pressed.emit()
 		assert_signal_emitted_with_parameters(screen[0], "leave_asked", [true])
 
@@ -440,6 +442,83 @@ func test_the_pause_over_a_run_that_ended_does_not_offer_to_keep_it() -> void:
 	pause.close()
 	pause.open()
 	assert_eq(leave.text, "ui.pause.leave")
+
+
+# REGRESSÃO — second review of #227: the window's own X lost the run without a word when
+# the disk refused it.
+func test_closing_the_window_with_the_run_not_kept_says_so_once() -> void:
+	RunKeeper.keep("user://no_such_folder/run.save")
+	Game.start_run(SEED)
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var pause := main.get_node("Pause") as PauseScreen
+	var leave := pause.find_child("LeaveButton", true, false) as Button
+	_ask_to_close(main)
+	assert_false(get_tree().auto_accept_quit, "it closes with the run lost")
+	assert_true(pause.visible)
+	assert_eq(leave.text, "ui.pause.leave_anyway")
+	assert_eq(get_viewport().gui_get_focus_owner(), leave)
+	# Alt+F4 held down repeats.
+	_ask_to_close(main)
+	assert_false(get_tree().auto_accept_quit)
+	_let_it_be_read()
+	_ask_to_close(main)
+	assert_true(get_tree().auto_accept_quit, "the game cannot be closed")
+
+
+func test_going_back_to_the_game_asks_again_and_a_run_kept_closes_at_once() -> void:
+	RunKeeper.keep("user://no_such_folder/run.save")
+	Game.start_run(SEED)
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var pause := main.get_node("Pause") as PauseScreen
+	_ask_to_close(main)
+	_let_it_be_read()
+	pause.close()
+	_ask_to_close(main)
+	assert_false(get_tree().auto_accept_quit, "played on since, and lost without a word")
+	assert_true(pause.visible)
+	RunKeeper.path = SAVE
+	_ask_to_close(main)
+	assert_true(get_tree().auto_accept_quit)
+	assert_true(RunSave.exists(SAVE))
+	RunKeeper.path = "user://no_such_folder/run.save"
+	pause.close()
+	_ask_to_close(main)
+	assert_false(get_tree().auto_accept_quit)
+	main.free()
+	assert_true(get_tree().auto_accept_quit, "the start screen could not be closed")
+
+
+# The page has the screen, and the pause does not open over it.
+func test_closing_the_window_on_the_last_page_says_it_there() -> void:
+	if OS.get_name() != "Windows":
+		pending("only Windows refuses to erase a file somebody holds open")
+		return
+	_keep_a_run()
+	RunKeeper.keep(SAVE)
+	var main := (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child_autofree(main)
+	var held := FileAccess.open(SAVE, FileAccess.READ)
+	_end_the_run()
+	_ask_to_close(main)
+	assert_false(get_tree().auto_accept_quit)
+	assert_false((main.get_node("Pause") as PauseScreen).visible)
+	assert_eq((main.get_node("Morning/%LeaveButton") as Button).text, "ui.morning.leave_anyway")
+	_let_it_be_read()
+	_ask_to_close(main)
+	assert_true(get_tree().auto_accept_quit)
+	held.close()
+
+
+# As the engine does with the X and Alt+F4, but for the closing, which reads
+# auto_accept_quit right after.
+func _ask_to_close(main: Node) -> void:
+	main.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+
+
+func _let_it_be_read() -> void:
+	OS.delay_msec(int(RunKeeper.GUARD_SECONDS * 1000.0) + 10)
 
 
 # Leaving takes the whole scene out of the tree within the press (review of #227).
