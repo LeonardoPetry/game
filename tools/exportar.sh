@@ -71,10 +71,13 @@ open_game() {
 	mv "$away/saida.log" "$log" 2>/dev/null || fail "o executável não abriu (código $code)"
 	[ "$code" -ne 124 ] || fail "o executável travou: não fechou em 120 s ($*)"
 	[ "$code" -eq 0 ] || fail "o executável caiu, com o código $code ($*)"
-	# What is still loaded as it quits is Godot's own report, in the editor too.
-	if grep -vE "still in use at exit|ObjectDB instances|leaked at exit" "$log" | grep -qE "ERROR|Failed to load"; then
-		fail "o executável abriu com erros ($*)"
-	fi
+	[ -z "$(errors_in "$log")" ] || fail "o executável abriu com erros ($*)"
+}
+# What is still loaded as it quits is Godot's own report, in the editor too. Both read
+# to the end: a grep -q leaves at the first error, the other one dies writing to nobody,
+# and with pipefail a long log full of errors would pass for a clean one.
+errors_in() {
+	{ grep -E "ERROR|Failed to load" "$1" || true; } | { grep -vE "still in use at exit|ObjectDB instances|leaked at exit" || true; }
 }
 opened() { tr -d '\r' <"$log" | sed -n 's/^run open: //p'; }
 open_game
