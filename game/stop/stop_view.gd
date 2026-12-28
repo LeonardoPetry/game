@@ -30,6 +30,7 @@
 # During the Feira's siege (card #49) the painting carries the crowd
 # (game/stop/crowd.gd), and the core hides its finds: the window and the
 # periscope still look at it, and ask here which named visitor they aim at.
+# At the theater it holds the stage the show ends on (show_stage.gd, card #179).
 # Whoever climbed onto the roof unseen (card #99) shows only through the
 # periscope (game/stop/roof_figure.gd), and is asked for the same way.
 # Left out on purpose: the red accent of the painting's lanterns
@@ -116,6 +117,7 @@ var _farewell := 0.0
 
 @onready var _periscope: SeatedCamera = $Mount/Periscope
 @onready var _hook: HookView = $Mount/Hook
+@onready var _curtain: CurtainView = $Mount/Curtain
 var _roof := RoofFigure.new()
 
 
@@ -132,6 +134,7 @@ func _ready() -> void:
 	_lantern = 1.0 if _lantern_raised() else 0.0
 	_place_all()
 	_hook.serve(self)
+	_curtain.serve(self)
 
 
 func _process(delta: float) -> void:
@@ -172,6 +175,22 @@ func _turn(delta: float) -> void:
 
 func hook() -> HookView:
 	return $Mount/Hook as HookView
+
+
+## The rope of the theater's curtain, on the same winch (card #179).
+func curtain() -> CurtainView:
+	return $Mount/Curtain as CurtainView
+
+
+## The stage of the stop that ends the show, with the carriage at it or on its way, or null.
+func show_stage() -> ShowStage:
+	return _here.show_stage if _here != null else null
+
+
+## The lights of the stage as the show ends, from 1, as they burn, to 0 (card #180).
+func dim_show(share: float) -> void:
+	if _here != null and _here.show_stage != null:
+		_here.model.presence = share
 
 
 ## Whether the carriage stands still in front of a stop.
@@ -235,7 +254,11 @@ func aimed_at(camera: Camera3D, depth := NAN) -> Vector3:
 
 ## Where a camera on the mount turns to look straight at a spot.
 func angles_to(spot: Vector3) -> Vector2:
-	var at := ($Mount as Node3D).global_transform.affine_inverse() * to_painting(spot)
+	return angles_to_world(to_painting(spot))
+
+
+func angles_to_world(point: Vector3) -> Vector2:
+	var at := ($Mount as Node3D).global_transform.affine_inverse() * point
 	return Vector2(atan2(at.y, Vector2(at.x, at.z).length()), atan2(-at.x, -at.z))
 
 
@@ -309,6 +332,7 @@ static func presence_at(offset: float) -> float:
 
 func _on_moved() -> void:
 	_hook.leave()
+	_curtain.stop()
 	lower_periscope()
 	_arrive()
 
@@ -375,9 +399,9 @@ func _arrive() -> void:
 	_aim_periscope(stop.layers[0])
 
 
-# Only through the periscope, by the lantern's light (RunRules.can_call_stowaway).
+# Only through the periscope, by the lantern's light (RunRules.can_see_stowaway).
 func _show_roof() -> void:
-	_roof.show_one(Game.rules.stowaway() if periscope_up and Game.rules != null and Game.rules.can_call_stowaway() else &"")
+	_roof.show_one(Game.rules.stowaway() if periscope_up and Game.rules != null and Game.rules.can_see_stowaway() else &"")
 
 
 # The crowd stands in front of the painting while the core besieges its stop, and
@@ -493,6 +517,8 @@ class Painting:
 
 	## The stop in 3D, in the place of the painting, or null (card #184).
 	var model: StopModel
+	## Where the show ends (card #179), or null.
+	var show_stage: ShowStage
 	## How far round it is, from 0, at rest, to 1 (card #175).
 	var turned := 0.0
 	## The share of a turn it goes in a second.
@@ -529,6 +555,9 @@ class Painting:
 		if fog.in_3d and stop.model != null and ContentDB.check_stop_model(stop).is_empty():
 			model = StopModel.new(stop.model)
 			root.add_child(model)
+			if stop.ends_the_show:
+				show_stage = ShowStage.new()
+				model.first_piece().add_child(show_stage)
 			return
 		for index: int in stop.layers.size():
 			var layer := stop.layers[index]

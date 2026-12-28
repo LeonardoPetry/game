@@ -16,9 +16,17 @@ signal yanked
 
 ## Turns of the crank in all of the rope.
 const TURNS := 11.0
+## Clicks of the ratchet in all of the hook's rope.
+const TEETH := 44
+## The core hears of the noise in parcels of this many PassTime steps of its loudest,
+## and not at every frame.
+const PARCEL := 5
 ## A frame longer than this (a stall) counts as this much.
 const LONGEST_STEP := 0.1
 
+## How many of the hook's ropes long this one is: the theater's curtain takes several
+## (card #179).
+var length := 1.0
 ## How much of the rope is in, how fast the crank goes and how strained the rope is,
 ## each from 0 to 1.
 var progress := 0.0
@@ -26,8 +34,8 @@ var speed := 0.0
 var strain := 0.0
 
 
-func begin() -> void:
-	progress = 0.0
+func begin(from := 0.0) -> void:
+	progress = from
 	stop()
 
 
@@ -39,11 +47,11 @@ func stop() -> void:
 func step(delta: float, held: bool, numbers: BalanceDef) -> void:
 	var time := minf(delta, LONGEST_STEP)
 	speed = move_toward(speed, 1.0 if held else 0.0, time / (numbers.winch_speed_up_seconds if held else numbers.winch_slow_down_seconds))
-	progress = minf(progress + speed * time / numbers.winch_seconds, 1.0)
+	progress = minf(progress + speed * time / (numbers.winch_seconds * length), 1.0)
 	var loud := noise(numbers)
 	strain = clampf(strain + (loud * time / numbers.winch_strain_seconds if loud > 0.0 else -time / numbers.winch_calm_seconds), 0.0, 1.0)
 	if strain >= 1.0 and not over():
-		progress = maxf(progress - numbers.winch_yank_loss, 0.0)
+		progress = maxf(progress - numbers.winch_yank_loss / length, 0.0)
 		stop()
 		yanked.emit()
 
@@ -59,4 +67,9 @@ func noise(numbers: BalanceDef) -> float:
 
 ## How far the crank has turned, in radians: it goes back with the rope.
 func angle() -> float:
-	return progress * TURNS * TAU
+	return progress * length * TURNS * TAU
+
+
+## The whole teeth in this share of a rope with so many; with all of it in, all of them.
+static func teeth_in(share: float, all: int) -> int:
+	return all if share >= 1.0 else floori(share * all + 0.0001)

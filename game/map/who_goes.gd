@@ -7,8 +7,11 @@
 # It is here and not at the logs of the fire because interact there is the talk,
 # and whoever has no model yet is not seen there (game/refuge/fire_circle.gd).
 # The rows stay while the choices change, so the focus of a controller does too.
-# Before the last night it asks another thing (card #196): the one who does not trust
-# themselves says so in the title, and their row is whether they stay (DecideNight).
+# Before the last departure one of them may ask another thing (card #196): the one who does
+# not trust themselves says so under their name, and going away for good is one more place
+# of their row (DecideNight). In a run saved before the show (card #179) it comes before
+# the last night, with nobody going anywhere: they say it in the title, and their row is
+# only whether they stay.
 # Left out on purpose: what riding on the step risks, which the player learns on
 # the road, and what each one does there, which has no rule yet (card #129).
 class_name WhoGoes
@@ -42,6 +45,8 @@ const GUARD_SECONDS := 0.4
 
 var _buttons: Dictionary[StringName, Button] = {}
 var _opened_at := 0
+# What the one who asks says, under their row.
+var _words := Label.new()
 
 @onready var _title: Label = $List/Title
 @onready var _room: Control = $List/Room
@@ -52,6 +57,12 @@ var _opened_at := 0
 
 func _ready() -> void:
 	hide()
+	_words.name = "Asks"
+	_words.text = RunRules.ASKS_KEY
+	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_words.mouse_filter = MOUSE_FILTER_IGNORE
+	_words.add_theme_color_override(&"font_color", BAR_TONE)
+	_rows.add_child(_words)
 	_rows.minimum_size_changed.connect(_fit)
 	_scroll.get_v_scroll_bar().modulate = BAR_TONE
 	Game.state_changed.connect(_refresh)
@@ -128,10 +139,17 @@ func _refresh() -> void:
 			button.disabled = false
 			button.focus_mode = Control.FOCUS_ALL
 			continue
-		button.text = PLACE_KEYS[Game.rules.travel_place(visitor_id)]
+		var asks := Game.rules.who_asks() == visitor_id
+		if asks:
+			# Last first, or its own place would count in the row's.
+			_rows.move_child(_words, -1)
+			_rows.move_child(_words, button.get_parent().get_index() + 1)
+		var leaves := asks and Game.rules.night_choice() == DecideNight.GOES
+		button.text = NIGHT_KEYS[DecideNight.GOES] if leaves else PLACE_KEYS[Game.rules.travel_place(visitor_id)]
 		# Off with both places full: there is nowhere to send them.
-		button.disabled = next_place(visitor_id) == &""
+		button.disabled = not asks and next_place(visitor_id) == &""
 		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+	_words.visible = not night and Game.rules.who_asks() != &""
 	for place: StringName in _rooms:
 		_rooms[place].text = tr(ROOM_KEYS[place]).format({
 			"taken": Game.rules.travellers(place).size(), "room": Game.rules.room(place),
@@ -162,10 +180,12 @@ func _add_row(visitor_id: StringName) -> void:
 func _on_pressed(visitor_id: StringName) -> void:
 	if Time.get_ticks_msec() - _opened_at < GUARD_SECONDS * 1000.0:
 		return
+	var place := next_place(visitor_id) if Game.rules != null else &""
 	if Game.rules != null and Game.rules.who_asks() == visitor_id:
 		var stays := Game.rules.night_choice() == DecideNight.STAYS
-		Game.submit(DecideNight.new(visitor_id, DecideNight.GOES if stays else DecideNight.STAYS))
-		return
-	var place := next_place(visitor_id) if Game.rules != null else &""
+		# Going away comes after the last place there is room in, and staying after it.
+		if not stays or Game.rules.can_spend_last_night() or place == &"" or place == ChooseTraveller.STAYS:
+			Game.submit(DecideNight.new(visitor_id, DecideNight.GOES if stays else DecideNight.STAYS))
+			return
 	if place != &"":
 		Game.submit(ChooseTraveller.new(visitor_id, place))

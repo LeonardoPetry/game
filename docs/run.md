@@ -183,12 +183,13 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 ### Expedição 3: a virada (#175, #179)
 
 - **A máscara do carrossel só passa no escuro.** Com a lanterna acesa, em qualquer lugar da cabine, o carrossel termina a volta e para com a máscara atrás da coluna, e uma nota diz que nada ali gira na luz (a nota é **Proposta**, no código desde o card #175). No escuro ele roda, uma volta a cada 12 s, e o gancho pega a máscara quando ela passa pela frente. A música dele dura uma volta e muda de frase com a máscara na frente, então dá para mirar pelo compasso (**Proposta**, no código desde o card #182). É a única cena que contraria o que o jogo ensinou: até ali, luz e olhar protegem.
-- **O teatro:**
-  1. As peças saem do cartaz, uma por vez, e os espaços delas aparecem no palco.
-  2. O jogador veste a máscara, lê a última fala e puxa a corda, na mesma manivela do gancho (**Proposta**), de costas para a porta.
-  3. O pano desce aos poucos, e o aplauso chega mais perto.
-  4. Se o Apresentador chega antes, leva alguém, e o jogador ainda pode puxar. Sem ninguém, leva o jogador.
-- **A plateia (#191):** quem o jogador perdeu ou entregou está na primeira fila, sorrindo. Baixar o pano encerra o espetáculo para eles também. É o motivo para querer terminar, e reaproveita as silhuetas do cerco.
+- **O teatro (no código desde o card #179):**
+  1. Com as três peças, os cavalos não saem dali. O cartaz ao lado da porta entrega uma peça por vez, com um [E] para cada: vestir a máscara, ler a última fala e amarrar a corda no pano. O lugar dela no cartaz fica vazio.
+  2. **Proposta:** a máscara fica no rosto do jogador, e não no palco. Ela escurece a borda da vista ao ser vestida e outra vez na manivela, que é onde ele faz o último ato. A página fica no balcão do palco, e a corda, na lateral do pano.
+  3. O alçapão passa a abrir na corda do pano, com a mesma manivela do gancho, de costas para a porta. Soltar guarda o que desceu, e [R] levanta para ir olhar a estrada.
+  4. O aplauso chega mais perto enquanto isso. Se o Apresentador chega antes, leva alguém, e o jogador volta a puxar de onde parou. Sem ninguém, leva o jogador.
+- **O tamanho do pano (Proposta):** quatro cordas do gancho, uns 40 s em puxadas curtas. Medido em `simulation/run_curtain_simulation.gd`: sozinho, dá para vencer com ele a 60 s, e com ele a 45 s só olhando para trás uma vez na hora certa. Segurar o botão sem parar perde de qualquer distância. Com um humano a bordo, até com ele a 30 s se vence, ao preço dessa pessoa.
+- **A plateia (#191, no código desde o card #179):** quem o jogador perdeu ou entregou aparece na primeira fila quando ele veste a máscara, de frente para ele e com a máscara sorridente do teatro. O sorriso é igual para todos, então não diz a natureza de ninguém. Quando o pano cai, eles somem e as máscaras ficam no chão. É o motivo para querer terminar.
 - **Palmas aqui dentro (#191, só entra se passar num teste):** se há um impostor a bordo, alguém aplaude no ritmo do Apresentador, que vem mais rápido. O jogador está de costas: ou segue puxando, ou larga a corda e se vira.
   - **A ressalva do Leonardo (23/12):** um impostor que se revela sozinho quebraria a dedução, que é o centro do jogo.
   - **A versão a testar:** as palmas dizem que há um, nunca quem. Param quando o jogador se vira, e ninguém é apontado. Quem ele entrega sai do que viu na porta, nos rumores e na estrada, e ele pode errar.
@@ -199,14 +200,14 @@ Tudo aqui é **Proposta**, fora o que as seções acima decidem.
 
 **Decidido:** a run pode acabar em derrota no meio, antes do teatro.
 
-**Proposta** (#180): quatro finais, de até 30 s cada, em tempo real. Cada um começa por algo que o jogador fez.
+**Proposta** (#180, no código): quatro finais, de até 30 s cada, em tempo real. Cada um começa por algo que o jogador fez.
 
-1. O pano desce. O Apresentador faz a última reverência, e o aplauso para.
+1. O pano desce, e o aplauso para. O Apresentador sai diante do pano, faz a última reverência e some, a plateia some também, e a vela apaga (uns 10 s). A página conta o que foi de cada um.
 2. A carruagem come você.
 3. O Apresentador leva você.
-4. O impostor toma o seu lugar. É a verdade que `docs/lore.md` guarda em "O ciclo entre as runs".
+4. O impostor toma o seu lugar: a cabine escurece, e quando a chama volta alguém está diante do jogador com a máscara dele no rosto (uns 7 s). A página não diz quem era. É a verdade que `docs/lore.md` guarda em "O ciclo entre as runs".
 
-**Quando o final 4 acontece (Proposta, #191):** o pano desce, mas só sobrou impostor a bordo. Se ainda há um humano, o impostor leva esse humano, como na última noite de hoje, e o final é o 1.
+**Quando o final 4 acontece (Proposta, #191, no código):** o pano desce, mas só sobrou impostor a bordo. Se ainda há um humano, o impostor leva esse humano, como na última noite de hoje, e o final é o 1. Com isso, a run nova acaba no teatro, porque a última expedição não deixa peça para trás. A última noite (#50) só resta para uma run salva antes de o teatro prender a carruagem.
 
 **As cutscenes (Decidido):** entram no jogo, mas depois; não se faz nenhuma agora. **Proposta:** até lá, a única que toma a câmera é a cena já pronta do #150, só na primeira vez que o Apresentador leva alguém (#160).
 
@@ -263,10 +264,11 @@ O Leonardo e o Matheus aprovaram as três em 23/12. Cada uma acontece **no máxi
 **3. O impostor que não sabe que é um.** Ele tem medo de impostores e quer ajudar a achá-los.
 - **Na porta,** ele mostra os sinais como qualquer impostor, então a dedução continua justa. O que muda é o comportamento: ele não força a porta e não mente nos rumores.
 - **No refúgio,** ele começa a notar. "Hoje não senti o frio." / "Você me viu respirar?"
-- **Na última noite,** ele pede que você decida: "Se eu não responder amanhã, não abre." O jogador escolhe entre deixá-lo ficar e pedir que vá.
-  - **Se fica,** ele toma o lugar de alguém, como qualquer impostor, sem querer.
-  - **Se vai,** ele não leva ninguém naquela noite, e a run perde quem mais ajudava.
-- **No jogo desde o card #196.** São **Proposta**: a chance de 40% por batida de um impostor, da expedição 2 em diante (`BalanceDef.unaware_chance`); as três falas serem as mesmas para quem quer que seja; ele também não fazer maldade na estrada, vigiar tão bem quanto um humano e cair do estribo em vez de sumir calado; e a escolha aparecer ao puxar a corda em "Passar a noite". Outro impostor no refúgio continua levando alguém. A coveira e o acendedor empurram a porta segurada por temperamento, sejam o que forem, e ele também. O medo de impostores ainda não tem fala própria: a ajuda dele é dizer a verdade nos rumores, na acusação e na vigia. De manhã, quem foi mandado embora aparece como "Foi embora antes da noite", sem dizer o que era.
+- **Antes da última partida,** ele pede que você decida: "Se eu não responder amanhã, não abre." O jogador escolhe entre deixá-lo ficar e pedir que vá.
+  - **Se fica,** ele segue como os outros, e pode viajar. A bordo quando o pano desce, conta como qualquer impostor: leva um humano, ou toma o lugar do jogador se só houver impostores.
+  - **Se vai,** ele não leva ninguém, e a run perde quem mais ajudava.
+  - **Mudou no #179 (Proposta):** a pergunta era na última noite no refúgio, que a run nova não tem mais, porque acaba no teatro. Sem isso, a cena nunca aconteceria.
+- **No jogo desde o card #196.** São **Proposta**: a chance de 40% por batida de um impostor, da expedição 2 em diante (`BalanceDef.unaware_chance`); as três falas serem as mesmas para quem quer que seja; ele também não fazer maldade na estrada, vigiar tão bem quanto um humano e cair do estribo em vez de sumir calado; e a escolha aparecer ao puxar a corda para a última partida, na linha dele em "Quem vai?" (numa run salva antes do #179, em "Passar a noite"). Outro impostor no refúgio continua levando alguém. A coveira e o acendedor empurram a porta segurada por temperamento, sejam o que forem, e ele também. O medo de impostores ainda não tem fala própria: a ajuda dele é dizer a verdade nos rumores, na acusação e na vigia. De manhã, quem foi mandado embora aparece como "Foi embora antes da noite", sem dizer o que era.
 - **Por que é a mais forte (segredo dos autores):** pela lore, quem joga a run depois do final do impostor já é o impostor que tomou o lugar do jogador, e não sabe (`docs/lore.md`, "O ciclo entre as runs"). Ele é o jogador visto de fora. O jogo nunca diz isso.
 
 **A ordem:** primeiro o recusado que volta, que reusa quase tudo; depois o impostor que não sabe, que é texto e uma escolha; por último os dois juntos.
@@ -303,7 +305,6 @@ Quem é de fora precisa de um executável com uma tela mínima de começar e o v
 
 ## 10. Em aberto
 
-- **A última noite ou o final 4?** A última noite (#50) já fecha a run de hoje, e nela o impostor leva outro humano. O final 4 a substitui ou só acontece quando não sobra ninguém? A seção 7 propõe uma resposta (#180, #191)
 - **Porão em grade (#58) ou poucos espaços sem grade (#177)?**
 - **A reverência dura sem ninguém olhar?** (seção 4)
 - **O impostor pode se revelar antes do fim?** O card #151 lista "o impostor só se revela no fim" entre os Decididos que a reforma muda, mas nenhum card diz como. As palmas no teatro (seção 6) avisam que há um, sem dizer quem, e só entram se passarem num teste (#191). Até ser escolhido, vale o Decidido de hoje.

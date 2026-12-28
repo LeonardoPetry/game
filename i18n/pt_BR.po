@@ -2095,3 +2095,41 @@ msgstr "comida"
 #. Teste de descer na parada (card #216). Achado, no meio de uma frase.
 msgid "ui.trial.find.medicine"
 msgstr "remédio"
+
+#. O teatro (card #179)
+msgid "ui.use.wear_mask"
+msgstr "Vestir a máscara"
+
+msgid "ui.use.read_page"
+msgstr "Ler a última fala"
+
+msgid "ui.use.tie_rope"
+msgstr "Amarrar a corda no pano"
+
+msgid "ui.use.pull_curtain"
+msgstr "Puxar a corda do pano"
+
+msgid "ui.prompt.lower_curtain"
+msgstr "Segure para baixar o pano"
+
+msgid "ui.journey.last_line"
+msgstr "“Senhoras e senhores, acabou. Podem ir para casa.”"
+
+#. Os finais do pano (card #180)
+msgid "ui.ending.curtain"
+msgstr "O espetáculo acabou"
+
+msgid "ui.ending.curtain_alone"
+msgstr "Não sobrou ninguém para aplaudir."
+
+msgid "ui.ending.replaced"
+msgstr "Você ficou no teatro"
+
+msgid "ui.ending.replaced_line"
+msgstr "A carruagem seguiu viagem. Alguém com a sua máscara puxou a corda."
+
+msgid "ui.morning.waited"
+msgstr "Ficou esperando no refúgio"
+
+msgid "ui.journey.show_holds"
+msgstr "Os cavalos não saem do lugar. Falta o último ato do cartaz."

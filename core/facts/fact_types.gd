@@ -146,7 +146,7 @@ const PAIR_KNOCKED := &"pair_knocked"
 ## The other of the two was answered, and this one saw it from outside (card #196). Args:
 ## visitor.
 const LEFT_OUT := &"left_out"
-## What the player decided for the one who asked before the last night (card #196). The
+## What the player decided for the one who asked before the last departure (card #196). The
 ## last one counts. Args: visitor, choice (DecideNight).
 const NIGHT_DECIDED := &"night_decided"
 ## The stowaway made a noise they did not mean to (card #99): a screen shows the
@@ -185,6 +185,13 @@ const EYE_WATCHED := &"eye_watched"
 const ARM_KEPT := &"arm_kept"
 ## The item or person lost, with no indication of their nature.
 const CARRIAGE_ATE := &"carriage_ate"
+## A piece of the show went from the playbill to its place on the stage (card #179).
+## Args: stop, piece (one of RunRules.STAGE_ORDER).
+const PIECE_SET := &"piece_set"
+## Wound too hard, the curtain's rope was pulled back. Args: stop.
+const CURTAIN_YANKED := &"curtain_yanked"
+## The curtain came down to the boards: the show is over. Args: stop.
+const CURTAIN_FELL := &"curtain_fell"
 ## The run is over: its last fact, always. Args: ending, one of ENDINGS.
 const RUN_ENDED := &"run_ended"
 
@@ -192,7 +199,11 @@ const RUN_ENDED := &"run_ended"
 const STARVED := &"starved"
 const LAST_NIGHT := &"last_night"
 const PLAYER_TAKEN := &"player_taken"
-const ENDINGS: Array[StringName] = [LAST_NIGHT, PLAYER_TAKEN, STARVED]
+## The curtain fell and the show is over; and it fell with nobody but impostors aboard,
+## and one of them is the player now (docs/lore.md, "O ciclo entre as runs").
+const CURTAIN := &"curtain"
+const REPLACED := &"replaced"
+const ENDINGS: Array[StringName] = [LAST_NIGHT, PLAYER_TAKEN, STARVED, CURTAIN, REPLACED]
 
 ## The values of the lit arg: every arg of a fact is a name, never a bool.
 const LIT := &"yes"
@@ -211,7 +222,8 @@ const ALL: Array[StringName] = [
 	VISITOR_KNOCKED, PROP_OFFERED, VISITOR_FELL, VISITOR_FLED, OIL_TAKEN, LANTERN_SNUFFED, OIL_GIVEN, ITEM_GIVEN,
 	VISITOR_AT_WINDOW, SIEGE_BEGAN, VISITOR_ABANDONED, TRAVELLER_CHOSEN,
 	STOWAWAY_CLIMBED, VISITOR_COPIED, IMPOSTOR_UNAWARE, PAIR_KNOCKED, LEFT_OUT, NIGHT_DECIDED, STOWAWAY_HEARD, RINGMASTER_APPEARED, RINGMASTER_BOWED,
-	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, HUNGER_DUE, CARRIAGE_ATE, GRAFT_CHOSEN, EYE_WATCHED, ARM_KEPT, RUN_ENDED,
+	RINGMASTER_BOW_ENDED, RINGMASTER_REACHED, RINGMASTER_TOOK, LOOKOUT_ASKED, LOOKOUT_TOLD, IMPOSTOR_REVEALED, VISITOR_TAKEN, HUNGER_DUE, CARRIAGE_ATE, GRAFT_CHOSEN, EYE_WATCHED, ARM_KEPT,
+	PIECE_SET, CURTAIN_YANKED, CURTAIN_FELL, RUN_ENDED,
 ]
 
 ## The args each type carries, which the catalog checks condition filters
@@ -279,6 +291,9 @@ const ARGS: Dictionary[StringName, Array] = {
 	GRAFT_CHOSEN: ["token"],
 	EYE_WATCHED: ["crossing", "gaze"],
 	ARM_KEPT: ["stop", "find", "amount"],
+	PIECE_SET: ["stop", "piece"],
+	CURTAIN_YANKED: ["stop"],
+	CURTAIN_FELL: ["stop"],
 	RUN_ENDED: ["ending"],
 }
 

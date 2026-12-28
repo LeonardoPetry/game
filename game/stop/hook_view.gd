@@ -11,6 +11,8 @@
 #
 # It stays closed while the door or the road takes the player away, and waits
 # where it was under the map.
+# The same hatch and winch lower the theater's curtain, in a view of its own
+# (curtain_view.gd, card #179).
 # Left out on purpose: the models of the hook and the winch (hook_model.gd) and the
 # sounds (game/sound/game_sounds.gd).
 class_name HookView
@@ -42,21 +44,11 @@ const SHOULDER := Vector3(0.35, -0.5, -1.2)
 const HANG := 2.5
 ## Where what was wound in ends up, from the lens: over the winch, not into it.
 const WOUND := Vector3(0.12, 0.05, -2.3)
-const ROPE := Color(0.46, 0.36, 0.25)
 ## The drop of oil the glove takes (card #164).
 const DROP := Color(1.0, 0.86, 0.55)
-## Its width as a share of the distance from the lens, so the rope keeps its pixels
-## near and far.
-const ROPE_WIDTH := 0.0035
 ## Something alive tugs at the rope for this long, this often.
 const TUG_EVERY := 1.3
 const TUG_LASTS := 0.45
-## Clicks of the ratchet in all of the rope.
-const TEETH := 44
-## The core hears of the noise in parcels of this many PassTime steps of its loudest,
-## and not at every frame.
-const PARCEL := 5
-const ROPE_STEPS := 14
 
 ## Under the map nothing moves and the player looks from the seat.
 var covered := false:
@@ -99,7 +91,7 @@ var _answering := false
 var _awaiting_halt := false
 var _hurt := false
 var _catch: MeshInstance3D
-var _rope := ImmediateMesh.new()
+var _rope := RopeLine.new()
 var _model := HookModel.new()
 
 @onready var _lens: SeatedCamera = $Lens
@@ -108,17 +100,7 @@ var _model := HookModel.new()
 func _ready() -> void:
 	_lens.actions = AIM_ACTIONS
 	_lens.turn_speed = StopView.PERISCOPE_TURN_SPEED
-	var rope := MeshInstance3D.new()
-	rope.name = "Rope"
-	rope.mesh = _rope
-	rope.top_level = true
-	rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	rope.material_override = material
-	add_child(rope)
+	add_child(_rope)
 	_lens.add_child(_model)
 	# After the lens turns: the winch goes with it, and the rope would trail behind.
 	process_priority = 1
@@ -295,9 +277,9 @@ func _wind(delta: float) -> void:
 		return
 	_click(delta)
 	_loud += _winch.noise(numbers) * minf(delta, Winch.LONGEST_STEP) * PassTime.STEPS_PER_SECOND
-	if _loud >= PARCEL:
-		_loud -= PARCEL
-		_answer(RattleWinch.new(PARCEL))
+	if _loud >= Winch.PARCEL:
+		_loud -= Winch.PARCEL
+		_answer(RattleWinch.new(Winch.PARCEL))
 	if _winch.over():
 		_won = false
 		_answer(WindIn.new())
@@ -307,7 +289,7 @@ func _wind(delta: float) -> void:
 
 # A tooth at a time.
 func _click(delta: float) -> void:
-	_until_click -= delta * _winch.speed * TEETH / Game.content.balance().winch_seconds
+	_until_click -= delta * _winch.speed * Winch.TEETH / Game.content.balance().winch_seconds
 	if _winch.speed <= 0.0:
 		_until_click = 0.0
 	elif _until_click <= 0.0:
@@ -355,7 +337,7 @@ func _enter(next: Phase) -> void:
 
 func _put_away() -> void:
 	_drop_catch()
-	_rope.clear_surfaces()
+	_rope.clear()
 	_model.hide()
 	_enter(Phase.AWAY)
 
@@ -412,7 +394,7 @@ func _drop_catch() -> void:
 
 
 func _draw() -> void:
-	_rope.clear_surfaces()
+	_rope.clear()
 	if not is_out():
 		return
 	var eye := _lens.global_position
@@ -451,12 +433,12 @@ func _draw() -> void:
 		var elbow := shoulder.lerp(wrist, 0.45) + _lens.global_basis.x * 0.16
 		for side: int in [-1, 1]:
 			var joint := elbow + _lens.global_basis.x * side * 0.045
-			_ribbon(PackedVector3Array([shoulder, joint, wrist]), Color("995332"), eye, 3.0)
+			_rope.lay(PackedVector3Array([shoulder, joint, wrist]), Color("995332"), eye, 3.0)
 		if phase == Phase.HAUL:
 			var drop := wrist.lerp(shoulder, clampf(_clock * 2.0 / HAUL_SECONDS, 0.0, 1.0))
-			_ribbon(PackedVector3Array([drop, drop.lerp(wrist, 0.1)]), DROP, eye, 2.0)
+			_rope.lay(PackedVector3Array([drop, drop.lerp(wrist, 0.1)]), DROP, eye, 2.0)
 		hatch = wrist
-	_draw_rope(hatch, tied, slack, eye)
+	_rope.hang(hatch, tied, slack, eye)
 
 
 ## Whether something alive tugs at the rope now: the player sees it before they
@@ -470,25 +452,3 @@ func tugged() -> bool:
 func _pulled(away: float) -> Vector3:
 	var aside := _lens.global_basis.x * (0.028 + 0.006 * sin(_clock * 31.0)) if tugged() else Vector3.ZERO
 	return (aside + _lens.global_basis.y * (0.006 * _winch.strain * sin(_clock * 55.0))) * away
-
-
-func _draw_rope(from: Vector3, to: Vector3, slack: float, eye: Vector3) -> void:
-	var points := PackedVector3Array()
-	var length := from.distance_to(to)
-	for step: int in ROPE_STEPS + 1:
-		var at := step / float(ROPE_STEPS)
-		points.append(from.lerp(to, at) + Vector3.DOWN * (4.0 * at * (1.0 - at) * slack * length))
-	_ribbon(points, ROPE, eye)
-
-
-# A strip that faces the lens, as wide near as far.
-func _ribbon(points: PackedVector3Array, color: Color, eye: Vector3, width := 1.0) -> void:
-	_rope.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for index: int in points.size():
-		var along := points[mini(index + 1, points.size() - 1)] - points[maxi(index - 1, 0)]
-		var to_eye := eye - points[index]
-		var side := along.cross(to_eye).normalized() * (ROPE_WIDTH * width * 0.5 * to_eye.length())
-		for edge: Vector3 in [points[index] - side, points[index] + side]:
-			_rope.surface_set_color(color)
-			_rope.surface_add_vertex(edge)
-	_rope.surface_end()

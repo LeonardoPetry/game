@@ -277,6 +277,11 @@ var _flame_out := false
 var _clothed: Array[bool] = []
 var _lantern_in_hand := false
 var _map_up := false
+# The house at the theater (card #182), as the curtain comes down: the shares of it at
+# which a few hands are in full, and at which all of them begin.
+const HOUSE_FEW := 0.35
+const HOUSE_MANY := 0.3
+
 # How much of the next step is walked, from 0 to 1.
 var _way := FIRST_STEP
 var _hands_in := 0.0
@@ -296,6 +301,7 @@ var _held: Dictionary[StringName, AudioStreamPlayer] = {}
 @onready var _stage: Stage = _carriage.get_node("Stage")
 @onready var _view: StopView = _carriage.get_node("StopView")
 @onready var _hook: HookView = _view.hook()
+@onready var _curtain: CurtainView = _view.curtain()
 @onready var _cloths: Array[WindowCloth] = [_carriage.get_node("Cabin/WindowCloth"), _carriage.get_node("Cabin/LeftWindowCloth")]
 @onready var _wheels: AudioStreamPlayer = _loop("Wheels", WHEELS)
 @onready var _crowd: AudioStreamPlayer = _loop("Crowd", CROWD)
@@ -308,6 +314,7 @@ func _ready() -> void:
 	_carriage.connect(&"knocked", _on_knocked)
 	_hook.changed.connect(_on_hook_changed)
 	_hook.clicked.connect(_on_winch_clicked)
+	_curtain.clicked.connect(_on_winch_clicked)
 	_view.find_blew_in.connect(_on_find_blew_in)
 	_view.came_to_rest.connect(_on_came_to_rest)
 	_meet_run()
@@ -383,6 +390,7 @@ func advance(seconds: float) -> void:
 	_watch_cabin()
 	_set_loop(_wheels, WHEELS_DB, _stage.pace())
 	_besiege(seconds)
+	_lower_curtain()
 
 
 ## The player walked this many metres: each stride is a step.
@@ -420,11 +428,44 @@ func _on_fact(fact: Fact) -> void:
 		FactTypes.RUMOR_HEARD:
 			if Engine.get_process_frames() != _began_in:
 				play(PENCIL)
+		FactTypes.PIECE_SET:
+			# The mask goes on the player's own face.
+			if StringName(fact.args["piece"]) == &"mask":
+				play(CLOTH)
+			else:
+				play(PIECE_PLACED, _on_the_stage())
+		FactTypes.CURTAIN_YANKED:
+			play(CURTAIN_HAULED, _hatch.position)
+		FactTypes.CURTAIN_FELL:
+			play(CURTAIN_LANDS, _on_the_stage())
+			play(APPLAUSE_STOPS)
 		FactTypes.HOOK_HELD, FactTypes.FIND_COLLECTED:
 			play(CATCH, _hatch.position)
 		# A hook torn away goes in the same pull: one snap for the two.
 		FactTypes.HOOK_YANKED:
 			play(SNAP, _hatch.position)
+
+
+# The theater is outside as any stop.
+func _on_the_stage() -> Vector3:
+	var stage := _view.show_stage()
+	return to_local(stage.global_position).limit_length(STOP_REACH) if stage != null else Vector3.ZERO
+
+
+# The rope and the cloth go by the crank, and the house by how far down the curtain is: it
+# goes on while the player looks behind, and the last tooth cuts it.
+func _lower_curtain() -> void:
+	var speed := _curtain.speed() if Game.rules != null else 0.0
+	_hold_if_any(ROPE_RUNS, speed, lerpf(0.75, 1.0, speed))
+	_hold_if_any(CURTAIN_FALLS, speed, lerpf(0.8, 1.0, speed))
+	var down := Game.rules.curtain_share() if Game.rules != null and Game.rules.show_holds_the_carriage() else 0.0
+	_hold_if_any(APPLAUSE_FEW, smoothstep(0.0, HOUSE_FEW, down))
+	_hold_if_any(APPLAUSE_MANY, smoothstep(HOUSE_MANY, 1.0, down))
+
+
+func _hold_if_any(sound: StringName, share: float, speed := 1.0) -> void:
+	if share > 0.01 or _held.has(sound):
+		hold(sound, share if share > 0.01 else 0.0, speed)
 
 
 func _on_find_blew_in(at: Vector3) -> void:

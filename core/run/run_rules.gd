@@ -29,6 +29,10 @@ const DOOR_GAP := &"investigation.door_gap"
 const SNAG := &"snag"
 const ALIVE := &"alive"
 
+## The pieces of the show in the order they go to the stage (card #179): the mask is put
+## on, the last line read, and only then is there a rope to pull.
+const STAGE_ORDER: Array[StringName] = [&"mask", &"page", &"rope"]
+
 ## How the lantern's flame burns (card #57): what the screen asks instead of
 ## the oil (docs/arquitetura.md, section 2).
 const FLAME_FULL := &"full"
@@ -37,7 +41,7 @@ const FLAME_DYING := &"dying"
 const FLAME_OUT := &"out"
 
 ## What the impostor who does not know says at the fire (card #196), the same for
-## whoever it is: as they notice, and before the last night.
+## whoever it is: as they notice, and before the last departure.
 const NOTICES_KEYS: Array[String] = ["line.unaware.cold", "line.unaware.breath"]
 const ASKS_KEY := "line.unaware.asks"
 ## What each of the two who knock together says of the other (card #196), before the mania.
@@ -130,6 +134,11 @@ func _init(content: ContentDB, run_state: RunState) -> void:
 	# The one beside is never alone at the door: the other may be gone from the catalog.
 	if visitor_at_door() == &"" and visitor_beside() != &"":
 		state.visitors[visitor_beside()].place = VisitorInstance.OUTSIDE
+	# Saved with another number of teeth: down for good only by the last one, which has to
+	# be won here, or the winch would find nothing more to wind and the run no end.
+	if _content.balance() != null and state.curtain > 0:
+		var teeth := _content.balance().curtain_teeth
+		state.curtain = teeth if curtain_fell() else mini(state.curtain, teeth - 1)
 	# Saved with one the catalog no longer has.
 	if lookout() != &"" and not travellers(VisitorInstance.INSIDE).has(lookout()):
 		_dismiss_lookout()
@@ -304,6 +313,10 @@ func submit(command: Command) -> bool:
 		applied = _turn_to((command as TurnTo).visitor_id)
 	elif command is DecideNight:
 		applied = _decide_night((command as DecideNight).visitor_id, (command as DecideNight).choice)
+	elif command is SetPiece:
+		applied = _set_piece((command as SetPiece).piece)
+	elif command is LowerCurtain:
+		applied = _lower_curtain((command as LowerCurtain).teeth)
 	elif command is SpendLastNight:
 		applied = _spend_last_night()
 	else:
@@ -315,8 +328,9 @@ func submit(command: Command) -> bool:
 	# player perceives changes: a lightning does (card #90), and so does a sigh,
 	# a new mood, a visitor the time sent away (card #91), a knock (card #94) or
 	# a flame that burned lower (card #92).
-	# The winch's noise comes as often, and only his claps tell of it (card #214).
-	if applied and (_perceived or not (command is PassTime or command is RattleWinch)):
+	# The winch's noise comes as often, and only his claps tell of it (card #214); so do
+	# the teeth of the curtain, which its view follows by itself (card #179).
+	if applied and (_perceived or not (command is PassTime or command is RattleWinch or command is LowerCurtain)):
 		state_changed.emit()
 	return applied
 
@@ -404,14 +418,19 @@ func travellers(place: StringName) -> Array[StringName]:
 ## went in at the door, inside or on the step, and was not lost since. Away
 ## from the refuge, nobody: the fire is the refuge's.
 func at_fire() -> Array[StringName]:
-	var sitting: Array[StringName] = []
 	if state.region != &"":
-		return sitting
+		return []
+	return _taken_in()
+
+
+# Everyone who went in at the door and was not lost since, wherever the carriage is.
+func _taken_in() -> Array[StringName]:
+	var ids: Array[StringName] = []
 	for def: VisitorDef in _content.visitors():
 		var visitor: VisitorInstance = state.visitors.get(def.id)
 		if visitor != null and (visitor.place == VisitorInstance.INSIDE or visitor.place == VisitorInstance.ON_STEP):
-			sitting.append(def.id)
-	return sitting
+			ids.append(def.id)
+	return ids
 
 
 ## What one at the fogueira tells of somebody who may still knock (card #130;
@@ -452,29 +471,34 @@ func fire_rumor(teller: StringName) -> String:
 
 ## What one at the fogueira says when talked to, in order, as translation keys. The one who
 ## does not know they are an impostor (card #196) begins to notice, and before the last
-## night asks the player to decide (who_asks): docs/run.md, section 8.
+## departure asks the player to decide (who_asks): docs/run.md, section 8.
 func fire_lines(visitor_id: StringName) -> Array[String]:
 	var lines: Array[String] = []
 	var def := _content.visitor(visitor_id)
 	if def == null or not at_fire().has(visitor_id):
 		return lines
 	if _is_unaware(visitor_id):
-		if can_spend_last_night():
+		if _last_chance_to_ask():
 			lines.append(ASKS_KEY)
 		lines.append_array(NOTICES_KEYS)
 	lines.append_array(def.fire_lines)
 	return lines
 
 
-## Who asks, before the last night, that the player decide whether they stay (card #196);
-## &"" with nobody to ask.
+## Who asks, before the last departure, that the player decide whether they stay (card
+## #196); &"" with nobody to ask. A run ends at the theater (card #179), with no night at
+## the refuge after it: only one saved before the show still asks before the last night.
 func who_asks() -> StringName:
-	if not can_spend_last_night():
+	if not _last_chance_to_ask():
 		return &""
 	for id: StringName in at_fire():
 		if _is_unaware(id):
 			return id
 	return &""
+
+
+func _last_chance_to_ask() -> bool:
+	return can_spend_last_night() or (can_set_out() and expeditions_left() == 1)
 
 
 ## What was decided for who asks: DecideNight.STAYS until the player says otherwise.
@@ -511,6 +535,8 @@ func can_choose_traveller(visitor_id: StringName, place: StringName) -> bool:
 		return false
 	if place == ChooseTraveller.STAYS:
 		return true
+	if who_asks() == visitor_id and night_choice() == DecideNight.GOES:
+		return false
 	return (place == VisitorInstance.INSIDE or place == VisitorInstance.ON_STEP) and has_room(place)
 
 
@@ -555,7 +581,8 @@ func ending() -> StringName:
 	return StringName(state.facts.last().args["ending"]) if run_ended() else &""
 
 
-## What the morning after the last night shows (card #50), or [] before it: for
+## What the morning after the last night shows (card #50), and the page after the curtain
+## (card #180), or [] with any other ending and before one: for
 ## each one the carriage took in, [id, fate], where the fate is the type of the
 ## fact that took them, or &"" for one still at the fire. First the impostors who
 ## were at the fire, each followed by whom they took; then who stayed; then who
@@ -564,8 +591,11 @@ func ending() -> StringName:
 ## slept at the refuge: whether one turned away was human stays unknown.
 func morning() -> Array[Array]:
 	var fates: Array[Array] = []
-	if ending() != FactTypes.LAST_NIGHT:
+	if not ending() in [FactTypes.LAST_NIGHT, FactTypes.CURTAIN]:
 		return fates
+	# After the curtain (card #180), who was left at the refuge is told apart, with nothing
+	# said of what they are: nobody was there to see.
+	var aboard := within_his_reach()
 	var lost: Array[Array] = []
 	for fact: Fact in state.facts.entries():
 		if fact.type == FactTypes.IMPOSTOR_REVEALED or fact.type == FactTypes.VISITOR_TAKEN:
@@ -574,8 +604,8 @@ func morning() -> Array[Array]:
 			lost.append([StringName(fact.args["visitor"]), fact.type])
 		elif fact.type in [FactTypes.VISITOR_FELL, FactTypes.VISITOR_FLED, FactTypes.RINGMASTER_TOOK]:
 			lost.append([StringName(fact.args["visitor"]), fact.type])
-	for id: StringName in at_fire():
-		fates.append([id, &""])
+	for id: StringName in _taken_in():
+		fates.append([id, &"" if ending() == FactTypes.LAST_NIGHT or aboard.has(id) else FactTypes.TRAVELLER_CHOSEN])
 	# Sent off before the night (card #196), with nothing said of what they were.
 	if night_choice() == DecideNight.GOES:
 		fates.append([StringName(_night_decided().args["visitor"]), FactTypes.NIGHT_DECIDED])
@@ -1196,7 +1226,8 @@ func _far_end(road: RoadDef) -> StringName:
 		return &""
 	if not map.forward_only:
 		return road.to.id if road.from.id == state.map_node else road.from.id if road.to.id == state.map_node else &""
-	if road.from.id != state.map_node or _left_in_this_trip(state.map_node) or piece_holds_the_carriage():
+	if road.from.id != state.map_node or _left_in_this_trip(state.map_node) \
+			or piece_holds_the_carriage() or show_holds_the_carriage():
 		return &""
 	return road.to.id
 
@@ -1417,8 +1448,15 @@ func stowaway() -> StringName:
 
 ## Whether the player can call the stowaway to the door now: from where they see
 ## them, the periscope with the lantern burning, with nobody at the door. The
-## siege's crowd is the only way to the door while it lasts (card #49).
+## siege's crowd is the only way to the door while it lasts (card #49), and with the mask
+## on the show is all there is (card #179).
 func can_call_stowaway() -> bool:
+	return can_see_stowaway() and not is_piece_set(STAGE_ORDER[0])
+
+
+## Whether the periscope shows whoever hides on the roof. With the show on (card #179)
+## nobody is called down any more, but they are still there, and still heard.
+func can_see_stowaway() -> bool:
 	return stowaway() != &"" and state.post == RunState.POST_PERISCOPE and can_search_stop() and lantern_burns()
 
 
@@ -1579,6 +1617,65 @@ func show_complete() -> bool:
 	return has_show_piece(&"page") and has_show_piece(&"rope") and has_show_piece(&"mask")
 
 
+## Whether the carriage halted where the show ends, with all its pieces (card #179): the
+## road on stays shut, for there is nothing left to do but to lower the curtain. Not in a
+## siege, which hides the stage until the carriage leaves: only a run saved on the maps
+## before card #167 may have one here.
+func show_holds_the_carriage() -> bool:
+	var stop := _stop_here()
+	return stop != null and stop.ends_the_show and show_complete() and not siege_active() and not run_ended()
+
+
+## Whether this piece went from the playbill to the stage.
+func is_piece_set(piece: StringName) -> bool:
+	return state.facts.count(FactTypes.PIECE_SET, {"piece": piece}) > 0
+
+
+## The next piece to go to the stage, or &"" when it is not the time for any: nobody may
+## be at the door, nor anything on the hook's rope.
+func piece_to_set() -> StringName:
+	if not show_holds_the_carriage() or not can_search_stop() or ringmaster_waits():
+		return &""
+	for piece: StringName in STAGE_ORDER:
+		if not is_piece_set(piece):
+			return piece
+	return &""
+
+
+## Whether the rope on the winch is the curtain's: every piece is on the stage.
+func can_lower_curtain() -> bool:
+	return show_holds_the_carriage() and is_piece_set(STAGE_ORDER[-1]) and can_search_stop() and not ringmaster_waits() \
+			and _content.balance() != null
+
+
+# What works the curtain's rope is done at the hatch, with the back to the door: to look at
+# the road is to let go of it.
+func _winds_curtain() -> bool:
+	return state.post == RunState.POST_HATCH and can_lower_curtain()
+
+
+## Whether the run ended by the curtain, whoever was aboard.
+func curtain_fell() -> bool:
+	return ending() == FactTypes.CURTAIN or ending() == FactTypes.REPLACED
+
+
+## How far down the curtain is, from 0 to 1.
+func curtain_share() -> float:
+	var balance := _content.balance()
+	return clampf(state.curtain / float(balance.curtain_teeth), 0.0, 1.0) if balance != null else 0.0
+
+
+## Who sits in the theater's first row (card #191), in the order they came to it: whoever
+## the player let in or up and then lost, to the road, to the Apresentador or to the
+## carriage. With nothing said of what each was.
+func audience() -> Array[StringName]:
+	var seated: Array[StringName] = []
+	for fact: Fact in state.facts.entries():
+		if fact.type in [FactTypes.VISITOR_FELL, FactTypes.VISITOR_FLED, FactTypes.RINGMASTER_TOOK, FactTypes.CARRIAGE_ATE] and fact.args["visitor"] != "":
+			seated.append(StringName(fact.args["visitor"]))
+	return seated
+
+
 ## The finds the player can throw the hook at now, in id order, once they have
 ## searched the stop in this visit or a lightning lit it: what those showed and
 ## what lies in plain sight, since the player sees it under the hook. What turns
@@ -1623,7 +1720,8 @@ func _pieces_left_here() -> Array[StringName]:
 
 
 func can_throw_hook() -> bool:
-	return can_search_stop() and has_hook() and not finds_to_hook().is_empty()
+	# With the mask on nobody comes to the door any more, not even by the rope (_follow_rope).
+	return can_search_stop() and not is_piece_set(STAGE_ORDER[0]) and has_hook() and not finds_to_hook().is_empty()
 
 
 ## The chance of something alive on the rope of the next catch at this stop: every
@@ -2261,6 +2359,9 @@ func _decide_night(visitor_id: StringName, choice: StringName) -> bool:
 	if visitor_id == &"" or who_asks() != visitor_id or choice == night_choice() \
 			or not [DecideNight.STAYS, DecideNight.GOES].has(choice):
 		return false
+	# Whoever goes away takes no seat.
+	if choice == DecideNight.GOES:
+		_choose_traveller(visitor_id, ChooseTraveller.STAYS)
 	_record(FactTypes.NIGHT_DECIDED, {"visitor": visitor_id, "choice": choice})
 	return true
 
@@ -2271,13 +2372,24 @@ func _decide_night(visitor_id: StringName, choice: StringName) -> bool:
 func _spend_last_night() -> bool:
 	if not can_spend_last_night():
 		return false
-	var asked := who_asks()
-	if asked != &"" and night_choice() == DecideNight.GOES:
-		state.visitors[asked].place = VisitorInstance.LOST
+	_send_off_who_asked()
 	var humans: Array[StringName] = []
 	var impostors: Array[StringName] = []
 	for id: StringName in at_fire():
 		(impostors if state.visitors[id].nature == VisitorInstance.IMPOSTOR else humans).append(id)
+	_impostors_take(impostors, humans)
+	_end_run(FactTypes.LAST_NIGHT)
+	return true
+
+
+func _send_off_who_asked() -> void:
+	var asked := who_asks()
+	if asked != &"" and night_choice() == DecideNight.GOES:
+		state.visitors[asked].place = VisitorInstance.LOST
+
+
+# Each impostor shows and goes, taking one of the humans left, drawn.
+func _impostors_take(impostors: Array[StringName], humans: Array[StringName]) -> void:
 	var rng := state.rngs.get_rng(RunRngs.NIGHT)
 	for id: StringName in impostors:
 		state.visitors[id].place = VisitorInstance.LOST
@@ -2288,8 +2400,6 @@ func _spend_last_night() -> bool:
 		humans.erase(taken)
 		state.visitors[taken].place = VisitorInstance.LOST
 		_record(FactTypes.VISITOR_TAKEN, {"visitor": taken, "by": id})
-	_end_run(FactTypes.LAST_NIGHT)
-	return true
 
 
 # The only place a run ends, whatever ended it.
@@ -2303,6 +2413,7 @@ func _enter_region(region_id: StringName) -> bool:
 	var map := _map_of(region_id)
 	if not can_set_out() or map == null or map.entry == null:
 		return false
+	_send_off_who_asked()
 	_draw_world(region_id)
 	_leave_with_lantern()
 	state.region = region_id
@@ -2924,9 +3035,9 @@ func _wind_in() -> bool:
 # the hook unless the hook goes or someone comes along the rope.
 func _yank_rope() -> bool:
 	var hold := _hold()
-	if hold == null:
-		return false
 	var balance := _content.balance()
+	if hold == null:
+		return _yank_curtain(balance)
 	var stop := StringName(hold.args["stop"])
 	_record(FactTypes.HOOK_YANKED, {"stop": stop, "find": StringName(hold.args["find"])})
 	_heard_by_him(_steps(balance.winch_yank_seconds))
@@ -2943,8 +3054,58 @@ func _yank_rope() -> bool:
 	return true
 
 
+# Nothing alive is on the curtain's rope, so it costs only what was won and the noise.
+func _yank_curtain(balance: BalanceDef) -> bool:
+	if not _winds_curtain():
+		return false
+	state.curtain = maxi(0, state.curtain - balance.curtain_yank_teeth)
+	_record(FactTypes.CURTAIN_YANKED, {"stop": current_stop()})
+	_heard_by_him(_steps(balance.winch_yank_seconds))
+	return true
+
+
+# From here on the show has the carriage: whoever was on the way to the door finds it
+# taken, and nothing else begins.
+func _set_piece(piece: StringName) -> bool:
+	if piece == &"" or piece != piece_to_set():
+		return false
+	state.next_knock = RunState.NO_KNOCK
+	_forget_ignored()
+	_record(FactTypes.PIECE_SET, {"stop": current_stop(), "piece": piece})
+	return true
+
+
+# The last tooth ends the run in this very command. So in a tie with the Apresentador the
+# player wins if the winch got there first: he arrives only with the time, in a command of
+# its own, and once he waits this one is refused (submit).
+func _lower_curtain(teeth: int) -> bool:
+	if teeth <= 0 or not _winds_curtain():
+		return false
+	var whole := _content.balance().curtain_teeth
+	state.curtain = mini(state.curtain + teeth, whole)
+	if state.curtain >= whole:
+		_record(FactTypes.CURTAIN_FELL, {"stop": current_stop()})
+		_end_run(FactTypes.CURTAIN if _curtain_spares_the_player() else FactTypes.REPLACED)
+	return true
+
+
+# The curtain fell on whoever rides the carriage. Each impostor takes a human, as on the
+# last night; with none aboard to take from the start, it is the player.
+func _curtain_spares_the_player() -> bool:
+	var impostors: Array[StringName] = []
+	var humans: Array[StringName] = []
+	for id: StringName in within_his_reach():
+		(impostors if state.visitors[id].nature == VisitorInstance.IMPOSTOR else humans).append(id)
+	var spared := impostors.is_empty() or not humans.is_empty()
+	_impostors_take(impostors, humans)
+	# Whoever goes keeps no watch: a run saved like that would not open again.
+	if lookout() != &"" and state.visitors[lookout()].place != VisitorInstance.INSIDE:
+		_dismiss_lookout()
+	return spared
+
+
 func _rattle_winch(steps: int) -> bool:
-	if steps <= 0 or _hold() == null:
+	if steps <= 0 or (_hold() == null and not _winds_curtain()):
 		return false
 	_heard_by_him(roundi(steps * _content.balance().winch_haste))
 	return true
@@ -3370,7 +3531,7 @@ func ringmaster_proximity() -> float:
 ## the player's fear (card #187) and the pursuit's music (card #185).
 func ringmaster_nearness() -> float:
 	var start := _pursuit_start()
-	if not state.pursuit.is_behind() or start <= 0 or siege_active():
+	if not state.pursuit.is_behind() or start <= 0 or siege_active() or run_ended():
 		return -1.0
 	return clampf(1.0 - state.pursuit.distance / float(start), 0.0, 1.0)
 
@@ -3378,7 +3539,7 @@ func ringmaster_nearness() -> float:
 ## How far behind the carriage he is, in the seconds he takes to reach it, while he
 ## walks or bows: where the road shows him. Negative while he is not to be seen.
 func ringmaster_seconds() -> float:
-	if not state.pursuit.is_behind() or siege_active():
+	if not state.pursuit.is_behind() or siege_active() or run_ended():
 		return -1.0
 	return state.pursuit.distance / float(PassTime.STEPS_PER_SECOND)
 

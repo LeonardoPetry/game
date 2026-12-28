@@ -24,6 +24,8 @@
 # for a caption already on, and gives way for good to a knock, the capture and the
 # other dangers that silence an aside: told after them it would be old. Setting off,
 # the map and the paper silence an aside, and not this.
+# Since card #179 it carries the last line of the show, as the player reads it aloud at the
+# theater.
 # Left out on purpose: an impostor who lets go (visitor_fled) shows nothing,
 # since noticing the silence is the clue, and the sound itself
 # (game/sound/game_sounds.gd); the caption stays for who plays without sound.
@@ -34,6 +36,8 @@ const SCREAM_KEY := "ui.journey.scream"
 const TAKEN_KEY := "ui.journey.taken"
 const SIEGE_KEY := "ui.journey.siege"
 const PAPER_KEY := "ui.journey.paper"
+const SHOW_HOLDS_KEY := "ui.journey.show_holds"
+const LAST_LINE_KEY := "ui.journey.last_line"
 const HELD_KEY := "ui.map.piece_holds"
 const ARM_LEFT_KEY := "ui.journey.arm_left"
 const ARM_RIGHT_KEY := "ui.journey.arm_right"
@@ -207,6 +211,9 @@ func _on_fact(fact: Fact) -> void:
 		var rider := Game.content.visitor(StringName(fact.args["visitor"])) if Game.content != null else null
 		if rider != null:
 			_tell_of_the_road(rider, _words_of(rider, StringName(fact.args.get("sight", ""))), Game.rules)
+	if fact.type == FactTypes.PIECE_SET and StringName(fact.args["piece"]) == &"page":
+		_stop_chatter()
+		_show(LAST_LINE_KEY)
 	if fact.type == FactTypes.VISITOR_FELL:
 		_show(SCREAM_KEY)
 	elif fact.type == FactTypes.SIEGE_BEGAN:
@@ -222,10 +229,19 @@ func _on_fact(fact: Fact) -> void:
 ## A piece of the show still to be taken here holds the carriage (card #170).
 ## Pulled again and again, the rope says it once.
 func tell_held() -> void:
-	if (visible and text == HELD_KEY) or _waiting.has(HELD_KEY):
+	_say_once(HELD_KEY)
+
+
+## With the three pieces at the theater the show holds it (card #179).
+func tell_show_holds() -> void:
+	_say_once(SHOW_HOLDS_KEY)
+
+
+func _say_once(key: String) -> void:
+	if (visible and text == key) or _waiting.has(key):
 		return
 	_stop_chatter()
-	_show(HELD_KEY)
+	_show(key)
 
 
 ## Something comes in by the left window, or the right (card #201).

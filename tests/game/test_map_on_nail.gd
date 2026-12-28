@@ -74,17 +74,20 @@ func test_time_goes_on_while_it_is_read() -> void:
 	assert_gt(Game.rules.state.time_of_day, before)
 
 
-# Three expeditions and the last night, all by the ropes, with the map never taken.
+# Three expeditions and the curtain, by the ropes, the playbill and the hatch, with the map
+# never taken: with the three pieces the theater is as far as the carriage goes (card #179).
 func test_a_run_ends_without_the_map() -> void:
 	_map().visibility_changed.connect(func() -> void: assert_false(_map().visible, "the map came up"))
 	var pulls := 0
-	while not Game.rules.can_spend_last_night() and pulls < 60:
+	while not Game.rules.show_holds_the_carriage() and pulls < 60:
 		pulls += 1
 		_pay_the_hunger()
 		if Game.rules.can_graft():
 			Game.submit(ChooseGraft.new(ChooseGraft.OPTIONS[0]))
 		_let_everyone_go()
 		_take_the_pieces()
+		if Game.rules.show_holds_the_carriage():
+			break
 		var rope := _rope(pulls % 2 == 0)
 		assert_true(_posts().can_use(rope), "pull %d: the rope is dead at %s" % [pulls, Game.rules.carriage_node()])
 		assert_ne(_posts().verb_of(rope), "")
@@ -93,7 +96,26 @@ func test_a_run_ends_without_the_map() -> void:
 		if Game.rules.on_road():
 			Ride.arrive(Game)
 			Game.rules.state.pursuit = Pursuit.new()
-	assert_true(Game.rules.can_spend_last_night(), "stuck after %d pulls" % pulls)
+	assert_true(Game.rules.show_holds_the_carriage(), "stuck after %d pulls" % pulls)
+	assert_eq(Game.rules.expeditions_left(), 0, "the last expedition")
+	_let_everyone_go()
+	var bill := _cabin().get_node("Playbill/Pick") as Area3D
+	for piece: StringName in RunRules.STAGE_ORDER:
+		assert_true(_posts().use(bill), "%s" % piece)
+	assert_true(_posts().enter(RunState.POST_HATCH))
+	Game.submit(LowerCurtain.new(Game.content.balance().curtain_teeth))
+	assert_true(Game.rules.run_ended())
+
+
+# Only a run saved before the theater held the carriage comes back without its pieces: the
+# rope still ends it.
+func test_the_rope_asks_for_the_last_night_of_an_old_run() -> void:
+	for trip: int in Game.rules.expeditions_left():
+		Game.rules.state.facts.record(FactTypes.REGION_ENTERED, 1, {"region": FEIRA})
+		Game.rules.state.facts.record(FactTypes.CARRIAGE_ATE, 1, {"expedition": str(trip + 1), "find": "find.food", "visitor": ""})
+		Game.rules.state.facts.record(FactTypes.REFUGE_RETURNED, 1)
+	assert_true(Game.rules.can_spend_last_night())
+	_rest_the_ropes()
 	assert_eq(_posts().verb_of(_rope(true)), "ui.map.last_night")
 	_posts().use(_rope(true))
 	assert_true(_posts().covered, "the cabin still answers under the question")
