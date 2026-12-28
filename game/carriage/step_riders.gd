@@ -138,6 +138,11 @@ func figure_of(visitor_id: StringName) -> Node3D:
 	return _figures.get(visitor_id)
 
 
+## Whether anyone is there to be seen on the step, one just lost too.
+func anyone() -> bool:
+	return not (_figures.is_empty() and _lost.is_empty())
+
+
 # The fact comes before its state_changed.
 func _on_fact(fact: Fact) -> void:
 	if fact.type == FactTypes.VISITOR_CLIMBED:

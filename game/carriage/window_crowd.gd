@@ -54,7 +54,12 @@ const AHEAD := Vector2(0.14, 0.2)
 const EYES_SHARE := 0.92
 const SWAY_RATE := 0.9
 
+## Who rides on the step, where one of these would stand.
+@export var riders: StepRiders
+
 var _time := 0.0
+# Someone was on the step in this siege: the place by it stays empty.
+var _step_taken := false
 
 
 func _ready() -> void:
@@ -79,10 +84,13 @@ func _refresh() -> void:
 	var besieged := Game.rules != null and Game.rules.siege_active()
 	if besieged and not visible:
 		_fill()
+		_step_taken = false
 	visible = besieged
 	var by_the_step := get_node_or_null("Right%d" % ON_THE_STEP) as Node3D
 	if by_the_step != null and besieged:
-		by_the_step.visible = Game.rules.travellers(VisitorInstance.ON_STEP).is_empty()
+		# One the road has just lost may still be there, in sight.
+		_step_taken = _step_taken or not Game.rules.travellers(VisitorInstance.ON_STEP).is_empty() or (riders != null and riders.anyone())
+		by_the_step.visible = not _step_taken
 
 
 # Anew at each siege: who is in the crowd, whose bodies these avoid, changes.

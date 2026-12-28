@@ -128,6 +128,30 @@ func test_the_shape_of_who_is_called_goes_once_nobody_looks() -> void:
 	assert_does_not_have(_pressing(), id, "at the door and at the glass")
 
 
+# REGRESSÃO — review of #229: a road loses one as the carriage comes to the siege, and they
+# are still in sight on the step: the shape by it came up inside them.
+func test_nobody_presses_where_one_just_lost_is_still_in_sight() -> void:
+	var riders := StepRiders.new()
+	add_child_autofree(riders)
+	_new_crowd(riders)
+	assert_true(Game.submit(EnterRegion.new(REGION)))
+	Game.rules.state.visitors[RIDER].place = VisitorInstance.ON_STEP
+	Game.rules.state.facts.record(FactTypes.VISITOR_CLIMBED, 1, {"visitor": RIDER})
+	Game.state_changed.emit()
+	var camera := Camera3D.new()
+	add_child_autofree(camera)
+	camera.look_at_from_position(StepRiders.FACING, StepRiders.FEET[0] + Vector3.UP)
+	camera.make_current()
+	Game.rules.state.visitors[RIDER].place = VisitorInstance.LOST
+	Game.state_changed.emit()
+	assert_eq(riders.shown(), [] as Array[StringName])
+	var figure := riders.find_child("visitor_mother", true, false) as Node3D
+	assert_false(figure.is_queued_for_deletion(), "gone in sight")
+	_besiege(false)
+	var by_the_step := _crowd.get_node_or_null("Right%d" % WindowCrowd.ON_THE_STEP) as Node3D
+	assert_true(by_the_step == null or not by_the_step.visible, "two people in one place")
+
+
 # The dark ones on the left ride in with the crowd, and are nobody to call.
 func test_nobody_on_the_left_is_called() -> void:
 	var stop := Game.content.stop(SIEGED)
