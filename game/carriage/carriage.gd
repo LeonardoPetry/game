@@ -420,6 +420,7 @@ func _ready() -> void:
 	var mouth := HungryMouth.new()
 	mouth.boards = $Cabin/Floor as MeshInstance3D
 	mouth.walker = $Walker as CabinWalker
+	mouth.opened.connect(func() -> void: _sounds.play(GameSounds.FLOOR_OPENS, HungryMouth.AT))
 	$Cabin.add_child(mouth)
 	first_light = FirstLight.new(self, _lantern, $Cabin/Playbill)
 	add_child(first_light)

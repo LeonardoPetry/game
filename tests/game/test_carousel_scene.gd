@@ -89,6 +89,40 @@ func test_it_creaks_and_carries_its_lights_only_as_it_turns() -> void:
 	assert_false(creak.playing, "it creaks standing")
 
 
+# Card #182: the tune is what times the hook in the dark, so it is one turn long and
+# begins where the ring is.
+func test_the_music_is_one_turn_long_and_goes_with_it() -> void:
+	assert_almost_eq(CarouselMusic.ORGAN.get_length() * PassTime.STEPS_PER_SECOND, float(Game.rules.turn_length()), 0.01)
+	var music := _view.find_child("Organ", true, false) as CarouselMusic
+	_turn_for(1.0)
+	assert_false(music.playing, "it plays in the light")
+	Game.submit(PutOutLantern.new())
+	_turn_for(1.5)
+	assert_true(music.playing)
+	assert_almost_eq(music.pitch_scale, 1.0, CarouselMusic.BEND + 0.001)
+	_turn_for(_half_turn())
+	assert_almost_eq(music.pitch_scale, 1.0, CarouselMusic.BEND + 0.001, "it does not hold its pace")
+
+
+func test_with_the_light_the_music_ends_the_turn_dies_with_it_and_the_ring_is_heard_to_stop() -> void:
+	var heard: Array[StringName] = []
+	(_main.get_node("WorldView/World/Carriage/Sounds") as GameSounds).played.connect(func(sound: StringName) -> void: heard.append(sound))
+	var music := _view.find_child("Organ", true, false) as CarouselMusic
+	Game.submit(PutOutLantern.new())
+	_turn_for(_half_turn())
+	Game.submit(LightLantern.new())
+	_turn_for(1.0)
+	assert_true(music.playing, "it stops before the ring")
+	assert_does_not_have(heard, GameSounds.CAROUSEL_STOPS)
+	var slowed := false
+	for step: int in 90:
+		_turn_for(0.1)
+		slowed = slowed or (music.playing and music.pitch_scale < 0.6)
+	assert_true(slowed, "it was cut at full speed")
+	assert_false(music.playing)
+	assert_eq(heard.count(GameSounds.CAROUSEL_STOPS), 1)
+
+
 # What lay fallen on the ground does not go round with the rest.
 func test_the_fallen_horse_stays_where_it_lies() -> void:
 	var fallen := _view.find_child("tripo_horse_pale_9", true, false) as Node3D

@@ -1,6 +1,6 @@
-# Pipeline de som (cards #38, #46, #111, #138, #149 e #186)
+# Pipeline de som (cards #38, #46, #111, #138, #149, #182 e #186)
 
-Tem cinco trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138), as frases de música (`phrase`, card #186), as vozes dos visitantes (`voice`, card #149) e as sílabas gravadas (`syllables` e `murmur`, cards #46 e #111, fora do jogo desde o #149).
+Tem sete trabalhos: o ambiente em loop (`loop`, card #38), os sons que tocam uma vez (`clip`, card #138), as frases de música (`phrase`, card #186), os sons montados de várias gravações (`foley`, card #182), a música do carrossel (`organ`, card #182), as vozes dos visitantes (`voice`, card #149) e as sílabas gravadas (`syllables` e `murmur`, cards #46 e #111, fora do jogo desde o #149).
 
 ## Ambiente em loop
 
@@ -55,6 +55,28 @@ python tools/audio_pipeline phrase <original> <saida.wav> --start S --end S [--f
 
 - Corta uma frase que toca uma vez, em estéreo e no nível do original, para as frases fortes e as fracas guardarem a distância entre elas. O volume fica em `game/sound/piano.gd`.
 - `--fade` é quanto a última nota leva para sumir, em segundos (padrão 2).
+
+## Sons montados
+
+```
+python tools/audio_pipeline foley <nome> <saida.wav> [--originais PASTA]
+```
+
+- `<nome>` é uma das receitas de `foley.py` (`RECIPES`): `floor_opens`, `eats`, `graft_grows`, `pulled`, `carousel_stops`, `curtain_falls`, `curtain_lands`, `curtain_hauled`, `rope_runs`, `piece_placed`, `applause_few`, `applause_many`, `applause_stops`.
+- Junta trechos de vários originais de `som/efeitos`: cada camada diz de onde sai, em que instante entra, quanto mais baixa que a mais forte, em que velocidade e com quais agudos ou graves. Para mudar um som, mude a receita e rode de novo.
+- Os que tocam uma vez saem no nível do `clip`. Os que duram o quanto a cena precisar (`curtain_falls`, `rope_runs`, `applause_few`, `applause_many`) saem em loop sem emenda, porque o fim é escrito por cima do começo. O `.import` deles precisa de `edit/loop_mode=2`.
+- A mesma receita dá sempre o mesmo arquivo. A saída é substituída.
+- Se entrar um original novo numa receita, ele ganha a linha dele no `creditos/sons.csv`.
+
+## Música do carrossel
+
+```
+python tools/audio_pipeline organ <saida.wav>
+```
+
+- É uma valsa nossa, escrita nota por nota em `organ.py`, sem gravação nem melodia de ninguém. Dura uma volta do carrossel (12 s, `turn_seconds` da parada): oito compassos, e a segunda frase entra na metade, com sino e prato, quando a máscara passa pela frente. O compasso antes dela sobe até lá.
+- Se o `turn_seconds` do carrossel mudar, mude `BEAT_S` junto. Um teste do jogo acusa a diferença (`tests/game/test_carousel_scene.gd`).
+- O `.import` precisa de `edit/loop_mode=2`.
 
 ## Vozes dos visitantes
 

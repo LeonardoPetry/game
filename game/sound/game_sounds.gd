@@ -58,6 +58,27 @@ const PAPER := &"paper"
 ## The Apresentador has hold of someone (card #185): bones, as the hand closes on
 ## them and just before the light goes.
 const TAKEN := &"taken"
+## Pulled out of their seat, in the dark (card #182).
+const PULLED := &"pulled"
+## The carriage's hunger (cards #163 and #182): the boards part, it eats, and what it
+## was given grows on it.
+const FLOOR_OPENS := &"floor_opens"
+const EATS := &"eats"
+const GRAFT_GROWS := &"graft_grows"
+const CAROUSEL_STOPS := &"carousel_stops"
+## The theatre's (card #182), for its scene to play: a piece set on the stage, the
+## curtain at the ground, the rope snatched back with the curtain going up, and the
+## applause cut short, which comes as the two APPLAUSE loops are let go.
+const PIECE_PLACED := &"piece_placed"
+const CURTAIN_LANDS := &"curtain_lands"
+const CURTAIN_HAULED := &"curtain_hauled"
+const APPLAUSE_STOPS := &"applause_stops"
+## What sounds for as long as it lasts (LOOPS, hold): the curtain on its way down, the
+## rope that lets it, and the house, a few hands and then all of them.
+const CURTAIN_FALLS := &"curtain_falls"
+const ROPE_RUNS := &"rope_runs"
+const APPLAUSE_FEW := &"applause_few"
+const APPLAUSE_MANY := &"applause_many"
 
 const WHEELS := preload("res://assets/audio/road/wheels.wav")
 const CROWD := preload("res://assets/audio/siege/siege_crowd.wav")
@@ -138,6 +159,15 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/applause/clap_5.wav"),
 	]},
 	TAKEN: {"bus": INTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/applause/crack.wav")]},
+	PULLED: {"bus": INTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/cabin/pulled.wav")]},
+	FLOOR_OPENS: {"bus": INTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/hunger/floor_opens.wav")]},
+	EATS: {"bus": INTERIOR, "db": -2.0, "takes": [preload("res://assets/audio/hunger/eats.wav")]},
+	GRAFT_GROWS: {"bus": INTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/hunger/graft_grows.wav")]},
+	CAROUSEL_STOPS: {"bus": EXTERIOR, "db": -4.0, "takes": [preload("res://assets/audio/carousel/stops.wav")]},
+	PIECE_PLACED: {"bus": EXTERIOR, "db": -8.0, "takes": [preload("res://assets/audio/theater/piece_placed.wav")]},
+	CURTAIN_LANDS: {"bus": EXTERIOR, "db": 0.0, "takes": [preload("res://assets/audio/theater/curtain_lands.wav")]},
+	CURTAIN_HAULED: {"bus": INTERIOR, "db": -6.0, "takes": [preload("res://assets/audio/theater/curtain_hauled.wav")]},
+	APPLAUSE_STOPS: {"bus": EXTERIOR, "db": -12.0, "takes": [preload("res://assets/audio/theater/applause_stops.wav")]},
 	SIEGE_HAND: {"bus": EXTERIOR, "db": -4.0, "takes": [
 		preload("res://assets/audio/siege/siege_hand_1.wav"),
 		preload("res://assets/audio/siege/siege_hand_2.wav"),
@@ -148,6 +178,15 @@ const SOUNDS: Dictionary[StringName, Dictionary] = {
 		preload("res://assets/audio/siege/siege_hand_7.wav"),
 		preload("res://assets/audio/siege/siege_hand_8.wav"),
 	]},
+}
+## The loops a scene holds for as long as it needs, by hold: their recording, bus and
+## volume at the full share. The house claps under the Apresentador (CLAP_DB): his
+## rhythm still has to be read.
+const LOOPS: Dictionary[StringName, Dictionary] = {
+	CURTAIN_FALLS: {"bus": EXTERIOR, "db": -10.0, "stream": preload("res://assets/audio/theater/curtain_falls.wav")},
+	ROPE_RUNS: {"bus": INTERIOR, "db": -14.0, "stream": preload("res://assets/audio/theater/rope_runs.wav")},
+	APPLAUSE_FEW: {"bus": EXTERIOR, "db": -14.0, "stream": preload("res://assets/audio/theater/applause_few.wav")},
+	APPLAUSE_MANY: {"bus": EXTERIOR, "db": -14.0, "stream": preload("res://assets/audio/theater/applause_many.wav")},
 }
 ## How much lower the ratchet is with the crank at its slowest.
 const RATCHET_SLOW_DB := -15.0
@@ -247,6 +286,8 @@ var _rules: RunRules
 var _next_clap := 0.0
 var _began_in := -1
 var _rope: Node
+# The LOOPS held so far.
+var _held: Dictionary[StringName, AudioStreamPlayer] = {}
 
 @onready var _carriage: Node3D = get_parent()
 @onready var _door: Node3D = _carriage.get_node("%DoorPick")
@@ -268,6 +309,7 @@ func _ready() -> void:
 	_hook.changed.connect(_on_hook_changed)
 	_hook.clicked.connect(_on_winch_clicked)
 	_view.find_blew_in.connect(_on_find_blew_in)
+	_view.came_to_rest.connect(_on_came_to_rest)
 	_meet_run()
 
 
@@ -298,6 +340,18 @@ func play(sound: StringName, at: Variant = null, louder := 0.0) -> Node:
 	var stream: AudioStream = takes[0] if fresh.is_empty() else fresh[_rng.randi() % fresh.size()]
 	_last_take[sound] = stream
 	return _sound(sound, stream, entry["bus"], float(entry["db"]) + louder, at)
+
+
+## Keeps one of the LOOPS sounding at this share of its volume, from 0, silent, to 1,
+## and at this speed. Whoever holds it calls again as it changes, and with 0 at the end.
+func hold(sound: StringName, share: float, speed := 1.0) -> AudioStreamPlayer:
+	if not _held.has(sound):
+		_held[sound] = _loop(String(sound).to_pascal_case(), LOOPS[sound]["stream"])
+		_held[sound].bus = LOOPS[sound]["bus"]
+	var player := _held[sound]
+	player.pitch_scale = maxf(speed, 0.01)
+	_set_loop(player, LOOPS[sound]["db"], share)
+	return player
 
 
 ## One clap of the Apresentador, from 0, with him at his farthest, to 1, at the
@@ -346,10 +400,12 @@ func halted() -> void:
 
 func _on_fact(fact: Fact) -> void:
 	match fact.type:
-		FactTypes.HUNGER_DUE:
-			play(DOOR_SHOVE, _door.position)
 		FactTypes.CARRIAGE_ATE:
-			play(STEP_WOOD, null, 8.0)
+			play(EATS, HungryMouth.AT)
+		FactTypes.GRAFT_CHOSEN:
+			var token := StringName(fact.args["token"])
+			if token != ChooseGraft.NONE:
+				play(GRAFT_GROWS, CabinGrafts.EYE_AT if token == ChooseGraft.LAMP else CabinGrafts.ARM_AT)
 		FactTypes.DOOR_FORCED:
 			_forced = true
 		FactTypes.VISITOR_FELL:
@@ -375,6 +431,10 @@ func _on_find_blew_in(at: Vector3) -> void:
 	play(PAPER, to_local(at).limit_length(STOP_REACH))
 
 
+func _on_came_to_rest(at: Vector3) -> void:
+	play(CAROUSEL_STOPS, to_local(at).limit_length(STOP_REACH))
+
+
 # A new run is met as it is: what it opens with does not sound.
 func _meet_run() -> void:
 	if Game.rules == _rules and _began_in >= 0:
@@ -382,6 +442,8 @@ func _meet_run() -> void:
 	_rules = Game.rules
 	_began_in = Engine.get_process_frames()
 	_coming.clear()
+	for held: StringName in _held:
+		hold(held, 0.0)
 	_forced = false
 	_door_met = false
 	_flame_out = _is_flame_out()

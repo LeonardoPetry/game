@@ -70,6 +70,24 @@ func test_it_opens_with_the_hunger_and_gives_the_floor_back() -> void:
 	assert_null(_floor.material_override, "the floor is whole again")
 
 
+# Card #182: with what is seen, each time, and not again as the screen is redrawn.
+func test_the_floor_is_heard_each_time_it_opens() -> void:
+	var heard: Array[StringName] = []
+	(_mouth.get_parent().get_parent().get_node("Sounds") as GameSounds).played.connect(func(sound: StringName) -> void: heard.append(sound))
+	await _starve("2")
+	assert_eq(heard.count(GameSounds.FLOOR_OPENS), 1)
+	Game.state_changed.emit()
+	_let(2.0)
+	assert_eq(heard.count(GameSounds.FLOOR_OPENS), 1)
+	_screen.hide()
+	await wait_process_frames(2)
+	_let(0.5)
+	assert_eq(heard.count(GameSounds.FLOOR_OPENS), 1, "it opened with nobody asked")
+	_screen.warn()
+	await wait_process_frames(2)
+	assert_eq(heard.count(GameSounds.FLOOR_OPENS), 2)
+
+
 # Matheus, 26/12: it is open only while it asks.
 func test_put_off_it_shuts_and_opens_again_when_it_asks_again() -> void:
 	await _starve("2")
