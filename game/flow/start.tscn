@@ -21,6 +21,7 @@ script = ExtResource("1_start")
 script = ExtResource("4_window")
 
 [node name="Ambience" parent="." instance=ExtResource("6_ambience")]
+always_rains = true
 
 [node name="Dark" type="ColorRect" parent="."]
 layout_mode = 1

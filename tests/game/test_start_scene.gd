@@ -56,6 +56,13 @@ func test_with_nothing_kept_there_is_only_a_new_run() -> void:
 	assert_null(Game.rules, "the main scene would go on with the last run instead of beginning one")
 
 
+# REGRESSÃO — the rain follows the day of the run, and here there is none: the screen went
+# silent, or kept the rain of the run just left (#227, #228).
+func test_it_rains_on_the_start_screen_whatever_the_run_left() -> void:
+	Game.rules = null
+	assert_true((_start().get_node("Ambience/Rain") as AudioStreamPlayer).playing)
+
+
 func test_going_on_takes_the_run_that_was_kept() -> void:
 	_keep_a_run()
 	Game.start_run(SEED + 1)
