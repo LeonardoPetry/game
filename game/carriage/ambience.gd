@@ -11,6 +11,9 @@ const FADE_SECONDS := 1.0
 const RAIN := 1150
 const STORM := 2900
 
+## Rains always, for the screen with no run and so no day (game/flow/start.tscn).
+@export var always_rains := false
+
 @onready var _rain: AudioStreamPlayer = $Rain
 @onready var _stage := get_node_or_null("../Stage") as Stage
 
@@ -44,12 +47,12 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
-	var weather := Game.rules.state.weather if Game.rules != null else &""
+	var weather := RunState.WEATHER_RAIN if always_rains else Game.rules.state.weather if Game.rules != null else &""
 	var wet := weather == RunState.WEATHER_RAIN or weather == RunState.WEATHER_STORM
 	var storm := weather == RunState.WEATHER_STORM
 	_drops.visible = wet
 	_drops.multimesh.visible_instance_count = STORM if storm else RAIN
-	_material.set_shader_parameter(&"camp", wet and Game.rules.current_region() == &"")
+	_material.set_shader_parameter(&"camp", wet and not always_rains and Game.rules.current_region() == &"")
 	set_process(wet)
 	var level := db_to_linear(STORM_DB if storm else RAIN_DB) if wet else 0.0
 	if level == _target:

@@ -53,6 +53,22 @@ func test_every_sound_loops_without_a_script() -> void:
 			assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD, "%s does not loop" % sound)
 
 
+# REGRESSÃO — the start screen has no run, so no day: with the rain following the weather it
+# went silent there, or kept the rain of the last run (#227, #228).
+func test_the_start_screen_rains_whatever_the_day() -> void:
+	var menu := (load(AMBIENCE_SCENE) as PackedScene).instantiate()
+	menu.set(&"always_rains", true)
+	add_child_autofree(menu)
+	assert_true((menu.get_node("Rain") as AudioStreamPlayer).playing)
+	assert_true((menu.get_node("Drops") as Node3D).visible)
+	Game.rules = RunRules.start(Game.content, 1)
+	Game.rules.state.weather = RunState.WEATHER_DRY
+	Game.state_changed.emit()
+	assert_true((menu.get_node("Drops") as Node3D).visible)
+	assert_true((menu.get_node("Rain") as AudioStreamPlayer).playing)
+	assert_false(_player(&"Rain").playing, "the cabin follows the day")
+
+
 func test_wind_and_creaks_start_by_themselves() -> void:
 	for sound: StringName in [&"Wind", &"Creak"]:
 		var player := _player(sound)
