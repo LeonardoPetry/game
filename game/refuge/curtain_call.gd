@@ -191,7 +191,7 @@ func _finish() -> void:
 	carriage.set(&"staged_flame", false)
 	carriage.set(&"staged_relight", false)
 	posts.watching_scene = false
-	if not Game.rules.curtain_fell():
+	if Game.rules == null or not Game.rules.curtain_fell():
 		carriage.set(&"blackout", false)
 		view.dim_show(1.0)
 		walker.walking = true

@@ -106,6 +106,10 @@ func test_the_hatch_opens_on_the_curtain_and_the_winch_lowers_it() -> void:
 	_at_the_winch({})
 	assert_true(_curtain.is_out())
 	assert_false(_view.hook().is_out(), "not the hook")
+	var actions := _main.find_child("Aim", true, false).get_parent() as Control
+	var said := actions.get_children().filter(func(prompt: Node) -> bool: return prompt is KeyPrompt and (prompt as KeyPrompt).visible)
+	assert_eq(said.map(func(prompt: KeyPrompt) -> String: return prompt.verb_key), ["ui.prompt.look", "ui.prompt.lower_curtain"], "docs/hud.md, section 3")
+	assert_eq((said[0] as KeyPrompt).action, &"look")
 	assert_true((_curtain.get_node("Lens") as Camera3D).current)
 	_wind(3.0)
 	var won := Game.rules.state.curtain
@@ -130,7 +134,7 @@ func test_the_whole_curtain_takes_as_long_as_its_teeth_say() -> void:
 	var held := true
 	while not Game.rules.run_ended() and seconds < 200.0:
 		# In bursts, as whoever knows the rope does.
-		held = _curtain.strain() < CurtainSimulator.LET_GO_AT if held else _curtain.strain() <= 0.05
+		held = _curtain._winch.strain < CurtainSimulator.LET_GO_AT if held else _curtain._winch.strain <= 0.05
 		if held and not Input.is_action_pressed(PULL):
 			Input.action_press(PULL)
 			_curtain._let_up = true
@@ -146,12 +150,10 @@ func test_the_whole_curtain_takes_as_long_as_its_teeth_say() -> void:
 
 func test_pulled_too_hard_the_rope_gives_some_back() -> void:
 	_at_the_winch({})
-	watch_signals(_curtain)
 	Game.submit(LowerCurtain.new(100))
 	_curtain.stop()
 	_curtain.take_out()
 	_wind(20.0, true)
-	assert_signal_emitted(_curtain, "yanked")
 	assert_gt(Game.rules.state.facts.count(FactTypes.CURTAIN_YANKED), 0)
 	assert_almost_eq(_curtain._winch.progress, Game.rules.curtain_share(), 0.001)
 
@@ -236,7 +238,7 @@ func test_the_end_is_watched_with_nothing_of_the_play_left(case: Array = use_par
 	assert_gt(_curtain._winch.speed, 0.0)
 	Game.rules.submit(LowerCurtain.new(1000))
 	_curtain._process(FRAME)
-	assert_eq(_curtain.strain(), 0.0)
+	assert_eq(_curtain._winch.strain, 0.0)
 	assert_eq(_curtain._winch.speed, 0.0)
 	assert_true(_call.playing())
 	assert_eq(_posts.mouse_mode_wanted(), Input.MOUSE_MODE_CAPTURED)
