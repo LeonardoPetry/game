@@ -652,8 +652,9 @@ script = ExtResource("159_ringmaster")
 stage = NodePath("../Stage")
 sounds = NodePath("../Sounds")
 
-[node name="StepRiders" type="Node3D" parent="."]
+[node name="StepRiders" type="Node3D" parent="." node_paths=PackedStringArray("stage")]
 script = ExtResource("15_step_riders")
+stage = NodePath("../Stage")
 
 [node name="BenchRiders" type="Node3D" parent="." node_paths=PackedStringArray("seats", "walker")]
 script = ExtResource("126_bench_riders")
@@ -669,8 +670,9 @@ walker = NodePath("../Walker")
 riders = NodePath("../BenchRiders")
 sounds = NodePath("../Sounds")
 
-[node name="WindowCrowd" type="Node3D" parent="."]
+[node name="WindowCrowd" type="Node3D" parent="." node_paths=PackedStringArray("riders")]
 script = ExtResource("49_window_crowd")
+riders = NodePath("../StepRiders")
 
 [node name="Walker" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.25)

@@ -79,7 +79,7 @@ func test_nobody_vanishes_from_the_step_in_sight() -> void:
 		camera.make_current()
 		_lose_a(nature)
 		assert_eq(_riders.shown(), [], "the core lost them")
-		var figure := _riders.find_child("visitor_a", true, false) as MeshInstance3D
+		var figure := _riders.find_child("visitor_a", true, false) as Node3D
 		assert_not_null(figure, "%s vanished in sight" % nature)
 		if figure == null:
 			continue
@@ -125,6 +125,8 @@ func test_the_lost_do_not_follow_to_another_run() -> void:
 
 func _lose_a(nature: StringName) -> void:
 	assert_true(Game.submit(LetClimb.new(A)))
+	# The door's portrait goes, and they are on the step.
+	_riders._process(60.0)
 	Game.rules.state.visitors[A].nature = nature
 	assert_true(Game.submit(EnterRegion.new(ContentFixture.REGION)))
 	Game.content.balance().step_loss_chance = 1.0

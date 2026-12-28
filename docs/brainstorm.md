@@ -51,7 +51,7 @@ Fica para depois: criaturas animadas fora da carruagem. No começo, bastam silhu
 
 Alternativa descartada: manter as pinturas com a noite mais escura e a névoa mais perto. Melhorava, mas o papel continuava aparecendo.
 
-**Ainda em 2D:** o visitante na porta, quem vai no estribo e o vulto no teto.
+**Ainda em 2D:** o visitante na porta e o vulto no teto. Quem vai no estribo é o corpo 3D desde o card #229.
 
 ## Arte por IA e animação dos retratos
 
@@ -472,7 +472,9 @@ Sentar e agachar (card #125, pedido do Leonardo em 21/12). O que ele pediu é a 
 
 ### Quem viaja dentro (card #126)
 
-**Decidido pelos dois em 22/12: quem viaja dentro é um modelo 3D sentado no banco.** O retrato 2D continua na porta. Do banco o jogador vê a pessoa de perto e de lado, e um retrato apareceria como recorte. Isso amplia o caminho híbrido da seção de arte: as pessoas são 2D na porta e no estribo, e 3D dentro da cabine.
+**Decidido pelos dois em 22/12: quem viaja dentro é um modelo 3D sentado no banco.** O retrato 2D continua na porta. Do banco o jogador vê a pessoa de perto e de lado, e um retrato apareceria como recorte. Isso amplia o caminho híbrido da seção de arte: as pessoas são 2D na porta, e 3D dentro da cabine e no estribo.
+
+**Mudado em 27/12 (Leonardo, card #229): quem vai no estribo também é o modelo 3D.** Até ali era o retrato da porta cortado na cintura, e na janela parecia recorte. Agora vai em pé numa tábua sobre a roda de trás, com as mãos num corrimão ou numa correia; quem já está no corrimão passa para a correia quando outro sobe. O corpo balança com a carruagem. O retrato fica só para quem não tiver modelo. O corpo tapa os achados das paradas em menos casos do que o retrato tapava, e do posto da janela em nenhum achado a mais.
 
 O resto está no código como **Proposta**, até o playtest:
 
@@ -678,7 +680,7 @@ Responde à pergunta P3 do card #70: Segurar e Ignorar deixam de dar no mesmo.
 | O que o cerco faz com a parada (**Proposta**, Matheus e Claude, 19/12, card #49) | A multidão tapa a parada: a janela e o periscópio mostram as silhuetas no lugar dos achados, não se busca, o gancho não tem o que pescar e o relâmpago não mostra achado. A carruagem balança, e as batidas nas paredes aparecem na legenda da cabine e, desde o card #138, se ouvem de cada parede, com o murmúrio da multidão. Quem viaja no estribo aparece no meio da multidão | Buscar durante o cerco: tira a pressão de decidir |
 | A paciência no cerco (**Proposta**, Matheus e Claude, 19/12, card #49, números até o playtest #53) | Gasta mais rápido, para quem está na porta e para quem espera na multidão (`BalanceDef.siege_wear_factor`). Quem espera na multidão segue o piso de quem está longe da porta: o tempo nunca leva a paciência que as ações de N ainda pedem, para a espera não denunciar o impostor | A espera sem custo: chamar um por um, com calma, mataria o cerco |
 | Sair dali (**Proposta**, Matheus e Claude, 19/12, card #49) | Pegar uma estrada é abandonar: quem está na porta fica para trás, ignorado, como em qualquer partida, e cada um que esperava na multidão grava `visitor_abandoned`. O abandonado conta como recusado: só volta a bater numa expedição seguinte, e a corda do gancho pode trazê-lo | O abandonado perdido para sempre: castigo grande para quem nem chegou à porta |
-| A multidão na tela (**Proposta**, Matheus e Claude, 19/12, card #49) | Silhuetas escuras feitas pelo código a partir dos retratos que já existem, balançando na frente da pintura da parada. Os visitantes com nome ficam no meio delas, com o retrato visível como o de quem viaja no estribo. Na janela descoberta, rostos escuros colam no vidro; com o pano descido, o pano treme com as mãos do lado de fora | Arte nova para a multidão |
+| A multidão na tela (**Proposta**, Matheus e Claude, 19/12, card #49) | Silhuetas escuras feitas pelo código a partir dos retratos que já existem, balançando na frente da pintura da parada. Os visitantes com nome ficam no meio delas, com o retrato visível como o de quem viaja no estribo. Nas duas janelas descobertas há gente escura colada no vidro, só vulto e mãos (na esquerda desde o card #229): na da direita ela fica nos cantos, porque é dali que se chama alguém; na da esquerda ela enche o vidro, e ninguém ali tem nome nem responde. Com o pano descido, o pano treme com as mãos do lado de fora | Arte nova para a multidão |
 | Para depois (**Proposta**) | O teto de castigo do #43: o cerco é a pressão da região sobre a porta, mas o teto só faz sentido quando a sanidade existir, a terceira dimensão. A multidão forçando a porta, e o som das mãos (#38) | |
 
 ### O refúgio: a fogueira

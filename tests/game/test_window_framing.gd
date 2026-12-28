@@ -125,6 +125,9 @@ func test_the_window_s_post_sees_who_holds_the_step() -> void:
 	_sit_at_the_window()
 	for visitor: VisitorDef in _faces():
 		assert_true(_sees(_face_point(visitor, StepRiders.SPOTS[0], 0.0)), "%s: the eyes" % visitor.id)
+	for place: int in StepRiders.FEET.size():
+		for figure: StepFigure in _bodies_on_the_step(place):
+			assert_true(_sees(figure.bone_at("head")), "%s at %d: the head" % [figure.name, place])
 
 
 # REGRESSÃO — review of #108: raised at the window, the lantern hung out of the
@@ -160,6 +163,10 @@ func test_the_lantern_raised_at_the_window_shows_its_flame_and_hides_no_find() -
 			for pixels: float in [-FACE_PIXELS, 0.0, FACE_PIXELS]:
 				var face := _walker.eyes.unproject_position(_face_point(visitor, foot, pixels))
 				assert_false(body.has_point(face) or Geometry2D.is_point_in_polygon(face, arm), "%s at %s: behind the lantern or the fist" % [visitor.id, foot])
+	for place: int in StepRiders.FEET.size():
+		for figure: StepFigure in _bodies_on_the_step(place):
+			var head := _walker.eyes.unproject_position(figure.bone_at("head"))
+			assert_false(body.has_point(head) or Geometry2D.is_point_in_polygon(head, arm), "%s at %d on the step: behind the lantern or the fist" % [figure.name, place])
 
 
 # REGRESSÃO — card #212: the test above measures the painting's place, and the stops
@@ -197,6 +204,10 @@ func test_nobody_on_the_step_stands_before_the_page() -> void:
 	var eyes: Array[Vector3] = [_walker.eyes.global_position]
 	for z: float in [0.42, 0.8]:
 		eyes.append(Vector3(0.85, CabinWalker.EYE_HEIGHT, z))
+	var solid: Array[TriangleMesh] = []
+	for place: int in StepRiders.FEET.size():
+		for figure: StepFigure in _bodies_on_the_step(place):
+			solid.append(_in_the_flesh(figure))
 	var checked := 0
 	for stop: StopDef in _stops():
 		for entry: StopFindDef in stop.finds:
@@ -205,6 +216,8 @@ func test_nobody_on_the_step_stands_before_the_page() -> void:
 				continue
 			checked += 1
 			for from: Vector3 in eyes:
+				for index: int in solid.size():
+					assert_true(solid[index].intersect_segment(from, _solid_point(stop, entry, 0.0)).is_empty(), "body %d hides %s, %s from %s" % [index, stop.id, entry.find.id, from])
 				for visitor: VisitorDef in _faces():
 					for spot: Vector3 in StepRiders.SPOTS:
 						assert_false(_before(visitor, spot, from, _solid_point(stop, entry, 0.0)), "%s at %s hides %s, %s from %s" % [visitor.id, spot, stop.id, entry.find.id, from])
@@ -228,6 +241,64 @@ func test_the_second_on_the_step_is_seen_past_the_first_and_hides_no_find() -> v
 					assert_false(_before(second, StepRiders.SPOTS[1], from, _solid_point(stop, entry, 0.0)), "%s hides %s, %s" % [second.id, stop.id, entry.find.id])
 	# The portraits end at the waist: the cut stays under the picture.
 	assert_gte(_walker.eyes.unproject_position(StepRiders.SPOTS[1]).y, float(WorldView.WORLD_SIZE.y), "the second floats")
+
+
+# Card #229: who rides there is a body, from the feet up, and no longer a portrait
+# cut at the waist. From the window's post it stands before each find with no more of
+# the visitors than the portraits did; the second, before none; and on foot, where the
+# eyes move, with fewer in all.
+func test_the_bodies_on_the_step_hide_no_more_than_the_portraits_did() -> void:
+	_sit_at_the_window()
+	var eyes: Array[Vector3] = [_walker.eyes.global_position]
+	for z: float in [0.42, 0.8]:
+		eyes.append(Vector3(0.85, CabinWalker.EYE_HEIGHT, z))
+	var solid: Array[Array] = []
+	for place: int in StepRiders.FEET.size():
+		solid.append(_bodies_on_the_step(place).map(_in_the_flesh))
+	for index: int in eyes.size():
+		var flat_in_all := 0
+		var solid_in_all := 0
+		for stop: StopDef in _stops():
+			for entry: StopFindDef in stop.finds:
+				if stop.model == null:
+					continue
+				var to := _solid_point(stop, entry, 0.0)
+				var count := func(place: int) -> int: return solid[place].filter(func(body: TriangleMesh) -> bool: return not body.intersect_segment(eyes[index], to).is_empty()).size()
+				var flat := _faces().filter(func(visitor: VisitorDef) -> bool: return _before(visitor, StepRiders.SPOTS[0], eyes[index], to)).size()
+				var first: int = count.call(0)
+				flat_in_all += flat
+				solid_in_all += first
+				if index == 0:
+					assert_lte(first, flat, "%s, %s: more of them before it" % [stop.id, entry.find.id])
+					assert_eq(count.call(1), 0, "%s, %s: the second before it" % [stop.id, entry.find.id])
+		assert_gt(flat_in_all, 0)
+		assert_lt(solid_in_all, flat_in_all, "from %s" % eyes[index])
+
+
+# The strap in the second one's hands hangs before the ground at the window: no find is
+# behind it, loose or held.
+func test_the_strap_hides_no_find() -> void:
+	_sit_at_the_window()
+	var strap := (_carriage.get_node("StepRiders") as StepRiders)._strap
+	for held: bool in [false, true]:
+		if held:
+			strap.advance(StepStrap.PULL_SECONDS, [StepRiders.HOLDS[1][0], StepRiders.HOLDS[1][1]] as Array[Vector3])
+		var solid := TriangleMesh.new()
+		solid.create_from_faces(strap.mesh.get_faces())
+		for stop: StopDef in _stops():
+			for entry: StopFindDef in stop.finds:
+				if stop.model != null:
+					assert_true(solid.intersect_segment(_walker.eyes.global_position, _solid_point(stop, entry, 0.0)).is_empty(), "%s, %s: held %s" % [stop.id, entry.find.id, held])
+
+
+func test_the_second_body_s_face_is_seen_past_the_first() -> void:
+	_sit_at_the_window()
+	var from := _walker.eyes.global_position
+	var firsts := _bodies_on_the_step(0)
+	for second: StepFigure in _bodies_on_the_step(1):
+		for first: StepFigure in firsts:
+			if String(first.name).get_slice("_0", 0) != String(second.name).get_slice("_1", 0):
+				assert_true(_in_the_flesh(first).intersect_segment(from, second.bone_at("head")).is_empty(), "%s behind %s" % [second.name, first.name])
 
 
 # REGRESSÃO — review of #108: carried to the window, it went out through the
@@ -339,6 +410,32 @@ func _find_point(stop: StopDef, entry: StopFindDef) -> Vector3:
 # The middle of a find where it hangs in 3D, this far over it.
 func _solid_point(stop: StopDef, entry: StopFindDef, over: float) -> Vector3:
 	return _painting() * Vector3(entry.model_at.x, StopView.Stage.GROUND_HEIGHT + entry.model_at.y + over, -stop.layers[0].distance)
+
+
+# Every visitor with a model, as they ride in this place of the step with the carriage
+# standing.
+func _bodies_on_the_step(place: int) -> Array[StepFigure]:
+	var found: Array[StepFigure] = []
+	var riders := _carriage.get_node("StepRiders") as StepRiders
+	for visitor: VisitorDef in _faces():
+		if visitor.body == null:
+			continue
+		var figure := riders._body(visitor.body, place)
+		figure.name = "%s_%d" % [String(visitor.id).get_extension(), place]
+		# Each starts its sway where it likes.
+		figure.set(&"_time", 0.0)
+		add_child_autofree(figure)
+		figure.pose()
+		found.append(figure)
+	assert_gt(found.size(), 0, "nobody has a body")
+	return found
+
+
+# The triangles of a body in its pose.
+func _in_the_flesh(figure: StepFigure) -> TriangleMesh:
+	var solid := TriangleMesh.new()
+	solid.create_from_faces(OnScreen.posed_faces(figure))
+	return solid
 
 
 # Whether the figure of this one on the step, by its drawn pixels, is between two points.

@@ -9,8 +9,10 @@
 # away with the painting: riding off, the crowd stays behind.
 # Decoration (docs/arquitetura.md, section 6): where each figure stands and how
 # it sways come from a generator of the screen's own, never the run's.
+# At a stop in 3D a few dark ones also stand on the carriage's other side (card
+# #229), for whoever looks through the left window: nobody named is among them.
 # Left out on purpose: the hands of the painted ones, and the crowd
-# pressing on the carriage's sides, which the window's faces stand for
+# pressing on the carriage's sides, which the windows' people stand for
 # (game/carriage/window_crowd.gd).
 class_name Crowd
 extends Node3D
@@ -71,8 +73,11 @@ var _aimed: StringName = &""
 # on the ground; the flat figures stay unseen, for the aim. [body, figure].
 var _solid := false
 var _bodies: Array[Array] = []
+var _on_the_left: Array[Node3D] = []
 
 const BODY_SCALE := 1.2
+## The dark ones on the carriage's left, from where the painting is turned about (x, z).
+const LEFT_SIDE: Array[Vector2] = [Vector2(-3.3, -1.9), Vector2(-4.3, -0.5), Vector2(-3.6, 0.5), Vector2(-4.9, 1.3), Vector2(-3.7, 2.3)]
 ## The flat figure the aim meets, over a body: its size, for a body 1.45 m tall.
 const BODY_AIM := Vector2(0.85, 1.75)
 
@@ -98,6 +103,8 @@ func _init(layer: StageLayerDef, plane: float, fog: StageDef, solid := false) ->
 		_place(figure, rng.randf() * TAU)
 		if _solid:
 			_embody(figure)
+	if _solid:
+		_stand_on_the_left()
 
 
 func _process(delta: float) -> void:
@@ -109,6 +116,8 @@ func _process(delta: float) -> void:
 		var figure: Node3D = entry[1]
 		(entry[0] as Node3D).position.x = figure.position.x
 		(entry[0] as Node3D).rotation.z = 0.05 * sin(_time * SWAY_RATE * TAU + float(_phases[figure]))
+	for index: int in _on_the_left.size():
+		_on_the_left[index].rotation.z = 0.05 * sin(_time * SWAY_RATE * TAU + index * 1.9)
 
 
 # Puts this figure in the flesh. The dark ones stay as they are when the named
@@ -142,6 +151,24 @@ func _embody(figure: MeshInstance3D) -> void:
 	body.scale = Vector3.ONE * BODY_SCALE * (1.0 + 0.12 * sin(index * 5.1) if index >= 0 else 1.0)
 	add_child(body)
 	_bodies.append([body, figure, material])
+
+
+func _stand_on_the_left() -> void:
+	var defs := Game.content.visitors().filter(func(def: VisitorDef) -> bool: return def.body != null)
+	for index: int in LEFT_SIDE.size() if not defs.is_empty() else 0:
+		var def: VisitorDef = defs[(index * 2 + 1) % defs.size()]
+		var body := body_in(def.body, StandardMaterial3D.new(), Color(0.1, 0.1, 0.1))
+		pose_arms(body, index, index % 2 == 0)
+		var place := LEFT_SIDE[index]
+		# The painting's own turn taken back, for these are placed by the carriage.
+		var back := Basis(Vector3.UP, -StopView.BEARING)
+		body.position = back * Vector3(place.x, Stage.GROUND_HEIGHT, place.y)
+		# To the carriage; the models face -Z.
+		body.rotation.y = -StopView.BEARING - PI * 0.5 + 0.3 * sin(index * 3.7)
+		body.scale = Vector3.ONE * BODY_SCALE * (1.0 + 0.1 * sin(index * 5.1))
+		body.name = "Left%d" % index
+		add_child(body)
+		_on_the_left.append(body)
 
 
 ## A visitor's body dressed in this material, tinted.
@@ -180,9 +207,11 @@ static func pose_arms(body: Node3D, variant: int, reaching := false, pressing :=
 				pose_arms(rider, variant, reaching, pressing)
 		bones.tree_entered.connect(on_entry, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 		return
-	var leant := bones.find_bone(LEANT)
-	if leant >= 0:
-		bones.set_bone_pose_scale(leant, Vector3.ONE * 0.001)
+	# Nor what a hand held, with the hands busy.
+	for thing: StringName in [LEANT, SeatedRider.HELD] if reaching or pressing else [LEANT]:
+		var bone := bones.find_bone(thing)
+		if bone >= 0:
+			bones.set_bone_pose_scale(bone, Vector3.ONE * 0.001)
 	for side: String in ["L", "R"]:
 		var out := -1.0 if side == "L" else 1.0
 		var loose := 0.08 * sin(variant * 2.3 + out)
