@@ -56,9 +56,11 @@ lights = Array[ExtResource("light")]([SubResource("Resource_light_0")])
 [resource]
 script = ExtResource("1_road")
 id = &"road.feira.turnoff_fork"
+kind = &"dark"
+icon_offset = Vector2i(-5, -40)
 from = ExtResource("2_from")
 to = ExtResource("3_to")
-bend = Vector2i(270, 190)
+bend = Vector2i(270, 200)
 length = 0
 seconds = 15
 sign_model = SubResource("Resource_sign")

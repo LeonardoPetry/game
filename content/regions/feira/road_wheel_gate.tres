@@ -9,5 +9,5 @@ script = ExtResource("1_road")
 id = &"road.feira.wheel_gate"
 from = ExtResource("2_from")
 to = ExtResource("3_to")
-bend = Vector2i(200, 130)
+bend = Vector2i(185, 1)
 seconds = 60
