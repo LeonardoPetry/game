@@ -8,8 +8,9 @@
 # is called through the left one, so its glass is full from side to side, and
 # nothing behind it is lit or answers.
 # They are nobody: a dark shape with the hands lit (window_crowd.gdshader). They wear
-# the visitors' bodies, a different one at each place of the two windows, for a face
-# seen at both, or here and among the named ones, would be one person in two places.
+# the visitors' bodies, a different one at each place of the two windows, and only of
+# who is out there: on board, at the door or at the glass already, they would be one
+# person in two places. With few left out there, a place stays empty.
 # It reconciles with the core on every state change (RunRules.siege_active),
 # like the step's riders (step_riders.gd), so a run loaded mid-siege shows them.
 # Decoration (docs/arquitetura.md, section 6): it touches no rule, and the sway
@@ -69,6 +70,9 @@ func _process(delta: float) -> void:
 	for index: int in get_child_count():
 		var figure := get_child(index) as Node3D
 		figure.position.z = figure.get_meta(&"rest_z", figure.position.z) + sin(_time * SWAY_RATE * TAU + index * 2.1) * SWAY
+		# Called to the door, or let in: their shape goes once nobody looks.
+		if figure.has_meta(&"of") and not _is_out_there(figure.get_meta(&"of")) and not _in_view(figure):
+			figure.queue_free()
 
 
 func _refresh() -> void:
@@ -107,10 +111,11 @@ func _fill() -> void:
 
 
 func _fill_bodies() -> bool:
-	var defs := _least_known()
+	var defs := _out_there()
 	var places := EYES + EYES_LEFT
 	for index: int in mini(places.size(), defs.size()):
-		var at := places[[0, 2, 1, 3, 4][index]]
+		# One at each window first; the one by the step, often not there, last.
+		var at := places[[0, 2, 3, 4, 1][index]]
 		var body := Crowd.body_in(defs[index].body, StandardMaterial3D.new(), Color.WHITE)
 		Crowd.pose_arms(body, index, false, true)
 		var material := ShaderMaterial.new()
@@ -133,18 +138,34 @@ func _fill_bodies() -> bool:
 		body.rotation.y = atan2(-toward.x, -toward.z)
 		body.set_meta(&"of", defs[index].id)
 		_put(body, "Left" if at.x < 0.0 else "Right", at - Vector3(0.0, tall * EYES_SHARE, 0.0))
-	return not defs.is_empty()
+	return Game.content.visitors().any(func(def: VisitorDef) -> bool: return BenchRiders.body_of(def.id) != null)
 
 
-# Everyone with a model, those the player can name out there or on board last.
-func _least_known() -> Array[VisitorDef]:
-	var known := Game.rules.crowd_in_view() + Game.rules.travellers(VisitorInstance.ON_STEP)
+# Everyone out there with a model, those the player can call by name last.
+func _out_there() -> Array[VisitorDef]:
+	var named := Game.rules.crowd_in_view()
 	var strangers: Array[VisitorDef] = []
 	var others: Array[VisitorDef] = []
 	for def: VisitorDef in Game.content.visitors():
-		if BenchRiders.body_of(def.id) != null:
-			(others if def.id in known else strangers).append(def)
+		if BenchRiders.body_of(def.id) != null and _is_out_there(def.id):
+			(others if def.id in named else strangers).append(def)
 	return strangers + others
+
+
+func _is_out_there(visitor_id: StringName) -> bool:
+	var visitor: VisitorInstance = Game.rules.state.visitors.get(visitor_id) if Game.rules != null else null
+	return visitor != null and visitor.place == VisitorInstance.AWAY and visitor_id != Game.rules.face_at_window()
+
+
+func _in_view(figure: Node3D) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	for up: float in [0.6, 1.0, 1.4]:
+		for aside: float in [-0.35, 0.0, 0.35]:
+			if camera.is_position_in_frustum(figure.global_transform * Vector3(aside, up, 0.0)):
+				return true
+	return false
 
 
 func _put(figure: Node3D, side: String, at: Vector3) -> void:

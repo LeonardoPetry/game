@@ -94,6 +94,40 @@ func test_who_stands_by_the_step_leaves_it_to_its_riders() -> void:
 	assert_false(by_the_step.visible, "two people in one place")
 
 
+# REGRESSÃO — review of #229: whoever rides inside, or stands at the door, was left out of
+# account, and their own shape could press on the glass meanwhile.
+func test_only_who_is_out_there_presses_on_the_glass() -> void:
+	var places := {&"visitor.bride": VisitorInstance.INSIDE, &"visitor.courier": VisitorInstance.OUTSIDE, &"visitor.gravedigger": VisitorInstance.BESIDE, &"visitor.lamplighter": VisitorInstance.ON_ROOF, &"visitor.masked_boy": VisitorInstance.LOST}
+	for id: StringName in places:
+		_new_crowd()
+		_besiege()
+		Game.rules.state.visitors[id].place = places[id]
+		_crowd.visible = false
+		Game.state_changed.emit()
+		assert_true(_crowd.visible)
+		assert_does_not_have(_pressing(), id, "%s is %s too" % [id, places[id]])
+		for side: String in ["Left", "Right"]:
+			assert_gt(_crowd.find_children(side + "*", "", false, false).size(), 0, "nobody on the %s" % side)
+
+
+# The same for one called out of the crowd in the siege: their shape goes, unseen.
+func test_the_shape_of_who_is_called_goes_once_nobody_looks() -> void:
+	_besiege()
+	var id := _pressing()[0]
+	var at := (_crowd.get_child(0) as Node3D).global_position + Vector3.UP
+	var camera := Camera3D.new()
+	add_child_autofree(camera)
+	camera.look_at_from_position(WindowCrowd.FACING, at)
+	camera.make_current()
+	Game.rules.state.visitors[id].knock_again()
+	Game.state_changed.emit()
+	_crowd._process(0.1)
+	assert_has(_pressing(), id, "gone in sight")
+	camera.rotate_y(PI)
+	_crowd._process(0.1)
+	assert_does_not_have(_pressing(), id, "at the door and at the glass")
+
+
 # The dark ones on the left ride in with the crowd, and are nobody to call.
 func test_nobody_on_the_left_is_called() -> void:
 	var stop := Game.content.stop(SIEGED)
@@ -114,8 +148,26 @@ func test_nobody_on_the_left_is_called() -> void:
 			assert_eq(crowd.named_at(eye, (body.global_position + Vector3.UP * up - eye).normalized()), &"")
 
 
-func _besiege() -> void:
-	assert_true(Game.submit(EnterRegion.new(REGION)))
+func _new_crowd(riders: StepRiders = null) -> void:
+	_crowd.free()
+	Game.start_run(SEED)
+	_crowd = WindowCrowd.new()
+	_crowd.set(&"riders", riders)
+	add_child_autofree(_crowd)
+
+
+# Whose shapes press on the two windows now.
+func _pressing() -> Array[StringName]:
+	var of: Array[StringName] = []
+	for figure: Node3D in _crowd.get_children():
+		if not figure.is_queued_for_deletion():
+			of.append(figure.get_meta(&"of"))
+	return of
+
+
+func _besiege(from_the_refuge := true) -> void:
+	if from_the_refuge:
+		assert_true(Game.submit(EnterRegion.new(REGION)))
 	Game.rules.state.regions[REGION].siege_stop = SIEGED
 	_quiet()
 	assert_true(Ride.take(Game, &"road.feira.gate_camp"))
