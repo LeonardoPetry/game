@@ -303,6 +303,18 @@ Quem é de fora precisa de um executável com uma tela mínima de começar e o v
 
 **Duração:** de 35 a 45 minutos por run é um orçamento de tempo, ainda não medido. Quem mede é o playtest da run inteira (#183).
 
+**O simulador da jornada (#183)** joga a run inteira pelas regras, do refúgio ao pano, com cinco jeitos de jogar, e para no primeiro defeito: rota sem saída, peça duplicada, save recusado, teatro sem as três peças, captura na primeira saída. Ele conhece os segredos e mira bem, então os minutos dele são o mínimo, e não dizem se dá medo. Em 48 partidas por jeito (sementes 2 a 49, 27/12):
+
+| Jeito | Vitórias | Minutos em média | Pessoas perdidas por run |
+| --- | --- | --- | --- |
+| Deixa todos entrarem | 40 de 48 | 14,6 | 3,1 |
+| Investiga e recusa com dois sinais (4 olhadas por estrada) | 38 de 48 | 15,2 | 1,8 |
+| Procura com o periscópio e poupa óleo | 38 de 48 | 14,9 | 4,4 |
+| Nunca olha para trás | 2 de 48 | 16,9 | 5,4 |
+| Recusa todos | 0 de 48 | 11,9 | nenhuma |
+
+- **Em aberto (para os autores):** quem recusa todos não venceu nenhuma, nem olhando para trás quatro vezes por estrada (0 de 96 com duas faixas de sementes). Sem ninguém, a primeira captura já é o fim. É o que a regra da seção 4 diz, mas o brainstorm promete que recusar é "uma escolha real". O playtest mostra se alguém joga assim e se entende por que perdeu.
+
 ## 10. Em aberto
 
 - **Porão em grade (#58) ou poucos espaços sem grade (#177)?**
