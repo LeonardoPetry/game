@@ -115,7 +115,7 @@ O brainstorm já decidiu que finais são regras de dados conferidas em pontos fi
 - Desde o card #49, o sorteio do mundo de uma região com `SiegeDef` tira por último, depois dos achados e dos rumores, qual das suas paradas a multidão cerca. Por ser o último número, as seeds de antes sorteiam os mesmos achados e rumores. A posição e o balanço das figuras da multidão na tela são enfeite, com gerador próprio da tela.
 - Desde o card #98, o gerador do ignorado (`RunRngs.IGNORED`, depois da viagem) sorteia o que faz quem o jogador ignorou na porta: ir embora, esperar e bater de novo, procurar a janela ou voltar outro dia ressentido (pesos `BalanceDef.ignored_*_weight`), e em quantos segundos. Tira sempre os dois números, qualquer que seja o plano. Sair dirigindo de quem bate não sorteia nada: quem fica para trás só vai embora.
 - Desde o card #99, o gerador do clandestino (`RunRngs.STOWAWAY`, depois do ignorado) sorteia se quem foi segurado, ou foi ignorado e iria embora, sobe no teto, e em quantos segundos vem o primeiro barulho: sempre os dois números. Cada barulho tira mais dois: qual é, e quando vem o seguinte.
-- Desde o card #50, o gerador da noite (`RunRngs.NIGHT`, depois do clandestino) sorteia quem cada impostor leva na última noite, na ordem dos ids deles.
+- Desde o card #50, o gerador da noite (`RunRngs.NIGHT`, depois do clandestino) sorteia quem cada impostor leva na última noite, na ordem dos ids deles. Desde o #180, também quem ele leva quando o pano desce com humano e impostor a bordo.
 - Desde o card #157, o gerador do Apresentador (`RunRngs.RINGMASTER`, depois da noite) sorteia quanto ele demora a aparecer e quanto dura cada trégua.
 - Desde o card #162, o gerador da vigia (`RunRngs.LOOKOUT`, depois do Apresentador) sorteia cada olhada: se sai errada e se sai atrasada, sempre os dois números, e quando vem a seguinte. A natureza só entra na comparação com a chance, então humano e impostor tiram os mesmos números, no mesmo ritmo.
 - Desde o card #196, o gerador das cópias (`RunRngs.COPY`, depois da vigia) sorteia se um humano recusado volta copiado numa expedição seguinte, e os sinais da cópia. É a única vez em que a natureza muda numa run, no máximo uma por run, e fica no fato `visitor_copied`, que nenhuma tela mostra. A memória de quem volta (`RunRules.memory_of`) é lida dos fatos, e a cópia não a tem.
@@ -529,4 +529,5 @@ O código é em inglês (decidido no card #31). Termo novo do jogo ganha linha a
 | posto / andando (fora de um posto) | `post` / `walking` |
 | clandestino / teto / barulho | `stowaway` / `roof` / `noise` |
 | pano / dente (da catraca) / plateia / pôr a peça no palco | `curtain` / `tooth` / `audience` / `set_piece` |
+| tomaram o lugar do jogador (final) / a cena do fim | `replaced` / `curtain_call` |
 | última noite / manhã (a tela que fecha a run) / levado / revelado | `last_night` / `morning` / `taken` / `revealed` |

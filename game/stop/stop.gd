@@ -47,6 +47,8 @@
 extends Control
 
 const DoorScreen := preload("res://game/door/door.gd")
+const AIM_KEY := "ui.prompt.aim"
+const LOOK_KEY := "ui.prompt.look"
 const THROW_KEY := "ui.stop.hook"
 const TAKE_HOOK_KEY := "ui.prompt.take_hook"
 const WIND_KEY := "ui.prompt.wind"
@@ -218,7 +220,10 @@ func _update() -> void:
 		button.disabled = not carried or taken
 		button.get_parent().visible = button.visible
 	var phase := _hook.phase
-	_aim.visible = at_hatch and phase == HookView.Phase.AIM
+	# On the curtain's rope the lens only looks around: nothing is aimed at.
+	_aim.visible = at_hatch and (phase == HookView.Phase.AIM or _curtain.is_out())
+	_aim.action = &"look" if _curtain.is_out() else &"hook_aim"
+	_aim.verb_key = LOOK_KEY if _curtain.is_out() else AIM_KEY
 	_pull.visible = at_hatch and (phase == HookView.Phase.AIM or phase == HookView.Phase.HELD or _takes_the_hook_out() or _curtain.is_out())
 	_pull.verb_key = LOWER_CURTAIN_KEY if _curtain.is_out() else WIND_KEY if phase == HookView.Phase.HELD else TAKE_HOOK_KEY if not _hook.is_out() else THROW_KEY
 	# The eyepiece names the way up at the periscope; at the hatch nothing gets

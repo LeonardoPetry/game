@@ -39,6 +39,7 @@ extends RefCounted
 ## 23: the generator of the copies (#196).
 ## 24: the generator of the impostor who does not know (#196).
 ## 25: the generator of the two who knock together, and the place beside (#196).
+## 26: how far down the theater's curtain is (#179).
 const SAVE_VERSION := 26
 ## Far past any run (some 3,000 years in steps of 1/10 s), and far below the top
 ## of int, so the next lightning drawn from it cannot wrap around.

@@ -17,8 +17,6 @@ extends Node3D
 signal changed
 ## A tooth of the ratchet went by, with the crank going this fast (0 to 1).
 signal clicked(speed: float)
-## The rope was pulled back.
-signal yanked
 
 ## How far the lens looks around the stage, either way (pitch on x, yaw on y).
 const LOOK := Vector2(0.09, 0.17)
@@ -72,10 +70,6 @@ func looked_through() -> bool:
 ## How fast the crank goes, from 0 to 1.
 func speed() -> float:
 	return _winch.speed if _out and not Game.rules.run_ended() else 0.0
-
-
-func strain() -> float:
-	return _winch.strain if _out else 0.0
 
 
 func take_out() -> void:
@@ -155,7 +149,6 @@ func _on_yanked() -> void:
 	_pulling = false
 	Game.submit(YankRope.new())
 	_winch.progress = Game.rules.curtain_share()
-	yanked.emit()
 	changed.emit()
 
 

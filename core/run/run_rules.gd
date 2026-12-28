@@ -41,7 +41,7 @@ const FLAME_DYING := &"dying"
 const FLAME_OUT := &"out"
 
 ## What the impostor who does not know says at the fire (card #196), the same for
-## whoever it is: as they notice, and before the last night.
+## whoever it is: as they notice, and before the last departure.
 const NOTICES_KEYS: Array[String] = ["line.unaware.cold", "line.unaware.breath"]
 const ASKS_KEY := "line.unaware.asks"
 ## What each of the two who knock together says of the other (card #196), before the mania.
